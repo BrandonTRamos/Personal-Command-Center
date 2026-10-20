@@ -1,0 +1,14 @@
+customHeaders:
+  # The service worker and shell must always revalidate so deploys reach installed PWAs.
+  - pattern: '/sw.js'
+    headers:
+      - key: Cache-Control
+        value: 'no-cache'
+  - pattern: '/index.html'
+    headers:
+      - key: Cache-Control
+        value: 'no-cache'
+  - pattern: '/manifest.webmanifest'
+    headers:
+      - key: Cache-Control
+        value: 'no-cache'

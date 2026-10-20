@@ -1,0 +1,89 @@
+import { useState } from 'react'
+import { PlusIcon } from '../components/Icons'
+import type { Task } from '../data/types'
+import { useNow } from '../lib/now'
+import { GROUP_ORDER, groupOf, isOverdue, taskMeta } from '../lib/tasks'
+
+type Filter = 'upcoming' | 'done'
+
+type Props = {
+  tasks: Task[]
+  onToggle: (id: string) => void
+  onAdd: () => void
+  onOpen: (id: string) => void
+}
+
+export function Tasks({ tasks, onToggle, onAdd, onOpen }: Props) {
+  const [filter, setFilter] = useState<Filter>('upcoming')
+  const now = useNow()
+  const showDone = filter === 'done'
+
+  const open = tasks.filter((t) => !t.done)
+  const overdueCount = open.filter((t) => isOverdue(t, now)).length
+  const summary = `${open.length} open${overdueCount ? ` · ${overdueCount} overdue` : ''}`
+
+  const groups = showDone
+    ? [{ name: 'Done', items: tasks.filter((t) => t.done) }]
+    : GROUP_ORDER.map((name) => ({
+        name,
+        items: open.filter((t) => groupOf(t, now) === name),
+      }))
+  const visible = groups.filter((g) => g.items.length > 0)
+
+  return (
+    <div className="screen stack-18">
+      <header className="screen-head">
+        <div className="stack-6">
+          <h1 className="title">Tasks</h1>
+          <div className="muted-13">{summary}</div>
+        </div>
+        <button type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
+          <PlusIcon />
+        </button>
+      </header>
+
+      <div className="segmented" role="group" aria-label="Filter">
+        <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
+          Upcoming
+        </button>
+        <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
+          Completed
+        </button>
+      </div>
+
+      <div className="stack-16">
+        {visible.map((g) => (
+          <section key={g.name} className="stack-6">
+            <h2 className="group-head" data-overdue={g.name === 'Overdue'}>
+              {g.name}
+            </h2>
+            <div className="card list">
+              {g.items.map((t) => (
+                <div key={t.id} className="row row-tall">
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Complete ${t.title}`}
+                      checked={t.done}
+                      onChange={() => onToggle(t.id)}
+                    />
+                  </label>
+                  <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
+                    <span className={t.done ? 'row-title done-text' : 'row-title'}>{t.title}</span>
+                    <span className="row-meta" data-overdue={isOverdue(t, now)}>
+                      {taskMeta(t, now)}
+                    </span>
+                  </button>
+                  {t.source && <span className="tag nowrap">{t.source}</span>}
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+        {visible.length === 0 && (
+          <div className="empty">{showDone ? 'Nothing completed yet.' : 'All clear. Nothing coming up.'}</div>
+        )}
+      </div>
+    </div>
+  )
+}

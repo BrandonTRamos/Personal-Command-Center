@@ -1,0 +1,98 @@
+import type { CSSProperties } from 'react'
+import type { CalendarEvent } from '../data/types'
+
+/** "9 AM", "12 PM", "6 PM" */
+export function hourLabel(h: number): string {
+  return `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/** "9:30 AM", "2 PM" from minutes since midnight. */
+export function clockLabel(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/** Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. */
+export function hourRange(events: CalendarEvent[], from: number, to: number): [number, number] {
+  let first = from
+  let last = to
+  for (const e of events) {
+    first = Math.min(first, Math.floor(e.start / 60))
+    last = Math.max(last, Math.ceil(e.end / 60) - 1)
+  }
+  return [first, last]
+}
+
+export function hoursBetween(first: number, last: number): number[] {
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
+}
+
+/** Short events are drawn at least this long, so overlap checks use it too. */
+const MIN_VISUAL_MINUTES = 45
+
+export type Slot = { col: number; cols: number }
+
+const FULL_WIDTH: Slot = { col: 0, cols: 1 }
+
+/** Side-by-side columns for events that overlap within one day. */
+export function layoutDay(events: CalendarEvent[]): Map<string, Slot> {
+  const sorted = [...events].sort((a, b) => a.start - b.start || a.end - b.end)
+  const slots = new Map<string, Slot>()
+  let cluster: { id: string; col: number }[] = []
+  let colEnds: number[] = []
+  let clusterEnd = -1
+
+  const flush = () => {
+    for (const item of cluster) slots.set(item.id, { col: item.col, cols: colEnds.length })
+    cluster = []
+    colEnds = []
+    clusterEnd = -1
+  }
+
+  for (const e of sorted) {
+    if (e.start >= clusterEnd) flush()
+    const end = Math.max(e.end, e.start + MIN_VISUAL_MINUTES)
+    let col = colEnds.findIndex((c) => c <= e.start)
+    if (col === -1) {
+      col = colEnds.length
+      colEnds.push(end)
+    } else {
+      colEnds[col] = end
+    }
+    cluster.push({ id: e.id, col })
+    clusterEnd = Math.max(clusterEnd, end)
+  }
+  flush()
+  return slots
+}
+
+/**
+ * Position of an event block inside a timeline spanning `firstHour`..`lastHour`.
+ * Percentages, so the timeline can stretch to fill its card.
+ */
+export function blockStyle(
+  e: CalendarEvent,
+  firstHour: number,
+  lastHour: number,
+  slot: Slot = FULL_WIDTH,
+  padLeft: number,
+  padRight: number,
+  minHeight: number,
+): CSSProperties {
+  const total = (lastHour - firstHour + 1) * 60
+  return {
+    top: `${((e.start - firstHour * 60) / total) * 100}%`,
+    height: `calc(${((e.end - e.start) / total) * 100}% - 2px)`,
+    minHeight,
+    left: `calc(${slot.col} * 100% / ${slot.cols} + ${padLeft}px)`,
+    width: `calc(100% / ${slot.cols} - ${padLeft + padRight}px)`,
+  }
+}
+
+/** Current-time line as a percentage of the timeline height, or null when outside it. */
+export function nowPercent(now: Date, firstHour: number, lastHour: number): number | null {
+  const total = (lastHour - firstHour + 1) * 60
+  const pct = ((now.getHours() * 60 + now.getMinutes() - firstHour * 60) / total) * 100
+  return pct >= 0 && pct <= 100 ? pct : null
+}

@@ -1,0 +1,682 @@
+/* Desktop layout: sidebar + wide content. Only rendered at >= 900px (see useIsDesktop). */
+
+.dt-app {
+  display: flex;
+  height: 100dvh;
+  background: var(--bg);
+}
+
+.dt-app :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.dt-app .title { font-size: 36px; }
+
+/* ---------- Sidebar ---------- */
+
+.dt-side {
+  width: 222px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 16px 24px;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+}
+
+.dt-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 32px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.dt-brand-name { width: min-content; }
+
+.dt-logo {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--accent);
+}
+
+.dt-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dt-nav button {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.dt-nav button:hover { background: var(--chip); }
+
+.dt-nav button[aria-current='page'] {
+  background: var(--chip);
+  color: var(--text);
+  font-weight: 800;
+}
+
+.dt-side-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 8px;
+}
+
+.dt-side-foot .sync { white-space: nowrap; }
+.dt-side-foot .sync-dot { flex-shrink: 0; }
+
+.dt-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dt-avatar {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* ---------- Page frame ---------- */
+
+.dt-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 48px clamp(32px, 4vw, 72px);
+}
+
+/* Fills the window: the cards below stretch to the bottom. */
+.dt-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.dt-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dt-cols {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.dt-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.dt-split > aside { align-self: start; }
+
+/* Left column of the split: toolbar above a card that fills the rest. */
+.dt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dt-col > .card { flex: 1; }
+
+.dt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dt-toolbar.end { justify-content: flex-end; }
+
+.pill {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pill:hover { background: var(--chip); }
+
+.pill.solid {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.pill.solid:hover { background: #000; }
+
+.icon-btn.outline:hover { background: var(--chip); }
+
+.dt-segmented { width: 288px; }
+
+/* Brief card, wider: source label on the right. */
+.dt-app .brief {
+  padding: 28px;
+  border-radius: 24px;
+  gap: 18px;
+}
+
+.dt-app .brief-list { gap: 12px; }
+
+.dt-app .brief-list li {
+  align-items: center;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.dt-app .brief-dot { margin-top: 0; }
+
+.brief-src {
+  margin-left: auto;
+  padding-left: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brief-label);
+}
+
+/* ---------- Cards ---------- */
+
+.dt-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+
+.dt-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.dt-card-head h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.dt-card-body {
+  flex: 1;
+  padding-top: 8px;
+}
+
+.dt-card-body.fill {
+  display: flex;
+  flex-direction: column;
+}
+
+.dt-card-foot {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+}
+
+.dt-card-foot .link { min-height: 40px; }
+
+/* ---------- Timeline (Today card) ---------- */
+
+.tl {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.tl-row {
+  position: relative;
+  flex: 1;
+  margin-left: 52px;
+  border-top: 1px solid var(--divider);
+}
+
+.tl-label {
+  position: absolute;
+  left: -52px;
+  top: -7px;
+  width: 44px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text-2);
+}
+
+.tl-events {
+  position: absolute;
+  inset: 0 0 0 52px;
+}
+
+.tl-now {
+  position: absolute;
+  left: 52px;
+  right: 0;
+  z-index: 3;
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.tl-now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Event block, shared by the Today card and the week grid. */
+.ev {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  padding: 5px 8px;
+  border: none;
+  border-left: 3px solid var(--c);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 9%, #fff);
+  color: var(--text);
+  text-align: left;
+}
+
+button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
+
+.ev.plain {
+  padding: 5px 10px;
+  background: var(--bg);
+}
+
+.ev-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Side-by-side events get less padding and clip to one line instead of breaking mid-word. */
+.ev[data-narrow='true'] { padding: 4px 5px; }
+
+.ev[data-narrow='true'] .ev-title,
+.ev[data-narrow='true'] .ev-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ev.plain .ev-title { font-size: 13px; }
+
+.ev-meta {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+
+.ev[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.ev[aria-pressed='true'] .ev-meta { color: #d4d4ce; }
+
+/* ---------- Week grid ---------- */
+
+.wk {
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px 24px;
+}
+
+.wk-grid {
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+}
+
+.wk-head { border-bottom: 1px solid var(--divider); }
+
+.wk-dayhead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 0 12px;
+}
+
+.wk-dow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.wk-num {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wk-num[data-today='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.wk-body {
+  position: relative;
+  flex: 1;
+  margin-top: 8px;
+}
+
+.wk-lines {
+  position: absolute;
+  inset: 0 0 0 52px;
+  display: flex;
+  flex-direction: column;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wk-line {
+  flex: 1;
+  border-top: 1px solid var(--divider);
+}
+
+.wk-labels { position: relative; }
+.wk-labels .tl-label { left: 0; }
+
+.wk-col {
+  position: relative;
+  border-left: 1px solid var(--divider);
+}
+
+.wk-col[data-today='true'] { background: #fafaf6; }
+
+.wk-col .tl-now { left: 0; }
+
+/* ---------- Side panels ---------- */
+
+.side-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+}
+
+.side-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.side-foot {
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+
+.detail-title {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.detail-bar {
+  width: 4px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.detail-row svg { color: var(--text-2); flex-shrink: 0; }
+
+.detail-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.check-row input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.check-row .count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.qa-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.qa-label .field { font-weight: 400; }
+
+.qa-label textarea.field { min-height: 0; }
+
+/* ---------- Task table ---------- */
+
+.tb { padding: 20px 24px 12px; }
+
+.tb-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 110px 150px;
+  align-items: center;
+  column-gap: 14px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--divider);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.tb-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.tb-row:hover:not(.tb-head) { background: var(--bg); }
+
+.tb-row .row-open {
+  min-height: 48px;
+  padding: 6px 0;
+  gap: 1px;
+}
+
+.tb-row .row-open > span,
+.tb-row .row-open .row-sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tb-row .row-open > span:first-child { font-weight: 700; }
+
+.tb-row .row-open:hover > span:first-child { text-decoration: underline; }
+
+.row-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.tb-row .check { width: 20px; margin-left: 0; }
+
+.tb-row.compact {
+  grid-template-columns: 20px minmax(0, 1fr) auto 64px;
+  min-height: 44px;
+}
+
+.tb-row:last-child { border-bottom: none; }
+
+.tb-head {
+  min-height: 0;
+  padding-bottom: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text);
+  /* Manrope tops out at 800; the stroke thickens the glyphs a touch more. */
+  -webkit-text-stroke: 0.4px currentColor;
+}
+
+.tb-group {
+  padding: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.tb-group[data-overdue='true'] { color: var(--danger); }
+
+.tb-src { display: flex; }
+.tb-row .tag { align-self: center; }
+.tb-src .tag { align-self: auto; }
+
+.tb-you {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.tb-due {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.tb-head .tb-due { font-size: 14px; font-weight: 800; color: var(--text); }
+.tb-due[data-overdue='true'] { color: var(--danger); }
+
+.tb-empty { margin: 16px 0; }
+
+/* Add-task sheet becomes a centred dialog. */
+.dt-app .sheet-backdrop { align-items: center; }
+
+.dt-app .sheet {
+  max-width: 420px;
+  padding: 24px;
+  border-radius: 22px;
+}
+
+.dt-app .sheet.wide { max-width: 560px; }
+
+/* Quick-add due date: native calendar picker plus a "No date" toggle. */
+.qa-due {
+  display: flex;
+  gap: 8px;
+}
+
+.qa-due .field { flex: 1; min-width: 0; }
+
+.qa-nodate {
+  flex: none;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.qa-nodate[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}

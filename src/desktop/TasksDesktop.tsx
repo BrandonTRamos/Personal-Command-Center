@@ -1,0 +1,176 @@
+import { useState, type SubmitEvent } from 'react'
+import type { NewTask, Task } from '../data/types'
+import { toISODate } from '../lib/dates'
+import { useNow } from '../lib/now'
+import { GROUP_ORDER, dueLabel, groupOf, isOverdue, taskMeta } from '../lib/tasks'
+
+type Filter = 'upcoming' | 'done'
+
+type Props = {
+  tasks: Task[]
+  onToggle: (id: string) => void
+  onAdd: (task: NewTask) => void
+  onOpen: (id: string) => void
+}
+
+const sourceOf = (t: Task) => t.source ?? 'You'
+
+export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
+  const now = useNow()
+  const [filter, setFilter] = useState<Filter>('upcoming')
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  // `YYYY-MM-DD`, or '' for no date.
+  const [due, setDue] = useState(() => toISODate(now))
+  const showDone = filter === 'done'
+
+  const open = tasks.filter((t) => !t.done)
+  const overdueCount = open.filter((t) => isOverdue(t, now)).length
+  const summary = `${open.length} open${overdueCount ? ` · ${overdueCount} overdue` : ''}`
+
+  const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) => (a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b)))
+  const pool = (showDone ? tasks.filter((t) => t.done) : open).filter((t) => !hidden.has(sourceOf(t)))
+  const groups = (
+    showDone
+      ? [{ name: 'Done', items: pool }]
+      : GROUP_ORDER.map((name) => ({ name, items: pool.filter((t) => groupOf(t, now) === name) }))
+  ).filter((g) => g.items.length > 0)
+
+  const toggleSource = (source: string) =>
+    setHidden((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(source)) next.add(source)
+      return next
+    })
+
+  const submit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const trimmed = title.trim()
+    if (!trimmed) return
+    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined })
+    setTitle('')
+    setDescription('')
+  }
+
+  return (
+    <div className="dt-content">
+      <header className="dt-head">
+        <div className="stack-6">
+          <div className="eyebrow-date">{summary}</div>
+          <h1 className="title">Tasks</h1>
+        </div>
+        <div className="segmented dt-segmented" role="group" aria-label="Filter">
+          <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
+            Upcoming
+          </button>
+          <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
+            Completed
+          </button>
+        </div>
+      </header>
+
+      <div className="dt-split">
+        <section className="card tb" aria-label="Task list">
+          <div className="tb-row tb-head">
+            <span />
+            <span>Task</span>
+            <span>Source</span>
+            <span className="tb-due">{showDone ? 'Completed' : 'Due'}</span>
+          </div>
+          {groups.map((g) => (
+            <div key={g.name}>
+              <h3 className="tb-group" data-overdue={g.name === 'Overdue'}>
+                {g.name} · {g.items.length}
+              </h3>
+              {g.items.map((t) => (
+                <div key={t.id} className="tb-row">
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Complete ${t.title}`}
+                      checked={t.done}
+                      onChange={() => onToggle(t.id)}
+                    />
+                  </label>
+                  <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
+                    <span className={t.done ? 'done-text' : undefined}>{t.title}</span>
+                    {t.description && <span className="row-sub">{t.description}</span>}
+                  </button>
+                  <span className="tb-src">
+                    {t.source ? <span className="tag">{t.source}</span> : <span className="tb-you">You</span>}
+                  </span>
+                  <span className="tb-due" data-overdue={isOverdue(t, now)}>
+                    {t.done ? taskMeta(t, now) : dueLabel(t, now)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+          {groups.length === 0 && (
+            <div className="empty tb-empty">{showDone ? 'Nothing completed yet.' : 'All clear. Nothing coming up.'}</div>
+          )}
+        </section>
+
+        <aside className="stack-16">
+          <form className="card side-card" onSubmit={submit} aria-label="Quick add">
+            <div className="side-label">Quick add</div>
+            <label className="qa-label">
+              Task
+              <input
+                className="field"
+                type="text"
+                placeholder="What needs doing?"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
+            <label className="qa-label">
+              Description
+              <textarea
+                className="field"
+                rows={3}
+                placeholder="Optional"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            <div className="qa-label">
+              <label htmlFor="quick-add-due">Due</label>
+              <div className="qa-due">
+                <input
+                  id="quick-add-due"
+                  className="field"
+                  type="date"
+                  value={due}
+                  onChange={(e) => setDue(e.target.value)}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                />
+                <button type="button" className="btn qa-nodate" aria-pressed={due === ''} onClick={() => setDue('')}>
+                  No date
+                </button>
+              </div>
+            </div>
+            <button type="submit" className="btn primary" disabled={!title.trim()}>
+              Add task
+            </button>
+          </form>
+
+          <section className="card side-card" aria-label="Added by">
+            <div className="side-label">Added by</div>
+            {sources.map((source) => {
+              const count = open.filter((t) => sourceOf(t) === source).length
+              return (
+                <label key={source} className="check-row">
+                  <input type="checkbox" checked={!hidden.has(source)} onChange={() => toggleSource(source)} />
+                  {source}
+                  <span className="count">{count} open</span>
+                </label>
+              )
+            })}
+          </section>
+        </aside>
+      </div>
+    </div>
+  )
+}

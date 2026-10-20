@@ -1,0 +1,60 @@
+// Mirrors the Amplify models in CLAUDE.md (Task, Summary) so the swap is mechanical.
+
+export type Task = {
+  id: string
+  title: string
+  /** `YYYY-MM-DD`, or null for undated tasks. */
+  due: string | null
+  done: boolean
+  /** Set when the task is marked done, `YYYY-MM-DD`. */
+  doneAt?: string
+  /** Free-text secondary line, e.g. "3 emails". Falls back to the due date. */
+  note?: string
+  /** Who created it when not the user, e.g. "Inbox agent". */
+  source?: string
+  /** What the task is, in a sentence or two. */
+  description?: string
+  /** Running free-text notes about the task. */
+  notes?: string
+}
+
+export type Summary = {
+  id: string
+  date: string
+  source: string
+  text: string
+}
+
+/** What the add-task sheet hands back. */
+export type NewTask = {
+  title: string
+  /** `YYYY-MM-DD`, or null for undated. */
+  due: string | null
+  description?: string
+}
+
+/** What the task detail sheet hands back. Empty strings clear a text field. */
+export type TaskPatch = {
+  title: string
+  /** `YYYY-MM-DD`, or null for undated. */
+  due: string | null
+  description: string
+  notes: string
+}
+
+export type CalendarName = 'Work' | 'Family' | 'Personal'
+
+export type CalendarEvent = {
+  id: string
+  /** `YYYY-MM-DD` */
+  date: string
+  /** Display string, e.g. "2:00 – 2:45 PM" */
+  time: string
+  /** Minutes since midnight. Also the sort key. */
+  start: number
+  /** Minutes since midnight. Equals `start + 30` when the event has no end time. */
+  end: number
+  title: string
+  where: string
+  calendar: CalendarName
+}

@@ -1,0 +1,58 @@
+// Placeholder data, generated relative to today so every screen has content.
+// Replace with Amplify `client.models.*` queries once the backend exists.
+import { addDays, startOfDay, toISODate } from '../lib/dates'
+import type { CalendarEvent, Summary, Task } from './types'
+
+export function mockTasks(now: Date): Task[] {
+  const day = (n: number) => toISODate(addDays(startOfDay(now), n))
+  return [
+    {
+      id: 'o1', title: 'Renew car registration', due: day(-2), done: false,
+      description: 'Renew online through the DMV site. Needs the insurance card and the plate number.',
+      notes: 'Reminder letter came in the mail last week. Fee is about $120.',
+    },
+    { id: 'a1', title: 'Reply to inbox flags', due: day(0), done: false, note: '3 emails', source: 'Inbox agent' },
+    { id: 'a2', title: 'Order groceries', due: day(0), done: false, note: 'Tonight' },
+    { id: 'b1', title: 'Submit daycare form', due: day(1), done: false, description: 'Annual enrollment form, both signatures needed.' },
+    { id: 'b2', title: 'Prep vendor demo questions', due: day(1), done: false, note: 'Before Thu 11 AM', source: 'Calendar' },
+    { id: 'c1', title: 'Book oil change', due: day(3), done: false },
+    { id: 'c2', title: 'Set up MCP endpoint', due: day(4), done: false },
+    { id: 'e1', title: 'Plan holiday travel', due: day(14), done: false },
+    { id: 'd1', title: 'Review Lambda cost report', due: day(0), done: true, doneAt: day(0) },
+    { id: 'd2', title: 'Pay water bill', due: day(-1), done: true, doneAt: day(-1) },
+  ]
+}
+
+export function mockSummaries(now: Date): Summary[] {
+  const date = toISODate(now)
+  return [
+    { id: 's1', date, source: 'Calendar agent', text: 'Daycare pickup overlaps your 5:15 call. Move the call or ask for coverage?' },
+    { id: 's2', date, source: 'Inbox agent', text: '3 emails flagged for a reply, one waiting since yesterday.' },
+    { id: 's3', date, source: 'Spending agent', text: 'Spending is on pace for the week. No unusual charges.' },
+    { id: 's4', date, source: 'Tasks agent', text: 'Car registration is two days overdue.' },
+  ]
+}
+
+export function mockEvents(now: Date): CalendarEvent[] {
+  const monday = addDays(startOfDay(now), -((now.getDay() + 6) % 7))
+  const at = (offset: number) => toISODate(addDays(monday, offset))
+  const standup = (offset: number): CalendarEvent => ({
+    id: `standup-${offset}`, date: at(offset), time: '9:30 – 9:45 AM', start: 570, end: 585,
+    title: 'Standup', where: 'Zoom', calendar: 'Work',
+  })
+  return [
+    standup(0),
+    { id: 'e-mon-1', date: at(0), time: '3:00 – 4:00 PM', start: 900, end: 960, title: 'Architecture review', where: 'Conf room B', calendar: 'Work' },
+    standup(1),
+    { id: 'e-tue-1', date: at(1), time: '2:00 – 2:45 PM', start: 840, end: 885, title: 'Sprint planning', where: 'Zoom', calendar: 'Work' },
+    { id: 'e-tue-2', date: at(1), time: '4:15 – 4:45 PM', start: 975, end: 1005, title: '1:1 sync', where: 'Office', calendar: 'Work' },
+    { id: 'e-tue-3', date: at(1), time: '5:30 PM', start: 1050, end: 1080, title: 'Daycare pickup', where: 'Daycare', calendar: 'Family' },
+    standup(2),
+    { id: 'e-wed-1', date: at(2), time: '5:30 – 6:30 PM', start: 1050, end: 1110, title: 'Gym', where: 'Downtown', calendar: 'Personal' },
+    standup(3),
+    { id: 'e-thu-1', date: at(3), time: '11:00 AM – 12:00 PM', start: 660, end: 720, title: 'Vendor demo', where: 'Zoom', calendar: 'Work' },
+    standup(4),
+    { id: 'e-fri-1', date: at(4), time: '4:00 PM', start: 960, end: 990, title: 'Early daycare pickup', where: 'Daycare', calendar: 'Family' },
+    { id: 'e-sat-1', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Family' },
+  ]
+}

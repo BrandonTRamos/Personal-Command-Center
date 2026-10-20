@@ -1,0 +1,37 @@
+import { useState } from 'react'
+import { AddTaskSheet } from './components/AddTaskSheet'
+import { TaskDetailSheet } from './components/TaskDetailSheet'
+import { TabBar, type Tab } from './components/TabBar'
+import { DesktopApp } from './desktop/DesktopApp'
+import { useIsDesktop } from './lib/useIsDesktop'
+import { useTasks } from './lib/useTasks'
+import { Calendar } from './screens/Calendar'
+import { Tasks } from './screens/Tasks'
+import { Today } from './screens/Today'
+
+function App() {
+  const [tab, setTab] = useState<Tab>('today')
+  const [adding, setAdding] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const { tasks, toggle, add, update } = useTasks()
+  const desktop = useIsDesktop()
+  const openAdd = () => setAdding(true)
+  const openTask = tasks.find((t) => t.id === openId)
+
+  if (desktop) return <DesktopApp tab={tab} onTab={setTab} tasks={tasks} onToggle={toggle} onAdd={add} onUpdate={update} />
+
+  return (
+    <div className="app">
+      <main className="main">
+        {tab === 'today' && <Today tasks={tasks} onToggle={toggle} onNavigate={setTab} onAdd={openAdd} onOpen={setOpenId} />}
+        {tab === 'calendar' && <Calendar />}
+        {tab === 'tasks' && <Tasks tasks={tasks} onToggle={toggle} onAdd={openAdd} onOpen={setOpenId} />}
+      </main>
+      <TabBar active={tab} onChange={setTab} />
+      {adding && <AddTaskSheet onAdd={add} onClose={() => setAdding(false)} />}
+      {openTask && <TaskDetailSheet key={openTask.id} task={openTask} onSave={update} onClose={() => setOpenId(null)} />}
+    </div>
+  )
+}
+
+export default App
