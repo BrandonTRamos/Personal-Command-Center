@@ -18,7 +18,7 @@ STEP 1: GET THE PRODUCTION OUTPUTS
 ----------------------------------
 From the repo root:
 
-  npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --outputs-out-dir /tmp/prod-outputs
+  npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --format json --out-dir /tmp/prod-outputs
 
 This writes /tmp/prod-outputs/amplify_outputs.json. Its "custom" section holds
 the production MCP URL and the API key table. (Do not use the repo's own

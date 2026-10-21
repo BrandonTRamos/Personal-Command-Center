@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { PlusIcon, SparkIcon } from '../components/Icons'
 import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
+import { CALENDAR_COLORS } from '../lib/calendars'
 import { useNow } from '../lib/now'
 import { greeting, headerDate, toISODate } from '../lib/dates'
 import { BriefCheck, BriefUndo } from '../components/BriefParts'
@@ -74,9 +76,14 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         {events.length ? (
           <div className="event-chips">
             {events.map((e) => (
-              <div key={e.id} className="card event-chip">
+              <div
+                key={e.id}
+                className="card event-chip"
+                style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+              >
                 <div className="event-chip-time">{e.time.split(' – ')[0]}</div>
                 <div className="event-chip-title">{e.title}</div>
+                <div className="tag">{e.calendar}</div>
               </div>
             ))}
           </div>

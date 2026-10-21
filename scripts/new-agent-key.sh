@@ -3,7 +3,7 @@
 #
 # Usage: scripts/new-agent-key.sh <agent-name> [outputs-file]
 #   outputs-file defaults to amplify_outputs.json (the sandbox). For production, fetch its outputs first:
-#   npx ampx generate outputs --app-id <app-id> --branch main --outputs-out-dir /tmp/prod-outputs
+#   npx ampx generate outputs --app-id <app-id> --branch main --format json --out-dir /tmp/prod-outputs
 #   scripts/new-agent-key.sh Grokbot /tmp/prod-outputs/amplify_outputs.json
 set -euo pipefail
 
