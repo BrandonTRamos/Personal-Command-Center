@@ -296,7 +296,8 @@ h2 {
   color: var(--brief-label);
 }
 
-.brief-spark { color: var(--accent); flex-shrink: 0; }
+/* Same charcoal as the card, so only the radar shows. Pulled left to line up with the checkboxes below. */
+.brief-logo { flex-shrink: 0; margin: -8px 0 -8px -6px; }
 
 .brief-list {
   list-style: none;

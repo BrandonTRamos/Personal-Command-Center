@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from 'react'
-import { PlusIcon, SparkIcon } from '../components/Icons'
+import { PlusIcon } from '../components/Icons'
+import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
@@ -66,7 +67,7 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
 
       <section className="brief" aria-label="Your brief">
         <div className="brief-head">
-          <SparkIcon size={18} className="brief-spark" />
+          <Logo size={32} className="brief-logo" />
           <h2>
             Your brief ·{' '}
             {brief.length === 0

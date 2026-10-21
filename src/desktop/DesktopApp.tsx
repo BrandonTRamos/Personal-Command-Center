@@ -3,7 +3,7 @@ import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
-import { SparkIcon } from '../components/Icons'
+import { Logo } from '../components/Logo'
 import { TABS, type Tab } from '../components/tabs'
 import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
@@ -37,9 +37,7 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
     <div className="dt-app">
       <aside className="dt-side">
         <div className="dt-brand">
-          <span className="dt-logo">
-            <SparkIcon size={16} />
-          </span>
+          <Logo size={34} className="dt-logo" />
           <span className="dt-brand-name">Command Center</span>
         </div>
         <nav className="dt-nav" aria-label="Main">
