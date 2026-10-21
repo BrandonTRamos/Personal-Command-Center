@@ -4,6 +4,7 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
+import { ThemeSelect } from '../components/ThemeSelect'
 import { TABS, type Tab } from '../components/tabs'
 import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
@@ -49,6 +50,7 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
           ))}
         </nav>
         <div className="dt-side-foot">
+          <ThemeSelect />
           <div className="sync">
             <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
             <span>{status.text}</span>

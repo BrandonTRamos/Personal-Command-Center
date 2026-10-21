@@ -22,6 +22,63 @@
   --danger: #b3261e;
   --ok: #2e9c6a;
   --radius: 16px;
+
+  /* Primary buttons, selected days, checkboxes. */
+  --ink-hover: #000000;
+  --on-ink: #ffffff;
+  --on-ink-2: #d4d4ce;
+  --brief-border: transparent;
+  --brief-check: #8b8b84;
+  --brief-rule: #34342f;
+  --brief-action: #f4b08a;
+  --danger-bg: #fbeceb;
+  --empty-border: #d6d6d0;
+  --shadow: rgba(0, 0, 0, 0.08);
+  --backdrop: rgba(26, 26, 24, 0.4);
+  /* How strongly event blocks are tinted with their calendar colour. */
+  --tint: 9%;
+  --tint-hover: 16%;
+  --today-col: #fafaf6;
+  color-scheme: light;
+}
+
+/* Dark mode, themed on the app icon: charcoal surfaces and radar green. */
+:root[data-theme='dark'] {
+  --bg: #111210;
+  --text: #ecede8;
+  --text-2: #a3a69e;
+  --text-muted: #8c8f88;
+  --text-done: #6f726b;
+  --card: #1c1c1a;
+  --border: #2c2e2a;
+  --divider: #262824;
+  --chip: #2a2c28;
+  --segment-bg: #0c0d0b;
+  --ink: #34c77b;
+  --ink-hover: #48d68c;
+  --on-ink: #0b1a12;
+  --on-ink-2: #1f4d33;
+  /* Same charcoal as the icon tile, outlined in the icon's ring green. */
+  --brief-bg: #1c1c1a;
+  --brief-border: #255d3f;
+  --brief-text: #ecede8;
+  --brief-label: #9fd9b8;
+  --brief-check: #4f7a62;
+  --brief-rule: #2a3a31;
+  --brief-action: #7fe3ae;
+  --accent: #34c77b;
+  --link: #5ee6a0;
+  --link-hover: #8bf0bd;
+  --danger: #ff7a6e;
+  --danger-bg: #3a1d1a;
+  --ok: #34c77b;
+  --empty-border: #34362f;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --tint: 18%;
+  --tint-hover: 26%;
+  --today-col: #171d19;
+  color-scheme: dark;
 }
 
 * {
@@ -208,7 +265,7 @@ h2 {
 
 .empty {
   background: var(--card);
-  border: 1px dashed #d6d6d0;
+  border: 1px dashed var(--empty-border);
   border-radius: var(--radius);
   padding: 24px;
   text-align: center;
@@ -232,7 +289,7 @@ h2 {
 
 .tag.priority.high {
   color: var(--danger);
-  background: #fbeceb;
+  background: var(--danger-bg);
 }
 
 .tag.priority.low {
@@ -267,12 +324,13 @@ h2 {
 .icon-btn.solid {
   border: none;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* ---------- Today ---------- */
 
 .brief {
+  border: 1px solid var(--brief-border);
   background: var(--brief-bg);
   color: var(--brief-text);
   border-radius: 22px;
@@ -330,7 +388,7 @@ h2 {
   width: 20px;
   height: 20px;
   margin: 0;
-  border: 2px solid #8b8b84;
+  border: 2px solid var(--brief-check);
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
@@ -345,7 +403,7 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid #34342f;
+  border-top: 1px solid var(--brief-rule);
   font-size: 13px;
   color: var(--brief-label);
 }
@@ -362,7 +420,7 @@ h2 {
   padding: 0 4px;
   border: none;
   background: none;
-  color: #f4b08a;
+  color: var(--brief-action);
   font-size: 14px;
   font-weight: 700;
 }
@@ -494,7 +552,7 @@ h2 {
 .segmented button[aria-pressed='true'] {
   background: var(--card);
   color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px var(--shadow);
 }
 
 /* ---------- Calendar ---------- */
@@ -541,7 +599,7 @@ h2 {
 .day[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .day-label { font-size: 11px; font-weight: 600; opacity: 0.8; }
@@ -555,7 +613,7 @@ h2 {
 }
 
 .day-dot[data-on='true'] { background: var(--text); }
-.day[aria-pressed='true'] .day-dot[data-on='true'] { background: #fff; }
+.day[aria-pressed='true'] .day-dot[data-on='true'] { background: var(--on-ink); }
 
 .event-card {
   display: flex;
@@ -589,7 +647,7 @@ h2 {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(26, 26, 24, 0.4);
+  background: var(--backdrop);
 }
 
 .sheet {
@@ -697,7 +755,7 @@ textarea.field {
 .btn.primary {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .btn:disabled {
@@ -738,7 +796,7 @@ textarea.field {
 }
 
 .icon-ghost:hover {
-  background: #fbeceb;
+  background: var(--danger-bg);
   color: var(--danger);
 }
 
@@ -758,10 +816,46 @@ textarea.field {
 .btn.danger {
   border-color: var(--danger);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .btn.danger-outline {
   border-color: var(--danger);
   color: var(--danger);
 }
+
+/* ---------- Theme picker ---------- */
+
+.theme-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.theme-select select {
+  min-height: 44px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238c8f88' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.screen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* On the phone the word "Theme" is implied by the control's place in the header. */
+.screen-top .theme-select-label { display: none; }

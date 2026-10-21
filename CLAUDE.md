@@ -52,6 +52,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Cards white, 1px #E4E4DF border, 16px radius
 - Brief card #1C1C1A; accent #F07A3E (decorative only, not for text)
 - Touch targets at least 44px
+- Dark mode: themed on the radar app icon (charcoal surfaces, green accent). All colours are tokens in `src/index.css` (`:root` and `:root[data-theme='dark']`); don't hard-code colours in rules. A System/Light/Dark picker sits in the mobile Today header and the desktop sidebar; the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.

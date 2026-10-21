@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
+import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
@@ -40,7 +41,10 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
   return (
     <div className="screen stack-22">
       <header className="stack-4">
-        <div className="eyebrow-date">{headerDate(now)}</div>
+        <div className="screen-top">
+          <div className="eyebrow-date">{headerDate(now)}</div>
+          <ThemeSelect />
+        </div>
         <h1 className="title">
           {greeting(now)}, Brandon
         </h1>

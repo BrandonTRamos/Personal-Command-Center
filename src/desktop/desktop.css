@@ -97,7 +97,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 12px;
   font-weight: 800;
 }
@@ -191,10 +191,10 @@
 .pill.solid {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
-.pill.solid:hover { background: #000; }
+.pill.solid:hover { background: var(--ink-hover); }
 
 .icon-btn.outline:hover { background: var(--chip); }
 
@@ -330,12 +330,12 @@
   border: none;
   border-left: 3px solid var(--c);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--c) 9%, #fff);
+  background: color-mix(in srgb, var(--c) var(--tint), var(--card));
   color: var(--text);
   text-align: left;
 }
 
-button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
+button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card)); }
 
 .ev.plain {
   padding: 5px 10px;
@@ -369,10 +369,10 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
 
 .ev[aria-pressed='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
-.ev[aria-pressed='true'] .ev-meta { color: #d4d4ce; }
+.ev[aria-pressed='true'] .ev-meta { color: var(--on-ink-2); }
 
 /* ---------- Week grid ---------- */
 
@@ -417,7 +417,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
 
 .wk-num[data-today='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .wk-body {
@@ -448,7 +448,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   border-left: 1px solid var(--divider);
 }
 
-.wk-col[data-today='true'] { background: #fafaf6; }
+.wk-col[data-today='true'] { background: var(--today-col); }
 
 .wk-col .tl-now { left: 0; }
 
@@ -672,7 +672,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
 .qa-nodate[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* All-day events: a strip above the Today timeline and a row under the week's day headers. */
@@ -691,7 +691,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   border: none;
   border-left: 3px solid var(--c);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--c) 9%, #fff);
+  background: color-mix(in srgb, var(--c) var(--tint), var(--card));
   color: var(--text);
   font-size: 12px;
   font-weight: 700;
@@ -700,11 +700,11 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   white-space: nowrap;
 }
 
-button.ad-pill:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
+button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card)); }
 
 .ad-pill[aria-pressed='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .wk-allday {
@@ -781,3 +781,7 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
 @media (max-width: 1000px) {
   .dt-cols { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Theme picker in the sidebar footer. */
+.dt-side-foot .theme-select { justify-content: space-between; }
+.dt-side-foot .theme-select select { min-height: 36px; }
