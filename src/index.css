@@ -37,6 +37,7 @@ body,
 }
 
 body {
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--text);
   font-family: 'Manrope Variable', system-ui, sans-serif;
@@ -59,9 +60,12 @@ h2 {
 /* ---------- Shell ---------- */
 
 .app {
+  /* Pinned to the screen so only .screen scrolls. With a normal 100dvh box, iOS can scroll or bounce the
+     whole page (especially on the launch screen), which drags the tab bar along with it. */
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
   max-width: 430px;
   margin: 0 auto;
   background: var(--bg);
@@ -79,6 +83,8 @@ h2 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Keep the scroll (and its bounce) inside the screen instead of passing it on to the page. */
+  overscroll-behavior-y: contain;
   padding: max(28px, env(safe-area-inset-top)) 20px 24px;
   display: flex;
   flex-direction: column;
