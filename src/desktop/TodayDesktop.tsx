@@ -5,8 +5,9 @@ import type { CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { fullDate, greeting, toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
+import { BriefCheck, BriefUndo } from '../components/BriefParts'
 import { PriorityTag } from '../components/PriorityTag'
-import { GROUP_ORDER, dueLabelShort, groupOf, isOverdue, sortTasks } from '../lib/tasks'
+import { groupOf, sortTasks } from '../lib/tasks'
 import { useSummaries } from '../lib/useSummaries'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
 
@@ -27,7 +28,7 @@ const sourceLabel = (source: string) => source.replace(/ agent$/i, '')
 export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen }: Props) {
   const now = useNow()
   const today = toISODate(now)
-  const brief = useSummaries(now)
+  const { brief, cleared, complete, undo } = useSummaries(now)
 
   const dayEvents = useMemo(
     () => allEvents.filter((e) => e.date === today).sort((a, b) => a.start - b.start),
@@ -41,11 +42,8 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
   const nowAt = nowPercent(now, first, last)
   const slots = layoutDay(events)
 
-  const shown = tasks.filter((t) => !t.done && groupOf(t, now) !== 'Later')
-  const overdue = shown.filter((t) => isOverdue(t, now)).length
-  const groups = GROUP_ORDER.map((name) => ({ name, items: sortTasks(shown.filter((t) => groupOf(t, now) === name)) })).filter(
-    (g) => g.items.length > 0,
-  )
+  // Only what's due today. Overdue and upcoming tasks live on the Tasks screen.
+  const shown = sortTasks(tasks.filter((t) => !t.done && groupOf(t, now) === 'Today'))
 
   return (
     <div className="dt-content">
@@ -79,54 +77,43 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
         <ul className="brief-list">
           {brief.map((b) => (
             <li key={b.id}>
-              <span className="brief-dot" aria-hidden="true" />
+              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
               <span>{b.text}</span>
               <span className="brief-src">{sourceLabel(b.source)}</span>
             </li>
           ))}
         </ul>
+        <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
 
       <div className="dt-cols">
         <section className="card dt-card" aria-label="Tasks">
           <div className="dt-card-head">
             <h2>Tasks</h2>
-            <span className="muted-13">
-              {shown.length} open{overdue ? ` · ${overdue} overdue` : ''}
-            </span>
+            <span className="muted-13">{shown.length} open</span>
           </div>
           <div className="dt-card-body">
-            {groups.map((g) => (
-              <div key={g.name}>
-                <h3 className="tb-group" data-overdue={g.name === 'Overdue'}>
-                  {g.name}
-                </h3>
-                {g.items.map((t) => (
-                  <div key={t.id} className="tb-row compact">
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        aria-label={`Complete ${t.title}`}
-                        checked={t.done}
-                        onChange={() => onToggle(t.id)}
-                      />
-                    </label>
-                    <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
-                      <span>{t.title}</span>
-                      {t.description && <span className="row-sub">{t.description}</span>}
-                    </button>
-                    <span className="tb-tags">
-                      <PriorityTag task={t} />
-                      {t.source && <span className="tag">{t.source}</span>}
-                    </span>
-                    <span className="tb-due" data-overdue={isOverdue(t, now)}>
-                      {dueLabelShort(t, now)}
-                    </span>
-                  </div>
-                ))}
+            {shown.map((t) => (
+              <div key={t.id} className="tb-row compact">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    aria-label={`Complete ${t.title}`}
+                    checked={t.done}
+                    onChange={() => onToggle(t.id)}
+                  />
+                </label>
+                <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
+                  <span>{t.title}</span>
+                  {t.description && <span className="row-sub">{t.description}</span>}
+                </button>
+                <span className="tb-tags">
+                  <PriorityTag task={t} />
+                  {t.source && <span className="tag">{t.source}</span>}
+                </span>
               </div>
             ))}
-            {groups.length === 0 && <div className="empty">All clear for the week.</div>}
+            {shown.length === 0 && <div className="empty">All clear for today.</div>}
           </div>
           <div className="dt-card-foot">
             <button type="button" className="link" onClick={() => onNavigate('tasks')}>
@@ -158,13 +145,14 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
               ))}
               <div className="tl-events">
                 {events.map((e) => {
-                  const style = { ...blockStyle(e, first, last, slots.get(e.id), 8, 0, 36), '--c': CALENDAR_COLORS[e.calendar] }
+                  const style = {
+                    ...blockStyle(e, first, last, slots.get(e.id), 8, 0, 36),
+                    '--c': CALENDAR_COLORS[e.calendar],
+                  }
                   return (
                     <div key={e.id} className="ev plain" style={style as CSSProperties}>
                       <span className="ev-title">{e.title}</span>
-                      <span className="ev-meta">
-                        {[e.time, e.where].filter(Boolean).join(' · ')}
-                      </span>
+                      <span className="ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
                     </div>
                   )
                 })}

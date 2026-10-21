@@ -29,6 +29,9 @@ export type Summary = {
   date: string
   source: string
   text: string
+  /** ISO datetime the user checked it off. Completed items leave the brief. */
+  completedAt?: string
+  createdAt?: string
 }
 
 /** What the add-task sheet hands back. */

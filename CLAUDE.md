@@ -55,7 +55,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
-- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high), `get_today` (today's brief + overdue/due-today open tasks). Items are tagged with the agent's name as `source`.
+- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks). Items are tagged with the agent's name as `source`.
 - Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). Revoke by deleting the item or setting `revokedAt` on it.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
 - Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.

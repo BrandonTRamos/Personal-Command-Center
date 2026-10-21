@@ -3,6 +3,7 @@ import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { greeting, headerDate, toISODate } from '../lib/dates'
+import { BriefCheck, BriefUndo } from '../components/BriefParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { groupOf, sortTasks } from '../lib/tasks'
 import { useSummaries } from '../lib/useSummaries'
@@ -19,17 +20,17 @@ type Props = {
 export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen }: Props) {
   const now = useNow()
   const today = toISODate(now)
-  const brief = useSummaries(now)
+  const { brief, cleared, complete, undo } = useSummaries(now)
   const minutesNow = now.getHours() * 60 + now.getMinutes()
   // All-day events, then what's left of the day.
   const events = allEvents
     .filter((e) => e.date === today && (e.allDay || e.start >= minutesNow))
     .sort((a, b) => a.start - b.start)
     .slice(0, 3)
-  // Open tasks due today or earlier. Tasks done today stay (struck through) so ticking one doesn't make it vanish.
+  // Open tasks due today. Tasks done today stay (struck through) so ticking one doesn't make it vanish.
   const list = tasks.filter((t) => {
     const g = groupOf(t, now)
-    if (g !== 'Overdue' && g !== 'Today') return false
+    if (g !== 'Today') return false
     return !t.done || t.doneAt === today
   })
 
@@ -55,11 +56,12 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         <ul className="brief-list">
           {brief.map((b) => (
             <li key={b.id}>
-              <span className="brief-dot" aria-hidden="true" />
+              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
               <span>{b.text}</span>
             </li>
           ))}
         </ul>
+        <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
 
       <section className="stack-10">

@@ -103,8 +103,10 @@ add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               priority (low, normal or high; default normal)
 
 get_today     date (YYYY-MM-DD, default today)
-              Returns today's brief items plus open tasks that are overdue or due
-              today. Call it first so Grokbot doesn't duplicate what's there.
+              Returns today's brief items (summaries), the brief items you have already
+              checked off in the app (completedSummaries), and open tasks that are
+              overdue or due today. Call it first so Grokbot doesn't duplicate what's
+              there, and never re-add a completed item.
 
 "Today" defaults to the America/New_York timezone. To change it, edit APP_TIMEZONE in
 amplify/functions/mcp/resource.ts and push.

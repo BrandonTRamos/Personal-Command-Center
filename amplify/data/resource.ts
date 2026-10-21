@@ -27,6 +27,8 @@ const schema = a.schema({
       date: a.date().required(),
       source: a.string().required(),
       text: a.string().required(),
+      /** Set when the user checks the item off the brief. Agents still see it in get_today. */
+      completedAt: a.datetime(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

@@ -81,9 +81,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props
           <div className="tb-row tb-head">
             <span />
             <span>Task</span>
-            <span>Priority</span>
-            <span>Source</span>
-            <span>Added</span>
+            <span className="c-priority">Priority</span>
+            <span className="c-source">Source</span>
+            <span className="c-added">Added</span>
             <span className="tb-due">{showDone ? 'Completed' : 'Due'}</span>
             <span />
           </div>
@@ -106,13 +106,13 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props
                     <span className={t.done ? 'done-text' : undefined}>{t.title}</span>
                     {t.description && <span className="row-sub">{t.description}</span>}
                   </button>
-                  <span className="tb-src">
+                  <span className="tb-src c-priority">
                     {priorityOf(t) === 'normal' ? <span className="tb-you">Normal</span> : <PriorityTag task={t} />}
                   </span>
-                  <span className="tb-src">
+                  <span className="tb-src c-source">
                     {t.source ? <span className="tag">{t.source}</span> : <span className="tb-you">You</span>}
                   </span>
-                  <span className="tb-added">{addedLabel(t, now)}</span>
+                  <span className="tb-added c-added">{addedLabel(t, now)}</span>
                   <span className="tb-due" data-overdue={isOverdue(t, now)}>
                     {t.done ? taskMeta(t, now) : dueLabel(t, now)}
                   </span>

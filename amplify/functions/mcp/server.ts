@@ -11,7 +11,10 @@ export type TaskInput = { title: string; due?: string; note?: string; descriptio
 
 export type TodaySnapshot = {
   date: string
-  summaries: { text: string; source: string }[]
+  /** Brief items still showing on the user's Today screen. */
+  summaries: { id: string; text: string; source: string }[]
+  /** Brief items the user checked off. They are gone from the screen and must not be added again. */
+  completedSummaries: { id: string; text: string; source: string; completedAt: string }[]
   overdue: TaskView[]
   today: TaskView[]
 }
@@ -46,7 +49,7 @@ const TOOLS = [
   {
     name: 'add_summary',
     description:
-      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention.",
+      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -76,7 +79,7 @@ const TOOLS = [
   {
     name: 'get_today',
     description:
-      "Get today's brief items and the user's open tasks that are overdue or due today. Use it to avoid duplicating what is already there.",
+      "Get today's brief and the user's open tasks that are overdue or due today. `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them, so never add those again. Use this to avoid duplicating anything.",
     inputSchema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' } },

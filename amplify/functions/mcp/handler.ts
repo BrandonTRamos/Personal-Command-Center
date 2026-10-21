@@ -78,7 +78,10 @@ const store: Store = {
     })
     return {
       date,
-      summaries: summaries.map((s) => ({ text: s.text, source: s.source })),
+      summaries: summaries.filter((s) => !s.completedAt).map((s) => ({ id: s.id, text: s.text, source: s.source })),
+      completedSummaries: summaries
+        .filter((s) => s.completedAt)
+        .map((s) => ({ id: s.id, text: s.text, source: s.source, completedAt: s.completedAt! })),
       overdue: due.filter((t) => (t.due ?? '') < date).map(view),
       today: due.filter((t) => t.due === date).map(view),
     }

@@ -307,6 +307,59 @@ h2 {
   line-height: 1.45;
 }
 
+/* Replaces the bullet: a checkbox that clears the item. */
+.brief-check {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px -8px;
+  cursor: pointer;
+}
+
+.brief-check input {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid #8b8b84;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.brief-check input:hover { border-color: var(--accent); }
+.brief-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.brief-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #34342f;
+  font-size: 13px;
+  color: var(--brief-label);
+}
+
+.brief-undo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brief-undo button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #f4b08a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .brief-dot {
   width: 6px;
   height: 6px;
