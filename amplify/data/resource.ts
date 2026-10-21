@@ -1,4 +1,6 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
+import { calendarSync } from '../functions/calendar-sync/resource'
+import { mcp } from '../functions/mcp/resource'
 
 const schema = a.schema({
   Task: a
@@ -25,7 +27,41 @@ const schema = a.schema({
       text: a.string().required(),
     })
     .authorization((allow) => [allow.authenticated()]),
+
+  /** Google Calendar events, written only by the calendar-sync function. */
+  Event: a
+    .model({
+      /** Work, Family or Personal. */
+      calendar: a.string().required(),
+      title: a.string().required(),
+      location: a.string(),
+      allDay: a.boolean().required(),
+      /** ISO datetime, or `YYYY-MM-DD` when all-day. */
+      startsAt: a.string().required(),
+      /** Same format as `startsAt`; exclusive end date when all-day. */
+      endsAt: a.string().required(),
+      /** Link to the event in Google Calendar. */
+      link: a.string(),
+      /** Google's `updated` timestamp, used to detect changes. */
+      updated: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
+
+  /** One row (id "google") with the outcome of the last calendar sync. */
+  CalendarSync: a
+    .model({
+      syncedAt: a.string().required(),
+      /** Null when the last sync succeeded. */
+      error: a.string(),
+      eventCount: a.integer().required(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
 })
+  // The functions read and write the models on behalf of external agents (mcp) and Google Calendar (calendarSync).
+  .authorization((allow) => [
+    allow.resource(mcp).to(['query', 'mutate']),
+    allow.resource(calendarSync).to(['query', 'mutate']),
+  ])
 
 export type Schema = ClientSchema<typeof schema>
 

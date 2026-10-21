@@ -48,13 +48,18 @@ export type CalendarEvent = {
   id: string
   /** `YYYY-MM-DD` */
   date: string
-  /** Display string, e.g. "2:00 – 2:45 PM" */
+  /** Display string, e.g. "2:00 – 2:45 PM", or "All day" */
   time: string
+  /** All-day events have no time of day: `start` and `end` are 0 and they stay out of the hourly timelines. */
+  allDay: boolean
   /** Minutes since midnight. Also the sort key. */
   start: number
   /** Minutes since midnight. Equals `start + 30` when the event has no end time. */
   end: number
   title: string
+  /** Empty when the event has no location. */
   where: string
   calendar: CalendarName
+  /** Link to the event in Google Calendar. */
+  link?: string
 }

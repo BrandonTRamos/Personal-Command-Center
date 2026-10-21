@@ -1,7 +1,6 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, PinIcon, PlusIcon } from '../components/Icons'
-import { mockEvents } from '../data/mock'
-import type { CalendarName } from '../data/types'
+import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES } from '../lib/calendars'
 import { addDays, fromISODate, longDayTitle, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
@@ -9,27 +8,34 @@ import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, 
 
 const ROW = 48
 
-export function CalendarDesktop() {
+type Props = {
+  events: CalendarEvent[]
+}
+
+export function CalendarDesktop({ events }: Props) {
   const now = useNow()
   const [weekStart, setWeekStart] = useState(() => startOfWeek(now))
   const [picked, setPicked] = useState<string | null>(null)
   const [hidden, setHidden] = useState<ReadonlySet<CalendarName>>(new Set())
 
-  const all = useMemo(() => mockEvents(now), [now])
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const keys = days.map(toISODate)
   const todayKey = toISODate(now)
 
-  const weekEvents = all.filter((e) => keys.includes(e.date)).sort((a, b) => a.start - b.start)
+  const weekEvents = events.filter((e) => keys.includes(e.date)).sort((a, b) => a.start - b.start)
   const visible = weekEvents.filter((e) => !hidden.has(e.calendar))
-  const [first, last] = hourRange(weekEvents, 8, 18)
+  const [first, last] = hourRange(
+    weekEvents.filter((e) => !e.allDay),
+    8,
+    18,
+  )
   const hours = hoursBetween(first, last)
   const nowAt = nowPercent(now, first, last)
 
   // Default to what's coming next today, else anything today, else the first event of the week.
   const minutesNow = now.getHours() * 60 + now.getMinutes()
   const fallback =
-    visible.find((e) => e.date === todayKey && e.start >= minutesNow) ??
+    visible.find((e) => e.date === todayKey && !e.allDay && e.start >= minutesNow) ??
     visible.find((e) => e.date === todayKey) ??
     visible[0]
   const selected = visible.find((e) => e.id === picked) ?? fallback
@@ -88,6 +94,30 @@ export function CalendarDesktop() {
               ))}
             </div>
 
+            {visible.some((e) => e.allDay) && (
+              <div className="wk-grid wk-allday">
+                <span className="wk-allday-label">All day</span>
+                {keys.map((key) => (
+                  <div key={key} className="wk-allday-col">
+                    {visible
+                      .filter((e) => e.date === key && e.allDay)
+                      .map((e) => (
+                        <button
+                          key={e.id}
+                          type="button"
+                          className="ad-pill"
+                          aria-pressed={e.id === selected?.id}
+                          style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                          onClick={() => setPicked(e.id)}
+                        >
+                          {e.title}
+                        </button>
+                      ))}
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="wk-grid wk-body" style={{ minHeight: hours.length * ROW }}>
               <div className="wk-lines" aria-hidden="true">
                 {hours.map((h) => (
@@ -102,7 +132,7 @@ export function CalendarDesktop() {
                 ))}
               </div>
               {keys.map((key) => {
-                const dayEvents = visible.filter((e) => e.date === key)
+                const dayEvents = visible.filter((e) => e.date === key && !e.allDay)
                 const slots = layoutDay(dayEvents)
                 return (
                   <div key={key} className="wk-col" data-today={key === todayKey}>
@@ -153,16 +183,18 @@ export function CalendarDesktop() {
                   <ClockIcon size={16} />
                   {longDayTitle(fromISODate(selected.date))} · {selected.time}
                 </div>
-                <div className="detail-row">
-                  <PinIcon size={16} />
-                  {selected.where}
-                </div>
+                {selected.where && (
+                  <div className="detail-row">
+                    <PinIcon size={16} />
+                    {selected.where}
+                  </div>
+                )}
                 <div className="detail-row">
                   <span className="detail-dot" style={{ background: CALENDAR_COLORS[selected.calendar] }} />
                   {selected.calendar} calendar
                 </div>
                 <div className="side-foot">
-                  <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
+                  <a className="link" href={selected.link ?? 'https://calendar.google.com'} target="_blank" rel="noreferrer">
                     Open in Google Calendar
                   </a>
                 </div>

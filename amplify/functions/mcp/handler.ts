@@ -1,0 +1,98 @@
+import { createHash } from 'node:crypto'
+import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
+import { DynamoDBClient, GetItemCommand } from '@aws-sdk/client-dynamodb'
+import { Amplify } from 'aws-amplify'
+import { generateClient } from 'aws-amplify/data'
+import { env } from '$amplify/env/mcp'
+import type { Schema } from '../../data/resource'
+import { handleRequest, type Store, type TodaySnapshot } from './server'
+
+const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
+Amplify.configure(resourceConfig, libraryOptions)
+const client = generateClient<Schema>({ authMode: 'iam' })
+const dynamo = new DynamoDBClient({})
+
+const KEYS_TABLE = process.env.AGENT_KEYS_TABLE
+const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
+
+/** Follows `nextToken` until a list query is exhausted. */
+async function listAll<T>(
+  page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>,
+): Promise<T[]> {
+  const items: T[] = []
+  let nextToken: string | undefined
+  do {
+    const res = await page(nextToken)
+    if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
+    items.push(...res.data)
+    nextToken = res.nextToken ?? undefined
+  } while (nextToken)
+  return items
+}
+
+function checked<T>(res: { data: T | null; errors?: unknown }): T {
+  if (res.errors || !res.data) throw new Error(`Write failed: ${JSON.stringify(res.errors)}`)
+  return res.data
+}
+
+const store: Store = {
+  async authenticate(token) {
+    if (!KEYS_TABLE) throw new Error('AGENT_KEYS_TABLE is not set')
+    const keyHash = createHash('sha256').update(token).digest('hex')
+    const { Item } = await dynamo.send(new GetItemCommand({ TableName: KEYS_TABLE, Key: { keyHash: { S: keyHash } } }))
+    if (!Item || Item.revokedAt || !Item.agent?.S) return null
+    return { name: Item.agent.S }
+  },
+
+  today() {
+    // en-CA formats as YYYY-MM-DD.
+    return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date())
+  },
+
+  async addSummary({ date, source, text }) {
+    const { id } = checked(await client.models.Summary.create({ date, source, text }))
+    return { id }
+  },
+
+  async addTask({ title, due, note, description, source }) {
+    const { id } = checked(
+      await client.models.Task.create({ title, due, note, description, source, done: false }),
+    )
+    return { id }
+  },
+
+  async getToday(date): Promise<TodaySnapshot> {
+    const [summaries, due] = await Promise.all([
+      listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
+      listAll((nextToken) =>
+        client.models.Task.list({ filter: { done: { eq: false }, due: { le: date } }, nextToken }),
+      ),
+    ])
+    const view = (t: (typeof due)[number]) => ({
+      id: t.id,
+      title: t.title,
+      due: t.due ?? null,
+      source: t.source ?? null,
+      note: t.note ?? null,
+    })
+    return {
+      date,
+      summaries: summaries.map((s) => ({ text: s.text, source: s.source })),
+      overdue: due.filter((t) => (t.due ?? '') < date).map(view),
+      today: due.filter((t) => t.due === date).map(view),
+    }
+  },
+}
+
+type FunctionUrlEvent = {
+  requestContext: { http: { method: string } }
+  headers: Record<string, string | undefined>
+  body?: string
+  isBase64Encoded?: boolean
+}
+
+export const handler = async (event: FunctionUrlEvent) => {
+  const raw = event.body ?? ''
+  const body = event.isBase64Encoded ? Buffer.from(raw, 'base64').toString('utf8') : raw
+  return handleRequest(store, { method: event.requestContext.http.method, headers: event.headers, body })
+}

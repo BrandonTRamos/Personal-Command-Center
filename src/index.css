@@ -419,6 +419,9 @@ h2 {
   background: var(--ok);
 }
 
+.sync-dot[data-tone='error'] { background: var(--danger); }
+.sync-dot[data-tone='idle'] { background: var(--text-muted); }
+
 .week-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

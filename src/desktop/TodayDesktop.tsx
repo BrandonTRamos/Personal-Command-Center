@@ -1,8 +1,7 @@
 import { useMemo, type CSSProperties } from 'react'
 import { PlusIcon, SparkIcon } from '../components/Icons'
 import type { Tab } from '../components/TabBar'
-import { mockEvents } from '../data/mock'
-import type { Task } from '../data/types'
+import type { CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { fullDate, greeting, toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
@@ -14,6 +13,7 @@ const ROW = 44
 
 type Props = {
   tasks: Task[]
+  events: CalendarEvent[]
   onToggle: (id: string) => void
   onNavigate: (tab: Tab) => void
   onAdd: () => void
@@ -23,15 +23,18 @@ type Props = {
 /** "Calendar agent" -> "Calendar" */
 const sourceLabel = (source: string) => source.replace(/ agent$/i, '')
 
-export function TodayDesktop({ tasks, onToggle, onNavigate, onAdd, onOpen }: Props) {
+export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen }: Props) {
   const now = useNow()
   const today = toISODate(now)
   const brief = useSummaries(now)
 
-  const events = useMemo(
-    () => mockEvents(now).filter((e) => e.date === today).sort((a, b) => a.start - b.start),
-    [now, today],
+  const dayEvents = useMemo(
+    () => allEvents.filter((e) => e.date === today).sort((a, b) => a.start - b.start),
+    [allEvents, today],
   )
+  // All-day events sit above the hourly timeline instead of in it.
+  const allDay = dayEvents.filter((e) => e.allDay)
+  const events = dayEvents.filter((e) => !e.allDay)
   const [first, last] = hourRange(events, 9, 18)
   const hours = hoursBetween(first, last)
   const nowAt = nowPercent(now, first, last)
@@ -131,9 +134,18 @@ export function TodayDesktop({ tasks, onToggle, onNavigate, onAdd, onOpen }: Pro
         <section className="card dt-card" aria-label="Today's events">
           <div className="dt-card-head">
             <h2>Today</h2>
-            <span className="muted-13">{events.length === 1 ? '1 event' : `${events.length} events`}</span>
+            <span className="muted-13">{dayEvents.length === 1 ? '1 event' : `${dayEvents.length} events`}</span>
           </div>
           <div className="dt-card-body fill">
+            {allDay.length > 0 && (
+              <div className="ad-row">
+                {allDay.map((e) => (
+                  <span key={e.id} className="ad-pill" style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}>
+                    {e.title}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="tl" style={{ minHeight: hours.length * ROW }}>
               {hours.map((h) => (
                 <div key={h} className="tl-row">
@@ -147,7 +159,7 @@ export function TodayDesktop({ tasks, onToggle, onNavigate, onAdd, onOpen }: Pro
                     <div key={e.id} className="ev plain" style={style as CSSProperties}>
                       <span className="ev-title">{e.title}</span>
                       <span className="ev-meta">
-                        {e.time} · {e.where}
+                        {[e.time, e.where].filter(Boolean).join(' · ')}
                       </span>
                     </div>
                   )

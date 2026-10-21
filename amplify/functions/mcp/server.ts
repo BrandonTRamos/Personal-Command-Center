@@ -1,0 +1,216 @@
+// Stateless MCP server over Streamable HTTP (JSON responses only).
+// Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
+
+const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+
+export type Agent = { name: string }
+
+export type TaskInput = { title: string; due?: string; note?: string; description?: string }
+
+export type TodaySnapshot = {
+  date: string
+  summaries: { text: string; source: string }[]
+  overdue: TaskView[]
+  today: TaskView[]
+}
+
+type TaskView = { id: string; title: string; due: string | null; source: string | null; note: string | null }
+
+export type Store = {
+  /** Resolves a bearer token to the agent it was issued to, or null. */
+  authenticate(token: string): Promise<Agent | null>
+  /** Today's date in the app's timezone, `YYYY-MM-DD`. */
+  today(): string
+  addSummary(input: { date: string; source: string; text: string }): Promise<{ id: string }>
+  addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
+  getToday(date: string): Promise<TodaySnapshot>
+}
+
+export type HttpRequest = { method: string; headers: Record<string, string | undefined>; body: string }
+export type HttpResponse = { statusCode: number; headers: Record<string, string>; body: string }
+
+type JsonRpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
+
+const JSON_HEADERS = { 'content-type': 'application/json' }
+
+const TOOLS = [
+  {
+    name: 'add_summary',
+    description:
+      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'The brief item, one short sentence.' },
+        date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'add_task',
+    description: "Add a task to the user's task list. It is tagged with your agent name so the user can see where it came from.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'What needs doing.' },
+        due: { type: 'string', description: 'YYYY-MM-DD. Omit for no due date.' },
+        note: { type: 'string', description: 'Short secondary line shown under the title, e.g. "3 emails".' },
+        description: { type: 'string', description: 'Longer explanation of the task.' },
+      },
+      required: ['title'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_today',
+    description:
+      "Get today's brief items and the user's open tasks that are overdue or due today. Use it to avoid duplicating what is already there.",
+    inputSchema: {
+      type: 'object',
+      properties: { date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' } },
+      additionalProperties: false,
+    },
+  },
+]
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE.test(value)) return false
+  const d = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(value)
+}
+
+class ToolError extends Error {}
+
+function text(value: unknown, field: string, max: number, required: boolean): string | undefined {
+  if (value === undefined || value === null || value === '') {
+    if (required) throw new ToolError(`${field} is required`)
+    return undefined
+  }
+  if (typeof value !== 'string') throw new ToolError(`${field} must be a string`)
+  const trimmed = value.trim()
+  if (!trimmed && required) throw new ToolError(`${field} is required`)
+  if (trimmed.length > max) throw new ToolError(`${field} must be at most ${max} characters`)
+  return trimmed || undefined
+}
+
+function date(value: unknown, field: string): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+  if (!isDate(value)) throw new ToolError(`${field} must be a valid date in YYYY-MM-DD format`)
+  return value
+}
+
+async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
+  switch (name) {
+    case 'add_summary': {
+      const summaryText = text(args.text, 'text', 500, true)!
+      const day = date(args.date, 'date') ?? store.today()
+      const { id } = await store.addSummary({ date: day, source: agent.name, text: summaryText })
+      return { id, date: day, source: agent.name }
+    }
+    case 'add_task': {
+      const input: TaskInput = {
+        title: text(args.title, 'title', 200, true)!,
+        due: date(args.due, 'due'),
+        note: text(args.note, 'note', 100, false),
+        description: text(args.description, 'description', 2000, false),
+      }
+      const { id } = await store.addTask({ ...input, source: agent.name })
+      return { id, source: agent.name }
+    }
+    case 'get_today':
+      return store.getToday(date(args.date, 'date') ?? store.today())
+    default:
+      throw new Error(`Unknown tool: ${name}`)
+  }
+}
+
+const rpcResult = (id: JsonRpcRequest['id'], result: unknown) => ({ jsonrpc: '2.0', id, result })
+const rpcError = (id: JsonRpcRequest['id'], code: number, message: string) => ({
+  jsonrpc: '2.0',
+  id: id ?? null,
+  error: { code, message },
+})
+
+const json = (statusCode: number, body: unknown, extra: Record<string, string> = {}): HttpResponse => ({
+  statusCode,
+  headers: { ...JSON_HEADERS, ...extra },
+  body: JSON.stringify(body),
+})
+
+async function handleMessage(store: Store, agent: Agent, msg: JsonRpcRequest): Promise<unknown | null> {
+  // Messages without an id are notifications and get no response.
+  const isNotification = msg.id === undefined
+  switch (msg.method) {
+    case 'initialize': {
+      const requested = msg.params?.protocolVersion
+      const version = typeof requested === 'string' && PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0]
+      return rpcResult(msg.id, {
+        protocolVersion: version,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'command-center', version: '1.0.0' },
+        instructions: `You are connected as ${agent.name}. Items you add are tagged with that name.`,
+      })
+    }
+    case 'ping':
+      return rpcResult(msg.id, {})
+    case 'tools/list':
+      return rpcResult(msg.id, { tools: TOOLS })
+    case 'tools/call': {
+      const name = msg.params?.name
+      if (typeof name !== 'string') return rpcError(msg.id, -32602, 'Missing tool name')
+      if (!TOOLS.some((t) => t.name === name)) return rpcError(msg.id, -32602, `Unknown tool: ${name}`)
+      const args = (msg.params?.arguments ?? {}) as Record<string, unknown>
+      try {
+        const result = await callTool(store, agent, name, args)
+        return rpcResult(msg.id, {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+          structuredContent: result,
+        })
+      } catch (err) {
+        // Tool failures are reported inside the result so the agent can read and correct them.
+        const message = err instanceof ToolError ? err.message : 'Internal error'
+        if (!(err instanceof ToolError)) console.error('Tool call failed', name, err)
+        return rpcResult(msg.id, { content: [{ type: 'text', text: message }], isError: true })
+      }
+    }
+    default:
+      if (isNotification) return null
+      return rpcError(msg.id, -32601, `Method not found: ${msg.method}`)
+  }
+}
+
+function bearerToken(headers: HttpRequest['headers']): string | null {
+  const match = /^Bearer\s+(\S+)$/i.exec(headers.authorization ?? '')
+  return match ? match[1] : null
+}
+
+export async function handleRequest(store: Store, req: HttpRequest): Promise<HttpResponse> {
+  // Stateless: no sessions and no server-to-client stream, so only POST is supported.
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed' }, { allow: 'POST' })
+
+  const token = bearerToken(req.headers)
+  const agent = token ? await store.authenticate(token) : null
+  if (!agent) return json(401, { error: 'Unauthorized' }, { 'www-authenticate': 'Bearer' })
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(req.body)
+  } catch {
+    return json(400, rpcError(null, -32700, 'Parse error'))
+  }
+
+  const batch = Array.isArray(parsed)
+  const messages = (batch ? parsed : [parsed]) as JsonRpcRequest[]
+  if (messages.length === 0 || messages.some((m) => typeof m !== 'object' || m === null || m.jsonrpc !== '2.0')) {
+    return json(400, rpcError(null, -32600, 'Invalid Request'))
+  }
+
+  const responses = (await Promise.all(messages.map((m) => handleMessage(store, agent, m)))).filter((r) => r !== null)
+  // Only notifications in, nothing to return.
+  if (responses.length === 0) return { statusCode: 202, headers: {}, body: '' }
+  return json(200, batch ? responses : responses[0])
+}

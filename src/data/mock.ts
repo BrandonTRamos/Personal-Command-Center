@@ -38,21 +38,22 @@ export function mockEvents(now: Date): CalendarEvent[] {
   const at = (offset: number) => toISODate(addDays(monday, offset))
   const standup = (offset: number): CalendarEvent => ({
     id: `standup-${offset}`, date: at(offset), time: '9:30 – 9:45 AM', start: 570, end: 585,
-    title: 'Standup', where: 'Zoom', calendar: 'Work',
+    title: 'Standup', where: 'Zoom', calendar: 'Work', allDay: false,
   })
   return [
     standup(0),
-    { id: 'e-mon-1', date: at(0), time: '3:00 – 4:00 PM', start: 900, end: 960, title: 'Architecture review', where: 'Conf room B', calendar: 'Work' },
+    { id: 'e-mon-1', date: at(0), time: '3:00 – 4:00 PM', start: 900, end: 960, title: 'Architecture review', where: 'Conf room B', calendar: 'Work', allDay: false },
     standup(1),
-    { id: 'e-tue-1', date: at(1), time: '2:00 – 2:45 PM', start: 840, end: 885, title: 'Sprint planning', where: 'Zoom', calendar: 'Work' },
-    { id: 'e-tue-2', date: at(1), time: '4:15 – 4:45 PM', start: 975, end: 1005, title: '1:1 sync', where: 'Office', calendar: 'Work' },
-    { id: 'e-tue-3', date: at(1), time: '5:30 PM', start: 1050, end: 1080, title: 'Daycare pickup', where: 'Daycare', calendar: 'Family' },
+    { id: 'e-tue-1', date: at(1), time: '2:00 – 2:45 PM', start: 840, end: 885, title: 'Sprint planning', where: 'Zoom', calendar: 'Work', allDay: false },
+    { id: 'e-tue-2', date: at(1), time: '4:15 – 4:45 PM', start: 975, end: 1005, title: '1:1 sync', where: 'Office', calendar: 'Work', allDay: false },
+    { id: 'e-tue-3', date: at(1), time: '5:30 PM', start: 1050, end: 1080, title: 'Daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
     standup(2),
-    { id: 'e-wed-1', date: at(2), time: '5:30 – 6:30 PM', start: 1050, end: 1110, title: 'Gym', where: 'Downtown', calendar: 'Personal' },
+    { id: 'e-wed-1', date: at(2), time: '5:30 – 6:30 PM', start: 1050, end: 1110, title: 'Gym', where: 'Downtown', calendar: 'Personal', allDay: false },
     standup(3),
-    { id: 'e-thu-1', date: at(3), time: '11:00 AM – 12:00 PM', start: 660, end: 720, title: 'Vendor demo', where: 'Zoom', calendar: 'Work' },
+    { id: 'e-thu-1', date: at(3), time: '11:00 AM – 12:00 PM', start: 660, end: 720, title: 'Vendor demo', where: 'Zoom', calendar: 'Work', allDay: false },
     standup(4),
-    { id: 'e-fri-1', date: at(4), time: '4:00 PM', start: 960, end: 990, title: 'Early daycare pickup', where: 'Daycare', calendar: 'Family' },
-    { id: 'e-sat-1', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Family' },
+    { id: 'e-fri-1', date: at(4), time: '4:00 PM', start: 960, end: 990, title: 'Early daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
+    { id: 'e-sun-1', date: at(6), time: 'All day', start: 0, end: 0, title: "Grandma's birthday", where: '', calendar: 'Family', allDay: true },
+    { id: 'e-sat-1', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Family', allDay: false },
   ]
 }

@@ -85,8 +85,8 @@
   padding: 0 8px;
 }
 
-.dt-side-foot .sync { white-space: nowrap; }
-.dt-side-foot .sync-dot { flex-shrink: 0; }
+.dt-side-foot .sync { align-items: flex-start; line-height: 1.35; }
+.dt-side-foot .sync-dot { flex-shrink: 0; margin-top: 4px; }
 
 .dt-user {
   display: flex;
@@ -679,4 +679,56 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   border-color: var(--ink);
   background: var(--ink);
   color: #fff;
+}
+
+/* All-day events: a strip above the Today timeline and a row under the week's day headers. */
+.ad-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.ad-pill {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 4px 8px;
+  border: none;
+  border-left: 3px solid var(--c);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--c) 9%, #fff);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.ad-pill:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
+
+.ad-pill[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.wk-allday {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.wk-allday-label {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.wk-allday-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 4px;
 }

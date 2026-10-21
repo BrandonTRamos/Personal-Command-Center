@@ -53,9 +53,22 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Brief card #1C1C1A; accent #F07A3E (decorative only, not for text)
 - Touch targets at least 44px
 
+## MCP endpoint
+For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
+- Tools: `add_summary` (brief item), `add_task`, `get_today` (today's brief + overdue/due-today open tasks). Items are tagged with the agent's name as `source`.
+- Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). Revoke by deleting the item or setting `revokedAt` on it.
+- "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
+- Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.
+
+## Google Calendar sync
+Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) copies events from all of one Google account's calendars (owned or editable) into the `Event` model; the app reads `Event` and never talks to Google. `CalendarSync` (id `google`) holds the last sync time or error, shown in the status line.
+- Credentials: Amplify secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`. Get the refresh token with `scripts/google-auth.mjs`. Setup guide: `docs/connect-google-calendar.txt`.
+- Calendars map to Work/Family/Personal by name; override with `CALENDAR_MAP` in the function's `resource.ts` (many calendars can share a name).
+- Sync logic with no AWS imports is in `google.ts`; `handler.ts` does the network and data calls. `src/lib/events.ts` turns stored events into per-day display events (all-day events are expanded per day and kept out of the hourly timelines).
+- Without a backend the app shows generated demo events.
+
 ## Not in v1
-- MCP endpoint for external agents. The agents run elsewhere, never in AWS. Plan: a Lambda added with custom CDK in `amplify/backend.ts`, stateless Streamable HTTP, tools `add_summary`, `add_task`, `get_today`, per-agent API keys stored hashed.
-- Google Calendar OAuth (read events)
+- Creating or editing Google events (the New event button is inert)
 - Web push notifications
 - Action buttons on the brief (read-only for now)
 

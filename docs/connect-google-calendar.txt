@@ -1,0 +1,130 @@
+CONNECTING GOOGLE CALENDAR
+==========================
+
+A scheduled function (amplify/functions/calendar-sync) reads your Google calendars every
+10 minutes and copies the events into the app's database. The app only reads that copy,
+so your Google credentials never reach the browser. Access is read-only.
+
+It syncs ALL calendars on your Google account that you own or can edit (Work, Family,
+Personal, a shared family calendar, and so on), from 2 weeks back to 3 months ahead.
+Read-only subscriptions such as Holidays and Birthdays are skipped.
+
+Setup is one-time. Steps 1-3 happen in your browser and terminal, step 4 stores the
+secrets, step 5 checks it works.
+
+
+STEP 1: GOOGLE CLOUD SETUP (about 10 minutes)
+---------------------------------------------
+1. Go to https://console.cloud.google.com and create a project (name it "Command Center").
+2. Menu > APIs & Services > Library > search "Google Calendar API" > Enable.
+3. Menu > APIs & Services > OAuth consent screen (may be called "Google Auth Platform"):
+   - User type: External. App name: Command Center. Your email for support and contact.
+   - Data access / Scopes: add  https://www.googleapis.com/auth/calendar.readonly
+   - Audience: add your own Google account as a test user.
+   - IMPORTANT: then click "Publish app" so the status is "In production".
+     While the app is in "Testing", Google expires the sign-in after 7 days and the sync
+     breaks weekly. Publishing a personal app is fine: Google just shows an
+     "unverified app" warning once when you approve it (Advanced > Go to Command Center).
+4. Menu > APIs & Services > Credentials > Create credentials > OAuth client ID:
+   - Application type: Desktop app. Name: Command Center.
+   - Copy the Client ID and Client secret.
+
+
+STEP 2: GET THE REFRESH TOKEN
+-----------------------------
+From the repo root:
+
+  export GOOGLE_CLIENT_ID='paste-client-id'
+  read -rs GOOGLE_CLIENT_SECRET; export GOOGLE_CLIENT_SECRET     (paste the secret, press Enter)
+  node scripts/google-auth.mjs
+
+It prints a URL and opens it. Approve read-only calendar access. When you land on
+"Approved", go back to the terminal. It prints:
+  - your calendars, marked [sync] or [skip]
+  - a refresh token. Copy it. Treat it like a password.
+
+
+STEP 3: CHECK THE CALENDAR NAMES
+--------------------------------
+The app has three calendar colours: Work, Family, Personal. Each Google calendar is
+assigned one:
+  - a calendar whose name contains "work"   -> Work
+  - a calendar whose name contains "family" -> Family
+  - everything else                         -> Personal
+
+Many calendars can share one name (two work calendars are both Work). If the automatic
+choice is wrong, or you want to leave some calendars out, set CALENDAR_MAP in
+amplify/functions/calendar-sync/resource.ts. With CALENDAR_MAP set, ONLY the calendars
+listed are synced. Keys are the calendar's id or its name (from the step 2 listing):
+
+    CALENDAR_MAP: '{"you@gmail.com":"Personal","Team Calendar":"Work","Kids":"Family","Soccer":"Family"}',
+
+Push the change to apply it.
+
+
+STEP 4: STORE THE SECRETS
+-------------------------
+The function needs three secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+GOOGLE_REFRESH_TOKEN.
+
+Sandbox (your dev backend, while `npx ampx sandbox` is running):
+
+  npx ampx sandbox secret set GOOGLE_CLIENT_ID
+  npx ampx sandbox secret set GOOGLE_CLIENT_SECRET
+  npx ampx sandbox secret set GOOGLE_REFRESH_TOKEN
+
+Each command prompts for the value.
+
+Production: set the same three BEFORE you push the calendar code, or the production
+build can fail on the missing secrets.
+  Amplify console > Personal-Command-Center > Hosting > Secrets > Manage secrets > add
+  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN.
+Then push to main as usual.
+
+
+STEP 5: CHECK THAT IT WORKS
+---------------------------
+Don't wait 10 minutes. Run the function now (use the sandbox or production Lambda name):
+
+  aws lambda list-functions --region us-east-1 \
+    --query "Functions[?contains(FunctionName,'calendarsync')].FunctionName" --output text
+  aws lambda invoke --region us-east-1 --function-name <name from above> /tmp/sync-out.json
+  cat /tmp/sync-out.json
+
+Expect {"ok":true,"events":<count>}. Then open the app: the Calendar screen shows
+"Synced with Google Calendar · just now" and your real events.
+
+If it says {"ok":false,...} the same message appears in the app as "Sync failed". Logs:
+CloudWatch > Log groups > the calendar-sync function.
+
+
+TROUBLESHOOTING
+---------------
+"Google access was revoked or expired"
+    The refresh token stopped working. Causes: the consent screen is still in Testing
+    mode (7-day expiry, see step 1), you removed the app at
+    https://myaccount.google.com/permissions, or you changed your Google password in a
+    way that revokes tokens. Re-run step 2 and update the GOOGLE_REFRESH_TOKEN secret.
+
+"Waiting for first sync" in the app
+    The function hasn't run successfully yet. Check the secrets are set (step 4), then
+    run step 5.
+
+Events missing
+    Only calendars you own or can edit are synced unless CALENDAR_MAP is set. Check the
+    [sync]/[skip] list from step 2. Events you declined and cancelled events are hidden.
+
+Wrong colours
+    Adjust CALENDAR_MAP (step 3).
+
+"Demo data, not synced"
+    The app isn't connected to a backend (no amplify_outputs.json), so it shows sample events.
+
+
+WHAT TO KNOW
+------------
+- Read-only: nothing in your Google Calendar is ever changed. The "New event" button
+  in the app does nothing yet.
+- Events appear within about 10 minutes of being created or changed in Google Calendar.
+- Times display in the timezone of the device you're viewing on.
+- Revoke access any time at https://myaccount.google.com/permissions.

@@ -1,7 +1,6 @@
 import { PlusIcon, SparkIcon } from '../components/Icons'
 import type { Tab } from '../components/TabBar'
-import { mockEvents } from '../data/mock'
-import type { Task } from '../data/types'
+import type { CalendarEvent, Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { greeting, headerDate, toISODate } from '../lib/dates'
 import { groupOf } from '../lib/tasks'
@@ -9,20 +8,21 @@ import { useSummaries } from '../lib/useSummaries'
 
 type Props = {
   tasks: Task[]
+  events: CalendarEvent[]
   onToggle: (id: string) => void
   onNavigate: (tab: Tab) => void
   onAdd: () => void
   onOpen: (id: string) => void
 }
 
-export function Today({ tasks, onToggle, onNavigate, onAdd, onOpen }: Props) {
+export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen }: Props) {
   const now = useNow()
   const today = toISODate(now)
   const brief = useSummaries(now)
   const minutesNow = now.getHours() * 60 + now.getMinutes()
-  // What's left of the day.
-  const events = mockEvents(now)
-    .filter((e) => e.date === today && e.start >= minutesNow)
+  // All-day events, then what's left of the day.
+  const events = allEvents
+    .filter((e) => e.date === today && (e.allDay || e.start >= minutesNow))
     .sort((a, b) => a.start - b.start)
     .slice(0, 3)
   // Open tasks due today or earlier. Tasks done today stay (struck through) so ticking one doesn't make it vanish.

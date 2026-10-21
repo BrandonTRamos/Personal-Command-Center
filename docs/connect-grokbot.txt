@@ -1,0 +1,147 @@
+CONNECTING GROKBOT TO COMMAND CENTER (MCP)
+==========================================
+
+Grokbot runs outside AWS and talks to Command Center over MCP (Streamable HTTP).
+It can add items to your daily brief, add tasks, and read today's brief and tasks.
+Anything it adds is tagged "Grokbot" in the app.
+
+
+BEFORE YOU START
+----------------
+- The MCP code is pushed to main and the Amplify build for it succeeded.
+  (Check: Amplify console > Personal-Command-Center > main > latest build is green.)
+- Your AWS CLI works on this machine: `aws sts get-caller-identity`
+- Production app ID: d2bie18ezxg8tg   Region: us-east-1
+
+
+STEP 1: GET THE PRODUCTION OUTPUTS
+----------------------------------
+From the repo root:
+
+  npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --outputs-out-dir /tmp/prod-outputs
+
+This writes /tmp/prod-outputs/amplify_outputs.json. Its "custom" section holds
+the production MCP URL and the API key table. (Do not use the repo's own
+amplify_outputs.json for this. That one points at your sandbox.)
+
+
+STEP 2: CREATE GROKBOT'S API KEY
+--------------------------------
+  scripts/new-agent-key.sh Grokbot /tmp/prod-outputs/amplify_outputs.json
+
+It prints:
+
+  Agent:    Grokbot
+  MCP URL:  https://<something>.lambda-url.us-east-1.on.aws/
+  API key:  ccm_...
+
+COPY THE KEY NOW. It is shown once. Only its hash is stored, so it can't be
+recovered. If you lose it, make a new one and revoke the old one (see below).
+
+Treat it like a password: don't commit it, paste it into chat, or put it in a repo.
+
+
+STEP 3: GIVE THE URL AND KEY TO GROKBOT
+---------------------------------------
+Add a remote MCP server in Grokbot's settings with:
+
+  URL:      the MCP URL from step 2
+  Header:   Authorization: Bearer <the API key from step 2>
+  Transport: Streamable HTTP (plain HTTP POST with JSON responses)
+
+If Grokbot takes a JSON config, the usual shape is:
+
+  {
+    "mcpServers": {
+      "command-center": {
+        "url": "https://<something>.lambda-url.us-east-1.on.aws/",
+        "headers": { "Authorization": "Bearer ccm_..." }
+      }
+    }
+  }
+
+(Field names vary by client. Use whatever Grokbot calls the URL and custom headers.)
+
+Notes on what the server supports:
+- POST only. There are no sessions and no server-to-client stream, so GET returns 405.
+  If a client insists on opening a stream, it should fall back to plain POST.
+- Responses are JSON, never an event stream.
+
+
+STEP 4: VERIFY WITH CURL (BEFORE BLAMING GROKBOT)
+-------------------------------------------------
+  URL='https://<something>.lambda-url.us-east-1.on.aws/'
+  KEY='ccm_...'
+
+  # Should list add_summary, add_task, get_today
+  curl -s -X POST "$URL" \
+    -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+  # Should add a brief item (delete it in the app or DynamoDB afterwards)
+  curl -s -X POST "$URL" \
+    -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
+    -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_summary","arguments":{"text":"Grokbot connection test."}}}'
+
+Then open the app. The Today brief shows the item with "GROKBOT" as its source.
+
+Responses to expect:
+  401 Unauthorized      wrong or missing key, or the key was revoked
+  405 Method not allowed  you sent GET
+  200 with isError:true   the call reached the server but an argument was invalid;
+                          the message says which one (e.g. due must be YYYY-MM-DD)
+
+
+THE TOOLS
+---------
+add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today)
+              One short sentence for the brief on the Today screen.
+
+add_task      title (required, max 200), due (YYYY-MM-DD, optional),
+              note (short line under the title, max 100),
+              description (longer text, max 2000)
+
+get_today     date (YYYY-MM-DD, default today)
+              Returns today's brief items plus open tasks that are overdue or due
+              today. Call it first so Grokbot doesn't duplicate what's there.
+
+"Today" defaults to the America/New_York timezone. To change it, edit APP_TIMEZONE in
+amplify/functions/mcp/resource.ts and push.
+
+
+SUGGESTED INSTRUCTIONS FOR GROKBOT
+----------------------------------
+  You have a Command Center connection. At the start of a run, call get_today.
+  Use add_summary for things that need the user's attention today: one short
+  sentence each, no duplicates of what get_today already returned. Use add_task for
+  follow-ups with a clear owner and ideally a due date. Don't add a task and a brief
+  item for the same thing.
+
+
+REVOKING OR ROTATING A KEY
+--------------------------
+To rotate: run step 2 again (a second key works immediately), switch Grokbot to the
+new key, then revoke the old one.
+
+To revoke a key, compute its hash and mark the item revoked:
+
+  OUTPUTS=/tmp/prod-outputs/amplify_outputs.json
+  TABLE=$(node -p "require('$OUTPUTS').custom.agentKeysTable")
+  HASH=$(printf %s 'ccm_OLD_KEY_HERE' | sha256sum | cut -d' ' -f1)
+
+  aws dynamodb update-item --region us-east-1 --table-name "$TABLE" \
+    --key "{\"keyHash\":{\"S\":\"$HASH\"}}" \
+    --update-expression 'SET revokedAt = :t' \
+    --expression-attribute-values "{\":t\":{\"S\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}}"
+
+If you no longer have the old key, open the table in the DynamoDB console, find the
+item with agent = Grokbot, and either delete it or add a revokedAt attribute.
+
+
+WHERE THINGS LIVE
+-----------------
+  amplify/functions/mcp/server.ts     MCP protocol and tool logic
+  amplify/functions/mcp/handler.ts    Lambda entry, DynamoDB and data wiring
+  amplify/backend.ts                  Function URL and the API key table
+  scripts/new-agent-key.sh            key minting
+  CLAUDE.md                           short summary of the above

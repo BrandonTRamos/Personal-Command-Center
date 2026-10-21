@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
-import { mockEvents } from '../data/mock'
+import type { CalendarEvent } from '../data/types'
+import { syncLabel, type SyncState } from '../lib/events'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import {
   addDays,
@@ -14,10 +15,15 @@ import {
   weekdayShort,
 } from '../lib/dates'
 
-export function Calendar() {
+type Props = {
+  events: CalendarEvent[]
+  sync: SyncState
+}
+
+export function Calendar({ events, sync }: Props) {
   const now = useNow()
   const [selected, setSelected] = useState(() => startOfDay(now))
-  const events = useMemo(() => mockEvents(now), [now])
+  const status = syncLabel(sync, now)
 
   const weekStart = startOfWeek(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
@@ -31,8 +37,8 @@ export function Calendar() {
         <div className="stack-6">
           <h1 className="title">Calendar</h1>
           <div className="sync">
-            <span className="sync-dot" aria-hidden="true" />
-            <span>Synced with Google Calendar</span>
+            <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
+            <span>{status.text}</span>
           </div>
         </div>
         <button type="button" className="icon-btn solid" aria-label="New event">
@@ -97,7 +103,7 @@ export function Calendar() {
             <div className="event-body">
               <div className="event-title">{e.title}</div>
               <div className="event-meta">
-                {e.time} · {e.where}
+                {[e.time, e.where].filter(Boolean).join(' · ')}
               </div>
             </div>
             <div className="tag">{e.calendar}</div>
