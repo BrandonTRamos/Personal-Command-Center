@@ -222,6 +222,26 @@ h2 {
 
 .nowrap { white-space: nowrap; align-self: center; }
 
+.tag.priority { align-self: center; }
+
+.tag.priority.high {
+  color: var(--danger);
+  background: #fbeceb;
+}
+
+.tag.priority.low {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 3px 7px;
+}
+
+.row-added {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
 .icon-btn {
   width: 44px;
   height: 44px;
@@ -384,6 +404,8 @@ h2 {
   background: var(--segment-bg);
   border-radius: 14px;
 }
+
+.segmented.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .segmented button {
   height: 44px;
@@ -607,4 +629,65 @@ textarea.field {
 .btn:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* ---------- Row actions and delete ---------- */
+
+.row-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.link-btn:hover { color: var(--link-hover); }
+
+.icon-ghost {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-2);
+}
+
+.icon-ghost:hover {
+  background: #fbeceb;
+  color: var(--danger);
+}
+
+.row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.sheet-text {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.btn.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn.danger-outline {
+  border-color: var(--danger);
+  color: var(--danger);
 }

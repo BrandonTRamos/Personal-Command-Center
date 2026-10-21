@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
+import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { SparkIcon } from '../components/Icons'
 import { TABS, type Tab } from '../components/tabs'
@@ -20,14 +21,17 @@ type Props = {
   onToggle: (id: string) => void
   onAdd: (task: NewTask) => void
   onUpdate: (id: string, patch: TaskPatch) => void
+  onRemove: (id: string) => void
 }
 
-export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, onUpdate }: Props) {
+export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, onUpdate, onRemove }: Props) {
   const now = useNow()
   const status = syncLabel(sync, now)
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const openTask = tasks.find((t) => t.id === openId)
+  const deleteTask = tasks.find((t) => t.id === deleteId)
 
   return (
     <div className="dt-app">
@@ -72,12 +76,33 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
           />
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}
-        {tab === 'tasks' && <TasksDesktop tasks={tasks} onToggle={onToggle} onAdd={onAdd} onOpen={setOpenId} />}
+        {tab === 'tasks' && (
+          <TasksDesktop tasks={tasks} onToggle={onToggle} onAdd={onAdd} onOpen={setOpenId} onDelete={setDeleteId} />
+        )}
       </main>
 
       {adding && <AddTaskSheet onAdd={onAdd} onClose={() => setAdding(false)} />}
       {openTask && (
-        <TaskDetailSheet key={openTask.id} task={openTask} onSave={onUpdate} onClose={() => setOpenId(null)} />
+        <TaskDetailSheet
+          key={openTask.id}
+          task={openTask}
+          onSave={onUpdate}
+          onClose={() => setOpenId(null)}
+          onDelete={() => {
+            setOpenId(null)
+            setDeleteId(openTask.id)
+          }}
+        />
+      )}
+      {deleteTask && (
+        <ConfirmDeleteSheet
+          task={deleteTask}
+          onConfirm={() => {
+            onRemove(deleteTask.id)
+            setDeleteId(null)
+          }}
+          onClose={() => setDeleteId(null)}
+        />
       )}
     </div>
   )

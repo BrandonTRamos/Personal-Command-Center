@@ -1,5 +1,7 @@
 // Mirrors the Amplify models in CLAUDE.md (Task, Summary) so the swap is mechanical.
 
+export type Priority = 'low' | 'normal' | 'high'
+
 export type Task = {
   id: string
   title: string
@@ -16,6 +18,10 @@ export type Task = {
   description?: string
   /** Running free-text notes about the task. */
   notes?: string
+  /** Tasks created before priorities existed have none and count as normal. */
+  priority?: Priority
+  /** ISO datetime the task was added. */
+  createdAt?: string
 }
 
 export type Summary = {
@@ -31,6 +37,7 @@ export type NewTask = {
   /** `YYYY-MM-DD`, or null for undated. */
   due: string | null
   description?: string
+  priority?: Priority
 }
 
 /** What the task detail sheet hands back. Empty strings clear a text field. */
@@ -40,6 +47,7 @@ export type TaskPatch = {
   due: string | null
   description: string
   notes: string
+  priority: Priority
 }
 
 export type CalendarName = 'Work' | 'Family' | 'Personal'

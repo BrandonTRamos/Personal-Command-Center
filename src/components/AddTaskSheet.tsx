@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
-import type { NewTask } from '../data/types'
+import type { NewTask, Priority } from '../data/types'
 import { toISODate } from '../lib/dates'
+import { PriorityPicker } from './PriorityPicker'
 
 type Props = {
   onAdd: (task: NewTask) => void
@@ -11,12 +12,13 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [due, setDue] = useState(() => toISODate(new Date()))
+  const [priority, setPriority] = useState<Priority>('normal')
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
-    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined })
+    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined, priority })
     onClose()
   }
 
@@ -54,6 +56,10 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
           Due
           <input className="field" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         </label>
+        <div className="field-label">
+          Priority
+          <PriorityPicker value={priority} onChange={setPriority} />
+        </div>
         <div className="sheet-actions">
           <button type="button" className="btn ghost" onClick={onClose}>
             Cancel

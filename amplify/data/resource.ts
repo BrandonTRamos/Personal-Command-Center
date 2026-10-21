@@ -17,6 +17,8 @@ const schema = a.schema({
       description: a.string(),
       /** Running free-text notes about the task. */
       notes: a.string(),
+      /** Rows from before priorities existed have none and count as normal. */
+      priority: a.enum(['low', 'normal', 'high']),
     })
     .authorization((allow) => [allow.authenticated()]),
 

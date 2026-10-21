@@ -5,7 +5,9 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05
 
 export type Agent = { name: string }
 
-export type TaskInput = { title: string; due?: string; note?: string; description?: string }
+export type Priority = 'low' | 'normal' | 'high'
+
+export type TaskInput = { title: string; due?: string; note?: string; description?: string; priority?: Priority }
 
 export type TodaySnapshot = {
   date: string
@@ -14,7 +16,14 @@ export type TodaySnapshot = {
   today: TaskView[]
 }
 
-type TaskView = { id: string; title: string; due: string | null; source: string | null; note: string | null }
+type TaskView = {
+  id: string
+  title: string
+  due: string | null
+  priority: Priority
+  source: string | null
+  note: string | null
+}
 
 export type Store = {
   /** Resolves a bearer token to the agent it was issued to, or null. */
@@ -58,6 +67,7 @@ const TOOLS = [
         due: { type: 'string', description: 'YYYY-MM-DD. Omit for no due date.' },
         note: { type: 'string', description: 'Short secondary line shown under the title, e.g. "3 emails".' },
         description: { type: 'string', description: 'Longer explanation of the task.' },
+        priority: { type: 'string', enum: ['low', 'normal', 'high'], description: 'Defaults to normal.' },
       },
       required: ['title'],
       additionalProperties: false,
@@ -84,6 +94,12 @@ function isDate(value: unknown): value is string {
 }
 
 class ToolError extends Error {}
+
+function priority(value: unknown): Priority | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+  if (value !== 'low' && value !== 'normal' && value !== 'high') throw new ToolError('priority must be low, normal or high')
+  return value
+}
 
 function text(value: unknown, field: string, max: number, required: boolean): string | undefined {
   if (value === undefined || value === null || value === '') {
@@ -117,6 +133,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
         due: date(args.due, 'due'),
         note: text(args.note, 'note', 100, false),
         description: text(args.description, 'description', 2000, false),
+        priority: priority(args.priority),
       }
       const { id } = await store.addTask({ ...input, source: agent.name })
       return { id, source: agent.name }

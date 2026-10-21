@@ -9,6 +9,7 @@ export type TaskApi = {
   toggle: (id: string) => void
   add: (task: NewTask) => void
   update: (id: string, patch: TaskPatch) => void
+  remove: (id: string) => void
 }
 
 const today = () => toISODate(startOfDay(new Date()))
@@ -29,7 +30,10 @@ function useLocalTasks(): TaskApi {
   }, [])
 
   const add = useCallback((task: NewTask) => {
-    setTasks((prev) => [...prev, { id: crypto.randomUUID(), done: false, ...task }])
+    setTasks((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), done: false, priority: 'normal', createdAt: new Date().toISOString(), ...task },
+    ])
   }, [])
 
   const update = useCallback((id: string, patch: TaskPatch) => {
@@ -43,12 +47,17 @@ function useLocalTasks(): TaskApi {
               due: patch.due,
               description: patch.description || undefined,
               notes: patch.notes || undefined,
+              priority: patch.priority,
             },
       ),
     )
   }, [])
 
-  return { tasks, toggle, add, update }
+  const remove = useCallback((id: string) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  return { tasks, toggle, add, update, remove }
 }
 
 function useBackendTasks(): TaskApi {
@@ -68,6 +77,8 @@ function useBackendTasks(): TaskApi {
             source: t.source ?? undefined,
             description: t.description ?? undefined,
             notes: t.notes ?? undefined,
+            priority: t.priority ?? 'normal',
+            createdAt: t.createdAt,
           })),
         ),
       error: (err) => console.error('Task subscription failed', err),
@@ -91,6 +102,7 @@ function useBackendTasks(): TaskApi {
       title: task.title,
       due: task.due,
       description: task.description || null,
+      priority: task.priority ?? 'normal',
       done: false,
     })
   }, [])
@@ -102,10 +114,15 @@ function useBackendTasks(): TaskApi {
       due: patch.due,
       description: patch.description || null,
       notes: patch.notes || null,
+      priority: patch.priority,
     })
   }, [])
 
-  return { tasks, toggle, add, update }
+  const remove = useCallback((id: string) => {
+    void client!.models.Task.delete({ id })
+  }, [])
+
+  return { tasks, toggle, add, update, remove }
 }
 
 export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks

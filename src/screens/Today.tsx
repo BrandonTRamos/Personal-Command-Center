@@ -3,7 +3,8 @@ import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { greeting, headerDate, toISODate } from '../lib/dates'
-import { groupOf } from '../lib/tasks'
+import { PriorityTag } from '../components/PriorityTag'
+import { groupOf, sortTasks } from '../lib/tasks'
 import { useSummaries } from '../lib/useSummaries'
 
 type Props = {
@@ -96,7 +97,7 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         </div>
         {list.length ? (
           <div className="card list">
-            {list.map((t) => (
+            {sortTasks(list).map((t) => (
               <div key={t.id} className="row row-compact">
                 <label className="check">
                   <input
@@ -109,6 +110,7 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
                 <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
                   <span className={t.done ? 'done-text' : undefined}>{t.title}</span>
                 </button>
+                <PriorityTag task={t} />
               </div>
             ))}
           </div>

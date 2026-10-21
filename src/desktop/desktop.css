@@ -554,7 +554,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
 
 .tb-row {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 110px 150px;
+  grid-template-columns: 20px minmax(0, 1fr) 84px 110px 150px 130px 84px;
   align-items: center;
   column-gap: 14px;
   min-height: 48px;
@@ -731,4 +731,27 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) 16%, #fff); }
   gap: 3px;
   min-width: 0;
   padding: 0 4px;
+}
+
+/* Priority tags beside the source tag in the Today task card; "Added" column in the Tasks table. */
+.tb-tags {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tb-added {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-row .link-btn { min-height: 36px; }
+
+.tb-row .icon-ghost {
+  width: 36px;
+  height: 36px;
 }

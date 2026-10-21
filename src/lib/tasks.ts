@@ -1,4 +1,4 @@
-import type { Task } from '../data/types'
+import type { Priority, Task } from '../data/types'
 import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
 
 export type TaskGroupName = 'Overdue' | 'Today' | 'Tomorrow' | 'This week' | 'Later'
@@ -51,4 +51,39 @@ export function taskMeta(task: Task, now: Date): string {
   const due = fromISODate(task.due)
   const label = `${weekdayShort(due)}, ${monthDay(due)}`
   return groupOf(task, now) === 'Overdue' ? `Due ${label}` : label
+}
+
+export const PRIORITIES: { value: Priority; label: string }[] = [
+  { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'high', label: 'High' },
+]
+
+export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
+
+const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
+
+/** Highest priority first, then earliest due, then oldest. Returns a new array. */
+export function sortTasks(tasks: Task[]): Task[] {
+  return [...tasks].sort(
+    (a, b) =>
+      RANK[priorityOf(a)] - RANK[priorityOf(b)] ||
+      (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
+      (a.createdAt ?? '').localeCompare(b.createdAt ?? ''),
+  )
+}
+
+const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+
+/** When a task was added: "Today, 2:15 PM", "Yesterday, 9:03 AM", "Oct 18, 4:40 PM". Empty if unknown. */
+export function addedLabel(task: Task, now: Date): string {
+  if (!task.createdAt) return ''
+  const added = new Date(task.createdAt)
+  if (Number.isNaN(added.getTime())) return ''
+  const diff = dayDiff(now, added)
+  const time = fTime.format(added)
+  if (diff === 0) return `Today, ${time}`
+  if (diff === -1) return `Yesterday, ${time}`
+  const date = monthDay(added)
+  return `${added.getFullYear() === now.getFullYear() ? date : `${date}, ${added.getFullYear()}`}, ${time}`
 }

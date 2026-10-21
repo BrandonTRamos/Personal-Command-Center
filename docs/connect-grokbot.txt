@@ -99,7 +99,8 @@ add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today)
 
 add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               note (short line under the title, max 100),
-              description (longer text, max 2000)
+              description (longer text, max 2000),
+              priority (low, normal or high; default normal)
 
 get_today     date (YYYY-MM-DD, default today)
               Returns today's brief items plus open tasks that are overdue or due

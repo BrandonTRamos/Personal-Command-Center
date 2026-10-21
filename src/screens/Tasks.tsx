@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { PlusIcon } from '../components/Icons'
 import type { Task } from '../data/types'
 import { useNow } from '../lib/now'
-import { GROUP_ORDER, groupOf, isOverdue, taskMeta } from '../lib/tasks'
+import { PriorityTag } from '../components/PriorityTag'
+import { RowActions } from '../components/RowActions'
+import { GROUP_ORDER, addedLabel, groupOf, isOverdue, sortTasks, taskMeta } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
 
@@ -11,9 +13,10 @@ type Props = {
   onToggle: (id: string) => void
   onAdd: () => void
   onOpen: (id: string) => void
+  onDelete: (id: string) => void
 }
 
-export function Tasks({ tasks, onToggle, onAdd, onOpen }: Props) {
+export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const now = useNow()
   const showDone = filter === 'done'
@@ -26,7 +29,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen }: Props) {
     ? [{ name: 'Done', items: tasks.filter((t) => t.done) }]
     : GROUP_ORDER.map((name) => ({
         name,
-        items: open.filter((t) => groupOf(t, now) === name),
+        items: sortTasks(open.filter((t) => groupOf(t, now) === name)),
       }))
   const visible = groups.filter((g) => g.items.length > 0)
 
@@ -73,8 +76,15 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen }: Props) {
                     <span className="row-meta" data-overdue={isOverdue(t, now)}>
                       {taskMeta(t, now)}
                     </span>
+                    {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
+                    {(t.source || t.priority === 'high' || t.priority === 'low') && (
+                      <span className="row-tags">
+                        <PriorityTag task={t} />
+                        {t.source && <span className="tag">{t.source}</span>}
+                      </span>
+                    )}
                   </button>
-                  {t.source && <span className="tag nowrap">{t.source}</span>}
+                  <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
                 </div>
               ))}
             </div>

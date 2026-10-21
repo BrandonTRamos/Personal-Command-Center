@@ -54,9 +54,9 @@ const store: Store = {
     return { id }
   },
 
-  async addTask({ title, due, note, description, source }) {
+  async addTask({ title, due, note, description, priority, source }) {
     const { id } = checked(
-      await client.models.Task.create({ title, due, note, description, source, done: false }),
+      await client.models.Task.create({ title, due, note, description, priority: priority ?? 'normal', source, done: false }),
     )
     return { id }
   },
@@ -72,6 +72,7 @@ const store: Store = {
       id: t.id,
       title: t.title,
       due: t.due ?? null,
+      priority: t.priority ?? 'normal',
       source: t.source ?? null,
       note: t.note ?? null,
     })

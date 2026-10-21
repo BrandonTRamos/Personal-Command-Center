@@ -5,7 +5,8 @@ import type { CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { fullDate, greeting, toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { GROUP_ORDER, dueLabelShort, groupOf, isOverdue } from '../lib/tasks'
+import { PriorityTag } from '../components/PriorityTag'
+import { GROUP_ORDER, dueLabelShort, groupOf, isOverdue, sortTasks } from '../lib/tasks'
 import { useSummaries } from '../lib/useSummaries'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
 
@@ -42,7 +43,7 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
 
   const shown = tasks.filter((t) => !t.done && groupOf(t, now) !== 'Later')
   const overdue = shown.filter((t) => isOverdue(t, now)).length
-  const groups = GROUP_ORDER.map((name) => ({ name, items: shown.filter((t) => groupOf(t, now) === name) })).filter(
+  const groups = GROUP_ORDER.map((name) => ({ name, items: sortTasks(shown.filter((t) => groupOf(t, now) === name)) })).filter(
     (g) => g.items.length > 0,
   )
 
@@ -114,7 +115,10 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
                       <span>{t.title}</span>
                       {t.description && <span className="row-sub">{t.description}</span>}
                     </button>
-                    {t.source ? <span className="tag">{t.source}</span> : <span />}
+                    <span className="tb-tags">
+                      <PriorityTag task={t} />
+                      {t.source && <span className="tag">{t.source}</span>}
+                    </span>
                     <span className="tb-due" data-overdue={isOverdue(t, now)}>
                       {dueLabelShort(t, now)}
                     </span>

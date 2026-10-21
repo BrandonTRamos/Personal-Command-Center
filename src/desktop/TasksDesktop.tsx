@@ -1,8 +1,11 @@
 import { useState, type SubmitEvent } from 'react'
-import type { NewTask, Task } from '../data/types'
+import { PriorityPicker } from '../components/PriorityPicker'
+import { PriorityTag } from '../components/PriorityTag'
+import { RowActions } from '../components/RowActions'
+import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { GROUP_ORDER, dueLabel, groupOf, isOverdue, taskMeta } from '../lib/tasks'
+import { GROUP_ORDER, addedLabel, dueLabel, groupOf, isOverdue, priorityOf, sortTasks, taskMeta } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
 
@@ -11,16 +14,18 @@ type Props = {
   onToggle: (id: string) => void
   onAdd: (task: NewTask) => void
   onOpen: (id: string) => void
+  onDelete: (id: string) => void
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
 
-export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
+export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [priority, setPriority] = useState<Priority>('normal')
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
   const showDone = filter === 'done'
@@ -34,7 +39,7 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
   const groups = (
     showDone
       ? [{ name: 'Done', items: pool }]
-      : GROUP_ORDER.map((name) => ({ name, items: pool.filter((t) => groupOf(t, now) === name) }))
+      : GROUP_ORDER.map((name) => ({ name, items: sortTasks(pool.filter((t) => groupOf(t, now) === name)) }))
   ).filter((g) => g.items.length > 0)
 
   const toggleSource = (source: string) =>
@@ -48,9 +53,10 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
-    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined })
+    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined, priority })
     setTitle('')
     setDescription('')
+    setPriority('normal')
   }
 
   return (
@@ -75,8 +81,11 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
           <div className="tb-row tb-head">
             <span />
             <span>Task</span>
+            <span>Priority</span>
             <span>Source</span>
+            <span>Added</span>
             <span className="tb-due">{showDone ? 'Completed' : 'Due'}</span>
+            <span />
           </div>
           {groups.map((g) => (
             <div key={g.name}>
@@ -98,11 +107,16 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
                     {t.description && <span className="row-sub">{t.description}</span>}
                   </button>
                   <span className="tb-src">
+                    {priorityOf(t) === 'normal' ? <span className="tb-you">Normal</span> : <PriorityTag task={t} />}
+                  </span>
+                  <span className="tb-src">
                     {t.source ? <span className="tag">{t.source}</span> : <span className="tb-you">You</span>}
                   </span>
+                  <span className="tb-added">{addedLabel(t, now)}</span>
                   <span className="tb-due" data-overdue={isOverdue(t, now)}>
                     {t.done ? taskMeta(t, now) : dueLabel(t, now)}
                   </span>
+                  <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
                 </div>
               ))}
             </div>
@@ -135,6 +149,10 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen }: Props) {
                 onChange={(e) => setDescription(e.target.value)}
               />
             </label>
+            <div className="qa-label">
+              Priority
+              <PriorityPicker value={priority} onChange={setPriority} />
+            </div>
             <div className="qa-label">
               <label htmlFor="quick-add-due">Due</label>
               <div className="qa-due">

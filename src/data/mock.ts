@@ -5,19 +5,21 @@ import type { CalendarEvent, Summary, Task } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
+  // When it was added, `daysAgo` days back at the given time.
+  const at = (daysAgo: number, h: number, m = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, h, m).toISOString()
   return [
     {
-      id: 'o1', title: 'Renew car registration', due: day(-2), done: false,
+      id: 'o1', priority: 'high', createdAt: at(5, 9, 15), title: 'Renew car registration', due: day(-2), done: false,
       description: 'Renew online through the DMV site. Needs the insurance card and the plate number.',
       notes: 'Reminder letter came in the mail last week. Fee is about $120.',
     },
-    { id: 'a1', title: 'Reply to inbox flags', due: day(0), done: false, note: '3 emails', source: 'Inbox agent' },
-    { id: 'a2', title: 'Order groceries', due: day(0), done: false, note: 'Tonight' },
-    { id: 'b1', title: 'Submit daycare form', due: day(1), done: false, description: 'Annual enrollment form, both signatures needed.' },
-    { id: 'b2', title: 'Prep vendor demo questions', due: day(1), done: false, note: 'Before Thu 11 AM', source: 'Calendar' },
-    { id: 'c1', title: 'Book oil change', due: day(3), done: false },
-    { id: 'c2', title: 'Set up MCP endpoint', due: day(4), done: false },
-    { id: 'e1', title: 'Plan holiday travel', due: day(14), done: false },
+    { id: 'a1', priority: 'high', createdAt: at(0, 8, 42), title: 'Reply to inbox flags', due: day(0), done: false, note: '3 emails', source: 'Inbox agent' },
+    { id: 'a2', createdAt: at(1, 19, 5), title: 'Order groceries', due: day(0), done: false, note: 'Tonight' },
+    { id: 'b1', createdAt: at(2, 12, 30), title: 'Submit daycare form', due: day(1), done: false, description: 'Annual enrollment form, both signatures needed.' },
+    { id: 'b2', priority: 'high', createdAt: at(0, 7, 5), title: 'Prep vendor demo questions', due: day(1), done: false, note: 'Before Thu 11 AM', source: 'Calendar' },
+    { id: 'c1', priority: 'low', createdAt: at(3, 16, 20), title: 'Book oil change', due: day(3), done: false },
+    { id: 'c2', createdAt: at(4, 10, 0), title: 'Set up MCP endpoint', due: day(4), done: false },
+    { id: 'e1', priority: 'low', createdAt: at(9, 21, 45), title: 'Plan holiday travel', due: day(14), done: false },
     { id: 'd1', title: 'Review Lambda cost report', due: day(0), done: true, doneAt: day(0) },
     { id: 'd2', title: 'Pay water bill', due: day(-1), done: true, doneAt: day(-1) },
   ]

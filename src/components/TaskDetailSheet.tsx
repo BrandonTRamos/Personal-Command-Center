@@ -1,23 +1,29 @@
 import { useState, type SubmitEvent } from 'react'
-import type { Task, TaskPatch } from '../data/types'
+import type { Priority, Task, TaskPatch } from '../data/types'
+import { useNow } from '../lib/now'
+import { addedLabel, priorityOf } from '../lib/tasks'
+import { PriorityPicker } from './PriorityPicker'
 
 type Props = {
   task: Task
   onSave: (id: string, patch: TaskPatch) => void
   onClose: () => void
+  onDelete: () => void
 }
 
-export function TaskDetailSheet({ task, onSave, onClose }: Props) {
+export function TaskDetailSheet({ task, onSave, onClose, onDelete }: Props) {
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [notes, setNotes] = useState(task.notes ?? '')
   const [due, setDue] = useState(task.due ?? '')
+  const [priority, setPriority] = useState<Priority>(priorityOf(task))
+  const added = addedLabel(task, useNow())
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
-    onSave(task.id, { title: trimmed, due: due || null, description: description.trim(), notes: notes.trim() })
+    onSave(task.id, { title: trimmed, due: due || null, description: description.trim(), notes: notes.trim(), priority })
     onClose()
   }
 
@@ -35,6 +41,7 @@ export function TaskDetailSheet({ task, onSave, onClose }: Props) {
           <h2>Task</h2>
           {task.source && <span className="tag">{task.source}</span>}
         </div>
+        {added && <div className="muted-13">Added {added}</div>}
         <label className="field-label">
           Title
           <input className="field" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -65,6 +72,10 @@ export function TaskDetailSheet({ task, onSave, onClose }: Props) {
             </button>
           </div>
         </div>
+        <div className="field-label">
+          Priority
+          <PriorityPicker value={priority} onChange={setPriority} />
+        </div>
         <label className="field-label">
           Notes
           <textarea
@@ -76,6 +87,9 @@ export function TaskDetailSheet({ task, onSave, onClose }: Props) {
           />
         </label>
         <div className="sheet-actions">
+          <button type="button" className="btn danger-outline" onClick={onDelete}>
+            Delete
+          </button>
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
