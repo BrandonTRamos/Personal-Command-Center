@@ -52,10 +52,22 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
-        <label className="field-label">
-          Due
-          <input className="field" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-        </label>
+        <div className="field-label">
+          <label htmlFor="add-task-due">Due</label>
+          <div className="qa-due">
+            <input
+              id="add-task-due"
+              className="field"
+              type="date"
+              value={due}
+              onChange={(e) => setDue(e.target.value)}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+            />
+            <button type="button" className="btn qa-nodate" aria-pressed={due === ''} onClick={() => setDue('')}>
+              No date
+            </button>
+          </div>
+        </div>
         <div className="field-label">
           Priority
           <PriorityPicker value={priority} onChange={setPriority} />

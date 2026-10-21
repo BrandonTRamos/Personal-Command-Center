@@ -24,9 +24,9 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
   const today = toISODate(now)
   const { brief, cleared, complete, undo } = useSummaries(now)
   const minutesNow = now.getHours() * 60 + now.getMinutes()
-  // All-day events, then what's left of the day.
+  // All-day events, then anything that hasn't ended yet (an event stays until its end time).
   const events = allEvents
-    .filter((e) => e.date === today && (e.allDay || e.start >= minutesNow))
+    .filter((e) => e.date === today && (e.allDay || e.end > minutesNow))
     .sort((a, b) => a.start - b.start)
     .slice(0, 3)
   // Open tasks due today. Tasks done today stay (struck through) so ticking one doesn't make it vanish.
