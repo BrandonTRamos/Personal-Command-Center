@@ -14,9 +14,10 @@ type Props = {
   onAdd: () => void
   onOpen: (id: string) => void
   onDelete: (id: string) => void
+  onClearCompleted: () => void
 }
 
-export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete }: Props) {
+export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const now = useNow()
   const showDone = filter === 'done'
@@ -53,6 +54,12 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete }: Props) {
           Completed
         </button>
       </div>
+
+      {showDone && tasks.some((t) => t.done) && (
+        <button type="button" className="btn danger-outline clear-done" onClick={onClearCompleted}>
+          Delete all completed
+        </button>
+      )}
 
       <div className="stack-16">
         {visible.map((g) => (

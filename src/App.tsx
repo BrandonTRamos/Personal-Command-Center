@@ -16,13 +16,15 @@ function App() {
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
-  const { tasks, toggle, add, update, remove } = useTasks()
+  const [clearing, setClearing] = useState(false)
+  const { tasks, toggle, add, update, remove, removeMany } = useTasks()
   const events = useEvents()
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
   const openAdd = () => setAdding(true)
   const openTask = tasks.find((t) => t.id === openId)
   const deleteTask = tasks.find((t) => t.id === deleteId)
+  const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
 
   if (desktop)
     return (
@@ -36,6 +38,7 @@ function App() {
         onAdd={add}
         onUpdate={update}
         onRemove={remove}
+        onRemoveMany={removeMany}
       />
     )
 
@@ -54,7 +57,14 @@ function App() {
         )}
         {tab === 'calendar' && <Calendar events={events} sync={sync} />}
         {tab === 'tasks' && (
-          <Tasks tasks={tasks} onToggle={toggle} onAdd={openAdd} onOpen={setOpenId} onDelete={setDeleteId} />
+          <Tasks
+            tasks={tasks}
+            onToggle={toggle}
+            onAdd={openAdd}
+            onOpen={setOpenId}
+            onDelete={setDeleteId}
+            onClearCompleted={() => setClearing(true)}
+          />
         )}
       </main>
       <TabBar active={tab} onChange={setTab} />
@@ -73,12 +83,24 @@ function App() {
       )}
       {deleteTask && (
         <ConfirmDeleteSheet
-          task={deleteTask}
+          title="Delete this task?"
+          message={`“${deleteTask.title}” will be permanently removed. This can't be undone.`}
           onConfirm={() => {
             remove(deleteTask.id)
             setDeleteId(null)
           }}
           onClose={() => setDeleteId(null)}
+        />
+      )}
+      {clearing && doneIds.length > 0 && (
+        <ConfirmDeleteSheet
+          title="Delete all completed tasks?"
+          message={`${doneIds.length === 1 ? 'The 1 completed task' : `All ${doneIds.length} completed tasks`} will be permanently removed. This can't be undone.`}
+          onConfirm={() => {
+            removeMany(doneIds)
+            setClearing(false)
+          }}
+          onClose={() => setClearing(false)}
         />
       )}
     </div>

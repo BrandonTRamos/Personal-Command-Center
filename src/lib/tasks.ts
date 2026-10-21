@@ -37,6 +37,16 @@ export function dueLabelShort(task: Task, now: Date): string {
   return diff < 0 || diff > 6 ? monthDay(due) : weekdayShort(due)
 }
 
+/** Completed column in the desktop task list, where the header already says "Completed": "Today", "Yesterday", "Mon". */
+export function doneLabel(task: Task, now: Date): string {
+  if (!task.doneAt) return '—'
+  const done = fromISODate(task.doneAt)
+  const diff = dayDiff(now, done)
+  if (diff === 0) return 'Today'
+  if (diff === -1) return 'Yesterday'
+  return diff >= -6 ? weekdayShort(done) : monthDay(done)
+}
+
 /** Secondary line under a task title. */
 export function taskMeta(task: Task, now: Date): string {
   if (task.done) {

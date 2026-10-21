@@ -1,23 +1,17 @@
-import type { Task } from '../data/types'
-
 type Props = {
-  task: Task
+  title: string
+  message: string
   onConfirm: () => void
   onClose: () => void
 }
 
-export function ConfirmDeleteSheet({ task, onConfirm, onClose }: Props) {
+/** "Are you sure?" step before anything is deleted. Cancel is focused so a stray Enter doesn't delete. */
+export function ConfirmDeleteSheet({ title, message, onConfirm, onClose }: Props) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div
-        className="sheet"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label="Delete task"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2>Delete this task?</h2>
-        <p className="sheet-text">“{task.title}” will be permanently removed. This can't be undone.</p>
+      <div className="sheet" role="alertdialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <h2>{title}</h2>
+        <p className="sheet-text">{message}</p>
         <div className="sheet-actions">
           <button type="button" className="btn" autoFocus onClick={onClose}>
             Cancel

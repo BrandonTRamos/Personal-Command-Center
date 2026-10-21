@@ -5,7 +5,7 @@ import { RowActions } from '../components/RowActions'
 import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { GROUP_ORDER, addedLabel, dueLabel, groupOf, isOverdue, priorityOf, sortTasks, taskMeta } from '../lib/tasks'
+import { GROUP_ORDER, addedLabel, doneLabel, dueLabel, groupOf, isOverdue, priorityOf, sortTasks } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
 
@@ -15,11 +15,12 @@ type Props = {
   onAdd: (task: NewTask) => void
   onOpen: (id: string) => void
   onDelete: (id: string) => void
+  onClearCompleted: () => void
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
 
-export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props) {
+export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted }: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
@@ -34,7 +35,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props
   const overdueCount = open.filter((t) => isOverdue(t, now)).length
   const summary = `${open.length} open${overdueCount ? ` · ${overdueCount} overdue` : ''}`
 
-  const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) => (a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b)))
+  const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) =>
+    a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b),
+  )
   const pool = (showDone ? tasks.filter((t) => t.done) : open).filter((t) => !hidden.has(sourceOf(t)))
   const groups = (
     showDone
@@ -66,13 +69,20 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props
           <div className="eyebrow-date">{summary}</div>
           <h1 className="title">Tasks</h1>
         </div>
-        <div className="segmented dt-segmented" role="group" aria-label="Filter">
-          <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
-            Upcoming
-          </button>
-          <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
-            Completed
-          </button>
+        <div className="dt-actions">
+          {showDone && tasks.some((t) => t.done) && (
+            <button type="button" className="pill danger" onClick={onClearCompleted}>
+              Delete all completed
+            </button>
+          )}
+          <div className="segmented dt-segmented" role="group" aria-label="Filter">
+            <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
+              Upcoming
+            </button>
+            <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
+              Completed
+            </button>
+          </div>
         </div>
       </header>
 
@@ -114,7 +124,7 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props
                   </span>
                   <span className="tb-added c-added">{addedLabel(t, now)}</span>
                   <span className="tb-due" data-overdue={isOverdue(t, now)}>
-                    {t.done ? taskMeta(t, now) : dueLabel(t, now)}
+                    {t.done ? doneLabel(t, now) : dueLabel(t, now)}
                   </span>
                   <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
                 </div>
@@ -122,7 +132,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete }: Props
             </div>
           ))}
           {groups.length === 0 && (
-            <div className="empty tb-empty">{showDone ? 'Nothing completed yet.' : 'All clear. Nothing coming up.'}</div>
+            <div className="empty tb-empty">
+              {showDone ? 'Nothing completed yet.' : 'All clear. Nothing coming up.'}
+            </div>
           )}
         </section>
 

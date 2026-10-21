@@ -174,6 +174,7 @@
 
 .pill {
   height: 44px;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -195,6 +196,13 @@
 }
 
 .pill.solid:hover { background: var(--ink-hover); }
+
+.pill.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.pill.danger:hover { background: var(--danger-bg); }
 
 .icon-btn.outline:hover { background: var(--chip); }
 
@@ -632,7 +640,9 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 }
 
 .tb-due {
+  overflow: hidden;
   text-align: right;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
@@ -782,6 +792,10 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   .dt-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Theme picker in the sidebar footer. */
-.dt-side-foot .theme-select { justify-content: space-between; }
-.dt-side-foot .theme-select select { min-height: 36px; }
+/* Theme picker at the top of the sidebar, under the app name. */
+.dt-theme {
+  justify-content: space-between;
+  margin: 0 8px 20px;
+}
+
+.dt-theme select { min-height: 36px; }

@@ -859,3 +859,6 @@ textarea.field {
 
 /* On the phone the word "Theme" is implied by the control's place in the header. */
 .screen-top .theme-select-label { display: none; }
+
+/* "Delete all completed" on the mobile Tasks screen: normal height, not stretched like the sheet buttons. */
+.clear-done { flex: none; }

@@ -23,16 +23,30 @@ type Props = {
   onAdd: (task: NewTask) => void
   onUpdate: (id: string, patch: TaskPatch) => void
   onRemove: (id: string) => void
+  onRemoveMany: (ids: string[]) => void
 }
 
-export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, onUpdate, onRemove }: Props) {
+export function DesktopApp({
+  tab,
+  onTab,
+  tasks,
+  events,
+  sync,
+  onToggle,
+  onAdd,
+  onUpdate,
+  onRemove,
+  onRemoveMany,
+}: Props) {
   const now = useNow()
   const status = syncLabel(sync, now)
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const openTask = tasks.find((t) => t.id === openId)
+  const [clearing, setClearing] = useState(false)
   const deleteTask = tasks.find((t) => t.id === deleteId)
+  const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
 
   return (
     <div className="dt-app">
@@ -41,6 +55,7 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
           <Logo size={34} className="dt-logo" />
           <span className="dt-brand-name">Command Center</span>
         </div>
+        <ThemeSelect className="dt-theme" />
         <nav className="dt-nav" aria-label="Main">
           {TABS.map(({ id, label, Icon }) => (
             <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => onTab(id)}>
@@ -50,7 +65,6 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
           ))}
         </nav>
         <div className="dt-side-foot">
-          <ThemeSelect />
           <div className="sync">
             <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
             <span>{status.text}</span>
@@ -77,7 +91,14 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}
         {tab === 'tasks' && (
-          <TasksDesktop tasks={tasks} onToggle={onToggle} onAdd={onAdd} onOpen={setOpenId} onDelete={setDeleteId} />
+          <TasksDesktop
+            tasks={tasks}
+            onToggle={onToggle}
+            onAdd={onAdd}
+            onOpen={setOpenId}
+            onDelete={setDeleteId}
+            onClearCompleted={() => setClearing(true)}
+          />
         )}
       </main>
 
@@ -96,12 +117,24 @@ export function DesktopApp({ tab, onTab, tasks, events, sync, onToggle, onAdd, o
       )}
       {deleteTask && (
         <ConfirmDeleteSheet
-          task={deleteTask}
+          title="Delete this task?"
+          message={`“${deleteTask.title}” will be permanently removed. This can't be undone.`}
           onConfirm={() => {
             onRemove(deleteTask.id)
             setDeleteId(null)
           }}
           onClose={() => setDeleteId(null)}
+        />
+      )}
+      {clearing && doneIds.length > 0 && (
+        <ConfirmDeleteSheet
+          title="Delete all completed tasks?"
+          message={`${doneIds.length === 1 ? 'The 1 completed task' : `All ${doneIds.length} completed tasks`} will be permanently removed. This can't be undone.`}
+          onConfirm={() => {
+            onRemoveMany(doneIds)
+            setClearing(false)
+          }}
+          onClose={() => setClearing(false)}
         />
       )}
     </div>

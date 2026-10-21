@@ -10,6 +10,7 @@ export type TaskApi = {
   add: (task: NewTask) => void
   update: (id: string, patch: TaskPatch) => void
   remove: (id: string) => void
+  removeMany: (ids: string[]) => void
 }
 
 const today = () => toISODate(startOfDay(new Date()))
@@ -57,7 +58,12 @@ function useLocalTasks(): TaskApi {
     setTasks((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
-  return { tasks, toggle, add, update, remove }
+  const removeMany = useCallback((ids: string[]) => {
+    const gone = new Set(ids)
+    setTasks((prev) => prev.filter((t) => !gone.has(t.id)))
+  }, [])
+
+  return { tasks, toggle, add, update, remove, removeMany }
 }
 
 function useBackendTasks(): TaskApi {
@@ -122,7 +128,11 @@ function useBackendTasks(): TaskApi {
     void client!.models.Task.delete({ id })
   }, [])
 
-  return { tasks, toggle, add, update, remove }
+  const removeMany = useCallback((ids: string[]) => {
+    void Promise.all(ids.map((id) => client!.models.Task.delete({ id })))
+  }, [])
+
+  return { tasks, toggle, add, update, remove, removeMany }
 }
 
 export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks
