@@ -11,19 +11,16 @@ Diagram: `docs/architecture.svg` (update it when services change).
   - `Task`: title, due, done, source (e.g. "Inbox agent"), optional repeat rule
   - `Summary`: date, source, text (agent-written brief items), optional links, snoozedUntil, taskId
 
-## Deploy
-1. `npm create vite@latest` (React + TS)
-2. `npm create amplify@latest` in the app folder
-3. Define auth and data in `/amplify`
-4. `npx ampx sandbox` for local dev against a personal cloud backend
-5. Push to GitHub, connect the repo and `main` branch in the Amplify console
-6. Hosting config:
-   - Rewrite `/<*>` → `/index.html` (200)
-   - `Cache-Control: no-cache` on `sw.js` and `index.html`
-7. Optional custom domain
-8. Install to phone home screen
-
-Every push to `main` redeploys.
+## Deploy and operations
+- Production: Amplify app `d2bie18ezxg8tg`, branch `main`, region `us-east-1`, https://main.d2bie18ezxg8tg.amplifyapp.com. Every push to `main` runs `amplify.yml`: `npm ci`, `npm test`, `ampx pipeline-deploy` (backend), then `npm run build` (app). A failing test stops the deploy.
+- Check a build: `aws amplify list-jobs --app-id d2bie18ezxg8tg --branch-name main --region us-east-1 --max-items 3`. A deploy takes about 5–20 minutes (longer when tables change). App changes reach devices only after the user taps Refresh on the update banner.
+- Production outputs (MCP URL, agent keys table): `npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --format json --out-dir /tmp/prod-outputs`. `amplify_outputs.json` is gitignored; without it the app runs in demo mode.
+- Dependencies: Amplify builds with Node 22 / npm 10, and an npm 11 lockfile breaks its `npm ci`. Add packages with `npx -y npm@10 install <pkg> --package-lock-only`, then `npx -y npm@10 ci`, and check with `npx -y npm@10 ci --dry-run`. Make sure the lockfile diff only adds entries.
+- Secrets (Amplify console > Hosting > Secrets; never ask the user to paste them in chat): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `VAPID_PRIVATE_KEY`. The sandbox has the Google ones only.
+- Type-checking functions locally needs `.amplify/generated/env/<function>.ts` (written by `npx ampx sandbox`; gitignored). A copy of another function's file works as a stand-in.
+- Hosting: rewrite `/<*>` → `/index.html` (200); `Cache-Control: no-cache` on `sw.js` and `index.html`.
+- Amplify connects to GitHub with a personal access token that expires around Jan 18, 2027 (see `docs/future-improvements.md`).
+- New function checklist: `defineFunction` with `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend` and to the schema's `allow.resource(...)`, a stand-in env file for local type checks, and update `docs/architecture.svg`.
 
 ## Screens
 Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calendar, Tasks, Briefings** (dot on Briefings when any are unread). Content scrolls above it.
@@ -111,10 +108,15 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.
 
-## Not in v1
+## Not built yet
 - Creating or editing Google events (the calendar is read-only; there's no New event button)
-- Action buttons on the brief (read-only for now)
+- Questions with answer buttons on the brief (links, Make it a task and Snooze are built)
+- More in `docs/future-improvements.md`
 
 ## Working preferences
 - Keep answers short and direct
 - When troubleshooting, one command at a time
+- Explain in plain language; Brandon often reads from his phone
+- Confirm before every push to `main` (it deploys), even when an earlier push was approved
+- Never ask for or display secrets: refresh tokens, VAPID private key, GitHub tokens, agent keys
+- Before saying a change is done: `npm test`, `npm run lint`, `npm run build`, and look at UI changes in a browser (demo mode works without a backend)
