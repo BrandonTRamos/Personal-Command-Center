@@ -114,6 +114,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - More in `docs/future-improvements.md`
 
 ## Working preferences
+- Keep this file up to date: when a change adds, removes or alters a feature, model, function, tool, setting or workflow, update the matching section here in the same commit (and `docs/architecture.svg` if services change). Future sessions rely on it being accurate.
 - Keep answers short and direct
 - When troubleshooting, one command at a time
 - Explain in plain language; Brandon often reads from his phone
