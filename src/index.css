@@ -140,6 +140,7 @@ h2 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   /* Keep the scroll (and its bounce) inside the screen instead of passing it on to the page. */
   overscroll-behavior-y: contain;
   padding: max(28px, env(safe-area-inset-top)) 20px 24px;
@@ -577,6 +578,8 @@ h2 {
 .sync-dot[data-tone='idle'] { background: var(--text-muted); }
 
 .week-strip {
+  /* Horizontal swipes change week (see Calendar.tsx); vertical ones still scroll the screen. */
+  touch-action: pan-y;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
@@ -862,3 +865,14 @@ textarea.field {
 
 /* "Delete all completed" on the mobile Tasks screen: normal height, not stretched like the sheet buttons. */
 .clear-done { flex: none; }
+
+/* Week strip slides in from the side it came from after a swipe or arrow tap. */
+.week-strip[data-slide='next'] { animation: week-in-next 220ms ease-out; }
+.week-strip[data-slide='prev'] { animation: week-in-prev 220ms ease-out; }
+
+@keyframes week-in-next { from { transform: translateX(28px); opacity: 0; } }
+@keyframes week-in-prev { from { transform: translateX(-28px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .week-strip[data-slide] { animation: none; }
+}

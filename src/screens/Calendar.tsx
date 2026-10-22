@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type TouchEvent } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
 import type { CalendarEvent } from '../data/types'
@@ -23,7 +23,31 @@ type Props = {
 export function Calendar({ events, sync }: Props) {
   const now = useNow()
   const [selected, setSelected] = useState(() => startOfDay(now))
+  // Which way the week strip should slide in after a week change.
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const status = syncLabel(sync, now)
+
+  const shiftWeek = (weeks: 1 | -1) => {
+    setSelected(addDays(selected, weeks * 7))
+    setSlide(weeks === 1 ? 'next' : 'prev')
+  }
+
+  // Swipe left for next week, right for previous. Only a clearly horizontal swipe counts, so scrolling still works.
+  const onTouchStart = (e: TouchEvent) => {
+    const t = e.touches[0]
+    touchStart.current = { x: t.clientX, y: t.clientY }
+  }
+  const onTouchEnd = (e: TouchEvent) => {
+    const start = touchStart.current
+    touchStart.current = null
+    if (!start) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    shiftWeek(dx < 0 ? 1 : -1)
+  }
 
   const weekStart = startOfWeek(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
@@ -53,7 +77,7 @@ export function Calendar({ events, sync }: Props) {
             type="button"
             className="icon-btn outline"
             aria-label="Previous week"
-            onClick={() => setSelected(addDays(selected, -7))}
+            onClick={() => shiftWeek(-1)}
           >
             <ChevronLeftIcon size={16} />
           </button>
@@ -61,14 +85,20 @@ export function Calendar({ events, sync }: Props) {
             type="button"
             className="icon-btn outline"
             aria-label="Next week"
-            onClick={() => setSelected(addDays(selected, 7))}
+            onClick={() => shiftWeek(1)}
           >
             <ChevronRightIcon size={16} />
           </button>
         </div>
       </div>
 
-      <div className="week-strip">
+      <div
+        className="week-strip"
+        key={toISODate(weekStart)}
+        data-slide={slide ?? undefined}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         {days.map((d) => {
           const key = toISODate(d)
           const on = key === selectedKey
