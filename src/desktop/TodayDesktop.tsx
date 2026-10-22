@@ -11,8 +11,10 @@ import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { RepeatTag } from '../components/RepeatTag'
+import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { groupOf, sortTasks } from '../lib/tasks'
 import type { Brief } from '../lib/useSummaries'
+import { useJustDone } from '../lib/useJustDone'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
 
 const ROW = 44
@@ -46,6 +48,7 @@ export function TodayDesktop({
   const now = useNow()
   const today = toISODate(now)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
+  const justDone = useJustDone()
   // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
@@ -64,6 +67,14 @@ export function TodayDesktop({
 
   // Only what's due today. Overdue and upcoming tasks live on the Tasks screen.
   const shown = sortTasks(tasks.filter((t) => !t.done && groupOf(t, now) === 'Today'))
+  const completeTask = (t: Task) => {
+    onToggle(t.id)
+    justDone.remember(t)
+  }
+  const undoDone = () => {
+    if (justDone.task) onToggle(justDone.task.id)
+    justDone.forget()
+  }
 
   return (
     <div className="dt-content">
@@ -123,8 +134,8 @@ export function TodayDesktop({
                   <input
                     type="checkbox"
                     aria-label={`Complete ${t.title}`}
-                    checked={t.done}
-                    onChange={() => onToggle(t.id)}
+                    checked={false}
+                    onChange={() => completeTask(t)}
                   />
                 </label>
                 <RowOpen onOpen={() => onOpen(t.id)}>
@@ -145,6 +156,7 @@ export function TodayDesktop({
               </div>
             ))}
             {shown.length === 0 && <div className="empty">All clear for today.</div>}
+            <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
           </div>
           <div className="dt-card-foot">
             <button type="button" className="link" onClick={() => onNavigate('tasks')}>

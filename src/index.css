@@ -438,6 +438,33 @@ h2 {
   font-weight: 700;
 }
 
+.task-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.task-undo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-undo button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .brief-dot {
   width: 6px;
   height: 6px;

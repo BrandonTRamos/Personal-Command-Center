@@ -15,8 +15,10 @@ import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { SwipeRow } from '../components/SwipeRow'
+import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { groupOf, sortTasks } from '../lib/tasks'
 import type { Brief } from '../lib/useSummaries'
+import { useJustDone } from '../lib/useJustDone'
 
 type Props = {
   tasks: Task[]
@@ -48,6 +50,7 @@ export function Today({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const today = toISODate(now)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
+  const justDone = useJustDone()
   // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
@@ -57,12 +60,16 @@ export function Today({
     .filter((e) => e.date === today && (e.allDay || e.end > minutesNow))
     .sort((a, b) => a.start - b.start)
     .slice(0, 3)
-  // Open tasks due today. Tasks done today stay (struck through) so ticking one doesn't make it vanish.
-  const list = tasks.filter((t) => {
-    const g = groupOf(t, now)
-    if (g !== 'Today') return false
-    return !t.done || t.doneAt === today
-  })
+  // Open tasks due today. A ticked-off one leaves the list; Undo brings it back for a few seconds.
+  const list = tasks.filter((t) => !t.done && groupOf(t, now) === 'Today')
+  const completeTask = (t: Task) => {
+    onToggle(t.id)
+    justDone.remember(t)
+  }
+  const undoDone = () => {
+    if (justDone.task) onToggle(justDone.task.id)
+    justDone.forget()
+  }
 
   return (
     <div className="screen stack-22">
@@ -159,23 +166,19 @@ export function Today({
               <SwipeRow
                 key={t.id}
                 className="row row-compact"
-                right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
-                left={
-                  t.done
-                    ? undefined
-                    : { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }
-                }
+                right={{ label: 'Done', onSwipe: () => completeTask(t) }}
+                left={{ label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }}
               >
                 <label className="check">
                   <input
                     type="checkbox"
                     aria-label={`Complete ${t.title}`}
-                    checked={t.done}
-                    onChange={() => onToggle(t.id)}
+                    checked={false}
+                    onChange={() => completeTask(t)}
                   />
                 </label>
                 <RowOpen onOpen={() => onOpen(t.id)}>
-                  <span className={t.done ? 'done-text' : undefined}>
+                  <span>
                     <Linkify text={t.title} />
                   </span>
                 </RowOpen>
@@ -187,6 +190,7 @@ export function Today({
         ) : (
           <div className="empty">All clear for today.</div>
         )}
+        <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
       </section>
       {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}

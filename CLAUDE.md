@@ -33,7 +33,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
   - A snoozed item shows on the day its snooze ends, even a later day: `src/lib/briefDay.ts` (`briefDayFilter`, `onBriefDay`, `showingNow`) decides what is on a day's brief, shared by the app, `get_today` and the notify function. Logic for the menu is in `src/lib/briefActions.ts`
 - Today's events as compact cards, with a link to Calendar
 - Newest unread briefing as a card under the brief (for now; may be dropped later), opening it
-- Task checklist, with an "Upcoming" link to Tasks and a + button
+- Task checklist (open tasks due today), with an "Upcoming" link to Tasks and a + button. A ticked-off task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
 
 **Calendar**
 - Title, "Synced with Google Calendar" status
