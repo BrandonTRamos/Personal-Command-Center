@@ -105,3 +105,12 @@ export const NewspaperIcon = (p: IconProps) => (
     <path d="M8 8h4M8 12h4M8 16h4" />
   </Icon>
 )
+
+export const RepeatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M17 2l3 3-3 3" />
+    <path d="M4 11V9a4 4 0 0 1 4-4h12" />
+    <path d="M7 22l-3-3 3-3" />
+    <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+  </Icon>
+)

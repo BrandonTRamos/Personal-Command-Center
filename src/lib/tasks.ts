@@ -1,5 +1,6 @@
 import type { Priority, Task } from '../data/types'
 import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
+import { nextOccurrence } from './repeat'
 
 export type TaskGroupName = 'Overdue' | 'Today' | 'Tomorrow' | 'This week' | 'Later'
 
@@ -96,4 +97,35 @@ export function addedLabel(task: Task, now: Date): string {
   if (diff === -1) return `Yesterday, ${time}`
   const date = monthDay(added)
   return `${added.getFullYear() === now.getFullYear() ? date : `${date}, ${added.getFullYear()}`}, ${time}`
+}
+
+/**
+ * The next occurrence of a repeating task once this one is completed (or skipped) on `today`: its due date and the
+ * rule to carry on. Null for a one-off task or when the series has ended.
+ */
+export function nextOf(task: Task, today: string): { due: string; repeat: string } | null {
+  if (!task.repeat) return null
+  try {
+    const next = nextOccurrence(task.repeat, task.repeatFrom ?? 'due', task.due, today)
+    return next && { due: next.due, repeat: next.rule }
+  } catch {
+    // An unreadable rule (edited by hand in the database): treat it as a one-off rather than failing the tick.
+    return null
+  }
+}
+
+/** The new task created when a repeating one is completed: same title, details and schedule, notes left behind. */
+export function occurrenceAfter(task: Task, next: { due: string; repeat: string }) {
+  return {
+    title: task.title,
+    note: task.note,
+    source: task.source,
+    description: task.description,
+    priority: task.priority ?? ('normal' as Priority),
+    due: next.due,
+    repeat: next.repeat,
+    repeatFrom: task.repeatFrom ?? 'due',
+    repeatOf: task.id,
+    done: false,
+  }
 }

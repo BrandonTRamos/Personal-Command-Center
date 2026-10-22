@@ -4,6 +4,7 @@ import { PlusIcon } from '../components/Icons'
 import type { Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
+import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
 import { SwipeRow } from '../components/SwipeRow'
 import { addDays, startOfDay, toISODate } from '../lib/dates'
@@ -99,8 +100,9 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       <Linkify text={taskMeta(t, now)} />
                     </span>
                     {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
-                    {(t.source || t.priority === 'high' || t.priority === 'low') && (
+                    {(t.source || t.repeat || t.priority === 'high' || t.priority === 'low') && (
                       <span className="row-tags">
+                        <RepeatTag task={t} />
                         <PriorityTag task={t} />
                         {t.source && <span className="tag">{t.source}</span>}
                       </span>

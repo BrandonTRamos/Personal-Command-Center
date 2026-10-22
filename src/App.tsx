@@ -29,7 +29,7 @@ function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
-  const { tasks, toggle, add, update, remove, removeMany, reschedule } = useTasks()
+  const { tasks, toggle, add, update, remove, removeMany, reschedule, skip } = useTasks()
   const events = useEvents()
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
@@ -63,6 +63,7 @@ function App() {
           onUpdate={update}
           onRemove={remove}
           onRemoveMany={removeMany}
+          onSkip={skip}
           briefings={briefings}
           briefingId={briefingId}
           onBriefing={setBriefingId}
@@ -131,6 +132,7 @@ function App() {
           key={openTask.id}
           task={openTask}
           onSave={update}
+          onSkip={skip}
           onClose={() => setOpenId(null)}
           onDelete={() => {
             setOpenId(null)

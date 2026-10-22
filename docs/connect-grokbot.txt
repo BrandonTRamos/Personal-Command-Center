@@ -100,7 +100,13 @@ add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today)
 add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               note (short line under the title, max 100),
               description (longer text, max 2000),
-              priority (low, normal or high; default normal)
+              priority (low, normal or high; default normal),
+              repeat (optional: how it repeats, in plain English like "every 2 weeks on
+                Monday" or "every month on the last Friday", or as a calendar rule like
+                FREQ=MONTHLY;BYDAY=-1FR),
+              repeat_from ("due" for a fixed schedule, the default, or "done" to count
+                from when it's completed, e.g. "every 3 months" for an oil change)
+              A repeating task is added once: completing it schedules the next one.
 
 get_today     date (YYYY-MM-DD, default today)
               Returns today's brief items (summaries), the brief items you have already

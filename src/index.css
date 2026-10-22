@@ -1379,3 +1379,86 @@ button.event-chip { border-left: 4px solid var(--c); }
   font-size: 14px;
   color: var(--text-2);
 }
+
+/* ---------- Repeating tasks ---------- */
+
+.repeat-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+/* A typed rule overrides the controls above it, so they fade back. */
+.repeat-custom[data-typed='true'] > :not(.repeat-typed) { opacity: 0.45; }
+
+.repeat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.repeat-row .field { width: auto; min-width: 0; }
+.repeat-row .repeat-num { width: 76px; }
+.repeat-row .repeat-grow { flex: 1; min-width: 120px; }
+.repeat-row input[type='radio'] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+
+.repeat-chips {
+  display: grid;
+  gap: 6px;
+}
+
+.repeat-chips.days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.repeat-chips.months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.repeat-chips button {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.repeat-chips button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.repeat-hint { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+
+.repeat-preview {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.repeat-preview strong { color: var(--text); font-weight: 700; }
+.repeat-preview[data-error='true'] { color: var(--danger); font-weight: 600; }
+
+.repeat-skip { align-self: flex-start; margin: -6px 0 0 -8px; }
+
+/* "↻ Every Mon" under a task's title. */
+.repeat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.repeat-tag svg, .repeat-mark svg { flex-shrink: 0; }
+.repeat-mark { display: inline-flex; flex-shrink: 0; color: var(--text-2); }
+
+.repeat-field { display: flex; flex-direction: column; gap: 10px; }

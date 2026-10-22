@@ -5,6 +5,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
+import { ruleLabel } from '../../../src/lib/repeat'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -68,9 +69,19 @@ const store: Store = {
     return { id }
   },
 
-  async addTask({ title, due, note, description, priority, source }) {
+  async addTask({ title, due, note, description, priority, source, repeat, repeatFrom }) {
     const { id } = checked(
-      await client.models.Task.create({ title, due, note, description, priority: priority ?? 'normal', source, done: false }),
+      await client.models.Task.create({
+        title,
+        due,
+        note,
+        description,
+        priority: priority ?? 'normal',
+        source,
+        repeat,
+        repeatFrom,
+        done: false,
+      }),
     )
     return { id }
   },
@@ -89,6 +100,7 @@ const store: Store = {
       priority: t.priority ?? 'normal',
       source: t.source ?? null,
       note: t.note ?? null,
+      repeat: t.repeat ? ruleLabel(t.repeat, t.repeatFrom ?? 'due') : null,
     })
     return {
       date,

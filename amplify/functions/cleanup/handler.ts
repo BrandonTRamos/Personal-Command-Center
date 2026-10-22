@@ -28,6 +28,7 @@ export const handler = async () => {
   const keepBrief = Number(process.env.KEEP_BRIEF_DAYS ?? 90)
   const keepLog = Number(process.env.KEEP_NOTIFICATION_LOG_DAYS ?? 14)
   const keepBriefings = Number(process.env.KEEP_BRIEFING_DAYS ?? 7)
+  const keepRepeats = Number(process.env.KEEP_DONE_REPEATS_DAYS ?? 90)
 
   // Brief items are dated YYYY-MM-DD, which sorts as text.
   const briefCutoff = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now - keepBrief * DAY_MS))
@@ -52,8 +53,22 @@ export const handler = async () => {
   )
   for (const p of oldPages) await client.models.BriefingBody.delete({ id: p.id })
 
-  console.log(
-    `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records and ${oldBriefings.length} briefings`,
+  // Each completion of a repeating task leaves a done copy (a daily task, one a day); one-off tasks are kept.
+  const repeatCutoff = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now - keepRepeats * DAY_MS))
+  const oldDone = await listAll((nextToken) =>
+    client.models.Task.list({ filter: { done: { eq: true }, doneAt: { lt: repeatCutoff } }, nextToken }),
   )
-  return { briefItems: oldBrief.length, notificationLogs: oldLogs.length, briefings: oldBriefings.length }
+  const oldRepeats = oldDone.filter((t) => t.repeat)
+  for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
+
+  console.log(
+    `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records, ` +
+      `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks`,
+  )
+  return {
+    briefItems: oldBrief.length,
+    notificationLogs: oldLogs.length,
+    briefings: oldBriefings.length,
+    completedRepeats: oldRepeats.length,
+  }
 }

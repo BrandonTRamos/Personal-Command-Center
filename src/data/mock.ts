@@ -20,6 +20,15 @@ export function mockTasks(now: Date): Task[] {
     { id: 'c1', priority: 'low', createdAt: at(3, 16, 20), title: 'Book oil change', due: day(3), done: false },
     { id: 'c2', createdAt: at(4, 10, 0), title: 'Set up MCP endpoint', due: day(4), done: false },
     { id: 'e1', priority: 'low', createdAt: at(9, 21, 45), title: 'Plan holiday travel', due: day(14), done: false },
+    { id: 'r1', createdAt: at(6, 8, 0), title: 'Take vitamins', due: day(0), done: false, repeat: 'FREQ=DAILY', repeatFrom: 'due' },
+    {
+      id: 'r2', createdAt: at(20, 9, 0), title: 'Water the plants', due: day(2), done: false,
+      repeat: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', repeatFrom: 'due', source: 'Grokbot',
+    },
+    {
+      id: 'r3', createdAt: at(40, 18, 0), title: 'Oil change', due: day(5), done: false,
+      repeat: 'FREQ=MONTHLY;INTERVAL=3', repeatFrom: 'done',
+    },
     { id: 'd1', title: 'Review Lambda cost report', due: day(0), done: true, doneAt: day(0) },
     { id: 'd2', title: 'Pay water bill', due: day(-1), done: true, doneAt: day(-1) },
   ]

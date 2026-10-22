@@ -30,6 +30,7 @@ type Props = {
   onUpdate: (id: string, patch: TaskPatch) => void
   onRemove: (id: string) => void
   onRemoveMany: (ids: string[]) => void
+  onSkip: (id: string) => void
   briefings: BriefingsApi
   /** The briefing shown on the Briefings page. */
   briefingId: string | null
@@ -49,6 +50,7 @@ export function DesktopApp({
   onUpdate,
   onRemove,
   onRemoveMany,
+  onSkip,
   briefings,
   briefingId,
   onBriefing,
@@ -150,6 +152,7 @@ export function DesktopApp({
           key={openTask.id}
           task={openTask}
           onSave={onUpdate}
+          onSkip={onSkip}
           onClose={() => setOpenId(null)}
           onDelete={() => {
             setOpenId(null)

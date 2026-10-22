@@ -7,7 +7,7 @@ Personal PWA for Brandon (single user): a daily brief, Google Calendar view, and
 - AWS Amplify Gen 2 for hosting and backend (`/amplify`)
 - Auth: Cognito via `defineAuth`, single user
 - Data: `defineData` (AppSync + DynamoDB)
-  - `Task`: title, due, done, source (e.g. "Inbox agent")
+  - `Task`: title, due, done, source (e.g. "Inbox agent"), optional repeat rule
   - `Summary`: date, source, text (agent-written brief items)
 
 ## Deploy
@@ -45,7 +45,13 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Title with "N open · N overdue"
 - Upcoming / Completed segmented toggle
 - Groups: Overdue, Today, Tomorrow, This week, Later
-- Rows: checkbox, title, due date (red if overdue), source tag for agent-created tasks
+- Rows: checkbox, title, due date (red if overdue), source tag for agent-created tasks, "↻ Every Mon" for repeating tasks
+
+**Repeating tasks**
+- One open occurrence at a time: completing it creates the next (same title, details and schedule; notes not copied); unchecking removes that next one again if it hasn't been edited. Skip (task sheet) moves it to the next date without completing.
+- Rules are RFC 5545 RRULEs without DTSTART in `Task.repeat` (e.g. `FREQ=MONTHLY;BYDAY=-1FR`), parsed with the `rrule` library. `repeatFrom`: `due` (fixed schedule; finishing late skips missed dates, no backlog) or `done` (counted from completion; months clamp, so 3 months after Aug 31 is Nov 30). Fixed-schedule rules are pinned to the due date's weekday/day so they don't drift; days past the 28th use `BYMONTHDAY=28..N;BYSETPOS=-1` to land on the last day of shorter months. `COUNT` counts down per occurrence.
+- All logic is in `src/lib/repeat.ts` (no DOM or AWS imports; the MCP endpoint uses it too). The picker (`src/components/RepeatField.tsx`): presets for the due date, a custom editor (every N days/weeks/months/years; weekdays; days of the month incl. "last"; "the first/last Monday/day/weekday/weekend day"; months; ends never/on a date/after N times), or a typed rule in English or RRULE, with a preview of upcoming dates. Labels come from `ruleLabel` (rrule's own `toText` mislabels some rules).
+- Node's ESM loader picks rrule's CommonJS build, which lacks named exports; Vite and the Lambda bundler (esbuild) are fine. Bundle tests with esbuild rather than running them with tsx.
 
 **Briefings**
 - HTML pages agents publish (news digests and the like), a few a day, kept 7 days
@@ -62,7 +68,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
-- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
+- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
 - Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). List and revoke keys in the app (Settings > Agent keys), backed by the `listAgentKeys`/`revokeAgentKey` operations and `amplify/functions/agent-keys`; MCP records `lastUsedAt` at most hourly.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
 - Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.
@@ -87,7 +93,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Live data: every `observeQuery` effect lists `useResumeCount()` (`src/lib/resume.ts`) in its deps, so it reloads when the app returns from the background or comes back online. iOS drops the live connection while a home-screen app is suspended and missed changes are never re-sent. New live queries must do the same.
 - Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
 - Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
-- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 7 days and notification records older than 14 days. Old events are already dropped by the calendar sync.
+- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 7 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days (one-off completed tasks are kept). Old events are already dropped by the calendar sync.
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle.
 - Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
 - Ideas not yet built: `docs/future-improvements.md`.

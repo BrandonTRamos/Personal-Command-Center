@@ -1,4 +1,5 @@
 // Mirrors the Amplify models in CLAUDE.md (Task, Summary) so the swap is mechanical.
+import type { RepeatFrom } from '../lib/repeat'
 
 export type Priority = 'low' | 'normal' | 'high'
 
@@ -22,6 +23,13 @@ export type Task = {
   priority?: Priority
   /** ISO datetime the task was added. */
   createdAt?: string
+  /** ISO datetime of the last change. Equal to createdAt until the task is edited. */
+  updatedAt?: string
+  /** Repeat rule (src/lib/repeat.ts), e.g. "FREQ=WEEKLY;BYDAY=MO". */
+  repeat?: string
+  repeatFrom?: RepeatFrom
+  /** The completed occurrence this one was created from. */
+  repeatOf?: string
 }
 
 export type Summary = {
@@ -53,6 +61,8 @@ export type NewTask = {
   due: string | null
   description?: string
   priority?: Priority
+  repeat?: string
+  repeatFrom?: RepeatFrom
 }
 
 /** What the task detail sheet hands back. Empty strings clear a text field. */
@@ -63,6 +73,9 @@ export type TaskPatch = {
   description: string
   notes: string
   priority: Priority
+  /** Null stops it repeating. */
+  repeat: string | null
+  repeatFrom: RepeatFrom
 }
 
 export type CalendarName = 'Work' | 'Family' | 'Personal'

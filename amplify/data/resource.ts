@@ -22,6 +22,15 @@ const schema = a.schema({
       notes: a.string(),
       /** Rows from before priorities existed have none and count as normal. */
       priority: a.enum(['low', 'normal', 'high']),
+      /**
+       * Repeat rule in the RFC 5545 RRULE format without DTSTART, e.g. "FREQ=WEEKLY;BYDAY=MO,TH" (src/lib/repeat.ts).
+       * Only one occurrence exists at a time: completing it creates the next.
+       */
+      repeat: a.string(),
+      /** "due": fixed schedule. "done": counted from when the previous one was completed. */
+      repeatFrom: a.enum(['due', 'done']),
+      /** The completed occurrence this one was created from; unchecking that one removes this if untouched. */
+      repeatOf: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

@@ -2,10 +2,13 @@ import { useState, type SubmitEvent } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PriorityPicker } from '../components/PriorityPicker'
 import { PriorityTag } from '../components/PriorityTag'
+import { RepeatField } from '../components/RepeatField'
+import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
 import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
+import { checkRepeat, stateFor } from '../lib/repeat'
 import { GROUP_ORDER, addedLabel, doneLabel, dueLabel, groupOf, isOverdue, priorityOf, sortTasks } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
@@ -30,6 +33,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [priority, setPriority] = useState<Priority>('normal')
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
+  const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(now)))
+  const repeatCheck = checkRepeat(repeat, due || toISODate(now))
   const showDone = filter === 'done'
 
   const open = tasks.filter((t) => !t.done)
@@ -56,11 +61,19 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmed = title.trim()
-    if (!trimmed) return
-    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined, priority })
+    if (!trimmed || !repeatCheck.ok) return
+    onAdd({
+      title: trimmed,
+      due: due || null,
+      description: description.trim() || undefined,
+      priority,
+      repeat: repeatCheck.value?.rule,
+      repeatFrom: repeatCheck.value?.from,
+    })
     setTitle('')
     setDescription('')
     setPriority('normal')
+    setRepeat(stateFor(null, null, toISODate(now)))
   }
 
   return (
@@ -117,6 +130,7 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                     <span className={t.done ? 'done-text' : undefined}>
                       <Linkify text={t.title} />
                     </span>
+                    <RepeatTag task={t} />
                     {t.description && (
                       <span className="row-sub">
                         <Linkify text={t.description} />
@@ -188,7 +202,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                 </button>
               </div>
             </div>
-            <button type="submit" className="btn primary" disabled={!title.trim()}>
+            <RepeatField id="quick-add" state={repeat} onChange={setRepeat} due={due} labelClassName="qa-label" />
+            <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
               Add task
             </button>
           </form>

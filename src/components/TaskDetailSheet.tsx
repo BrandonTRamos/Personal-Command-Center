@@ -1,36 +1,49 @@
 import { useState, type SubmitEvent } from 'react'
 import type { Priority, Task, TaskPatch } from '../data/types'
+import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { findLinks } from '../lib/links'
-import { addedLabel, priorityOf } from '../lib/tasks'
+import { checkRepeat, stateFor } from '../lib/repeat'
+import { addedLabel, nextOf, priorityOf } from '../lib/tasks'
 import { PriorityPicker } from './PriorityPicker'
+import { RepeatField } from './RepeatField'
 
 type Props = {
   task: Task
   onSave: (id: string, patch: TaskPatch) => void
   onClose: () => void
   onDelete: () => void
+  /** Move a repeating task to its next occurrence without completing it. */
+  onSkip: (id: string) => void
 }
 
-export function TaskDetailSheet({ task, onSave, onClose, onDelete }: Props) {
+export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip }: Props) {
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [notes, setNotes] = useState(task.notes ?? '')
   const [due, setDue] = useState(task.due ?? '')
   const [priority, setPriority] = useState<Priority>(priorityOf(task))
-  const added = addedLabel(task, useNow())
+  const now = useNow()
+  const today = toISODate(now)
+  const [repeat, setRepeat] = useState(() => stateFor(task.repeat, task.repeatFrom, task.due ?? today))
+  const repeatCheck = checkRepeat(repeat, due || today)
+  // Offered for the saved schedule; changes in the form apply once saved.
+  const skipTo = !task.done && nextOf(task, today)
+  const added = addedLabel(task, now)
   const links = findLinks(title, description, notes, task.note)
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmed = title.trim()
-    if (!trimmed) return
+    if (!trimmed || !repeatCheck.ok) return
     onSave(task.id, {
       title: trimmed,
       due: due || null,
       description: description.trim(),
       notes: notes.trim(),
       priority,
+      repeat: repeatCheck.value?.rule ?? null,
+      repeatFrom: repeatCheck.value?.from ?? 'due',
     })
     onClose()
   }
@@ -80,6 +93,19 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete }: Props) {
             </button>
           </div>
         </div>
+        <RepeatField id="task" state={repeat} onChange={setRepeat} due={due} />
+        {skipTo && (
+          <button
+            type="button"
+            className="link-btn repeat-skip"
+            onClick={() => {
+              onSkip(task.id)
+              onClose()
+            }}
+          >
+            Skip this one · next is {weekdayShort(fromISODate(skipTo.due))}, {monthDay(fromISODate(skipTo.due))}
+          </button>
+        )}
         <div className="field-label">
           Priority
           <PriorityPicker value={priority} onChange={setPriority} />
@@ -118,7 +144,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete }: Props) {
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={!title.trim()}>
+          <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
             Save
           </button>
         </div>

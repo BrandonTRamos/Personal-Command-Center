@@ -1,7 +1,10 @@
 import { useState, type SubmitEvent } from 'react'
 import type { NewTask, Priority } from '../data/types'
 import { toISODate } from '../lib/dates'
+import { useNow } from '../lib/now'
+import { checkRepeat, stateFor } from '../lib/repeat'
 import { PriorityPicker } from './PriorityPicker'
+import { RepeatField } from './RepeatField'
 
 type Props = {
   onAdd: (task: NewTask) => void
@@ -13,12 +16,22 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
   const [description, setDescription] = useState('')
   const [due, setDue] = useState(() => toISODate(new Date()))
   const [priority, setPriority] = useState<Priority>('normal')
+  const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(new Date())))
+  const today = toISODate(useNow())
+  const repeatCheck = checkRepeat(repeat, due || today)
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmed = title.trim()
-    if (!trimmed) return
-    onAdd({ title: trimmed, due: due || null, description: description.trim() || undefined, priority })
+    if (!trimmed || !repeatCheck.ok) return
+    onAdd({
+      title: trimmed,
+      due: due || null,
+      description: description.trim() || undefined,
+      priority,
+      repeat: repeatCheck.value?.rule,
+      repeatFrom: repeatCheck.value?.from,
+    })
     onClose()
   }
 
@@ -68,6 +81,7 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
             </button>
           </div>
         </div>
+        <RepeatField id="add-task" state={repeat} onChange={setRepeat} due={due} />
         <div className="field-label">
           Priority
           <PriorityPicker value={priority} onChange={setPriority} />
@@ -76,7 +90,7 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
           <button type="button" className="btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={!title.trim()}>
+          <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
             Add task
           </button>
         </div>

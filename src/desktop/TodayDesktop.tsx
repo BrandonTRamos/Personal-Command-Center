@@ -10,6 +10,7 @@ import { useNow } from '../lib/now'
 import { BriefCheck, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
+import { RepeatTag } from '../components/RepeatTag'
 import { groupOf, sortTasks } from '../lib/tasks'
 import type { Brief } from '../lib/useSummaries'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
@@ -130,6 +131,7 @@ export function TodayDesktop({
                   )}
                 </RowOpen>
                 <span className="tb-tags">
+                  <RepeatTag task={t} compact />
                   <PriorityTag task={t} />
                   {t.source && <span className="tag">{t.source}</span>}
                 </span>

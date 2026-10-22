@@ -12,7 +12,6 @@ Ideas we've discussed but not built yet, roughly by value. Pick from here when p
 - **Brief history.** A "Yesterday's brief" or past-days view. Items are stored for 90 days but never shown after their day.
 - **Hide an event.** Hide a calendar event in Command Center only, without declining it in Google (removing an invite in Google tells the organizer you declined).
 - **Google Tasks on the calendar.** Show Google Tasks as all-day calendar items via the Google Tasks API (read-only). Needs the Tasks API enabled and a new refresh token with the `tasks.readonly` scope. The API only gives due dates, not times. Open question: show them under an existing calendar colour or as their own "Tasks" calendar.
-- **Recurring tasks.** For example "Pay water bill" monthly.
 - **Month view and search.** A month view for the desktop calendar, and search across tasks.
 - **Weather.** A short forecast line in the brief header.
 - **Creating events.** Add events from the app (the old inert "New event" button was removed). Needs write access to Google Calendar.

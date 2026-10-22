@@ -1,5 +1,6 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
+import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -7,7 +8,16 @@ export type Agent = { name: string }
 
 export type Priority = 'low' | 'normal' | 'high'
 
-export type TaskInput = { title: string; due?: string; note?: string; description?: string; priority?: Priority }
+export type TaskInput = {
+  title: string
+  due?: string
+  note?: string
+  description?: string
+  priority?: Priority
+  /** Repeat rule (src/lib/repeat.ts); requires `due`, which is filled in when the agent gives none. */
+  repeat?: string
+  repeatFrom?: RepeatFrom
+}
 
 export type TodaySnapshot = {
   date: string
@@ -26,6 +36,8 @@ type TaskView = {
   priority: Priority
   source: string | null
   note: string | null
+  /** How it repeats, e.g. "Every week on Mon", or null for a one-off task. */
+  repeat: string | null
 }
 
 export type Store = {
@@ -67,7 +79,8 @@ const TOOLS = [
   },
   {
     name: 'add_task',
-    description: "Add a task to the user's task list. It is tagged with your agent name so the user can see where it came from.",
+    description:
+      "Add a task to the user's task list. It is tagged with your agent name so the user can see where it came from. For something recurring, pass `repeat`: only one occurrence exists at a time and completing it schedules the next, so add a recurring task once, not once per occurrence.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -76,6 +89,17 @@ const TOOLS = [
         note: { type: 'string', description: 'Short secondary line shown under the title, e.g. "3 emails".' },
         description: { type: 'string', description: 'Longer explanation of the task.' },
         priority: { type: 'string', enum: ['low', 'normal', 'high'], description: 'Defaults to normal.' },
+        repeat: {
+          type: 'string',
+          description:
+            'Optional. How it repeats, in plain English ("every 2 weeks on Monday", "every month on the last Friday") or as an RFC 5545 RRULE ("FREQ=MONTHLY;BYDAY=-1FR", "FREQ=YEARLY;BYMONTH=5;BYDAY=2SU", "FREQ=DAILY;COUNT=10"). Daily, weekly, monthly or yearly; dates only, no times. Without `due`, the first occurrence from today is used.',
+        },
+        repeat_from: {
+          type: 'string',
+          enum: ['due', 'done'],
+          description:
+            '"due" (default): a fixed schedule. "done": counted from when the user completes it, e.g. repeat "every 3 months" for an oil change.',
+        },
       },
       required: ['title'],
       additionalProperties: false,
@@ -169,6 +193,31 @@ function date(value: unknown, field: string): string | undefined {
   return value
 }
 
+function repeat(
+  args: Record<string, unknown>,
+  due: string | undefined,
+  today: string,
+): Pick<TaskInput, 'repeat' | 'repeatFrom' | 'due'> {
+  const given = text(args.repeat, 'repeat', 500, false)
+  const from = args.repeat_from ?? 'due'
+  if (from !== 'due' && from !== 'done') throw new ToolError('repeat_from must be due or done')
+  if (!given) {
+    if (args.repeat_from !== undefined) throw new ToolError('repeat_from needs repeat')
+    return {}
+  }
+  try {
+    const anchor = due ?? today
+    const rule = from === 'due' ? pinRule(parseRule(given), anchor) : parseRule(given)
+    const first = firstOnOrAfter(rule, anchor)
+    if (!first) throw new RepeatError('This rule never happens (or has already ended).')
+    // Counted from completion: the first one is due when asked (or today); later ones follow from when it's done.
+    return { repeat: rule, repeatFrom: from, due: due ?? (from === 'done' ? anchor : first) }
+  } catch (err) {
+    if (err instanceof RepeatError) throw new ToolError(`repeat: ${err.message}`)
+    throw err
+  }
+}
+
 async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
     case 'add_summary': {
@@ -184,6 +233,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
         note: text(args.note, 'note', 100, false),
         description: text(args.description, 'description', 2000, false),
         priority: priority(args.priority),
+        ...repeat(args, date(args.due, 'due'), store.today()),
       }
       const { id } = await store.addTask({ ...input, source: agent.name })
       return { id, source: agent.name }

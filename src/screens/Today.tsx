@@ -13,6 +13,7 @@ import { addDays, greeting, headerDate, startOfDay, toISODate } from '../lib/dat
 import { BriefCheck, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
+import { RepeatTag } from '../components/RepeatTag'
 import { SwipeRow } from '../components/SwipeRow'
 import { groupOf, sortTasks } from '../lib/tasks'
 import type { Brief } from '../lib/useSummaries'
@@ -171,6 +172,7 @@ export function Today({
                     <Linkify text={t.title} />
                   </span>
                 </RowOpen>
+                <RepeatTag task={t} compact />
                 <PriorityTag task={t} />
               </SwipeRow>
             ))}

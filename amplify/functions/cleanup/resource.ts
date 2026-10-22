@@ -1,7 +1,8 @@
 import { defineFunction } from '@aws-amplify/backend'
 
 /**
- * Daily tidy-up so tables don't grow forever: old brief items, briefings and notification records.
+ * Daily tidy-up so tables don't grow forever: old brief items, briefings, notification records and completed
+ * occurrences of repeating tasks.
  * (Past calendar events need no cleanup: the calendar sync already drops anything older than two weeks.)
  */
 export const cleanup = defineFunction({
@@ -16,5 +17,6 @@ export const cleanup = defineFunction({
     KEEP_BRIEF_DAYS: '90',
     KEEP_NOTIFICATION_LOG_DAYS: '14',
     KEEP_BRIEFING_DAYS: '7',
+    KEEP_DONE_REPEATS_DAYS: '90',
   },
 })
