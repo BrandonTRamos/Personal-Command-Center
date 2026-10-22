@@ -11,7 +11,7 @@ import { BriefCheck, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { groupOf, sortTasks } from '../lib/tasks'
-import { useSummaries } from '../lib/useSummaries'
+import type { Brief } from '../lib/useSummaries'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
 
 const ROW = 44
@@ -25,6 +25,7 @@ type Props = {
   onOpen: (id: string) => void
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
+  brief: Brief
 }
 
 /** "Calendar agent" -> "Calendar" */
@@ -39,10 +40,11 @@ export function TodayDesktop({
   onOpen,
   briefings,
   onOpenBriefing,
+  brief: briefApi,
 }: Props) {
   const now = useNow()
   const today = toISODate(now)
-  const { brief, cleared, complete, undo } = useSummaries(now)
+  const { brief, cleared, complete, undo } = briefApi
 
   const dayEvents = useMemo(
     () => allEvents.filter((e) => e.date === today).sort((a, b) => a.start - b.start),

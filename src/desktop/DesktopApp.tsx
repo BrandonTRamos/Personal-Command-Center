@@ -13,6 +13,7 @@ import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
 import { useNow } from '../lib/now'
 import type { BriefingsApi } from '../lib/useBriefings'
+import type { Brief } from '../lib/useSummaries'
 import { BriefingsDesktop } from './BriefingsDesktop'
 import { CalendarDesktop } from './CalendarDesktop'
 import { TasksDesktop } from './TasksDesktop'
@@ -34,6 +35,7 @@ type Props = {
   briefingId: string | null
   onBriefing: (id: string | null) => void
   unreadBriefings: boolean
+  brief: Brief
 }
 
 export function DesktopApp({
@@ -51,6 +53,7 @@ export function DesktopApp({
   briefingId,
   onBriefing,
   unreadBriefings,
+  brief,
 }: Props) {
   const now = useNow()
   const status = syncLabel(sync, now)
@@ -120,6 +123,7 @@ export function DesktopApp({
             onOpen={setOpenId}
             briefings={briefings.briefings}
             onOpenBriefing={openBriefing}
+            brief={brief}
           />
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}

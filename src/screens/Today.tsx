@@ -15,7 +15,7 @@ import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { SwipeRow } from '../components/SwipeRow'
 import { groupOf, sortTasks } from '../lib/tasks'
-import { useSummaries } from '../lib/useSummaries'
+import type { Brief } from '../lib/useSummaries'
 
 type Props = {
   tasks: Task[]
@@ -27,6 +27,7 @@ type Props = {
   onReschedule: (id: string, due: string) => void
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
+  brief: Brief
 }
 
 export function Today({
@@ -39,12 +40,13 @@ export function Today({
   onReschedule,
   briefings,
   onOpenBriefing,
+  brief: briefApi,
 }: Props) {
   const now = useNow()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const today = toISODate(now)
-  const { brief, cleared, complete, undo } = useSummaries(now)
+  const { brief, cleared, complete, undo } = briefApi
   const minutesNow = now.getHours() * 60 + now.getMinutes()
   // All-day events, then anything that hasn't ended yet (an event stays until its end time).
   const events = allEvents

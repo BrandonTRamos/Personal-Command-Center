@@ -4,7 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
-import { BRIEFING_WINDOW, DEFAULT_SETTINGS, localNow, plan } from './plan'
+import { DEFAULT_SETTINGS, localNow, plan } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -34,14 +34,14 @@ export const handler = async () => {
 
   const now = new Date()
   const { date } = localNow(now, TIMEZONE)
-  const recent = new Date(now.getTime() - BRIEFING_WINDOW * 60_000).toISOString()
   const [stored, logs, summaries, tasks, events, briefings] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
-    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false }, due: { eq: date } }, nextToken })),
+    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false }, due: { le: date } }, nextToken })),
     listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
-    listAll((nextToken) => client.models.Briefing.list({ filter: { publishedAt: { gt: recent } }, nextToken })),
+    // A week's worth at most (the cleanup function deletes older ones).
+    listAll((nextToken) => client.models.Briefing.list({ nextToken })),
   ])
   const brief = summaries.filter((s) => !s.completedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 
@@ -60,14 +60,18 @@ export const handler = async () => {
     appUrl: APP_URL,
     sent: new Set(logs.map((l) => l.id)),
     brief: { count: brief.length, first: brief[0]?.text },
-    tasksDueToday: tasks.length,
+    tasksDueToday: tasks.filter((t) => t.due === date).length,
     events,
     briefings,
   })
 
+  // The number on the app icon, the same count the app sets when open (src/App.tsx): open brief items, open tasks due
+  // today or overdue, unread briefings. A closed app's badge only changes when a notification arrives.
+  const badge = brief.length + tasks.length + briefings.filter((b) => !b.readAt).length
+
   let sent = 0
   for (const note of notes) {
-    const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag })
+    const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag, badge })
     const delivered = await Promise.all(
       devices.map((d) =>
         webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: 900 }).then(
