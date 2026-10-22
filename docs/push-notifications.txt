@@ -10,10 +10,11 @@ What you get
 - New briefings (off by default): when an agent publishes a briefing, its title. Tapping it opens that
   briefing. A briefing that replaces an earlier one (same key) doesn't notify again.
 
-The app icon also shows a number badge (iPhone home-screen app on iOS 16.4+, installed desktop apps): open
-brief items + tasks due today or overdue + unread briefings. It needs notifications allowed on that device.
-Opening the app sets the exact count; while the app is closed, the badge only updates when a notification
-arrives (each one carries the current count), because iOS doesn't let web apps update silently.
+The app icon also shows a number badge (iPhone home-screen app on iOS 16.4+, installed desktop apps): what
+agents added since you last had the app open on that device (new brief items, tasks agents created, new
+briefings). Opening the app clears it. It needs notifications allowed on that device, and while the app is
+closed it only updates when a notification arrives (each one carries the count), because iOS doesn't let
+web apps update silently.
 
 Change these in the app: Settings (gear next to the theme picker on the phone, "Settings" in the
 desktop sidebar) > Notifications. Turn the brief, reminders or new briefings on or off, pick the brief

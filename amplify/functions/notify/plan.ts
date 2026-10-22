@@ -42,6 +42,27 @@ export type PlanInput = {
 
 export type Note = { key: string; title: string; body: string; url: string; tag: string }
 
+export type BadgeItems = {
+  /** Today's open brief items. */
+  brief: { createdAt: string }[]
+  /** Open tasks; only agent-added ones (with a source) count. */
+  tasks: { createdAt: string; source?: string | null }[]
+  briefings: { publishedAt: string; readAt?: string | null }[]
+}
+
+/**
+ * The number on a device's app icon: what agents added since the app was last open there (`since`, ISO). Opening the
+ * app clears it (src/lib/badge.ts).
+ */
+export function badgeCount(since: string, items: BadgeItems): number {
+  const isNew = (iso: string) => iso > since
+  return (
+    items.brief.filter((s) => isNew(s.createdAt)).length +
+    items.tasks.filter((t) => t.source && isNew(t.createdAt)).length +
+    items.briefings.filter((b) => !b.readAt && isNew(b.publishedAt)).length
+  )
+}
+
 /** If the sender was down at brief time, the brief still goes out within this many minutes of it. */
 const BRIEF_CATCH_UP = 4 * 60
 

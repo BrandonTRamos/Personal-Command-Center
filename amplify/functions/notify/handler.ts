@@ -4,7 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
-import { DEFAULT_SETTINGS, localNow, plan } from './plan'
+import { badgeCount, DEFAULT_SETTINGS, localNow, plan } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -38,7 +38,7 @@ export const handler = async () => {
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
-    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false }, due: { le: date } }, nextToken })),
+    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, nextToken })),
     listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
     // A week's worth at most (the cleanup function deletes older ones).
     listAll((nextToken) => client.models.Briefing.list({ nextToken })),
@@ -65,16 +65,17 @@ export const handler = async () => {
     briefings,
   })
 
-  // The number on the app icon, the same count the app sets when open (src/App.tsx): open brief items, open tasks due
-  // today or overdue, unread briefings. A closed app's badge only changes when a notification arrives.
-  const badge = brief.length + tasks.length + briefings.filter((b) => !b.readAt).length
+  // Each device's icon badge counts what's new since the app was last open there. A closed app's badge only changes
+  // when a notification arrives, so every notification carries it.
+  const badgeItems = { brief, tasks, briefings }
 
   let sent = 0
   for (const note of notes) {
-    const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag, badge })
     const delivered = await Promise.all(
-      devices.map((d) =>
-        webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: 900 }).then(
+      devices.map((d) => {
+        const badge = badgeCount(d.seenAt ?? d.createdAt, badgeItems)
+        const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag, badge })
+        return webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: 900 }).then(
           () => true,
           async (err: { statusCode?: number; body?: string }) => {
             // 404/410: the browser dropped this subscription (app removed, permission revoked); forget it.
@@ -82,8 +83,8 @@ export const handler = async () => {
             else console.error('Push failed', d.id, err.statusCode, err.body)
             return false
           },
-        ),
-      ),
+        )
+      }),
     )
     // Only mark it sent if at least one device got it; otherwise the next run tries again.
     if (delivered.some(Boolean)) {

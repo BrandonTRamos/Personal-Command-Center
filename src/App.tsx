@@ -8,8 +8,7 @@ import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
-import { useAppBadge } from './lib/badge'
-import { toISODate } from './lib/dates'
+import { useBadgeSeen } from './lib/badge'
 import { useNow } from './lib/now'
 import { useIsDesktop } from './lib/useIsDesktop'
 import { useSummaries } from './lib/useSummaries'
@@ -44,13 +43,7 @@ function App() {
   const unreadBriefings = briefings.briefings.some((b) => !b.readAt)
   const now = useNow()
   const brief = useSummaries(now)
-  const today = toISODate(now)
-  // Same count the notify function sends with each notification (amplify/functions/notify/handler.ts).
-  useAppBadge(
-    brief.brief.length +
-      tasks.filter((t) => !t.done && t.due !== null && t.due <= today).length +
-      briefings.briefings.filter((b) => !b.readAt).length,
-  )
+  useBadgeSeen()
   const openAdd = () => setAdding(true)
   const openTask = tasks.find((t) => t.id === openId)
   const deleteTask = tasks.find((t) => t.id === deleteId)

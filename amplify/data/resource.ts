@@ -79,6 +79,8 @@ const schema = a.schema({
       p256dh: a.string().required(),
       auth: a.string().required(),
       userAgent: a.string(),
+      /** Last time the app was open on this device. Its icon badge counts what agents added after this. */
+      seenAt: a.datetime(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

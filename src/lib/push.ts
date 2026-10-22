@@ -65,7 +65,26 @@ export async function enablePush(): Promise<PushState> {
   return 'on'
 }
 
+/** This device's PushDevice id, looked up once. */
+let deviceId: string | null = null
+
+/** Records that the app is open on this device now, so its icon badge only counts what arrives after this. */
+export async function markDeviceSeen(): Promise<void> {
+  if (!pushAvailable() || Notification.permission !== 'granted') return
+  if (!deviceId) {
+    const sub = await currentSubscription()
+    if (!sub) return
+    const { data } = await client!.models.PushDevice.list({ filter: { endpoint: { eq: sub.endpoint } } })
+    deviceId = data[0]?.id ?? null
+    if (!deviceId) return
+  }
+  const res = await client!.models.PushDevice.update({ id: deviceId, seenAt: new Date().toISOString() })
+  // The row is gone (notifications turned off, or the browser dropped the subscription): look it up again next time.
+  if (!res.data) deviceId = null
+}
+
 export async function disablePush(): Promise<PushState> {
+  deviceId = null
   const sub = await currentSubscription()
   if (sub) {
     const { data } = await client!.models.PushDevice.list({ filter: { endpoint: { eq: sub.endpoint } } })
