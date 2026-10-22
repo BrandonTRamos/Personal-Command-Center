@@ -3,6 +3,7 @@
 Personal PWA for Brandon (single user): a daily brief, Google Calendar view, and tasks.
 
 ## Stack
+Diagram: `docs/architecture.svg` (update it when services change).
 - Vite + React + TypeScript, with `vite-plugin-pwa` for the service worker and manifest
 - AWS Amplify Gen 2 for hosting and backend (`/amplify`)
 - Auth: Cognito via `defineAuth`, single user
