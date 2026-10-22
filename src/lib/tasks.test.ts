@@ -11,11 +11,36 @@ describe('groupOf', () => {
     ['2026-10-20', 'Overdue'],
     ['2026-10-22', 'Today'],
     ['2026-10-23', 'Tomorrow'],
-    ['2026-10-28', 'This week'],
-    ['2026-10-29', 'Later'],
+    ['2026-10-24', 'This weekend'],
+    ['2026-10-25', 'This weekend'],
+    ['2026-10-26', 'Next week'],
+    ['2026-11-01', 'Next week'],
+    ['2026-11-02', 'Later'],
     [null, 'Later'],
-  ] as const)('puts a task due %s under %s', (due, group) => {
+  ] as const)('on a Thursday, puts a task due %s under %s', (due, group) => {
     expect(groupOf(task({ due }), now)).toBe(group)
+  })
+
+  it.each([
+    // Monday: Wednesday to Friday are this week.
+    [new Date(2026, 9, 19, 9), '2026-10-21', 'This week'],
+    [new Date(2026, 9, 19, 9), '2026-10-23', 'This week'],
+    [new Date(2026, 9, 19, 9), '2026-10-24', 'This weekend'],
+    [new Date(2026, 9, 19, 9), '2026-10-26', 'Next week'],
+    // Friday: Saturday is tomorrow, Sunday still this weekend.
+    [new Date(2026, 9, 23, 9), '2026-10-25', 'This weekend'],
+    [new Date(2026, 9, 23, 9), '2026-11-01', 'Next week'],
+    // Saturday: the weekend is today and tomorrow, so Monday on is next week.
+    [new Date(2026, 9, 24, 9), '2026-10-26', 'Next week'],
+    [new Date(2026, 9, 24, 9), '2026-11-01', 'Next week'],
+    [new Date(2026, 9, 24, 9), '2026-11-02', 'Later'],
+    // Sunday: the week ahead is this week, and its weekend this weekend.
+    [new Date(2026, 9, 25, 9), '2026-10-27', 'This week'],
+    [new Date(2026, 9, 25, 9), '2026-10-31', 'This weekend'],
+    [new Date(2026, 9, 25, 9), '2026-11-08', 'Next week'],
+    [new Date(2026, 9, 25, 9), '2026-11-09', 'Later'],
+  ] as const)('on %s, puts a task due %s under %s', (day, due, group) => {
+    expect(groupOf(task({ due }), day)).toBe(group)
   })
 })
 

@@ -45,7 +45,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 **Tasks**
 - Title with "N open · N overdue"
 - Upcoming / Completed segmented toggle
-- Groups: Overdue, Today, Tomorrow, This week, Later
+- Groups: Overdue, Today, Tomorrow, This week (weekdays before the coming weekend), This weekend (its Sat/Sun), Next week (Mon–Sun after it), Later (`groupOf` in `src/lib/tasks.ts`; on a Sunday the weekend ahead is the next one)
 - Rows: checkbox, title, due date (red if overdue), source tag for agent-created tasks, "↻ Every Mon" for repeating tasks
 
 **Repeating tasks**

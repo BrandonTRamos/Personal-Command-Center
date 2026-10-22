@@ -2,17 +2,39 @@ import type { Priority, Task } from '../data/types'
 import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
 import { nextOccurrence } from './repeat'
 
-export type TaskGroupName = 'Overdue' | 'Today' | 'Tomorrow' | 'This week' | 'Later'
+export type TaskGroupName =
+  | 'Overdue'
+  | 'Today'
+  | 'Tomorrow'
+  | 'This week'
+  | 'This weekend'
+  | 'Next week'
+  | 'Later'
 
-export const GROUP_ORDER: TaskGroupName[] = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later']
+export const GROUP_ORDER: TaskGroupName[] = [
+  'Overdue',
+  'Today',
+  'Tomorrow',
+  'This week',
+  'This weekend',
+  'Next week',
+  'Later',
+]
 
+/**
+ * Weekdays before the coming weekend are "This week", its Saturday and Sunday "This weekend", and the Monday to Sunday
+ * after it "Next week" (on a Sunday, the weekend ahead is the next one). Today and Tomorrow come first.
+ */
 export function groupOf(task: Task, now: Date): TaskGroupName {
   if (!task.due) return 'Later'
   const diff = dayDiff(now, fromISODate(task.due))
   if (diff < 0) return 'Overdue'
   if (diff === 0) return 'Today'
   if (diff === 1) return 'Tomorrow'
-  if (diff <= 6) return 'This week'
+  const saturday = (6 - now.getDay() + 7) % 7
+  if (diff < saturday) return 'This week'
+  if (diff <= saturday + 1) return 'This weekend'
+  if (diff <= saturday + 8) return 'Next week'
   return 'Later'
 }
 
