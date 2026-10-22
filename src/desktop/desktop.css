@@ -155,6 +155,9 @@
 
 .dt-split > aside { align-self: start; }
 
+/* Height of the Today / arrows toolbar (44px) plus the 16px gap in .dt-col. */
+.dt-aside-offset { margin-top: 60px; }
+
 /* Left column of the split: toolbar above a card that fills the rest. */
 .dt-col {
   display: flex;
@@ -732,6 +735,7 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 @media (max-width: 1200px) {
   .dt-split { grid-template-columns: minmax(0, 1fr); }
   .dt-split > aside { align-self: stretch; }
+  .dt-aside-offset { margin-top: 0; }
 }
 
 @media (max-width: 1000px) {

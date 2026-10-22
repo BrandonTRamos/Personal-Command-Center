@@ -34,7 +34,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Task checklist, with an "Upcoming" link to Tasks and a + button
 
 **Calendar**
-- Title, "Synced with Google Calendar" status, + new event button
+- Title, "Synced with Google Calendar" status
 - Month label with previous/next week buttons
 - 7-day strip: tap to select a day, dot on days with events
 - Event cards: color bar per Google calendar (Work, Family, Personal), time · location, calendar tag
@@ -77,7 +77,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Not in v1
-- Creating or editing Google events (the New event button is inert)
+- Creating or editing Google events (the calendar is read-only; there's no New event button)
 - Action buttons on the brief (read-only for now)
 
 ## Working preferences

@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { EventDetails } from '../components/EventDetails'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES } from '../lib/calendars'
 import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
@@ -165,13 +165,8 @@ export function CalendarDesktop({ events }: Props) {
           </section>
         </div>
 
-        <aside className="stack-16">
-          <div className="dt-toolbar">
-            <button type="button" className="pill solid">
-              <PlusIcon size={16} />
-              New event
-            </button>
-          </div>
+        {/* Offset down so the panel lines up with the week grid, below the Today / arrows toolbar. */}
+        <aside className="stack-16 dt-aside-offset">
           <section className="card side-card" aria-label="Event details">
             <div className="side-label">Event</div>
             {selected ? (

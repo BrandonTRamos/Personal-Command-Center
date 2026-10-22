@@ -55,10 +55,6 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
           <h1 className="title">{greeting(now)}, Brandon</h1>
         </div>
         <div className="dt-actions">
-          <button type="button" className="pill">
-            <PlusIcon size={16} />
-            New event
-          </button>
           <button type="button" className="pill solid" onClick={onAdd}>
             <PlusIcon size={16} />
             Add task

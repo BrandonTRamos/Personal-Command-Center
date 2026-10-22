@@ -123,8 +123,7 @@ Wrong colours
 
 WHAT TO KNOW
 ------------
-- Read-only: nothing in your Google Calendar is ever changed. The "New event" button
-  in the app does nothing yet.
+- Read-only: nothing in your Google Calendar is ever changed.
 - Events appear within about 10 minutes of being created or changed in Google Calendar.
 - Times display in the timezone of the device you're viewing on.
 - Revoke access any time at https://myaccount.google.com/permissions.

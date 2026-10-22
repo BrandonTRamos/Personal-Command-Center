@@ -1,6 +1,6 @@
 import { useRef, useState, type TouchEvent } from 'react'
 import { EventSheet } from '../components/EventSheet'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
 import type { CalendarEvent } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
@@ -67,9 +67,6 @@ export function Calendar({ events, sync }: Props) {
             <span>{status.text}</span>
           </div>
         </div>
-        <button type="button" className="icon-btn solid" aria-label="New event">
-          <PlusIcon />
-        </button>
       </header>
 
       <div className="section-head center">

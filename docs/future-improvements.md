@@ -15,7 +15,7 @@ Ideas we've discussed but not built yet, roughly by value. Pick from here when p
 - **Recurring tasks.** For example "Pay water bill" monthly.
 - **Month view and search.** A month view for the desktop calendar, and search across tasks.
 - **Weather.** A short forecast line in the brief header.
-- **Creating events.** The "New event" button is inert; making it work needs write access to Google Calendar.
+- **Creating events.** Add events from the app (the old inert "New event" button was removed). Needs write access to Google Calendar.
 - **Brief action buttons.** Act on a brief item directly (still read-only apart from checking it off).
 - **Notification settings.** Choose the brief time and reminder lead time in the app instead of in `amplify/functions/notify/resource.ts`, and turn each kind on or off separately.
 
