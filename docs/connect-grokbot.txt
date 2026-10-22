@@ -94,8 +94,11 @@ Responses to expect:
 
 THE TOOLS
 ---------
-add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today)
-              One short sentence for the brief on the Today screen.
+add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today),
+              links (optional, up to 3 buttons: [{"label": "Open inbox", "url": "https://..."}];
+                labels max 30 characters, URLs https, http or mailto)
+              One short sentence for the brief on the Today screen. Links show as buttons
+              under it; use them to point straight at the email, PR or page involved.
 
 add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               note (short line under the title, max 100),

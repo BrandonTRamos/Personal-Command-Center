@@ -8,7 +8,7 @@ Personal PWA for Brandon (single user): a daily brief, Google Calendar view, and
 - Auth: Cognito via `defineAuth`, single user
 - Data: `defineData` (AppSync + DynamoDB)
   - `Task`: title, due, done, source (e.g. "Inbox agent"), optional repeat rule
-  - `Summary`: date, source, text (agent-written brief items)
+  - `Summary`: date, source, text (agent-written brief items), optional links, snoozedUntil, taskId
 
 ## Deploy
 1. `npm create vite@latest` (React + TS)
@@ -29,7 +29,10 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 **Today**
 - Date and greeting ("Good afternoon, Brandon")
-- Dark brief card: read-only bullet list from agent summaries, header "Your brief · N things need you"
+- Dark brief card: agent summaries with a check-off box, header "Your brief · N things need you"
+  - Agent link buttons (up to 3 pills under an item) open in the browser or app
+  - "⋯" per item: Make it a task (due today, agent kept as source, links copied into the description; item leaves the brief with `taskId` set) or Snooze (an hour, this evening, tomorrow 8 AM). Undo for each, for 8 seconds
+  - A snoozed item shows on the day its snooze ends, even a later day: `src/lib/briefDay.ts` (`briefDayFilter`, `onBriefDay`, `showingNow`) decides what is on a day's brief, shared by the app, `get_today` and the notify function. Logic for the menu is in `src/lib/briefActions.ts`
 - Today's events as compact cards, with a link to Calendar
 - Newest unread briefing as a card under the brief (for now; may be dropped later), opening it
 - Task checklist, with an "Upcoming" link to Tasks and a + button
@@ -68,7 +71,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
-- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
+- Tools: `add_summary` (brief item; optional `links`, up to 3 `{label, url}`), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries` with `movedToTask` when turned into a task, and snoozed ones with `snoozedUntil`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
 - Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). List and revoke keys in the app (Settings > Agent keys), backed by the `listAgentKeys`/`revokeAgentKey` operations and `amplify/functions/agent-keys`; MCP records `lastUsedAt` at most hourly.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
 - Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.

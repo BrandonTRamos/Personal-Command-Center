@@ -5,6 +5,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
+import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
 
@@ -64,8 +65,8 @@ const store: Store = {
     return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date())
   },
 
-  async addSummary({ date, source, text }) {
-    const { id } = checked(await client.models.Summary.create({ date, source, text }))
+  async addSummary({ date, source, text, links }) {
+    const { id } = checked(await client.models.Summary.create({ date, source, text, links }))
     return { id }
   },
 
@@ -87,8 +88,9 @@ const store: Store = {
   },
 
   async getToday(date): Promise<TodaySnapshot> {
-    const [summaries, due] = await Promise.all([
-      listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
+    const localDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date(iso))
+    const [listed, due] = await Promise.all([
+      listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
       listAll((nextToken) =>
         client.models.Task.list({ filter: { done: { eq: false }, due: { le: date } }, nextToken }),
       ),
@@ -102,12 +104,27 @@ const store: Store = {
       note: t.note ?? null,
       repeat: t.repeat ? ruleLabel(t.repeat, t.repeatFrom ?? 'due') : null,
     })
+    const summaries = listed.filter((s) => onBriefDay(s, date, localDate))
+    const now = new Date().toISOString()
     return {
       date,
-      summaries: summaries.filter((s) => !s.completedAt).map((s) => ({ id: s.id, text: s.text, source: s.source })),
+      summaries: summaries
+        .filter((s) => !s.completedAt)
+        .map((s) => ({
+          id: s.id,
+          text: s.text,
+          source: s.source,
+          ...(s.snoozedUntil && s.snoozedUntil > now ? { snoozedUntil: s.snoozedUntil } : {}),
+        })),
       completedSummaries: summaries
         .filter((s) => s.completedAt)
-        .map((s) => ({ id: s.id, text: s.text, source: s.source, completedAt: s.completedAt! })),
+        .map((s) => ({
+          id: s.id,
+          text: s.text,
+          source: s.source,
+          completedAt: s.completedAt!,
+          ...(s.taskId ? { movedToTask: true } : {}),
+        })),
       overdue: due.filter((t) => (t.due ?? '') < date).map(view),
       today: due.filter((t) => t.due === date).map(view),
     }

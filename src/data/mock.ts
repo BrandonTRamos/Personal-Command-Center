@@ -38,7 +38,10 @@ export function mockSummaries(now: Date): Summary[] {
   const date = toISODate(now)
   return [
     { id: 's1', date, source: 'Calendar agent', text: 'Daycare pickup overlaps your 5:15 call. Move the call or ask for coverage?' },
-    { id: 's2', date, source: 'Inbox agent', text: '3 emails flagged for a reply, one waiting since yesterday.' },
+    {
+      id: 's2', date, source: 'Inbox agent', text: '3 emails flagged for a reply, one waiting since yesterday.',
+      links: [{ label: 'Open inbox', url: 'https://mail.google.com' }, { label: 'Oldest one', url: 'https://mail.google.com/#search/is:starred' }],
+    },
     { id: 's3', date, source: 'Spending agent', text: 'Spending is on pace for the week. No unusual charges.' },
     { id: 's4', date, source: 'Tasks agent', text: 'Car registration is two days overdue.' },
   ]

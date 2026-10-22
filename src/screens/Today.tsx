@@ -10,7 +10,7 @@ import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { useNow } from '../lib/now'
 import { addDays, greeting, headerDate, startOfDay, toISODate } from '../lib/dates'
-import { BriefCheck, BriefUndo } from '../components/BriefParts'
+import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { RepeatTag } from '../components/RepeatTag'
@@ -47,7 +47,10 @@ export function Today({
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const today = toISODate(now)
-  const { brief, cleared, complete, undo } = briefApi
+  const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
+  // The brief item whose actions (make it a task, snooze) are open.
+  const [actionId, setActionId] = useState<string | null>(null)
+  const actionItem = brief.find((b) => b.id === actionId)
   const minutesNow = now.getHours() * 60 + now.getMinutes()
   // All-day events, then anything that hasn't ended yet (an event stays until its end time).
   const events = allEvents
@@ -95,9 +98,13 @@ export function Today({
           {brief.map((b) => (
             <li key={b.id}>
               <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              <span>
-                <Linkify text={b.text} />
-              </span>
+              <div className="brief-body">
+                <span>
+                  <Linkify text={b.text} />
+                </span>
+                <BriefLinks links={b.links} />
+              </div>
+              <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
             </li>
           ))}
         </ul>
@@ -183,6 +190,20 @@ export function Today({
       </section>
       {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+      {actionItem && (
+        <BriefActionSheet
+          item={actionItem}
+          onTask={() => {
+            makeTask(actionItem.id)
+            setActionId(null)
+          }}
+          onSnooze={(until) => {
+            snooze(actionItem.id, until)
+            setActionId(null)
+          }}
+          onClose={() => setActionId(null)}
+        />
+      )}
     </div>
   )
 }

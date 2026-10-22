@@ -15,7 +15,7 @@ Ideas we've discussed but not built yet, roughly by value. Pick from here when p
 - **Month view and search.** A month view for the desktop calendar, and search across tasks.
 - **Weather.** A short forecast line in the brief header.
 - **Creating events.** Add events from the app (the old inert "New event" button was removed). Needs write access to Google Calendar.
-- **Brief action buttons.** Act on a brief item directly (still read-only apart from checking it off).
+- **Questions on the brief.** Let an agent ask a question with answer buttons ("Move the call" / "Ask for coverage"); the tap is recorded and returned in `get_today` so the agent acts on it at its next run. (Make it a task, Snooze and agent link buttons are built.)
 
 ## Agents (MCP)
 - **More tools.** `complete_task`, `list_tasks`, and calendar events in `get_today`, so agents can plan around the schedule instead of only adding to it.

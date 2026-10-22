@@ -4,6 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
+import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
 import { badgeCount, DEFAULT_SETTINGS, localNow, plan } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
@@ -37,13 +38,17 @@ export const handler = async () => {
   const [stored, logs, summaries, tasks, events, briefings] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
-    listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
+    listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
     listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, nextToken })),
     listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
     // A week's worth at most (the cleanup function deletes older ones).
     listAll((nextToken) => client.models.Briefing.list({ nextToken })),
   ])
-  const brief = summaries.filter((s) => !s.completedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  // What the brief shows right now: today's items and ones snoozed into today, minus checked-off and still-snoozed.
+  const localDate = (iso: string) => localNow(new Date(iso), TIMEZONE).date
+  const brief = summaries
+    .filter((s) => onBriefDay(s, date, localDate) && showingNow(s, now.toISOString()))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 
   const notes = plan({
     now,

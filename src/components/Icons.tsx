@@ -114,3 +114,17 @@ export const RepeatIcon = (p: IconProps) => (
     <path d="M20 13v2a4 4 0 0 1-4 4H4" />
   </Icon>
 )
+
+export const MoreIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="5" cy="12" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="19" cy="12" r="1.2" />
+  </Icon>
+)
+
+export const ArrowUpRightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 17L17 7M8 7h9v9" />
+  </Icon>
+)

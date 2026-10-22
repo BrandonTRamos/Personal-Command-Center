@@ -40,7 +40,15 @@ export type Summary = {
   /** ISO datetime the user checked it off. Completed items leave the brief. */
   completedAt?: string
   createdAt?: string
+  /** Buttons the agent attached. */
+  links?: BriefLink[]
+  /** Hidden until this ISO time, then shown on that day's brief. */
+  snoozedUntil?: string
+  /** Set when the user turned it into a task. */
+  taskId?: string
 }
+
+export type BriefLink = { label: string; url: string }
 
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
@@ -63,6 +71,8 @@ export type NewTask = {
   priority?: Priority
   repeat?: string
   repeatFrom?: RepeatFrom
+  /** Who it came from when not the user, e.g. the agent behind a brief item turned into a task. */
+  source?: string
 }
 
 /** What the task detail sheet hands back. Empty strings clear a text field. */

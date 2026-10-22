@@ -41,8 +41,20 @@ const schema = a.schema({
       text: a.string().required(),
       /** Set when the user checks the item off the brief. Agents still see it in get_today. */
       completedAt: a.datetime(),
+      /** Buttons the agent attached (MCP add_summary `links`), shown under the text. */
+      links: a.ref('BriefLink').array(),
+      /** Hidden from the brief until this time; it then shows on that day's brief, even if that's a later day. */
+      snoozedUntil: a.datetime(),
+      /** The task the user turned this item into ("Make it a task"); completedAt is set too. */
+      taskId: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
+
+  /** A labelled link button on a brief item. */
+  BriefLink: a.customType({
+    label: a.string().required(),
+    url: a.string().required(),
+  }),
 
   /** Google Calendar events, written only by the calendar-sync function. */
   Event: a

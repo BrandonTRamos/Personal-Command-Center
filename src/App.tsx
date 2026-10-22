@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { AddTaskSheet } from './components/AddTaskSheet'
 import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
@@ -42,7 +42,8 @@ function App() {
   const deleteBriefing = briefings.briefings.find((b) => b.id === deleteBriefingId)
   const unreadBriefings = briefings.briefings.some((b) => !b.readAt)
   const now = useNow()
-  const brief = useSummaries(now)
+  const briefTasks = useMemo(() => ({ add, remove }), [add, remove])
+  const brief = useSummaries(now, briefTasks)
   useBadgeSeen()
   const openAdd = () => setAdding(true)
   const openTask = tasks.find((t) => t.id === openId)

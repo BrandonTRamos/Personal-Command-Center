@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
@@ -7,7 +7,7 @@ import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { fullDate, greeting, toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { BriefCheck, BriefUndo } from '../components/BriefParts'
+import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { RepeatTag } from '../components/RepeatTag'
@@ -45,7 +45,10 @@ export function TodayDesktop({
 }: Props) {
   const now = useNow()
   const today = toISODate(now)
-  const { brief, cleared, complete, undo } = briefApi
+  const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
+  // The brief item whose actions (make it a task, snooze) are open.
+  const [actionId, setActionId] = useState<string | null>(null)
+  const actionItem = brief.find((b) => b.id === actionId)
 
   const dayEvents = useMemo(
     () => allEvents.filter((e) => e.date === today).sort((a, b) => a.start - b.start),
@@ -91,10 +94,14 @@ export function TodayDesktop({
           {brief.map((b) => (
             <li key={b.id}>
               <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              <span>
-                <Linkify text={b.text} />
-              </span>
+              <div className="brief-body">
+                <span>
+                  <Linkify text={b.text} />
+                </span>
+                <BriefLinks links={b.links} />
+              </div>
               <span className="brief-src">{sourceLabel(b.source)}</span>
+              <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
             </li>
           ))}
         </ul>
@@ -195,6 +202,20 @@ export function TodayDesktop({
           </div>
         </section>
       </div>
+      {actionItem && (
+        <BriefActionSheet
+          item={actionItem}
+          onTask={() => {
+            makeTask(actionItem.id)
+            setActionId(null)
+          }}
+          onSnooze={(until) => {
+            snooze(actionItem.id, until)
+            setActionId(null)
+          }}
+          onClose={() => setActionId(null)}
+        />
+      )}
     </div>
   )
 }

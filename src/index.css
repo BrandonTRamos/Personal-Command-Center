@@ -1657,3 +1657,66 @@ button.event-chip { border-left: 4px solid var(--c); }
 @media (prefers-reduced-motion: reduce) {
   .sp-sweep, .sp-blip, .sp-caret, .sp-parts li::before { animation: none; }
 }
+
+/* ---------- Brief item actions ---------- */
+
+.brief-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.brief-links { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Agent-attached link buttons: 36px pills, with the tap area stretched to 44px. */
+.brief-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--brief-rule);
+  border-radius: 999px;
+  color: var(--brief-action);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.brief-link::after { content: ''; position: absolute; inset: -4px 0; }
+.brief-link:hover { border-color: var(--brief-action); }
+.brief-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.brief-more {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -11px -12px -11px -6px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--brief-label);
+}
+
+.brief-more:hover { background: var(--brief-rule); color: var(--brief-text); }
+.brief-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.brief-sheet .btn { flex: none; }
+.brief-sheet-text { font-size: 15px; line-height: 1.45; color: var(--text); }
+
+.brief-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  text-align: left;
+}
+
+.brief-choice svg { flex-shrink: 0; color: var(--text-2); }
+.brief-choice-hint { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--text-2); }

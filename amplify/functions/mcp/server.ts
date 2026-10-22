@@ -19,12 +19,14 @@ export type TaskInput = {
   repeatFrom?: RepeatFrom
 }
 
+export type BriefLink = { label: string; url: string }
+
 export type TodaySnapshot = {
   date: string
-  /** Brief items still showing on the user's Today screen. */
-  summaries: { id: string; text: string; source: string }[]
-  /** Brief items the user checked off. They are gone from the screen and must not be added again. */
-  completedSummaries: { id: string; text: string; source: string; completedAt: string }[]
+  /** Brief items on the user's Today screen. Snoozed ones are hidden until `snoozedUntil` but still count. */
+  summaries: { id: string; text: string; source: string; snoozedUntil?: string }[]
+  /** Brief items the user checked off (or turned into a task). Gone from the screen and must not be added again. */
+  completedSummaries: { id: string; text: string; source: string; completedAt: string; movedToTask?: boolean }[]
   overdue: TaskView[]
   today: TaskView[]
 }
@@ -45,7 +47,7 @@ export type Store = {
   authenticate(token: string): Promise<Agent | null>
   /** Today's date in the app's timezone, `YYYY-MM-DD`. */
   today(): string
-  addSummary(input: { date: string; source: string; text: string }): Promise<{ id: string }>
+  addSummary(input: { date: string; source: string; text: string; links?: BriefLink[] }): Promise<{ id: string }>
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
   getToday(date: string): Promise<TodaySnapshot>
   /** Stores a briefing, or replaces the one with the same source and key. */
@@ -72,6 +74,18 @@ const TOOLS = [
       properties: {
         text: { type: 'string', description: 'The brief item, one short sentence.' },
         date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' },
+        links: {
+          type: 'array',
+          maxItems: 3,
+          description:
+            'Optional buttons under the item that open a page or app, e.g. [{"label": "Open inbox", "url": "https://mail.google.com"}]. Labels are short (max 30 characters); URLs are https, http or mailto.',
+          items: {
+            type: 'object',
+            properties: { label: { type: 'string' }, url: { type: 'string' } },
+            required: ['label', 'url'],
+            additionalProperties: false,
+          },
+        },
       },
       required: ['text'],
       additionalProperties: false,
@@ -108,7 +122,7 @@ const TOOLS = [
   {
     name: 'get_today',
     description:
-      "Get today's brief and the user's open tasks that are overdue or due today. `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them, so never add those again. Use this to avoid duplicating anything.",
+      "Get today's brief and the user's open tasks that are overdue or due today. `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
     inputSchema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' } },
@@ -187,6 +201,24 @@ function text(value: unknown, field: string, max: number, required: boolean): st
   return trimmed || undefined
 }
 
+function links(value: unknown): BriefLink[] | undefined {
+  if (value === undefined || value === null) return undefined
+  if (!Array.isArray(value)) throw new ToolError('links must be an array of {label, url}')
+  if (value.length > 3) throw new ToolError('links can have at most 3 items')
+  return value.map((item, i) => {
+    if (typeof item !== 'object' || item === null) throw new ToolError(`links[${i}] must be {label, url}`)
+    const { label, url } = item as Record<string, unknown>
+    const text = (v: unknown, field: string, max: number) => {
+      if (typeof v !== 'string' || !v.trim()) throw new ToolError(`links[${i}].${field} is required`)
+      if (v.trim().length > max) throw new ToolError(`links[${i}].${field} must be at most ${max} characters`)
+      return v.trim()
+    }
+    const href = text(url, 'url', 2000)
+    if (!/^(https?:\/\/|mailto:)\S+$/i.test(href)) throw new ToolError(`links[${i}].url must start with https://, http:// or mailto:`)
+    return { label: text(label, 'label', 30), url: href }
+  })
+}
+
 function date(value: unknown, field: string): string | undefined {
   if (value === undefined || value === null || value === '') return undefined
   if (!isDate(value)) throw new ToolError(`${field} must be a valid date in YYYY-MM-DD format`)
@@ -223,7 +255,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()
-      const { id } = await store.addSummary({ date: day, source: agent.name, text: summaryText })
+      const { id } = await store.addSummary({ date: day, source: agent.name, text: summaryText, links: links(args.links) })
       return { id, date: day, source: agent.name }
     }
     case 'add_task': {

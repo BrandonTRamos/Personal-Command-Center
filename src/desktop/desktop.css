@@ -220,11 +220,15 @@
 
 .dt-app .brief-list { gap: 12px; }
 
+/* Lined up with the first line of text, so items with link buttons under them keep their check and label at the top. */
 .dt-app .brief-list li {
-  align-items: center;
+  align-items: flex-start;
   font-size: 16px;
   line-height: 24px;
 }
+
+.dt-app .brief-src { line-height: 24px; }
+.dt-app .brief-more { margin-top: -10px; margin-bottom: -10px; }
 
 .dt-app .brief-check { margin: -6px -6px -6px -8px; }
 .dt-app .brief-undo button { min-height: 36px; }

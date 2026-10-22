@@ -12,7 +12,8 @@ export type TaskApi = {
   tasks: Task[]
   /** Completing a repeating task also creates its next occurrence; unchecking it removes that again if untouched. */
   toggle: (id: string) => void
-  add: (task: NewTask) => void
+  /** Resolves to the new task's id (null if it couldn't be saved). */
+  add: (task: NewTask) => Promise<string | null>
   update: (id: string, patch: TaskPatch) => void
   remove: (id: string) => void
   removeMany: (ids: string[]) => void
@@ -58,10 +59,11 @@ function useLocalTasks(): TaskApi {
 
   const add = useCallback((task: NewTask) => {
     const now = new Date().toISOString()
+    const id = crypto.randomUUID()
     setTasks((prev) => [
       ...prev,
       {
-        id: crypto.randomUUID(),
+        id,
         done: false,
         priority: 'normal',
         createdAt: now,
@@ -70,6 +72,7 @@ function useLocalTasks(): TaskApi {
         due: dueFor(task.due, task.repeat, task.repeatFrom),
       },
     ])
+    return Promise.resolve(id)
   }, [])
 
   const update = useCallback((id: string, patch: TaskPatch) => {
@@ -178,16 +181,18 @@ function useBackendTasks(): TaskApi {
     [tasks],
   )
 
-  const add = useCallback((task: NewTask) => {
-    void client!.models.Task.create({
+  const add = useCallback(async (task: NewTask) => {
+    const { data } = await client!.models.Task.create({
       title: task.title,
       due: dueFor(task.due, task.repeat, task.repeatFrom),
       description: task.description || null,
       priority: task.priority ?? 'normal',
       repeat: task.repeat || null,
       repeatFrom: task.repeat ? (task.repeatFrom ?? 'due') : null,
+      source: task.source || null,
       done: false,
     })
+    return data?.id ?? null
   }, [])
 
   const update = useCallback((id: string, patch: TaskPatch) => {
