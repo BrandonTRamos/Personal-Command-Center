@@ -13,6 +13,8 @@ export const calendarSync = defineFunction({
   schedule: 'every 10m',
   resourceGroupName: 'data',
   environment: {
+    // Used to date the brief item posted when syncing keeps failing.
+    APP_TIMEZONE: 'America/New_York',
     GOOGLE_CLIENT_ID: secret('GOOGLE_CLIENT_ID'),
     GOOGLE_CLIENT_SECRET: secret('GOOGLE_CLIENT_SECRET'),
     GOOGLE_REFRESH_TOKEN: secret('GOOGLE_REFRESH_TOKEN'),

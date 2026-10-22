@@ -4,6 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/calendar-sync'
 import type { Schema } from '../../data/resource'
 import {
+  alertDue,
   diffEvents,
   parseOverrides,
   pickCalendars,
@@ -125,11 +126,40 @@ async function inBatches<T>(items: T[], task: (item: T) => Promise<{ errors?: un
   }
 }
 
-async function recordStatus(status: { error: string | null; eventCount: number }) {
-  const fields = { id: 'google', syncedAt: new Date().toISOString(), ...status }
-  const existing = await client.models.CalendarSync.get({ id: 'google' })
-  const res = existing.data ? await client.models.CalendarSync.update(fields) : await client.models.CalendarSync.create(fields)
+const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
+
+type Status = { error: string | null; eventCount: number; failingSince: string | null; alertedAt: string | null }
+
+async function saveStatus(status: Status, exists: boolean) {
+  const row = { id: 'google', syncedAt: new Date().toISOString(), ...status }
+  const res = exists ? await client.models.CalendarSync.update(row) : await client.models.CalendarSync.create(row)
   if (res.errors) console.error('Could not record sync status', res.errors)
+}
+
+async function recordSuccess(eventCount: number) {
+  const { data: previous } = await client.models.CalendarSync.get({ id: 'google' })
+  await saveStatus({ error: null, eventCount, failingSince: null, alertedAt: null }, Boolean(previous))
+}
+
+/** Records the failure, and once it has gone on for an hour posts one brief item so it doesn't go unnoticed. */
+async function recordFailure(message: string) {
+  const now = new Date()
+  const { data: previous } = await client.models.CalendarSync.get({ id: 'google' })
+  const failingSince = previous?.failingSince ?? now.toISOString()
+  let alertedAt = previous?.alertedAt ?? null
+  if (alertDue(failingSince, alertedAt, now)) {
+    const res = await client.models.Summary.create({
+      date: new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(now),
+      source: 'Command Center',
+      text: `Google Calendar hasn't synced for over an hour, so the calendar may be out of date (${message.slice(0, 140)}).`,
+    })
+    if (res.errors) console.error('Could not post sync alert', res.errors)
+    else alertedAt = now.toISOString()
+  }
+  await saveStatus(
+    { error: message.slice(0, 500), eventCount: previous?.eventCount ?? 0, failingSince, alertedAt },
+    Boolean(previous),
+  )
 }
 
 export const handler = async () => {
@@ -143,13 +173,13 @@ export const handler = async () => {
     await inBatches(remove, (e) => client.models.Event.delete({ id: e.id }))
 
     console.log(`Sync done: ${fetched.length} events (+${create.length} ~${update.length} -${remove.length})`)
-    await recordStatus({ error: null, eventCount: fetched.length })
+    await recordSuccess(fetched.length)
     return { ok: true, events: fetched.length }
   } catch (err) {
     // Recorded for the app to show; not rethrown so the scheduler doesn't retry in a loop.
     const message = err instanceof Error ? err.message : String(err)
     console.error('Calendar sync failed', err)
-    await recordStatus({ error: message.slice(0, 500), eventCount: 0 }).catch((e) => console.error('Status write failed', e))
+    await recordFailure(message).catch((e) => console.error('Status write failed', e))
     return { ok: false, error: message }
   }
 }

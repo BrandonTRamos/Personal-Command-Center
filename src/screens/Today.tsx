@@ -1,14 +1,17 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { EventSheet } from '../components/EventSheet'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
+import { NotifyToggle } from '../components/NotifyToggle'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { useNow } from '../lib/now'
-import { greeting, headerDate, toISODate } from '../lib/dates'
+import { addDays, greeting, headerDate, startOfDay, toISODate } from '../lib/dates'
 import { BriefCheck, BriefUndo } from '../components/BriefParts'
 import { PriorityTag } from '../components/PriorityTag'
+import { SwipeRow } from '../components/SwipeRow'
 import { groupOf, sortTasks } from '../lib/tasks'
 import { useSummaries } from '../lib/useSummaries'
 
@@ -19,10 +22,12 @@ type Props = {
   onNavigate: (tab: Tab) => void
   onAdd: () => void
   onOpen: (id: string) => void
+  onReschedule: (id: string, due: string) => void
 }
 
-export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen }: Props) {
+export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen, onReschedule }: Props) {
   const now = useNow()
+  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const today = toISODate(now)
   const { brief, cleared, complete, undo } = useSummaries(now)
   const minutesNow = now.getHours() * 60 + now.getMinutes()
@@ -43,11 +48,12 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
       <header className="stack-4">
         <div className="screen-top">
           <div className="eyebrow-date">{headerDate(now)}</div>
-          <ThemeSelect />
+          <div className="screen-top-actions">
+            <NotifyToggle />
+            <ThemeSelect />
+          </div>
         </div>
-        <h1 className="title">
-          {greeting(now)}, Brandon
-        </h1>
+        <h1 className="title">{greeting(now)}, Brandon</h1>
       </header>
 
       <section className="brief" aria-label="Your brief">
@@ -81,15 +87,17 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         {events.length ? (
           <div className="event-chips">
             {events.map((e) => (
-              <div
+              <button
                 key={e.id}
+                type="button"
                 className="card event-chip"
                 style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                onClick={() => setOpenEvent(e)}
               >
                 <div className="event-chip-time">{e.time.split(' – ')[0]}</div>
                 <div className="event-chip-title">{e.title}</div>
                 <div className="tag">{e.calendar}</div>
-              </div>
+              </button>
             ))}
           </div>
         ) : (
@@ -112,7 +120,16 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         {list.length ? (
           <div className="card list">
             {sortTasks(list).map((t) => (
-              <div key={t.id} className="row row-compact">
+              <SwipeRow
+                key={t.id}
+                className="row row-compact"
+                right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
+                left={
+                  t.done
+                    ? undefined
+                    : { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }
+                }
+              >
                 <label className="check">
                   <input
                     type="checkbox"
@@ -125,13 +142,14 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
                   <span className={t.done ? 'done-text' : undefined}>{t.title}</span>
                 </button>
                 <PriorityTag task={t} />
-              </div>
+              </SwipeRow>
             ))}
           </div>
         ) : (
           <div className="empty">All clear for today.</div>
         )}
       </section>
+      {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
     </div>
   )
 }

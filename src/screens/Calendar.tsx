@@ -1,4 +1,5 @@
 import { useRef, useState, type TouchEvent } from 'react'
+import { EventSheet } from '../components/EventSheet'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
 import type { CalendarEvent } from '../data/types'
@@ -26,6 +27,7 @@ export function Calendar({ events, sync }: Props) {
   // Which way the week strip should slide in after a week change.
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const status = syncLabel(sync, now)
 
   const shiftWeek = (weeks: 1 | -1) => {
@@ -128,7 +130,7 @@ export function Calendar({ events, sync }: Props) {
 
       <div className="stack-10">
         {dayEvents.map((e) => (
-          <div key={e.id} className="card event-card">
+          <button key={e.id} type="button" className="card event-card" onClick={() => setOpenEvent(e)}>
             <div className="event-bar" style={{ background: CALENDAR_COLORS[e.calendar] }} />
             <div className="event-body">
               <div className="event-title">{e.title}</div>
@@ -137,7 +139,7 @@ export function Calendar({ events, sync }: Props) {
               </div>
             </div>
             <div className="tag">{e.calendar}</div>
-          </div>
+          </button>
         ))}
         {dayEvents.length === 0 && <div className="empty">Nothing scheduled. Enjoy the open day.</div>}
       </div>
@@ -145,6 +147,8 @@ export function Calendar({ events, sync }: Props) {
       <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
         Open in Google Calendar
       </a>
+
+      {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
     </div>
   )
 }

@@ -84,7 +84,7 @@ export type SyncState =
   | { kind: 'demo' }
   | { kind: 'waiting' }
   | { kind: 'ok'; syncedAt: Date }
-  | { kind: 'error'; syncedAt: Date; message: string }
+  | { kind: 'error'; since: Date; message: string }
 
 /** "just now", "4 min ago", "3 hr ago", "2 days ago" */
 export function ago(then: Date, now: Date): string {
@@ -107,6 +107,6 @@ export function syncLabel(sync: SyncState, now: Date): { text: string; tone: 'ok
     case 'ok':
       return { text: `Synced with Google Calendar · ${ago(sync.syncedAt, now)}`, tone: 'ok' }
     case 'error':
-      return { text: `Sync failed · last synced ${ago(sync.syncedAt, now)}`, tone: 'error' }
+      return { text: `Calendar sync failing · started ${ago(sync.since, now)}`, tone: 'error' }
   }
 }

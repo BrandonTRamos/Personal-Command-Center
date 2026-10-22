@@ -68,9 +68,16 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Sync logic with no AWS imports is in `google.ts`; `handler.ts` does the network and data calls. `src/lib/events.ts` turns stored events into per-day display events (all-day events are expanded per day and kept out of the hourly timelines).
 - Without a backend the app shows generated demo events.
 
+## Notifications, updates and housekeeping
+- Push notifications: `amplify/functions/notify` (every 5 min) sends the morning brief at `BRIEF_TIME` and event reminders ~15 min ahead, using web-push. Devices subscribe via the bell (`src/components/NotifyToggle.tsx`, `src/lib/push.ts`) into `PushDevice`; `NotificationLog` dedupes. Service-worker handlers: `public/push-sw.js`. Keys: `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`; the private key is the `VAPID_PRIVATE_KEY` secret. Guide: `docs/push-notifications.txt`.
+- Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
+- Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
+- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days and notification records older than 14 days. Old events are already dropped by the calendar sync.
+- Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle.
+- Ideas not yet built: `docs/future-improvements.md`.
+
 ## Not in v1
 - Creating or editing Google events (the New event button is inert)
-- Web push notifications
 - Action buttons on the brief (read-only for now)
 
 ## Working preferences

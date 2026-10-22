@@ -114,3 +114,10 @@ export function syncWindow(now: Date): { timeMin: string; timeMax: string } {
   const day = 86_400_000
   return { timeMin: new Date(now.getTime() - 14 * day).toISOString(), timeMax: new Date(now.getTime() + 90 * day).toISOString() }
 }
+
+/** A sync that keeps failing for this long gets a brief item, once per failure streak. */
+export const ALERT_AFTER_MS = 60 * 60_000
+
+export function alertDue(failingSince: string, alertedAt: string | null | undefined, now: Date): boolean {
+  return !alertedAt && now.getTime() - new Date(failingSince).getTime() >= ALERT_AFTER_MS
+}

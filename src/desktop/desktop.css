@@ -482,40 +482,6 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
   border-top: 1px solid var(--divider);
 }
 
-.detail-title {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.detail-bar {
-  width: 4px;
-  flex-shrink: 0;
-  border-radius: 2px;
-  background: var(--c);
-}
-
-.detail-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.detail-row svg { color: var(--text-2); flex-shrink: 0; }
-
-.detail-dot {
-  width: 10px;
-  height: 10px;
-  margin: 0 3px;
-  flex-shrink: 0;
-  border-radius: 3px;
-}
-
 .check-row {
   display: flex;
   align-items: center;
@@ -665,26 +631,6 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 .dt-app .sheet.wide { max-width: 560px; }
 
-/* Quick-add due date: native calendar picker plus a "No date" toggle. */
-.qa-due {
-  display: flex;
-  gap: 8px;
-}
-
-.qa-due .field { flex: 1; min-width: 0; }
-
-.qa-nodate {
-  flex: none;
-  padding: 0 14px;
-  font-size: 14px;
-}
-
-.qa-nodate[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
 /* All-day events: a strip above the Today timeline and a row under the week's day headers. */
 .ad-row {
   display: flex;
@@ -799,3 +745,9 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 }
 
 .dt-theme select { min-height: 36px; }
+
+.dt-notify {
+  justify-content: flex-start;
+  min-height: 36px;
+  margin: -8px 8px 20px;
+}

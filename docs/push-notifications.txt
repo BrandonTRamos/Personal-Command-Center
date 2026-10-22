@@ -1,0 +1,60 @@
+PUSH NOTIFICATIONS
+==================
+
+What you get
+- Morning brief at 7:30 AM (America/New_York): how many brief items need you, the first one, and how
+  many tasks are due today. Sent once a day; if the app was down at 7:30 it still goes out before noon.
+- Event reminders: about 15 minutes before each timed calendar event, with its time and location.
+  All-day events don't get reminders. A moved event gets a new reminder at its new time.
+
+Change the brief time or timezone in amplify/functions/notify/resource.ts (BRIEF_TIME, APP_TIMEZONE).
+
+How it works
+- The phone or browser subscribes when you tap the bell (Today header on the phone, sidebar on desktop).
+  Each subscribed device is saved in the PushDevice table.
+- amplify/functions/notify runs every 5 minutes, decides what's due (plan.ts) and sends it with the
+  web-push library. NotificationLog remembers what was sent, so nothing goes out twice.
+- public/push-sw.js (loaded by the service worker) shows the notification and opens the app on tap.
+- Devices that are gone (app removed, permission revoked) are dropped automatically.
+
+
+ONE-TIME SETUP
+--------------
+Do steps 1-3 before pushing the notification code to main.
+
+STEP 1: CREATE THE SIGNING KEYS
+From the repo root:
+
+  node scripts/setup-push.mjs
+
+It writes the public key into amplify/functions/notify/vapid-public-key.ts (that file gets committed;
+the public key isn't secret) and prints a PRIVATE key. Copy the private key. Don't commit or share it.
+
+STEP 2: STORE THE PRIVATE KEY AS A SECRET
+Sandbox:
+  npx ampx sandbox secret set VAPID_PRIVATE_KEY        (paste the private key at the prompt)
+Production:
+  Amplify console > Personal-Command-Center > Hosting > Secrets > Manage secrets
+  > add VAPID_PRIVATE_KEY with the same value > Save
+
+STEP 3: COMMIT AND PUSH
+  git add -A && git commit -m "Set up push notification keys" && git push
+
+STEP 4: TURN THEM ON, ON EACH DEVICE
+iPhone: notifications only work in the home-screen app (iOS 16.4 or later), not in Safari tabs.
+  1. Open Command Center from the home screen. If you see "A new version is available", tap Refresh.
+  2. On the Today screen, tap the bell next to the theme picker, then Allow.
+     The bell turns green when it's on.
+Desktop: the "Notifications off" button in the sidebar, then Allow in the browser prompt.
+
+Tap the bell again to turn notifications off for that device.
+
+
+TROUBLESHOOTING
+- No bell on the iPhone: the app is open in Safari, not from the home screen, or iOS is older than 16.4.
+- "Notifications blocked in settings": permission was denied. iPhone: Settings > Notifications >
+  Command Center. Desktop: the site settings next to the address bar.
+- Nothing arrives: check the notify function's logs in CloudWatch. "push is not set up" means step 1
+  wasn't committed; an error about VAPID_PRIVATE_KEY means step 2 is missing.
+- To make new keys: node scripts/setup-push.mjs --replace, update the secret, push, then turn the bell
+  off and on again on each device.

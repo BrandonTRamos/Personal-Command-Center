@@ -1,18 +1,33 @@
-import { Authenticator, ThemeProvider, defaultDarkModeOverride } from '@aws-amplify/ui-react'
+import { getCurrentUser } from 'aws-amplify/auth'
+import { Hub } from 'aws-amplify/utils'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App.tsx'
-import { useThemePref } from './lib/theme'
 
-const authTheme = { name: 'command-center', overrides: [defaultDarkModeOverride] }
+const SignInScreen = lazy(() => import('./SignInScreen'))
 
-/** Sign-in gate, in the same light/dark mode as the app. */
+/**
+ * Shows the app when signed in, otherwise the sign-in screen. Checking the session is local and quick, and the
+ * sign-in screen (the heaviest part of the bundle) is only downloaded when it's actually needed.
+ */
 export function SignedIn() {
-  const pref = useThemePref()
+  const [state, setState] = useState<'checking' | 'in' | 'out'>('checking')
+
+  useEffect(() => {
+    getCurrentUser().then(
+      () => setState('in'),
+      () => setState('out'),
+    )
+    return Hub.listen('auth', ({ payload }) => {
+      if (payload.event === 'signedIn') setState('in')
+      if (payload.event === 'signedOut' || payload.event === 'tokenRefresh_failure') setState('out')
+    })
+  }, [])
+
+  if (state === 'checking') return null
+  if (state === 'in') return <App />
   return (
-    <ThemeProvider theme={authTheme} colorMode={pref}>
-      {/* Single user: accounts are created by an admin, so no sign-up form. */}
-      <Authenticator hideSignUp>
-        <App />
-      </Authenticator>
-    </ThemeProvider>
+    <Suspense fallback={null}>
+      <SignInScreen />
+    </Suspense>
   )
 }

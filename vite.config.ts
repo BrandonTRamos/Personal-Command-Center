@@ -7,8 +7,11 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the user taps Refresh in the update banner (src/components/UpdateBanner.tsx).
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Push notification handlers, added to the generated service worker.
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'Command Center',
         short_name: 'Command',

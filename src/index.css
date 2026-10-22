@@ -39,6 +39,10 @@
   --tint: 9%;
   --tint-hover: 16%;
   --today-col: #fafaf6;
+  /* Swipe actions on task rows. */
+  --swipe-done: #2e9c6a;
+  --swipe-later: #3b6fd8;
+  --swipe-text: #ffffff;
   color-scheme: light;
 }
 
@@ -78,6 +82,9 @@
   --tint: 18%;
   --tint-hover: 26%;
   --today-col: #171d19;
+  --swipe-done: #2a9d62;
+  --swipe-later: #3f74d6;
+  --swipe-text: #ffffff;
   color-scheme: dark;
 }
 
@@ -876,3 +883,179 @@ textarea.field {
 @media (prefers-reduced-motion: reduce) {
   .week-strip[data-slide] { animation: none; }
 }
+
+/* Due date with a "No date" toggle, used by the add-task sheet, task dialog and desktop quick add. */
+.qa-due {
+  display: flex;
+  gap: 8px;
+}
+
+.qa-due .field { flex: 1; min-width: 0; }
+
+.qa-nodate {
+  flex: none;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.qa-nodate[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+
+/* ---------- Update banner ---------- */
+
+.update-banner {
+  position: fixed;
+  left: 50%;
+  /* Clear of the tab bar. */
+  bottom: calc(max(26px, env(safe-area-inset-bottom)) + 84px);
+  /* Above the page, below sheets and dialogs (z-index 10). */
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 24px var(--shadow);
+  transform: translateX(-50%);
+}
+
+.update-banner button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--on-ink);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.dt-app .update-banner { bottom: 24px; }
+
+/* ---------- Event details (desktop panel and mobile sheet) ---------- */
+
+.detail-title {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.detail-bar {
+  width: 4px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.detail-row svg { color: var(--text-2); flex-shrink: 0; }
+
+.detail-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 3px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+/* Tappable event cards on mobile open the details sheet. */
+button.event-card,
+button.event-chip {
+  width: 100%;
+  border: 1px solid var(--border);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+button.event-chip { border-left: 4px solid var(--c); }
+
+.sheet-link {
+  align-self: flex-start;
+}
+
+/* ---------- Swipeable task rows ---------- */
+
+.swipe {
+  position: relative;
+  overflow: hidden;
+}
+
+.swipe-content {
+  position: relative;
+  background: var(--card);
+  touch-action: pan-y;
+}
+
+/* Rows are now wrapped, so draw the separators between wrappers instead. */
+.swipe .row { border-bottom: 1px solid var(--divider); }
+.swipe:last-child .row { border-bottom: none; }
+
+.swipe-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  color: var(--swipe-text);
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.55;
+  transition: opacity 120ms;
+}
+
+.swipe-bg[data-armed='true'] { opacity: 1; }
+.swipe-right { justify-content: flex-start; background: var(--swipe-done); }
+.swipe-left { justify-content: flex-end; background: var(--swipe-later); }
+
+/* ---------- Notifications toggle ---------- */
+
+.screen-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notify-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notify-toggle[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.notify-toggle:disabled { opacity: 0.55; cursor: default; }

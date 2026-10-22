@@ -41,7 +41,11 @@ function useBackendSync(): SyncState {
         const row = items.find((r) => r.id === 'google')
         if (!row) return setState({ kind: 'waiting' })
         const syncedAt = new Date(row.syncedAt)
-        setState(row.error ? { kind: 'error', syncedAt, message: row.error } : { kind: 'ok', syncedAt })
+        setState(
+          row.error
+            ? { kind: 'error', since: new Date(row.failingSince ?? row.syncedAt), message: row.error }
+            : { kind: 'ok', syncedAt },
+        )
       },
       error: (err) => console.error('Sync status subscription failed', err),
     })

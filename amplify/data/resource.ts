@@ -1,6 +1,8 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
 import { calendarSync } from '../functions/calendar-sync/resource'
+import { cleanup } from '../functions/cleanup/resource'
 import { mcp } from '../functions/mcp/resource'
+import { notify } from '../functions/notify/resource'
 
 const schema = a.schema({
   Task: a
@@ -58,13 +60,37 @@ const schema = a.schema({
       /** Null when the last sync succeeded. */
       error: a.string(),
       eventCount: a.integer().required(),
+      /** When the current run of failures began; null while syncing works. */
+      failingSince: a.string(),
+      /** When the "sync is failing" brief item was posted for the current run of failures. */
+      alertedAt: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
+
+  /** A browser or home-screen install that gets push notifications. */
+  PushDevice: a
+    .model({
+      endpoint: a.string().required(),
+      p256dh: a.string().required(),
+      auth: a.string().required(),
+      userAgent: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** One row per notification sent; the id is a key like "brief:2026-10-21" so nothing is sent twice. */
+  NotificationLog: a
+    .model({
+      sentAt: a.string().required(),
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 })
-  // The functions read and write the models on behalf of external agents (mcp) and Google Calendar (calendarSync).
+  // Functions that read and write the models: external agents (mcp), Google Calendar (calendarSync),
+  // push notifications (notify) and the daily tidy-up (cleanup).
   .authorization((allow) => [
     allow.resource(mcp).to(['query', 'mutate']),
     allow.resource(calendarSync).to(['query', 'mutate']),
+    allow.resource(notify).to(['query', 'mutate']),
+    allow.resource(cleanup).to(['query', 'mutate']),
   ])
 
 export type Schema = ClientSchema<typeof schema>

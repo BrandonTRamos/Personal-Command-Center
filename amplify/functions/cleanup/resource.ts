@@ -1,0 +1,19 @@
+import { defineFunction } from '@aws-amplify/backend'
+
+/**
+ * Daily tidy-up so tables don't grow forever: old brief items and old notification records.
+ * (Past calendar events need no cleanup: the calendar sync already drops anything older than two weeks.)
+ */
+export const cleanup = defineFunction({
+  name: 'cleanup',
+  entry: './handler.ts',
+  runtime: 22,
+  timeoutSeconds: 120,
+  schedule: 'every day',
+  resourceGroupName: 'data',
+  environment: {
+    APP_TIMEZONE: 'America/New_York',
+    KEEP_BRIEF_DAYS: '90',
+    KEEP_NOTIFICATION_LOG_DAYS: '14',
+  },
+})

@@ -4,6 +4,8 @@ import type { Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
 import { RowActions } from '../components/RowActions'
+import { SwipeRow } from '../components/SwipeRow'
+import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { GROUP_ORDER, addedLabel, groupOf, isOverdue, sortTasks, taskMeta } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
@@ -15,9 +17,10 @@ type Props = {
   onOpen: (id: string) => void
   onDelete: (id: string) => void
   onClearCompleted: () => void
+  onReschedule: (id: string, due: string) => void
 }
 
-export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted }: Props) {
+export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onReschedule }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const now = useNow()
   const showDone = filter === 'done'
@@ -69,7 +72,16 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
             </h2>
             <div className="card list">
               {g.items.map((t) => (
-                <div key={t.id} className="row row-tall">
+                <SwipeRow
+                  key={t.id}
+                  className="row row-tall"
+                  right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
+                  left={
+                    t.done
+                      ? undefined
+                      : { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }
+                  }
+                >
                   <label className="check">
                     <input
                       type="checkbox"
@@ -92,7 +104,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                     )}
                   </button>
                   <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
-                </div>
+                </SwipeRow>
               ))}
             </div>
           </section>

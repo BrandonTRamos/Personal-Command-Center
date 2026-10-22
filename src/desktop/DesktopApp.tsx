@@ -4,7 +4,9 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
+import { NotifyToggle } from '../components/NotifyToggle'
 import { ThemeSelect } from '../components/ThemeSelect'
+import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Tab } from '../components/tabs'
 import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
@@ -56,6 +58,7 @@ export function DesktopApp({
           <span className="dt-brand-name">Command Center</span>
         </div>
         <ThemeSelect className="dt-theme" />
+        <NotifyToggle labelled className="dt-notify" />
         <nav className="dt-nav" aria-label="Main">
           {TABS.map(({ id, label, Icon }) => (
             <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => onTab(id)}>
@@ -101,6 +104,7 @@ export function DesktopApp({
           />
         )}
       </main>
+      <UpdateBanner />
 
       {adding && <AddTaskSheet onAdd={onAdd} onClose={() => setAdding(false)} />}
       {openTask && (

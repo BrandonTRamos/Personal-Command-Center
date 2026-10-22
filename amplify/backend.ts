@@ -5,9 +5,11 @@ import { FunctionUrlAuthType } from 'aws-cdk-lib/aws-lambda'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { calendarSync } from './functions/calendar-sync/resource'
+import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
+import { notify } from './functions/notify/resource'
 
-const backend = defineBackend({ auth, data, mcp, calendarSync })
+const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup })
 
 // Single user: only an admin can create accounts (no public sign-up).
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = {

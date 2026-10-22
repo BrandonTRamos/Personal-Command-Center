@@ -1,0 +1,80 @@
+import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
+import { Amplify } from 'aws-amplify'
+import { generateClient } from 'aws-amplify/data'
+import webpush from 'web-push'
+import { env } from '$amplify/env/notify'
+import type { Schema } from '../../data/resource'
+import { localNow, plan } from './plan'
+import { VAPID_PUBLIC_KEY } from './vapid-public-key'
+
+const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
+Amplify.configure(resourceConfig, libraryOptions)
+const client = generateClient<Schema>({ authMode: 'iam' })
+
+const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
+const APP_URL = process.env.APP_URL ?? ''
+
+async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>) {
+  const items: T[] = []
+  let nextToken: string | undefined
+  do {
+    const res = await page(nextToken)
+    if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
+    items.push(...res.data)
+    nextToken = res.nextToken ?? undefined
+  } while (nextToken)
+  return items
+}
+
+export const handler = async () => {
+  if (!VAPID_PUBLIC_KEY) return { skipped: 'push is not set up (run scripts/setup-push.mjs)' }
+  const devices = await listAll((nextToken) => client.models.PushDevice.list({ nextToken }))
+  if (devices.length === 0) return { skipped: 'no devices have notifications turned on' }
+  webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY)
+
+  const now = new Date()
+  const { date } = localNow(now, TIMEZONE)
+  const [logs, summaries, tasks, events] = await Promise.all([
+    listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
+    listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
+    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false }, due: { eq: date } }, nextToken })),
+    listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
+  ])
+  const brief = summaries.filter((s) => !s.completedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+
+  const notes = plan({
+    now,
+    timeZone: TIMEZONE,
+    briefTime: process.env.BRIEF_TIME ?? '07:30',
+    appUrl: APP_URL,
+    sent: new Set(logs.map((l) => l.id)),
+    brief: { count: brief.length, first: brief[0]?.text },
+    tasksDueToday: tasks.length,
+    events,
+  })
+
+  let sent = 0
+  for (const note of notes) {
+    const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag })
+    const delivered = await Promise.all(
+      devices.map((d) =>
+        webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: 900 }).then(
+          () => true,
+          async (err: { statusCode?: number; body?: string }) => {
+            // 404/410: the browser dropped this subscription (app removed, permission revoked); forget it.
+            if (err.statusCode === 404 || err.statusCode === 410) await client.models.PushDevice.delete({ id: d.id })
+            else console.error('Push failed', d.id, err.statusCode, err.body)
+            return false
+          },
+        ),
+      ),
+    )
+    // Only mark it sent if at least one device got it; otherwise the next run tries again.
+    if (delivered.some(Boolean)) {
+      await client.models.NotificationLog.create({ id: note.key, sentAt: now.toISOString() })
+      sent++
+    }
+  }
+  console.log(`Notifications: ${sent} of ${notes.length} sent to ${devices.length} device(s)`)
+  return { sent, planned: notes.length, devices: devices.length }
+}
