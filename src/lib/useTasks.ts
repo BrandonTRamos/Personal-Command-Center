@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { mockTasks } from '../data/mock'
 import type { NewTask, Task, TaskPatch } from '../data/types'
 import { backendConfigured, client } from './backend'
@@ -10,7 +10,10 @@ import { nextOf, occurrenceAfter } from './tasks'
 
 export type TaskApi = {
   tasks: Task[]
-  /** Completing a repeating task also creates its next occurrence; unchecking it removes that again if untouched. */
+  /**
+   * Completing a repeating task also creates its next occurrence; unchecking it removes that again if untouched.
+   * With a backend the task-repeat function does that, so it works from any device or app version.
+   */
   toggle: (id: string) => void
   /** Resolves to the new task's id (null if it couldn't be saved). */
   add: (task: NewTask) => Promise<string | null>
@@ -31,7 +34,7 @@ function dueFor(due: string | null, repeat: string | null | undefined, from: Rep
   return from === 'done' ? today() : (firstOnOrAfter(repeat, today()) ?? today())
 }
 
-/** The occurrence a completed task created, if it hasn't been changed since (so unchecking can take it back). */
+/** Demo mode: the occurrence a completed task created, if it hasn't been changed since. */
 const untouchedNext = (tasks: Task[], id: string) =>
   tasks.find((t) => t.repeatOf === id && !t.done && (!t.updatedAt || t.updatedAt === t.createdAt))
 
@@ -123,8 +126,6 @@ function useLocalTasks(): TaskApi {
 function useBackendTasks(): TaskApi {
   const [tasks, setTasks] = useState<Task[]>([])
   const resumed = useResumeCount()
-  // Tasks ticked since the list last updated, so a quick double tap can't create the next occurrence twice.
-  const pending = useRef(new Set<string>())
 
   useEffect(() => {
     const sub = client!.models.Task.observeQuery().subscribe({
@@ -158,25 +159,14 @@ function useBackendTasks(): TaskApi {
     return () => sub.unsubscribe()
   }, [resumed])
 
-  useEffect(() => {
-    pending.current.clear()
-  }, [tasks])
-
   const toggle = useCallback(
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
-      if (!task || pending.current.has(id)) return
-      pending.current.add(id)
+      if (!task) return
       const done = !task.done
-      // `null` clears doneAt; undefined would leave the stored value untouched.
+      // `null` clears doneAt; undefined would leave the stored value untouched. The next occurrence of a repeating
+      // task arrives a moment later from the task-repeat function (amplify/functions/task-repeat).
       void client!.models.Task.update({ id, done, doneAt: done ? today() : null })
-      if (done) {
-        const next = nextOf(task, today())
-        if (next) void client!.models.Task.create(occurrenceAfter(task, next))
-      } else {
-        const spawned = untouchedNext(tasks, id)
-        if (spawned) void client!.models.Task.delete({ id: spawned.id })
-      }
     },
     [tasks],
   )

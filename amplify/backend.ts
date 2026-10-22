@@ -1,7 +1,8 @@
 import { defineBackend } from '@aws-amplify/backend'
-import { RemovalPolicy } from 'aws-cdk-lib'
+import { RemovalPolicy, Stack } from 'aws-cdk-lib'
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
-import { FunctionUrlAuthType } from 'aws-cdk-lib/aws-lambda'
+import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
+import { EventSourceMapping, FilterCriteria, FilterRule, FunctionUrlAuthType, StartingPosition } from 'aws-cdk-lib/aws-lambda'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { agentKeys as agentKeysFn } from './functions/agent-keys/resource'
@@ -9,8 +10,9 @@ import { calendarSync } from './functions/calendar-sync/resource'
 import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
 import { notify } from './functions/notify/resource'
+import { taskRepeat } from './functions/task-repeat/resource'
 
-const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn })
+const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat })
 
 // Single user: only an admin can create accounts (no public sign-up).
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = {
@@ -43,3 +45,26 @@ const mcpUrl = mcpLambda.addFunctionUrl({ authType: FunctionUrlAuthType.NONE })
 backend.mcp.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 5
 
 backend.addOutput({ custom: { mcpUrl: mcpUrl.url, agentKeysTable: agentKeys.tableName } })
+
+// Repeating tasks: every change to a Task row reaches the task-repeat function through the table's stream, which
+// creates the next occurrence when one is completed (whichever app version or agent completed it).
+const taskTable = backend.data.resources.tables['Task']
+const streamAccess = new Policy(Stack.of(taskTable), 'TaskRepeatStreamAccess', {
+  statements: [
+    new PolicyStatement({
+      effect: Effect.ALLOW,
+      actions: ['dynamodb:DescribeStream', 'dynamodb:GetRecords', 'dynamodb:GetShardIterator', 'dynamodb:ListStreams'],
+      resources: [taskTable.tableStreamArn!],
+    }),
+  ],
+})
+backend.taskRepeat.resources.lambda.role?.attachInlinePolicy(streamAccess)
+const taskStream = new EventSourceMapping(Stack.of(taskTable), 'TaskRepeatStream', {
+  target: backend.taskRepeat.resources.lambda,
+  eventSourceArn: taskTable.tableStreamArn,
+  startingPosition: StartingPosition.LATEST,
+  // Only edits can complete or uncheck a task.
+  filters: [FilterCriteria.filter({ eventName: FilterRule.isEqual('MODIFY') })],
+  retryAttempts: 3,
+})
+taskStream.node.addDependency(streamAccess)

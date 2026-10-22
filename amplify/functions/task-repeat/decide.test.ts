@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { decide, taskFromImage, type Image } from './decide'
+
+/** A Task row as the table's stream sends it. */
+const image = (o: Record<string, string | boolean | null>): Image =>
+  Object.fromEntries(
+    Object.entries({ id: 't1', title: 'Medication', __typename: 'Task', ...o }).map(([k, v]) => [
+      k,
+      v === null ? { NULL: true } : typeof v === 'boolean' ? { BOOL: v } : { S: v },
+    ]),
+  )
+const repeating = { due: '2026-10-22', repeat: 'FREQ=DAILY', repeatFrom: 'due' }
+const task = (o: Record<string, string | boolean | null>) => taskFromImage(image(o))
+
+describe('taskFromImage', () => {
+  it('reads the fields the next occurrence needs', () => {
+    expect(task({ ...repeating, done: true, doneAt: '2026-10-22', note: null, priority: 'high' })).toMatchObject({
+      id: 't1',
+      title: 'Medication',
+      due: '2026-10-22',
+      done: true,
+      doneAt: '2026-10-22',
+      note: undefined,
+      priority: 'high',
+      repeat: 'FREQ=DAILY',
+      repeatFrom: 'due',
+    })
+    expect(taskFromImage(undefined)).toBeNull()
+  })
+})
+
+describe('decide', () => {
+  it('makes the next occurrence when a repeating task is completed', () => {
+    const before = task({ ...repeating, done: false })
+    const after = task({ ...repeating, done: true, doneAt: '2026-10-22' })
+    expect(decide(before, after)).toEqual({ kind: 'next', task: after })
+  })
+
+  it('takes it back when the task is unchecked', () => {
+    const before = task({ ...repeating, done: true, nextId: 'n1' })
+    const after = task({ ...repeating, done: false, nextId: 'n1' })
+    expect(decide(before, after)).toEqual({ kind: 'undo', task: after })
+  })
+
+  it('ignores one-off tasks, other edits, and its own writes', () => {
+    expect(decide(task({ done: false }), task({ done: true }))).toBeNull() // not repeating
+    expect(decide(task({ ...repeating, done: false }), task({ ...repeating, done: false, title: 'Meds' }))).toBeNull()
+    // Recording nextId on the completed task.
+    expect(decide(task({ ...repeating, done: true }), task({ ...repeating, done: true, nextId: 'n1' }))).toBeNull()
+    // Already has its next one (e.g. replayed by the stream).
+    expect(decide(task({ ...repeating, done: false }), task({ ...repeating, done: true, nextId: 'n1' }))).toBeNull()
+    // Inserts and deletes have only one image.
+    expect(decide(null, task({ ...repeating, done: true }))).toBeNull()
+  })
+})

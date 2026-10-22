@@ -4,6 +4,7 @@ import { calendarSync } from '../functions/calendar-sync/resource'
 import { cleanup } from '../functions/cleanup/resource'
 import { mcp } from '../functions/mcp/resource'
 import { notify } from '../functions/notify/resource'
+import { taskRepeat } from '../functions/task-repeat/resource'
 
 const schema = a.schema({
   Task: a
@@ -31,6 +32,8 @@ const schema = a.schema({
       repeatFrom: a.enum(['due', 'done']),
       /** The completed occurrence this one was created from; unchecking that one removes this if untouched. */
       repeatOf: a.string(),
+      /** On a completed occurrence: the next one, created by the task-repeat function. */
+      nextId: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
 
@@ -175,8 +178,9 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 })
   // Functions that read and write the models: external agents (mcp), Google Calendar (calendarSync),
-  // push notifications (notify) and the daily tidy-up (cleanup).
+  // push notifications (notify), the daily tidy-up (cleanup) and repeating tasks (taskRepeat).
   .authorization((allow) => [
+    allow.resource(taskRepeat).to(['query', 'mutate']),
     allow.resource(mcp).to(['query', 'mutate']),
     allow.resource(calendarSync).to(['query', 'mutate']),
     allow.resource(notify).to(['query', 'mutate']),

@@ -30,6 +30,8 @@ export type Task = {
   repeatFrom?: RepeatFrom
   /** The completed occurrence this one was created from. */
   repeatOf?: string
+  /** On a completed occurrence: the next one (set by the task-repeat function). */
+  nextId?: string
 }
 
 export type Summary = {
