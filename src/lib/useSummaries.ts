@@ -71,7 +71,8 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   const [items, setItems] = useState<Summary[]>(() => mockSummaries(now))
   const { cleared, remember, forget } = useUndoWindow()
   const patch = useCallback(
-    (id: string, change: Partial<Summary>) => setItems((prev) => prev.map((s) => (s.id === id ? { ...s, ...change } : s))),
+    (id: string, change: Partial<Summary>) =>
+      setItems((prev) => prev.map((s) => (s.id === id ? { ...s, ...change } : s))),
     [],
   )
   const find = useCallback((id: string) => items.find((s) => s.id === id), [items])
@@ -160,7 +161,9 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
       const item = find(id)
       if (!item) return
       const completedAt = new Date().toISOString()
-      void write(id, { ...item, completedAt }, () => client!.models.Summary.update({ id, completedAt }))
+      void write(id, { ...item, completedAt }, `clear “${item.text}”`, () =>
+        client!.models.Summary.update({ id, completedAt }),
+      )
       remember({ kind: 'done', item })
     },
     [find, remember, write],
@@ -173,7 +176,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
       const { id: taskId, saved } = tasks.add(taskFromSummary(item, toISODate(new Date())))
       const completedAt = new Date().toISOString()
       // The item leaves the brief now; it's marked on the server once the task is saved, and comes back if that fails.
-      void write(id, { ...item, completedAt, taskId }, async () => {
+      void write(id, { ...item, completedAt, taskId }, `move “${item.text}” to Tasks`, async () => {
         if (!(await saved)) throw new Error('The task was not saved')
         return client!.models.Summary.update({ id, completedAt, taskId })
       })
@@ -186,7 +189,9 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
     (id: string, until: string) => {
       const item = find(id)
       if (!item) return
-      void write(id, { ...item, snoozedUntil: until }, () => client!.models.Summary.update({ id, snoozedUntil: until }))
+      void write(id, { ...item, snoozedUntil: until }, `snooze “${item.text}”`, () =>
+        client!.models.Summary.update({ id, snoozedUntil: until }),
+      )
       remember({ kind: 'snooze', item, until })
     },
     [find, remember, write],
@@ -198,9 +203,11 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
     const { item } = cleared
     const id = item.id
     if (cleared.kind === 'snooze')
-      void write(id, { ...item, snoozedUntil: undefined }, () => client!.models.Summary.update({ id, snoozedUntil: null }))
+      void write(id, { ...item, snoozedUntil: undefined }, `undo snoozing “${item.text}”`, () =>
+        client!.models.Summary.update({ id, snoozedUntil: null }),
+      )
     else
-      void write(id, { ...item, completedAt: undefined, taskId: undefined }, () =>
+      void write(id, { ...item, completedAt: undefined, taskId: undefined }, `put “${item.text}” back`, () =>
         client!.models.Summary.update({ id, completedAt: null, taskId: null }),
       )
     if (cleared.kind === 'task') tasks.remove(cleared.taskId)

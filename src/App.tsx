@@ -4,6 +4,7 @@ import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { TabBar, type Tab } from './components/TabBar'
+import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
@@ -107,6 +108,7 @@ function App() {
       </main>
       <TabBar active={tab} onChange={setTab} dots={{ briefings: unreadBriefings }} />
       <UpdateBanner />
+      <SaveErrorToast />
       {reading && (
         <BriefingReader
           briefing={reading}

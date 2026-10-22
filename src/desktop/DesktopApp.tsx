@@ -7,6 +7,7 @@ import { Logo } from '../components/Logo'
 import { SettingsIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
+import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Tab } from '../components/tabs'
 import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
@@ -144,6 +145,7 @@ export function DesktopApp({
         )}
       </main>
       <UpdateBanner />
+      <SaveErrorToast />
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
 
       {adding && <AddTaskSheet onAdd={onAdd} onClose={() => setAdding(false)} />}

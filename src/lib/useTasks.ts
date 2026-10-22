@@ -168,7 +168,9 @@ function useBackendTasks(): TaskApi {
       const doneAt = done ? today() : undefined
       // `null` clears doneAt; undefined would leave the stored value untouched. The next occurrence of a repeating
       // task arrives a moment later from the task-repeat function (amplify/functions/task-repeat).
-      void write(id, { ...task, done, doneAt }, () => client!.models.Task.update({ id, done, doneAt: doneAt ?? null }))
+      void write(id, { ...task, done, doneAt }, `${done ? 'complete' : 'reopen'} “${task.title}”`, () =>
+        client!.models.Task.update({ id, done, doneAt: doneAt ?? null }),
+      )
     },
     [tasks, write],
   )
@@ -178,7 +180,7 @@ function useBackendTasks(): TaskApi {
       // The id is made here so the task shown now is the same row the server sends back.
       const id = crypto.randomUUID()
       const shown = newTask(id, task)
-      const saved = write(id, shown, () =>
+      const saved = write(id, shown, `add “${task.title}”`, () =>
         client!.models.Task.create({
           id,
           title: task.title,
@@ -201,7 +203,7 @@ function useBackendTasks(): TaskApi {
       const task = tasks.find((t) => t.id === id)
       if (!task) return
       const shown = patched(task, patch)
-      void write(id, shown, () =>
+      void write(id, shown, `save “${patch.title}”`, () =>
         client!.models.Task.update({
           id,
           title: patch.title,
@@ -218,8 +220,11 @@ function useBackendTasks(): TaskApi {
   )
 
   const remove = useCallback(
-    (id: string) => void write(id, null, () => client!.models.Task.delete({ id })),
-    [write],
+    (id: string) => {
+      const task = tasks.find((t) => t.id === id)
+      void write(id, null, `delete “${task?.title ?? 'task'}”`, () => client!.models.Task.delete({ id }))
+    },
+    [tasks, write],
   )
 
   const removeMany = useCallback((ids: string[]) => ids.forEach(remove), [remove])
@@ -227,7 +232,7 @@ function useBackendTasks(): TaskApi {
   const reschedule = useCallback(
     (id: string, due: string) => {
       const task = tasks.find((t) => t.id === id)
-      if (task) void write(id, { ...task, due }, () => client!.models.Task.update({ id, due }))
+      if (task) void write(id, { ...task, due }, `move “${task.title}”`, () => client!.models.Task.update({ id, due }))
     },
     [tasks, write],
   )
@@ -236,7 +241,10 @@ function useBackendTasks(): TaskApi {
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
       const next = task && nextOf(task, today())
-      if (next) void write(id, { ...task, ...next }, () => client!.models.Task.update({ id, due: next.due, repeat: next.repeat }))
+      if (next)
+        void write(id, { ...task, ...next }, `skip “${task.title}”`, () =>
+          client!.models.Task.update({ id, due: next.due, repeat: next.repeat }),
+        )
     },
     [tasks, write],
   )
