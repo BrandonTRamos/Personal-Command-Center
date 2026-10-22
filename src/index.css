@@ -1555,10 +1555,10 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 /* ---------- Launch screen (#splash in index.html) ---------- */
 
-/* Sizes are in the icon's 512-unit grid (public/favicon.svg), scaled by --u. */
+/* Sizes are in the icon's 512-unit grid (public/favicon.svg), scaled by --u. The sp-tile radar is also the app's
+   Logo (src/components/Logo.tsx), which sets --u for its size. */
 #splash {
   --u: calc(104px / 512);
-  --sweep: 2.4s;
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -1575,6 +1575,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 #splash.splash-out .sp-tile { transform: scale(1.06); }
 
 .sp-tile {
+  --sweep: 2.4s;
   position: relative;
   width: calc(var(--u) * 512);
   height: calc(var(--u) * 512);
@@ -1643,6 +1644,13 @@ button.event-chip { border-left: 4px solid var(--c); }
   background: var(--icon-blip);
   box-shadow: 0 0 calc(var(--u) * 24) calc(var(--u) * 6) color-mix(in srgb, var(--icon-blip) 45%, transparent);
   animation: sp-ping var(--sweep) linear infinite;
+}
+
+/* The small icon in the brief header and desktop sidebar: a plain square tile, no shadow. */
+.radar-logo {
+  flex-shrink: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 @keyframes sp-turn {
