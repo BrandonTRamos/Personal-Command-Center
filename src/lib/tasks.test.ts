@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import type { Task } from '../data/types'
+import { addedLabel, doneLabel, dueLabel, groupOf, nextOf, occurrenceAfter, sortTasks, taskMeta } from './tasks'
+
+// Thursday, Oct 22, 2026, mid-morning.
+const now = new Date(2026, 9, 22, 10, 0)
+const task = (o: Partial<Task>): Task => ({ id: 't', title: 'T', due: null, done: false, ...o })
+
+describe('groupOf', () => {
+  it.each([
+    ['2026-10-20', 'Overdue'],
+    ['2026-10-22', 'Today'],
+    ['2026-10-23', 'Tomorrow'],
+    ['2026-10-28', 'This week'],
+    ['2026-10-29', 'Later'],
+    [null, 'Later'],
+  ] as const)('puts a task due %s under %s', (due, group) => {
+    expect(groupOf(task({ due }), now)).toBe(group)
+  })
+})
+
+describe('labels', () => {
+  it('words the due date', () => {
+    expect(dueLabel(task({ due: null }), now)).toBe('No date')
+    expect(dueLabel(task({ due: '2026-10-22' }), now)).toBe('Today')
+    expect(dueLabel(task({ due: '2026-10-20' }), now)).toBe('Tue, Oct 20')
+    expect(dueLabel(task({ due: '2026-11-05' }), now)).toBe('Nov 5')
+  })
+
+  it('words when it was completed', () => {
+    expect(doneLabel(task({ done: true }), now)).toBe('—')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-22' }), now)).toBe('Today')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-21' }), now)).toBe('Yesterday')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-19' }), now)).toBe('Mon')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-01' }), now)).toBe('Oct 1')
+  })
+
+  it('picks the line under the title', () => {
+    expect(taskMeta(task({ done: true, doneAt: '2026-10-22' }), now)).toBe('Completed today')
+    expect(taskMeta(task({ note: '3 emails', due: '2026-10-22' }), now)).toBe('3 emails')
+    expect(taskMeta(task({}), now)).toBe('No due date')
+    expect(taskMeta(task({ due: '2026-10-20' }), now)).toBe('Due Tue, Oct 20')
+    expect(taskMeta(task({ due: '2026-10-23' }), now)).toBe('Fri, Oct 23')
+  })
+
+  it('says when it was added', () => {
+    expect(addedLabel(task({ createdAt: new Date(2026, 9, 22, 14, 15).toISOString() }), now)).toBe('Today, 2:15 PM')
+    expect(addedLabel(task({ createdAt: new Date(2026, 9, 21, 9, 3).toISOString() }), now)).toBe('Yesterday, 9:03 AM')
+    expect(addedLabel(task({ createdAt: new Date(2025, 11, 30, 16, 40).toISOString() }), now)).toBe('Dec 30, 2025, 4:40 PM')
+    expect(addedLabel(task({}), now)).toBe('')
+  })
+})
+
+describe('sortTasks', () => {
+  it('orders by priority, then due date (undated last), then age', () => {
+    const tasks = [
+      task({ id: 'undated', priority: 'high' }),
+      task({ id: 'low', priority: 'low', due: '2026-10-20' }),
+      task({ id: 'later', due: '2026-10-25' }),
+      task({ id: 'newer', due: '2026-10-23', createdAt: '2026-10-22T10:00:00Z' }),
+      task({ id: 'older', due: '2026-10-23', createdAt: '2026-10-21T10:00:00Z' }),
+      task({ id: 'urgent', priority: 'high', due: '2026-10-24' }),
+    ]
+    expect(sortTasks(tasks).map((t) => t.id)).toEqual(['urgent', 'undated', 'older', 'newer', 'later', 'low'])
+  })
+})
+
+describe('repeating tasks', () => {
+  it('works out the next occurrence and copies the task into it', () => {
+    const t = task({
+      id: 'r1',
+      title: 'Take vitamins',
+      due: '2026-10-22',
+      repeat: 'FREQ=DAILY',
+      source: 'Grokbot',
+      notes: 'left behind',
+    })
+    const next = nextOf(t, '2026-10-22')
+    expect(next).toEqual({ due: '2026-10-23', repeat: 'FREQ=DAILY' })
+    expect(occurrenceAfter(t, next!)).toEqual({
+      title: 'Take vitamins',
+      note: undefined,
+      source: 'Grokbot',
+      description: undefined,
+      priority: 'normal',
+      due: '2026-10-23',
+      repeat: 'FREQ=DAILY',
+      repeatFrom: 'due',
+      repeatOf: 'r1',
+      done: false,
+    })
+  })
+
+  it('has no next for one-off tasks, finished series or unreadable rules', () => {
+    expect(nextOf(task({ due: '2026-10-22' }), '2026-10-22')).toBeNull()
+    expect(nextOf(task({ due: '2026-10-22', repeat: 'FREQ=DAILY;COUNT=1' }), '2026-10-22')).toBeNull()
+    expect(nextOf(task({ due: '2026-10-22', repeat: 'not a rule' }), '2026-10-22')).toBeNull()
+  })
+})

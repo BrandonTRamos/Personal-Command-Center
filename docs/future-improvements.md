@@ -6,7 +6,6 @@ Ideas we've discussed but not built yet, roughly by value. Pick from here when p
 - **GitHub connection expiry.** Amplify builds use a personal access token that expires about 90 days after Oct 20, 2026. After that, pushes stop deploying with no warning. Either migrate the app to the Amplify GitHub App (console banner) or create a new token and run `aws amplify update-app --app-id d2bie18ezxg8tg --access-token ...`. A reminder (calendar entry or brief item) a week before would help.
 - **Two-factor sign-in.** Turn on TOTP (authenticator app) MFA for the Cognito user pool. The app holds calendar details and agent-written notes.
 - **Backups.** Enable point-in-time recovery on the Task (and Summary) tables, so a mistaken "Delete all completed" or a misbehaving agent can be rolled back.
-- **Real tests.** Move the scratch checks used during development into the repo (Vitest): MCP protocol (`server.ts`), calendar sync (`google.ts`), notification planning (`notify/plan.ts`), event mapping (`src/lib/events.ts`) and task grouping (`src/lib/tasks.ts`).
 
 ## App
 - **Brief history.** A "Yesterday's brief" or past-days view. Items are stored for 90 days but never shown after their day.

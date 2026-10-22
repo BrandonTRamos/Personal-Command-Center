@@ -38,5 +38,8 @@ backend.agentKeysFn.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Public URL; requests are authenticated by the bearer key inside the function.
 const mcpUrl = mcpLambda.addFunctionUrl({ authType: FunctionUrlAuthType.NONE })
+// Because the URL is public, cap how many requests run at once: plenty for a few agents, and a ceiling on cost if
+// something floods it. Requests over the cap get 429 Too Many Requests.
+backend.mcp.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 5
 
 backend.addOutput({ custom: { mcpUrl: mcpUrl.url, agentKeysTable: agentKeys.tableName } })

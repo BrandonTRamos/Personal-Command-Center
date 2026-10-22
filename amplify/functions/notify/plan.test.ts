@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import { badgeCount, DEFAULT_SETTINGS, localNow, plan, type PlanInput } from './plan'
+
+const tz = 'America/New_York'
+const at = (iso: string) => new Date(iso)
+const base = (now: Date, extra: Partial<PlanInput> = {}): PlanInput => ({
+  now,
+  timeZone: tz,
+  settings: DEFAULT_SETTINGS,
+  appUrl: 'https://app',
+  sent: new Set(),
+  brief: { count: 2, first: 'Daycare pickup overlaps your call.' },
+  tasksDueToday: 3,
+  events: [],
+  briefings: [],
+  ...extra,
+})
+// 12:00 in New York, after the morning brief's window.
+const noon = at('2026-10-21T16:00:00Z')
+const ev = (id: string, startsAt: string, extra = {}) => ({ id, title: `Event ${id}`, location: 'Zoom', allDay: false, startsAt, ...extra })
+
+describe('localNow', () => {
+  it('gives the local date and minutes', () => {
+    expect(localNow(at('2026-10-21T11:32:00Z'), tz)).toEqual({ date: '2026-10-21', minutes: 7 * 60 + 32 })
+    // Still the 21st in New York.
+    expect(localNow(at('2026-10-22T03:30:00Z'), tz)).toEqual({ date: '2026-10-21', minutes: 23 * 60 + 30 })
+  })
+})
+
+describe('morning brief', () => {
+  it('goes out at 7:30 local, once a day, within 4 hours', () => {
+    expect(plan(base(at('2026-10-21T11:25:00Z')))).toHaveLength(0)
+    const notes = plan(base(at('2026-10-21T11:32:00Z')))
+    expect(notes.map((n) => [n.key, n.body])).toEqual([
+      ['brief:2026-10-21', '2 things need you: Daycare pickup overlaps your call. · 3 tasks due today'],
+    ])
+    expect(plan(base(at('2026-10-21T11:37:00Z'), { sent: new Set(['brief:2026-10-21']) }))).toHaveLength(0)
+    expect(plan(base(at('2026-10-21T15:35:00Z')))).toHaveLength(0) // 11:35, past the catch-up
+  })
+
+  it('words counts and the all-clear', () => {
+    const body = (extra: Partial<PlanInput>) => plan(base(at('2026-10-21T11:32:00Z'), extra))[0].body
+    expect(body({ brief: { count: 0 }, tasksDueToday: 0 })).toBe('All clear: nothing in your brief and no tasks due today.')
+    expect(body({ brief: { count: 1, first: 'x' }, tasksDueToday: 1 })).toBe('1 thing needs you: x · 1 task due today')
+  })
+
+  it('follows the settings', () => {
+    expect(plan(base(at('2026-10-21T11:32:00Z'), { settings: { ...DEFAULT_SETTINGS, briefEnabled: false } }))).toHaveLength(0)
+    const evening = { ...DEFAULT_SETTINGS, briefTime: '18:00' }
+    expect(plan(base(at('2026-10-21T21:55:00Z'), { settings: evening }))).toHaveLength(0) // 17:55
+    expect(plan(base(at('2026-10-21T22:02:00Z'), { settings: evening }))[0].key).toBe('brief:2026-10-21')
+  })
+})
+
+describe('event reminders', () => {
+  it('reminds timed events within the lead time, once per start time', () => {
+    const notes = plan(
+      base(noon, {
+        events: [
+          ev('a', '2026-10-21T12:12:00-04:00'), // 12 min away
+          ev('b', '2026-10-21T12:30:00-04:00'), // 30 min away: not yet
+          ev('c', '2026-10-21T11:50:00-04:00'), // already started
+          ev('d', '2026-10-21', { allDay: true }),
+          ev('e', '2026-10-21T16:10:00Z'), // 10 min away, written in UTC
+        ],
+      }),
+    )
+    expect(notes.map((n) => n.key)).toEqual(['event:a:2026-10-21T12:12:00-04:00', 'event:e:2026-10-21T16:10:00Z'])
+    expect([notes[0].title, notes[0].body]).toEqual(['Event a in 12 min', '12:12 PM · Zoom'])
+  })
+
+  it('reminds a moved event again', () => {
+    const sent = new Set(['event:a:2026-10-21T12:12:00-04:00'])
+    expect(plan(base(noon, { events: [ev('a', '2026-10-21T12:12:00-04:00')], sent }))).toHaveLength(0)
+    expect(plan(base(noon, { events: [ev('a', '2026-10-21T12:14:00-04:00')], sent }))).toHaveLength(1)
+  })
+
+  it('follows the settings', () => {
+    const off = { ...DEFAULT_SETTINGS, remindersEnabled: false }
+    expect(plan(base(noon, { settings: off, events: [ev('a', '2026-10-21T12:12:00-04:00')] }))).toHaveLength(0)
+    const hour = { ...DEFAULT_SETTINGS, reminderMinutes: 60 }
+    const events = [ev('b', '2026-10-21T12:30:00-04:00'), ev('f', '2026-10-21T13:20:00-04:00')]
+    expect(plan(base(noon, { settings: hour, events })).map((n) => n.title)).toEqual(['Event b in 30 min'])
+  })
+})
+
+describe('new briefings', () => {
+  const pub = (id: string, iso: string) => ({ id, title: `Briefing ${id}`, source: 'Grokbot', publishedAt: iso })
+  const fresh = [pub('a', '2026-10-21T15:58:00Z'), pub('old', '2026-10-21T14:30:00Z')]
+  const briefingNotes = (extra: Partial<PlanInput>) => plan(base(noon, extra)).filter((n) => n.key.startsWith('briefing:'))
+
+  it('only when turned on, only recent ones, once each, opening the briefing', () => {
+    expect(briefingNotes({ briefings: fresh })).toHaveLength(0)
+    const settings = { ...DEFAULT_SETTINGS, briefingsEnabled: true }
+    expect(briefingNotes({ settings, briefings: fresh })).toEqual([
+      { key: 'briefing:a', title: 'Briefing a', body: 'New briefing from Grokbot', url: 'https://app/?briefing=a', tag: 'briefing:a' },
+    ])
+    expect(briefingNotes({ settings, briefings: fresh, sent: new Set(['briefing:a']) })).toHaveLength(0)
+  })
+})
+
+describe('badgeCount', () => {
+  it('counts what agents added since the app was last open', () => {
+    const items = {
+      brief: [{ createdAt: '2026-10-22T11:59:00.000Z' }, { createdAt: '2026-10-22T12:05:00.000Z' }],
+      tasks: [
+        { createdAt: '2026-10-22T12:10:00.000Z', source: 'Grokbot' }, // new from an agent
+        { createdAt: '2026-10-22T12:10:00.000Z', source: null }, // the user's own
+        { createdAt: '2026-10-22T11:00:00.000Z', source: 'Grokbot' }, // before
+      ],
+      briefings: [
+        { publishedAt: '2026-10-22T12:30:00.000Z', readAt: null }, // new and unread
+        { publishedAt: '2026-10-22T12:31:00.000Z', readAt: '2026-10-22T12:40:00.000Z' }, // read elsewhere
+        { publishedAt: '2026-10-22T09:00:00.000Z', readAt: null }, // before
+      ],
+    }
+    expect(badgeCount('2026-10-22T12:00:00.000Z', items)).toBe(3)
+    expect(badgeCount('2026-10-22T13:00:00.000Z', items)).toBe(0)
+  })
+})

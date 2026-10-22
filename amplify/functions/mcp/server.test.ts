@@ -1,0 +1,193 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { handleRequest, htmlTitle, type Store } from './server'
+
+let calls: [string, Record<string, unknown>][] = []
+
+const store: Store = {
+  async authenticate(token) {
+    return token === 'good' ? { name: 'Grokbot' } : null
+  },
+  today: () => '2026-10-20',
+  async addSummary(input) {
+    calls.push(['summary', input])
+    return { id: 's1' }
+  },
+  async addTask(input) {
+    calls.push(['task', input])
+    return { id: 't1' }
+  },
+  async getToday(date) {
+    return { date, summaries: [], completedSummaries: [], overdue: [], today: [] }
+  },
+  async publishBriefing(input) {
+    calls.push(['briefing', input])
+    return { id: 'b1', replaced: Boolean(input.key) }
+  },
+}
+
+const post = (body: unknown, token = 'good', method = 'POST') =>
+  handleRequest(store, {
+    method,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+const rpc = (method: string, params?: unknown, id = 1) => ({ jsonrpc: '2.0', id, method, params })
+
+/** Calls a tool; returns what the store received, or the tool's error text. */
+async function tool(name: string, args: Record<string, unknown>) {
+  const res = JSON.parse((await post(rpc('tools/call', { name, arguments: args }))).body).result
+  if (res.isError) return { error: res.content[0].text as string }
+  return { result: res.structuredContent, stored: calls.pop()?.[1] }
+}
+
+beforeEach(() => {
+  calls = []
+})
+
+describe('transport', () => {
+  it('rejects bad keys, wrong methods and malformed bodies', async () => {
+    expect((await post(rpc('ping'), 'bad')).statusCode).toBe(401)
+    expect((await post(rpc('ping'), '')).statusCode).toBe(401)
+    expect((await post(rpc('ping'), 'good', 'GET')).statusCode).toBe(405)
+    expect((await post('{nope')).statusCode).toBe(400)
+    expect((await post({ hello: 1 })).statusCode).toBe(400)
+  })
+
+  it('negotiates the protocol version', async () => {
+    const version = async (v: string) =>
+      JSON.parse((await post(rpc('initialize', { protocolVersion: v }))).body).result.protocolVersion
+    expect(await version('2025-06-18')).toBe('2025-06-18')
+    expect(await version('1999-01-01')).toBe('2025-11-25')
+  })
+
+  it('answers notifications with 202 and batches with one response per request', async () => {
+    const r = await post({ jsonrpc: '2.0', method: 'notifications/initialized' })
+    expect([r.statusCode, r.body]).toEqual([202, ''])
+    const batch = await post([rpc('ping', undefined, 1), { jsonrpc: '2.0', method: 'notifications/initialized' }, rpc('tools/list', undefined, 2)])
+    expect(JSON.parse(batch.body)).toHaveLength(2)
+  })
+
+  it('lists the tools and rejects unknown tools and methods', async () => {
+    const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
+    expect(tools).toEqual(['add_summary', 'add_task', 'get_today', 'publish_briefing'])
+    expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
+    expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
+  })
+})
+
+describe('add_summary', () => {
+  it('tags the agent, trims, and defaults the date', async () => {
+    const { stored } = await tool('add_summary', { text: '  Pay rent  ' })
+    expect(stored).toEqual({ date: '2026-10-20', source: 'Grokbot', text: 'Pay rent', links: undefined })
+  })
+
+  it('accepts up to 3 links', async () => {
+    const { stored } = await tool('add_summary', {
+      text: 'Inbox',
+      links: [
+        { label: ' Open inbox ', url: 'https://mail.google.com' },
+        { label: 'Email Sam', url: 'mailto:sam@example.com' },
+      ],
+    })
+    expect(stored?.links).toEqual([
+      { label: 'Open inbox', url: 'https://mail.google.com' },
+      { label: 'Email Sam', url: 'mailto:sam@example.com' },
+    ])
+  })
+
+  it.each([
+    ['nope', /must be an array/],
+    [[{ label: 'x', url: 'javascript:alert(1)' }], /must start with/],
+    [[{ label: '', url: 'https://a.b' }], /label is required/],
+    [[{ label: 'x'.repeat(31), url: 'https://a.b' }], /at most 30/],
+    [Array(4).fill({ label: 'x', url: 'https://a.b' }), /at most 3/],
+    [[5], /must be \{label, url\}/],
+  ])('rejects links %j', async (links, message) => {
+    expect((await tool('add_summary', { text: 'x', links })).error).toMatch(message)
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('add_task', () => {
+  it('passes the options through', async () => {
+    const { stored } = await tool('add_task', { title: 'Call plumber', due: '2026-10-22', note: '2 quotes' })
+    expect(stored).toEqual({
+      title: 'Call plumber',
+      due: '2026-10-22',
+      note: '2 quotes',
+      description: undefined,
+      priority: undefined,
+      source: 'Grokbot',
+    })
+    expect((await tool('add_task', { title: 'Urgent', priority: 'high' })).stored?.priority).toBe('high')
+  })
+
+  it.each([
+    [{}],
+    [{ title: '' }],
+    [{ title: 'x', due: '2026-13-40' }],
+    [{ title: 'x', due: 'tomorrow' }],
+    [{ title: 5 }],
+    [{ title: 'x'.repeat(201) }],
+    [{ title: 'x', priority: 'urgent' }],
+  ])('reports bad input %j as a tool error', async (args) => {
+    expect((await tool('add_task', args)).error).toBeTruthy()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('takes a repeat rule in English or RRULE, pinned to the due date', async () => {
+    let t = (await tool('add_task', { title: 'Water', repeat: 'every week', due: '2026-10-22' })).stored // a Thursday
+    expect([t?.repeat, t?.repeatFrom, t?.due]).toEqual(['FREQ=WEEKLY;BYDAY=TH', 'due', '2026-10-22'])
+    t = (await tool('add_task', { title: 'Rent', repeat: 'FREQ=MONTHLY;BYDAY=-1FR' })).stored
+    expect(t?.due).toBe('2026-10-30') // the first last-Friday from today (Oct 20)
+    t = (await tool('add_task', { title: 'Oil', repeat: 'every 3 months', repeat_from: 'done' })).stored
+    expect([t?.repeat, t?.repeatFrom, t?.due]).toEqual(['FREQ=MONTHLY;INTERVAL=3', 'done', '2026-10-20'])
+  })
+
+  it.each([
+    [{ repeat: 'whenever' }, /repeat: Couldn't understand/],
+    [{ repeat: 'FREQ=HOURLY' }, /daily, weekly, monthly or yearly/],
+    [{ repeat: 'every day', repeat_from: 'later' }, /repeat_from must be/],
+    [{ repeat_from: 'done' }, /needs repeat/],
+    [{ repeat: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30' }, /never happens/],
+  ])('rejects repeat %j', async (args, message) => {
+    expect((await tool('add_task', { title: 'x', ...args })).error).toMatch(message)
+  })
+})
+
+describe('get_today', () => {
+  it('defaults to today', async () => {
+    const res = JSON.parse((await post(rpc('tools/call', { name: 'get_today', arguments: {} }))).body).result
+    expect(res.structuredContent.date).toBe('2026-10-20')
+    expect(res.content[0].type).toBe('text')
+  })
+})
+
+describe('publish_briefing', () => {
+  const page = '<!doctype html><html><head><title>\n  News &mdash; Evening &amp; more &#8212; Oct. 21\n</title></head><body>hi</body></html>'
+
+  it('takes the title from <title>, entities decoded', async () => {
+    const { result, stored } = await tool('publish_briefing', { html: page })
+    expect(result).toEqual({ id: 'b1', title: 'News — Evening & more — Oct. 21', replaced: false })
+    expect(stored).toMatchObject({ source: 'Grokbot', key: undefined })
+  })
+
+  it('prefers an explicit title and passes the key on', async () => {
+    const { result, stored } = await tool('publish_briefing', { html: page, title: ' X Trends ', key: 'x-2145' })
+    expect(result).toEqual({ id: 'b1', title: 'X Trends', replaced: true })
+    expect(stored?.key).toBe('x-2145')
+    expect(htmlTitle('<p>no title</p>')).toBeUndefined()
+    expect((await tool('publish_briefing', { html: '<p>no title</p>' })).result?.title).toBe('Briefing')
+  })
+
+  it.each([[{}], [{ html: '   ' }], [{ html: 5 }], [{ html: 'é'.repeat(175_001) }], [{ html: '<p>x</p>', key: 'k'.repeat(101) }]])(
+    'rejects %#',
+    async (args) => {
+      expect((await tool('publish_briefing', args)).error).toBeTruthy()
+    },
+  )
+
+  it('says how big a page is when it is too big', async () => {
+    expect((await tool('publish_briefing', { html: 'x'.repeat(400_000) })).error).toMatch(/400 KB; the limit is 350 KB/)
+  })
+})
