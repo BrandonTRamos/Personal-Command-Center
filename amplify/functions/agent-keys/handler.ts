@@ -6,7 +6,9 @@ const TABLE = process.env.AGENT_KEYS_TABLE
 
 type AgentKey = { id: string; agent: string; createdAt: string | null; lastUsedAt: string | null; revokedAt: string | null }
 
-type ResolverEvent = { info: { fieldName: string }; arguments: { id?: string } }
+// Amplify's function resolver sends the operation name as a top-level `fieldName` (no `info`, despite the
+// AppSyncResolverHandler type in Schema[...]['functionHandler']).
+type ResolverEvent = { fieldName?: string; info?: { fieldName?: string }; arguments: { id?: string } }
 
 const toKey = (item: Record<string, AttributeValue>): AgentKey => ({
   id: item.keyHash.S ?? '',
@@ -47,13 +49,14 @@ async function revoke(id: string): Promise<AgentKey> {
 
 export const handler = async (event: ResolverEvent) => {
   if (!TABLE) throw new Error('AGENT_KEYS_TABLE is not set')
-  switch (event.info.fieldName) {
+  const operation = event.fieldName ?? event.info?.fieldName
+  switch (operation) {
     case 'listAgentKeys':
       return list()
     case 'revokeAgentKey':
       if (!event.arguments.id) throw new Error('id is required')
       return revoke(event.arguments.id)
     default:
-      throw new Error(`Unknown operation ${event.info.fieldName}`)
+      throw new Error(`Unknown operation ${operation}`)
   }
 }
