@@ -20,6 +20,7 @@ Diagram: `docs/architecture.svg` (update it when services change).
 - Type-checking functions locally needs `.amplify/generated/env/<function>.ts` (written by `npx ampx sandbox`; gitignored). A copy of another function's file works as a stand-in.
 - Hosting: rewrite `/<*>` → `/index.html` (200); `Cache-Control: no-cache` on `sw.js` and `index.html`.
 - Amplify connects to GitHub with a personal access token that expires around Jan 18, 2027 (see `docs/future-improvements.md`).
+- Cost tracking: every backend resource is tagged `project: command-center` (`Tags.of(backend.stack)` in `amplify/backend.ts`); the Amplify Hosting app gets the same tag by hand (Amplify console > App settings > Tags). Activate `project` under Billing > Cost allocation tags, then group or filter by it in Cost Explorer.
 - New function checklist: `defineFunction` with `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend` and to the schema's `allow.resource(...)`, a stand-in env file for local type checks, and update `docs/architecture.svg`.
 
 ## Screens

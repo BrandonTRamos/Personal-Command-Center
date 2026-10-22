@@ -1,5 +1,5 @@
 import { defineBackend } from '@aws-amplify/backend'
-import { RemovalPolicy, Stack } from 'aws-cdk-lib'
+import { RemovalPolicy, Stack, Tags } from 'aws-cdk-lib'
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
 import { EventSourceMapping, FilterCriteria, FilterRule, FunctionUrlAuthType, StartingPosition } from 'aws-cdk-lib/aws-lambda'
@@ -13,6 +13,10 @@ import { notify } from './functions/notify/resource'
 import { taskRepeat } from './functions/task-repeat/resource'
 
 const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat })
+
+// One tag on everything the backend creates, for Billing > Cost allocation tags and Cost Explorer. The Amplify Hosting
+// app isn't created here; it carries the same tag, set by hand in the Amplify console.
+Tags.of(backend.stack).add('project', 'command-center')
 
 // Single user: only an admin can create accounts (no public sign-up).
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = {
