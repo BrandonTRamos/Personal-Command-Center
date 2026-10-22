@@ -42,6 +42,7 @@ export type Summary = {
   /** ISO datetime the user checked it off. Completed items leave the brief. */
   completedAt?: string
   createdAt?: string
+  updatedAt?: string
   /** Buttons the agent attached. */
   links?: BriefLink[]
   /** Hidden until this ISO time, then shown on that day's brief. */

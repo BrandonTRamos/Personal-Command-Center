@@ -5,6 +5,7 @@ import { taskFromSummary } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { briefDayFilter, onBriefDay, showingNow } from './briefDay'
 import { toISODate } from './dates'
+import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 
@@ -28,7 +29,10 @@ export type Brief = {
 }
 
 /** How the brief makes and removes tasks ("Make it a task" and its Undo). */
-export type BriefTasks = { add: (task: NewTask) => Promise<string | null>; remove: (id: string) => void }
+export type BriefTasks = {
+  add: (task: NewTask) => { id: string; saved: Promise<boolean> }
+  remove: (id: string) => void
+}
 
 const UNDO_MS = 8000
 
@@ -86,11 +90,9 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
     (id: string) => {
       const item = find(id)
       if (!item) return
-      void tasks.add(taskFromSummary(item, toISODate(new Date()))).then((taskId) => {
-        if (!taskId) return
-        patch(id, { completedAt: new Date().toISOString(), taskId })
-        remember({ kind: 'task', item, taskId })
-      })
+      const { id: taskId } = tasks.add(taskFromSummary(item, toISODate(new Date())))
+      patch(id, { completedAt: new Date().toISOString(), taskId })
+      remember({ kind: 'task', item, taskId })
     },
     [find, patch, remember, tasks],
   )
@@ -117,8 +119,9 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   return { brief, cleared, complete, makeTask, snooze, undo }
 }
 
+// Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
 function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
-  const [items, setItems] = useState<Summary[]>([])
+  const { items, receive, write } = useOptimisticList<Summary>()
   const { cleared, remember, forget } = useUndoWindow()
   const date = toISODate(now)
   const resumed = useResumeCount()
@@ -127,7 +130,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
     const sub = client!.models.Summary.observeQuery({ filter: briefDayFilter(date) }).subscribe({
       next: ({ items }) => {
         splashLoaded('brief')
-        setItems(
+        receive(
           items.map((s) => ({
             id: s.id,
             date: s.date,
@@ -135,6 +138,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
             text: s.text,
             completedAt: s.completedAt ?? undefined,
             createdAt: s.createdAt,
+            updatedAt: s.updatedAt,
             links: (s.links ?? []).flatMap((l) => (l ? [{ label: l.label, url: l.url }] : [])),
             snoozedUntil: s.snoozedUntil ?? undefined,
             taskId: s.taskId ?? undefined,
@@ -147,7 +151,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
       },
     })
     return () => sub.unsubscribe()
-  }, [date, resumed])
+  }, [date, receive, resumed])
 
   const find = useCallback((id: string) => items.find((s) => s.id === id), [items])
 
@@ -155,44 +159,53 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
     (id: string) => {
       const item = find(id)
       if (!item) return
-      void client!.models.Summary.update({ id, completedAt: new Date().toISOString() })
+      const completedAt = new Date().toISOString()
+      void write(id, { ...item, completedAt }, () => client!.models.Summary.update({ id, completedAt }))
       remember({ kind: 'done', item })
     },
-    [find, remember],
+    [find, remember, write],
   )
 
   const makeTask = useCallback(
     (id: string) => {
       const item = find(id)
       if (!item) return
-      void tasks.add(taskFromSummary(item, toISODate(new Date()))).then((taskId) => {
-        if (!taskId) return
-        void client!.models.Summary.update({ id, completedAt: new Date().toISOString(), taskId })
-        remember({ kind: 'task', item, taskId })
+      const { id: taskId, saved } = tasks.add(taskFromSummary(item, toISODate(new Date())))
+      const completedAt = new Date().toISOString()
+      // The item leaves the brief now; it's marked on the server once the task is saved, and comes back if that fails.
+      void write(id, { ...item, completedAt, taskId }, async () => {
+        if (!(await saved)) throw new Error('The task was not saved')
+        return client!.models.Summary.update({ id, completedAt, taskId })
       })
+      remember({ kind: 'task', item, taskId })
     },
-    [find, remember, tasks],
+    [find, remember, tasks, write],
   )
 
   const snooze = useCallback(
     (id: string, until: string) => {
       const item = find(id)
       if (!item) return
-      void client!.models.Summary.update({ id, snoozedUntil: until })
+      void write(id, { ...item, snoozedUntil: until }, () => client!.models.Summary.update({ id, snoozedUntil: until }))
       remember({ kind: 'snooze', item, until })
     },
-    [find, remember],
+    [find, remember, write],
   )
 
   const undo = useCallback(() => {
     if (!cleared) return
     // `null` clears a field; undefined would leave it untouched.
-    const id = cleared.item.id
-    if (cleared.kind === 'snooze') void client!.models.Summary.update({ id, snoozedUntil: null })
-    else void client!.models.Summary.update({ id, completedAt: null, taskId: null })
+    const { item } = cleared
+    const id = item.id
+    if (cleared.kind === 'snooze')
+      void write(id, { ...item, snoozedUntil: undefined }, () => client!.models.Summary.update({ id, snoozedUntil: null }))
+    else
+      void write(id, { ...item, completedAt: undefined, taskId: undefined }, () =>
+        client!.models.Summary.update({ id, completedAt: null, taskId: null }),
+      )
     if (cleared.kind === 'task') tasks.remove(cleared.taskId)
     forget()
-  }, [cleared, forget, tasks])
+  }, [cleared, forget, tasks, write])
 
   const brief = useMemo(() => visible(items, now), [items, now])
   return { brief, cleared, complete, makeTask, snooze, undo }

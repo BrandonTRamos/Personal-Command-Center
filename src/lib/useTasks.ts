@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { mockTasks } from '../data/mock'
 import type { NewTask, Task, TaskPatch } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { startOfDay, toISODate } from './dates'
@@ -15,8 +16,8 @@ export type TaskApi = {
    * With a backend the task-repeat function does that, so it works from any device or app version.
    */
   toggle: (id: string) => void
-  /** Resolves to the new task's id (null if it couldn't be saved). */
-  add: (task: NewTask) => Promise<string | null>
+  /** Shows the task at once; `saved` resolves to false (and the task goes away again) if it couldn't be saved. */
+  add: (task: NewTask) => { id: string; saved: Promise<boolean> }
   update: (id: string, patch: TaskPatch) => void
   remove: (id: string) => void
   removeMany: (ids: string[]) => void
@@ -33,6 +34,33 @@ function dueFor(due: string | null, repeat: string | null | undefined, from: Rep
   if (due || !repeat) return due
   return from === 'done' ? today() : (firstOnOrAfter(repeat, today()) ?? today())
 }
+
+/** A new task as it shows before the server has it. */
+function newTask(id: string, task: NewTask): Task {
+  const now = new Date().toISOString()
+  return {
+    id,
+    done: false,
+    priority: 'normal',
+    createdAt: now,
+    updatedAt: now,
+    ...task,
+    due: dueFor(task.due, task.repeat, task.repeatFrom),
+  }
+}
+
+/** The task with the detail sheet's changes. */
+const patched = (t: Task, patch: TaskPatch): Task => ({
+  ...t,
+  title: patch.title,
+  due: dueFor(patch.due, patch.repeat, patch.repeatFrom),
+  description: patch.description || undefined,
+  notes: patch.notes || undefined,
+  priority: patch.priority,
+  repeat: patch.repeat ?? undefined,
+  repeatFrom: patch.repeat ? patch.repeatFrom : undefined,
+  updatedAt: new Date().toISOString(),
+})
 
 /** Demo mode: the occurrence a completed task created, if it hasn't been changed since. */
 const untouchedNext = (tasks: Task[], id: string) =>
@@ -61,41 +89,13 @@ function useLocalTasks(): TaskApi {
   }, [])
 
   const add = useCallback((task: NewTask) => {
-    const now = new Date().toISOString()
     const id = crypto.randomUUID()
-    setTasks((prev) => [
-      ...prev,
-      {
-        id,
-        done: false,
-        priority: 'normal',
-        createdAt: now,
-        updatedAt: now,
-        ...task,
-        due: dueFor(task.due, task.repeat, task.repeatFrom),
-      },
-    ])
-    return Promise.resolve(id)
+    setTasks((prev) => [...prev, newTask(id, task)])
+    return { id, saved: Promise.resolve(true) }
   }, [])
 
   const update = useCallback((id: string, patch: TaskPatch) => {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id !== id
-          ? t
-          : {
-              ...t,
-              title: patch.title,
-              due: dueFor(patch.due, patch.repeat, patch.repeatFrom),
-              description: patch.description || undefined,
-              notes: patch.notes || undefined,
-              priority: patch.priority,
-              repeat: patch.repeat ?? undefined,
-              repeatFrom: patch.repeat ? patch.repeatFrom : undefined,
-              updatedAt: new Date().toISOString(),
-            },
-      ),
-    )
+    setTasks((prev) => prev.map((t) => (t.id === id ? patched(t, patch) : t)))
   }, [])
 
   const remove = useCallback((id: string) => {
@@ -123,15 +123,16 @@ function useLocalTasks(): TaskApi {
   return { tasks, toggle, add, update, remove, removeMany, reschedule, skip }
 }
 
+// Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
 function useBackendTasks(): TaskApi {
-  const [tasks, setTasks] = useState<Task[]>([])
+  const { items: tasks, receive, write } = useOptimisticList<Task>()
   const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Task.observeQuery().subscribe({
       next: ({ items }) => {
         splashLoaded('tasks')
-        setTasks(
+        receive(
           items.map((t) => ({
             id: t.id,
             title: t.title,
@@ -157,66 +158,87 @@ function useBackendTasks(): TaskApi {
       },
     })
     return () => sub.unsubscribe()
-  }, [resumed])
+  }, [receive, resumed])
 
   const toggle = useCallback(
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
       if (!task) return
       const done = !task.done
+      const doneAt = done ? today() : undefined
       // `null` clears doneAt; undefined would leave the stored value untouched. The next occurrence of a repeating
       // task arrives a moment later from the task-repeat function (amplify/functions/task-repeat).
-      void client!.models.Task.update({ id, done, doneAt: done ? today() : null })
+      void write(id, { ...task, done, doneAt }, () => client!.models.Task.update({ id, done, doneAt: doneAt ?? null }))
     },
-    [tasks],
+    [tasks, write],
   )
 
-  const add = useCallback(async (task: NewTask) => {
-    const { data } = await client!.models.Task.create({
-      title: task.title,
-      due: dueFor(task.due, task.repeat, task.repeatFrom),
-      description: task.description || null,
-      priority: task.priority ?? 'normal',
-      repeat: task.repeat || null,
-      repeatFrom: task.repeat ? (task.repeatFrom ?? 'due') : null,
-      source: task.source || null,
-      done: false,
-    })
-    return data?.id ?? null
-  }, [])
+  const add = useCallback(
+    (task: NewTask) => {
+      // The id is made here so the task shown now is the same row the server sends back.
+      const id = crypto.randomUUID()
+      const shown = newTask(id, task)
+      const saved = write(id, shown, () =>
+        client!.models.Task.create({
+          id,
+          title: task.title,
+          due: shown.due,
+          description: task.description || null,
+          priority: task.priority ?? 'normal',
+          repeat: task.repeat || null,
+          repeatFrom: task.repeat ? (task.repeatFrom ?? 'due') : null,
+          source: task.source || null,
+          done: false,
+        }),
+      )
+      return { id, saved }
+    },
+    [write],
+  )
 
-  const update = useCallback((id: string, patch: TaskPatch) => {
-    void client!.models.Task.update({
-      id,
-      title: patch.title,
-      due: dueFor(patch.due, patch.repeat, patch.repeatFrom),
-      description: patch.description || null,
-      notes: patch.notes || null,
-      priority: patch.priority,
-      repeat: patch.repeat,
-      repeatFrom: patch.repeat ? patch.repeatFrom : null,
-    })
-  }, [])
+  const update = useCallback(
+    (id: string, patch: TaskPatch) => {
+      const task = tasks.find((t) => t.id === id)
+      if (!task) return
+      const shown = patched(task, patch)
+      void write(id, shown, () =>
+        client!.models.Task.update({
+          id,
+          title: patch.title,
+          due: shown.due,
+          description: patch.description || null,
+          notes: patch.notes || null,
+          priority: patch.priority,
+          repeat: patch.repeat,
+          repeatFrom: patch.repeat ? patch.repeatFrom : null,
+        }),
+      )
+    },
+    [tasks, write],
+  )
 
-  const remove = useCallback((id: string) => {
-    void client!.models.Task.delete({ id })
-  }, [])
+  const remove = useCallback(
+    (id: string) => void write(id, null, () => client!.models.Task.delete({ id })),
+    [write],
+  )
 
-  const removeMany = useCallback((ids: string[]) => {
-    void Promise.all(ids.map((id) => client!.models.Task.delete({ id })))
-  }, [])
+  const removeMany = useCallback((ids: string[]) => ids.forEach(remove), [remove])
 
-  const reschedule = useCallback((id: string, due: string) => {
-    void client!.models.Task.update({ id, due })
-  }, [])
+  const reschedule = useCallback(
+    (id: string, due: string) => {
+      const task = tasks.find((t) => t.id === id)
+      if (task) void write(id, { ...task, due }, () => client!.models.Task.update({ id, due }))
+    },
+    [tasks, write],
+  )
 
   const skip = useCallback(
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
       const next = task && nextOf(task, today())
-      if (next) void client!.models.Task.update({ id, due: next.due, repeat: next.repeat })
+      if (next) void write(id, { ...task, ...next }, () => client!.models.Task.update({ id, due: next.due, repeat: next.repeat }))
     },
-    [tasks],
+    [tasks, write],
   )
 
   return { tasks, toggle, add, update, remove, removeMany, reschedule, skip }
