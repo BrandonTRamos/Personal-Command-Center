@@ -43,6 +43,11 @@
   --swipe-done: #2e9c6a;
   --swipe-later: #3b6fd8;
   --swipe-text: #ffffff;
+  /* The app icon's own colours (public/favicon.svg), the same in both themes. */
+  --icon-tile: #1c1c1a;
+  --icon-ring: #255d3f;
+  --icon-green: #34c77b;
+  --icon-blip: #ddf8e9;
   color-scheme: light;
 }
 
@@ -1462,3 +1467,108 @@ button.event-chip { border-left: 4px solid var(--c); }
 .repeat-mark { display: inline-flex; flex-shrink: 0; color: var(--text-2); }
 
 .repeat-field { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Launch screen (#splash in index.html) ---------- */
+
+/* Sizes are in the icon's 512-unit grid (public/favicon.svg), scaled by --u. */
+#splash {
+  --u: calc(104px / 512);
+  --sweep: 2.4s;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  transition: opacity 320ms ease;
+}
+
+#splash.splash-out { opacity: 0; pointer-events: none; }
+#splash.splash-out .sp-tile { transform: scale(1.06); }
+
+.sp-tile {
+  position: relative;
+  width: calc(var(--u) * 512);
+  height: calc(var(--u) * 512);
+  overflow: hidden;
+  border-radius: 23%;
+  background: var(--icon-tile);
+  box-shadow: 0 10px 30px var(--shadow);
+  transition: transform 320ms ease;
+}
+
+.sp-tile > div,
+.sp-sweep > div {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.sp-ring {
+  border: calc(var(--u) * 20) solid var(--icon-ring);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Outer edge at r=186 and r=118, like the icon's rings (r=176 and r=108, 20 wide). */
+.sp-outer { width: calc(var(--u) * 372); height: calc(var(--u) * 372); }
+.sp-inner { width: calc(var(--u) * 236); height: calc(var(--u) * 236); }
+
+/* Arm and its fading trail, turning clockwise. The arm starts where the icon draws it (60° from the top). */
+.sp-sweep {
+  width: 0;
+  height: 0;
+  animation: sp-turn var(--sweep) linear infinite;
+}
+
+.sp-glow {
+  width: calc(var(--u) * 332);
+  height: calc(var(--u) * 332);
+  border-radius: 50%;
+  background: conic-gradient(from 309deg, transparent 0deg, color-mix(in srgb, var(--icon-green) 84%, transparent) 111deg, transparent 111deg);
+  filter: blur(calc(var(--u) * 4));
+  transform: translate(-50%, -50%);
+}
+
+.sp-arm {
+  width: calc(var(--u) * 186);
+  height: calc(var(--u) * 16);
+  background: var(--icon-green);
+  transform: translateY(-50%) rotate(-30deg);
+  transform-origin: 0 50%;
+}
+
+.sp-hub {
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  border-radius: 50%;
+  background: var(--icon-green);
+  transform: translate(-50%, -50%);
+}
+
+/* The contact, 142 out at 38° from the top: it flares as the arm passes (94% of a turn) and fades until next time. */
+.sp-blip {
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 36);
+  margin: calc(var(--u) * -111.9 - var(--u) * 18) 0 0 calc(var(--u) * 87.4 - var(--u) * 18);
+  border-radius: 50%;
+  background: var(--icon-blip);
+  box-shadow: 0 0 calc(var(--u) * 24) calc(var(--u) * 6) color-mix(in srgb, var(--icon-blip) 45%, transparent);
+  animation: sp-ping var(--sweep) linear infinite;
+}
+
+@keyframes sp-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sp-ping {
+  0% { opacity: 0.85; transform: scale(1); }
+  88% { opacity: 0.1; transform: scale(0.85); }
+  93.9% { opacity: 0.1; transform: scale(0.85); }
+  95% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0.85; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-sweep, .sp-blip { animation: none; }
+}

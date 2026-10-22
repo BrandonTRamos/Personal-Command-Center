@@ -3,6 +3,7 @@ import { mockSummaries } from '../data/mock'
 import type { Summary } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useResumeCount } from './resume'
+import { splashLoaded } from './splash'
 import { toISODate } from './dates'
 
 export type Brief = {
@@ -71,7 +72,8 @@ function useBackendSummaries(now: Date): Brief {
 
   useEffect(() => {
     const sub = client!.models.Summary.observeQuery({ filter: { date: { eq: date } } }).subscribe({
-      next: ({ items }) =>
+      next: ({ items }) => {
+        splashLoaded('brief')
         setItems(
           items.map((s) => ({
             id: s.id,
@@ -81,8 +83,12 @@ function useBackendSummaries(now: Date): Brief {
             completedAt: s.completedAt ?? undefined,
             createdAt: s.createdAt,
           })),
-        ),
-      error: (err) => console.error('Summary subscription failed', err),
+        )
+      },
+      error: (err) => {
+        splashLoaded('brief')
+        console.error('Summary subscription failed', err)
+      },
     })
     return () => sub.unsubscribe()
   }, [date, resumed])

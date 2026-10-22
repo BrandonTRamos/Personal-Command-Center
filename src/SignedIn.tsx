@@ -2,6 +2,7 @@ import { getCurrentUser } from 'aws-amplify/auth'
 import { Hub } from 'aws-amplify/utils'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App.tsx'
+import { hideSplash } from './lib/splash'
 
 const SignInScreen = lazy(() => import('./SignInScreen'))
 
@@ -15,7 +16,11 @@ export function SignedIn() {
   useEffect(() => {
     getCurrentUser().then(
       () => setState('in'),
-      () => setState('out'),
+      () => {
+        // Nothing to load before signing in.
+        hideSplash()
+        setState('out')
+      },
     )
     return Hub.listen('auth', ({ payload }) => {
       if (payload.event === 'signedIn') setState('in')

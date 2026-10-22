@@ -3,6 +3,7 @@ import { mockTasks } from '../data/mock'
 import type { NewTask, Task, TaskPatch } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useResumeCount } from './resume'
+import { splashLoaded } from './splash'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
@@ -124,7 +125,8 @@ function useBackendTasks(): TaskApi {
 
   useEffect(() => {
     const sub = client!.models.Task.observeQuery().subscribe({
-      next: ({ items }) =>
+      next: ({ items }) => {
+        splashLoaded('tasks')
         setTasks(
           items.map((t) => ({
             id: t.id,
@@ -143,8 +145,12 @@ function useBackendTasks(): TaskApi {
             repeatFrom: t.repeatFrom ?? undefined,
             repeatOf: t.repeatOf ?? undefined,
           })),
-        ),
-      error: (err) => console.error('Task subscription failed', err),
+        )
+      },
+      error: (err) => {
+        splashLoaded('tasks')
+        console.error('Task subscription failed', err)
+      },
     })
     return () => sub.unsubscribe()
   }, [resumed])

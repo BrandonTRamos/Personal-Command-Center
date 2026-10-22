@@ -3,6 +3,7 @@ import { mockEvents } from '../data/mock'
 import type { CalendarEvent } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useResumeCount } from './resume'
+import { splashLoaded } from './splash'
 import { fromISODate, toISODate } from './dates'
 import { toCalendarEvents, type EventRecord, type SyncState } from './events'
 import { useNow } from './now'
@@ -18,8 +19,14 @@ function useBackendEvents(): CalendarEvent[] {
 
   useEffect(() => {
     const sub = client!.models.Event.observeQuery().subscribe({
-      next: ({ items }) => setRecords(items.map((e) => ({ ...e }))),
-      error: (err) => console.error('Event subscription failed', err),
+      next: ({ items }) => {
+        splashLoaded('events')
+        setRecords(items.map((e) => ({ ...e })))
+      },
+      error: (err) => {
+        splashLoaded('events')
+        console.error('Event subscription failed', err)
+      },
     })
     return () => sub.unsubscribe()
   }, [resumed])

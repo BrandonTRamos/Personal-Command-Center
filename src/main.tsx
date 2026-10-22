@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { backendConfigured } from './lib/backend'
+import { hideSplash } from './lib/splash'
 import { SignedIn } from './SignedIn'
+
+// Demo data is there at once; with a backend the data hooks (or the sign-in screen) end the launch screen.
+if (!backendConfigured) hideSplash()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

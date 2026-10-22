@@ -18,6 +18,17 @@
     </script>
   </head>
   <body>
+    <!-- Launch screen: the radar icon sweeping while the first data loads. Styles in src/index.css (Launch screen),
+         removed by src/lib/splash.ts. Plain HTML so it shows before any script has loaded. -->
+    <div id="splash" aria-hidden="true">
+      <div class="sp-tile">
+        <div class="sp-ring sp-outer"></div>
+        <div class="sp-ring sp-inner"></div>
+        <div class="sp-sweep"><div class="sp-glow"></div><div class="sp-arm"></div></div>
+        <div class="sp-blip"></div>
+        <div class="sp-hub"></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
