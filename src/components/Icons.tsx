@@ -97,3 +97,11 @@ export const CheckSquareIcon = (p: IconProps) => (
     <path d="M8 12l3 3 5-6" />
   </Icon>
 )
+
+export const NewspaperIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 4h12v15a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z" />
+    <path d="M16 8h4v11a2 2 0 0 1-2 2" />
+    <path d="M8 8h4M8 12h4M8 16h4" />
+  </Icon>
+)

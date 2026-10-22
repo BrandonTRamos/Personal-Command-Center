@@ -4,7 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
-import { DEFAULT_SETTINGS, localNow, plan } from './plan'
+import { BRIEFING_WINDOW, DEFAULT_SETTINGS, localNow, plan } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -34,12 +34,14 @@ export const handler = async () => {
 
   const now = new Date()
   const { date } = localNow(now, TIMEZONE)
-  const [stored, logs, summaries, tasks, events] = await Promise.all([
+  const recent = new Date(now.getTime() - BRIEFING_WINDOW * 60_000).toISOString()
+  const [stored, logs, summaries, tasks, events, briefings] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
     listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false }, due: { eq: date } }, nextToken })),
     listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
+    listAll((nextToken) => client.models.Briefing.list({ filter: { publishedAt: { gt: recent } }, nextToken })),
   ])
   const brief = summaries.filter((s) => !s.completedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 
@@ -52,6 +54,7 @@ export const handler = async () => {
           briefTime: stored.data.briefTime,
           remindersEnabled: stored.data.remindersEnabled,
           reminderMinutes: stored.data.reminderMinutes,
+          briefingsEnabled: stored.data.briefingsEnabled ?? DEFAULT_SETTINGS.briefingsEnabled,
         }
       : DEFAULT_SETTINGS,
     appUrl: APP_URL,
@@ -59,6 +62,7 @@ export const handler = async () => {
     brief: { count: brief.length, first: brief[0]?.text },
     tasksDueToday: tasks.length,
     events,
+    briefings,
   })
 
   let sent = 0

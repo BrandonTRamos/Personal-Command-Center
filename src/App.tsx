@@ -1,12 +1,16 @@
 import { lazy, Suspense, useState } from 'react'
 import { AddTaskSheet } from './components/AddTaskSheet'
+import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { TabBar, type Tab } from './components/TabBar'
 import { UpdateBanner } from './components/UpdateBanner'
+import { briefingFromUrl, useOpenFromNotification } from './lib/openFromNotification'
+import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useIsDesktop } from './lib/useIsDesktop'
 import { useTasks } from './lib/useTasks'
+import { Briefings } from './screens/Briefings'
 import { Calendar } from './screens/Calendar'
 import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
@@ -14,7 +18,10 @@ import { Today } from './screens/Today'
 const DesktopApp = lazy(() => import('./desktop/DesktopApp').then((m) => ({ default: m.DesktopApp })))
 
 function App() {
-  const [tab, setTab] = useState<Tab>('today')
+  // Opened from a "new briefing" notification: start on that briefing.
+  const [tab, setTab] = useState<Tab>(() => (briefingFromUrl() ? 'briefings' : 'today'))
+  const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
+  const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -23,6 +30,14 @@ function App() {
   const events = useEvents()
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
+  const briefings = useBriefings()
+  useOpenFromNotification((id) => {
+    setBriefingId(id)
+    setTab('briefings')
+  })
+  const reading = briefings.briefings.find((b) => b.id === briefingId)
+  const deleteBriefing = briefings.briefings.find((b) => b.id === deleteBriefingId)
+  const unreadBriefings = briefings.briefings.some((b) => !b.readAt)
   const openAdd = () => setAdding(true)
   const openTask = tasks.find((t) => t.id === openId)
   const deleteTask = tasks.find((t) => t.id === deleteId)
@@ -42,6 +57,10 @@ function App() {
           onUpdate={update}
           onRemove={remove}
           onRemoveMany={removeMany}
+          briefings={briefings}
+          briefingId={briefingId}
+          onBriefing={setBriefingId}
+          unreadBriefings={unreadBriefings}
         />
       </Suspense>
     )
@@ -58,6 +77,8 @@ function App() {
             onAdd={openAdd}
             onOpen={setOpenId}
             onReschedule={reschedule}
+            briefings={briefings.briefings}
+            onOpenBriefing={setBriefingId}
           />
         )}
         {tab === 'calendar' && <Calendar events={events} sync={sync} />}
@@ -72,9 +93,30 @@ function App() {
             onReschedule={reschedule}
           />
         )}
+        {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
       </main>
-      <TabBar active={tab} onChange={setTab} />
+      <TabBar active={tab} onChange={setTab} dots={{ briefings: unreadBriefings }} />
       <UpdateBanner />
+      {reading && (
+        <BriefingReader
+          briefing={reading}
+          api={briefings}
+          onClose={() => setBriefingId(null)}
+          onDelete={() => setDeleteBriefingId(reading.id)}
+        />
+      )}
+      {deleteBriefing && (
+        <ConfirmDeleteSheet
+          title="Delete this briefing?"
+          message={`“${deleteBriefing.title}” will be removed from every device. This can't be undone.`}
+          onConfirm={() => {
+            briefings.remove(deleteBriefing.id)
+            setDeleteBriefingId(null)
+            setBriefingId(null)
+          }}
+          onClose={() => setDeleteBriefingId(null)}
+        />
+      )}
       {adding && <AddTaskSheet onAdd={add} onClose={() => setAdding(false)} />}
       {openTask && (
         <TaskDetailSheet

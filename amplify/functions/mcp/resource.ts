@@ -2,7 +2,7 @@ import { defineFunction } from '@aws-amplify/backend'
 
 /**
  * MCP endpoint for external agents (see server.ts). Exposed through a Function URL added in backend.ts.
- * Grouped with `data` because the data schema grants it access to Task and Summary.
+ * Grouped with `data` because the data schema grants it access to the models (tasks, the brief, briefings).
  */
 export const mcp = defineFunction({
   name: 'mcp',

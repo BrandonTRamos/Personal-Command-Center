@@ -12,6 +12,8 @@ import { TABS, type Tab } from '../components/tabs'
 import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
 import { useNow } from '../lib/now'
+import type { BriefingsApi } from '../lib/useBriefings'
+import { BriefingsDesktop } from './BriefingsDesktop'
 import { CalendarDesktop } from './CalendarDesktop'
 import { TasksDesktop } from './TasksDesktop'
 import { TodayDesktop } from './TodayDesktop'
@@ -27,6 +29,11 @@ type Props = {
   onUpdate: (id: string, patch: TaskPatch) => void
   onRemove: (id: string) => void
   onRemoveMany: (ids: string[]) => void
+  briefings: BriefingsApi
+  /** The briefing shown on the Briefings page. */
+  briefingId: string | null
+  onBriefing: (id: string | null) => void
+  unreadBriefings: boolean
 }
 
 export function DesktopApp({
@@ -40,6 +47,10 @@ export function DesktopApp({
   onUpdate,
   onRemove,
   onRemoveMany,
+  briefings,
+  briefingId,
+  onBriefing,
+  unreadBriefings,
 }: Props) {
   const now = useNow()
   const status = syncLabel(sync, now)
@@ -51,6 +62,12 @@ export function DesktopApp({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const deleteTask = tasks.find((t) => t.id === deleteId)
   const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
+  const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
+  const deleteBriefing = briefings.briefings.find((b) => b.id === deleteBriefingId)
+  const openBriefing = (id: string) => {
+    onBriefing(id)
+    onTab('briefings')
+  }
 
   return (
     <div className="dt-app">
@@ -69,6 +86,12 @@ export function DesktopApp({
             <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => onTab(id)}>
               <Icon size={20} strokeWidth={1.8} />
               {label}
+              {id === 'briefings' && unreadBriefings && (
+                <>
+                  <span className="dt-nav-dot" aria-hidden="true" />
+                  <span className="sr-only">, new</span>
+                </>
+              )}
             </button>
           ))}
         </nav>
@@ -95,6 +118,8 @@ export function DesktopApp({
             onNavigate={onTab}
             onAdd={() => setAdding(true)}
             onOpen={setOpenId}
+            briefings={briefings.briefings}
+            onOpenBriefing={openBriefing}
           />
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}
@@ -107,6 +132,9 @@ export function DesktopApp({
             onDelete={setDeleteId}
             onClearCompleted={() => setClearing(true)}
           />
+        )}
+        {tab === 'briefings' && (
+          <BriefingsDesktop api={briefings} selectedId={briefingId} onSelect={onBriefing} onDelete={setDeleteBriefingId} />
         )}
       </main>
       <UpdateBanner />
@@ -134,6 +162,18 @@ export function DesktopApp({
             setDeleteId(null)
           }}
           onClose={() => setDeleteId(null)}
+        />
+      )}
+      {deleteBriefing && (
+        <ConfirmDeleteSheet
+          title="Delete this briefing?"
+          message={`“${deleteBriefing.title}” will be removed from every device. This can't be undone.`}
+          onConfirm={() => {
+            briefings.remove(deleteBriefing.id)
+            setDeleteBriefingId(null)
+            onBriefing(null)
+          }}
+          onClose={() => setDeleteBriefingId(null)}
         />
       )}
       {clearing && doneIds.length > 0 && (

@@ -73,7 +73,7 @@ STEP 4: VERIFY WITH CURL (BEFORE BLAMING GROKBOT)
   URL='https://<something>.lambda-url.us-east-1.on.aws/'
   KEY='ccm_...'
 
-  # Should list add_summary, add_task, get_today
+  # Should list add_summary, add_task, get_today, publish_briefing
   curl -s -X POST "$URL" \
     -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
     -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -108,6 +108,16 @@ get_today     date (YYYY-MM-DD, default today)
               overdue or due today. Call it first so Grokbot doesn't duplicate what's
               there, and never re-add a completed item.
 
+publish_briefing  html (required, the full HTML document, max 350 KB),
+              title (optional, defaults to the page's <title>),
+              key (optional, max 100)
+              Adds the page to the Briefings tab. It must be self-contained: inline CSS
+              and scripts, images as https or data: URLs. In the app its scripts run
+              (expand/collapse buttons work) but it can't fetch anything, and links open
+              in the browser. Publishing again with the same key replaces that briefing
+              (e.g. key "news-2026-10-21-evening" for an evening edition and its redo).
+              Briefings are deleted after 7 days.
+
 "Today" defaults to the America/New_York timezone. To change it, edit APP_TIMEZONE in
 amplify/functions/mcp/resource.ts and push.
 
@@ -118,7 +128,9 @@ SUGGESTED INSTRUCTIONS FOR GROKBOT
   Use add_summary for things that need the user's attention today: one short
   sentence each, no duplicates of what get_today already returned. Use add_task for
   follow-ups with a clear owner and ideally a due date. Don't add a task and a brief
-  item for the same thing.
+  item for the same thing. When a news briefing is ready, send the whole HTML file
+  with publish_briefing, using a key like "news-<date>-<edition>" so a corrected
+  version replaces the first one.
 
 
 REVOKING OR ROTATING A KEY

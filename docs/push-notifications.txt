@@ -7,10 +7,12 @@ What you get
   out within 4 hours.
 - Event reminders (15 minutes ahead by default): before each timed calendar event, with its time and
   location. All-day events don't get reminders. A moved event gets a new reminder at its new time.
+- New briefings (off by default): when an agent publishes a briefing, its title. Tapping it opens that
+  briefing. A briefing that replaces an earlier one (same key) doesn't notify again.
 
 Change these in the app: Settings (gear next to the theme picker on the phone, "Settings" in the
-desktop sidebar) > Notifications. Turn the brief or reminders on or off, pick the brief time, and pick
-how long before events reminders arrive (5 min to 1 hour). These apply to every device. The timezone
+desktop sidebar) > Notifications. Turn the brief, reminders or new briefings on or off, pick the brief
+time, and pick how long before events reminders arrive (5 min to 1 hour). These apply to every device. The timezone
 is APP_TIMEZONE in amplify/functions/notify/resource.ts.
 
 How it works

@@ -18,13 +18,18 @@ self.addEventListener('push', (event) => {
   )
 })
 
-// Tapping a notification focuses the open app, or opens it.
+// Tapping a notification focuses the open app, or opens it. An open app is told the URL (e.g. `/?briefing=<id>`)
+// so it can show that briefing without reloading (src/lib/openFromNotification.ts).
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url = (event.notification.data && event.notification.data.url) || '/'
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      for (const w of windows) if ('focus' in w) return w.focus()
+      for (const w of windows) {
+        if (!('focus' in w)) continue
+        w.postMessage({ type: 'open', url })
+        return w.focus()
+      }
       return self.clients.openWindow(url)
     }),
   )

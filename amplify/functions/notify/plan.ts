@@ -2,6 +2,8 @@
 
 export type PlanEvent = { id: string; title: string; location?: string | null; allDay: boolean; startsAt: string }
 
+export type PlanBriefing = { id: string; title: string; source: string; publishedAt: string }
+
 /** Chosen in the app (Settings > Notifications) and stored as the NotificationSettings row "default". */
 export type NotifySettings = {
   briefEnabled: boolean
@@ -10,9 +12,17 @@ export type NotifySettings = {
   remindersEnabled: boolean
   /** How long before a timed event its reminder goes out. */
   reminderMinutes: number
+  /** When an agent publishes a briefing. */
+  briefingsEnabled: boolean
 }
 
-export const DEFAULT_SETTINGS: NotifySettings = { briefEnabled: true, briefTime: '07:30', remindersEnabled: true, reminderMinutes: 15 }
+export const DEFAULT_SETTINGS: NotifySettings = {
+  briefEnabled: true,
+  briefTime: '07:30',
+  remindersEnabled: true,
+  reminderMinutes: 15,
+  briefingsEnabled: false,
+}
 
 /** Lead times offered in the app. The sender runs every 5 minutes, so reminders land within 5 minutes of the lead. */
 export const REMINDER_OPTIONS = [5, 10, 15, 30, 60]
@@ -27,12 +37,16 @@ export type PlanInput = {
   brief: { count: number; first?: string }
   tasksDueToday: number
   events: PlanEvent[]
+  briefings: PlanBriefing[]
 }
 
 export type Note = { key: string; title: string; body: string; url: string; tag: string }
 
 /** If the sender was down at brief time, the brief still goes out within this many minutes of it. */
 const BRIEF_CATCH_UP = 4 * 60
+
+/** Only briefings published this recently are announced, so turning the setting on doesn't replay the week. */
+export const BRIEFING_WINDOW = 60
 
 /** Local date (`YYYY-MM-DD`) and minutes since local midnight. */
 export function localNow(now: Date, timeZone: string): { date: string; minutes: number } {
@@ -85,6 +99,20 @@ export function plan(input: PlanInput): Note[] {
       body: [time.format(start), e.location].filter(Boolean).join(' · '),
       url: `${appUrl}/`,
       tag: `event:${e.id}`,
+    })
+  }
+
+  for (const b of settings.briefingsEnabled ? input.briefings : []) {
+    const age = (now.getTime() - new Date(b.publishedAt).getTime()) / 60_000
+    // A replaced briefing keeps its id, so it isn't announced twice.
+    const key = `briefing:${b.id}`
+    if (Number.isNaN(age) || age < -5 || age > BRIEFING_WINDOW || sent.has(key)) continue
+    notes.push({
+      key,
+      title: b.title,
+      body: `New briefing from ${b.source}`,
+      url: `${appUrl}/?briefing=${encodeURIComponent(b.id)}`,
+      tag: key,
     })
   }
   return notes

@@ -117,6 +117,18 @@ function NotificationSection() {
               ))}
             </select>
           </div>
+          <div className="settings-row">
+            <label className="switch-label">
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={current.briefingsEnabled}
+                onChange={(e) => change({ briefingsEnabled: e.target.checked })}
+              />
+              New briefings
+            </label>
+          </div>
           <div className="settings-save">
             <span className="settings-hint">
               {status === 'saved'

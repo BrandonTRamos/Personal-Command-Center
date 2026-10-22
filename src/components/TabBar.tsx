@@ -2,7 +2,14 @@ import { TABS, type Tab } from './tabs'
 
 export type { Tab }
 
-export function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab) => void }) {
+type Props = {
+  active: Tab
+  onChange: (tab: Tab) => void
+  /** Tabs with something new, marked with a dot (e.g. unread briefings). */
+  dots?: Partial<Record<Tab, boolean>>
+}
+
+export function TabBar({ active, onChange, dots = {} }: Props) {
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map(({ id, label, Icon }) => {
@@ -15,8 +22,12 @@ export function TabBar({ active, onChange }: { active: Tab; onChange: (tab: Tab)
             aria-current={on ? 'page' : undefined}
             onClick={() => onChange(id)}
           >
-            <Icon size={22} strokeWidth={on ? 2 : 1.8} />
+            <span className="tab-icon">
+              <Icon size={22} strokeWidth={on ? 2 : 1.8} />
+              {dots[id] && <span className="tab-dot" aria-hidden="true" />}
+            </span>
             <span>{label}</span>
+            {dots[id] && <span className="sr-only">, new</span>}
           </button>
         )
       })}

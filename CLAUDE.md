@@ -25,12 +25,13 @@ Personal PWA for Brandon (single user): a daily brief, Google Calendar view, and
 Every push to `main` redeploys.
 
 ## Screens
-Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calendar, Tasks**. Content scrolls above it.
+Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calendar, Tasks, Briefings** (dot on Briefings when any are unread). Content scrolls above it.
 
 **Today**
 - Date and greeting ("Good afternoon, Brandon")
 - Dark brief card: read-only bullet list from agent summaries, header "Your brief · N things need you"
 - Today's events as compact cards, with a link to Calendar
+- Newest unread briefing as a card under the brief (for now; may be dropped later), opening it
 - Task checklist, with an "Upcoming" link to Tasks and a + button
 
 **Calendar**
@@ -46,6 +47,11 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Groups: Overdue, Today, Tomorrow, This week, Later
 - Rows: checkbox, title, due date (red if overdue), source tag for agent-created tasks
 
+**Briefings**
+- HTML pages agents publish (news digests and the like), a few a day, kept 7 days
+- Mobile: list grouped by day (Today, Yesterday, "Mon, Oct 19") with unread dots; a full-screen reader with Back and Delete
+- Desktop: list on the left, the selected briefing filling the right
+
 **Visual style**
 - Font: Manrope
 - Background #F6F6F4, text #1A1A18, secondary text #5E5E58
@@ -56,7 +62,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
-- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks). Items are tagged with the agent's name as `source`.
+- Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
 - Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). List and revoke keys in the app (Settings > Agent keys), backed by the `listAgentKeys`/`revokeAgentKey` operations and `amplify/functions/agent-keys`; MCP records `lastUsedAt` at most hourly.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
 - Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.
@@ -68,11 +74,18 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Sync logic with no AWS imports is in `google.ts`; `handler.ts` does the network and data calls. `src/lib/events.ts` turns stored events into per-day display events (all-day events are expanded per day and kept out of the hourly timelines).
 - Without a backend the app shows generated demo events.
 
+## Briefings
+- Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap. DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
+- Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens). `prepareBriefing` in `src/lib/briefings.ts` injects a CSP that blocks network requests, `<base target="_blank">` so links open in the browser, and a click handler for `#anchor` links. Never show briefing HTML any other way (e.g. a blob URL would run it with the app's origin).
+- The iframe's `color-scheme` follows the app theme, so pages using `prefers-color-scheme` match it.
+- Offline: `src/lib/useBriefings.ts` saves each page in Cache Storage (`cc-briefings`) and the list in localStorage, and prefetches the week's pages.
+- Notification "new briefing" (Settings toggle, off by default) opens `/?briefing=<id>`; `src/lib/openFromNotification.ts` handles it at launch and via a service-worker message when the app is already open.
+
 ## Notifications, updates and housekeeping
-- Push notifications: `amplify/functions/notify` (every 5 min) sends the morning brief and event reminders using web-push; what and when come from the `NotificationSettings` row `default` (Settings > Notifications, defaults in `notify/plan.ts`). Devices subscribe under Settings > Notifications (`src/components/NotifyToggle.tsx`, `src/lib/push.ts`) into `PushDevice`; `NotificationLog` dedupes. Service-worker handlers: `public/push-sw.js`. Keys: `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`; the private key is the `VAPID_PRIVATE_KEY` secret. Guide: `docs/push-notifications.txt`.
+- Push notifications: `amplify/functions/notify` (every 5 min) sends the morning brief, event reminders and new-briefing alerts using web-push; what and when come from the `NotificationSettings` row `default` (Settings > Notifications, defaults in `notify/plan.ts`). Devices subscribe under Settings > Notifications (`src/components/NotifyToggle.tsx`, `src/lib/push.ts`) into `PushDevice`; `NotificationLog` dedupes. Service-worker handlers: `public/push-sw.js`. Keys: `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`; the private key is the `VAPID_PRIVATE_KEY` secret. Guide: `docs/push-notifications.txt`.
 - Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
 - Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
-- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days and notification records older than 14 days. Old events are already dropped by the calendar sync.
+- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 7 days and notification records older than 14 days. Old events are already dropped by the calendar sync.
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle.
 - Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
 - Ideas not yet built: `docs/future-improvements.md`.

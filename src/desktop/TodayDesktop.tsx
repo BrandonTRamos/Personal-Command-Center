@@ -3,11 +3,12 @@ import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
-import type { CalendarEvent, Task } from '../data/types'
+import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { fullDate, greeting, toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { BriefCheck, BriefUndo } from '../components/BriefParts'
+import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { groupOf, sortTasks } from '../lib/tasks'
 import { useSummaries } from '../lib/useSummaries'
@@ -22,12 +23,23 @@ type Props = {
   onNavigate: (tab: Tab) => void
   onAdd: () => void
   onOpen: (id: string) => void
+  briefings: Briefing[]
+  onOpenBriefing: (id: string) => void
 }
 
 /** "Calendar agent" -> "Calendar" */
 const sourceLabel = (source: string) => source.replace(/ agent$/i, '')
 
-export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen }: Props) {
+export function TodayDesktop({
+  tasks,
+  events: allEvents,
+  onToggle,
+  onNavigate,
+  onAdd,
+  onOpen,
+  briefings,
+  onOpenBriefing,
+}: Props) {
   const now = useNow()
   const today = toISODate(now)
   const { brief, cleared, complete, undo } = useSummaries(now)
@@ -85,6 +97,8 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
         </ul>
         <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
+
+      <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
 
       <div className="dt-cols">
         <section className="card dt-card" aria-label="Tasks">

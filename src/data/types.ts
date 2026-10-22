@@ -34,6 +34,18 @@ export type Summary = {
   createdAt?: string
 }
 
+/** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
+export type Briefing = {
+  id: string
+  title: string
+  /** The agent that published it. */
+  source: string
+  /** ISO datetime. */
+  publishedAt: string
+  /** ISO datetime the user first opened it. */
+  readAt?: string
+}
+
 /** What the add-task sheet hands back. */
 export type NewTask = {
   title: string

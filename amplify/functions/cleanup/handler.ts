@@ -27,6 +27,7 @@ export const handler = async () => {
   const timeZone = process.env.APP_TIMEZONE ?? 'America/New_York'
   const keepBrief = Number(process.env.KEEP_BRIEF_DAYS ?? 90)
   const keepLog = Number(process.env.KEEP_NOTIFICATION_LOG_DAYS ?? 14)
+  const keepBriefings = Number(process.env.KEEP_BRIEFING_DAYS ?? 7)
 
   // Brief items are dated YYYY-MM-DD, which sorts as text.
   const briefCutoff = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now - keepBrief * DAY_MS))
@@ -39,6 +40,20 @@ export const handler = async () => {
   )
   for (const l of oldLogs) await client.models.NotificationLog.delete({ id: l.id })
 
-  console.log(`Removed ${oldBrief.length} brief items before ${briefCutoff} and ${oldLogs.length} notification records`)
-  return { briefItems: oldBrief.length, notificationLogs: oldLogs.length }
+  // Briefing and its page are swept separately so a page left behind by a failed publish goes too. Replacing a
+  // briefing moves both timestamps forward together.
+  const briefingCutoff = new Date(now - keepBriefings * DAY_MS).toISOString()
+  const oldBriefings = await listAll((nextToken) =>
+    client.models.Briefing.list({ filter: { publishedAt: { lt: briefingCutoff } }, nextToken }),
+  )
+  for (const b of oldBriefings) await client.models.Briefing.delete({ id: b.id })
+  const oldPages = await listAll((nextToken) =>
+    client.models.BriefingBody.list({ filter: { updatedAt: { lt: briefingCutoff } }, selectionSet: ['id'], nextToken }),
+  )
+  for (const p of oldPages) await client.models.BriefingBody.delete({ id: p.id })
+
+  console.log(
+    `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records and ${oldBriefings.length} briefings`,
+  )
+  return { briefItems: oldBrief.length, notificationLogs: oldLogs.length, briefings: oldBriefings.length }
 }

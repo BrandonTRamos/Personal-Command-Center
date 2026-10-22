@@ -100,6 +100,28 @@ const store: Store = {
       today: due.filter((t) => t.due === date).map(view),
     }
   },
+
+  async publishBriefing({ title, html, source, key }) {
+    const publishedAt = new Date().toISOString()
+    const existing = key
+      ? await listAll((nextToken) =>
+          client.models.Briefing.list({ filter: { source: { eq: source }, replaceKey: { eq: key } }, nextToken }),
+        )
+      : []
+    const match = existing.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0]
+    if (match) {
+      const body = await client.models.BriefingBody.update({ id: match.id, html })
+      if (!body.data) checked(await client.models.BriefingBody.create({ id: match.id, html }))
+      // Cleared so the new version shows as unread.
+      checked(await client.models.Briefing.update({ id: match.id, title, publishedAt, readAt: null }))
+      return { id: match.id, replaced: true }
+    }
+    // Body first: the app lists Briefing rows, so one never appears before its page exists.
+    const id = crypto.randomUUID()
+    checked(await client.models.BriefingBody.create({ id, html }))
+    checked(await client.models.Briefing.create({ id, title, source, publishedAt, replaceKey: key }))
+    return { id, replaced: false }
+  },
 }
 
 type FunctionUrlEvent = {

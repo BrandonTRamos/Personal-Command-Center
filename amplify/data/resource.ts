@@ -91,8 +91,35 @@ const schema = a.schema({
       remindersEnabled: a.boolean().required(),
       /** Minutes before a timed event. */
       reminderMinutes: a.integer().required(),
+      /** Notify when an agent publishes a briefing. Null on rows saved before briefings existed, which means off. */
+      briefingsEnabled: a.boolean(),
     })
     .authorization((allow) => [allow.authenticated()]),
+
+  /**
+   * An HTML briefing published by an agent (MCP publish_briefing). The page itself is in BriefingBody under the same
+   * id, so listing and live updates stay small. Kept for a week (cleanup function).
+   */
+  Briefing: a
+    .model({
+      title: a.string().required(),
+      /** The agent that published it. */
+      source: a.string().required(),
+      /** ISO datetime. Moves forward when the agent replaces the briefing. */
+      publishedAt: a.datetime().required(),
+      /** Set when the user first opens it; cleared when the agent replaces it. */
+      readAt: a.datetime(),
+      /** Agent-chosen key: publishing again with the same source and key replaces this briefing. */
+      replaceKey: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** The HTML of a Briefing (same id). Fetched only when the briefing is opened. */
+  BriefingBody: a
+    .model({
+      html: a.string().required(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read', 'delete'])]),
 
   /** An agent's MCP key as shown in Settings > Agent keys. The key itself is never stored, only its hash (the id). */
   AgentKey: a.customType({

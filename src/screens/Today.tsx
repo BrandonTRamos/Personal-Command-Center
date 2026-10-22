@@ -6,11 +6,12 @@ import { Logo } from '../components/Logo'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
-import type { CalendarEvent, Task } from '../data/types'
+import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { useNow } from '../lib/now'
 import { addDays, greeting, headerDate, startOfDay, toISODate } from '../lib/dates'
 import { BriefCheck, BriefUndo } from '../components/BriefParts'
+import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { SwipeRow } from '../components/SwipeRow'
 import { groupOf, sortTasks } from '../lib/tasks'
@@ -24,9 +25,21 @@ type Props = {
   onAdd: () => void
   onOpen: (id: string) => void
   onReschedule: (id: string, due: string) => void
+  briefings: Briefing[]
+  onOpenBriefing: (id: string) => void
 }
 
-export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen, onReschedule }: Props) {
+export function Today({
+  tasks,
+  events: allEvents,
+  onToggle,
+  onNavigate,
+  onAdd,
+  onOpen,
+  onReschedule,
+  briefings,
+  onOpenBriefing,
+}: Props) {
   const now = useNow()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -87,6 +100,8 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         </ul>
         <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
+
+      <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
 
       <section className="stack-10">
         <div className="section-head">

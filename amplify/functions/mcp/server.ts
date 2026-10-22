@@ -36,6 +36,8 @@ export type Store = {
   addSummary(input: { date: string; source: string; text: string }): Promise<{ id: string }>
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
   getToday(date: string): Promise<TodaySnapshot>
+  /** Stores a briefing, or replaces the one with the same source and key. */
+  publishBriefing(input: { title: string; html: string; source: string; key?: string }): Promise<{ id: string; replaced: boolean }>
 }
 
 export type HttpRequest = { method: string; headers: Record<string, string | undefined>; body: string }
@@ -44,6 +46,9 @@ export type HttpResponse = { statusCode: number; headers: Record<string, string>
 type JsonRpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
 
 const JSON_HEADERS = { 'content-type': 'application/json' }
+
+/** DynamoDB items are capped at 400 KB; this leaves room for the rest of the record. */
+export const MAX_BRIEFING_BYTES = 350_000
 
 const TOOLS = [
   {
@@ -86,7 +91,49 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'publish_briefing',
+    description:
+      "Publish an HTML briefing (a news digest, report and so on) to the Briefings tab of the user's app. Send one complete, self-contained HTML document: inline CSS and scripts, images as https or data: URLs. Inside the app the page cannot make network requests (fetch, XHR) and links open in the browser. Briefings are kept for 7 days. To publish a corrected version of a briefing, pass the same `key` again and it replaces the earlier one.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        html: { type: 'string', description: `The full HTML document, at most ${MAX_BRIEFING_BYTES / 1000} KB.` },
+        title: { type: 'string', description: "Shown in the list. Defaults to the page's <title>." },
+        key: {
+          type: 'string',
+          description: 'Optional. Publishing again with the same key replaces that briefing instead of adding another, e.g. "news-2026-10-21-evening".',
+        },
+      },
+      required: ['html'],
+      additionalProperties: false,
+    },
+  },
 ]
+
+// The named entities likely in a title; anything else is left as written.
+const ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  mdash: '—', ndash: '–', middot: '·', bull: '•', hellip: '…',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+}
+
+function decodeEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === '#') {
+      const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match
+    }
+    return ENTITIES[code.toLowerCase()] ?? match
+  })
+}
+
+/** The document's <title>, as plain text. */
+export function htmlTitle(html: string): string | undefined {
+  const match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)
+  const title = match ? decodeEntities(match[1]).replace(/\s+/g, ' ').trim() : ''
+  return title || undefined
+}
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -143,6 +190,20 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
     }
     case 'get_today':
       return store.getToday(date(args.date, 'date') ?? store.today())
+    case 'publish_briefing': {
+      if (typeof args.html !== 'string' || !args.html.trim()) throw new ToolError('html is required')
+      const html = args.html
+      const bytes = new TextEncoder().encode(html).length
+      if (bytes > MAX_BRIEFING_BYTES) {
+        throw new ToolError(
+          `html is ${Math.ceil(bytes / 1000)} KB; the limit is ${MAX_BRIEFING_BYTES / 1000} KB. Shrink it (smaller or fewer embedded images, less inline data) and try again.`,
+        )
+      }
+      const title = text(args.title, 'title', 200, false) ?? htmlTitle(html)?.slice(0, 200) ?? 'Briefing'
+      const key = text(args.key, 'key', 100, false)
+      const { id, replaced } = await store.publishBriefing({ title, html, source: agent.name, key })
+      return { id, title, replaced }
+    }
     default:
       throw new Error(`Unknown tool: ${name}`)
   }
