@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { mockBriefingHtml, mockBriefings } from '../data/mock'
 import type { Briefing } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { useResumeCount } from './resume'
 import { newestFirst } from './briefings'
 
 export type BriefingsApi = {
@@ -111,6 +112,7 @@ async function fetchHtml(id: string): Promise<string> {
 function useBackendBriefings(): BriefingsApi {
   const [items, setItems] = useState<Briefing[]>(readList)
   const [ready, setReady] = useState(false)
+  const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Briefing.observeQuery().subscribe({
@@ -133,7 +135,7 @@ function useBackendBriefings(): BriefingsApi {
       error: (err) => console.error('Briefing subscription failed', err),
     })
     return () => sub.unsubscribe()
-  }, [])
+  }, [resumed])
 
   // Save every page in the background so the week's briefings can be read offline (about 50 KB each).
   useEffect(() => {

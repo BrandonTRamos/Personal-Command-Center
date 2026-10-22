@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { mockSummaries } from '../data/mock'
 import type { Summary } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { useResumeCount } from './resume'
 import { toISODate } from './dates'
 
 export type Brief = {
@@ -66,6 +67,7 @@ function useBackendSummaries(now: Date): Brief {
   const [items, setItems] = useState<Summary[]>([])
   const { cleared, remember, forget } = useUndoWindow()
   const date = toISODate(now)
+  const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Summary.observeQuery({ filter: { date: { eq: date } } }).subscribe({
@@ -83,7 +85,7 @@ function useBackendSummaries(now: Date): Brief {
       error: (err) => console.error('Summary subscription failed', err),
     })
     return () => sub.unsubscribe()
-  }, [date])
+  }, [date, resumed])
 
   const complete = useCallback(
     (id: string) => {

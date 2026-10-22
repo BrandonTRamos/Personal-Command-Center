@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { mockEvents } from '../data/mock'
 import type { CalendarEvent } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { useResumeCount } from './resume'
 import { fromISODate, toISODate } from './dates'
 import { toCalendarEvents, type EventRecord, type SyncState } from './events'
 import { useNow } from './now'
@@ -13,6 +14,7 @@ function useLocalEvents(): CalendarEvent[] {
 
 function useBackendEvents(): CalendarEvent[] {
   const [records, setRecords] = useState<EventRecord[]>([])
+  const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Event.observeQuery().subscribe({
@@ -20,7 +22,7 @@ function useBackendEvents(): CalendarEvent[] {
       error: (err) => console.error('Event subscription failed', err),
     })
     return () => sub.unsubscribe()
-  }, [])
+  }, [resumed])
 
   return useMemo(() => toCalendarEvents(records), [records])
 }
@@ -34,6 +36,7 @@ function useLocalSync(): SyncState {
 
 function useBackendSync(): SyncState {
   const [state, setState] = useState<SyncState>({ kind: 'waiting' })
+  const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.CalendarSync.observeQuery().subscribe({
@@ -50,7 +53,7 @@ function useBackendSync(): SyncState {
       error: (err) => console.error('Sync status subscription failed', err),
     })
     return () => sub.unsubscribe()
-  }, [])
+  }, [resumed])
 
   return state
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { mockTasks } from '../data/mock'
 import type { NewTask, Task, TaskPatch } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { useResumeCount } from './resume'
 import { startOfDay, toISODate } from './dates'
 
 export type TaskApi = {
@@ -74,6 +75,7 @@ function useLocalTasks(): TaskApi {
 
 function useBackendTasks(): TaskApi {
   const [tasks, setTasks] = useState<Task[]>([])
+  const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Task.observeQuery().subscribe({
@@ -96,7 +98,7 @@ function useBackendTasks(): TaskApi {
       error: (err) => console.error('Task subscription failed', err),
     })
     return () => sub.unsubscribe()
-  }, [])
+  }, [resumed])
 
   const toggle = useCallback(
     (id: string) => {
