@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
 import type { Task } from '../data/types'
 import { useNow } from '../lib/now'
@@ -90,10 +91,12 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       onChange={() => onToggle(t.id)}
                     />
                   </label>
-                  <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
-                    <span className={t.done ? 'row-title done-text' : 'row-title'}>{t.title}</span>
+                  <RowOpen onOpen={() => onOpen(t.id)}>
+                    <span className={t.done ? 'row-title done-text' : 'row-title'}>
+                      <Linkify text={t.title} />
+                    </span>
                     <span className="row-meta" data-overdue={isOverdue(t, now)}>
-                      {taskMeta(t, now)}
+                      <Linkify text={taskMeta(t, now)} />
                     </span>
                     {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
                     {(t.source || t.priority === 'high' || t.priority === 'low') && (
@@ -102,7 +105,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                         {t.source && <span className="tag">{t.source}</span>}
                       </span>
                     )}
-                  </button>
+                  </RowOpen>
                   <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
                 </SwipeRow>
               ))}

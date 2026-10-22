@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
-import { fromISODate, longDayTitle } from '../lib/dates'
-import { ClockIcon, PinIcon } from './Icons'
+import { EventDetails } from './EventDetails'
+import { Linkify } from './Linkify'
 
 type Props = {
   event: CalendarEvent
@@ -24,25 +24,19 @@ export function EventSheet({ event, onClose }: Props) {
         <div className="sheet-head">
           <div className="detail-title" style={{ '--c': color } as CSSProperties}>
             <span className="detail-bar" />
-            {event.title}
+            <span>
+              <Linkify text={event.title} />
+            </span>
           </div>
           <span className="tag">{event.calendar}</span>
         </div>
-        <div className="detail-row">
-          <ClockIcon size={16} />
-          {longDayTitle(fromISODate(event.date))} · {event.time}
-        </div>
-        {event.where && (
-          <div className="detail-row">
-            <PinIcon size={16} />
-            {event.where}
-          </div>
-        )}
-        <div className="detail-row">
-          <span className="detail-dot" style={{ background: color }} />
-          {event.calendar} calendar
-        </div>
-        <a className="link sheet-link" href={event.link ?? 'https://calendar.google.com'} target="_blank" rel="noreferrer">
+        <EventDetails event={event} showTitle={false} />
+        <a
+          className="link sheet-link"
+          href={event.link ?? 'https://calendar.google.com'}
+          target="_blank"
+          rel="noreferrer"
+        >
           Open in Google Calendar
         </a>
         <div className="sheet-actions">

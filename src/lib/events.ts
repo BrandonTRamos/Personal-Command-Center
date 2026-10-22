@@ -13,6 +13,8 @@ export type EventRecord = {
   /** Same format; exclusive end date when all-day. */
   endsAt: string
   link?: string | null
+  description?: string | null
+  meetingUrl?: string | null
 }
 
 const NAMES: CalendarName[] = ['Work', 'Family', 'Personal']
@@ -47,11 +49,21 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
   const out: CalendarEvent[] = []
   for (const r of records) {
     const calendar = NAMES.includes(r.calendar as CalendarName) ? (r.calendar as CalendarName) : 'Personal'
-    const base = { title: r.title, where: r.location ?? '', calendar, link: r.link ?? undefined }
+    const base = {
+      title: r.title,
+      where: r.location ?? '',
+      calendar,
+      link: r.link ?? undefined,
+      description: r.description ?? undefined,
+      meetingUrl: r.meetingUrl ?? undefined,
+    }
 
     if (r.allDay) {
       const first = fromISODate(r.startsAt)
-      const days = Math.min(Math.max(Math.round((fromISODate(r.endsAt).getTime() - first.getTime()) / 86_400_000), 1), MAX_ALL_DAY_SPAN)
+      const days = Math.min(
+        Math.max(Math.round((fromISODate(r.endsAt).getTime() - first.getTime()) / 86_400_000), 1),
+        MAX_ALL_DAY_SPAN,
+      )
       for (let i = 0; i < days; i++) {
         const date = toISODate(addDays(first, i))
         out.push({ ...base, id: `${r.id}#${date}`, date, time: 'All day', allDay: true, start: 0, end: 0 })

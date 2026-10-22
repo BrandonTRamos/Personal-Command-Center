@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
@@ -70,7 +71,9 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
           {brief.map((b) => (
             <li key={b.id}>
               <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              <span>{b.text}</span>
+              <span>
+                <Linkify text={b.text} />
+              </span>
             </li>
           ))}
         </ul>
@@ -138,9 +141,11 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
                     onChange={() => onToggle(t.id)}
                   />
                 </label>
-                <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
-                  <span className={t.done ? 'done-text' : undefined}>{t.title}</span>
-                </button>
+                <RowOpen onOpen={() => onOpen(t.id)}>
+                  <span className={t.done ? 'done-text' : undefined}>
+                    <Linkify text={t.title} />
+                  </span>
+                </RowOpen>
                 <PriorityTag task={t} />
               </SwipeRow>
             ))}

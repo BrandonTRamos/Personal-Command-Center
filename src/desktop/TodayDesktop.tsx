@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
+import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
@@ -79,7 +80,9 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
           {brief.map((b) => (
             <li key={b.id}>
               <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              <span>{b.text}</span>
+              <span>
+                <Linkify text={b.text} />
+              </span>
               <span className="brief-src">{sourceLabel(b.source)}</span>
             </li>
           ))}
@@ -104,10 +107,16 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
                     onChange={() => onToggle(t.id)}
                   />
                 </label>
-                <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
-                  <span>{t.title}</span>
-                  {t.description && <span className="row-sub">{t.description}</span>}
-                </button>
+                <RowOpen onOpen={() => onOpen(t.id)}>
+                  <span>
+                    <Linkify text={t.title} />
+                  </span>
+                  {t.description && (
+                    <span className="row-sub">
+                      <Linkify text={t.description} />
+                    </span>
+                  )}
+                </RowOpen>
                 <span className="tb-tags">
                   <PriorityTag task={t} />
                   {t.source && <span className="tag">{t.source}</span>}
@@ -152,8 +161,12 @@ export function TodayDesktop({ tasks, events: allEvents, onToggle, onNavigate, o
                   }
                   return (
                     <div key={e.id} className="ev plain" style={style as CSSProperties}>
-                      <span className="ev-title">{e.title}</span>
-                      <span className="ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
+                      <span className="ev-title">
+                        <Linkify text={e.title} />
+                      </span>
+                      <span className="ev-meta">
+                        <Linkify text={[e.time, e.where].filter(Boolean).join(' · ')} />
+                      </span>
                     </div>
                   )
                 })}

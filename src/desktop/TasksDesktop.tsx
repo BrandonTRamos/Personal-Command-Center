@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
+import { Linkify, RowOpen } from '../components/Linkify'
 import { PriorityPicker } from '../components/PriorityPicker'
 import { PriorityTag } from '../components/PriorityTag'
 import { RowActions } from '../components/RowActions'
@@ -112,10 +113,16 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                       onChange={() => onToggle(t.id)}
                     />
                   </label>
-                  <button type="button" className="row-open" onClick={() => onOpen(t.id)}>
-                    <span className={t.done ? 'done-text' : undefined}>{t.title}</span>
-                    {t.description && <span className="row-sub">{t.description}</span>}
-                  </button>
+                  <RowOpen onOpen={() => onOpen(t.id)}>
+                    <span className={t.done ? 'done-text' : undefined}>
+                      <Linkify text={t.title} />
+                    </span>
+                    {t.description && (
+                      <span className="row-sub">
+                        <Linkify text={t.description} />
+                      </span>
+                    )}
+                  </RowOpen>
                   <span className="tb-src c-priority">
                     {priorityOf(t) === 'normal' ? <span className="tb-you">Normal</span> : <PriorityTag task={t} />}
                   </span>

@@ -83,7 +83,8 @@ async function fetchEvents(now: Date): Promise<StoredEvent[]> {
           timeMin,
           timeMax,
           maxResults: '250',
-          fields: 'nextPageToken,items(id,status,summary,location,htmlLink,updated,start,end,attendees(self,responseStatus))',
+          fields:
+            'nextPageToken,items(id,status,summary,location,description,htmlLink,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),updated,start,end,attendees(self,responseStatus))',
           ...(pageToken && { pageToken }),
         }),
       )
@@ -110,6 +111,8 @@ async function storedEvents(): Promise<StoredEvent[]> {
         endsAt: e.endsAt,
         link: e.link ?? null,
         updated: e.updated ?? '',
+        description: e.description ?? null,
+        meetingUrl: e.meetingUrl ?? null,
       })
     }
     nextToken = res.nextToken ?? undefined

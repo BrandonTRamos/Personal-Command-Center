@@ -1059,3 +1059,54 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .notify-toggle:disabled { opacity: 0.55; cursor: default; }
+
+/* ---------- Links inside text ---------- */
+
+.inline-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.inline-link:hover { color: var(--link-hover); }
+
+/* On the dark brief card the normal link colour is too dark to read. */
+.brief .inline-link { color: var(--brief-action); }
+
+.row-open { cursor: pointer; }
+
+.link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.detail-text { min-width: 0; overflow-wrap: anywhere; }
+
+.join-meeting {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  padding: 0 20px;
+  text-decoration: none;
+}
+
+.event-description {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

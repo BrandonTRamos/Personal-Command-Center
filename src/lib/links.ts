@@ -1,0 +1,45 @@
+export type LinkPart = { text: string; href?: string }
+
+// Web addresses (with http(s):// or starting www.) and email addresses.
+const LINK_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gi
+
+const count = (s: string, ch: string) => s.split(ch).length - 1
+
+/** Trailing punctuation belongs to the sentence, not the link. A closing bracket stays only if the link opened it. */
+function trimEnd(raw: string): string {
+  let s = raw
+  for (;;) {
+    const last = s.at(-1) ?? ''
+    if (last === ')' && count(s, '(') >= count(s, ')')) return s
+    if (last === ']' && count(s, '[') >= count(s, ']')) return s
+    if (!/[.,;:!?'")\]]/.test(last)) return s
+    s = s.slice(0, -1)
+  }
+}
+
+/** Splits text into plain runs and links, so links can be rendered clickable. */
+export function splitLinks(text: string): LinkPart[] {
+  const parts: LinkPart[] = []
+  let last = 0
+  for (const match of text.matchAll(LINK_RE)) {
+    const start = match.index
+    const raw = trimEnd(match[0])
+    if (!raw) continue
+    if (start > last) parts.push({ text: text.slice(last, start) })
+    const isWeb = /^(https?:\/\/|www\.)/i.test(raw)
+    const href = isWeb ? (raw.toLowerCase().startsWith('www.') ? `https://${raw}` : raw) : `mailto:${raw}`
+    parts.push({ text: raw, href })
+    last = start + raw.length
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) })
+  return parts
+}
+
+/** Every link in the given texts, without duplicates. */
+export function findLinks(...texts: (string | null | undefined)[]): Required<LinkPart>[] {
+  const seen = new Map<string, Required<LinkPart>>()
+  for (const text of texts) {
+    for (const p of splitLinks(text ?? '')) if (p.href && !seen.has(p.href)) seen.set(p.href, p as Required<LinkPart>)
+  }
+  return [...seen.values()]
+}

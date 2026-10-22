@@ -46,7 +46,7 @@ export function mockEvents(now: Date): CalendarEvent[] {
     standup(0),
     { id: 'e-mon-1', date: at(0), time: '3:00 – 4:00 PM', start: 900, end: 960, title: 'Architecture review', where: 'Conf room B', calendar: 'Work', allDay: false },
     standup(1),
-    { id: 'e-tue-1', date: at(1), time: '2:00 – 2:45 PM', start: 840, end: 885, title: 'Sprint planning', where: 'Zoom', calendar: 'Work', allDay: false },
+    { id: 'e-tue-1', date: at(1), time: '2:00 – 2:45 PM', start: 840, end: 885, title: 'Sprint planning', where: 'Zoom', calendar: 'Work', allDay: false, meetingUrl: 'https://zoom.us/j/5551234567', description: 'Agenda: https://docs.google.com/document/d/sprint-agenda\nBring the vendor questions.' },
     { id: 'e-tue-2', date: at(1), time: '4:15 – 4:45 PM', start: 975, end: 1005, title: '1:1 sync', where: 'Office', calendar: 'Work', allDay: false },
     { id: 'e-tue-3', date: at(1), time: '5:30 PM', start: 1050, end: 1080, title: 'Daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
     standup(2),

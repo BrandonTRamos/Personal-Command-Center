@@ -50,6 +50,10 @@ const schema = a.schema({
       link: a.string(),
       /** Google's `updated` timestamp, used to detect changes. */
       updated: a.string(),
+      /** The event's notes from Google, as plain text. Often holds meeting links. */
+      description: a.string(),
+      /** Video meeting link (Google Meet, or a conferencing add-on such as Zoom). */
+      meetingUrl: a.string(),
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 

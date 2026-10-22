@@ -1,8 +1,9 @@
 import { useState, type CSSProperties } from 'react'
-import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, PinIcon, PlusIcon } from '../components/Icons'
+import { EventDetails } from '../components/EventDetails'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES } from '../lib/calendars'
-import { addDays, fromISODate, longDayTitle, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
+import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
 
@@ -175,26 +176,14 @@ export function CalendarDesktop({ events }: Props) {
             <div className="side-label">Event</div>
             {selected ? (
               <>
-                <div className="detail-title" style={{ '--c': CALENDAR_COLORS[selected.calendar] } as CSSProperties}>
-                  <span className="detail-bar" />
-                  {selected.title}
-                </div>
-                <div className="detail-row">
-                  <ClockIcon size={16} />
-                  {longDayTitle(fromISODate(selected.date))} · {selected.time}
-                </div>
-                {selected.where && (
-                  <div className="detail-row">
-                    <PinIcon size={16} />
-                    {selected.where}
-                  </div>
-                )}
-                <div className="detail-row">
-                  <span className="detail-dot" style={{ background: CALENDAR_COLORS[selected.calendar] }} />
-                  {selected.calendar} calendar
-                </div>
+                <EventDetails event={selected} />
                 <div className="side-foot">
-                  <a className="link" href={selected.link ?? 'https://calendar.google.com'} target="_blank" rel="noreferrer">
+                  <a
+                    className="link"
+                    href={selected.link ?? 'https://calendar.google.com'}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Open in Google Calendar
                   </a>
                 </div>

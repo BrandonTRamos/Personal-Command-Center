@@ -15,6 +15,11 @@ export type GoogleEvent = {
   start?: { date?: string; dateTime?: string }
   end?: { date?: string; dateTime?: string }
   attendees?: { self?: boolean; responseStatus?: string }[]
+  /** May contain HTML when written in Google Calendar. */
+  description?: string
+  /** Google Meet link. */
+  hangoutLink?: string
+  conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
 }
 
 /** What we keep per event. `startsAt`/`endsAt` are ISO datetimes, or `YYYY-MM-DD` (end exclusive) when `allDay`. */
@@ -28,6 +33,37 @@ export type StoredEvent = {
   endsAt: string
   link: string | null
   updated: string
+  /** Plain text, trimmed to DESCRIPTION_MAX. */
+  description: string | null
+  /** Video meeting link (Google Meet, or a conferencing add-on such as Zoom). */
+  meetingUrl: string | null
+}
+
+const DESCRIPTION_MAX = 2000
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }
+
+/**
+ * Google Calendar descriptions are often HTML. Turns them into plain text, keeping line breaks and the
+ * addresses of links (so they can be made clickable again in the app).
+ */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, label: string) => {
+      const text = label.replace(/<[^>]+>/g, '').trim()
+      return !text || text === href || href.endsWith(text) ? href : `${text} (${href})`
+    })
+    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(#39|[a-z]+);/gi, (m, name: string) => ENTITIES[name.toLowerCase()] ?? m)
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function meetingUrl(e: GoogleEvent): string | null {
+  return e.hangoutLink ?? e.conferenceData?.entryPoints?.find((p) => p.entryPointType === 'video' && p.uri)?.uri ?? null
 }
 
 export type CalendarChoice = { id: string; name: CalendarName; summary: string }
@@ -88,10 +124,12 @@ export function toStoredEvent(calendarId: string, calendar: CalendarName, e: Goo
     endsAt,
     link: e.htmlLink ?? null,
     updated: e.updated ?? '',
+    description: e.description ? htmlToText(e.description).slice(0, DESCRIPTION_MAX) || null : null,
+    meetingUrl: meetingUrl(e),
   }
 }
 
-const FIELDS = ['calendar', 'title', 'location', 'allDay', 'startsAt', 'endsAt', 'link', 'updated'] as const
+const FIELDS = ['calendar', 'title', 'location', 'allDay', 'startsAt', 'endsAt', 'link', 'updated', 'description', 'meetingUrl'] as const
 
 const same = (a: StoredEvent, b: StoredEvent) => FIELDS.every((f) => a[f] === b[f])
 

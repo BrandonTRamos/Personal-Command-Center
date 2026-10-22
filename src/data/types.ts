@@ -73,4 +73,8 @@ export type CalendarEvent = {
   calendar: CalendarName
   /** Link to the event in Google Calendar. */
   link?: string
+  /** The event's notes from Google, plain text. */
+  description?: string
+  /** Video meeting link (Google Meet, Zoom...). */
+  meetingUrl?: string
 }
