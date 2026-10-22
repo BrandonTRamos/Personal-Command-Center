@@ -4,7 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
-import { localNow, plan } from './plan'
+import { DEFAULT_SETTINGS, localNow, plan } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -34,7 +34,8 @@ export const handler = async () => {
 
   const now = new Date()
   const { date } = localNow(now, TIMEZONE)
-  const [logs, summaries, tasks, events] = await Promise.all([
+  const [stored, logs, summaries, tasks, events] = await Promise.all([
+    client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: { date: { eq: date } }, nextToken })),
     listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false }, due: { eq: date } }, nextToken })),
@@ -45,7 +46,14 @@ export const handler = async () => {
   const notes = plan({
     now,
     timeZone: TIMEZONE,
-    briefTime: process.env.BRIEF_TIME ?? '07:30',
+    settings: stored.data
+      ? {
+          briefEnabled: stored.data.briefEnabled,
+          briefTime: stored.data.briefTime,
+          remindersEnabled: stored.data.remindersEnabled,
+          reminderMinutes: stored.data.reminderMinutes,
+        }
+      : DEFAULT_SETTINGS,
     appUrl: APP_URL,
     sent: new Set(logs.map((l) => l.id)),
     brief: { count: brief.length, first: brief[0]?.text },

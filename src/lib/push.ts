@@ -14,6 +14,16 @@ export function pushAvailable(): boolean {
   )
 }
 
+/** Why this device can't turn notifications on, for the Settings sheet. */
+export function pushUnavailableReason(): string {
+  if (!backendConfigured) return 'Not available in demo mode.'
+  if (!VAPID_PUBLIC_KEY) return 'Not set up yet: see docs/push-notifications.txt.'
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !('PushManager' in window)) {
+    return 'On iPhone, open Command Center from your home screen to turn these on.'
+  }
+  return "This browser doesn't support notifications."
+}
+
 function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   const base64 = (base64Url + '='.repeat((4 - (base64Url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
   const raw = atob(base64)

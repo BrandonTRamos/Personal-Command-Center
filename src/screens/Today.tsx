@@ -1,9 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
-import { PlusIcon } from '../components/Icons'
+import { PlusIcon, SettingsIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
-import { NotifyToggle } from '../components/NotifyToggle'
+import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
 import type { CalendarEvent, Task } from '../data/types'
@@ -29,6 +29,7 @@ type Props = {
 export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, onOpen, onReschedule }: Props) {
   const now = useNow()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const today = toISODate(now)
   const { brief, cleared, complete, undo } = useSummaries(now)
   const minutesNow = now.getHours() * 60 + now.getMinutes()
@@ -50,7 +51,14 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         <div className="screen-top">
           <div className="eyebrow-date">{headerDate(now)}</div>
           <div className="screen-top-actions">
-            <NotifyToggle />
+            <button
+              type="button"
+              className="icon-btn outline"
+              aria-label="Settings"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <SettingsIcon size={18} />
+            </button>
             <ThemeSelect />
           </div>
         </div>
@@ -155,6 +163,7 @@ export function Today({ tasks, events: allEvents, onToggle, onNavigate, onAdd, o
         )}
       </section>
       {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
     </div>
   )
 }

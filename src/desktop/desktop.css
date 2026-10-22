@@ -750,8 +750,21 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 
 .dt-theme select { min-height: 36px; }
 
-.dt-notify {
-  justify-content: flex-start;
-  min-height: 36px;
-  margin: -8px 8px 20px;
+/* Settings button under the theme picker, styled like the nav items. */
+.dt-settings {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  margin: -8px 0 16px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
 }
+
+.dt-settings:hover { background: var(--chip); color: var(--text); }

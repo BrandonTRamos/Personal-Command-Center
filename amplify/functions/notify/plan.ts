@@ -2,11 +2,25 @@
 
 export type PlanEvent = { id: string; title: string; location?: string | null; allDay: boolean; startsAt: string }
 
+/** Chosen in the app (Settings > Notifications) and stored as the NotificationSettings row "default". */
+export type NotifySettings = {
+  briefEnabled: boolean
+  /** "HH:MM", local time. */
+  briefTime: string
+  remindersEnabled: boolean
+  /** How long before a timed event its reminder goes out. */
+  reminderMinutes: number
+}
+
+export const DEFAULT_SETTINGS: NotifySettings = { briefEnabled: true, briefTime: '07:30', remindersEnabled: true, reminderMinutes: 15 }
+
+/** Lead times offered in the app. The sender runs every 5 minutes, so reminders land within 5 minutes of the lead. */
+export const REMINDER_OPTIONS = [5, 10, 15, 30, 60]
+
 export type PlanInput = {
   now: Date
   timeZone: string
-  /** "HH:MM", local time. */
-  briefTime: string
+  settings: NotifySettings
   appUrl: string
   /** Keys of notifications already sent. */
   sent: Set<string>
@@ -17,11 +31,8 @@ export type PlanInput = {
 
 export type Note = { key: string; title: string; body: string; url: string; tag: string }
 
-/** Event reminders go out when an event is this many minutes away or less. */
-export const REMIND_MINUTES = 15
-
-/** The latest local time the morning brief is still sent, if the function was down at the usual time. */
-const BRIEF_LATEST = 12 * 60
+/** If the sender was down at brief time, the brief still goes out within this many minutes of it. */
+const BRIEF_CATCH_UP = 4 * 60
 
 /** Local date (`YYYY-MM-DD`) and minutes since local midnight. */
 export function localNow(now: Date, timeZone: string): { date: string; minutes: number } {
@@ -40,9 +51,11 @@ export function plan(input: PlanInput): Note[] {
   const notes: Note[] = []
   const { date, minutes } = localNow(now, timeZone)
 
-  const [h, m] = input.briefTime.split(':').map(Number)
+  const { settings } = input
+  const [h, m] = settings.briefTime.split(':').map(Number)
+  const briefAt = h * 60 + m
   const briefKey = `brief:${date}`
-  if (minutes >= h * 60 + m && minutes < BRIEF_LATEST && !sent.has(briefKey)) {
+  if (settings.briefEnabled && minutes >= briefAt && minutes < briefAt + BRIEF_CATCH_UP && !sent.has(briefKey)) {
     const parts: string[] = []
     if (input.brief.count) {
       parts.push(`${plural(input.brief.count, 'thing needs', 'things need')} you${input.brief.first ? `: ${input.brief.first}` : ''}`)
@@ -58,11 +71,11 @@ export function plan(input: PlanInput): Note[] {
   }
 
   const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
-  for (const e of input.events) {
+  for (const e of settings.remindersEnabled ? input.events : []) {
     if (e.allDay) continue
     const start = new Date(e.startsAt)
     const minutesAway = (start.getTime() - now.getTime()) / 60_000
-    if (Number.isNaN(minutesAway) || minutesAway <= 0 || minutesAway > REMIND_MINUTES) continue
+    if (Number.isNaN(minutesAway) || minutesAway <= 0 || minutesAway > settings.reminderMinutes) continue
     // Includes the start time, so an event moved to a new time gets a fresh reminder.
     const key = `event:${e.id}:${e.startsAt}`
     if (sent.has(key)) continue

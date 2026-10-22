@@ -17,9 +17,7 @@ Ideas we've discussed but not built yet, roughly by value. Pick from here when p
 - **Weather.** A short forecast line in the brief header.
 - **Creating events.** Add events from the app (the old inert "New event" button was removed). Needs write access to Google Calendar.
 - **Brief action buttons.** Act on a brief item directly (still read-only apart from checking it off).
-- **Notification settings.** Choose the brief time and reminder lead time in the app instead of in `amplify/functions/notify/resource.ts`, and turn each kind on or off separately.
 
 ## Agents (MCP)
 - **More tools.** `complete_task`, `list_tasks`, and calendar events in `get_today`, so agents can plan around the schedule instead of only adding to it.
 - **Duplicate guard.** Have `add_summary` refuse text matching an item the user already checked off that day, even if the agent skipped `get_today`.
-- **Key management.** List and revoke agent keys from the app instead of with the AWS CLI.

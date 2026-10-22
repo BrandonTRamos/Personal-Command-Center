@@ -1,4 +1,5 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
+import { agentKeys } from '../functions/agent-keys/resource'
 import { calendarSync } from '../functions/calendar-sync/resource'
 import { cleanup } from '../functions/cleanup/resource'
 import { mcp } from '../functions/mcp/resource'
@@ -80,6 +81,41 @@ const schema = a.schema({
       userAgent: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
+
+  /** Single row (id "default"): what the notify function sends and when. Edited in Settings > Notifications. */
+  NotificationSettings: a
+    .model({
+      briefEnabled: a.boolean().required(),
+      /** "HH:MM", local time. */
+      briefTime: a.string().required(),
+      remindersEnabled: a.boolean().required(),
+      /** Minutes before a timed event. */
+      reminderMinutes: a.integer().required(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** An agent's MCP key as shown in Settings > Agent keys. The key itself is never stored, only its hash (the id). */
+  AgentKey: a.customType({
+    id: a.string().required(),
+    agent: a.string().required(),
+    createdAt: a.string(),
+    lastUsedAt: a.string(),
+    revokedAt: a.string(),
+  }),
+
+  listAgentKeys: a
+    .query()
+    .returns(a.ref('AgentKey').array())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(agentKeys)),
+
+  /** Stops a key working immediately. The record stays so it shows as revoked. */
+  revokeAgentKey: a
+    .mutation()
+    .arguments({ id: a.string().required() })
+    .returns(a.ref('AgentKey'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(agentKeys)),
 
   /** One row per notification sent; the id is a key like "brief:2026-10-21" so nothing is sent twice. */
   NotificationLog: a

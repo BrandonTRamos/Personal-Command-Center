@@ -57,7 +57,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
 - Tools: `add_summary` (brief item), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high), `get_today` (also lists brief items the user checked off, under `completedSummaries`, so agents don't re-add them) (today's brief + overdue/due-today open tasks). Items are tagged with the agent's name as `source`.
-- Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). Revoke by deleting the item or setting `revokedAt` on it.
+- Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). List and revoke keys in the app (Settings > Agent keys), backed by the `listAgentKeys`/`revokeAgentKey` operations and `amplify/functions/agent-keys`; MCP records `lastUsedAt` at most hourly.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
 - Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.
 
@@ -69,11 +69,12 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Without a backend the app shows generated demo events.
 
 ## Notifications, updates and housekeeping
-- Push notifications: `amplify/functions/notify` (every 5 min) sends the morning brief at `BRIEF_TIME` and event reminders ~15 min ahead, using web-push. Devices subscribe via the bell (`src/components/NotifyToggle.tsx`, `src/lib/push.ts`) into `PushDevice`; `NotificationLog` dedupes. Service-worker handlers: `public/push-sw.js`. Keys: `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`; the private key is the `VAPID_PRIVATE_KEY` secret. Guide: `docs/push-notifications.txt`.
+- Push notifications: `amplify/functions/notify` (every 5 min) sends the morning brief and event reminders using web-push; what and when come from the `NotificationSettings` row `default` (Settings > Notifications, defaults in `notify/plan.ts`). Devices subscribe under Settings > Notifications (`src/components/NotifyToggle.tsx`, `src/lib/push.ts`) into `PushDevice`; `NotificationLog` dedupes. Service-worker handlers: `public/push-sw.js`. Keys: `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`; the private key is the `VAPID_PRIVATE_KEY` secret. Guide: `docs/push-notifications.txt`.
 - Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
 - Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
 - `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days and notification records older than 14 days. Old events are already dropped by the calendar sync.
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle.
+- Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Not in v1

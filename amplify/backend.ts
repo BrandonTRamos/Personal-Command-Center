@@ -4,12 +4,13 @@ import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { FunctionUrlAuthType } from 'aws-cdk-lib/aws-lambda'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
+import { agentKeys as agentKeysFn } from './functions/agent-keys/resource'
 import { calendarSync } from './functions/calendar-sync/resource'
 import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
 import { notify } from './functions/notify/resource'
 
-const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup })
+const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn })
 
 // Single user: only an admin can create accounts (no public sign-up).
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = {
@@ -27,8 +28,13 @@ const agentKeys = new Table(keysStack, 'AgentKeys', {
 })
 
 const mcpLambda = backend.mcp.resources.lambda
-agentKeys.grantReadData(mcpLambda)
+// Read to check keys; write to record when each was last used.
+agentKeys.grantReadWriteData(mcpLambda)
 backend.mcp.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
+
+// Lists and revokes keys for Settings > Agent keys (signed-in user only, through the data API).
+agentKeys.grantReadWriteData(backend.agentKeysFn.resources.lambda)
+backend.agentKeysFn.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Public URL; requests are authenticated by the bearer key inside the function.
 const mcpUrl = mcpLambda.addFunctionUrl({ authType: FunctionUrlAuthType.NONE })

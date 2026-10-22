@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { disablePush, enablePush, pushState, type PushState } from '../lib/push'
+import { disablePush, enablePush, pushState, pushUnavailableReason, type PushState } from '../lib/push'
 import { BellIcon } from './Icons'
 
 const LABEL: Record<Exclude<PushState, 'unavailable'>, string> = {
@@ -12,7 +12,16 @@ const LABEL: Record<Exclude<PushState, 'unavailable'>, string> = {
  * Turns push notifications (morning brief, event reminders) on or off for this device. Hidden where push isn't
  * possible, e.g. Safari on iPhone before the app is added to the home screen.
  */
-export function NotifyToggle({ labelled, className }: { labelled?: boolean; className?: string }) {
+export function NotifyToggle({
+  labelled,
+  className,
+  explainUnavailable,
+}: {
+  labelled?: boolean
+  className?: string
+  /** Say why it's unavailable instead of rendering nothing. */
+  explainUnavailable?: boolean
+}) {
   const [state, setState] = useState<PushState>('unavailable')
   const [busy, setBusy] = useState(false)
 
@@ -20,7 +29,8 @@ export function NotifyToggle({ labelled, className }: { labelled?: boolean; clas
     void pushState().then(setState)
   }, [])
 
-  if (state === 'unavailable') return null
+  if (state === 'unavailable')
+    return explainUnavailable ? <span className="settings-hint">{pushUnavailableReason()}</span> : null
   const on = state === 'on'
 
   const toggle = async () => {

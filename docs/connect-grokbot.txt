@@ -126,19 +126,10 @@ REVOKING OR ROTATING A KEY
 To rotate: run step 2 again (a second key works immediately), switch Grokbot to the
 new key, then revoke the old one.
 
-To revoke a key, compute its hash and mark the item revoked:
-
-  OUTPUTS=/tmp/prod-outputs/amplify_outputs.json
-  TABLE=$(node -p "require('$OUTPUTS').custom.agentKeysTable")
-  HASH=$(printf %s 'ccm_OLD_KEY_HERE' | sha256sum | cut -d' ' -f1)
-
-  aws dynamodb update-item --region us-east-1 --table-name "$TABLE" \
-    --key "{\"keyHash\":{\"S\":\"$HASH\"}}" \
-    --update-expression 'SET revokedAt = :t' \
-    --expression-attribute-values "{\":t\":{\"S\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}}"
-
-If you no longer have the old key, open the table in the DynamoDB console, find the
-item with agent = Grokbot, and either delete it or add a revokedAt attribute.
+To revoke a key: open Settings in the app (gear next to the theme picker on the phone, "Settings" in
+the desktop sidebar) > Agent keys, tap Revoke next to the key, then confirm. It stops working
+immediately and stays listed as revoked. The list also shows when each key was created and last used,
+and the last 6 characters of its fingerprint to tell same-named keys apart.
 
 
 WHERE THINGS LIVE

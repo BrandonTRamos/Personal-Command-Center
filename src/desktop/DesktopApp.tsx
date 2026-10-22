@@ -4,7 +4,8 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
-import { NotifyToggle } from '../components/NotifyToggle'
+import { SettingsIcon } from '../components/Icons'
+import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Tab } from '../components/tabs'
@@ -47,6 +48,7 @@ export function DesktopApp({
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const openTask = tasks.find((t) => t.id === openId)
   const [clearing, setClearing] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const deleteTask = tasks.find((t) => t.id === deleteId)
   const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
 
@@ -58,7 +60,10 @@ export function DesktopApp({
           <span className="dt-brand-name">Command Center</span>
         </div>
         <ThemeSelect className="dt-theme" />
-        <NotifyToggle labelled className="dt-notify" />
+        <button type="button" className="dt-settings" onClick={() => setSettingsOpen(true)}>
+          <SettingsIcon size={18} />
+          Settings
+        </button>
         <nav className="dt-nav" aria-label="Main">
           {TABS.map(({ id, label, Icon }) => (
             <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => onTab(id)}>
@@ -105,6 +110,7 @@ export function DesktopApp({
         )}
       </main>
       <UpdateBanner />
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
 
       {adding && <AddTaskSheet onAdd={onAdd} onClose={() => setAdding(false)} />}
       {openTask && (
