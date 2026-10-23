@@ -23,6 +23,8 @@ const schema = a.schema({
       notes: a.string(),
       /** Rows from before priorities existed have none and count as normal. */
       priority: a.enum(['low', 'normal', 'high']),
+      /** Free-form, one per task, e.g. "Home" (tidied by matchCategory in src/lib/tasks.ts). */
+      category: a.string(),
       /**
        * Repeat rule in the RFC 5545 RRULE format without DTSTART, e.g. "FREQ=WEEKLY;BYDAY=MO,TH" (src/lib/repeat.ts).
        * Only one occurrence exists at a time: completing it creates the next.

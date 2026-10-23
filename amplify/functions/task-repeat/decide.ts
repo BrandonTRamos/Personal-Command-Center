@@ -20,6 +20,7 @@ export function taskFromImage(image: Image | undefined): Task | null {
     note: str(image, 'note'),
     source: str(image, 'source'),
     description: str(image, 'description'),
+    category: str(image, 'category'),
     priority: str(image, 'priority') as Priority | undefined,
     createdAt: str(image, 'createdAt'),
     updatedAt: str(image, 'updatedAt'),

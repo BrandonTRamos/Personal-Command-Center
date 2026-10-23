@@ -16,8 +16,11 @@ const store: Store = {
     calls.push(['task', input])
     return { id: 't1' }
   },
+  async taskCategories() {
+    return ['Errands', 'Home']
+  },
   async getToday(date) {
-    return { date, summaries: [], completedSummaries: [], overdue: [], today: [] }
+    return { date, summaries: [], completedSummaries: [], overdue: [], today: [], taskCategories: ['Errands', 'Home'] }
   },
   async publishBriefing(input) {
     calls.push(['briefing', input])
@@ -120,6 +123,16 @@ describe('add_task', () => {
       source: 'Grokbot',
     })
     expect((await tool('add_task', { title: 'Urgent', priority: 'high' })).stored?.priority).toBe('high')
+  })
+
+  it('takes a category, tidied and matched to an existing spelling', async () => {
+    let r = await tool('add_task', { title: 'Fix gutter', category: '  home ' })
+    expect(r.stored?.category).toBe('Home')
+    expect(r.result).toEqual({ id: 't1', source: 'Grokbot', category: 'Home' })
+    r = await tool('add_task', { title: 'Book flights', category: 'Travel   plans' })
+    expect(r.stored?.category).toBe('Travel plans')
+    expect((await tool('add_task', { title: 'No category', category: '' })).stored?.category).toBeUndefined()
+    expect((await tool('add_task', { title: 'x', category: 'c'.repeat(41) })).error).toMatch(/category/)
   })
 
   it.each([

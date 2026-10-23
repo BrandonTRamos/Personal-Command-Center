@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
 import type { Task } from '../data/types'
@@ -7,8 +8,9 @@ import { PriorityTag } from '../components/PriorityTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
 import { SwipeRow } from '../components/SwipeRow'
+import { TaskSearch } from '../components/TaskSearch'
 import { addDays, startOfDay, toISODate } from '../lib/dates'
-import { GROUP_ORDER, addedLabel, groupOf, isOverdue, sortTasks, taskMeta } from '../lib/tasks'
+import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, sortTasks, taskMeta } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
 
@@ -24,6 +26,7 @@ type Props = {
 
 export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onReschedule }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
+  const [query, setQuery] = useState('')
   const now = useNow()
   const showDone = filter === 'done'
 
@@ -31,11 +34,12 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
   const overdueCount = open.filter((t) => isOverdue(t, now)).length
   const summary = `${open.length} open${overdueCount ? ` · ${overdueCount} overdue` : ''}`
 
+  const found = (list: Task[]) => list.filter((t) => matchesSearch(t, query, now))
   const groups = showDone
-    ? [{ name: 'Done', items: tasks.filter((t) => t.done) }]
+    ? [{ name: 'Done', items: found(tasks.filter((t) => t.done)) }]
     : GROUP_ORDER.map((name) => ({
         name,
-        items: sortTasks(open.filter((t) => groupOf(t, now) === name)),
+        items: sortTasks(found(open.filter((t) => groupOf(t, now) === name))),
       }))
   const visible = groups.filter((g) => g.items.length > 0)
 
@@ -50,6 +54,8 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
           <PlusIcon />
         </button>
       </header>
+
+      <TaskSearch value={query} onChange={setQuery} />
 
       <div className="segmented" role="group" aria-label="Filter">
         <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
@@ -84,14 +90,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       : { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }
                   }
                 >
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      aria-label={`Complete ${t.title}`}
-                      checked={t.done}
-                      onChange={() => onToggle(t.id)}
-                    />
-                  </label>
+                  {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
                   <RowOpen onOpen={() => onOpen(t.id)}>
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
@@ -100,10 +99,11 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       <Linkify text={taskMeta(t, now)} />
                     </span>
                     {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
-                    {(t.source || t.repeat || t.priority === 'high' || t.priority === 'low') && (
+                    {(t.source || t.category || t.repeat || t.priority === 'high' || t.priority === 'low') && (
                       <span className="row-tags">
                         <RepeatTag task={t} />
                         <PriorityTag task={t} />
+                        <CategoryTag task={t} />
                         {t.source && <span className="tag">{t.source}</span>}
                       </span>
                     )}
@@ -115,7 +115,13 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
           </section>
         ))}
         {visible.length === 0 && (
-          <div className="empty">{showDone ? 'Nothing completed yet.' : 'All clear. Nothing coming up.'}</div>
+          <div className="empty">
+            {query.trim()
+              ? `No ${showDone ? 'completed ' : ''}tasks match “${query.trim()}”.`
+              : showDone
+                ? 'Nothing completed yet.'
+                : 'All clear. Nothing coming up.'}
+          </div>
         )}
       </div>
     </div>

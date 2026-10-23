@@ -1,15 +1,28 @@
 import { useState, type SubmitEvent } from 'react'
+import { CategoryField, CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PriorityPicker } from '../components/PriorityPicker'
 import { PriorityTag } from '../components/PriorityTag'
 import { RepeatField } from '../components/RepeatField'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
+import { TaskSearch } from '../components/TaskSearch'
 import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { GROUP_ORDER, addedLabel, doneLabel, dueLabel, groupOf, isOverdue, priorityOf, sortTasks } from '../lib/tasks'
+import {
+  GROUP_ORDER,
+  addedLabel,
+  doneLabel,
+  dueLabel,
+  groupOf,
+  isOverdue,
+  matchesSearch,
+  priorityOf,
+  sortTasks,
+  taskCategories,
+} from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
 
@@ -31,6 +44,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<Priority>('normal')
+  const [category, setCategory] = useState('')
+  const [query, setQuery] = useState('')
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
   const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(now)))
@@ -44,7 +59,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) =>
     a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b),
   )
-  const pool = (showDone ? tasks.filter((t) => t.done) : open).filter((t) => !hidden.has(sourceOf(t)))
+  const pool = (showDone ? tasks.filter((t) => t.done) : open).filter(
+    (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now),
+  )
   const groups = (
     showDone
       ? [{ name: 'Done', items: pool }]
@@ -67,12 +84,14 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
       due: due || null,
       description: description.trim() || undefined,
       priority,
+      category: category.trim() || undefined,
       repeat: repeatCheck.value?.rule,
       repeatFrom: repeatCheck.value?.from,
     })
     setTitle('')
     setDescription('')
     setPriority('normal')
+    setCategory('')
     setRepeat(stateFor(null, null, toISODate(now)))
   }
 
@@ -102,6 +121,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
 
       <div className="dt-split">
         <section className="card tb" aria-label="Task list">
+          <div className="tb-search">
+            <TaskSearch value={query} onChange={setQuery} />
+          </div>
           <div className="tb-row tb-head">
             <span />
             <span>Task</span>
@@ -130,7 +152,12 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                     <span className={t.done ? 'done-text' : undefined}>
                       <Linkify text={t.title} />
                     </span>
-                    <RepeatTag task={t} />
+                    {(t.repeat || t.category) && (
+                      <span className="tb-tagline">
+                        <RepeatTag task={t} />
+                        <CategoryTag task={t} />
+                      </span>
+                    )}
                     {t.description && (
                       <span className="row-sub">
                         <Linkify text={t.description} />
@@ -154,7 +181,11 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
           ))}
           {groups.length === 0 && (
             <div className="empty tb-empty">
-              {showDone ? 'Nothing completed yet.' : 'All clear. Nothing coming up.'}
+              {query.trim()
+                ? `No ${showDone ? 'completed ' : ''}tasks match “${query.trim()}”.`
+                : showDone
+                  ? 'Nothing completed yet.'
+                  : 'All clear. Nothing coming up.'}
             </div>
           )}
         </section>
@@ -203,6 +234,13 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
               </div>
             </div>
             <RepeatField id="quick-add" state={repeat} onChange={setRepeat} due={due} labelClassName="qa-label" />
+            <CategoryField
+              id="quick-add"
+              value={category}
+              onChange={setCategory}
+              suggestions={taskCategories(tasks)}
+              labelClassName="qa-label"
+            />
             <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
               Add task
             </button>

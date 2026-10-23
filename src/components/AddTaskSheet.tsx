@@ -4,20 +4,24 @@ import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { useEscape } from '../lib/useEscape'
+import { CategoryField } from './CategoryField'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 
 type Props = {
   onAdd: (task: NewTask) => void
   onClose: () => void
+  /** Categories already in use, suggested in the Category field. */
+  categories: string[]
 }
 
-export function AddTaskSheet({ onAdd, onClose }: Props) {
+export function AddTaskSheet({ onAdd, onClose, categories }: Props) {
   useEscape(onClose)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [due, setDue] = useState(() => toISODate(new Date()))
   const [priority, setPriority] = useState<Priority>('normal')
+  const [category, setCategory] = useState('')
   const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(new Date())))
   const today = toISODate(useNow())
   const repeatCheck = checkRepeat(repeat, due || today)
@@ -31,6 +35,7 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
       due: due || null,
       description: description.trim() || undefined,
       priority,
+      category: category.trim() || undefined,
       repeat: repeatCheck.value?.rule,
       repeatFrom: repeatCheck.value?.from,
     })
@@ -88,6 +93,7 @@ export function AddTaskSheet({ onAdd, onClose }: Props) {
           Priority
           <PriorityPicker value={priority} onChange={setPriority} />
         </div>
+        <CategoryField id="add-task" value={category} onChange={setCategory} suggestions={categories} />
         <div className="sheet-actions">
           <button type="button" className="btn ghost" onClick={onClose}>
             Cancel

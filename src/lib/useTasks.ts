@@ -7,7 +7,7 @@ import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
-import { nextOf, occurrenceAfter } from './tasks'
+import { matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
 
 export type TaskApi = {
   tasks: Task[]
@@ -35,8 +35,8 @@ function dueFor(due: string | null, repeat: string | null | undefined, from: Rep
   return from === 'done' ? today() : (firstOnOrAfter(repeat, today()) ?? today())
 }
 
-/** A new task as it shows before the server has it. */
-function newTask(id: string, task: NewTask): Task {
+/** A new task as it shows before the server has it. `existing` lends its spelling to a category typed in another case. */
+function newTask(id: string, task: NewTask, existing: Task[]): Task {
   const now = new Date().toISOString()
   return {
     id,
@@ -45,18 +45,20 @@ function newTask(id: string, task: NewTask): Task {
     createdAt: now,
     updatedAt: now,
     ...task,
+    category: matchCategory(task.category, taskCategories(existing)),
     due: dueFor(task.due, task.repeat, task.repeatFrom),
   }
 }
 
 /** The task with the detail sheet's changes. */
-const patched = (t: Task, patch: TaskPatch): Task => ({
+const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
   ...t,
   title: patch.title,
   due: dueFor(patch.due, patch.repeat, patch.repeatFrom),
   description: patch.description || undefined,
   notes: patch.notes || undefined,
   priority: patch.priority,
+  category: matchCategory(patch.category, taskCategories(existing.filter((x) => x.id !== t.id))),
   repeat: patch.repeat ?? undefined,
   repeatFrom: patch.repeat ? patch.repeatFrom : undefined,
   updatedAt: new Date().toISOString(),
@@ -90,12 +92,12 @@ function useLocalTasks(): TaskApi {
 
   const add = useCallback((task: NewTask) => {
     const id = crypto.randomUUID()
-    setTasks((prev) => [...prev, newTask(id, task)])
+    setTasks((prev) => [...prev, newTask(id, task, prev)])
     return { id, saved: Promise.resolve(true) }
   }, [])
 
   const update = useCallback((id: string, patch: TaskPatch) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? patched(t, patch) : t)))
+    setTasks((prev) => prev.map((t) => (t.id === id ? patched(t, patch, prev) : t)))
   }, [])
 
   const remove = useCallback((id: string) => {
@@ -144,6 +146,7 @@ function useBackendTasks(): TaskApi {
             description: t.description ?? undefined,
             notes: t.notes ?? undefined,
             priority: t.priority ?? 'normal',
+            category: t.category ?? undefined,
             createdAt: t.createdAt,
             updatedAt: t.updatedAt,
             repeat: t.repeat ?? undefined,
@@ -179,7 +182,7 @@ function useBackendTasks(): TaskApi {
     (task: NewTask) => {
       // The id is made here so the task shown now is the same row the server sends back.
       const id = crypto.randomUUID()
-      const shown = newTask(id, task)
+      const shown = newTask(id, task, tasks)
       const saved = write(id, shown, `add “${task.title}”`, () =>
         client!.models.Task.create({
           id,
@@ -187,6 +190,7 @@ function useBackendTasks(): TaskApi {
           due: shown.due,
           description: task.description || null,
           priority: task.priority ?? 'normal',
+          category: shown.category ?? null,
           repeat: task.repeat || null,
           repeatFrom: task.repeat ? (task.repeatFrom ?? 'due') : null,
           source: task.source || null,
@@ -195,14 +199,14 @@ function useBackendTasks(): TaskApi {
       )
       return { id, saved }
     },
-    [write],
+    [tasks, write],
   )
 
   const update = useCallback(
     (id: string, patch: TaskPatch) => {
       const task = tasks.find((t) => t.id === id)
       if (!task) return
-      const shown = patched(task, patch)
+      const shown = patched(task, patch, tasks)
       void write(id, shown, `save “${patch.title}”`, () =>
         client!.models.Task.update({
           id,
@@ -211,6 +215,7 @@ function useBackendTasks(): TaskApi {
           description: patch.description || null,
           notes: patch.notes || null,
           priority: patch.priority,
+          category: shown.category ?? null,
           repeat: patch.repeat,
           repeatFrom: patch.repeat ? patch.repeatFrom : null,
         }),

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -10,6 +10,7 @@ import { ThemeSelect } from '../components/ThemeSelect'
 import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Tab } from '../components/tabs'
+import { taskCategories } from '../lib/tasks'
 import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
 import { useNow } from '../lib/now'
@@ -58,6 +59,7 @@ export function DesktopApp({
   unreadBriefings,
   brief,
 }: Props) {
+  const categories = useMemo(() => taskCategories(tasks), [tasks])
   const now = useNow()
   const status = syncLabel(sync, now)
   const [adding, setAdding] = useState(false)
@@ -148,13 +150,15 @@ export function DesktopApp({
       <SaveErrorToast />
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
 
-      {adding && <AddTaskSheet onAdd={onAdd} onClose={() => setAdding(false)} />}
+      {adding && <AddTaskSheet onAdd={onAdd} categories={categories} onClose={() => setAdding(false)} />}
       {openTask && (
         <TaskDetailSheet
           key={openTask.id}
           task={openTask}
           onSave={onUpdate}
           onSkip={onSkip}
+          onToggle={onToggle}
+          categories={categories}
           onClose={() => setOpenId(null)}
           onDelete={() => {
             setOpenId(null)

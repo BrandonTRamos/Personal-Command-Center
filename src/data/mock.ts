@@ -9,20 +9,20 @@ export function mockTasks(now: Date): Task[] {
   const at = (daysAgo: number, h: number, m = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, h, m).toISOString()
   return [
     {
-      id: 'o1', priority: 'high', createdAt: at(5, 9, 15), title: 'Renew car registration', due: day(-2), done: false,
+      id: 'o1', priority: 'high', createdAt: at(5, 9, 15), title: 'Renew car registration', category: 'Errands', due: day(-2), done: false,
       description: 'Renew online through the DMV site. Needs the insurance card and the plate number.',
       notes: 'Reminder letter came in the mail last week. Fee is about $120.',
     },
     { id: 'a1', priority: 'high', createdAt: at(0, 8, 42), title: 'Reply to inbox flags', due: day(0), done: false, note: '3 emails', source: 'Inbox agent' },
-    { id: 'a2', createdAt: at(1, 19, 5), title: 'Order groceries', due: day(0), done: false, note: 'Tonight' },
-    { id: 'b1', createdAt: at(2, 12, 30), title: 'Submit daycare form', due: day(1), done: false, description: 'Annual enrollment form, both signatures needed.' },
+    { id: 'a2', createdAt: at(1, 19, 5), title: 'Order groceries', category: 'Home', due: day(0), done: false, note: 'Tonight' },
+    { id: 'b1', createdAt: at(2, 12, 30), title: 'Submit daycare form', category: 'Family', due: day(1), done: false, description: 'Annual enrollment form, both signatures needed.' },
     { id: 'b2', priority: 'high', createdAt: at(0, 7, 5), title: 'Prep vendor demo questions', due: day(1), done: false, note: 'Before Thu 11 AM', source: 'Calendar' },
-    { id: 'c1', priority: 'low', createdAt: at(3, 16, 20), title: 'Book oil change', due: day(3), done: false },
+    { id: 'c1', priority: 'low', createdAt: at(3, 16, 20), title: 'Book oil change', category: 'Car', due: day(3), done: false },
     { id: 'c2', createdAt: at(4, 10, 0), title: 'Set up MCP endpoint', due: day(4), done: false },
-    { id: 'e1', priority: 'low', createdAt: at(9, 21, 45), title: 'Plan holiday travel', due: day(14), done: false },
-    { id: 'r1', createdAt: at(6, 8, 0), title: 'Take vitamins', due: day(0), done: false, repeat: 'FREQ=DAILY', repeatFrom: 'due' },
+    { id: 'e1', priority: 'low', createdAt: at(9, 21, 45), title: 'Plan holiday travel', category: 'Family', due: day(14), done: false },
+    { id: 'r1', createdAt: at(6, 8, 0), title: 'Take vitamins', category: 'Health', due: day(0), done: false, repeat: 'FREQ=DAILY', repeatFrom: 'due' },
     {
-      id: 'r2', createdAt: at(20, 9, 0), title: 'Water the plants', due: day(2), done: false,
+      id: 'r2', createdAt: at(20, 9, 0), title: 'Water the plants', category: 'Home', due: day(2), done: false,
       repeat: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', repeatFrom: 'due', source: 'Grokbot',
     },
     {

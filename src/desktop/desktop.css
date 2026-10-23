@@ -727,6 +727,16 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 /* The task table drops its less important columns as its card gets narrower, instead of squeezing the title. */
 .tb { container: tb / inline-size; }
 
+.tb-search { margin-bottom: 14px; }
+
+/* Repeat schedule and category under a task's title. */
+.tb-tagline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
 .tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 150px 130px 84px; }
 
 @container tb (max-width: 860px) {

@@ -8,7 +8,7 @@ Diagram: `docs/architecture.svg` (update it when services change).
 - AWS Amplify Gen 2 for hosting and backend (`/amplify`)
 - Auth: Cognito via `defineAuth`, single user
 - Data: `defineData` (AppSync + DynamoDB)
-  - `Task`: title, due, done, source (e.g. "Inbox agent"), optional repeat rule
+  - `Task`: title, due, done, source (e.g. "Inbox agent"), optional category (free-form, one per task), optional repeat rule
   - `Summary`: date, source, text (agent-written brief items), optional links, snoozedUntil, taskId
 
 ## Deploy and operations
@@ -35,7 +35,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
   - A snoozed item shows on the day its snooze ends, even a later day: `src/lib/briefDay.ts` (`briefDayFilter`, `onBriefDay`, `showingNow`) decides what is on a day's brief, shared by the app, `get_today` and the notify function. Logic for the menu is in `src/lib/briefActions.ts`
 - Today's events as compact cards, with a link to Calendar
 - Newest unread briefing as a card under the brief (for now; may be dropped later), opening it
-- Task checklist (open tasks due today), with an "Upcoming" link to Tasks and a + button. A ticked-off task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
+- Task checklist (open tasks due today), with an "Upcoming" link to Tasks and a + button. On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes. A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
 
 **Calendar**
 - Title, "Synced with Google Calendar" status
@@ -46,12 +46,14 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 **Tasks**
 - Title with "N open · N overdue"
+- Search box (`src/components/TaskSearch.tsx`) filtering as you type: every word must appear somewhere in the task (title, description, notes, category, agent or "You", priority, repeat schedule, due date; `matchesSearch` in `src/lib/tasks.ts`). On desktop it sits above the table, and Escape clears it
 - Upcoming / Completed segmented toggle
 - Groups: Overdue, Today, Tomorrow, This week (weekdays before the coming weekend), This weekend (its Sat/Sun), Next week (Mon–Sun after it), Later (`groupOf` in `src/lib/tasks.ts`; on a Sunday the weekend ahead is the next one)
-- Rows: checkbox, title, due date (red if overdue), source tag for agent-created tasks, "↻ Every Mon" for repeating tasks
+- Rows: title, due date (red if overdue), category tag (label icon), source tag for agent-created tasks, "↻ Every Mon" for repeating tasks. No checkbox on the phone (swipe right to complete; the task sheet's Mark done / Mark not done does it without swiping); checkboxes on desktop
+- Categories: free-form, one per task, typed in the add/edit sheets and desktop quick add with the ones in use suggested (`src/components/CategoryField.tsx`). A category that matches an existing one apart from case takes the existing spelling (`cleanCategory`, `matchCategory`, `taskCategories` in `src/lib/tasks.ts`, shared with the MCP tool)
 
 **Repeating tasks**
-- One open occurrence at a time: completing it creates the next (same title, details and schedule; notes not copied); unchecking removes that next one again if it hasn't been edited. Skip (task sheet) moves it to the next date without completing.
+- One open occurrence at a time: completing it creates the next (same title, details, category and schedule; notes not copied); unchecking removes that next one again if it hasn't been edited. Skip (task sheet) moves it to the next date without completing.
 - The server does this, not the app: `amplify/functions/task-repeat` runs on the Task table's DynamoDB stream (wired in `amplify/backend.ts`), so it works whichever device, app version or agent completes the task. It writes through the data API so open apps get live updates, records the new occurrence as `nextId` on the completed one, and adopts an occurrence an older app version already made instead of adding a second. The app only flips `done` (demo mode still does it all locally). Decision logic: `task-repeat/decide.ts`.
 - Rules are RFC 5545 RRULEs without DTSTART in `Task.repeat` (e.g. `FREQ=MONTHLY;BYDAY=-1FR`), parsed with the `rrule` library. `repeatFrom`: `due` (fixed schedule; finishing late skips missed dates, no backlog) or `done` (counted from completion; months clamp, so 3 months after Aug 31 is Nov 30). Fixed-schedule rules are pinned to the due date's weekday/day so they don't drift; days past the 28th use `BYMONTHDAY=28..N;BYSETPOS=-1` to land on the last day of shorter months. `COUNT` counts down per occurrence.
 - All logic is in `src/lib/repeat.ts` (no DOM or AWS imports; the MCP endpoint uses it too). The picker (`src/components/RepeatField.tsx`): presets for the due date, a custom editor (every N days/weeks/months/years; weekdays; days of the month incl. "last"; "the first/last Monday/day/weekday/weekend day"; months; ends never/on a date/after N times), or a typed rule in English or RRULE, with a preview of upcoming dates. Labels come from `ruleLabel` (rrule's own `toText` mislabels some rules).
@@ -74,7 +76,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
-- Tools: `add_summary` (brief item; optional `links`, up to 3 `{label, url}`), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries` with `movedToTask` when turned into a task, and snoozed ones with `snoozedUntil`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, required `category` news/film/social/personal, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
+- Tools: `add_summary` (brief item; optional `links`, up to 3 `{label, url}`), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `category` (free-form, matched to an existing spelling), `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries` with `movedToTask` when turned into a task, and snoozed ones with `snoozedUntil`, so agents don't re-add them) (today's brief + overdue/due-today open tasks with their category, plus `taskCategories`: every category in use), `publish_briefing` (`html` up to 350 KB, required `category` news/film/social/personal, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
 - The Function URL is public, so the function has reserved concurrency 5 (`amplify/backend.ts`); requests beyond that get 429.
 - Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Settings > Agent keys shows the MCP URL with a Copy button (`mcpUrl` in `src/lib/backend.ts`, from the outputs) and makes, lists and revokes keys, backed by the `createAgentKey`/`listAgentKeys`/`revokeAgentKey` operations and `amplify/functions/agent-keys` (key format and name rules in `keys.ts`). A new key is returned once and shown once (copy it, then Done); only its hash is stored. `scripts/new-agent-key.sh <agent>` still works from a terminal (see its header for production). MCP records `lastUsedAt` at most hourly.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
@@ -109,7 +111,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, task grouping and labels, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
+- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, task grouping, labels, categories and search, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
 - Amplify runs `npm test` before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.

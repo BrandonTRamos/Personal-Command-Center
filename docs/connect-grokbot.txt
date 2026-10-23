@@ -110,6 +110,8 @@ add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               note (short line under the title, max 100),
               description (longer text, max 2000),
               priority (low, normal or high; default normal),
+              category (optional, one short word or two like "Home" or "Errands",
+                max 40; reuse one from get_today's taskCategories when it fits),
               repeat (optional: how it repeats, in plain English like "every 2 weeks on
                 Monday" or "every month on the last Friday", or as a calendar rule like
                 FREQ=MONTHLY;BYDAY=-1FR),
@@ -119,8 +121,9 @@ add_task      title (required, max 200), due (YYYY-MM-DD, optional),
 
 get_today     date (YYYY-MM-DD, default today)
               Returns today's brief items (summaries), the brief items you have already
-              checked off in the app (completedSummaries), and open tasks that are
-              overdue or due today. Call it first so Grokbot doesn't duplicate what's
+              checked off in the app (completedSummaries), open tasks that are
+              overdue or due today, and the task categories in use (taskCategories).
+              Call it first so Grokbot doesn't duplicate what's
               there, and never re-add a completed item.
 
 publish_briefing  html (required, the full HTML document, max 350 KB),

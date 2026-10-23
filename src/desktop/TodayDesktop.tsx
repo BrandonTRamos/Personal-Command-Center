@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
+import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
@@ -151,6 +152,7 @@ export function TodayDesktop({
                 <span className="tb-tags">
                   <RepeatTag task={t} compact />
                   <PriorityTag task={t} />
+                  <CategoryTag task={t} />
                   {t.source && <span className="tag">{t.source}</span>}
                 </span>
               </div>

@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
-import { addedLabel, doneLabel, dueLabel, groupOf, nextOf, occurrenceAfter, sortTasks, taskMeta } from './tasks'
+import {
+  addedLabel,
+  cleanCategory,
+  doneLabel,
+  dueLabel,
+  groupOf,
+  matchCategory,
+  matchesSearch,
+  nextOf,
+  occurrenceAfter,
+  sortTasks,
+  taskCategories,
+  taskMeta,
+} from './tasks'
 
 // Thursday, Oct 22, 2026, mid-morning.
 const now = new Date(2026, 9, 22, 10, 0)
@@ -120,5 +133,65 @@ describe('repeating tasks', () => {
     expect(nextOf(task({ due: '2026-10-22' }), '2026-10-22')).toBeNull()
     expect(nextOf(task({ due: '2026-10-22', repeat: 'FREQ=DAILY;COUNT=1' }), '2026-10-22')).toBeNull()
     expect(nextOf(task({ due: '2026-10-22', repeat: 'not a rule' }), '2026-10-22')).toBeNull()
+  })
+})
+
+describe('categories', () => {
+  it('tidies what was typed', () => {
+    expect(cleanCategory('  Home   repairs ')).toBe('Home repairs')
+    expect(cleanCategory('   ')).toBeUndefined()
+    expect(cleanCategory(null)).toBeUndefined()
+    expect(cleanCategory('x'.repeat(50))).toHaveLength(40)
+  })
+
+  it('lists each category once, first spelling wins, sorted', () => {
+    expect(
+      taskCategories([{ category: 'home' }, { category: 'Errands' }, { category: 'Home' }, {}, { category: ' ' }]),
+    ).toEqual(['Errands', 'home'])
+  })
+
+  it('reuses an existing spelling that differs only in case', () => {
+    expect(matchCategory(' HOME ', ['Errands', 'Home'])).toBe('Home')
+    expect(matchCategory('Garden', ['Home'])).toBe('Garden')
+    expect(matchCategory('', ['Home'])).toBeUndefined()
+  })
+
+  it('carries the category to the next occurrence', () => {
+    const t = task({ id: 'r', due: '2026-10-22', repeat: 'FREQ=DAILY', category: 'Health' })
+    expect(occurrenceAfter(t, { due: '2026-10-23', repeat: 'FREQ=DAILY' }).category).toBe('Health')
+  })
+})
+
+describe('matchesSearch', () => {
+  const t = task({
+    title: 'Renew car registration',
+    description: 'Online at the DMV',
+    notes: 'Fee is about $120',
+    category: 'Errands',
+    source: 'Inbox agent',
+    priority: 'high',
+    due: '2026-10-23',
+    repeat: 'FREQ=YEARLY',
+  })
+
+  it.each([
+    ['', true],
+    ['renew', true],
+    ['DMV', true],
+    ['$120', true],
+    ['errands', true],
+    ['inbox', true],
+    ['high', true],
+    ['every year', true],
+    ['fri', true],
+    ['car dmv', true],
+    ['car grocery', false],
+    ['you', false],
+  ])('"%s" → %s', (query, expected) => {
+    expect(matchesSearch(t, query, now)).toBe(expected)
+  })
+
+  it('finds your own tasks by "you" and undated ones by "no date"', () => {
+    expect(matchesSearch(task({ title: 'x' }), 'you no date', now)).toBe(true)
   })
 })

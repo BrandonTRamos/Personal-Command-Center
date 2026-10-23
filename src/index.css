@@ -300,6 +300,75 @@ h2 {
 
 .tag.priority { align-self: center; }
 
+/* A task's category: a label icon sets it apart from the agent tag beside it. */
+.category-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.category-tag svg { flex-shrink: 0; }
+
+/* Search box above the task list. */
+.task-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text-2);
+}
+
+.task-search:focus-within { border-color: var(--text-2); }
+
+/* The box shows focus (above), so the input itself doesn't need a ring too. */
+.task-search input:focus,
+.task-search input:focus-visible { outline: none; }
+
+.task-search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* avoids iOS zoom-on-focus */
+}
+
+.task-search input::placeholder { color: var(--text-muted); }
+
+.task-search-clear {
+  flex-shrink: 0;
+  width: 44px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: none;
+  color: var(--text-2);
+}
+
+/* Mark done / Mark not done in the task sheet's header: the way to complete a task without swiping. */
+.btn.task-done-btn {
+  flex: none;
+  min-height: 40px;
+  margin-left: auto;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.btn.task-done-btn[aria-pressed='false'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
 .tag.priority.high {
   color: var(--danger);
   background: var(--danger-bg);
@@ -729,6 +798,7 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
 }
 
 textarea.field {

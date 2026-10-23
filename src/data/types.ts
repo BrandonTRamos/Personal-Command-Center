@@ -21,6 +21,8 @@ export type Task = {
   notes?: string
   /** Tasks created before priorities existed have none and count as normal. */
   priority?: Priority
+  /** Free-form, one per task, e.g. "Home" or "Errands" (tidied by `matchCategory` in src/lib/tasks.ts). */
+  category?: string
   /** ISO datetime the task was added. */
   createdAt?: string
   /** ISO datetime of the last change. Equal to createdAt until the task is edited. */
@@ -74,6 +76,7 @@ export type NewTask = {
   due: string | null
   description?: string
   priority?: Priority
+  category?: string
   repeat?: string
   repeatFrom?: RepeatFrom
   /** Who it came from when not the user, e.g. the agent behind a brief item turned into a task. */
@@ -88,6 +91,8 @@ export type TaskPatch = {
   description: string
   notes: string
   priority: Priority
+  /** Empty clears it. */
+  category: string
   /** Null stops it repeating. */
   repeat: string | null
   repeatFrom: RepeatFrom

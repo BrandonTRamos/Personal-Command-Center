@@ -7,6 +7,7 @@ import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
+import { taskCategories } from '../../../src/lib/tasks'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -70,7 +71,7 @@ const store: Store = {
     return { id }
   },
 
-  async addTask({ title, due, note, description, priority, source, repeat, repeatFrom }) {
+  async addTask({ title, due, note, description, priority, category, source, repeat, repeatFrom }) {
     const { id } = checked(
       await client.models.Task.create({
         title,
@@ -78,6 +79,7 @@ const store: Store = {
         note,
         description,
         priority: priority ?? 'normal',
+        category,
         source,
         repeat,
         repeatFrom,
@@ -87,13 +89,18 @@ const store: Store = {
     return { id }
   },
 
+  async taskCategories() {
+    return taskCategories(await listAll((nextToken) => client.models.Task.list({ nextToken })))
+  },
+
   async getToday(date): Promise<TodaySnapshot> {
     const localDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date(iso))
-    const [listed, due] = await Promise.all([
+    const [listed, due, categories] = await Promise.all([
       listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
       listAll((nextToken) =>
         client.models.Task.list({ filter: { done: { eq: false }, due: { le: date } }, nextToken }),
       ),
+      store.taskCategories(),
     ])
     const view = (t: (typeof due)[number]) => ({
       id: t.id,
@@ -102,6 +109,7 @@ const store: Store = {
       priority: t.priority ?? 'normal',
       source: t.source ?? null,
       note: t.note ?? null,
+      category: t.category ?? null,
       repeat: t.repeat ? ruleLabel(t.repeat, t.repeatFrom ?? 'due') : null,
     })
     const summaries = listed.filter((s) => onBriefDay(s, date, localDate))
@@ -127,6 +135,7 @@ const store: Store = {
         })),
       overdue: due.filter((t) => (t.due ?? '') < date).map(view),
       today: due.filter((t) => t.due === date).map(view),
+      taskCategories: categories,
     }
   },
 

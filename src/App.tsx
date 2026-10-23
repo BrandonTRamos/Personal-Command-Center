@@ -13,6 +13,7 @@ import { useBadgeSeen } from './lib/badge'
 import { useNow } from './lib/now'
 import { useIsDesktop } from './lib/useIsDesktop'
 import { useSummaries } from './lib/useSummaries'
+import { taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
 import { Briefings } from './screens/Briefings'
 import { Calendar } from './screens/Calendar'
@@ -44,6 +45,7 @@ function App() {
   const unreadBriefings = briefings.briefings.some((b) => !b.readAt)
   const now = useNow()
   const briefTasks = useMemo(() => ({ add, remove }), [add, remove])
+  const categories = useMemo(() => taskCategories(tasks), [tasks])
   const brief = useSummaries(now, briefTasks)
   useBadgeSeen()
   const openAdd = () => setAdding(true)
@@ -129,13 +131,15 @@ function App() {
           onClose={() => setDeleteBriefingId(null)}
         />
       )}
-      {adding && <AddTaskSheet onAdd={add} onClose={() => setAdding(false)} />}
+      {adding && <AddTaskSheet onAdd={add} categories={categories} onClose={() => setAdding(false)} />}
       {openTask && (
         <TaskDetailSheet
           key={openTask.id}
           task={openTask}
           onSave={update}
           onSkip={skip}
+          onToggle={toggle}
+          categories={categories}
           onClose={() => setOpenId(null)}
           onDelete={() => {
             setOpenId(null)

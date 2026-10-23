@@ -6,6 +6,7 @@ import { findLinks } from '../lib/links'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf } from '../lib/tasks'
 import { useEscape } from '../lib/useEscape'
+import { CategoryField } from './CategoryField'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 
@@ -16,15 +17,20 @@ type Props = {
   onDelete: () => void
   /** Move a repeating task to its next occurrence without completing it. */
   onSkip: (id: string) => void
+  /** Complete it, or reopen a completed one. The way to do it without swiping (rows have no checkbox on the phone). */
+  onToggle: (id: string) => void
+  /** Categories already in use, suggested in the Category field. */
+  categories: string[]
 }
 
-export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip }: Props) {
+export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories }: Props) {
   useEscape(onClose)
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [notes, setNotes] = useState(task.notes ?? '')
   const [due, setDue] = useState(task.due ?? '')
   const [priority, setPriority] = useState<Priority>(priorityOf(task))
+  const [category, setCategory] = useState(task.category ?? '')
   const now = useNow()
   const today = toISODate(now)
   const [repeat, setRepeat] = useState(() => stateFor(task.repeat, task.repeatFrom, task.due ?? today))
@@ -44,6 +50,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip }: Pro
       description: description.trim(),
       notes: notes.trim(),
       priority,
+      category: category.trim(),
       repeat: repeatCheck.value?.rule ?? null,
       repeatFrom: repeatCheck.value?.from ?? 'due',
     })
@@ -63,6 +70,17 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip }: Pro
         <div className="sheet-head">
           <h2>Task</h2>
           {task.source && <span className="tag">{task.source}</span>}
+          <button
+            type="button"
+            className="btn task-done-btn"
+            aria-pressed={task.done}
+            onClick={() => {
+              onToggle(task.id)
+              onClose()
+            }}
+          >
+            {task.done ? 'Mark not done' : 'Mark done'}
+          </button>
         </div>
         {added && <div className="muted-13">Added {added}</div>}
         <label className="field-label">
@@ -112,6 +130,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip }: Pro
           Priority
           <PriorityPicker value={priority} onChange={setPriority} />
         </div>
+        <CategoryField id="task" value={category} onChange={setCategory} suggestions={categories} />
         <label className="field-label">
           Notes
           <textarea

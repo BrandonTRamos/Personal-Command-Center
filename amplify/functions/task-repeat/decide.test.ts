@@ -14,7 +14,9 @@ const task = (o: Record<string, string | boolean | null>) => taskFromImage(image
 
 describe('taskFromImage', () => {
   it('reads the fields the next occurrence needs', () => {
-    expect(task({ ...repeating, done: true, doneAt: '2026-10-22', note: null, priority: 'high' })).toMatchObject({
+    expect(
+      task({ ...repeating, done: true, doneAt: '2026-10-22', note: null, priority: 'high', category: 'Health' }),
+    ).toMatchObject({
       id: 't1',
       title: 'Medication',
       due: '2026-10-22',
@@ -22,6 +24,7 @@ describe('taskFromImage', () => {
       doneAt: '2026-10-22',
       note: undefined,
       priority: 'high',
+      category: 'Health',
       repeat: 'FREQ=DAILY',
       repeatFrom: 'due',
     })

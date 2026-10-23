@@ -1,6 +1,6 @@
 import type { Priority, Task } from '../data/types'
 import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
-import { nextOccurrence } from './repeat'
+import { nextOccurrence, ruleLabel } from './repeat'
 
 export type TaskGroupName =
   | 'Overdue'
@@ -143,6 +143,7 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
     note: task.note,
     source: task.source,
     description: task.description,
+    category: task.category,
     priority: task.priority ?? ('normal' as Priority),
     due: next.due,
     repeat: next.repeat,
@@ -150,4 +151,64 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
     repeatOf: task.id,
     done: false,
   }
+}
+
+/** Longest category name; the MCP tool enforces the same. */
+export const CATEGORY_MAX = 40
+
+/** A typed category tidied up: trimmed, single spaces, at most 40 characters. Empty means none. */
+export function cleanCategory(raw: string | null | undefined): string | undefined {
+  const name = (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, CATEGORY_MAX).trim()
+  return name || undefined
+}
+
+/** Every category in use, one spelling each (the first seen), sorted. */
+export function taskCategories(tasks: { category?: string | null }[]): string[] {
+  const byKey = new Map<string, string>()
+  for (const t of tasks) {
+    const name = cleanCategory(t.category)
+    if (name && !byKey.has(name.toLowerCase())) byKey.set(name.toLowerCase(), name)
+  }
+  return [...byKey.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+}
+
+/** A category to store: tidied, and spelled like an existing one that differs only in case ("home" → "Home"). */
+export function matchCategory(raw: string | null | undefined, existing: string[]): string | undefined {
+  const name = cleanCategory(raw)
+  if (!name) return undefined
+  return existing.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name
+}
+
+/** Everything a task can be found by in the search box, lower-cased. */
+function searchText(task: Task, now: Date): string {
+  let repeat = ''
+  try {
+    repeat = task.repeat ? ruleLabel(task.repeat, task.repeatFrom) : ''
+  } catch {
+    // An unreadable rule (edited by hand) just isn't searchable.
+  }
+  const priority = PRIORITIES.find((p) => p.value === priorityOf(task))?.label
+  return [
+    task.title,
+    task.description,
+    task.notes,
+    task.note,
+    task.category,
+    task.source ?? 'You',
+    priority,
+    repeat,
+    task.due ? dueLabel(task, now) : 'No date',
+    task.done ? `Completed ${doneLabel(task, now)}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .toLowerCase()
+}
+
+/** True when every word of `query` appears somewhere in the task (title, notes, category, agent, priority...). */
+export function matchesSearch(task: Task, query: string, now: Date): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const text = searchText(task, now)
+  return words.every((w) => text.includes(w))
 }

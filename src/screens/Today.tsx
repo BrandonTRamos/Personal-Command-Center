@@ -169,14 +169,7 @@ export function Today({
                 right={{ label: 'Done', onSwipe: () => completeTask(t) }}
                 left={{ label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }}
               >
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    aria-label={`Complete ${t.title}`}
-                    checked={false}
-                    onChange={() => completeTask(t)}
-                  />
-                </label>
+                {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
                 <RowOpen onOpen={() => onOpen(t.id)}>
                   <span>
                     <Linkify text={t.title} />

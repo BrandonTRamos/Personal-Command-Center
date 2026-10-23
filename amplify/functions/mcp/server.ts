@@ -2,6 +2,7 @@
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
+import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -15,6 +16,8 @@ export type TaskInput = {
   note?: string
   description?: string
   priority?: Priority
+  /** Free-form, one per task; spelled like an existing category when it matches apart from case. */
+  category?: string
   /** Repeat rule (src/lib/repeat.ts); requires `due`, which is filled in when the agent gives none. */
   repeat?: string
   repeatFrom?: RepeatFrom
@@ -30,6 +33,8 @@ export type TodaySnapshot = {
   completedSummaries: { id: string; text: string; source: string; completedAt: string; movedToTask?: boolean }[]
   overdue: TaskView[]
   today: TaskView[]
+  /** Every task category in use, so agents reuse them rather than inventing near-duplicates. */
+  taskCategories: string[]
 }
 
 type TaskView = {
@@ -39,6 +44,7 @@ type TaskView = {
   priority: Priority
   source: string | null
   note: string | null
+  category: string | null
   /** How it repeats, e.g. "Every week on Mon", or null for a one-off task. */
   repeat: string | null
 }
@@ -50,6 +56,8 @@ export type Store = {
   today(): string
   addSummary(input: { date: string; source: string; text: string; links?: BriefLink[] }): Promise<{ id: string }>
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
+  /** Every task category in use (one spelling each). */
+  taskCategories(): Promise<string[]>
   getToday(date: string): Promise<TodaySnapshot>
   /** Stores a briefing, or replaces the one with the same source and key. */
   publishBriefing(input: {
@@ -101,7 +109,7 @@ const TOOLS = [
   {
     name: 'add_task',
     description:
-      "Add a task to the user's task list. It is tagged with your agent name so the user can see where it came from. For something recurring, pass `repeat`: only one occurrence exists at a time and completing it schedules the next, so add a recurring task once, not once per occurrence.",
+      "Add a task to the user's task list. It is tagged with your agent name so the user can see where it came from. For something recurring, pass `repeat`: only one occurrence exists at a time and completing it schedules the next, so add a recurring task once, not once per occurrence. Give it a `category` when one fits, reusing one from `taskCategories` in get_today where possible.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -110,6 +118,10 @@ const TOOLS = [
         note: { type: 'string', description: 'Short secondary line shown under the title, e.g. "3 emails".' },
         description: { type: 'string', description: 'Longer explanation of the task.' },
         priority: { type: 'string', enum: ['low', 'normal', 'high'], description: 'Defaults to normal.' },
+        category: {
+          type: 'string',
+          description: `Optional. One short category, e.g. "Home", "Work", "Errands" (at most ${CATEGORY_MAX} characters). Reuse an existing one from get_today's taskCategories when it fits; one that differs only in capitalisation is matched to the existing spelling.`,
+        },
         repeat: {
           type: 'string',
           description:
@@ -280,8 +292,10 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
         priority: priority(args.priority),
         ...repeat(args, date(args.due, 'due'), store.today()),
       }
+      const category = text(args.category, 'category', CATEGORY_MAX, false)
+      if (category) input.category = matchCategory(category, await store.taskCategories())
       const { id } = await store.addTask({ ...input, source: agent.name })
-      return { id, source: agent.name }
+      return { id, source: agent.name, ...(input.category ? { category: input.category } : {}) }
     }
     case 'get_today':
       return store.getToday(date(args.date, 'date') ?? store.today())
