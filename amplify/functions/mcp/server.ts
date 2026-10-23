@@ -132,7 +132,7 @@ const TOOLS = [
   {
     name: 'publish_briefing',
     description:
-      "Publish an HTML briefing (a news digest, report and so on) to the Briefings tab of the user's app. Send one complete, self-contained HTML document: inline CSS and scripts, images as https or data: URLs. Inside the app the page cannot make network requests (fetch, XHR) and links open in the browser. Briefings are kept for 7 days. To publish a corrected version of a briefing, pass the same `key` again and it replaces the earlier one.",
+      "Publish an HTML briefing (a news digest, report and so on) to the Briefings tab of the user's app. Send one complete, self-contained HTML document: inline CSS and scripts, images as https or data: URLs. Inside the app the page cannot make network requests (fetch, XHR) and links open in the browser. Briefings are kept for 3 days. To publish a corrected version of a briefing, pass the same `key` again and it replaces the earlier one.",
     inputSchema: {
       type: 'object',
       properties: {

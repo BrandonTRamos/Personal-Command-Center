@@ -125,7 +125,7 @@ publish_briefing  html (required, the full HTML document, max 350 KB),
               (expand/collapse buttons work) but it can't fetch anything, and links open
               in the browser. Publishing again with the same key replaces that briefing
               (e.g. key "news-2026-10-21-evening" for an evening edition and its redo).
-              Briefings are deleted after 7 days.
+              Briefings are deleted after 3 days.
 
 "Today" defaults to the America/New_York timezone. To change it, edit APP_TIMEZONE in
 amplify/functions/mcp/resource.ts and push.

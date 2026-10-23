@@ -16,7 +16,7 @@ export const cleanup = defineFunction({
     APP_TIMEZONE: 'America/New_York',
     KEEP_BRIEF_DAYS: '90',
     KEEP_NOTIFICATION_LOG_DAYS: '14',
-    KEEP_BRIEFING_DAYS: '7',
+    KEEP_BRIEFING_DAYS: '3',
     KEEP_DONE_REPEATS_DAYS: '90',
   },
 })

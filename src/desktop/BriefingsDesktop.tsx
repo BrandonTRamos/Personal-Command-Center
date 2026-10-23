@@ -13,7 +13,7 @@ type Props = {
   onDelete: (id: string) => void
 }
 
-/** List of the week's briefings on the left, the selected one on the right. */
+/** List of the kept briefings on the left, the selected one on the right. */
 export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props) {
   const now = useNow()
   const { briefings, ready } = api

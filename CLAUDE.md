@@ -57,7 +57,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Node's ESM loader picks rrule's CommonJS build, which lacks named exports; Vite, Vitest (configured) and the Lambda bundler (esbuild) are fine. Don't run files that import it with plain tsx.
 
 **Briefings**
-- HTML pages agents publish (news digests and the like), a few a day, kept 7 days
+- HTML pages agents publish (news digests and the like), a few a day, kept 3 days (`KEEP_BRIEFING_DAYS` in `amplify/functions/cleanup/resource.ts`, shown via `KEEP_DAYS` in `src/lib/briefings.ts`)
 - Mobile: list grouped by day (Today, Yesterday, "Mon, Oct 19") with unread dots; a full-screen reader with Back and Delete
 - Desktop: list on the left, the selected briefing filling the right
 
@@ -88,7 +88,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap. DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
 - Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens). `prepareBriefing` in `src/lib/briefings.ts` injects a CSP that blocks network requests, `<base target="_blank">` so links open in the browser, and a click handler for `#anchor` links. Never show briefing HTML any other way (e.g. a blob URL would run it with the app's origin).
 - The iframe's `color-scheme` follows the app theme, so pages using `prefers-color-scheme` match it.
-- Offline: `src/lib/useBriefings.ts` saves each page in Cache Storage (`cc-briefings`) and the list in localStorage, and prefetches the week's pages.
+- Offline: `src/lib/useBriefings.ts` saves each page in Cache Storage (`cc-briefings`) and the list in localStorage, and prefetches every kept page.
 - Notification "new briefing" (Settings toggle, off by default) opens `/?briefing=<id>`; `src/lib/openFromNotification.ts` handles it at launch and via a service-worker message when the app is already open.
 
 ## Notifications, updates and housekeeping
@@ -99,7 +99,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Instant changes: tasks and brief items show the user's edits at once instead of waiting a few seconds for the live query to echo them. `src/lib/useOptimistic.ts` keeps each pending change on top of the server list until the list catches up (matched by `updatedAt`), and drops it if the save fails, which puts the server's version back and shows a red message at the top ("Couldn't add “…” · You're offline. Your change was undone."; `src/components/SaveErrorToast.tsx`, `src/lib/saveErrors.ts`; `write` takes the action's wording). New tasks get their id in the app so the shown row and the saved one match. Logic: `src/lib/optimistic.ts`. New write paths should go through `write`.
 - Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
 - Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
-- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 7 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days (one-off completed tasks are kept). Old events are already dropped by the calendar sync.
+- `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days (one-off completed tasks are kept). Old events are already dropped by the calendar sync.
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle. The service worker precaches the app and the Latin Manrope font but not the sign-in screen (~830 KB, only needed signed out; `workbox` in `vite.config.ts`).
 - Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
 - Sheets (bottom sheets on mobile, centred dialogs on desktop): Escape closes the top one (`useEscape` in `src/lib/useEscape.ts`; call it in any new sheet), and a sheet's last `.sheet-actions` row stays pinned to the bottom while a long sheet scrolls. Swipe rows (`src/components/SwipeRow.tsx`) move the row directly during a drag rather than re-rendering per touch.

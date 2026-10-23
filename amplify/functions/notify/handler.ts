@@ -41,7 +41,7 @@ export const handler = async () => {
     listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
     listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, nextToken })),
     listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
-    // A week's worth at most (the cleanup function deletes older ones).
+    // A few days' worth at most (the cleanup function deletes older ones).
     listAll((nextToken) => client.models.Briefing.list({ nextToken })),
   ])
   // What the brief shows right now: today's items and ones snoozed into today, minus checked-off and still-snoozed.

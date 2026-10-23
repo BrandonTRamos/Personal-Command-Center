@@ -27,7 +27,7 @@ export const handler = async () => {
   const timeZone = process.env.APP_TIMEZONE ?? 'America/New_York'
   const keepBrief = Number(process.env.KEEP_BRIEF_DAYS ?? 90)
   const keepLog = Number(process.env.KEEP_NOTIFICATION_LOG_DAYS ?? 14)
-  const keepBriefings = Number(process.env.KEEP_BRIEFING_DAYS ?? 7)
+  const keepBriefings = Number(process.env.KEEP_BRIEFING_DAYS ?? 3)
   const keepRepeats = Number(process.env.KEEP_DONE_REPEATS_DAYS ?? 90)
 
   // Brief items are dated YYYY-MM-DD, which sorts as text.

@@ -3,7 +3,7 @@ import type { Briefing } from '../data/types'
 import { addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 
 /** How long briefings are kept (KEEP_BRIEFING_DAYS in amplify/functions/cleanup/resource.ts). */
-export const KEEP_DAYS = 7
+export const KEEP_DAYS = 3
 
 /**
  * The page may run its own inline scripts and load images and fonts, but can't fetch, post or frame anything.

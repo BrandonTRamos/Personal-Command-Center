@@ -137,7 +137,7 @@ function useBackendBriefings(): BriefingsApi {
     return () => sub.unsubscribe()
   }, [resumed])
 
-  // Save every page in the background so the week's briefings can be read offline (about 50 KB each).
+  // Save every page in the background so the kept briefings can be read offline (about 50 KB each).
   useEffect(() => {
     if (!ready) return
     let stopped = false
