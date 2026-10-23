@@ -14,7 +14,7 @@ export function mockTasks(now: Date): Task[] {
       notes: 'Reminder letter came in the mail last week. Fee is about $120.',
     },
     { id: 'a1', priority: 'high', createdAt: at(0, 8, 42), title: 'Reply to inbox flags', due: day(0), done: false, note: '3 emails', source: 'Inbox agent' },
-    { id: 'a2', createdAt: at(1, 19, 5), title: 'Order groceries', category: 'Home', dueTime: '18:00', remindBefore: 30, due: day(0), done: false, note: 'Tonight' },
+    { id: 'a2', createdAt: at(1, 19, 5), title: 'Order groceries', category: 'Home', description: 'Milk, eggs, coffee and bread.\nUse the delivery slot after 6 PM: https://example.com/groceries', dueTime: '18:00', remindBefore: 30, due: day(0), done: false, note: 'Tonight' },
     { id: 'b1', createdAt: at(2, 12, 30), title: 'Submit daycare form', category: 'Family', due: day(1), done: false, description: 'Annual enrollment form, both signatures needed.' },
     { id: 'b2', priority: 'high', createdAt: at(0, 7, 5), title: 'Prep vendor demo questions', due: day(1), done: false, note: 'Before Thu 11 AM', source: 'Calendar' },
     { id: 'c1', priority: 'low', createdAt: at(3, 16, 20), title: 'Book oil change', category: 'Car', due: day(3), done: false },

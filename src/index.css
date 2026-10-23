@@ -939,6 +939,21 @@ textarea.field {
   color: var(--text-2);
 }
 
+/* A task's description on its own (TaskDescription.tsx): line breaks kept, long links wrapped. */
+.desc-text {
+  max-height: 60dvh;
+  overflow-y: auto;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The notes button on task rows: no extra height in compact rows. */
+.desc-btn { flex-shrink: 0; margin: -6px -6px -6px 0; }
+
+/* Neutral hover: the red one on .icon-ghost is for delete. */
+.desc-btn:hover { background: var(--chip); color: var(--text); }
+
 .btn.danger {
   border-color: var(--danger);
   background: var(--danger);

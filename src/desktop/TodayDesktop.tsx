@@ -14,6 +14,7 @@ import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
+import { DescriptionButton, DescriptionSheet } from '../components/TaskDescription'
 import { groupOf, isOverdue, sortTasks } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
@@ -52,6 +53,8 @@ export function TodayDesktop({
   const today = toISODate(now)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
+  const [describing, setDescribing] = useState<string | null>(null)
+  const described = tasks.find((t) => t.id === describing)
   // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
@@ -162,6 +165,7 @@ export function TodayDesktop({
                   <PriorityTag task={t} />
                   <CategoryTag task={t} />
                   {t.source && <span className="tag">{t.source}</span>}
+                  <DescriptionButton task={t} onOpen={() => setDescribing(t.id)} />
                 </span>
               </div>
             ))}
@@ -236,6 +240,16 @@ export function TodayDesktop({
             setActionId(null)
           }}
           onClose={() => setActionId(null)}
+        />
+      )}
+      {described && (
+        <DescriptionSheet
+          task={described}
+          onClose={() => setDescribing(null)}
+          onEdit={() => {
+            setDescribing(null)
+            onOpen(described.id)
+          }}
         />
       )}
     </div>

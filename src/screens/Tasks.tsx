@@ -8,6 +8,7 @@ import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
+import { DescriptionButton, DescriptionSheet } from '../components/TaskDescription'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
 import { addDays, startOfDay, toISODate } from '../lib/dates'
@@ -28,6 +29,8 @@ type Props = {
 export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onReschedule }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [query, setQuery] = useState('')
+  const [describing, setDescribing] = useState<string | null>(null)
+  const described = tasks.find((t) => t.id === describing)
   const now = useNow()
   const showDone = filter === 'done'
 
@@ -110,7 +113,12 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       </span>
                     )}
                   </RowOpen>
-                  <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
+                  <RowActions
+                    title={t.title}
+                    before={<DescriptionButton task={t} onOpen={() => setDescribing(t.id)} />}
+                    onEdit={() => onOpen(t.id)}
+                    onDelete={() => onDelete(t.id)}
+                  />
                 </SwipeRow>
               ))}
             </div>
@@ -126,6 +134,16 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
           </div>
         )}
       </div>
+      {described && (
+        <DescriptionSheet
+          task={described}
+          onClose={() => setDescribing(null)}
+          onEdit={() => {
+            setDescribing(null)
+            onOpen(described.id)
+          }}
+        />
+      )}
     </div>
   )
 }

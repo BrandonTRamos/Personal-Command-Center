@@ -8,6 +8,7 @@ import { RepeatField } from '../components/RepeatField'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
+import { DescriptionButton, DescriptionSheet } from '../components/TaskDescription'
 import { TaskSearch } from '../components/TaskSearch'
 import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
@@ -49,6 +50,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [priority, setPriority] = useState<Priority>('normal')
   const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
+  const [describing, setDescribing] = useState<string | null>(null)
+  const described = tasks.find((t) => t.id === describing)
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
   const [time, setTime] = useState('')
@@ -185,7 +188,12 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                   <span className="tb-due" data-overdue={isOverdue(t, now)}>
                     {t.done ? doneLabel(t, now) : dueLabel(t, now)}
                   </span>
-                  <RowActions title={t.title} onEdit={() => onOpen(t.id)} onDelete={() => onDelete(t.id)} />
+                  <RowActions
+                    title={t.title}
+                    before={<DescriptionButton task={t} onOpen={() => setDescribing(t.id)} />}
+                    onEdit={() => onOpen(t.id)}
+                    onDelete={() => onDelete(t.id)}
+                  />
                 </div>
               ))}
             </div>
@@ -281,6 +289,16 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
           </section>
         </aside>
       </div>
+      {described && (
+        <DescriptionSheet
+          task={described}
+          onClose={() => setDescribing(null)}
+          onEdit={() => {
+            setDescribing(null)
+            onOpen(described.id)
+          }}
+        />
+      )}
     </div>
   )
 }
