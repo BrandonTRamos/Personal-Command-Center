@@ -19,7 +19,7 @@ Diagram: `docs/architecture.svg` (update it when services change).
 - Secrets (Amplify console > Hosting > Secrets; never ask the user to paste them in chat): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `VAPID_PRIVATE_KEY`. The sandbox has the Google ones only.
 - Type-checking functions locally needs `.amplify/generated/env/<function>.ts` (written by `npx ampx sandbox`; gitignored). A copy of another function's file works as a stand-in.
 - Hosting: rewrite `/<*>` → `/index.html` (200); `Cache-Control: no-cache` on `sw.js` and `index.html`.
-- Amplify connects to GitHub with a personal access token that expires around Jan 18, 2027 (see `docs/future-improvements.md`).
+- Amplify connects to GitHub through the Amplify GitHub App (migrated from a personal access token on Oct 23, 2026), so the connection doesn't expire.
 - Cost tracking: every backend resource is tagged `project: command-center` (`Tags.of(backend.stack)` in `amplify/backend.ts`); the Amplify Hosting app gets the same tag by hand; the Amplify console has no tags screen, so use CloudShell: `aws amplify tag-resource --region us-east-1 --resource-arn arn:aws:amplify:us-east-1:481556163450:apps/d2bie18ezxg8tg --tags project=command-center` (or Tag Editor). Activate `project` under Billing > Cost allocation tags, then group or filter by it in Cost Explorer.
 - New function checklist: `defineFunction` with `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend` and to the schema's `allow.resource(...)`, a stand-in env file for local type checks, and update `docs/architecture.svg`.
 
