@@ -118,6 +118,8 @@ get_today     date (YYYY-MM-DD, default today)
               there, and never re-add a completed item.
 
 publish_briefing  html (required, the full HTML document, max 350 KB),
+              category (required: news, film, social or personal; the app files
+              briefings under a tab per category),
               title (optional, defaults to the page's <title>),
               key (optional, max 100)
               Adds the page to the Briefings tab. It must be self-contained: inline CSS

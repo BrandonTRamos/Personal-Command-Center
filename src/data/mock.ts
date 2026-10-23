@@ -75,9 +75,13 @@ export function mockEvents(now: Date): CalendarEvent[] {
 export function mockBriefings(now: Date): Briefing[] {
   const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000).toISOString()
   return [
-    { id: 'br1', title: 'News Briefing — Evening Edition', source: 'Grokbot', publishedAt: at(1) },
-    { id: 'br2', title: 'X Trends Briefing', source: 'Grokbot', publishedAt: at(5), readAt: at(4) },
-    { id: 'br3', title: 'News Briefing — Morning Edition', source: 'Grokbot', publishedAt: at(26), readAt: at(25) },
+    { id: 'br1', title: 'News Briefing — Evening Edition', source: 'Grokbot', publishedAt: at(1), category: 'news' },
+    { id: 'br2', title: 'X Trends Briefing', source: 'Grokbot', publishedAt: at(5), readAt: at(4), category: 'social' },
+    { id: 'br4', title: 'Weekend Box Office Preview', source: 'Grokbot', publishedAt: at(9), category: 'film' },
+    { id: 'br3', title: 'News Briefing — Morning Edition', source: 'Grokbot', publishedAt: at(14), readAt: at(13), category: 'news' },
+    { id: 'br5', title: 'Weekly Spending Recap', source: 'Finance agent', publishedAt: at(28), readAt: at(27), category: 'personal' },
+    { id: 'br6', title: 'New Trailers This Week', source: 'Grokbot', publishedAt: at(31), readAt: at(30), category: 'film' },
+    { id: 'br7', title: 'News Briefing — Evening Edition', source: 'Grokbot', publishedAt: at(49), readAt: at(48), category: 'news' },
   ]
 }
 

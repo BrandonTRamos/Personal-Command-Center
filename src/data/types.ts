@@ -63,6 +63,8 @@ export type Briefing = {
   publishedAt: string
   /** ISO datetime the user first opened it. */
   readAt?: string
+  /** "news", "film", "social" or "personal" (BRIEFING_CATEGORIES in src/lib/briefings.ts); none on older ones. */
+  category?: string
 }
 
 /** What the add-task sheet hands back. */

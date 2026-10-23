@@ -137,6 +137,8 @@ const schema = a.schema({
       readAt: a.datetime(),
       /** Agent-chosen key: publishing again with the same source and key replaces this briefing. */
       replaceKey: a.string(),
+      /** "news", "film", "social" or "personal" (BRIEFING_CATEGORIES in src/lib/briefings.ts); the app's tabs. */
+      category: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

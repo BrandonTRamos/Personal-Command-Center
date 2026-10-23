@@ -1,6 +1,7 @@
-import { BriefingRow } from '../components/BriefingParts'
-import { groupBriefings, KEEP_DAYS } from '../lib/briefings'
+import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
+import { groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
 import { useNow } from '../lib/now'
+import { useBriefingTab } from '../lib/useBriefingTab'
 import type { BriefingsApi } from '../lib/useBriefings'
 
 type Props = {
@@ -8,10 +9,14 @@ type Props = {
   onOpen: (id: string) => void
 }
 
+/** The newest few briefings, then the older ones under a tab per category, by day. */
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
   const { briefings, ready } = api
   const unread = briefings.filter((b) => !b.readAt).length
+  const { latest, tabs } = splitBriefings(briefings)
+  const [tab, setTab] = useBriefingTab(tabs)
+  const older = tabs.some((t) => t.items.length > 0)
 
   return (
     <div className="screen stack-20">
@@ -22,16 +27,33 @@ export function Briefings({ api, onOpen }: Props) {
         </div>
       </header>
 
-      {groupBriefings(briefings, now).map((g) => (
-        <section key={g.label} className="stack-6" aria-label={g.label}>
-          <h2 className="group-head">{g.label}</h2>
+      {latest.length > 0 && (
+        <section className="stack-6" aria-label="Latest">
+          <h2 className="group-head">Latest</h2>
           <div className="card bf-list">
-            {g.items.map((b) => (
-              <BriefingRow key={b.id} briefing={b} onOpen={() => onOpen(b.id)} />
+            {latest.map((b) => (
+              <BriefingRow key={b.id} briefing={b} showCategory onOpen={() => onOpen(b.id)} />
             ))}
           </div>
         </section>
-      ))}
+      )}
+
+      {older && (
+        <section className="stack-16" aria-label="By category">
+          <BriefingTabs tabs={tabs} active={tab} onChange={setTab} />
+          {groupBriefings(tab.items, now).map((g) => (
+            <section key={g.label} className="stack-6" aria-label={g.label}>
+              <h2 className="group-head">{g.label}</h2>
+              <div className="card bf-list">
+                {g.items.map((b) => (
+                  <BriefingRow key={b.id} briefing={b} onOpen={() => onOpen(b.id)} />
+                ))}
+              </div>
+            </section>
+          ))}
+          {tab.items.length === 0 && <div className="empty">No other {tab.label.toLowerCase()} briefings.</div>}
+        </section>
+      )}
 
       {briefings.length === 0 && (
         <div className="empty">{ready ? 'No briefings yet. Agents publish them here.' : 'Loading…'}</div>

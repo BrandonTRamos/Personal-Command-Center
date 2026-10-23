@@ -1,8 +1,9 @@
 import { BriefingFrame } from '../components/BriefingFrame'
-import { BriefingRow } from '../components/BriefingParts'
+import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
 import { TrashIcon } from '../components/Icons'
-import { briefingMeta, groupBriefings, KEEP_DAYS } from '../lib/briefings'
+import { briefingMeta, groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
 import { useNow } from '../lib/now'
+import { useBriefingTab } from '../lib/useBriefingTab'
 import type { BriefingsApi } from '../lib/useBriefings'
 
 type Props = {
@@ -13,12 +14,15 @@ type Props = {
   onDelete: (id: string) => void
 }
 
-/** List of the kept briefings on the left, the selected one on the right. */
+/** The kept briefings on the left (newest few, then the rest by category), the selected one on the right. */
 export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props) {
   const now = useNow()
   const { briefings, ready } = api
   const unread = briefings.filter((b) => !b.readAt).length
   const selected = briefings.find((b) => b.id === selectedId) ?? briefings[0]
+  const { latest, tabs } = splitBriefings(briefings)
+  const [tab, setTab] = useBriefingTab(tabs)
+  const older = tabs.some((t) => t.items.length > 0)
 
   return (
     <div className="dt-content">
@@ -36,14 +40,39 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
       ) : (
         <div className="dt-briefings">
           <nav className="card bf-side" aria-label="Briefings">
-            {groupBriefings(briefings, now).map((g) => (
-              <section key={g.label} aria-label={g.label}>
-                <h2 className="tb-group">{g.label}</h2>
-                {g.items.map((b) => (
-                  <BriefingRow key={b.id} briefing={b} selected={b.id === selected?.id} onOpen={() => onSelect(b.id)} />
+            <section aria-label="Latest">
+              <h2 className="tb-group">Latest</h2>
+              {latest.map((b) => (
+                <BriefingRow
+                  key={b.id}
+                  briefing={b}
+                  showCategory
+                  selected={b.id === selected?.id}
+                  onOpen={() => onSelect(b.id)}
+                />
+              ))}
+            </section>
+            {older && (
+              <section className="bf-side-tabs" aria-label="By category">
+                <BriefingTabs tabs={tabs} active={tab} onChange={setTab} />
+                {groupBriefings(tab.items, now).map((g) => (
+                  <section key={g.label} aria-label={g.label}>
+                    <h2 className="tb-group">{g.label}</h2>
+                    {g.items.map((b) => (
+                      <BriefingRow
+                        key={b.id}
+                        briefing={b}
+                        selected={b.id === selected?.id}
+                        onOpen={() => onSelect(b.id)}
+                      />
+                    ))}
+                  </section>
                 ))}
+                {tab.items.length === 0 && (
+                  <div className="bf-side-empty">No other {tab.label.toLowerCase()} briefings.</div>
+                )}
               </section>
-            ))}
+            )}
           </nav>
 
           {selected && (

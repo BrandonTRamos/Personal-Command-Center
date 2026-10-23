@@ -130,7 +130,7 @@ const store: Store = {
     }
   },
 
-  async publishBriefing({ title, html, source, key }) {
+  async publishBriefing({ title, html, source, category, key }) {
     const publishedAt = new Date().toISOString()
     const existing = key
       ? await listAll((nextToken) =>
@@ -142,13 +142,13 @@ const store: Store = {
       const body = await client.models.BriefingBody.update({ id: match.id, html })
       if (!body.data) checked(await client.models.BriefingBody.create({ id: match.id, html }))
       // Cleared so the new version shows as unread.
-      checked(await client.models.Briefing.update({ id: match.id, title, publishedAt, readAt: null }))
+      checked(await client.models.Briefing.update({ id: match.id, title, category, publishedAt, readAt: null }))
       return { id: match.id, replaced: true }
     }
     // Body first: the app lists Briefing rows, so one never appears before its page exists.
     const id = crypto.randomUUID()
     checked(await client.models.BriefingBody.create({ id, html }))
-    checked(await client.models.Briefing.create({ id, title, source, publishedAt, replaceKey: key }))
+    checked(await client.models.Briefing.create({ id, title, source, category, publishedAt, replaceKey: key }))
     return { id, replaced: false }
   },
 }

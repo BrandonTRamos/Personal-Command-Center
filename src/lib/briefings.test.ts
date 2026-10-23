@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Briefing } from '../data/types'
-import { briefingMeta, dayLabel, groupBriefings, prepareBriefing } from './briefings'
+import { briefingMeta, dayLabel, groupBriefings, prepareBriefing, splitBriefings } from './briefings'
 
 describe('prepareBriefing', () => {
   it('adds the safety rules at the top of <head>', () => {
@@ -45,5 +45,51 @@ describe('grouping and labels', () => {
     expect(dayLabel(new Date(2026, 9, 22, 1, 0), now)).toBe('Today')
     expect(briefingMeta(list[1], now)).toBe('Grokbot · 9:45 PM')
     expect(briefingMeta(list[2], now)).toBe('Grokbot · Yesterday, 7:30 AM')
+  })
+})
+
+describe('splitBriefings', () => {
+  const at = (h: number) => new Date(2026, 9, 22, h, 0).toISOString()
+  const b = (id: string, h: number, category?: string, read = true): Briefing => ({
+    id,
+    title: id,
+    source: 'Grokbot',
+    publishedAt: at(h),
+    category,
+    readAt: read ? at(h + 1) : undefined,
+  })
+
+  it('keeps the newest three on top and files the rest by category, newest first', () => {
+    const { latest, tabs } = splitBriefings([
+      b('film-old', 1, 'film'),
+      b('news-new', 9, 'news'),
+      b('social', 8, 'social'),
+      b('news-old', 2, 'news', false),
+      b('personal', 7, 'personal'),
+      b('news-mid', 5, 'news'),
+      b('legacy', 3),
+      b('retired', 4, 'sports'),
+    ])
+    expect(latest.map((x) => x.id)).toEqual(['news-new', 'social', 'personal'])
+    expect(tabs.map((t) => [t.id, t.label, t.items.map((x) => x.id), t.unread])).toEqual([
+      ['news', 'News', ['news-mid', 'news-old'], 1],
+      ['film', 'Film', ['film-old'], 0],
+      ['social', 'Social', [], 0],
+      ['personal', 'Personal', [], 0],
+      ['other', 'Other', ['retired', 'legacy'], 0],
+    ])
+  })
+
+  it('has every category tab but no Other when everything has a category', () => {
+    const { latest, tabs } = splitBriefings([b('a', 1, 'news'), b('b', 2, 'film')])
+    expect(latest.map((x) => x.id)).toEqual(['b', 'a'])
+    expect(tabs.map((t) => t.id)).toEqual(['news', 'film', 'social', 'personal'])
+    expect(tabs.every((t) => t.items.length === 0)).toBe(true)
+  })
+
+  it('puts the category in front of the agent line', () => {
+    const now = new Date(2026, 9, 22, 22, 0)
+    expect(briefingMeta(b('x', 9, 'film'), now)).toBe('Film · Grokbot · 9:00 AM')
+    expect(briefingMeta(b('x', 9, 'sports'), now)).toBe('Grokbot · 9:00 AM')
   })
 })

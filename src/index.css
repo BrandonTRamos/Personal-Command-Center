@@ -1366,6 +1366,27 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .bf-list { padding: 0 14px; }
 
+/* Category tabs under Latest: one column per tab, labels kept on one line. */
+.bf-tabs { grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); }
+
+.bf-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.bf-tab-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .bf-row {
   width: 100%;
   min-height: 60px;

@@ -1,5 +1,6 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
+import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
@@ -51,7 +52,13 @@ export type Store = {
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
   getToday(date: string): Promise<TodaySnapshot>
   /** Stores a briefing, or replaces the one with the same source and key. */
-  publishBriefing(input: { title: string; html: string; source: string; key?: string }): Promise<{ id: string; replaced: boolean }>
+  publishBriefing(input: {
+    title: string
+    html: string
+    source: string
+    category: BriefingCategory
+    key?: string
+  }): Promise<{ id: string; replaced: boolean }>
 }
 
 export type HttpRequest = { method: string; headers: Record<string, string | undefined>; body: string }
@@ -132,18 +139,24 @@ const TOOLS = [
   {
     name: 'publish_briefing',
     description:
-      "Publish an HTML briefing (a news digest, report and so on) to the Briefings tab of the user's app. Send one complete, self-contained HTML document: inline CSS and scripts, images as https or data: URLs. Inside the app the page cannot make network requests (fetch, XHR) and links open in the browser. Briefings are kept for 3 days. To publish a corrected version of a briefing, pass the same `key` again and it replaces the earlier one.",
+      "Publish an HTML briefing (a news digest, report and so on) to the Briefings tab of the user's app. Send one complete, self-contained HTML document: inline CSS and scripts, images as https or data: URLs. Inside the app the page cannot make network requests (fetch, XHR) and links open in the browser. Briefings are kept for 3 days. Give each one a `category`: the app files briefings under a tab per category. To publish a corrected version of a briefing, pass the same `key` again and it replaces the earlier one.",
     inputSchema: {
       type: 'object',
       properties: {
         html: { type: 'string', description: `The full HTML document, at most ${MAX_BRIEFING_BYTES / 1000} KB.` },
         title: { type: 'string', description: "Shown in the list. Defaults to the page's <title>." },
+        category: {
+          type: 'string',
+          enum: BRIEFING_CATEGORIES.map((c) => c.id),
+          description:
+            'Which tab the briefing goes under: news (current events, markets), film (movies, trailers, box office), social (social media trends, X), personal (the user\'s own life: money, health, family, plans).',
+        },
         key: {
           type: 'string',
           description: 'Optional. Publishing again with the same key replaces that briefing instead of adding another, e.g. "news-2026-10-21-evening".',
         },
       },
-      required: ['html'],
+      required: ['html', 'category'],
       additionalProperties: false,
     },
   },
@@ -283,8 +296,12 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       }
       const title = text(args.title, 'title', 200, false) ?? htmlTitle(html)?.slice(0, 200) ?? 'Briefing'
       const key = text(args.key, 'key', 100, false)
-      const { id, replaced } = await store.publishBriefing({ title, html, source: agent.name, key })
-      return { id, title, replaced }
+      const category = typeof args.category === 'string' ? args.category.trim().toLowerCase() : ''
+      if (!isBriefingCategory(category)) {
+        throw new ToolError(`category is required: one of ${BRIEFING_CATEGORIES.map((c) => c.id).join(', ')}`)
+      }
+      const { id, replaced } = await store.publishBriefing({ title, html, source: agent.name, category, key })
+      return { id, title, category, replaced }
     }
     default:
       throw new Error(`Unknown tool: ${name}`)

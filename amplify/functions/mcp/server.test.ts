@@ -167,27 +167,41 @@ describe('publish_briefing', () => {
   const page = '<!doctype html><html><head><title>\n  News &mdash; Evening &amp; more &#8212; Oct. 21\n</title></head><body>hi</body></html>'
 
   it('takes the title from <title>, entities decoded', async () => {
-    const { result, stored } = await tool('publish_briefing', { html: page })
-    expect(result).toEqual({ id: 'b1', title: 'News — Evening & more — Oct. 21', replaced: false })
-    expect(stored).toMatchObject({ source: 'Grokbot', key: undefined })
+    const { result, stored } = await tool('publish_briefing', { html: page, category: 'news' })
+    expect(result).toEqual({ id: 'b1', title: 'News — Evening & more — Oct. 21', category: 'news', replaced: false })
+    expect(stored).toMatchObject({ source: 'Grokbot', category: 'news', key: undefined })
   })
 
   it('prefers an explicit title and passes the key on', async () => {
-    const { result, stored } = await tool('publish_briefing', { html: page, title: ' X Trends ', key: 'x-2145' })
-    expect(result).toEqual({ id: 'b1', title: 'X Trends', replaced: true })
+    const { result, stored } = await tool('publish_briefing', { html: page, title: ' X Trends ', key: 'x-2145', category: 'social' })
+    expect(result).toEqual({ id: 'b1', title: 'X Trends', category: 'social', replaced: true })
     expect(stored?.key).toBe('x-2145')
     expect(htmlTitle('<p>no title</p>')).toBeUndefined()
-    expect((await tool('publish_briefing', { html: '<p>no title</p>' })).result?.title).toBe('Briefing')
+    expect((await tool('publish_briefing', { html: '<p>no title</p>', category: 'film' })).result?.title).toBe('Briefing')
   })
 
-  it.each([[{}], [{ html: '   ' }], [{ html: 5 }], [{ html: 'é'.repeat(175_001) }], [{ html: '<p>x</p>', key: 'k'.repeat(101) }]])(
-    'rejects %#',
-    async (args) => {
-      expect((await tool('publish_briefing', args)).error).toBeTruthy()
-    },
-  )
+  it('takes the category in any case and lists the choices when it is missing or unknown', async () => {
+    expect((await tool('publish_briefing', { html: page, category: ' Personal ' })).stored?.category).toBe('personal')
+    for (const category of [undefined, 'sports', 5]) {
+      expect((await tool('publish_briefing', { html: page, category })).error).toMatch(
+        /category is required: one of news, film, social, personal/,
+      )
+    }
+  })
+
+  it.each([
+    [{ category: 'news' }],
+    [{ html: '   ', category: 'news' }],
+    [{ html: 5, category: 'news' }],
+    [{ html: 'é'.repeat(175_001), category: 'news' }],
+    [{ html: '<p>x</p>', key: 'k'.repeat(101), category: 'news' }],
+  ])('rejects %#', async (args) => {
+    expect((await tool('publish_briefing', args)).error).toBeTruthy()
+  })
 
   it('says how big a page is when it is too big', async () => {
-    expect((await tool('publish_briefing', { html: 'x'.repeat(400_000) })).error).toMatch(/400 KB; the limit is 350 KB/)
+    expect((await tool('publish_briefing', { html: 'x'.repeat(400_000), category: 'news' })).error).toMatch(
+      /400 KB; the limit is 350 KB/,
+    )
   })
 })

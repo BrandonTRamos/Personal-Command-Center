@@ -814,6 +814,12 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 
 .bf-side .tb-group { padding-left: 12px; }
 
+/* Category tabs in the narrow list column: smaller than the full-width mobile version. */
+.bf-side-tabs { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--divider); }
+.bf-side .bf-tabs { padding: 3px; border-radius: 12px; }
+.bf-side .bf-tabs button { height: 34px; font-size: 13px; }
+.bf-side-empty { padding: 16px 12px; font-size: 13px; color: var(--text-2); }
+
 .bf-side .bf-row {
   min-height: 56px;
   padding: 8px 12px;

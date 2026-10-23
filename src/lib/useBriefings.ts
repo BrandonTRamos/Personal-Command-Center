@@ -126,6 +126,7 @@ function useBackendBriefings(): BriefingsApi {
             source: b.source,
             publishedAt: b.publishedAt,
             readAt: b.readAt ?? undefined,
+            category: b.category ?? undefined,
           }))
           .sort(newestFirst)
         setItems(list)

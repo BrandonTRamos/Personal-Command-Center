@@ -58,8 +58,10 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 **Briefings**
 - HTML pages agents publish (news digests and the like), a few a day, kept 3 days (`KEEP_BRIEFING_DAYS` in `amplify/functions/cleanup/resource.ts`, shown via `KEEP_DAYS` in `src/lib/briefings.ts`)
-- Mobile: list grouped by day (Today, Yesterday, "Mon, Oct 19") with unread dots; a full-screen reader with Back and Delete
-- Desktop: list on the left, the selected briefing filling the right
+- Each has a category the agent picks: News, Film, Social or Personal (`BRIEFING_CATEGORIES` in `src/lib/briefings.ts`, shared with the MCP tool; add new ones there). Older briefings without one go under Other, a tab that only shows while it has something.
+- The screen shows the 3 newest under "Latest" (with their category), then a News / Film / Social / Personal switch for the rest, grouped by day (Today, Yesterday, "Mon, Oct 19"), unread dots on rows and on tabs. Logic: `splitBriefings` in `src/lib/briefings.ts`; tab choice `src/lib/useBriefingTab.ts`.
+- Mobile: that list, with a full-screen reader with Back and Delete
+- Desktop: that list on the left, the selected briefing filling the right
 
 **Visual style**
 - Font: Manrope
@@ -71,7 +73,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 
 ## MCP endpoint
 For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405). The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
-- Tools: `add_summary` (brief item; optional `links`, up to 3 `{label, url}`), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries` with `movedToTask` when turned into a task, and snoozed ones with `snoozedUntil`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
+- Tools: `add_summary` (brief item; optional `links`, up to 3 `{label, url}`), `add_task` (optional `due`, `note`, `description`, `priority` low/normal/high, `repeat` in English or RRULE, `repeat_from` due/done), `get_today` (also lists brief items the user checked off, under `completedSummaries` with `movedToTask` when turned into a task, and snoozed ones with `snoozedUntil`, so agents don't re-add them) (today's brief + overdue/due-today open tasks), `publish_briefing` (`html` up to 350 KB, required `category` news/film/social/personal, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing). Items are tagged with the agent's name as `source`.
 - The Function URL is public, so the function has reserved concurrency 5 (`amplify/backend.ts`); requests beyond that get 429.
 - Auth: `Authorization: Bearer <key>`, one key per agent. Only the SHA-256 hash is stored, in a DynamoDB table defined in `amplify/backend.ts` (not in the data schema, so app users can't read it). Mint a key with `scripts/new-agent-key.sh <agent>` (see the script header for production). List and revoke keys in the app (Settings > Agent keys), backed by the `listAgentKeys`/`revokeAgentKey` operations and `amplify/functions/agent-keys`; MCP records `lastUsedAt` at most hourly.
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
@@ -85,7 +87,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Without a backend the app shows generated demo events.
 
 ## Briefings
-- Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap. DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
+- Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey, category) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap. DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
 - Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens). `prepareBriefing` in `src/lib/briefings.ts` injects a CSP that blocks network requests, `<base target="_blank">` so links open in the browser, and a click handler for `#anchor` links. Never show briefing HTML any other way (e.g. a blob URL would run it with the app's origin).
 - The iframe's `color-scheme` follows the app theme, so pages using `prefers-color-scheme` match it.
 - Offline: `src/lib/useBriefings.ts` saves each page in Cache Storage (`cc-briefings`) and the list in localStorage, and prefetches every kept page.
@@ -106,7 +108,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, task grouping and labels, pending changes and save-error wording, briefings, event mapping, link detection.
+- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, task grouping and labels, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
 - Amplify runs `npm test` before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.

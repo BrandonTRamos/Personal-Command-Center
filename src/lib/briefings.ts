@@ -5,6 +5,55 @@ import { addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 /** How long briefings are kept (KEEP_BRIEFING_DAYS in amplify/functions/cleanup/resource.ts). */
 export const KEEP_DAYS = 3
 
+/** What a briefing is about, chosen by the agent when it publishes (MCP `publish_briefing`). Add new ones here. */
+export const BRIEFING_CATEGORIES = [
+  { id: 'news', label: 'News' },
+  { id: 'film', label: 'Film' },
+  { id: 'social', label: 'Social' },
+  { id: 'personal', label: 'Personal' },
+] as const
+
+export type BriefingCategory = (typeof BRIEFING_CATEGORIES)[number]['id']
+
+/** Briefings from before categories existed (or with one since removed) go under this tab. */
+export const OTHER = { id: 'other', label: 'Other' } as const
+
+export const isBriefingCategory = (value: string): value is BriefingCategory =>
+  BRIEFING_CATEGORIES.some((c) => c.id === value)
+
+/** "News", or undefined when the briefing has no known category. */
+export const categoryLabel = (category: string | undefined) => BRIEFING_CATEGORIES.find((c) => c.id === category)?.label
+
+/** How many of the newest briefings show above the category tabs. */
+export const LATEST_COUNT = 3
+
+export type BriefingTab = { id: string; label: string; items: Briefing[]; unread: number }
+
+/**
+ * The Briefings screen: the newest few on top, then everything older in a tab per category (newest first). Every
+ * category gets a tab so the row of tabs stays put; Other only appears while it has something in it.
+ */
+export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: BriefingTab[] } {
+  const sorted = [...list].sort(newestFirst)
+  const rest = sorted.slice(LATEST_COUNT)
+  const tab = (id: string, label: string, items: Briefing[]): BriefingTab => ({
+    id,
+    label,
+    items,
+    unread: items.filter((b) => !b.readAt).length,
+  })
+  const tabs = BRIEFING_CATEGORIES.map((c) =>
+    tab(
+      c.id,
+      c.label,
+      rest.filter((b) => b.category === c.id),
+    ),
+  )
+  const other = rest.filter((b) => !b.category || !isBriefingCategory(b.category))
+  if (other.length) tabs.push(tab(OTHER.id, OTHER.label, other))
+  return { latest: sorted.slice(0, LATEST_COUNT), tabs }
+}
+
 /**
  * The page may run its own inline scripts and load images and fonts, but can't fetch, post or frame anything.
  * Together with the iframe sandbox (no same origin) it can't reach the app or its sign-in.
@@ -44,11 +93,12 @@ export function dayLabel(date: Date, now: Date): string {
   return `${weekdayShort(date)}, ${monthDay(date)}`
 }
 
-/** "Grokbot · 9:45 PM", with the day too when it isn't today. */
+/** "News · Grokbot · 9:45 PM", with the day too when it isn't today (and no category when it has none). */
 export function briefingMeta(b: Briefing, now: Date): string {
   const at = new Date(b.publishedAt)
   const day = dayLabel(at, now)
-  return `${b.source} · ${day === 'Today' ? '' : `${day}, `}${briefingTime(b)}`
+  const category = categoryLabel(b.category)
+  return `${category ? `${category} · ` : ''}${b.source} · ${day === 'Today' ? '' : `${day}, `}${briefingTime(b)}`
 }
 
 /** Newest first, in groups by local day. */
