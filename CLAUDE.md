@@ -100,8 +100,9 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
 - Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
 - `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 7 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days (one-off completed tasks are kept). Old events are already dropped by the calendar sync.
-- Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle.
+- Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle. The service worker precaches the app and the Latin Manrope font but not the sign-in screen (~830 KB, only needed signed out; `workbox` in `vite.config.ts`).
 - Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
+- Sheets (bottom sheets on mobile, centred dialogs on desktop): Escape closes the top one (`useEscape` in `src/lib/useEscape.ts`; call it in any new sheet), and a sheet's last `.sheet-actions` row stays pinned to the bottom while a long sheet scrolls. Swipe rows (`src/components/SwipeRow.tsx`) move the row directly during a drag rather than re-rendering per touch.
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing

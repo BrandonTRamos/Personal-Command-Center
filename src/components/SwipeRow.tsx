@@ -20,13 +20,21 @@ const MAX_DRAG = 140
  * so vertical scrolling and taps work as normal.
  */
 export function SwipeRow({ className, children, right, left }: Props) {
-  const [dx, setDx] = useState(0)
-  const [dragging, setDragging] = useState(false)
-  const gesture = useRef<{ x: number; y: number; axis: 'x' | 'y' | null } | null>(null)
+  // The drag moves the row directly; React only re-renders when the revealed side or its armed state changes.
+  const [reveal, setReveal] = useState<{ side: 'right' | 'left'; armed: boolean } | null>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const gesture = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; dx: number } | null>(null)
+
+  const move = (dx: number, animate: boolean) => {
+    const el = content.current
+    if (!el) return
+    el.style.transition = animate ? 'transform 180ms ease' : 'none'
+    el.style.transform = dx ? `translateX(${dx}px)` : ''
+  }
 
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0]
-    gesture.current = { x: t.clientX, y: t.clientY, axis: null }
+    gesture.current = { x: t.clientX, y: t.clientY, axis: null, dx: 0 }
   }
 
   const onTouchMove = (e: TouchEvent) => {
@@ -38,36 +46,38 @@ export function SwipeRow({ className, children, right, left }: Props) {
     if (!g.axis && (Math.abs(mx) > 10 || Math.abs(my) > 10)) g.axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'
     if (g.axis !== 'x') return
     const allowed = (mx > 0 && right) || (mx < 0 && left) ? mx : 0
-    setDragging(true)
-    setDx(Math.max(-MAX_DRAG, Math.min(MAX_DRAG, allowed)))
+    g.dx = Math.max(-MAX_DRAG, Math.min(MAX_DRAG, allowed))
+    move(g.dx, false)
+    const next = g.dx ? { side: g.dx > 0 ? ('right' as const) : ('left' as const), armed: Math.abs(g.dx) >= TRIGGER } : null
+    setReveal((prev) => (prev?.side === next?.side && prev?.armed === next?.armed ? prev : next))
   }
 
   const onTouchEnd = () => {
-    if (gesture.current?.axis === 'x') {
-      if (dx >= TRIGGER) right?.onSwipe()
-      else if (dx <= -TRIGGER) left?.onSwipe()
+    const g = gesture.current
+    if (g?.axis === 'x') {
+      if (g.dx >= TRIGGER) right?.onSwipe()
+      else if (g.dx <= -TRIGGER) left?.onSwipe()
     }
     gesture.current = null
-    setDragging(false)
-    setDx(0)
+    move(0, true)
+    setReveal(null)
   }
 
-  const armed = Math.abs(dx) >= TRIGGER
   return (
     <div className="swipe">
-      {right && dx > 0 && (
-        <div className="swipe-bg swipe-right" data-armed={armed} aria-hidden="true">
+      {right && reveal?.side === 'right' && (
+        <div className="swipe-bg swipe-right" data-armed={reveal.armed} aria-hidden="true">
           {right.label}
         </div>
       )}
-      {left && dx < 0 && (
-        <div className="swipe-bg swipe-left" data-armed={armed} aria-hidden="true">
+      {left && reveal?.side === 'left' && (
+        <div className="swipe-bg swipe-left" data-armed={reveal.armed} aria-hidden="true">
           {left.label}
         </div>
       )}
       <div
+        ref={content}
         className={`swipe-content ${className}`}
-        style={{ transform: `translateX(${dx}px)`, transition: dragging ? 'none' : 'transform 180ms ease' }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}

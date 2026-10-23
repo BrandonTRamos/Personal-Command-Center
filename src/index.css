@@ -542,7 +542,7 @@ h2 {
   font-weight: 500;
 }
 
-.row-tall { min-height: 56px; }
+.row-tall { min-height: 56px; padding: 10px 0; }
 
 .row-text {
   flex: 1;
@@ -693,14 +693,17 @@ h2 {
 }
 
 .sheet {
+  --sheet-x: 20px;
+  --sheet-bottom: max(24px, env(safe-area-inset-bottom));
   width: 100%;
   max-width: 430px;
   max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 20px var(--sheet-x) var(--sheet-bottom);
   background: var(--card);
   border-radius: 22px 22px 0 0;
 }
@@ -784,6 +787,16 @@ textarea.field {
   gap: 10px;
 }
 
+/* A sheet's closing buttons (Save, Cancel, Done) stay in reach while a long sheet scrolls under them. */
+.sheet > .sheet-actions:last-child {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-bottom));
+  margin: 0 calc(-1 * var(--sheet-x)) calc(-1 * var(--sheet-bottom));
+  padding: 12px var(--sheet-x) var(--sheet-bottom);
+  background: var(--card);
+  box-shadow: 0 -1px 0 var(--divider);
+}
+
 .btn {
   flex: 1;
   min-height: 48px;
@@ -815,6 +828,7 @@ textarea.field {
 }
 
 .link-btn {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 8px;
   border: none;
@@ -1319,7 +1333,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 .key-main { min-width: 0; }
 .key-id { font-family: ui-monospace, monospace; }
 
-.key-row .btn { flex: none; min-height: 40px; padding: 0 14px; font-size: 14px; }
+.key-row .btn { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; }
 
 .key-actions { display: flex; gap: 8px; }
 

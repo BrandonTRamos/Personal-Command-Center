@@ -228,7 +228,8 @@
 }
 
 .dt-app .brief-src { line-height: 24px; }
-.dt-app .brief-more { margin-top: -10px; margin-bottom: -10px; }
+/* 36px rather than 44px (a pointer, not a finger) so neighbouring items' buttons don't overlap. */
+.dt-app .brief-more { width: 36px; height: 36px; margin: -6px -8px -6px -2px; }
 
 .dt-app .brief-check { margin: -6px -6px -6px -8px; }
 .dt-app .brief-undo button { min-height: 36px; }
@@ -341,7 +342,7 @@
   flex-direction: column;
   gap: 1px;
   overflow: hidden;
-  padding: 5px 8px;
+  padding: 5px 6px;
   border: none;
   border-left: 3px solid var(--c);
   border-radius: 8px;
@@ -361,13 +362,19 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
+  /* Long words hyphenate in a narrow day column instead of spilling out of the block. */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* Side-by-side events get less padding and clip to one line instead of breaking mid-word. */
 .ev[data-narrow='true'] { padding: 4px 5px; }
 
+/* Short events (under 90 minutes) only have room for one line of title and the time, so clip both. */
 .ev[data-narrow='true'] .ev-title,
-.ev[data-narrow='true'] .ev-meta {
+.ev[data-narrow='true'] .ev-meta,
+.ev[data-short='true'] .ev-title,
+.ev[data-short='true'] .ev-meta {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -394,7 +401,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 .wk {
   display: flex;
   flex-direction: column;
-  padding: 0 20px 24px;
+  padding: 0 16px 24px;
 }
 
 .wk-grid {
@@ -631,6 +638,8 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 .dt-app .sheet-backdrop { align-items: center; }
 
 .dt-app .sheet {
+  --sheet-x: 24px;
+  --sheet-bottom: 24px;
   max-width: 420px;
   padding: 24px;
   border-radius: 22px;
@@ -733,6 +742,11 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 @container tb (max-width: 470px) {
   .c-priority { display: none; }
   .tb .tb-row { grid-template-columns: 20px minmax(120px, 1fr) 120px 84px; }
+}
+
+/* On mid-size screens a narrower side panel leaves the week grid room for event titles. */
+@media (max-width: 1440px) {
+  .dt-split { grid-template-columns: minmax(0, 1fr) 300px; }
 }
 
 /* Side panels move below the main card, and the Today cards stack, when there isn't room for two columns. */

@@ -5,10 +5,12 @@ import { ago } from '../lib/events'
 import { useNow } from '../lib/now'
 import { useAgentKeys } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
+import { useEscape } from '../lib/useEscape'
 import { NotifyToggle } from './NotifyToggle'
 
 /** Settings: notifications (this device, plus what's sent and when) and MCP agent keys. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  useEscape(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div

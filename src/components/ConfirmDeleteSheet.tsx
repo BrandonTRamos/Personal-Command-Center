@@ -1,3 +1,5 @@
+import { useEscape } from '../lib/useEscape'
+
 type Props = {
   title: string
   message: string
@@ -7,6 +9,7 @@ type Props = {
 
 /** "Are you sure?" step before anything is deleted. Cancel is focused so a stray Enter doesn't delete. */
 export function ConfirmDeleteSheet({ title, message, onConfirm, onClose }: Props) {
+  useEscape(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="alertdialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>

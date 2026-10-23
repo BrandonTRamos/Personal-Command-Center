@@ -139,7 +139,7 @@ export function CalendarDesktop({ events }: Props) {
                   <div key={key} className="wk-col" data-today={key === todayKey}>
                     {dayEvents.map((e) => {
                       const style = {
-                        ...blockStyle(e, first, last, slots.get(e.id), 4, 4, 38),
+                        ...blockStyle(e, first, last, slots.get(e.id), 3, 3, 38),
                         '--c': CALENDAR_COLORS[e.calendar],
                       }
                       return (
@@ -148,6 +148,7 @@ export function CalendarDesktop({ events }: Props) {
                           type="button"
                           className="ev"
                           data-narrow={(slots.get(e.id)?.cols ?? 1) > 1}
+                          data-short={e.end - e.start < 90}
                           aria-pressed={e.id === selected?.id}
                           style={style as CSSProperties}
                           onClick={() => setPicked(e.id)}

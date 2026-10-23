@@ -5,6 +5,7 @@ import { useNow } from '../lib/now'
 import { findLinks } from '../lib/links'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf } from '../lib/tasks'
+import { useEscape } from '../lib/useEscape'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 
@@ -18,6 +19,7 @@ type Props = {
 }
 
 export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip }: Props) {
+  useEscape(onClose)
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [notes, setNotes] = useState(task.notes ?? '')

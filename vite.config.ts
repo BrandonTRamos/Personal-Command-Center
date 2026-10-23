@@ -10,8 +10,14 @@ export default defineConfig({
       // A new version waits until the user taps Refresh in the update banner (src/components/UpdateBanner.tsx).
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
-      // Push notification handlers, added to the generated service worker.
-      workbox: { importScripts: ['push-sw.js'] },
+      workbox: {
+        // Push notification handlers, added to the generated service worker.
+        importScripts: ['push-sw.js'],
+        // Precache the app and the Latin Manrope font (so text looks right offline). Leave out the sign-in screen
+        // (about 830 KB with its Amplify UI styles): it's only needed signed out, which needs the network anyway.
+        globPatterns: ['**/*.{js,css,html}', 'assets/manrope-latin-wght-normal-*.woff2'],
+        globIgnores: ['**/node_modules/**/*', 'sw.js', 'workbox-*.js', '**/SignInScreen-*'],
+      },
       manifest: {
         name: 'Command Center',
         short_name: 'Command',

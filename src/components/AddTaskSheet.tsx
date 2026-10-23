@@ -3,6 +3,7 @@ import type { NewTask, Priority } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
+import { useEscape } from '../lib/useEscape'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 
@@ -12,6 +13,7 @@ type Props = {
 }
 
 export function AddTaskSheet({ onAdd, onClose }: Props) {
+  useEscape(onClose)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [due, setDue] = useState(() => toISODate(new Date()))
