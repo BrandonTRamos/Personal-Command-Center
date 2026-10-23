@@ -140,8 +140,11 @@ const TOOLS = [
           type: 'string',
           description: 'Optional push notification at this "HH:MM" (24-hour) on the due date, e.g. "08:00". Needs due_time. Use this or remind_minutes_before, not both.',
         },
-        note: { type: 'string', description: 'Short secondary line shown under the title, e.g. "3 emails".' },
-        description: { type: 'string', description: 'Longer explanation of the task.' },
+        note: { type: 'string', description: 'A few words shown under the title in lists, e.g. "3 emails" (max 100).' },
+        notes: {
+          type: 'string',
+          description: 'Longer notes: details, steps, links (max 2000). Shown in the task\'s Notes. (Older name: description.)',
+        },
         priority: { type: 'string', enum: ['low', 'normal', 'high'], description: 'Defaults to normal.' },
         category: {
           type: 'string',
@@ -341,7 +344,8 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
         title: text(args.title, 'title', 200, true)!,
         due: date(args.due, 'due'),
         note: text(args.note, 'note', 100, false),
-        description: text(args.description, 'description', 2000, false),
+        // `description` is the older name for notes; still accepted.
+        description: text(args.notes ?? args.description, 'notes', 2000, false),
         priority: priority(args.priority),
         ...repeat(args, date(args.due, 'due'), store.today()),
       }

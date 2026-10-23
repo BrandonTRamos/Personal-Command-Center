@@ -144,7 +144,7 @@ export function nextOf(task: Task, today: string): { due: string; repeat: string
   }
 }
 
-/** The new task created when a repeating one is completed: same title, details and schedule, notes left behind. */
+/** The new task created when a repeating one is completed: same title, notes, details and schedule. */
 export function occurrenceAfter(task: Task, next: { due: string; repeat: string }) {
   return {
     title: task.title,
@@ -164,6 +164,16 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
     done: false,
   }
 }
+
+/**
+ * A task's notes: one field in the app ("Notes"), stored in `description`. Tasks from before the merge may also have
+ * text in the old separate `notes` field; it's shown after, and folded into `description` when the task is next saved.
+ */
+export const taskNotes = (task: { description?: string | null; notes?: string | null }) =>
+  [task.description, task.notes]
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .join('\n\n')
 
 /** Longest category name; the MCP tool enforces the same. */
 export const CATEGORY_MAX = 40

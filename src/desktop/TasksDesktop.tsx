@@ -8,7 +8,7 @@ import { RepeatField } from '../components/RepeatField'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
-import { DescriptionButton, DescriptionSheet } from '../components/TaskDescription'
+import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { TaskSearch } from '../components/TaskSearch'
 import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
@@ -26,6 +26,7 @@ import {
   priorityOf,
   sortTasks,
   taskCategories,
+  taskNotes,
 } from '../lib/tasks'
 
 type Filter = 'upcoming' | 'done'
@@ -50,8 +51,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [priority, setPriority] = useState<Priority>('normal')
   const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
-  const [describing, setDescribing] = useState<string | null>(null)
-  const described = tasks.find((t) => t.id === describing)
+  const [notesFor, setNotesFor] = useState<string | null>(null)
+  const withNotes = tasks.find((t) => t.id === notesFor)
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
   const [time, setTime] = useState('')
@@ -172,9 +173,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                         <CategoryTag task={t} />
                       </span>
                     )}
-                    {t.description && (
+                    {taskNotes(t) && (
                       <span className="row-sub">
-                        <Linkify text={t.description} />
+                        <Linkify text={taskNotes(t)} />
                       </span>
                     )}
                   </RowOpen>
@@ -190,7 +191,7 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                   </span>
                   <RowActions
                     title={t.title}
-                    before={<DescriptionButton task={t} onOpen={() => setDescribing(t.id)} />}
+                    before={<NotesButton task={t} onOpen={() => setNotesFor(t.id)} />}
                     onEdit={() => onOpen(t.id)}
                     onDelete={() => onDelete(t.id)}
                   />
@@ -223,7 +224,7 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
               />
             </label>
             <label className="qa-label">
-              Description
+              Notes
               <textarea
                 className="field"
                 rows={3}
@@ -289,13 +290,13 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
           </section>
         </aside>
       </div>
-      {described && (
-        <DescriptionSheet
-          task={described}
-          onClose={() => setDescribing(null)}
+      {withNotes && (
+        <NotesSheet
+          task={withNotes}
+          onClose={() => setNotesFor(null)}
           onEdit={() => {
-            setDescribing(null)
-            onOpen(described.id)
+            setNotesFor(null)
+            onOpen(withNotes.id)
           }}
         />
       )}

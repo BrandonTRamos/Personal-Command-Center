@@ -125,6 +125,12 @@ describe('add_task', () => {
     expect((await tool('add_task', { title: 'Urgent', priority: 'high' })).stored?.priority).toBe('high')
   })
 
+  it('takes notes, also under their older name description', async () => {
+    expect((await tool('add_task', { title: 'Fix gate', notes: 'Hinge screws, 2 inch' })).stored?.description).toBe('Hinge screws, 2 inch')
+    expect((await tool('add_task', { title: 'Fix gate', description: 'Old name' })).stored?.description).toBe('Old name')
+    expect((await tool('add_task', { title: 'x', notes: 'n'.repeat(2001) })).error).toMatch(/notes/)
+  })
+
   it('takes a due time and a reminder', async () => {
     let t = (await tool('add_task', { title: 'Rent', due: '2026-10-23', due_time: '17:00', remind_minutes_before: 30 })).stored
     expect([t?.dueTime, t?.remindBefore, t?.remindAt]).toEqual(['17:00', 30, undefined])

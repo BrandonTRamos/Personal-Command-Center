@@ -7,7 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-10-23
 
 ### Added
-- A notes button on tasks that have a description (on Today and Tasks) pops up just the description, with a button to edit the task.
+- A notes button on tasks that have notes (on Today and Tasks) pops up just the notes, with a button to edit the task.
 - Tasks can have a due time as well as a date. With a time, you can set a reminder: at the time, some minutes or hours before, the day before, or at a set time that day. It arrives as a push notification (within a few minutes of the time) on devices with notifications on. Agents can set times and reminders too.
 - Tasks with a time show it (on the right on Today) and a bell when a reminder is set; on a day, timed tasks come first, and one whose time has passed turns red.
 - Task categories: give a task one category (like Home or Errands) when adding or editing it; ones you've used are suggested, and the same name in different capitals is treated as one. Agents can set it too. Shown as a tag on the task.
@@ -17,6 +17,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Briefings tab shows the 3 newest under "Latest", then News / Film / Social / Personal tabs for the rest. Agents now give each briefing a category when they publish it (required by `publish_briefing`); older ones without one sit under "Other" until they expire.
 
 ### Changed
+- A task's Description and Notes are now one "Notes" field. Tasks that had both show them together (description first), and they're saved as one the next time you save the task. Notes now carry over to the next occurrence of a repeating task. Agents send it as `notes` (the old name still works).
 - On the phone, task rows no longer have a checkbox: swipe right to complete, or use Mark done in the task sheet. Desktop keeps its checkboxes.
 - Briefings are kept for 3 days instead of 7.
 - Desktop calendar: the side panel is narrower on mid-size screens so the week grid has room for event titles.

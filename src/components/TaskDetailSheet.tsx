@@ -4,7 +4,7 @@ import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { findLinks } from '../lib/links'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { addedLabel, nextOf, priorityOf } from '../lib/tasks'
+import { addedLabel, nextOf, priorityOf, taskNotes } from '../lib/tasks'
 import { useEscape } from '../lib/useEscape'
 import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
@@ -28,8 +28,8 @@ type Props = {
 export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories }: Props) {
   useEscape(onClose)
   const [title, setTitle] = useState(task.title)
-  const [description, setDescription] = useState(task.description ?? '')
-  const [notes, setNotes] = useState(task.notes ?? '')
+  // One Notes field: older tasks' separate notes text is shown after the description and saved into it.
+  const [notes, setNotes] = useState(() => taskNotes(task))
   const [due, setDue] = useState(task.due ?? '')
   const [time, setTime] = useState(task.dueTime ?? '')
   const [reminder, setReminder] = useState<Reminder>(() => reminderOf(task))
@@ -42,7 +42,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   // Offered for the saved schedule; changes in the form apply once saved.
   const skipTo = !task.done && nextOf(task, today)
   const added = addedLabel(task, now)
-  const links = findLinks(title, description, notes, task.note)
+  const links = findLinks(title, notes, task.note)
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -54,8 +54,9 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       dueTime: time || null,
       remindBefore: reminder.kind === 'before' ? reminder.minutes : null,
       remindAt: reminder.kind === 'at' ? reminder.time : null,
-      description: description.trim(),
-      notes: notes.trim(),
+      description: notes.trim(),
+      // Folded into description above, so the old separate field is cleared.
+      notes: '',
       priority,
       category: category.trim(),
       repeat: repeatCheck.value?.rule ?? null,
@@ -95,13 +96,13 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
           <input className="field" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="field-label">
-          Description
+          Notes
           <textarea
             className="field"
-            rows={3}
-            placeholder="What is this task?"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            rows={4}
+            placeholder="Details, links, anything worth remembering"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
           />
         </label>
         <div className="field-label">
@@ -139,16 +140,6 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
           <PriorityPicker value={priority} onChange={setPriority} />
         </div>
         <CategoryField id="task" value={category} onChange={setCategory} suggestions={categories} />
-        <label className="field-label">
-          Notes
-          <textarea
-            className="field"
-            rows={5}
-            placeholder="Anything worth remembering"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </label>
         {links.length > 0 && (
           <div className="field-label">
             Links

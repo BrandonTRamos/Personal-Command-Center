@@ -729,7 +729,7 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 
 .tb-search { margin-bottom: 14px; }
 
-/* Edit and delete stay at the right edge whether or not a row has the description button. */
+/* Edit and delete stay at the right edge whether or not a row has the notes button. */
 .tb .row-actions { justify-content: flex-end; }
 
 /* Repeat schedule and category under a task's title. */

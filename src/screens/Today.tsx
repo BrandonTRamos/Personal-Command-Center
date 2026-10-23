@@ -17,7 +17,7 @@ import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
-import { DescriptionButton, DescriptionSheet } from '../components/TaskDescription'
+import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { groupOf, isOverdue, sortTasks } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
@@ -54,8 +54,8 @@ export function Today({
   const today = toISODate(now)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
-  const [describing, setDescribing] = useState<string | null>(null)
-  const described = tasks.find((t) => t.id === describing)
+  const [notesFor, setNotesFor] = useState<string | null>(null)
+  const withNotes = tasks.find((t) => t.id === notesFor)
   // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
@@ -188,7 +188,7 @@ export function Today({
                 <ReminderTag task={t} compact />
                 <RepeatTag task={t} compact />
                 <PriorityTag task={t} />
-                <DescriptionButton task={t} onOpen={() => setDescribing(t.id)} />
+                <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
               </SwipeRow>
             ))}
           </div>
@@ -213,13 +213,13 @@ export function Today({
           onClose={() => setActionId(null)}
         />
       )}
-      {described && (
-        <DescriptionSheet
-          task={described}
-          onClose={() => setDescribing(null)}
+      {withNotes && (
+        <NotesSheet
+          task={withNotes}
+          onClose={() => setNotesFor(null)}
           onEdit={() => {
-            setDescribing(null)
-            onOpen(described.id)
+            setNotesFor(null)
+            onOpen(withNotes.id)
           }}
         />
       )}

@@ -70,7 +70,7 @@ export function AddTaskSheet({ onAdd, onClose, categories }: Props) {
           onChange={(e) => setTitle(e.target.value)}
         />
         <label className="field-label">
-          Description
+          Notes
           <textarea
             className="field"
             rows={3}

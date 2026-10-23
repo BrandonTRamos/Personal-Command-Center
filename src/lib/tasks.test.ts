@@ -14,6 +14,7 @@ import {
   sortTasks,
   taskCategories,
   taskMeta,
+  taskNotes,
 } from './tasks'
 
 // Thursday, Oct 22, 2026, mid-morning.
@@ -232,5 +233,14 @@ describe('due times', () => {
       dueTime: '08:00',
       remindBefore: 10,
     })
+  })
+})
+
+describe('taskNotes', () => {
+  it('is the description, with older separate notes after it', () => {
+    expect(taskNotes({ description: 'Online at the DMV.', notes: 'Fee is $120.' })).toBe('Online at the DMV.\n\nFee is $120.')
+    expect(taskNotes({ description: '  Only this  ' })).toBe('Only this')
+    expect(taskNotes({ notes: 'Only old notes' })).toBe('Only old notes')
+    expect(taskNotes({ description: ' ', notes: null })).toBe('')
   })
 })
