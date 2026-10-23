@@ -13,6 +13,7 @@ Diagram: `docs/architecture.svg` (update it when services change).
 
 ## Deploy and operations
 - Production: Amplify app `d2bie18ezxg8tg`, branch `main`, region `us-east-1`, https://main.d2bie18ezxg8tg.amplifyapp.com. Every push to `main` runs `amplify.yml`: `npm ci`, `npm test`, `ampx pipeline-deploy` (backend), then `npm run build` (app). A failing test stops the deploy.
+- Every deploy adds its changes to `CHANGELOG.md` (see Working preferences).
 - Check a build: `aws amplify list-jobs --app-id d2bie18ezxg8tg --branch-name main --region us-east-1 --max-items 3`. A deploy takes about 5–20 minutes (longer when tables change). App changes reach devices only after the user taps Refresh on the update banner.
 - Production outputs (MCP URL, agent keys table): `npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --format json --out-dir /tmp/prod-outputs`. `amplify_outputs.json` is gitignored; without it the app runs in demo mode.
 - Dependencies: Amplify builds with Node 22 / npm 10, and an npm 11 lockfile breaks its `npm ci`. Add packages with `npx -y npm@10 install <pkg> --package-lock-only`, then `npx -y npm@10 ci`, and check with `npx -y npm@10 ci --dry-run`. Make sure the lockfile diff only adds entries.
@@ -120,6 +121,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 
 ## Working preferences
 - Keep this file up to date: when a change adds, removes or alters a feature, model, function, tool, setting or workflow, update the matching section here in the same commit (and `docs/architecture.svg` if services change). Future sessions rely on it being accurate.
+- Keep `CHANGELOG.md` up to date: every push to `main` (a deploy) adds a line for each feature, change, fix or behind-the-scenes improvement it ships, under today's date (newest first; add the date heading if it isn't there yet) and the right section (Added, Changed, Fixed, Behind the scenes). Write it in the same commit or push, in plain language for Brandon, not code terms. Notes-only pushes (docs, CLAUDE.md) don't need an entry.
 - Keep answers short and direct
 - When troubleshooting, one command at a time
 - Explain in plain language; Brandon often reads from his phone

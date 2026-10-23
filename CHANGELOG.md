@@ -1,0 +1,84 @@
+# Changelog
+
+What changed in Command Center, newest first, one section per deploy day. Written for the person using the app, in plain language. Every push to `main` (a deploy) adds its changes here in the same push.
+
+Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
+
+## 2026-10-23
+
+### Added
+- Briefings tab shows the 3 newest under "Latest", then News / Film / Social / Personal tabs for the rest. Agents now give each briefing a category when they publish it (required by `publish_briefing`); older ones without one sit under "Other" until they expire.
+
+### Changed
+- Briefings are kept for 3 days instead of 7.
+- Desktop calendar: the side panel is narrower on mid-size screens so the week grid has room for event titles.
+- Task rows on the Tasks screen have more space above and below.
+
+### Fixed
+- Sheets close with Escape on desktop.
+- Save / Cancel / Done stay visible at the bottom of long sheets on the phone, instead of being cut off.
+- Scrolling inside a sheet no longer scrolls the page behind it.
+- Desktop brief: the "⋯" buttons no longer overlap the item above or below.
+- Desktop calendar: event titles no longer spill out of narrow day columns; short events trim to one line.
+- Edit and Revoke buttons are full finger size.
+
+### Behind the scenes
+- Swiping a task moves the row without redrawing it on every finger movement, so swipes are smoother.
+- The app saves about 630 KB per device for offline use, down from about 1.4 MB (the sign-in screen is no longer stored; the font now is).
+- Amplify connects to GitHub through the GitHub App, so deploys no longer depend on a token that expires.
+
+## 2026-10-22
+
+### Added
+- Repeating tasks: daily, weekly, monthly and custom schedules, typed in plain English or picked from a custom editor. Completing one creates the next; the server does this, so it works from any device or agent.
+- Brief item menu ("⋯"): make it a task, or snooze it for an hour, until this evening or until tomorrow morning, each with Undo.
+- Agent link buttons under brief items.
+- Count badge on the app icon showing what agents added since the app was last open.
+- Radar launch screen with a typed status line while the first data loads.
+- The small radar icon in the brief header and desktop sidebar sweeps like the launch screen.
+- A red message at the top when a change can't be saved, saying what failed and why.
+
+### Changed
+- Changes to tasks and brief items show on screen straight away instead of after a few seconds.
+- Ticked-off tasks leave the Today list straight away, with Undo for 8 seconds.
+- Tasks screen groups: This week, This weekend and Next week instead of one "This week".
+
+### Behind the scenes
+- Automated tests run before every deploy; a failing test stops it.
+- The public agent endpoint (MCP) handles at most 5 requests at once, as a cost ceiling.
+- Every backend resource is tagged `project: command-center` for cost tracking.
+- Architecture diagram (`docs/architecture.svg`).
+
+## 2026-10-21
+
+### Added
+- Task priority (low / normal / high), when each task was added, and edit / delete buttons.
+- Brief check-off boxes.
+- Dark mode based on the radar icon, with a System / Light / Dark picker.
+- Delete all completed tasks from the Completed tab.
+- Swipe between weeks on the phone calendar.
+- Swipe actions on tasks (Done, Tomorrow) and a details sheet for events.
+- Update banner ("A new version is available · Refresh").
+- Push notifications: morning brief, event reminders and new briefings, set up in Settings.
+- Agent key management in Settings.
+- Clickable links in tasks, the brief and events; event notes and meeting links from Google Calendar.
+- Briefings tab for HTML pages agents publish.
+- "No date" option when adding a task.
+
+### Changed
+- Today shows only tasks due today; the task list is a table on desktop.
+- Phone Today event cards show their calendar's colour and label.
+- Events stay on Today until they end.
+- The green radar is the app icon and brief logo.
+- Removed the New event button (the calendar is read-only).
+
+### Fixed
+- The tab bar stays put on iPhone.
+- Agent keys failing to load in Settings.
+- Live data reloads when the app comes back from the background (iPhone drops the connection while it's closed).
+
+## 2026-10-20
+
+### Added
+- First version: Today (brief, events, tasks), Calendar synced from Google Calendar, Tasks, sign-in.
+- Agent endpoint (MCP) so outside agents can add brief items and tasks.
