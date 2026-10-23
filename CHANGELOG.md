@@ -25,6 +25,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Fixed
 - On iPhone, Gmail links (like "Open email" on a brief item) open the Gmail app instead of the browser.
+- On iPhone, "Open email" links from agents now open that email in the Gmail app, not just the inbox.
 - Sheets close with Escape on desktop.
 - Save / Cancel / Done stay visible at the bottom of long sheets on the phone, instead of being cut off.
 - Scrolling inside a sheet no longer scrolls the page behind it.
