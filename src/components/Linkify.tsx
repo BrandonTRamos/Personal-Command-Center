@@ -1,5 +1,6 @@
 import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
-import { splitLinks } from '../lib/links'
+import { linkAttrs, splitLinks } from '../lib/links'
+import { isAppleMobile } from '../lib/platform'
 
 /**
  * Text with any web or email addresses made clickable. Web links open in a new tab, which on a phone hands off
@@ -14,8 +15,7 @@ export function Linkify({ text }: { text: string }) {
           <a
             key={i}
             className="inline-link"
-            href={part.href}
-            {...(part.href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+            {...linkAttrs(part.href, isAppleMobile())}
             onClick={(e) => e.stopPropagation()}
           >
             {part.text}

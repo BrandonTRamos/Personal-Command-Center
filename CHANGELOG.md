@@ -24,6 +24,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Task rows on the Tasks screen have more space above and below.
 
 ### Fixed
+- On iPhone, Gmail links (like "Open email" on a brief item) open the Gmail app instead of the browser.
 - Sheets close with Escape on desktop.
 - Save / Cancel / Done stay visible at the bottom of long sheets on the phone, instead of being cut off.
 - Scrolling inside a sheet no longer scrolls the page behind it.

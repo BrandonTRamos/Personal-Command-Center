@@ -30,7 +30,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 **Today**
 - Date and greeting ("Good afternoon, Brandon")
 - Dark brief card: agent summaries with a check-off box, header "Your brief · N things need you"
-  - Agent link buttons (up to 3 pills under an item) open in the browser or app
+  - Agent link buttons (up to 3 pills under an item) open in the browser or app. On iPhone/iPad, Gmail links (mail.google.com) open the Gmail app instead (`googlegmail://`, to the email itself when the link has an older hex thread id, else the inbox), since a home-screen app always opens web links in the browser; the same applies to links in task notes (`appHref`/`linkAttrs` in `src/lib/links.ts`, `isAppleMobile` in `src/lib/platform.ts`)
   - "⋯" per item: Make it a task (due today, agent kept as source, links copied into its notes; item leaves the brief with `taskId` set) or Snooze (an hour, this evening, tomorrow 8 AM). Undo for each, for 8 seconds
   - A snoozed item shows on the day its snooze ends, even a later day: `src/lib/briefDay.ts` (`briefDayFilter`, `onBriefDay`, `showingNow`) decides what is on a day's brief, shared by the app, `get_today` and the notify function. Logic for the menu is in `src/lib/briefActions.ts`
 - Today's events as compact cards, with a link to Calendar

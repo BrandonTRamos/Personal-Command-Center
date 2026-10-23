@@ -2,7 +2,8 @@ import { useState, type SubmitEvent } from 'react'
 import type { Priority, Task, TaskPatch } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { findLinks } from '../lib/links'
+import { findLinks, linkAttrs } from '../lib/links'
+import { isAppleMobile } from '../lib/platform'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf, taskNotes } from '../lib/tasks'
 import { useEscape } from '../lib/useEscape'
@@ -148,8 +149,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
                 <a
                   key={l.href}
                   className="inline-link"
-                  href={l.href}
-                  {...(l.href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                  {...linkAttrs(l.href, isAppleMobile())}
                 >
                   {l.text}
                 </a>

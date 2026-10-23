@@ -43,3 +43,30 @@ export function findLinks(...texts: (string | null | undefined)[]): Required<Lin
   }
   return [...seen.values()]
 }
+
+/**
+ * Where a link should really go on this device. On an iPhone or iPad a home-screen app opens web links in the browser
+ * and never hands them to the matching app, so Gmail links go to the Gmail app (its `googlegmail://` scheme) instead:
+ * to the email itself when the link names its thread in the older hex form, else to the inbox. Everything else is
+ * left as it is.
+ */
+export function appHref(href: string, appleMobile: boolean): string {
+  if (!appleMobile) return href
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return href
+  }
+  if (url.hostname !== 'mail.google.com') return href
+  // https://mail.google.com/mail/u/1/#inbox/18c2f0a1b2c3d4e5 → account 1, thread 18c2f0a1b2c3d4e5
+  const account = /\/u\/(\d+)/.exec(url.pathname)?.[1] ?? '0'
+  const thread = url.hash.split('/').at(-1) ?? ''
+  return /^[0-9a-f]{16}$/i.test(thread) ? `googlegmail:///cv=${thread}/accounts/${account}/label/all` : 'googlegmail://'
+}
+
+/** `href` and, for web links, `target`/`rel` to open them outside the app. App links (mailto:, googlegmail:) open directly. */
+export function linkAttrs(href: string, appleMobile: boolean): { href: string; target?: string; rel?: string } {
+  const to = appHref(href, appleMobile)
+  return /^https?:/i.test(to) ? { href: to, target: '_blank', rel: 'noopener noreferrer' } : { href: to }
+}

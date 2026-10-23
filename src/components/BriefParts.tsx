@@ -1,4 +1,6 @@
 import type { BriefLink, Summary } from '../data/types'
+import { linkAttrs } from '../lib/links'
+import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
 import { snoozedLabel, snoozeOptions } from '../lib/briefActions'
 import type { Cleared } from '../lib/useSummaries'
@@ -23,8 +25,7 @@ export function BriefLinks({ links }: { links?: BriefLink[] }) {
         <a
           key={`${l.label} ${l.url}`}
           className="brief-link"
-          href={l.url}
-          {...(l.url.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+          {...linkAttrs(l.url, isAppleMobile())}
         >
           {l.label}
           <ArrowUpRightIcon size={12} />
