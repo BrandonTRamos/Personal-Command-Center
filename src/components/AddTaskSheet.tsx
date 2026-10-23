@@ -4,7 +4,9 @@ import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { useEscape } from '../lib/useEscape'
+import { type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
+import { DueTimeFields } from './DueTimeFields'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 
@@ -20,6 +22,8 @@ export function AddTaskSheet({ onAdd, onClose, categories }: Props) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [due, setDue] = useState(() => toISODate(new Date()))
+  const [time, setTime] = useState('')
+  const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
   const [priority, setPriority] = useState<Priority>('normal')
   const [category, setCategory] = useState('')
   const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(new Date())))
@@ -33,6 +37,9 @@ export function AddTaskSheet({ onAdd, onClose, categories }: Props) {
     onAdd({
       title: trimmed,
       due: due || null,
+      dueTime: time || undefined,
+      remindBefore: reminder.kind === 'before' ? reminder.minutes : undefined,
+      remindAt: reminder.kind === 'at' ? reminder.time : undefined,
       description: description.trim() || undefined,
       priority,
       category: category.trim() || undefined,
@@ -88,6 +95,14 @@ export function AddTaskSheet({ onAdd, onClose, categories }: Props) {
             </button>
           </div>
         </div>
+        <DueTimeFields
+          id="add-task"
+          due={due}
+          time={time}
+          onTime={setTime}
+          reminder={reminder}
+          onReminder={setReminder}
+        />
         <RepeatField id="add-task" state={repeat} onChange={setRepeat} due={due} />
         <div className="field-label">
           Priority

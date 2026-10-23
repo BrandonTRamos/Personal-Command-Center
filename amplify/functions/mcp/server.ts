@@ -3,6 +3,7 @@
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
+import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -13,6 +14,12 @@ export type Priority = 'low' | 'normal' | 'high'
 export type TaskInput = {
   title: string
   due?: string
+  /** "HH:MM" (24-hour) in the app's timezone; needs `due`. */
+  dueTime?: string
+  /** Push reminder this many minutes before `dueTime` (0 = at the time). */
+  remindBefore?: number
+  /** Push reminder at this "HH:MM" on the due date. */
+  remindAt?: string
   note?: string
   description?: string
   priority?: Priority
@@ -41,6 +48,10 @@ type TaskView = {
   id: string
   title: string
   due: string | null
+  /** "HH:MM", or null when it has no time. */
+  dueTime: string | null
+  /** e.g. "15 min before", "At 8 AM", or null for none. */
+  reminder: string | null
   priority: Priority
   source: string | null
   note: string | null
@@ -115,6 +126,20 @@ const TOOLS = [
       properties: {
         title: { type: 'string', description: 'What needs doing.' },
         due: { type: 'string', description: 'YYYY-MM-DD. Omit for no due date.' },
+        due_time: {
+          type: 'string',
+          description: 'Optional time it is due, "HH:MM" 24-hour in the user\'s timezone (America/New_York), e.g. "17:30". Needs `due`.',
+        },
+        remind_minutes_before: {
+          type: 'integer',
+          minimum: 0,
+          maximum: MAX_REMIND_BEFORE,
+          description: 'Optional push notification this many minutes before due_time (0 = at the time, 1440 = the day before). Needs due_time. Use this or remind_at, not both.',
+        },
+        remind_at: {
+          type: 'string',
+          description: 'Optional push notification at this "HH:MM" (24-hour) on the due date, e.g. "08:00". Needs due_time. Use this or remind_minutes_before, not both.',
+        },
         note: { type: 'string', description: 'Short secondary line shown under the title, e.g. "3 emails".' },
         description: { type: 'string', description: 'Longer explanation of the task.' },
         priority: { type: 'string', enum: ['low', 'normal', 'high'], description: 'Defaults to normal.' },
@@ -250,6 +275,34 @@ function date(value: unknown, field: string): string | undefined {
   return value
 }
 
+/** due_time and a reminder, checked: a time needs a date, a reminder needs a time, and only one kind of reminder. */
+function timeAndReminder(args: Record<string, unknown>, due: string | undefined): Pick<TaskInput, 'dueTime' | 'remindBefore' | 'remindAt'> {
+  const given = (v: unknown) => v !== undefined && v !== null && v !== ''
+  if (!given(args.due_time)) {
+    if (given(args.remind_minutes_before) || given(args.remind_at)) throw new ToolError('A reminder needs due_time')
+    return {}
+  }
+  const dueTime = cleanTime(args.due_time)
+  if (!dueTime) throw new ToolError('due_time must be "HH:MM" in 24-hour time, e.g. "17:30"')
+  if (!due) throw new ToolError('due_time needs due (the date)')
+  if (given(args.remind_minutes_before) && given(args.remind_at)) {
+    throw new ToolError('Give remind_minutes_before or remind_at, not both')
+  }
+  if (given(args.remind_minutes_before)) {
+    const m = args.remind_minutes_before
+    if (typeof m !== 'number' || !Number.isInteger(m) || m < 0 || m > MAX_REMIND_BEFORE) {
+      throw new ToolError(`remind_minutes_before must be a whole number from 0 to ${MAX_REMIND_BEFORE}`)
+    }
+    return { dueTime, remindBefore: m }
+  }
+  if (given(args.remind_at)) {
+    const at = cleanTime(args.remind_at)
+    if (!at) throw new ToolError('remind_at must be "HH:MM" in 24-hour time, e.g. "08:00"')
+    return { dueTime, remindAt: at }
+  }
+  return { dueTime }
+}
+
 function repeat(
   args: Record<string, unknown>,
   due: string | undefined,
@@ -292,6 +345,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
         priority: priority(args.priority),
         ...repeat(args, date(args.due, 'due'), store.today()),
       }
+      Object.assign(input, timeAndReminder(args, input.due))
       const category = text(args.category, 'category', CATEGORY_MAX, false)
       if (category) input.category = matchCategory(category, await store.taskCategories())
       const { id } = await store.addTask({ ...input, source: agent.name })

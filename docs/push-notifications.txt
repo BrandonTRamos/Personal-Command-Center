@@ -7,6 +7,10 @@ What you get
   out within 4 hours.
 - Event reminders (15 minutes ahead by default): before each timed calendar event, with its time and
   location. All-day events don't get reminders. A moved event gets a new reminder at its new time.
+- Task reminders: for a task with a due time and a reminder set on it (minutes or hours before, the day
+  before, or a set time that day). Its title and when it's due. Sent within a few minutes of the reminder
+  time; changing the task's time or reminder sets a new one. There's no switch for these: set or clear
+  the reminder on the task.
 - New briefings (off by default): when an agent publishes a briefing, its title. Tapping it opens that
   briefing. A briefing that replaces an earlier one (same key) doesn't notify again.
 

@@ -8,6 +8,7 @@ import type { Schema } from '../../data/resource'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
 import { taskCategories } from '../../../src/lib/tasks'
+import { reminderLabel } from '../../../src/lib/taskTime'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -71,11 +72,14 @@ const store: Store = {
     return { id }
   },
 
-  async addTask({ title, due, note, description, priority, category, source, repeat, repeatFrom }) {
+  async addTask({ title, due, dueTime, remindBefore, remindAt, note, description, priority, category, source, repeat, repeatFrom }) {
     const { id } = checked(
       await client.models.Task.create({
         title,
         due,
+        dueTime,
+        remindBefore,
+        remindAt,
         note,
         description,
         priority: priority ?? 'normal',
@@ -106,6 +110,8 @@ const store: Store = {
       id: t.id,
       title: t.title,
       due: t.due ?? null,
+      dueTime: t.dueTime ?? null,
+      reminder: (t.dueTime && reminderLabel(t)) || null,
       priority: t.priority ?? 'normal',
       source: t.source ?? null,
       note: t.note ?? null,

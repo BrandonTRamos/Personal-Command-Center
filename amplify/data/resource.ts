@@ -11,6 +11,12 @@ const schema = a.schema({
     .model({
       title: a.string().required(),
       due: a.date(),
+      /** "HH:MM" (24-hour) in the app's timezone, only with `due`. */
+      dueTime: a.string(),
+      /** Push reminder this many minutes before dueTime (0 = at the time); sent by the notify function. */
+      remindBefore: a.integer(),
+      /** Push reminder at this "HH:MM" on the due date. Only one of remindBefore and remindAt is set. */
+      remindAt: a.string(),
       done: a.boolean().required().default(false),
       doneAt: a.date(),
       /** Free-text secondary line, e.g. "3 emails". */

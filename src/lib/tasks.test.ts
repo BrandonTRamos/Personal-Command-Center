@@ -6,6 +6,7 @@ import {
   doneLabel,
   dueLabel,
   groupOf,
+  isOverdue,
   matchCategory,
   matchesSearch,
   nextOf,
@@ -193,5 +194,43 @@ describe('matchesSearch', () => {
 
   it('finds your own tasks by "you" and undated ones by "no date"', () => {
     expect(matchesSearch(task({ title: 'x' }), 'you no date', now)).toBe(true)
+  })
+})
+
+describe('due times', () => {
+  it('shows the time after the date', () => {
+    expect(dueLabel(task({ due: '2026-10-22', dueTime: '17:30' }), now)).toBe('Today · 5:30 PM')
+    expect(taskMeta(task({ due: '2026-10-23', dueTime: '09:00' }), now)).toBe('Fri, Oct 23 · 9 AM')
+    expect(taskMeta(task({ note: '3 emails', due: '2026-10-23', dueTime: '09:00' }), now)).toBe('3 emails · 9 AM')
+  })
+
+  it('puts timed tasks first on a day, earliest first', () => {
+    const list = [
+      task({ id: 'none', due: '2026-10-22' }),
+      task({ id: 'late', due: '2026-10-22', dueTime: '18:00' }),
+      task({ id: 'early', due: '2026-10-22', dueTime: '08:00' }),
+    ]
+    expect(sortTasks(list).map((t) => t.id)).toEqual(['early', 'late', 'none'])
+  })
+
+  it('counts a task due earlier today as overdue once its time passes', () => {
+    // now is 10:00 on Oct 22
+    expect(isOverdue(task({ due: '2026-10-22', dueTime: '09:30' }), now)).toBe(true)
+    expect(isOverdue(task({ due: '2026-10-22', dueTime: '11:00' }), now)).toBe(false)
+    expect(isOverdue(task({ due: '2026-10-22' }), now)).toBe(false)
+    expect(isOverdue(task({ due: '2026-10-22', dueTime: '09:30', done: true }), now)).toBe(false)
+  })
+
+  it('finds tasks by their reminder', () => {
+    expect(matchesSearch(task({ due: '2026-10-22', dueTime: '17:00', remindBefore: 15 }), 'reminder 15 min', now)).toBe(true)
+  })
+
+  it('carries the time and reminder to the next occurrence', () => {
+    const t = task({ id: 'r', due: '2026-10-22', dueTime: '08:00', remindBefore: 10, repeat: 'FREQ=DAILY' })
+    expect(occurrenceAfter(t, { due: '2026-10-23', repeat: 'FREQ=DAILY' })).toMatchObject({
+      due: '2026-10-23',
+      dueTime: '08:00',
+      remindBefore: 10,
+    })
   })
 })

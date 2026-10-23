@@ -1014,6 +1014,17 @@ textarea.field {
   font-size: 14px;
 }
 
+.qa-due .remind-at { flex: none; width: 128px; }
+
+/* A line of help under a form field. */
+.field-hint {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-2);
+}
+
 .qa-nodate[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
@@ -1691,6 +1702,17 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .repeat-tag svg, .repeat-mark svg { flex-shrink: 0; }
+
+/* Due time on compact task rows (Today), red once it has passed. */
+.row-time {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-time[data-overdue='true'] { color: var(--danger); }
 .repeat-mark { display: inline-flex; flex-shrink: 0; color: var(--text-2); }
 
 .repeat-field { display: flex; flex-direction: column; gap: 10px; }

@@ -11,9 +11,11 @@ import { useNow } from '../lib/now'
 import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
+import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
-import { groupOf, sortTasks } from '../lib/tasks'
+import { groupOf, isOverdue, sortTasks } from '../lib/tasks'
+import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
@@ -150,6 +152,12 @@ export function TodayDesktop({
                   )}
                 </RowOpen>
                 <span className="tb-tags">
+                  {t.dueTime && (
+                    <span className="row-time" data-overdue={isOverdue(t, now)}>
+                      {timeLabel(t.dueTime)}
+                    </span>
+                  )}
+                  <ReminderTag task={t} compact />
                   <RepeatTag task={t} compact />
                   <PriorityTag task={t} />
                   <CategoryTag task={t} />

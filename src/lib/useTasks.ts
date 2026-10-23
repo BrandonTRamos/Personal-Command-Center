@@ -8,6 +8,7 @@ import { splashLoaded } from './splash'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
+import { timeFields } from './taskTime'
 
 export type TaskApi = {
   tasks: Task[]
@@ -46,7 +47,18 @@ function newTask(id: string, task: NewTask, existing: Task[]): Task {
     updatedAt: now,
     ...task,
     category: matchCategory(task.category, taskCategories(existing)),
-    due: dueFor(task.due, task.repeat, task.repeatFrom),
+    ...shownTime(dueFor(task.due, task.repeat, task.repeatFrom), task.dueTime, task),
+  }
+}
+
+/** Due date plus its time and reminder as a Task holds them (undefined rather than null for "none"). */
+function shownTime(due: string | null, dueTime: string | null | undefined, reminder: Parameters<typeof timeFields>[2]) {
+  const t = timeFields(due, dueTime, reminder)
+  return {
+    due,
+    dueTime: t.dueTime ?? undefined,
+    remindBefore: t.remindBefore ?? undefined,
+    remindAt: t.remindAt ?? undefined,
   }
 }
 
@@ -54,7 +66,7 @@ function newTask(id: string, task: NewTask, existing: Task[]): Task {
 const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
   ...t,
   title: patch.title,
-  due: dueFor(patch.due, patch.repeat, patch.repeatFrom),
+  ...shownTime(dueFor(patch.due, patch.repeat, patch.repeatFrom), patch.dueTime, patch),
   description: patch.description || undefined,
   notes: patch.notes || undefined,
   priority: patch.priority,
@@ -139,6 +151,9 @@ function useBackendTasks(): TaskApi {
             id: t.id,
             title: t.title,
             due: t.due ?? null,
+            dueTime: t.dueTime ?? undefined,
+            remindBefore: t.remindBefore ?? undefined,
+            remindAt: t.remindAt ?? undefined,
             done: t.done,
             doneAt: t.doneAt ?? undefined,
             note: t.note ?? undefined,
@@ -188,6 +203,9 @@ function useBackendTasks(): TaskApi {
           id,
           title: task.title,
           due: shown.due,
+          dueTime: shown.dueTime ?? null,
+          remindBefore: shown.remindBefore ?? null,
+          remindAt: shown.remindAt ?? null,
           description: task.description || null,
           priority: task.priority ?? 'normal',
           category: shown.category ?? null,
@@ -212,6 +230,9 @@ function useBackendTasks(): TaskApi {
           id,
           title: patch.title,
           due: shown.due,
+          dueTime: shown.dueTime ?? null,
+          remindBefore: shown.remindBefore ?? null,
+          remindAt: shown.remindAt ?? null,
           description: patch.description || null,
           notes: patch.notes || null,
           priority: patch.priority,

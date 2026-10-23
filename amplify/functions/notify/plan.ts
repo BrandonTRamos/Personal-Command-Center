@@ -1,8 +1,12 @@
 // What to notify about right now. Pure (no AWS or network) so it can be tested on its own.
+import { reminderMoment, timeLabel, wallMinutes, type ReminderFields } from '../../../src/lib/taskTime'
 
 export type PlanEvent = { id: string; title: string; location?: string | null; allDay: boolean; startsAt: string }
 
 export type PlanBriefing = { id: string; title: string; source: string; publishedAt: string }
+
+/** An open task; only ones with a due time and a reminder get notified. */
+export type PlanTask = { id: string; title: string; due?: string | null; dueTime?: string | null } & ReminderFields
 
 /** Chosen in the app (Settings > Notifications) and stored as the NotificationSettings row "default". */
 export type NotifySettings = {
@@ -38,6 +42,8 @@ export type PlanInput = {
   tasksDueToday: number
   events: PlanEvent[]
   briefings: PlanBriefing[]
+  /** Open tasks, for their reminders (set per task, so no setting turns them off). */
+  tasks: PlanTask[]
 }
 
 export type Note = { key: string; title: string; body: string; url: string; tag: string }
@@ -69,6 +75,15 @@ const BRIEF_CATCH_UP = 4 * 60
 /** Only briefings published this recently are announced, so turning the setting on doesn't replay the week. */
 export const BRIEFING_WINDOW = 60
 
+/**
+ * The sender runs every 5 minutes, so a task reminder goes out on the run nearest its time: up to this many minutes
+ * early (and so at most 3 late) rather than up to 5 late.
+ */
+export const TASK_REMINDER_EARLY = 2
+
+/** A task reminder missed by more than this (the sender was down, or it was set for a time already past) is skipped. */
+export const TASK_REMINDER_LATE = 60
+
 /** Local date (`YYYY-MM-DD`) and minutes since local midnight. */
 export function localNow(now: Date, timeZone: string): { date: string; minutes: number } {
   const parts = Object.fromEntries(
@@ -80,6 +95,13 @@ export function localNow(now: Date, timeZone: string): { date: string; minutes: 
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** The `YYYY-MM-DD` after this one. */
+function nextDay(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
 
 export function plan(input: PlanInput): Note[] {
   const { now, timeZone, appUrl, sent } = input
@@ -120,6 +142,24 @@ export function plan(input: PlanInput): Note[] {
       body: [time.format(start), e.location].filter(Boolean).join(' · '),
       url: `${appUrl}/`,
       tag: `event:${e.id}`,
+    })
+  }
+
+  const nowWall = wallMinutes(date, minutes)
+  for (const t of input.tasks) {
+    const due = reminderMoment(t)
+    if (due === null || !t.due || !t.dueTime) continue
+    if (nowWall < due - TASK_REMINDER_EARLY || nowWall > due + TASK_REMINDER_LATE) continue
+    // Includes the due date, time and reminder, so changing any of them sets a fresh reminder.
+    const key = `task:${t.id}:${t.due}T${t.dueTime}:${t.remindAt ?? t.remindBefore}`
+    if (sent.has(key)) continue
+    const day = t.due === date ? 'today' : t.due === nextDay(date) ? 'tomorrow' : `on ${t.due}`
+    notes.push({
+      key,
+      title: t.title,
+      body: `Due ${day} at ${timeLabel(t.dueTime)}`,
+      url: `${appUrl}/`,
+      tag: `task:${t.id}`,
     })
   }
 

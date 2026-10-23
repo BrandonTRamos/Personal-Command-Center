@@ -7,6 +7,7 @@ import type { RepeatFrom } from '../../../src/lib/repeat'
 export type Image = Record<string, { S?: string; BOOL?: boolean; NULL?: boolean; N?: string }>
 
 const str = (image: Image, key: string) => image[key]?.S
+const num = (image: Image, key: string) => (image[key]?.N === undefined ? undefined : Number(image[key].N))
 
 /** The task in a stream image, or null when there isn't one (an insert has no old image, a delete no new one). */
 export function taskFromImage(image: Image | undefined): Task | null {
@@ -15,6 +16,9 @@ export function taskFromImage(image: Image | undefined): Task | null {
     id: image.id.S,
     title: str(image, 'title') ?? '',
     due: str(image, 'due') ?? null,
+    dueTime: str(image, 'dueTime'),
+    remindBefore: num(image, 'remindBefore'),
+    remindAt: str(image, 'remindAt'),
     done: image.done?.BOOL ?? false,
     doneAt: str(image, 'doneAt'),
     note: str(image, 'note'),

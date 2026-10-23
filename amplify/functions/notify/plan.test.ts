@@ -13,6 +13,7 @@ const base = (now: Date, extra: Partial<PlanInput> = {}): PlanInput => ({
   tasksDueToday: 3,
   events: [],
   briefings: [],
+  tasks: [],
   ...extra,
 })
 // 12:00 in New York, after the morning brief's window.
@@ -116,5 +117,39 @@ describe('badgeCount', () => {
     }
     expect(badgeCount('2026-10-22T12:00:00.000Z', items)).toBe(3)
     expect(badgeCount('2026-10-22T13:00:00.000Z', items)).toBe(0)
+  })
+})
+
+describe('task reminders', () => {
+  // Due at 17:00 New York time on Oct 21 (21:00 UTC).
+  const task = (extra = {}) => ({ id: 't1', title: 'Pay rent', due: '2026-10-21', dueTime: '17:00', ...extra })
+  const keys = (now: string, tasks: ReturnType<typeof task>[], sent: string[] = []) =>
+    plan(base(at(now), { tasks, sent: new Set(sent) }))
+      .filter((n) => n.key.startsWith('task:'))
+      .map((n) => [n.key, n.title, n.body])
+
+  it('goes out at the lead time, on the run nearest it', () => {
+    const t = task({ remindBefore: 15 }) // 16:45 local = 20:45 UTC
+    expect(keys('2026-10-21T20:40:00Z', [t])).toEqual([]) // 16:40, too early
+    expect(keys('2026-10-21T20:43:00Z', [t])).toEqual([['task:t1:2026-10-21T17:00:15', 'Pay rent', 'Due today at 5 PM']])
+    expect(keys('2026-10-21T20:47:00Z', [t], ['task:t1:2026-10-21T17:00:15'])).toEqual([]) // once
+    expect(keys('2026-10-21T21:50:00Z', [t])).toEqual([]) // over an hour late: skipped
+  })
+
+  it('handles "at the time", a set time that day, and the day before', () => {
+    expect(keys('2026-10-21T21:00:00Z', [task({ remindBefore: 0 })])).toHaveLength(1)
+    expect(keys('2026-10-21T12:00:00Z', [task({ remindAt: '08:00' })])).toEqual([
+      ['task:t1:2026-10-21T17:00:08:00', 'Pay rent', 'Due today at 5 PM'],
+    ])
+    expect(keys('2026-10-20T21:00:00Z', [task({ remindBefore: 1440 })])).toEqual([
+      ['task:t1:2026-10-21T17:00:1440', 'Pay rent', 'Due tomorrow at 5 PM'],
+    ])
+  })
+
+  it('needs a due time and a reminder, and re-arms when the time changes', () => {
+    expect(keys('2026-10-21T21:00:00Z', [task()])).toEqual([])
+    expect(keys('2026-10-21T21:00:00Z', [task({ dueTime: undefined, remindBefore: 0 })])).toEqual([])
+    const moved = task({ dueTime: '17:30', remindBefore: 30 })
+    expect(keys('2026-10-21T21:00:00Z', [moved], ['task:t1:2026-10-21T17:00:30'])).toHaveLength(1)
   })
 })

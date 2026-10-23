@@ -5,6 +5,7 @@ import { PlusIcon } from '../components/Icons'
 import type { Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
+import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
 import { SwipeRow } from '../components/SwipeRow'
@@ -99,9 +100,10 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       <Linkify text={taskMeta(t, now)} />
                     </span>
                     {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
-                    {(t.source || t.category || t.repeat || t.priority === 'high' || t.priority === 'low') && (
+                    {(t.source || t.category || t.repeat || t.remindBefore !== undefined || t.remindAt || t.priority === 'high' || t.priority === 'low') && (
                       <span className="row-tags">
                         <RepeatTag task={t} />
+                        <ReminderTag task={t} />
                         <PriorityTag task={t} />
                         <CategoryTag task={t} />
                         {t.source && <span className="tag">{t.source}</span>}

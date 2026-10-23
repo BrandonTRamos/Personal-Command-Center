@@ -125,6 +125,27 @@ describe('add_task', () => {
     expect((await tool('add_task', { title: 'Urgent', priority: 'high' })).stored?.priority).toBe('high')
   })
 
+  it('takes a due time and a reminder', async () => {
+    let t = (await tool('add_task', { title: 'Rent', due: '2026-10-23', due_time: '17:00', remind_minutes_before: 30 })).stored
+    expect([t?.dueTime, t?.remindBefore, t?.remindAt]).toEqual(['17:00', 30, undefined])
+    t = (await tool('add_task', { title: 'Pills', due: '2026-10-23', due_time: '21:00', remind_at: '20:30' })).stored
+    expect([t?.dueTime, t?.remindBefore, t?.remindAt]).toEqual(['21:00', undefined, '20:30'])
+    t = (await tool('add_task', { title: 'Call', due: '2026-10-23', due_time: '09:15' })).stored
+    expect([t?.dueTime, t?.remindBefore]).toEqual(['09:15', undefined])
+  })
+
+  it.each([
+    [{ due: '2026-10-23', due_time: '5pm' }, /HH:MM/],
+    [{ due_time: '17:00' }, /needs due/],
+    [{ due: '2026-10-23', remind_minutes_before: 15 }, /needs due_time/],
+    [{ due: '2026-10-23', due_time: '17:00', remind_minutes_before: 15, remind_at: '08:00' }, /not both/],
+    [{ due: '2026-10-23', due_time: '17:00', remind_minutes_before: -5 }, /whole number/],
+    [{ due: '2026-10-23', due_time: '17:00', remind_minutes_before: 1.5 }, /whole number/],
+    [{ due: '2026-10-23', due_time: '17:00', remind_at: '8am' }, /remind_at must be/],
+  ])('rejects a bad time or reminder %#', async (args, message) => {
+    expect((await tool('add_task', { title: 'x', ...args })).error).toMatch(message)
+  })
+
   it('takes a category, tidied and matched to an existing spelling', async () => {
     let r = await tool('add_task', { title: 'Fix gutter', category: '  home ' })
     expect(r.stored?.category).toBe('Home')

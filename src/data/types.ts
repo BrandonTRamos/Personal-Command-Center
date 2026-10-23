@@ -8,6 +8,12 @@ export type Task = {
   title: string
   /** `YYYY-MM-DD`, or null for undated tasks. */
   due: string | null
+  /** "HH:MM" (24-hour, local), only with a due date. */
+  dueTime?: string
+  /** Push reminder this many minutes before `dueTime` (0 = at the time). Only one of this and `remindAt`. */
+  remindBefore?: number
+  /** Push reminder at this "HH:MM" on the due date. */
+  remindAt?: string
   done: boolean
   /** Set when the task is marked done, `YYYY-MM-DD`. */
   doneAt?: string
@@ -74,6 +80,9 @@ export type NewTask = {
   title: string
   /** `YYYY-MM-DD`, or null for undated. */
   due: string | null
+  dueTime?: string
+  remindBefore?: number
+  remindAt?: string
   description?: string
   priority?: Priority
   category?: string
@@ -88,6 +97,10 @@ export type TaskPatch = {
   title: string
   /** `YYYY-MM-DD`, or null for undated. */
   due: string | null
+  /** "HH:MM", or null for no time (which also clears the reminder). */
+  dueTime: string | null
+  remindBefore: number | null
+  remindAt: string | null
   description: string
   notes: string
   priority: Priority

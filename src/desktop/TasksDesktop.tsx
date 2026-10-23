@@ -1,9 +1,11 @@
 import { useState, type SubmitEvent } from 'react'
 import { CategoryField, CategoryTag } from '../components/CategoryField'
+import { DueTimeFields } from '../components/DueTimeFields'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PriorityPicker } from '../components/PriorityPicker'
 import { PriorityTag } from '../components/PriorityTag'
 import { RepeatField } from '../components/RepeatField'
+import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
 import { TaskSearch } from '../components/TaskSearch'
@@ -11,6 +13,7 @@ import type { NewTask, Priority, Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
+import { reminderLabel, type Reminder } from '../lib/taskTime'
 import {
   GROUP_ORDER,
   addedLabel,
@@ -48,6 +51,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [query, setQuery] = useState('')
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
+  const [time, setTime] = useState('')
+  const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
   const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(now)))
   const repeatCheck = checkRepeat(repeat, due || toISODate(now))
   const showDone = filter === 'done'
@@ -82,6 +87,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
     onAdd({
       title: trimmed,
       due: due || null,
+      dueTime: time || undefined,
+      remindBefore: reminder.kind === 'before' ? reminder.minutes : undefined,
+      remindAt: reminder.kind === 'at' ? reminder.time : undefined,
       description: description.trim() || undefined,
       priority,
       category: category.trim() || undefined,
@@ -92,6 +100,8 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
     setDescription('')
     setPriority('normal')
     setCategory('')
+    setTime('')
+    setReminder({ kind: 'none' })
     setRepeat(stateFor(null, null, toISODate(now)))
   }
 
@@ -152,9 +162,10 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                     <span className={t.done ? 'done-text' : undefined}>
                       <Linkify text={t.title} />
                     </span>
-                    {(t.repeat || t.category) && (
+                    {(t.repeat || t.category || reminderLabel(t)) && (
                       <span className="tb-tagline">
                         <RepeatTag task={t} />
+                        <ReminderTag task={t} />
                         <CategoryTag task={t} />
                       </span>
                     )}
@@ -233,6 +244,15 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                 </button>
               </div>
             </div>
+            <DueTimeFields
+              id="quick-add"
+              due={due}
+              time={time}
+              onTime={setTime}
+              reminder={reminder}
+              onReminder={setReminder}
+              labelClassName="qa-label"
+            />
             <RepeatField id="quick-add" state={repeat} onChange={setRepeat} due={due} labelClassName="qa-label" />
             <CategoryField
               id="quick-add"

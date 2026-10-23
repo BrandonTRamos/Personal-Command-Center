@@ -68,6 +68,7 @@ export const handler = async () => {
     tasksDueToday: tasks.filter((t) => t.due === date).length,
     events,
     briefings,
+    tasks,
   })
 
   // Each device's icon badge counts what's new since the app was last open there. A closed app's badge only changes

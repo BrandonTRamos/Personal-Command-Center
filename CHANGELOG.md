@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-10-23
 
 ### Added
+- Tasks can have a due time as well as a date. With a time, you can set a reminder: at the time, some minutes or hours before, the day before, or at a set time that day. It arrives as a push notification (within a few minutes of the time) on devices with notifications on. Agents can set times and reminders too.
+- Tasks with a time show it (on the right on Today) and a bell when a reminder is set; on a day, timed tasks come first, and one whose time has passed turns red.
 - Task categories: give a task one category (like Home or Errands) when adding or editing it; ones you've used are suggested, and the same name in different capitals is treated as one. Agents can set it too. Shown as a tag on the task.
 - Search box at the top of Tasks: type and the list narrows to tasks with every word somewhere in them (title, description, notes, category, agent, priority, schedule, due date).
 - "Mark done" / "Mark not done" button in the task sheet.

@@ -6,7 +6,9 @@ import { findLinks } from '../lib/links'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf } from '../lib/tasks'
 import { useEscape } from '../lib/useEscape'
+import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
+import { DueTimeFields } from './DueTimeFields'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 
@@ -29,6 +31,8 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   const [description, setDescription] = useState(task.description ?? '')
   const [notes, setNotes] = useState(task.notes ?? '')
   const [due, setDue] = useState(task.due ?? '')
+  const [time, setTime] = useState(task.dueTime ?? '')
+  const [reminder, setReminder] = useState<Reminder>(() => reminderOf(task))
   const [priority, setPriority] = useState<Priority>(priorityOf(task))
   const [category, setCategory] = useState(task.category ?? '')
   const now = useNow()
@@ -47,6 +51,9 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
     onSave(task.id, {
       title: trimmed,
       due: due || null,
+      dueTime: time || null,
+      remindBefore: reminder.kind === 'before' ? reminder.minutes : null,
+      remindAt: reminder.kind === 'at' ? reminder.time : null,
       description: description.trim(),
       notes: notes.trim(),
       priority,
@@ -113,6 +120,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
             </button>
           </div>
         </div>
+        <DueTimeFields id="task" due={due} time={time} onTime={setTime} reminder={reminder} onReminder={setReminder} />
         <RepeatField id="task" state={repeat} onChange={setRepeat} due={due} />
         {skipTo && (
           <button

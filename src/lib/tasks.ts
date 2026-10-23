@@ -1,6 +1,7 @@
 import type { Priority, Task } from '../data/types'
 import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
 import { nextOccurrence, ruleLabel } from './repeat'
+import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
 
 export type TaskGroupName =
   | 'Overdue'
@@ -38,17 +39,23 @@ export function groupOf(task: Task, now: Date): TaskGroupName {
   return 'Later'
 }
 
+/** Past its due date, or due today at a time that has gone by (it stays under Today, shown in red). */
 export function isOverdue(task: Task, now: Date): boolean {
-  return !task.done && groupOf(task, now) === 'Overdue'
+  if (task.done) return false
+  const group = groupOf(task, now)
+  return group === 'Overdue' || (group === 'Today' && pastDueTime(task.dueTime, now.getHours() * 60 + now.getMinutes()))
 }
 
-/** Due column in the desktop task list: "Today", "Wed, Oct 21", "Nov 3". */
+/** " · 5:30 PM" when the task has a due time, else ''. */
+const atTime = (task: Task) => (task.dueTime ? ` · ${timeLabel(task.dueTime)}` : '')
+
+/** Due column in the desktop task list: "Today", "Wed, Oct 21", "Nov 3", with " · 5:30 PM" when it has a time. */
 export function dueLabel(task: Task, now: Date): string {
   if (!task.due) return 'No date'
   const due = fromISODate(task.due)
   const diff = dayDiff(now, due)
-  if (diff === 0) return 'Today'
-  return Math.abs(diff) <= 6 ? `${weekdayShort(due)}, ${monthDay(due)}` : monthDay(due)
+  const day = diff === 0 ? 'Today' : Math.abs(diff) <= 6 ? `${weekdayShort(due)}, ${monthDay(due)}` : monthDay(due)
+  return day + atTime(task)
 }
 
 /** Compact due label for the Today card: "Today", "Wed", or "Oct 18" once overdue. */
@@ -79,10 +86,10 @@ export function taskMeta(task: Task, now: Date): string {
     if (diff === -1) return 'Completed yesterday'
     return `Completed ${weekdayShort(fromISODate(task.doneAt))}`
   }
-  if (task.note) return task.note
+  if (task.note) return task.note + atTime(task)
   if (!task.due) return 'No due date'
   const due = fromISODate(task.due)
-  const label = `${weekdayShort(due)}, ${monthDay(due)}`
+  const label = `${weekdayShort(due)}, ${monthDay(due)}${atTime(task)}`
   return groupOf(task, now) === 'Overdue' ? `Due ${label}` : label
 }
 
@@ -96,12 +103,13 @@ export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
 
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
 
-/** Highest priority first, then earliest due, then oldest. Returns a new array. */
+/** Highest priority first, then earliest due (timed ones first on a day, by time), then oldest. Returns a new array. */
 export function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort(
     (a, b) =>
       RANK[priorityOf(a)] - RANK[priorityOf(b)] ||
       (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
+      (a.dueTime ?? '99:99').localeCompare(b.dueTime ?? '99:99') ||
       (a.createdAt ?? '').localeCompare(b.createdAt ?? ''),
   )
 }
@@ -146,6 +154,10 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
     category: task.category,
     priority: task.priority ?? ('normal' as Priority),
     due: next.due,
+    // The time and reminder carry over; a reminder is relative to the due date, so it moves with it.
+    dueTime: task.dueTime,
+    remindBefore: task.remindBefore,
+    remindAt: task.remindAt,
     repeat: next.repeat,
     repeatFrom: task.repeatFrom ?? 'due',
     repeatOf: task.id,
@@ -198,6 +210,7 @@ function searchText(task: Task, now: Date): string {
     priority,
     repeat,
     task.due ? dueLabel(task, now) : 'No date',
+    reminderLabel(task) && `Reminder ${reminderLabel(task)}`,
     task.done ? `Completed ${doneLabel(task, now)}` : '',
   ]
     .filter(Boolean)

@@ -107,6 +107,11 @@ add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today),
               under it; use them to point straight at the email, PR or page involved.
 
 add_task      title (required, max 200), due (YYYY-MM-DD, optional),
+              due_time (optional "HH:MM" 24-hour, New York time; needs due),
+              remind_minutes_before (optional whole minutes before due_time:
+                0 = at the time, 1440 = the day before; needs due_time) or
+              remind_at (optional "HH:MM" on the due date; needs due_time),
+                the app sends a push notification for the reminder,
               note (short line under the title, max 100),
               description (longer text, max 2000),
               priority (low, normal or high; default normal),

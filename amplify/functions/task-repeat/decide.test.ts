@@ -2,20 +2,29 @@ import { describe, expect, it } from 'vitest'
 import { decide, taskFromImage, type Image } from './decide'
 
 /** A Task row as the table's stream sends it. */
-const image = (o: Record<string, string | boolean | null>): Image =>
+const image = (o: Record<string, string | number | boolean | null>): Image =>
   Object.fromEntries(
     Object.entries({ id: 't1', title: 'Medication', __typename: 'Task', ...o }).map(([k, v]) => [
       k,
-      v === null ? { NULL: true } : typeof v === 'boolean' ? { BOOL: v } : { S: v },
+      v === null ? { NULL: true } : typeof v === 'boolean' ? { BOOL: v } : typeof v === 'number' ? { N: String(v) } : { S: v },
     ]),
   )
 const repeating = { due: '2026-10-22', repeat: 'FREQ=DAILY', repeatFrom: 'due' }
-const task = (o: Record<string, string | boolean | null>) => taskFromImage(image(o))
+const task = (o: Record<string, string | number | boolean | null>) => taskFromImage(image(o))
 
 describe('taskFromImage', () => {
   it('reads the fields the next occurrence needs', () => {
     expect(
-      task({ ...repeating, done: true, doneAt: '2026-10-22', note: null, priority: 'high', category: 'Health' }),
+      task({
+        ...repeating,
+        done: true,
+        doneAt: '2026-10-22',
+        note: null,
+        priority: 'high',
+        category: 'Health',
+        dueTime: '08:00',
+        remindBefore: 15,
+      }),
     ).toMatchObject({
       id: 't1',
       title: 'Medication',
@@ -25,6 +34,9 @@ describe('taskFromImage', () => {
       note: undefined,
       priority: 'high',
       category: 'Health',
+      dueTime: '08:00',
+      remindBefore: 15,
+      remindAt: undefined,
       repeat: 'FREQ=DAILY',
       repeatFrom: 'due',
     })
