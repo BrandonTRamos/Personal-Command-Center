@@ -158,6 +158,22 @@ const schema = a.schema({
     revokedAt: a.string(),
   }),
 
+  /** A key just made in Settings: the only time the key itself is returned (only its hash is stored). */
+  NewAgentKey: a.customType({
+    id: a.string().required(),
+    agent: a.string().required(),
+    createdAt: a.string(),
+    key: a.string().required(),
+  }),
+
+  /** Makes a key for an agent (name: 1-40 letters, numbers, spaces, . _ -) and returns it once. */
+  createAgentKey: a
+    .mutation()
+    .arguments({ agent: a.string().required() })
+    .returns(a.ref('NewAgentKey'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(agentKeys)),
+
   listAgentKeys: a
     .query()
     .returns(a.ref('AgentKey').array())

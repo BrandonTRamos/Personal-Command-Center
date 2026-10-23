@@ -1337,6 +1337,43 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .key-actions { display: flex; gap: 8px; }
 
+/* MCP URL and a new key: read-only text with a Copy button. */
+.copy-field { display: flex; flex-direction: column; gap: 6px; }
+
+.copy-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.copy-row { display: flex; gap: 8px; }
+
+.copy-value {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.btn.copy-btn { flex: none; min-width: 84px; padding: 0 14px; font-size: 14px; }
+
+.btn.key-add { flex: none; align-self: flex-start; min-height: 44px; padding: 0 18px; font-size: 14px; }
+
+/* The new-key form, and the one-time panel showing the key it made. */
+.key-new {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.key-new .field { background: var(--card); }
+.key-new .key-actions .btn { min-height: 44px; }
+
 /* ---------- Briefings ---------- */
 
 /* Read by screen readers, not shown. */

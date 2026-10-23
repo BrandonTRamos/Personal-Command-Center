@@ -24,7 +24,7 @@ backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = {
 }
 
 // MCP endpoint for external agents. Each agent gets its own API key; only the SHA-256 hash is stored.
-// Keys are minted with scripts/new-agent-key.sh. The table is deliberately outside the data schema so
+// Keys are made in Settings > Agent keys (or with scripts/new-agent-key.sh). The table is deliberately outside the data schema so
 // signed-in app users can't read it.
 const keysStack = backend.createStack('agent-keys')
 const agentKeys = new Table(keysStack, 'AgentKeys', {

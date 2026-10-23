@@ -1,6 +1,14 @@
-import { DynamoDBClient, ScanCommand, UpdateItemCommand, type AttributeValue } from '@aws-sdk/client-dynamodb'
+import {
+  DynamoDBClient,
+  PutItemCommand,
+  ScanCommand,
+  UpdateItemCommand,
+  type AttributeValue,
+} from '@aws-sdk/client-dynamodb'
+import { agentName, KeyError, newKey } from './keys'
 
-// Keys are minted with scripts/new-agent-key.sh. Items: keyHash, agent, createdAt, lastUsedAt?, revokedAt?.
+// Keys are made here (Settings > Agent keys > New key) or with scripts/new-agent-key.sh.
+// Items: keyHash, agent, createdAt, lastUsedAt?, revokedAt?.
 const dynamo = new DynamoDBClient({})
 const TABLE = process.env.AGENT_KEYS_TABLE
 
@@ -8,7 +16,7 @@ type AgentKey = { id: string; agent: string; createdAt: string | null; lastUsedA
 
 // Amplify's function resolver sends the operation name as a top-level `fieldName` (no `info`, despite the
 // AppSyncResolverHandler type in Schema[...]['functionHandler']).
-type ResolverEvent = { fieldName?: string; info?: { fieldName?: string }; arguments: { id?: string } }
+type ResolverEvent = { fieldName?: string; info?: { fieldName?: string }; arguments: { id?: string; agent?: string } }
 
 const toKey = (item: Record<string, AttributeValue>): AgentKey => ({
   id: item.keyHash.S ?? '',
@@ -32,6 +40,16 @@ async function list(): Promise<AgentKey[]> {
     .sort((a, b) => Number(Boolean(a.revokedAt)) - Number(Boolean(b.revokedAt)) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
 }
 
+/** Makes a key for `agent` and returns it. This is the only time the key itself exists outside the agent. */
+async function create(agent: string): Promise<AgentKey & { key: string }> {
+  const { key, hash } = newKey()
+  const item = { keyHash: { S: hash }, agent: { S: agent }, createdAt: { S: new Date().toISOString() } }
+  await dynamo.send(
+    new PutItemCommand({ TableName: TABLE, Item: item, ConditionExpression: 'attribute_not_exists(keyHash)' }),
+  )
+  return { ...toKey(item), key }
+}
+
 async function revoke(id: string): Promise<AgentKey> {
   const res = await dynamo.send(
     new UpdateItemCommand({
@@ -53,6 +71,15 @@ export const handler = async (event: ResolverEvent) => {
   switch (operation) {
     case 'listAgentKeys':
       return list()
+    case 'createAgentKey':
+      try {
+        return await create(agentName(event.arguments.agent))
+      } catch (err) {
+        // Name problems go back to the app as written; anything else is logged without detail.
+        if (err instanceof KeyError) throw err
+        console.error('createAgentKey failed', (err as Error).name)
+        throw new Error('The key could not be created. Try again.')
+      }
     case 'revokeAgentKey':
       if (!event.arguments.id) throw new Error('id is required')
       return revoke(event.arguments.id)

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState, type SubmitEvent } from 'react'
 import { REMINDER_OPTIONS, type NotifySettings } from '../../amplify/functions/notify/plan'
 import { monthDay } from '../lib/dates'
 import { ago } from '../lib/events'
 import { useNow } from '../lib/now'
-import { useAgentKeys } from '../lib/useAgentKeys'
+import { mcpUrl } from '../lib/backend'
+import { useAgentKeys, type NewKey } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
 import { useEscape } from '../lib/useEscape'
 import { NotifyToggle } from './NotifyToggle'
@@ -154,10 +155,114 @@ function NotificationSection() {
   )
 }
 
+/** Demo mode has no deployed endpoint; a stand-in keeps the layout the same. */
+const MCP_URL = mcpUrl ?? 'https://example.lambda-url.us-east-1.on.aws/'
+
+/** A read-only value with a Copy button; the text can also be selected by hand if copying is blocked. */
+function CopyField({ label, value }: { label: string; value: string }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      // Older browsers or a denied permission: fall back to selecting the text and the legacy copy command.
+      input.current?.select()
+      document.execCommand('copy')
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <div className="copy-field">
+      <span className="copy-label">{label}</span>
+      <div className="copy-row">
+        <input
+          ref={input}
+          className="field copy-value"
+          readOnly
+          value={value}
+          aria-label={label}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <button type="button" className="btn copy-btn" onClick={() => void copy()}>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Shown once, right after a key is made: copy it now, it can't be shown again. */
+function NewKeyPanel({ made, onDone }: { made: NewKey; onDone: () => void }) {
+  return (
+    <div className="key-new" role="status">
+      <div className="settings-label">New key for {made.agent}</div>
+      <p className="settings-hint">
+        Copy it now and give it to the agent with the MCP URL. It can't be shown again; if it's lost, revoke it and make
+        another.
+      </p>
+      <CopyField label="API key" value={made.key} />
+      <p className="settings-hint">
+        The agent sends it as <code>Authorization: Bearer &lt;key&gt;</code>.
+      </p>
+      <button type="button" className="btn primary" onClick={onDone}>
+        Done, I've copied it
+      </button>
+    </div>
+  )
+}
+
+/** Name the agent, then make its key. */
+function NewKeyForm({
+  onCreate,
+  onCancel,
+}: {
+  onCreate: (agent: string) => Promise<string | null>
+  onCancel: () => void
+}) {
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(await onCreate(name))
+    setBusy(false)
+  }
+  return (
+    <form className="key-new" onSubmit={(e) => void submit(e)}>
+      <label className="field-label">
+        Agent name
+        <input
+          className="field"
+          value={name}
+          maxLength={40}
+          autoFocus
+          placeholder="e.g. Inbox agent"
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      <p className="settings-hint">Shown as the source on the brief items, tasks and briefings it adds.</p>
+      {error && <p className="settings-error">{error}</p>}
+      <div className="key-actions">
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="btn primary" disabled={busy || !name.trim()}>
+          {busy ? 'Creating…' : 'Create key'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 function AgentKeySection() {
-  const { keys, error, revoke } = useAgentKeys()
+  const { keys, error, create, revoke } = useAgentKeys()
   const [confirming, setConfirming] = useState<string | null>(null)
   const [revoking, setRevoking] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [made, setMade] = useState<NewKey | null>(null)
   const now = useNow()
   const date = (iso: string | null) => (iso ? monthDay(new Date(iso)) : 'unknown date')
 
@@ -171,13 +276,32 @@ function AgentKeySection() {
     }
   }
 
+  /** Resolves to an error to show in the form, or null once the key is made. */
+  const onCreate = async (agent: string) => {
+    const result = await create(agent)
+    if ('error' in result) return result.error
+    setAdding(false)
+    setMade(result)
+    return null
+  }
+
   return (
     <section className="settings-section" aria-label="Agent keys">
       <h3>Agent keys</h3>
       <p className="settings-hint">
-        Keys let agents such as Grokbot use the MCP endpoint. Revoking a key stops it working immediately. New keys are
-        made with <code>scripts/new-agent-key.sh</code>.
+        Agents such as Grokbot connect to this MCP URL, each with its own key. Revoking a key stops it working
+        immediately.
       </p>
+      <CopyField label="MCP URL" value={MCP_URL} />
+      {made ? (
+        <NewKeyPanel made={made} onDone={() => setMade(null)} />
+      ) : adding ? (
+        <NewKeyForm onCreate={onCreate} onCancel={() => setAdding(false)} />
+      ) : (
+        <button type="button" className="btn key-add" onClick={() => setAdding(true)}>
+          New key
+        </button>
+      )}
       {error && <p className="settings-error">{error}</p>}
       {keys === null ? (
         !error && <p className="settings-hint">Loading…</p>

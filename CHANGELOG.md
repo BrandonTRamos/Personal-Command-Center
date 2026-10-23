@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-10-23
 
 ### Added
+- Settings > Agent keys shows the MCP URL with a Copy button, and a New key button: name the agent, then copy its key (shown once). No more terminal script needed.
 - Briefings tab shows the 3 newest under "Latest", then News / Film / Social / Personal tabs for the rest. Agents now give each briefing a category when they publish it (required by `publish_briefing`); older ones without one sit under "Other" until they expire.
 
 ### Changed

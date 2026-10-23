@@ -27,6 +27,12 @@ amplify_outputs.json for this. That one points at your sandbox.)
 
 STEP 2: CREATE GROKBOT'S API KEY
 --------------------------------
+Easiest: in the app, open Settings > Agent keys. Copy the MCP URL there, tap
+New key, name it "Grokbot" and copy the key it shows. That replaces step 1
+and the command below.
+
+Or from a terminal:
+
   scripts/new-agent-key.sh Grokbot /tmp/prod-outputs/amplify_outputs.json
 
 It prints:

@@ -14,3 +14,6 @@ export const backendConfigured = config !== undefined
 if (config) Amplify.configure(config)
 
 export const client = config ? generateClient<Schema>() : null
+
+/** The MCP endpoint agents connect to (`custom.mcpUrl` in the outputs), shown in Settings > Agent keys. */
+export const mcpUrl: string | null = (found as { custom?: { mcpUrl?: string } } | undefined)?.custom?.mcpUrl ?? null
