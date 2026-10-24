@@ -20,7 +20,7 @@ const store: Store = {
     return ['Errands', 'Home']
   },
   async getToday(date) {
-    return { date, summaries: [], completedSummaries: [], overdue: [], today: [], taskCategories: ['Errands', 'Home'] }
+    return { date, summaries: [], completedSummaries: [], overdue: [], today: [], waiting: [], taskCategories: ['Errands', 'Home'] }
   },
   async publishBriefing(input) {
     calls.push(['briefing', input])
@@ -160,6 +160,15 @@ describe('add_task', () => {
     expect(r.stored?.category).toBe('Travel plans')
     expect((await tool('add_task', { title: 'No category', category: '' })).stored?.category).toBeUndefined()
     expect((await tool('add_task', { title: 'x', category: 'c'.repeat(41) })).error).toMatch(/category/)
+  })
+
+  it('adds a task already waiting on someone, with a follow-up day', async () => {
+    const r = await tool('add_task', { title: 'Fence quote', waiting_on: '  Ace   Fencing ', follow_up: '2026-10-27' })
+    expect([r.stored?.waitingOn, r.stored?.followUp]).toEqual(['Ace Fencing', '2026-10-27'])
+    expect(r.result).toEqual({ id: 't1', source: 'Grokbot', waitingOn: 'Ace Fencing' })
+    expect((await tool('add_task', { title: 'x', follow_up: '2026-10-27' })).error).toMatch(/needs waiting_on/)
+    expect((await tool('add_task', { title: 'x', waiting_on: 'Mike', follow_up: 'soon' })).error).toMatch(/follow_up/)
+    expect((await tool('add_task', { title: 'x', waiting_on: 'm'.repeat(61) })).error).toMatch(/waiting_on/)
   })
 
   it.each([

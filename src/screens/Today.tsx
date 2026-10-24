@@ -6,7 +6,7 @@ import { Logo } from '../components/Logo'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
-import type { Briefing, CalendarEvent, Task } from '../data/types'
+import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { useNow } from '../lib/now'
 import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
@@ -20,11 +20,13 @@ import { RepeatTag } from '../components/RepeatTag'
 import { SwipeRow } from '../components/SwipeRow'
 import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
+import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { isOverdue, sortTasks } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
+import { isWaiting } from '../lib/waiting'
 
 type Props = {
   tasks: Task[]
@@ -36,6 +38,8 @@ type Props = {
   onAdd: (due?: string) => void
   onOpen: (id: string) => void
   onReschedule: (id: string, due: string) => void
+  /** Moves a waiting task's follow-up day. */
+  onSetWaiting: (id: string, waiting: Waiting | null) => void
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
@@ -49,6 +53,7 @@ export function Today({
   onAdd,
   onOpen,
   onReschedule,
+  onSetWaiting,
   briefings,
   onOpenBriefing,
   brief: briefApi,
@@ -74,9 +79,12 @@ export function Today({
   const events = dayEvents.slice(0, 3)
   const moreEvents = dayEvents.length - events.length
   // Open tasks due that day. A ticked-off one leaves the list; Undo brings it back for a few seconds.
-  const list = tasksOn(tasks, day)
-  // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown.
+  const list = tasksOn(tasks, day, now)
+  // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown. A waiting task
+  // here is due a follow-up, so that's what moves.
   const nextDay = toISODate(addDays(isToday ? now : day, 1))
+  const later = (t: Task) =>
+    isWaiting(t) ? onSetWaiting(t.id, { on: t.waitingOn ?? '', followUp: nextDay }) : onReschedule(t.id, nextDay)
   const completeTask = (t: Task) => {
     onToggle(t.id)
     justDone.remember(t)
@@ -207,7 +215,7 @@ export function Today({
                   right={{ label: 'Done', onSwipe: () => completeTask(t) }}
                   left={{
                     label: isToday ? 'Tomorrow' : 'Next day',
-                    onSwipe: () => onReschedule(t.id, nextDay),
+                    onSwipe: () => later(t),
                   }}
                 >
                   {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
@@ -216,11 +224,12 @@ export function Today({
                       <Linkify text={t.title} />
                     </span>
                   </RowOpen>
-                  {t.dueTime && (
+                  {t.dueTime && !isWaiting(t) && (
                     <span className="row-time" data-overdue={isOverdue(t, now)}>
                       {timeLabel(t.dueTime)}
                     </span>
                   )}
+                  <FollowUpTag task={t} now={now} compact />
                   <ReminderTag task={t} compact />
                   <RepeatTag task={t} compact />
                   <PriorityTag task={t} />

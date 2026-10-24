@@ -1,5 +1,6 @@
 import type { CalendarEvent, Task } from '../data/types'
 import { addDays, dayDiff, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
+import { followUpOn, isWaiting } from './waiting'
 
 // The day the events and tasks on Today show: today by default, or another day the user swiped or stepped to.
 
@@ -31,8 +32,12 @@ export function eventsOn(events: CalendarEvent[], day: Date, now: Date): Calenda
     .sort((a, b) => a.start - b.start)
 }
 
-/** Open tasks due on the day. */
-export const tasksOn = (tasks: Task[], day: Date) => {
+/**
+ * Open tasks due on the day, and waiting ones to follow up then (today: also ones whose follow-up day has passed).
+ * Other waiting tasks are left out: there's nothing to do until someone gets back.
+ */
+export function tasksOn(tasks: Task[], day: Date, now: Date): Task[] {
   const key = toISODate(day)
-  return tasks.filter((t) => !t.done && t.due === key)
+  const today = dayDiff(now, day) === 0
+  return tasks.filter((t) => (isWaiting(t) ? followUpOn(t, key, today) : !t.done && t.due === key))
 }

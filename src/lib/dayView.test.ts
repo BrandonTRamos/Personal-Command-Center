@@ -50,8 +50,22 @@ describe('day view', () => {
       task({ id: 'tomorrow', due: '2026-10-25' }),
       task({ id: 'done', due: '2026-10-25', done: true }),
       task({ id: 'undated' }),
+      task({ id: 'waiting', due: '2026-10-24', waitingSince: '2026-10-20T12:00:00Z' }),
     ]
-    expect(tasksOn(tasks, shownDay(now, 0)).map((t) => t.id)).toEqual(['today'])
-    expect(tasksOn(tasks, shownDay(now, 1)).map((t) => t.id)).toEqual(['tomorrow'])
+    expect(tasksOn(tasks, shownDay(now, 0), now).map((t) => t.id)).toEqual(['today'])
+    expect(tasksOn(tasks, shownDay(now, 1), now).map((t) => t.id)).toEqual(['tomorrow'])
+  })
+
+  it('brings back waiting tasks on their follow-up day, and overdue follow-ups on today', () => {
+    const since = '2026-10-20T12:00:00Z'
+    const tasks = [
+      task({ id: 'late', waitingSince: since, followUp: '2026-10-22' }),
+      task({ id: 'today', waitingSince: since, followUp: '2026-10-24' }),
+      task({ id: 'tomorrow', waitingSince: since, followUp: '2026-10-25' }),
+      task({ id: 'done', waitingSince: since, followUp: '2026-10-24', done: true }),
+    ]
+    expect(tasksOn(tasks, shownDay(now, 0), now).map((t) => t.id)).toEqual(['late', 'today'])
+    expect(tasksOn(tasks, shownDay(now, 1), now).map((t) => t.id)).toEqual(['tomorrow'])
+    expect(tasksOn(tasks, shownDay(now, -2), now).map((t) => t.id)).toEqual(['late'])
   })
 })

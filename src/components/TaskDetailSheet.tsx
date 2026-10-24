@@ -8,6 +8,7 @@ import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf, taskNotes } from '../lib/tasks'
 import { useEscape } from '../lib/useEscape'
 import { reminderOf, type Reminder } from '../lib/taskTime'
+import { WAITING_ON_MAX, waitingFor } from '../lib/waiting'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
 import { PriorityPicker } from './PriorityPicker'
@@ -36,6 +37,10 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   const [reminder, setReminder] = useState<Reminder>(() => reminderOf(task))
   const [priority, setPriority] = useState<Priority>(priorityOf(task))
   const [category, setCategory] = useState(task.category ?? '')
+  // Open or waiting on someone (a completed task keeps whatever it had, so unchecking it restores that).
+  const [waiting, setWaiting] = useState(!!task.waitingSince)
+  const [waitingOn, setWaitingOn] = useState(task.waitingOn ?? '')
+  const [followUp, setFollowUp] = useState(task.followUp ?? '')
   const now = useNow()
   const today = toISODate(now)
   const [repeat, setRepeat] = useState(() => stateFor(task.repeat, task.repeatFrom, task.due ?? today))
@@ -62,6 +67,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       category: category.trim(),
       repeat: repeatCheck.value?.rule ?? null,
       repeatFrom: repeatCheck.value?.from ?? 'due',
+      waiting: waiting ? { on: waitingOn, followUp: followUp || null } : null,
     })
     onClose()
   }
@@ -96,6 +102,63 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
           Title
           <input className="field" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
+        {!task.done && (
+          <div className="field-label">
+            Status
+            <div className="segmented" role="group" aria-label="Status">
+              <button type="button" aria-pressed={!waiting} onClick={() => setWaiting(false)}>
+                Open
+              </button>
+              <button type="button" aria-pressed={waiting} onClick={() => setWaiting(true)}>
+                Waiting on someone
+              </button>
+            </div>
+          </div>
+        )}
+        {!task.done && waiting && (
+          <>
+            <label className="field-label">
+              Waiting on
+              <input
+                className="field"
+                type="text"
+                placeholder="Who or what, e.g. Mike (optional)"
+                maxLength={WAITING_ON_MAX}
+                value={waitingOn}
+                onChange={(e) => setWaitingOn(e.target.value)}
+              />
+              {task.waitingSince && (
+                <span className="field-hint">Waiting {waitingFor(task.waitingSince, now)}.</span>
+              )}
+            </label>
+            <div className="field-label">
+              <label htmlFor="task-follow-up">Follow up</label>
+              <div className="qa-due">
+                <input
+                  id="task-follow-up"
+                  className="field"
+                  type="date"
+                  value={followUp}
+                  onChange={(e) => setFollowUp(e.target.value)}
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                />
+                <button
+                  type="button"
+                  className="btn qa-nodate"
+                  aria-pressed={followUp === ''}
+                  onClick={() => setFollowUp('')}
+                >
+                  None
+                </button>
+              </div>
+              <span className="field-hint">
+                {followUp
+                  ? 'If it’s still waiting then, it comes back to Today and you get a notification at your morning brief time.'
+                  : 'While waiting it stays off Today and its reminder is paused.'}
+              </span>
+            </div>
+          </>
+        )}
         <label className="field-label">
           Notes
           <textarea

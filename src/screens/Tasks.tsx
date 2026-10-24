@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { PlusIcon } from '../components/Icons'
-import type { Task } from '../data/types'
+import type { Task, Waiting } from '../data/types'
 import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -11,10 +11,12 @@ import { RowActions } from '../components/RowActions'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
+import { FollowUpTag } from '../components/WaitingTag'
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, sortTasks, taskMeta } from '../lib/tasks'
+import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
-type Filter = 'upcoming' | 'done'
+type Filter = 'upcoming' | 'waiting' | 'done'
 
 type Props = {
   tasks: Task[]
@@ -24,28 +26,60 @@ type Props = {
   onDelete: (id: string) => void
   onClearCompleted: () => void
   onReschedule: (id: string, due: string) => void
+  /** Back to open (null), or a new follow-up day, for a waiting task. */
+  onSetWaiting: (id: string, waiting: Waiting | null) => void
 }
 
-export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onReschedule }: Props) {
+export function Tasks({
+  tasks,
+  onToggle,
+  onAdd,
+  onOpen,
+  onDelete,
+  onClearCompleted,
+  onReschedule,
+  onSetWaiting,
+}: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [query, setQuery] = useState('')
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
   const now = useNow()
   const showDone = filter === 'done'
+  const today = toISODate(now)
+  const tomorrow = toISODate(addDays(startOfDay(now), 1))
 
-  const open = tasks.filter((t) => !t.done)
+  // Waiting tasks have their own tab; Upcoming is what you can act on.
+  const open = tasks.filter((t) => !t.done && !isWaiting(t))
+  const waiting = tasks.filter(isWaiting)
   const overdueCount = open.filter((t) => isOverdue(t, now)).length
-  const summary = `${open.length} open${overdueCount ? ` · ${overdueCount} overdue` : ''}`
+  const summary = [
+    `${open.length} open`,
+    overdueCount && `${overdueCount} overdue`,
+    waiting.length && `${waiting.length} waiting`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const found = (list: Task[]) => list.filter((t) => matchesSearch(t, query, now))
-  const groups = showDone
-    ? [{ name: 'Done', items: found(tasks.filter((t) => t.done)) }]
-    : GROUP_ORDER.map((name) => ({
-        name,
-        items: sortTasks(found(open.filter((t) => groupOf(t, now) === name))),
-      }))
+  const groups =
+    filter === 'done'
+      ? [{ name: 'Done', items: found(tasks.filter((t) => t.done)) }]
+      : filter === 'waiting'
+        ? waitingGroups(found(waiting), today)
+        : GROUP_ORDER.map((name) => ({
+            name,
+            items: sortTasks(found(open.filter((t) => groupOf(t, now) === name))),
+          }))
   const visible = groups.filter((g) => g.items.length > 0)
+  const followUps = waiting.filter((t) => followUpOn(t, today, true)).length
+
+  // Swiping left: tomorrow for an open task; back to open for a waiting one.
+  const leftAction = (t: Task) => {
+    if (t.done) return undefined
+    if (isWaiting(t)) return { label: 'Open', onSwipe: () => onSetWaiting(t.id, null) }
+    return { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, tomorrow) }
+  }
 
   return (
     <div className="screen stack-18">
@@ -61,9 +95,18 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
 
       <TaskSearch value={query} onChange={setQuery} />
 
-      <div className="segmented" role="group" aria-label="Filter">
-        <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
+      <div className="segmented three" role="group" aria-label="Filter">
+        <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
           Upcoming
+        </button>
+        <button type="button" aria-pressed={filter === 'waiting'} onClick={() => setFilter('waiting')}>
+          Waiting
+          {followUps > 0 && (
+            <>
+              <span className="bf-tab-dot" aria-hidden="true" />
+              <span className="sr-only">, {followUps} to follow up</span>
+            </>
+          )}
         </button>
         <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
           Completed
@@ -79,7 +122,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
       <div className="stack-16">
         {visible.map((g) => (
           <section key={g.name} className="stack-6">
-            <h2 className="group-head" data-overdue={g.name === 'Overdue'}>
+            <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
               {g.name}
             </h2>
             <div className="card list">
@@ -88,11 +131,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                   key={t.id}
                   className="row row-tall"
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
-                  left={
-                    t.done
-                      ? undefined
-                      : { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }
-                  }
+                  left={leftAction(t)}
                 >
                   {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
                   <RowOpen onOpen={() => onOpen(t.id)}>
@@ -103,8 +142,9 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
                       <Linkify text={taskMeta(t, now)} />
                     </span>
                     {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
-                    {(t.source || t.category || t.repeat || t.remindBefore !== undefined || t.remindAt || t.priority === 'high' || t.priority === 'low') && (
+                    {(t.source || t.category || t.repeat || t.remindBefore !== undefined || t.remindAt || t.priority === 'high' || t.priority === 'low' || (isWaiting(t) && t.followUp)) && (
                       <span className="row-tags">
+                        <FollowUpTag task={t} now={now} />
                         <RepeatTag task={t} />
                         <ReminderTag task={t} />
                         <PriorityTag task={t} />
@@ -127,10 +167,12 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onDelete, onClearComplet
         {visible.length === 0 && (
           <div className="empty">
             {query.trim()
-              ? `No ${showDone ? 'completed ' : ''}tasks match “${query.trim()}”.`
-              : showDone
+              ? `No ${filter === 'upcoming' ? '' : `${filter === 'done' ? 'completed' : 'waiting'} `}tasks match “${query.trim()}”.`
+              : filter === 'done'
                 ? 'Nothing completed yet.'
-                : 'All clear. Nothing coming up.'}
+                : filter === 'waiting'
+                  ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
+                  : 'All clear. Nothing coming up.'}
           </div>
         )}
       </div>

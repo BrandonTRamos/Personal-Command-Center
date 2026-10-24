@@ -111,6 +111,12 @@ export const BellIcon = (p: IconProps) => (
   </Icon>
 )
 
+export const HourglassIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4" />
+  </Icon>
+)
+
 export const SettingsIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="3" />

@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
@@ -16,11 +16,13 @@ import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
+import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { isOverdue, sortTasks, taskNotes } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
+import { isWaiting } from '../lib/waiting'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
 
 const ROW = 44
@@ -73,10 +75,7 @@ export function TodayDesktop({
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
 
-  const dayEvents = useMemo(
-    () => allEvents.filter((e) => e.date === dayKey).sort((a, b) => a.start - b.start),
-    [allEvents, dayKey],
-  )
+  const dayEvents = allEvents.filter((e) => e.date === dayKey).sort((a, b) => a.start - b.start)
   // All-day events sit above the hourly timeline instead of in it.
   const allDay = dayEvents.filter((e) => e.allDay)
   const events = dayEvents.filter((e) => !e.allDay)
@@ -86,7 +85,7 @@ export function TodayDesktop({
   const slots = layoutDay(events)
 
   // Only what's due that day. Overdue and upcoming tasks live on the Tasks screen.
-  const shown = sortTasks(tasksOn(tasks, day))
+  const shown = sortTasks(tasksOn(tasks, day, now))
   const completeTask = (t: Task) => {
     onToggle(t.id)
     justDone.remember(t)
@@ -189,7 +188,8 @@ export function TodayDesktop({
                   )}
                 </RowOpen>
                 <span className="tb-tags">
-                  {t.dueTime && (
+                  <FollowUpTag task={t} now={now} compact />
+                  {t.dueTime && !isWaiting(t) && (
                     <span className="row-time" data-overdue={isOverdue(t, now)}>
                       {timeLabel(t.dueTime)}
                     </span>

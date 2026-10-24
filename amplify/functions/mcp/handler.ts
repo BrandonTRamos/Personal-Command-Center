@@ -9,6 +9,7 @@ import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
 import { taskCategories } from '../../../src/lib/tasks'
 import { reminderLabel } from '../../../src/lib/taskTime'
+import { isWaiting } from '../../../src/lib/waiting'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -72,7 +73,7 @@ const store: Store = {
     return { id }
   },
 
-  async addTask({ title, due, dueTime, remindBefore, remindAt, note, description, priority, category, source, repeat, repeatFrom }) {
+  async addTask({ title, due, dueTime, remindBefore, remindAt, note, description, priority, category, source, repeat, repeatFrom, waitingOn, followUp }) {
     const { id } = checked(
       await client.models.Task.create({
         title,
@@ -87,6 +88,7 @@ const store: Store = {
         source,
         repeat,
         repeatFrom,
+        ...(waitingOn ? { waitingSince: new Date().toISOString(), waitingOn, followUp } : {}),
         done: false,
       }),
     )
@@ -99,14 +101,17 @@ const store: Store = {
 
   async getToday(date): Promise<TodaySnapshot> {
     const localDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date(iso))
-    const [listed, due, categories] = await Promise.all([
+    const [listed, open, categories] = await Promise.all([
       listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
-      listAll((nextToken) =>
-        client.models.Task.list({ filter: { done: { eq: false }, due: { le: date } }, nextToken }),
-      ),
+      listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, nextToken })),
       store.taskCategories(),
     ])
-    const view = (t: (typeof due)[number]) => ({
+    // Waiting tasks are listed on their own, not as overdue or due today.
+    const due = open.filter((t) => !isWaiting(t) && t.due && t.due <= date)
+    const waiting = open
+      .filter(isWaiting)
+      .sort((a, b) => (a.waitingSince ?? '').localeCompare(b.waitingSince ?? ''))
+    const view = (t: (typeof open)[number]) => ({
       id: t.id,
       title: t.title,
       due: t.due ?? null,
@@ -141,6 +146,12 @@ const store: Store = {
         })),
       overdue: due.filter((t) => (t.due ?? '') < date).map(view),
       today: due.filter((t) => t.due === date).map(view),
+      waiting: waiting.map((t) => ({
+        ...view(t),
+        waitingOn: t.waitingOn ?? null,
+        waitingSince: t.waitingSince!,
+        followUp: t.followUp ?? null,
+      })),
       taskCategories: categories,
     }
   },

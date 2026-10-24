@@ -2,6 +2,7 @@ import type { Priority, Task } from '../data/types'
 import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
 import { nextOccurrence, ruleLabel } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
+import { followUpLabel, isWaiting, waitingLabel } from './waiting'
 
 export type TaskGroupName =
   | 'Overdue'
@@ -39,9 +40,9 @@ export function groupOf(task: Task, now: Date): TaskGroupName {
   return 'Later'
 }
 
-/** Past its due date, or due today at a time that has gone by (it stays under Today, shown in red). */
+/** Past its due date, or due today at a time that has gone by (it stays under Today, shown in red). Never while waiting. */
 export function isOverdue(task: Task, now: Date): boolean {
-  if (task.done) return false
+  if (task.done || isWaiting(task)) return false
   const group = groupOf(task, now)
   return group === 'Overdue' || (group === 'Today' && pastDueTime(task.dueTime, now.getHours() * 60 + now.getMinutes()))
 }
@@ -85,6 +86,10 @@ export function taskMeta(task: Task, now: Date): string {
     if (diff === 0) return 'Completed today'
     if (diff === -1) return 'Completed yesterday'
     return `Completed ${weekdayShort(fromISODate(task.doneAt))}`
+  }
+  if (isWaiting(task)) {
+    const due = task.due && fromISODate(task.due)
+    return waitingLabel(task, now) + (due ? ` · Due ${weekdayShort(due)}, ${monthDay(due)}` : '')
   }
   if (task.note) return task.note + atTime(task)
   if (!task.due) return 'No due date'
@@ -222,6 +227,8 @@ function searchText(task: Task, now: Date): string {
     task.due ? dueLabel(task, now) : 'No date',
     reminderLabel(task) && `Reminder ${reminderLabel(task)}`,
     task.done ? `Completed ${doneLabel(task, now)}` : '',
+    isWaiting(task) && waitingLabel(task, now),
+    isWaiting(task) && task.followUp && followUpLabel(task.followUp, now),
   ]
     .filter(Boolean)
     .join('\n')

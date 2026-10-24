@@ -42,6 +42,15 @@ const schema = a.schema({
       repeatOf: a.string(),
       /** On a completed occurrence: the next one, created by the task-repeat function. */
       nextId: a.string(),
+      /**
+       * Set while the task is waiting on someone else (src/lib/waiting.ts): when it started. Cleared when it goes back
+       * to open; kept when it's completed, so unchecking it returns it to waiting.
+       */
+      waitingSince: a.datetime(),
+      /** Who or what it's waiting on, e.g. "Mike" (optional). */
+      waitingOn: a.string(),
+      /** While waiting: the day to follow up. It shows on Today then, with a push at the morning brief time. */
+      followUp: a.date(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

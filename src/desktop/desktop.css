@@ -223,7 +223,7 @@
 
 .icon-btn.outline:hover { background: var(--chip); }
 
-.dt-segmented { width: 288px; }
+.dt-segmented { width: 360px; }
 
 /* Brief card, wider: source label on the right. */
 .dt-app .brief {
@@ -622,6 +622,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 }
 
 .tb-group[data-overdue='true'] { color: var(--danger); }
+.tb-group[data-follow-up='true'] { color: var(--link); }
 
 .tb-src { display: flex; }
 .tb-row .tag { align-self: center; }
@@ -645,6 +646,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 .tb-head .tb-due { font-size: 14px; font-weight: 800; color: var(--text); }
 .tb-due[data-overdue='true'] { color: var(--danger); }
+.tb-due[data-follow-up='true'] { color: var(--link); }
 
 .tb-empty { margin: 16px 0; }
 

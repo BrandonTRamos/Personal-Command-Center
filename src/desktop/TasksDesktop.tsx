@@ -10,8 +10,9 @@ import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { TaskSearch } from '../components/TaskSearch'
+import { FollowUpTag, WaitingTag } from '../components/WaitingTag'
 import type { NewTask, Priority, Task } from '../data/types'
-import { toISODate } from '../lib/dates'
+import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { reminderLabel, type Reminder } from '../lib/taskTime'
@@ -28,8 +29,9 @@ import {
   taskCategories,
   taskNotes,
 } from '../lib/tasks'
+import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
-type Filter = 'upcoming' | 'done'
+type Filter = 'upcoming' | 'waiting' | 'done'
 
 type Props = {
   tasks: Task[]
@@ -60,22 +62,44 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(now)))
   const repeatCheck = checkRepeat(repeat, due || toISODate(now))
   const showDone = filter === 'done'
+  const showWaiting = filter === 'waiting'
+  const today = toISODate(now)
 
-  const open = tasks.filter((t) => !t.done)
+  // Waiting tasks have their own tab; Upcoming is what you can act on.
+  const open = tasks.filter((t) => !t.done && !isWaiting(t))
+  const waiting = tasks.filter(isWaiting)
   const overdueCount = open.filter((t) => isOverdue(t, now)).length
-  const summary = `${open.length} open${overdueCount ? ` · ${overdueCount} overdue` : ''}`
+  const summary = [
+    `${open.length} open`,
+    overdueCount && `${overdueCount} overdue`,
+    waiting.length && `${waiting.length} waiting`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const followUps = waiting.filter((t) => followUpOn(t, today, true)).length
 
   const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) =>
     a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b),
   )
-  const pool = (showDone ? tasks.filter((t) => t.done) : open).filter(
+  const pool = (showDone ? tasks.filter((t) => t.done) : showWaiting ? waiting : open).filter(
     (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now),
   )
   const groups = (
     showDone
       ? [{ name: 'Done', items: pool }]
-      : GROUP_ORDER.map((name) => ({ name, items: sortTasks(pool.filter((t) => groupOf(t, now) === name)) }))
+      : showWaiting
+        ? waitingGroups(pool, today)
+        : GROUP_ORDER.map((name) => ({ name, items: sortTasks(pool.filter((t) => groupOf(t, now) === name)) }))
   ).filter((g) => g.items.length > 0)
+  // The last column: completed day, follow-up day while waiting, else due.
+  const dateColumn = (t: Task) => {
+    if (t.done) return doneLabel(t, now)
+    if (!showWaiting) return dueLabel(t, now)
+    if (!t.followUp) return '—'
+    if (t.followUp === today) return 'Today'
+    const day = fromISODate(t.followUp)
+    return `${weekdayShort(day)}, ${monthDay(day)}`
+  }
 
   const toggleSource = (source: string) =>
     setHidden((prev) => {
@@ -122,9 +146,18 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
               Delete all completed
             </button>
           )}
-          <div className="segmented dt-segmented" role="group" aria-label="Filter">
-            <button type="button" aria-pressed={!showDone} onClick={() => setFilter('upcoming')}>
+          <div className="segmented three dt-segmented" role="group" aria-label="Filter">
+            <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
               Upcoming
+            </button>
+            <button type="button" aria-pressed={showWaiting} onClick={() => setFilter('waiting')}>
+              Waiting
+              {followUps > 0 && (
+                <>
+                  <span className="bf-tab-dot" aria-hidden="true" />
+                  <span className="sr-only">, {followUps} to follow up</span>
+                </>
+              )}
             </button>
             <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
               Completed
@@ -144,12 +177,12 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
             <span className="c-priority">Priority</span>
             <span className="c-source">Source</span>
             <span className="c-added">Added</span>
-            <span className="tb-due">{showDone ? 'Completed' : 'Due'}</span>
+            <span className="tb-due">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'}</span>
             <span />
           </div>
           {groups.map((g) => (
             <div key={g.name}>
-              <h3 className="tb-group" data-overdue={g.name === 'Overdue'}>
+              <h3 className="tb-group" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
                 {g.name} · {g.items.length}
               </h3>
               {g.items.map((t) => (
@@ -166,8 +199,10 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                     <span className={t.done ? 'done-text' : undefined}>
                       <Linkify text={t.title} />
                     </span>
-                    {(t.repeat || t.category || reminderLabel(t)) && (
+                    {(t.repeat || t.category || reminderLabel(t) || isWaiting(t)) && (
                       <span className="tb-tagline">
+                        <WaitingTag task={t} now={now} />
+                        {!showWaiting && <FollowUpTag task={t} now={now} />}
                         <RepeatTag task={t} />
                         <ReminderTag task={t} />
                         <CategoryTag task={t} />
@@ -186,8 +221,12 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                     {t.source ? <span className="tag">{t.source}</span> : <span className="tb-you">You</span>}
                   </span>
                   <span className="tb-added c-added">{addedLabel(t, now)}</span>
-                  <span className="tb-due" data-overdue={isOverdue(t, now)}>
-                    {t.done ? doneLabel(t, now) : dueLabel(t, now)}
+                  <span
+                    className="tb-due"
+                    data-overdue={isOverdue(t, now)}
+                    data-follow-up={showWaiting && followUpOn(t, today, true)}
+                  >
+                    {dateColumn(t)}
                   </span>
                   <RowActions
                     title={t.title}
@@ -202,10 +241,12 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
           {groups.length === 0 && (
             <div className="empty tb-empty">
               {query.trim()
-                ? `No ${showDone ? 'completed ' : ''}tasks match “${query.trim()}”.`
+                ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
                 : showDone
                   ? 'Nothing completed yet.'
-                  : 'All clear. Nothing coming up.'}
+                  : showWaiting
+                    ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
+                    : 'All clear. Nothing coming up.'}
             </div>
           )}
         </section>

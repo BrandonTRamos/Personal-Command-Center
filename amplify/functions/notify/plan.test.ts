@@ -153,3 +153,43 @@ describe('task reminders', () => {
     expect(keys('2026-10-21T21:00:00Z', [moved], ['task:t1:2026-10-21T17:00:30'])).toHaveLength(1)
   })
 })
+
+describe('waiting tasks', () => {
+  const waiting = (extra = {}) => ({
+    id: 'w1',
+    title: 'Fence quote',
+    due: '2026-10-21',
+    dueTime: '17:00',
+    remindBefore: 0,
+    waitingSince: '2026-10-18T14:00:00Z',
+    waitingOn: 'Ace Fencing',
+    followUp: '2026-10-21',
+    ...extra,
+  })
+  const notes = (now: string, tasks: ReturnType<typeof waiting>[], sent: string[] = []) =>
+    plan(base(at(now), { tasks, sent: new Set(sent) }))
+      .filter((n) => n.key.startsWith('task:') || n.key.startsWith('followup:'))
+      .map((n) => [n.key, n.title, n.body])
+
+  it('pauses the due-time reminder', () => {
+    expect(notes('2026-10-21T21:00:00Z', [waiting({ followUp: null })])).toEqual([])
+  })
+
+  it('sends one follow-up at the morning brief time on the follow-up day', () => {
+    // 7:30 New York = 11:30 UTC.
+    expect(notes('2026-10-21T11:00:00Z', [waiting()])).toEqual([])
+    expect(notes('2026-10-21T11:31:00Z', [waiting()])).toEqual([
+      ['followup:w1:2026-10-21', 'Follow up: Fence quote', 'Waiting on Ace Fencing for 3 days'],
+    ])
+    expect(notes('2026-10-21T11:36:00Z', [waiting()], ['followup:w1:2026-10-21'])).toEqual([])
+    // Even with the brief itself turned off.
+    const off = plan(base(at('2026-10-21T11:31:00Z'), { tasks: [waiting()], settings: { ...DEFAULT_SETTINGS, briefEnabled: false } }))
+    expect(off.map((n) => n.key)).toEqual(['followup:w1:2026-10-21'])
+    // Not on other days, and not once it's back to open.
+    expect(notes('2026-10-20T11:31:00Z', [waiting()])).toEqual([])
+    expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingSince: null, dueTime: null })])).toEqual([])
+    expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingOn: null, waitingSince: '2026-10-21T10:00:00Z' })])).toEqual([
+      ['followup:w1:2026-10-21', 'Follow up: Fence quote', 'Waiting since today'],
+    ])
+  })
+})

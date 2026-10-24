@@ -4,6 +4,7 @@ import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
+import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
@@ -28,6 +29,10 @@ export type TaskInput = {
   /** Repeat rule (src/lib/repeat.ts); requires `due`, which is filled in when the agent gives none. */
   repeat?: string
   repeatFrom?: RepeatFrom
+  /** Puts the task in waiting on someone else (src/lib/waiting.ts): who or what. */
+  waitingOn?: string
+  /** While waiting: the day to follow up, `YYYY-MM-DD`. Needs `waitingOn`. */
+  followUp?: string
 }
 
 export type BriefLink = { label: string; url: string }
@@ -38,8 +43,11 @@ export type TodaySnapshot = {
   summaries: { id: string; text: string; source: string; snoozedUntil?: string }[]
   /** Brief items the user checked off (or turned into a task). Gone from the screen and must not be added again. */
   completedSummaries: { id: string; text: string; source: string; completedAt: string; movedToTask?: boolean }[]
+  /** Open tasks past due or due today. Waiting ones are under `waiting` instead. */
   overdue: TaskView[]
   today: TaskView[]
+  /** Tasks the user has started but is waiting on someone else for, longest waiting first. */
+  waiting: (TaskView & { waitingOn: string | null; waitingSince: string; followUp: string | null })[]
   /** Every task category in use, so agents reuse them rather than inventing near-duplicates. */
   taskCategories: string[]
 }
@@ -161,6 +169,14 @@ const TOOLS = [
           description:
             '"due" (default): a fixed schedule. "done": counted from when the user completes it, e.g. repeat "every 3 months" for an oil change.',
         },
+        waiting_on: {
+          type: 'string',
+          description: `Optional. Adds the task as already started and waiting on someone else: who or what, e.g. "Mike" or "the insurer" (at most ${WAITING_ON_MAX} characters). Waiting tasks sit in the user's Waiting list instead of Today, with due-time reminders paused.`,
+        },
+        follow_up: {
+          type: 'string',
+          description: 'Optional, with waiting_on: YYYY-MM-DD to follow up if nobody has got back by then. On that day the task comes back to Today and the user gets a notification.',
+        },
       },
       required: ['title'],
       additionalProperties: false,
@@ -169,7 +185,7 @@ const TOOLS = [
   {
     name: 'get_today',
     description:
-      "Get today's brief and the user's open tasks that are overdue or due today. `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
+      "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
     inputSchema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' } },
@@ -352,8 +368,17 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       Object.assign(input, timeAndReminder(args, input.due))
       const category = text(args.category, 'category', CATEGORY_MAX, false)
       if (category) input.category = matchCategory(category, await store.taskCategories())
+      const waitingOn = text(args.waiting_on, 'waiting_on', WAITING_ON_MAX, false)
+      const followUp = date(args.follow_up, 'follow_up')
+      if (followUp && !waitingOn) throw new ToolError('follow_up needs waiting_on')
+      if (waitingOn) Object.assign(input, { waitingOn: cleanWaitingOn(waitingOn), followUp })
       const { id } = await store.addTask({ ...input, source: agent.name })
-      return { id, source: agent.name, ...(input.category ? { category: input.category } : {}) }
+      return {
+        id,
+        source: agent.name,
+        ...(input.category ? { category: input.category } : {}),
+        ...(input.waitingOn ? { waitingOn: input.waitingOn } : {}),
+      }
     }
     case 'get_today':
       return store.getToday(date(args.date, 'date') ?? store.today())

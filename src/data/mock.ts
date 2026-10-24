@@ -29,6 +29,15 @@ export function mockTasks(now: Date): Task[] {
       id: 'r3', createdAt: at(40, 18, 0), title: 'Oil change', due: day(5), done: false,
       repeat: 'FREQ=MONTHLY;INTERVAL=3', repeatFrom: 'done',
     },
+    // Waiting on someone: one to follow up today, one still waiting.
+    {
+      id: 'w1', createdAt: at(6, 10, 0), title: 'Get quote for fence repair', category: 'Home', due: null, done: false,
+      waitingSince: at(4, 15, 30), waitingOn: 'Ace Fencing', followUp: day(0),
+    },
+    {
+      id: 'w2', createdAt: at(2, 9, 0), title: 'Expense report approval', due: day(3), done: false,
+      waitingSince: at(1, 11, 0), waitingOn: 'Dana', followUp: day(2),
+    },
     { id: 'd1', title: 'Review Lambda cost report', due: day(0), done: true, doneAt: day(0) },
     { id: 'd2', title: 'Pay water bill', due: day(-1), done: true, doneAt: day(-1) },
   ]

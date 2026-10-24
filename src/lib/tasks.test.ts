@@ -244,3 +244,30 @@ describe('taskNotes', () => {
     expect(taskNotes({ description: ' ', notes: null })).toBe('')
   })
 })
+
+describe('waiting tasks', () => {
+  const waiting = task({
+    title: 'Fence quote',
+    due: '2026-10-20',
+    waitingSince: new Date(2026, 9, 19, 9).toISOString(),
+    waitingOn: 'Ace Fencing',
+    followUp: '2026-10-23',
+  })
+
+  it("aren't overdue, and say who they're waiting on", () => {
+    expect(isOverdue(waiting, now)).toBe(false)
+    expect(taskMeta(waiting, now)).toBe('Waiting on Ace Fencing · 3 days · Due Tue, Oct 20')
+  })
+
+  it('can be searched for', () => {
+    expect(matchesSearch(waiting, 'waiting ace', now)).toBe(true)
+    expect(matchesSearch(waiting, 'follow up tomorrow', now)).toBe(true)
+    expect(matchesSearch(task({ title: 'x' }), 'waiting', now)).toBe(false)
+  })
+
+  it('start the next occurrence of a repeating task open', () => {
+    const next = occurrenceAfter({ ...waiting, repeat: 'FREQ=WEEKLY' }, { due: '2026-10-27', repeat: 'FREQ=WEEKLY' })
+    expect(next).not.toHaveProperty('waitingSince')
+    expect(next).not.toHaveProperty('followUp')
+  })
+})

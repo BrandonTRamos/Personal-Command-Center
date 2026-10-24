@@ -1,12 +1,24 @@
 // What to notify about right now. Pure (no AWS or network) so it can be tested on its own.
 import { reminderMoment, timeLabel, wallMinutes, type ReminderFields } from '../../../src/lib/taskTime'
+import { isWaiting } from '../../../src/lib/waiting'
 
 export type PlanEvent = { id: string; title: string; location?: string | null; allDay: boolean; startsAt: string }
 
 export type PlanBriefing = { id: string; title: string; source: string; publishedAt: string }
 
-/** An open task; only ones with a due time and a reminder get notified. */
-export type PlanTask = { id: string; title: string; due?: string | null; dueTime?: string | null } & ReminderFields
+/**
+ * An open task: ones with a due time and a reminder get notified, and waiting ones (src/lib/waiting.ts) on their
+ * follow-up day instead.
+ */
+export type PlanTask = {
+  id: string
+  title: string
+  due?: string | null
+  dueTime?: string | null
+  waitingSince?: string | null
+  waitingOn?: string | null
+  followUp?: string | null
+} & ReminderFields
 
 /** Chosen in the app (Settings > Notifications) and stored as the NotificationSettings row "default". */
 export type NotifySettings = {
@@ -42,7 +54,7 @@ export type PlanInput = {
   tasksDueToday: number
   events: PlanEvent[]
   briefings: PlanBriefing[]
-  /** Open tasks, for their reminders (set per task, so no setting turns them off). */
+  /** Open tasks, for their reminders and follow-ups (set per task, so no setting turns them off). */
   tasks: PlanTask[]
 }
 
@@ -147,6 +159,8 @@ export function plan(input: PlanInput): Note[] {
 
   const nowWall = wallMinutes(date, minutes)
   for (const t of input.tasks) {
+    // Paused while waiting on someone: the follow-up below takes over.
+    if (isWaiting(t)) continue
     const due = reminderMoment(t)
     if (due === null || !t.due || !t.dueTime) continue
     if (nowWall < due - TASK_REMINDER_EARLY || nowWall > due + TASK_REMINDER_LATE) continue
@@ -160,6 +174,23 @@ export function plan(input: PlanInput): Note[] {
       body: `Due ${day} at ${timeLabel(t.dueTime)}`,
       url: `${appUrl}/`,
       tag: `task:${t.id}`,
+    })
+  }
+
+  // Waiting tasks to follow up today, at the morning brief time (whether or not the brief itself is on).
+  const followUpNow = minutes >= briefAt && minutes < briefAt + BRIEF_CATCH_UP
+  for (const t of followUpNow ? input.tasks : []) {
+    if (!isWaiting(t) || t.followUp !== date || !t.waitingSince) continue
+    const key = `followup:${t.id}:${t.followUp}`
+    if (sent.has(key)) continue
+    const days = Math.round((wallMinutes(date, 0) - wallMinutes(localNow(new Date(t.waitingSince), timeZone).date, 0)) / 1440)
+    const since = days <= 0 ? 'since today' : days === 1 ? 'since yesterday' : `for ${days} days`
+    notes.push({
+      key,
+      title: `Follow up: ${t.title}`,
+      body: `${t.waitingOn ? `Waiting on ${t.waitingOn}` : 'Waiting'} ${since}`,
+      url: `${appUrl}/`,
+      tag: `followup:${t.id}`,
     })
   }
 

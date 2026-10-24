@@ -122,13 +122,19 @@ add_task      title (required, max 200), due (YYYY-MM-DD, optional),
                 Monday" or "every month on the last Friday", or as a calendar rule like
                 FREQ=MONTHLY;BYDAY=-1FR),
               repeat_from ("due" for a fixed schedule, the default, or "done" to count
-                from when it's completed, e.g. "every 3 months" for an oil change)
+                from when it's completed, e.g. "every 3 months" for an oil change),
+              waiting_on (optional, max 60: adds the task as already started and
+                waiting on someone, e.g. "Mike"; it goes in the app's Waiting list),
+              follow_up (optional YYYY-MM-DD, needs waiting_on: the day to chase it;
+                the task comes back to Today then, with a push notification)
               A repeating task is added once: completing it schedules the next one.
 
 get_today     date (YYYY-MM-DD, default today)
               Returns today's brief items (summaries), the brief items you have already
               checked off in the app (completedSummaries), open tasks that are
-              overdue or due today, and the task categories in use (taskCategories).
+              overdue or due today, tasks waiting on someone else (waiting, with
+              waitingOn, waitingSince and followUp), and the task categories in use
+              (taskCategories).
               Call it first so Grokbot doesn't duplicate what's
               there, and never re-add a completed item.
 

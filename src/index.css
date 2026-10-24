@@ -636,6 +636,10 @@ h2 {
 }
 
 .group-head[data-overdue='true'] { color: var(--danger); }
+.group-head[data-follow-up='true'] { color: var(--link); }
+
+/* A dot beside a segment's label (Waiting, when something is due a follow-up). */
+.segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 .segmented {
   display: grid;
@@ -1738,6 +1742,14 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .repeat-tag svg, .repeat-mark svg { flex-shrink: 0; }
+
+/* A waiting task's follow-up day, in the link colour once it has come. */
+.follow-up-tag[data-due='true'] { color: var(--link); }
+.row-compact .follow-up-tag { flex-shrink: 0; }
+
+/* "Waiting on … · 3 days" wraps in narrow columns rather than being cut off. */
+.waiting-tag { align-items: flex-start; white-space: normal; text-align: left; }
+.waiting-tag svg { margin-top: 2px; }
 
 /* Due time on compact task rows (Today), red once it has passed. */
 .row-time {

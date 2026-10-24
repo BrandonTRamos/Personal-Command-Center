@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { mockTasks } from '../data/mock'
-import type { NewTask, Task, TaskPatch } from '../data/types'
+import type { NewTask, Task, TaskPatch, Waiting } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
@@ -9,6 +9,7 @@ import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
+import { waitingFields } from './waiting'
 
 export type TaskApi = {
   tasks: Task[]
@@ -26,6 +27,8 @@ export type TaskApi = {
   reschedule: (id: string, due: string) => void
   /** Move a repeating task to its next occurrence without completing it. */
   skip: (id: string) => void
+  /** Put a task in waiting (or change who / when to follow up), or back to open with null. */
+  setWaiting: (id: string, waiting: Waiting | null) => void
 }
 
 const today = () => toISODate(startOfDay(new Date()))
@@ -62,6 +65,16 @@ function shownTime(due: string | null, dueTime: string | null | undefined, remin
   }
 }
 
+/** Waiting fields as a Task holds them (undefined rather than null for "none"). */
+function shownWaiting(t: Task, waiting: Waiting | null) {
+  const w = waitingFields(waiting, t, new Date().toISOString())
+  return {
+    waitingSince: w.waitingSince ?? undefined,
+    waitingOn: w.waitingOn ?? undefined,
+    followUp: w.followUp ?? undefined,
+  }
+}
+
 /** The task with the detail sheet's changes. */
 const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
   ...t,
@@ -73,6 +86,7 @@ const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
   category: matchCategory(patch.category, taskCategories(existing.filter((x) => x.id !== t.id))),
   repeat: patch.repeat ?? undefined,
   repeatFrom: patch.repeat ? patch.repeatFrom : undefined,
+  ...shownWaiting(t, patch.waiting),
   updatedAt: new Date().toISOString(),
 })
 
@@ -134,7 +148,11 @@ function useLocalTasks(): TaskApi {
     )
   }, [])
 
-  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip }
+  const setWaiting = useCallback((id: string, waiting: Waiting | null) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...shownWaiting(t, waiting) } : t)))
+  }, [])
+
+  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting }
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
@@ -167,6 +185,9 @@ function useBackendTasks(): TaskApi {
             repeat: t.repeat ?? undefined,
             repeatFrom: t.repeatFrom ?? undefined,
             repeatOf: t.repeatOf ?? undefined,
+            waitingSince: t.waitingSince ?? undefined,
+            waitingOn: t.waitingOn ?? undefined,
+            followUp: t.followUp ?? undefined,
           })),
         )
       },
@@ -239,6 +260,9 @@ function useBackendTasks(): TaskApi {
           category: shown.category ?? null,
           repeat: patch.repeat,
           repeatFrom: patch.repeat ? patch.repeatFrom : null,
+          waitingSince: shown.waitingSince ?? null,
+          waitingOn: shown.waitingOn ?? null,
+          followUp: shown.followUp ?? null,
         }),
       )
     },
@@ -275,7 +299,29 @@ function useBackendTasks(): TaskApi {
     [tasks, write],
   )
 
-  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip }
+  const setWaiting = useCallback(
+    (id: string, waiting: Waiting | null) => {
+      const task = tasks.find((t) => t.id === id)
+      if (!task) return
+      const shown = { ...task, ...shownWaiting(task, waiting) }
+      const what = !waiting
+        ? `move “${task.title}” back to open`
+        : task.waitingSince
+          ? `update “${task.title}”`
+          : `move “${task.title}” to Waiting`
+      void write(id, shown, what, () =>
+        client!.models.Task.update({
+          id,
+          waitingSince: shown.waitingSince ?? null,
+          waitingOn: shown.waitingOn ?? null,
+          followUp: shown.followUp ?? null,
+        }),
+      )
+    },
+    [tasks, write],
+  )
+
+  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting }
 }
 
 export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks

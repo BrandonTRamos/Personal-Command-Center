@@ -5,6 +5,7 @@ import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
 import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
+import { isWaiting } from '../../../src/lib/waiting'
 import { badgeCount, DEFAULT_SETTINGS, localNow, plan } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
@@ -65,7 +66,7 @@ export const handler = async () => {
     appUrl: APP_URL,
     sent: new Set(logs.map((l) => l.id)),
     brief: { count: brief.length, first: brief[0]?.text },
-    tasksDueToday: tasks.filter((t) => t.due === date).length,
+    tasksDueToday: tasks.filter((t) => t.due === date && !isWaiting(t)).length,
     events,
     briefings,
     tasks,

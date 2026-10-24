@@ -40,6 +40,12 @@ export type Task = {
   repeatOf?: string
   /** On a completed occurrence: the next one (set by the task-repeat function). */
   nextId?: string
+  /** ISO datetime it started waiting on someone else; unset when open (src/lib/waiting.ts). Kept once completed. */
+  waitingSince?: string
+  /** Who or what it's waiting on, e.g. "Mike". */
+  waitingOn?: string
+  /** While waiting: the day (`YYYY-MM-DD`) to follow up. */
+  followUp?: string
 }
 
 export type Summary = {
@@ -109,7 +115,12 @@ export type TaskPatch = {
   /** Null stops it repeating. */
   repeat: string | null
   repeatFrom: RepeatFrom
+  /** Set to put it (or keep it) in waiting; null for open. */
+  waiting: Waiting | null
 }
+
+/** A task waiting on someone else: who (empty for unsaid) and an optional day to follow up (`YYYY-MM-DD`). */
+export type Waiting = { on: string; followUp: string | null }
 
 export type CalendarName = 'Work' | 'Family' | 'Personal'
 
