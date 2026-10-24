@@ -7,6 +7,7 @@ import {
   dueLabel,
   groupOf,
   isOverdue,
+  oneDayLater,
   matchCategory,
   matchesSearch,
   nextOf,
@@ -269,5 +270,16 @@ describe('waiting tasks', () => {
     const next = occurrenceAfter({ ...waiting, repeat: 'FREQ=WEEKLY' }, { due: '2026-10-27', repeat: 'FREQ=WEEKLY' })
     expect(next).not.toHaveProperty('waitingSince')
     expect(next).not.toHaveProperty('followUp')
+  })
+})
+
+describe('oneDayLater', () => {
+  it('moves today, overdue and undated tasks to tomorrow, and later ones a day past their date', () => {
+    // now is Thu, Oct 22
+    expect(oneDayLater(task({ due: '2026-10-22' }), now)).toEqual({ label: 'Tomorrow', due: '2026-10-23' })
+    expect(oneDayLater(task({ due: '2026-10-19' }), now)).toEqual({ label: 'Tomorrow', due: '2026-10-23' })
+    expect(oneDayLater(task({}), now)).toEqual({ label: 'Tomorrow', due: '2026-10-23' })
+    expect(oneDayLater(task({ due: '2026-10-23' }), now)).toEqual({ label: 'Next day', due: '2026-10-24' })
+    expect(oneDayLater(task({ due: '2026-10-31' }), now)).toEqual({ label: 'Next day', due: '2026-11-01' })
   })
 })

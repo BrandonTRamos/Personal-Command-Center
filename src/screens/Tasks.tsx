@@ -13,8 +13,8 @@ import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag } from '../components/WaitingTag'
 import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
-import { addDays, startOfDay, toISODate } from '../lib/dates'
-import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, sortTasks, taskMeta } from '../lib/tasks'
+import { toISODate } from '../lib/dates'
+import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, oneDayLater, sortTasks, taskMeta } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
@@ -51,7 +51,6 @@ export function Tasks({
   const now = useNow()
   const showDone = filter === 'done'
   const today = toISODate(now)
-  const tomorrow = toISODate(addDays(startOfDay(now), 1))
 
   // Waiting tasks have their own tab; Upcoming is what you can act on.
   const open = tasks.filter((t) => !t.done && !isWaiting(t))
@@ -78,11 +77,13 @@ export function Tasks({
   const visible = groups.filter((g) => g.items.length > 0)
   const followUps = waiting.filter((t) => followUpOn(t, today, true)).length
 
-  // Swiping left: tomorrow for an open task; back to open for a waiting one.
+  // Swiping left: a day later for an open task (tomorrow, or the day after its date if it's due later); back to open
+  // for a waiting one.
   const leftAction = (t: Task) => {
     if (t.done) return undefined
     if (isWaiting(t)) return { label: 'Open', onSwipe: () => onSetWaiting(t.id, null) }
-    return { label: 'Tomorrow', onSwipe: () => onReschedule(t.id, tomorrow) }
+    const later = oneDayLater(t, now)
+    return { label: later.label, onSwipe: () => onReschedule(t.id, later.due) }
   }
 
   return (

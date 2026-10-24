@@ -1,5 +1,5 @@
 import type { Priority, Task } from '../data/types'
-import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
+import { addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 import { nextOccurrence, ruleLabel } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
 import { followUpLabel, isWaiting, waitingLabel } from './waiting'
@@ -38,6 +38,18 @@ export function groupOf(task: Task, now: Date): TaskGroupName {
   if (diff <= saturday + 1) return 'This weekend'
   if (diff <= saturday + 8) return 'Next week'
   return 'Later'
+}
+
+/**
+ * Where swiping a task row left moves it: a task due today, overdue or undated goes to tomorrow; one already due later
+ * moves a day past its own date ("Next day").
+ */
+export function oneDayLater(task: Task, now: Date): { label: 'Tomorrow' | 'Next day'; due: string } {
+  const today = startOfDay(now)
+  if (task.due && dayDiff(today, fromISODate(task.due)) > 0) {
+    return { label: 'Next day', due: toISODate(addDays(fromISODate(task.due), 1)) }
+  }
+  return { label: 'Tomorrow', due: toISODate(addDays(today, 1)) }
 }
 
 /** Past its due date, or due today at a time that has gone by (it stays under Today, shown in red). Never while waiting. */

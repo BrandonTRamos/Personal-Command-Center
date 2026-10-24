@@ -15,6 +15,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Long task titles on the phone's Tasks screen run across the full width instead of wrapping beside the buttons; the date and tags sit next to the buttons below.
 
 ### Fixed
+- On the Tasks screen, swiping left on a task due tomorrow or later now moves it one day past its own date ("Next day"), instead of to tomorrow.
 - On iPhone, "Open email" links open the Gmail app to your inbox again, instead of showing "Unable to understand the link". (Gmail's app can't be pointed at one particular email.)
 
 ## 2026-10-23
