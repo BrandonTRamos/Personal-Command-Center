@@ -613,6 +613,24 @@ h2 {
 
 .row-tall { min-height: 56px; padding: 10px 0; }
 
+/* Tasks screen rows: the title runs the full width on top; the details and the buttons share the lines below. */
+.row-tall.row-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+.row-split > .row-open { grid-column: 1 / -1; min-height: 0; }
+.row-split > .row-details {
+  grid-column: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+.row-split > .row-actions { grid-column: 2; grid-row: 2; align-self: center; }
+
 .row-text {
   flex: 1;
   display: flex;

@@ -133,15 +133,19 @@ export function Tasks({
               {g.items.map((t) => (
                 <SwipeRow
                   key={t.id}
-                  className="row row-tall"
+                  className="row row-tall row-split"
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
                   left={leftAction(t)}
                 >
                   {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
+                  {/* The title gets the full width; the details sit beside the buttons below it. */}
                   <RowOpen onOpen={() => onOpen(t.id)}>
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
                     </span>
+                  </RowOpen>
+                  {/* Tapping the details opens the task too; keyboard users have the title for that. */}
+                  <div className="row-details" onClick={() => onOpen(t.id)}>
                     <span className="row-meta" data-overdue={isOverdue(t, now)}>
                       <Linkify text={taskMeta(t, now)} />
                     </span>
@@ -156,7 +160,7 @@ export function Tasks({
                         {t.source && <span className="tag">{t.source}</span>}
                       </span>
                     )}
-                  </RowOpen>
+                  </div>
                   <RowActions
                     title={t.title}
                     before={
