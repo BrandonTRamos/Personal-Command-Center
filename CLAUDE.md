@@ -3,7 +3,7 @@
 Personal PWA for Brandon (single user): a daily brief, Google Calendar view, and tasks.
 
 ## Stack
-Diagram: `docs/architecture.svg` (update it when services change).
+Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interactive: pick a feature to see which parts it uses, or a part to see its features; open it in a browser).
 - Vite + React + TypeScript, with `vite-plugin-pwa` for the service worker and manifest
 - AWS Amplify Gen 2 for hosting and backend (`/amplify`)
 - Auth: Cognito via `defineAuth`, single user
@@ -128,6 +128,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 
 ## Working preferences
 - Keep this file up to date: when a change adds, removes or alters a feature, model, function, tool, setting or workflow, update the matching section here in the same commit (and `docs/architecture.svg` if services change). Future sessions rely on it being accurate.
+- Keep `docs/architecture.html` up to date in the same commit: a new or changed feature gets an entry (or edit) in its `FEATURES` list, with the connections it uses, how it works and its main files; a new, renamed or removed function, table, schedule or outside service changes `COMPONENTS` and `EDGES` (and `docs/architecture.svg`). Then open the page and check that the feature lights up the right path and nothing overlaps.
 - Keep `CHANGELOG.md` up to date: every push to `main` (a deploy) adds a line for each feature, change, fix or behind-the-scenes improvement it ships, under today's date (newest first; add the date heading if it isn't there yet) and the right section (Added, Changed, Fixed, Behind the scenes). Write it in the same commit or push, in plain language for Brandon, not code terms. Notes-only pushes (docs, CLAUDE.md) don't need an entry.
 - Keep answers short and direct
 - When troubleshooting, one command at a time
