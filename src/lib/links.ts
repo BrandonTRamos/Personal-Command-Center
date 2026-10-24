@@ -46,9 +46,9 @@ export function findLinks(...texts: (string | null | undefined)[]): Required<Lin
 
 /**
  * Where a link should really go on this device. On an iPhone or iPad a home-screen app opens web links in the browser
- * and never hands them to the matching app, so Gmail links go to the Gmail app (its `googlegmail://` scheme) instead:
- * to the email itself when the link names its thread (`#all/thread-f:<decimal>|msg-f:…`, as agents send them, or a
- * 16-character hex id), else to the inbox. Everything else is left as it is.
+ * and never hands them to the matching app, so Gmail links open the Gmail app (its `googlegmail://` scheme) instead.
+ * It opens to the inbox: the app has no working link to a single email (`googlegmail:///cv=<thread>/…` gives
+ * "Unable to understand the link"). Everything else is left as it is.
  */
 export function appHref(href: string, appleMobile: boolean): string {
   if (!appleMobile) return href
@@ -58,22 +58,7 @@ export function appHref(href: string, appleMobile: boolean): string {
   } catch {
     return href
   }
-  if (url.hostname !== 'mail.google.com') return href
-  // https://mail.google.com/mail/u/1/#inbox/18c2f0a1b2c3d4e5 → account 1, thread 18c2f0a1b2c3d4e5
-  const account = /\/u\/(\d+)/.exec(url.pathname)?.[1] ?? '0'
-  const thread = gmailThread(decodeURIComponent(url.hash))
-  return thread ? `googlegmail:///cv=${thread}/accounts/${account}/label/all` : 'googlegmail://'
-}
-
-/**
- * The thread id the Gmail app wants (hex) from a Gmail web link's `#…` part: "#all/thread-f:1879870014255362772|msg-f:…"
- * (the same id in decimal) or "#inbox/1a16a3d1679972d4". Null for ids it can't use, like the newer "FMfcg…" ones.
- */
-function gmailThread(hash: string): string | null {
-  const decimal = /thread-f:(\d{1,20})/.exec(hash)?.[1]
-  if (decimal) return BigInt(decimal).toString(16)
-  const last = hash.split('/').at(-1) ?? ''
-  return /^[0-9a-f]{16}$/i.test(last) ? last : null
+  return url.hostname === 'mail.google.com' ? 'googlegmail://' : href
 }
 
 /** `href` and, for web links, `target`/`rel` to open them outside the app. App links (mailto:, googlegmail:) open directly. */

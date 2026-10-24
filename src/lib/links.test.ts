@@ -44,22 +44,13 @@ describe('findLinks', () => {
 
 describe('appHref', () => {
   it('sends Gmail links to the Gmail app on iPhone and iPad', () => {
-    expect(appHref('https://mail.google.com/mail/u/0/#inbox/18c2f0a1b2c3d4e5', true)).toBe(
-      'googlegmail:///cv=18c2f0a1b2c3d4e5/accounts/0/label/all',
-    )
-    expect(appHref('https://mail.google.com/mail/u/1/#all/18C2F0A1B2C3D4E5', true)).toBe(
-      'googlegmail:///cv=18C2F0A1B2C3D4E5/accounts/1/label/all',
-    )
-    // How agents link to an email: the thread id in decimal, turned into the hex id the app wants.
-    expect(
-      appHref('https://mail.google.com/mail/?authuser=someone@gmail.com#all/thread-f:1879870014255362772|msg-f:1879870014255362772', true),
-    ).toBe('googlegmail:///cv=1a16a3d1679972d4/accounts/0/label/all')
-    expect(appHref('https://mail.google.com/mail/u/0/#all/thread-f%3A1879870014255362772%7Cmsg-f%3A1', true)).toBe(
-      'googlegmail:///cv=1a16a3d1679972d4/accounts/0/label/all',
-    )
-    // Newer message ids can't be opened directly: the app opens to the inbox.
-    expect(appHref('https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJkTqvbLzWbNrkHrqTsLmNPZx', true)).toBe('googlegmail://')
-    expect(appHref('https://mail.google.com', true)).toBe('googlegmail://')
+    // The app can't open a single email from a link, so every Gmail link opens it to the inbox.
+    for (const link of [
+      'https://mail.google.com/mail/u/0/#inbox/18c2f0a1b2c3d4e5',
+      'https://mail.google.com/mail/?authuser=someone@gmail.com#all/thread-f:1879870014255362772|msg-f:1879870014255362772',
+      'https://mail.google.com',
+    ])
+      expect(appHref(link, true)).toBe('googlegmail://')
   })
 
   it('leaves everything else alone', () => {
