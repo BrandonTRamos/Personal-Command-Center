@@ -188,7 +188,7 @@
     <main class="main">
       <div class="card diagram">
         <p class="scroll-hint">Scroll the diagram sideways to see all of it.</p>
-        <svg id="diagram" viewBox="0 0 1230 560" role="img" aria-label="Architecture diagram"></svg>
+        <svg id="diagram" viewBox="0 0 1230 620" role="img" aria-label="Architecture diagram"></svg>
       </div>
       <section class="card detail" id="detail" aria-live="polite"></section>
     </main>
@@ -198,7 +198,8 @@
 <script>
 // ---------------------------------------------------------------------------------------------------------------
 // Content. Update these lists whenever features or architecture change (CLAUDE.md, Working preferences).
-// Grid: columns 0-5, rows 0-3. `span` makes a node wider (AppSync is the bar every data call goes through).
+// Grid: columns 0-5, rows 0-4, top to bottom: the app and agents · sign-in and the agents' door · data · background
+// functions · timers and outside services. `span` makes a node wider (AppSync is the bar every data call goes through).
 // ---------------------------------------------------------------------------------------------------------------
 
 const GROUPS = {
@@ -216,22 +217,22 @@ const COMPONENTS = [
     files: ['docs/connect-grokbot.txt'],
   },
   {
-    id: 'cognito', name: 'Cognito', sub: 'one user · sign-in', group: 'api', col: 1, row: 0,
+    id: 'cognito', name: 'Cognito', sub: 'one user · sign-in', group: 'api', col: 1, row: 1,
     desc: 'The user pool behind sign-in. Admin-only account creation, so only Brandon can sign in. Its tokens authorise the app\'s calls to AppSync.',
     files: ['amplify/auth/resource.ts', 'src/SignInScreen.tsx'],
   },
   {
-    id: 'pwa', name: 'App (PWA)', sub: 'React · offline · push', group: 'frontend', col: 2, row: 0,
+    id: 'pwa', name: 'App (PWA)', sub: 'React · offline · push', group: 'frontend', col: 2, row: 0, span: 2,
     desc: 'The Vite + React + TypeScript app on phone and desktop, installed to the home screen. The service worker precaches the app, shows the update banner, receives push notifications and sets the icon badge. Briefing pages are cached for offline reading.',
     files: ['src/App.tsx', 'src/desktop/', 'public/push-sw.js', 'vite.config.ts'],
   },
   {
-    id: 'hosting', name: 'Amplify Hosting', sub: 'CloudFront · CI/CD', group: 'frontend', col: 3, row: 0,
+    id: 'hosting', name: 'Amplify Hosting', sub: 'CloudFront · CI/CD', group: 'frontend', col: 4, row: 0,
     desc: 'Builds and serves the app. Every push to main runs amplify.yml: npm ci, npm test (a failure stops the deploy), the backend deploy, then the app build.',
     files: ['amplify.yml'],
   },
   {
-    id: 'github', name: 'GitHub', sub: 'push to main deploys', group: 'outside', col: 4, row: 0,
+    id: 'github', name: 'GitHub', sub: 'push to main deploys', group: 'outside', col: 5, row: 0,
     desc: 'The code. Amplify watches main through the Amplify GitHub App, so a push to main starts a deploy.',
     files: ['CHANGELOG.md'],
   },
@@ -241,37 +242,37 @@ const COMPONENTS = [
     files: ['amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts'],
   },
   {
-    id: 'appsync', name: 'AppSync data API', sub: 'GraphQL · live subscriptions · user pool + IAM auth', group: 'api', col: 1, row: 1, span: 4,
+    id: 'appsync', name: 'AppSync data API', sub: 'GraphQL · live subscriptions · user pool + IAM auth', group: 'api', col: 1, row: 2, span: 4,
     desc: 'Every read and write of app data goes through here: from the app (signed in with Cognito, with live updates over subscriptions) and from the Lambda functions (IAM). Defined by the data schema.',
     files: ['amplify/data/resource.ts', 'src/lib/backend.ts'],
   },
   {
-    id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 1,
+    id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
     desc: 'One table per model: Task, Summary (brief items), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
-    id: 'agentKeysFn', name: 'agent-keys', sub: 'Lambda', group: 'compute', col: 1, row: 2,
+    id: 'agentKeysFn', name: 'agent-keys', sub: 'Lambda', group: 'compute', col: 1, row: 3,
     desc: 'Makes, lists and revokes agent keys for Settings > Agent keys, behind the createAgentKey / listAgentKeys / revokeAgentKey operations. A new key is returned once; only its SHA-256 hash is stored.',
     files: ['amplify/functions/agent-keys/handler.ts', 'amplify/functions/agent-keys/keys.ts'],
   },
   {
-    id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 2,
+    id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
     desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts'],
   },
   {
-    id: 'calendarSync', name: 'calendar-sync', sub: 'Lambda · every 10 min', group: 'compute', col: 3, row: 2,
+    id: 'calendarSync', name: 'calendar-sync', sub: 'Lambda · every 10 min', group: 'compute', col: 3, row: 3,
     desc: 'Copies events from every calendar on the Google account into the Event table and records the sync time or error in CalendarSync. After an hour of failures it posts one brief item.',
     files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/handler.ts'],
   },
   {
-    id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 2,
+    id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
     desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice.',
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
-    id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 2,
+    id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
     desc: 'Runs on the Task table\'s stream. When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), whichever device or agent made the change.',
     files: ['amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/handler.ts'],
   },
@@ -281,17 +282,17 @@ const COMPONENTS = [
     files: ['amplify/backend.ts'],
   },
   {
-    id: 'scheduler', name: 'Scheduler', sub: 'EventBridge · timers', group: 'compute', col: 2, row: 3,
+    id: 'scheduler', name: 'Scheduler', sub: 'EventBridge · timers', group: 'compute', col: 1, row: 4,
     desc: 'Starts the scheduled functions: calendar-sync every 10 minutes, notify every 5 minutes, cleanup daily.',
     files: ['amplify/functions/*/resource.ts (schedule)'],
   },
   {
-    id: 'google', name: 'Google Calendar', sub: 'read-only · OAuth', group: 'outside', col: 3, row: 3,
+    id: 'google', name: 'Google Calendar', sub: 'read-only · OAuth', group: 'outside', col: 3, row: 4,
     desc: 'The source of calendar events. Read with a refresh token stored as an Amplify secret; nothing is ever written back.',
     files: ['docs/connect-google-calendar.txt', 'scripts/google-auth.mjs'],
   },
   {
-    id: 'webpush', name: 'Web Push', sub: 'Apple / Google push', group: 'outside', col: 5, row: 3,
+    id: 'webpush', name: 'Web Push', sub: 'Apple / Google push', group: 'outside', col: 4, row: 4,
     desc: 'The browser vendors\' push services that carry notifications to devices, even with the app closed. Messages are signed with the VAPID key.',
     files: ['docs/push-notifications.txt', 'src/lib/push.ts'],
   },
@@ -301,17 +302,17 @@ const COMPONENTS = [
 const EDGES = [
   { from: 'agents', to: 'mcp', label: 'MCP over HTTPS + key' },
   { from: 'mcp', to: 'keysTable', label: 'check key' },
-  { from: 'mcp', to: 'appsync', label: 'data API (IAM)', labelAt: [215, 150] },
-  { from: 'pwa', to: 'cognito', label: 'sign in', labelAt: [415, 104] },
+  { from: 'mcp', to: 'appsync', label: 'data API (IAM)' },
+  { from: 'pwa', to: 'cognito', label: 'sign in' },
   { from: 'cognito', to: 'appsync', label: 'tokens' },
   { from: 'pwa', to: 'appsync', label: 'queries · writes · live updates' },
-  { from: 'github', to: 'hosting', label: 'push to main', labelAt: [815, 104] },
-  { from: 'hosting', to: 'pwa', label: 'serves app', labelAt: [615, 104] },
-  { from: 'appsync', to: 'dynamodb', label: 'read / write', labelAt: [1015, 150] },
+  { from: 'github', to: 'hosting', label: 'push to main', labelAt: [1015, 104] },
+  { from: 'hosting', to: 'pwa', label: 'serves app', labelAt: [815, 104] },
+  { from: 'appsync', to: 'dynamodb', label: 'read / write', labelAt: [1015, 260] },
   { from: 'appsync', to: 'agentKeysFn', label: 'key operations' },
-  { from: 'agentKeysFn', to: 'keysTable', label: 'store hashes' },
-  { from: 'dynamodb', to: 'taskRepeat', label: 'Task stream' },
-  { from: 'taskRepeat', to: 'appsync', label: 'next occurrence', labelAt: [985, 288] },
+  { from: 'agentKeysFn', to: 'keysTable', label: 'store hashes', labelAt: [215, 384] },
+  { from: 'dynamodb', to: 'taskRepeat', label: 'Task stream', labelAt: [1155, 377] },
+  { from: 'taskRepeat', to: 'appsync', label: 'next occurrence', labelAt: [1040, 377] },
   { from: 'scheduler', to: 'cleanup', label: 'daily' },
   { from: 'scheduler', to: 'calendarSync', label: 'every 10 min' },
   { from: 'scheduler', to: 'notify', label: 'every 5 min' },
@@ -320,7 +321,7 @@ const EDGES = [
   { from: 'notify', to: 'appsync', label: 'read · log sends' },
   { from: 'cleanup', to: 'appsync', label: 'delete old rows' },
   { from: 'notify', to: 'webpush', label: 'send (VAPID)' },
-  { from: 'webpush', to: 'pwa', label: 'deliver to device', via: [[1215, 502], [1215, 8], [515, 8]] },
+  { from: 'webpush', to: 'pwa', label: 'deliver to device', via: [[1215, 572], [1215, 8], [740, 8]] },
 ]
 
 // `edges` are from>to pairs from EDGES; the boxes they touch light up, plus any listed in `extra`.
@@ -605,7 +606,7 @@ const FEATURES = [
 // ---------------------------------------------------------------------------------------------------------------
 
 const COLS = [30, 230, 430, 630, 830, 1030]
-const ROWS = [20, 170, 320, 470]
+const ROWS = [20, 150, 280, 410, 540]
 const W = 170
 const H = 64
 const NS = 'http://www.w3.org/2000/svg'
