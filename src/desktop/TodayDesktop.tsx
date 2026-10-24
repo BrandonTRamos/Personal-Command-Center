@@ -1,12 +1,14 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
-import { fullDate, greeting, toISODate } from '../lib/dates'
+import { dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
+import { dayPhrase, dayTitle, shownDay, tasksOn } from '../lib/dayView'
+import { useDayOffset } from '../lib/useDayOffset'
 import { useNow } from '../lib/now'
 import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
@@ -15,7 +17,7 @@ import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
-import { groupOf, isOverdue, sortTasks, taskNotes } from '../lib/tasks'
+import { isOverdue, sortTasks, taskNotes } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
@@ -28,7 +30,8 @@ type Props = {
   events: CalendarEvent[]
   onToggle: (id: string) => void
   onNavigate: (tab: Tab) => void
-  onAdd: () => void
+  /** `due` (`YYYY-MM-DD`) is the day being shown, when it isn't today. */
+  onAdd: (due?: string) => void
   onOpen: (id: string) => void
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
@@ -50,7 +53,18 @@ export function TodayDesktop({
   brief: briefApi,
 }: Props) {
   const now = useNow()
-  const today = toISODate(now)
+  // Tasks and events show today, or another day stepped to with the arrows (back to today when the app is reopened).
+  const [offset, setOffset] = useDayOffset()
+  // Which way the day slid, for the slide-in animation.
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
+  const day = shownDay(now, offset)
+  const dayKey = toISODate(day)
+  const isToday = offset === 0
+  const title = dayTitle(day, now)
+  const goTo = (next: number) => {
+    setSlide(next > offset ? 'next' : 'prev')
+    setOffset(next)
+  }
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
   const [notesFor, setNotesFor] = useState<string | null>(null)
@@ -60,19 +74,19 @@ export function TodayDesktop({
   const actionItem = brief.find((b) => b.id === actionId)
 
   const dayEvents = useMemo(
-    () => allEvents.filter((e) => e.date === today).sort((a, b) => a.start - b.start),
-    [allEvents, today],
+    () => allEvents.filter((e) => e.date === dayKey).sort((a, b) => a.start - b.start),
+    [allEvents, dayKey],
   )
   // All-day events sit above the hourly timeline instead of in it.
   const allDay = dayEvents.filter((e) => e.allDay)
   const events = dayEvents.filter((e) => !e.allDay)
   const [first, last] = hourRange(events, 9, 18)
   const hours = hoursBetween(first, last)
-  const nowAt = nowPercent(now, first, last)
+  const nowAt = isToday ? nowPercent(now, first, last) : null
   const slots = layoutDay(events)
 
-  // Only what's due today. Overdue and upcoming tasks live on the Tasks screen.
-  const shown = sortTasks(tasks.filter((t) => !t.done && groupOf(t, now) === 'Today'))
+  // Only what's due that day. Overdue and upcoming tasks live on the Tasks screen.
+  const shown = sortTasks(tasksOn(tasks, day))
   const completeTask = (t: Task) => {
     onToggle(t.id)
     justDone.remember(t)
@@ -90,7 +104,7 @@ export function TodayDesktop({
           <h1 className="title">{greeting(now)}, Brandon</h1>
         </div>
         <div className="dt-actions">
-          <button type="button" className="pill solid" onClick={onAdd}>
+          <button type="button" className="pill solid" onClick={() => onAdd(isToday ? undefined : dayKey)}>
             <PlusIcon size={16} />
             Add task
           </button>
@@ -127,7 +141,27 @@ export function TodayDesktop({
 
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
 
-      <div className="dt-cols">
+      <div className="dt-day">
+        <div className="pair">
+          <button type="button" className="icon-btn outline" aria-label="Previous day" onClick={() => goTo(offset - 1)}>
+            <ChevronLeftIcon size={16} />
+          </button>
+          <button type="button" className="icon-btn outline" aria-label="Next day" onClick={() => goTo(offset + 1)}>
+            <ChevronRightIcon size={16} />
+          </button>
+        </div>
+        <h2>
+          {title}
+          {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
+        </h2>
+        {!isToday && (
+          <button type="button" className="link" onClick={() => goTo(0)}>
+            Back to today
+          </button>
+        )}
+      </div>
+
+      <div className="dt-cols day-slide" key={dayKey} data-slide={slide ?? undefined}>
         <section className="card dt-card" aria-label="Tasks">
           <div className="dt-card-head">
             <h2>Tasks</h2>
@@ -169,7 +203,9 @@ export function TodayDesktop({
                 </span>
               </div>
             ))}
-            {shown.length === 0 && <div className="empty">All clear for today.</div>}
+            {shown.length === 0 && (
+              <div className="empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
+            )}
             <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
           </div>
           <div className="dt-card-foot">
@@ -179,9 +215,9 @@ export function TodayDesktop({
           </div>
         </section>
 
-        <section className="card dt-card" aria-label="Today's events">
+        <section className="card dt-card" aria-label={`Events ${dayPhrase(day, now)}`}>
           <div className="dt-card-head">
-            <h2>Today</h2>
+            <h2>Events</h2>
             <span className="muted-13">{dayEvents.length === 1 ? '1 event' : `${dayEvents.length} events`}</span>
           </div>
           <div className="dt-card-body fill">

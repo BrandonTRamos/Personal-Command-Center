@@ -62,7 +62,8 @@ export function DesktopApp({
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   const now = useNow()
   const status = syncLabel(sync, now)
-  const [adding, setAdding] = useState(false)
+  // The add-task sheet, with the due date to start from (today when not given).
+  const [adding, setAdding] = useState<{ due?: string } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const openTask = tasks.find((t) => t.id === openId)
@@ -124,7 +125,7 @@ export function DesktopApp({
             events={events}
             onToggle={onToggle}
             onNavigate={onTab}
-            onAdd={() => setAdding(true)}
+            onAdd={(due) => setAdding({ due })}
             onOpen={setOpenId}
             briefings={briefings.briefings}
             onOpenBriefing={openBriefing}
@@ -150,7 +151,9 @@ export function DesktopApp({
       <SaveErrorToast />
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
 
-      {adding && <AddTaskSheet onAdd={onAdd} categories={categories} onClose={() => setAdding(false)} />}
+      {adding && (
+        <AddTaskSheet due={adding.due} onAdd={onAdd} categories={categories} onClose={() => setAdding(null)} />
+      )}
       {openTask && (
         <TaskDetailSheet
           key={openTask.id}

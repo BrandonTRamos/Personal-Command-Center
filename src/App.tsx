@@ -27,7 +27,10 @@ function App() {
   const [tab, setTab] = useState<Tab>(() => (briefingFromUrl() ? 'briefings' : 'today'))
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
+  // The add-task sheet, with the due date to start from (today when not given).
+  const [adding, setAdding] = useState<{ due?: string } | null>(null)
+  // The day Calendar opens on when Today sends it there; tapping the Calendar tab opens today.
+  const [calendarDay, setCalendarDay] = useState<string>()
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
@@ -48,7 +51,11 @@ function App() {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   const brief = useSummaries(now, briefTasks)
   useBadgeSeen()
-  const openAdd = () => setAdding(true)
+  const openAdd = (due?: string) => setAdding({ due })
+  const goTo = (next: Tab, day?: string) => {
+    setTab(next)
+    setCalendarDay(day)
+  }
   const openTask = tasks.find((t) => t.id === openId)
   const deleteTask = tasks.find((t) => t.id === deleteId)
   const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
@@ -85,7 +92,7 @@ function App() {
             tasks={tasks}
             events={events}
             onToggle={toggle}
-            onNavigate={setTab}
+            onNavigate={goTo}
             onAdd={openAdd}
             onOpen={setOpenId}
             onReschedule={reschedule}
@@ -94,12 +101,12 @@ function App() {
             brief={brief}
           />
         )}
-        {tab === 'calendar' && <Calendar events={events} sync={sync} />}
+        {tab === 'calendar' && <Calendar events={events} sync={sync} initialDay={calendarDay} />}
         {tab === 'tasks' && (
           <Tasks
             tasks={tasks}
             onToggle={toggle}
-            onAdd={openAdd}
+            onAdd={() => openAdd()}
             onOpen={setOpenId}
             onDelete={setDeleteId}
             onClearCompleted={() => setClearing(true)}
@@ -108,7 +115,7 @@ function App() {
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
       </main>
-      <TabBar active={tab} onChange={setTab} dots={{ briefings: unreadBriefings }} />
+      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} />
       <UpdateBanner />
       <SaveErrorToast />
       {reading && (
@@ -131,7 +138,7 @@ function App() {
           onClose={() => setDeleteBriefingId(null)}
         />
       )}
-      {adding && <AddTaskSheet onAdd={add} categories={categories} onClose={() => setAdding(false)} />}
+      {adding && <AddTaskSheet due={adding.due} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
       {openTask && (
         <TaskDetailSheet
           key={openTask.id}

@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-10-24
 
+### Added
+- Today: swipe left or right on the events and tasks (below the brief) to see tomorrow, the days after, or past days at a glance; on desktop, use the arrows above the Tasks and Events cards. "Back to today" jumps back, and reopening the app always starts on today. While on another day, + adds a task due that day and Calendar opens on that day.
+
 ### Fixed
 - On iPhone, "Open email" links open the Gmail app to your inbox again, instead of showing "Unable to understand the link". (Gmail's app can't be pointed at one particular email.)
 

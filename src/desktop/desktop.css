@@ -137,6 +137,20 @@
   gap: 8px;
 }
 
+/* Day switcher above the Tasks and Events cards: arrows, the day, and Back to today. */
+.dt-day {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dt-day h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.dt-day .link { margin-left: auto; }
+
 .dt-cols {
   flex: 1;
   display: grid;

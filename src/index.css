@@ -1004,16 +1004,37 @@ textarea.field {
 /* "Delete all completed" on the mobile Tasks screen: normal height, not stretched like the sheet buttons. */
 .clear-done { flex: none; }
 
-/* Week strip slides in from the side it came from after a swipe or arrow tap. */
-.week-strip[data-slide='next'] { animation: week-in-next 220ms ease-out; }
-.week-strip[data-slide='prev'] { animation: week-in-prev 220ms ease-out; }
+/* Week strip (and the desktop Today day) slides in from the side it came from after a swipe or arrow tap. */
+.week-strip[data-slide='next'],
+.day-slide[data-slide='next'] { animation: week-in-next 220ms ease-out; }
+.week-strip[data-slide='prev'],
+.day-slide[data-slide='prev'] { animation: week-in-prev 220ms ease-out; }
 
 @keyframes week-in-next { from { transform: translateX(28px); opacity: 0; } }
 @keyframes week-in-prev { from { transform: translateX(-28px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .week-strip[data-slide] { animation: none; }
+  .week-strip[data-slide],
+  .day-slide[data-slide] { animation: none; }
 }
+
+/* Today's events and tasks: swipe sideways for other days (DaySwipe). The browser keeps vertical scrolling. */
+.day-swipe {
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+}
+
+/* "Sat, Oct 25" after "Tomorrow" / "Yesterday" in the day heading. */
+.day-sub {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* "+2 more" under Today's event cards, opening Calendar on that day. */
+.more-events { align-self: flex-start; }
 
 /* Due date with a "No date" toggle, used by the add-task sheet, task dialog and desktop quick add. */
 .qa-due {

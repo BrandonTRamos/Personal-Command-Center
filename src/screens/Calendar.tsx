@@ -7,6 +7,7 @@ import { syncLabel, type SyncState } from '../lib/events'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import {
   addDays,
+  fromISODate,
   longDayTitle,
   monthYear,
   startOfDay,
@@ -19,11 +20,13 @@ import {
 type Props = {
   events: CalendarEvent[]
   sync: SyncState
+  /** Day to open on (`YYYY-MM-DD`), e.g. the day Today was showing; today when not given. */
+  initialDay?: string
 }
 
-export function Calendar({ events, sync }: Props) {
+export function Calendar({ events, sync, initialDay }: Props) {
   const now = useNow()
-  const [selected, setSelected] = useState(() => startOfDay(now))
+  const [selected, setSelected] = useState(() => (initialDay ? fromISODate(initialDay) : startOfDay(now)))
   // Which way the week strip should slide in after a week change.
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)

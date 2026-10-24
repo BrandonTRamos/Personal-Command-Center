@@ -1,0 +1,38 @@
+import type { CalendarEvent, Task } from '../data/types'
+import { addDays, dayDiff, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
+
+// The day the events and tasks on Today show: today by default, or another day the user swiped or stepped to.
+
+/** The day `offset` days from today. */
+export const shownDay = (now: Date, offset: number) => addDays(startOfDay(now), offset)
+
+/** "Today", "Tomorrow", "Yesterday", else "Mon, Oct 26". */
+export function dayTitle(day: Date, now: Date): string {
+  const diff = dayDiff(now, day)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  return `${weekdayShort(day)}, ${monthDay(day)}`
+}
+
+/** The day inside a sentence: "today", "tomorrow", "yesterday", "on Mon, Oct 26". */
+export function dayPhrase(day: Date, now: Date): string {
+  const title = dayTitle(day, now)
+  return Math.abs(dayDiff(now, day)) <= 1 ? title.toLowerCase() : `on ${title}`
+}
+
+/** A day's events by start time. Today leaves out the ones that have ended (all-day events stay). */
+export function eventsOn(events: CalendarEvent[], day: Date, now: Date): CalendarEvent[] {
+  const key = toISODate(day)
+  const today = dayDiff(now, day) === 0
+  const minutesNow = now.getHours() * 60 + now.getMinutes()
+  return events
+    .filter((e) => e.date === key && (!today || e.allDay || e.end > minutesNow))
+    .sort((a, b) => a.start - b.start)
+}
+
+/** Open tasks due on the day. */
+export const tasksOn = (tasks: Task[], day: Date) => {
+  const key = toISODate(day)
+  return tasks.filter((t) => !t.done && t.due === key)
+}

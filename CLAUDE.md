@@ -33,9 +33,10 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
   - Agent link buttons (up to 3 pills under an item) open in the browser or app. On iPhone/iPad, Gmail links (mail.google.com) open the Gmail app instead (`googlegmail://`, to the inbox: the app has no working link to a single email; `googlegmail:///cv=…` fails with "Unable to understand the link"), since a home-screen app always opens web links in the browser; the same applies to links in task notes (`appHref`/`linkAttrs` in `src/lib/links.ts`, `isAppleMobile` in `src/lib/platform.ts`)
   - "⋯" per item: Make it a task (due today, agent kept as source, links copied into its notes; item leaves the brief with `taskId` set) or Snooze (an hour, this evening, tomorrow 8 AM). Undo for each, for 8 seconds
   - A snoozed item shows on the day its snooze ends, even a later day: `src/lib/briefDay.ts` (`briefDayFilter`, `onBriefDay`, `showingNow`) decides what is on a day's brief, shared by the app, `get_today` and the notify function. Logic for the menu is in `src/lib/briefActions.ts`
-- Today's events as compact cards, with a link to Calendar
+- Day switcher for the events and tasks below the brief: swipe left/right on the phone (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row), arrows above the Tasks/Events cards on desktop. The heading names the day ("Tomorrow · Sun, Oct 25"), with Back to today. Goes back to today when the app is reopened or returns from the background (`src/lib/useDayOffset.ts`, via `useResumeCount`). On another day: + adds a task due that day, the row's left swipe is "Next day", and Calendar opens on that day. The brief always stays today's. Logic: `src/lib/dayView.ts`
+- The day's events as compact cards (up to 3, then "+N more"), with a link to Calendar
 - Newest unread briefing as a card under the brief (for now; may be dropped later), opening it
-- Task checklist (open tasks due today), with an "Upcoming" link to Tasks and a + button. On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes. A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
+- Task checklist (open tasks due that day), with an "Upcoming" link to Tasks and a + button. On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes. A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
 
 **Calendar**
 - Title, "Synced with Google Calendar" status
@@ -114,7 +115,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, task grouping, labels, categories and search, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
+- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, Today's day switcher, task grouping, labels, categories and search, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
 - Amplify runs `npm test` before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.

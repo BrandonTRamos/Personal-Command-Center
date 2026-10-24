@@ -13,20 +13,22 @@ import { RepeatField } from './RepeatField'
 type Props = {
   onAdd: (task: NewTask) => void
   onClose: () => void
+  /** Due date to start with (`YYYY-MM-DD`); today when not given. */
+  due?: string
   /** Categories already in use, suggested in the Category field. */
   categories: string[]
 }
 
-export function AddTaskSheet({ onAdd, onClose, categories }: Props) {
+export function AddTaskSheet({ onAdd, onClose, categories, due: startDue }: Props) {
   useEscape(onClose)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [due, setDue] = useState(() => toISODate(new Date()))
+  const [due, setDue] = useState(() => startDue ?? toISODate(new Date()))
   const [time, setTime] = useState('')
   const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
   const [priority, setPriority] = useState<Priority>('normal')
   const [category, setCategory] = useState('')
-  const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(new Date())))
+  const [repeat, setRepeat] = useState(() => stateFor(null, null, startDue ?? toISODate(new Date())))
   const today = toISODate(useNow())
   const repeatCheck = checkRepeat(repeat, due || today)
 

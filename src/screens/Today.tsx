@@ -9,16 +9,19 @@ import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { useNow } from '../lib/now'
-import { addDays, greeting, headerDate, startOfDay, toISODate } from '../lib/dates'
+import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
+import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
+import { useDayOffset } from '../lib/useDayOffset'
 import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { SwipeRow } from '../components/SwipeRow'
+import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
-import { groupOf, isOverdue, sortTasks } from '../lib/tasks'
+import { isOverdue, sortTasks } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
@@ -27,8 +30,10 @@ type Props = {
   tasks: Task[]
   events: CalendarEvent[]
   onToggle: (id: string) => void
-  onNavigate: (tab: Tab) => void
-  onAdd: () => void
+  /** For Calendar, `day` (`YYYY-MM-DD`) is the day to open on. */
+  onNavigate: (tab: Tab, day?: string) => void
+  /** `due` (`YYYY-MM-DD`) is the day being shown, when it isn't today. */
+  onAdd: (due?: string) => void
   onOpen: (id: string) => void
   onReschedule: (id: string, due: string) => void
   briefings: Briefing[]
@@ -51,7 +56,6 @@ export function Today({
   const now = useNow()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const today = toISODate(now)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
   const [notesFor, setNotesFor] = useState<string | null>(null)
@@ -59,14 +63,20 @@ export function Today({
   // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
-  const minutesNow = now.getHours() * 60 + now.getMinutes()
-  // All-day events, then anything that hasn't ended yet (an event stays until its end time).
-  const events = allEvents
-    .filter((e) => e.date === today && (e.allDay || e.end > minutesNow))
-    .sort((a, b) => a.start - b.start)
-    .slice(0, 3)
-  // Open tasks due today. A ticked-off one leaves the list; Undo brings it back for a few seconds.
-  const list = tasks.filter((t) => !t.done && groupOf(t, now) === 'Today')
+  // Events and tasks show today, or another day swiped to (back to today when the app is reopened).
+  const [offset, setOffset] = useDayOffset()
+  const day = shownDay(now, offset)
+  const dayKey = toISODate(day)
+  const isToday = offset === 0
+  const title = dayTitle(day, now)
+  // On today, an event stays until its end time.
+  const dayEvents = eventsOn(allEvents, day, now)
+  const events = dayEvents.slice(0, 3)
+  const moreEvents = dayEvents.length - events.length
+  // Open tasks due that day. A ticked-off one leaves the list; Undo brings it back for a few seconds.
+  const list = tasksOn(tasks, day)
+  // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown.
+  const nextDay = toISODate(addDays(isToday ? now : day, 1))
   const completeTask = (t: Task) => {
     onToggle(t.id)
     justDone.remember(t)
@@ -125,78 +135,105 @@ export function Today({
 
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
 
-      <section className="stack-10">
-        <div className="section-head">
-          <h2>Today</h2>
-          <button type="button" className="link" onClick={() => onNavigate('calendar')}>
-            Calendar
-          </button>
-        </div>
-        {events.length ? (
-          <div className="event-chips">
-            {events.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                className="card event-chip"
-                style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
-                onClick={() => setOpenEvent(e)}
-              >
-                <div className="event-chip-time">{e.time.split(' – ')[0]}</div>
-                <div className="event-chip-title">{e.title}</div>
-                <div className="tag">{e.calendar}</div>
+      <DaySwipe className="stack-22" onStep={(dir) => setOffset(offset + dir)}>
+        <section className="stack-10" aria-label={`Events ${dayPhrase(day, now)}`}>
+          <div className="section-head">
+            <h2>
+              {title}
+              {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
+            </h2>
+            <div className="section-actions">
+              {!isToday && (
+                <button type="button" className="link" onClick={() => setOffset(0)}>
+                  Back to today
+                </button>
+              )}
+              <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
+                Calendar
               </button>
-            ))}
+            </div>
           </div>
-        ) : (
-          <div className="empty">Nothing else scheduled today.</div>
-        )}
-      </section>
+          {events.length ? (
+            <div className="event-chips">
+              {events.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="card event-chip"
+                  style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                  onClick={() => setOpenEvent(e)}
+                >
+                  <div className="event-chip-time">{e.time.split(' – ')[0]}</div>
+                  <div className="event-chip-title">{e.title}</div>
+                  <div className="tag">{e.calendar}</div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="empty">
+              {isToday ? 'Nothing else scheduled today.' : `Nothing scheduled ${dayPhrase(day, now)}.`}
+            </div>
+          )}
+          {moreEvents > 0 && (
+            <button type="button" className="link more-events" onClick={() => onNavigate('calendar', dayKey)}>
+              +{moreEvents} more
+            </button>
+          )}
+        </section>
 
-      <section className="stack-6">
-        <div className="section-head">
-          <h2>Tasks</h2>
-          <div className="section-actions">
-            <button type="button" className="link" onClick={() => onNavigate('tasks')}>
-              Upcoming
-            </button>
-            <button type="button" className="icon-btn outline" aria-label="Add task" onClick={onAdd}>
-              <PlusIcon />
-            </button>
-          </div>
-        </div>
-        {list.length ? (
-          <div className="card list">
-            {sortTasks(list).map((t) => (
-              <SwipeRow
-                key={t.id}
-                className="row row-compact"
-                right={{ label: 'Done', onSwipe: () => completeTask(t) }}
-                left={{ label: 'Tomorrow', onSwipe: () => onReschedule(t.id, toISODate(addDays(startOfDay(now), 1))) }}
+        <section className="stack-6">
+          <div className="section-head">
+            <h2>Tasks</h2>
+            <div className="section-actions">
+              <button type="button" className="link" onClick={() => onNavigate('tasks')}>
+                Upcoming
+              </button>
+              <button
+                type="button"
+                className="icon-btn outline"
+                aria-label={isToday ? 'Add task' : `Add task for ${title}`}
+                onClick={() => onAdd(isToday ? undefined : dayKey)}
               >
-                {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
-                <RowOpen onOpen={() => onOpen(t.id)}>
-                  <span>
-                    <Linkify text={t.title} />
-                  </span>
-                </RowOpen>
-                {t.dueTime && (
-                  <span className="row-time" data-overdue={isOverdue(t, now)}>
-                    {timeLabel(t.dueTime)}
-                  </span>
-                )}
-                <ReminderTag task={t} compact />
-                <RepeatTag task={t} compact />
-                <PriorityTag task={t} />
-                <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
-              </SwipeRow>
-            ))}
+                <PlusIcon />
+              </button>
+            </div>
           </div>
-        ) : (
-          <div className="empty">All clear for today.</div>
-        )}
-        <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
-      </section>
+          {list.length ? (
+            <div className="card list">
+              {sortTasks(list).map((t) => (
+                <SwipeRow
+                  key={t.id}
+                  className="row row-compact"
+                  right={{ label: 'Done', onSwipe: () => completeTask(t) }}
+                  left={{
+                    label: isToday ? 'Tomorrow' : 'Next day',
+                    onSwipe: () => onReschedule(t.id, nextDay),
+                  }}
+                >
+                  {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
+                  <RowOpen onOpen={() => onOpen(t.id)}>
+                    <span>
+                      <Linkify text={t.title} />
+                    </span>
+                  </RowOpen>
+                  {t.dueTime && (
+                    <span className="row-time" data-overdue={isOverdue(t, now)}>
+                      {timeLabel(t.dueTime)}
+                    </span>
+                  )}
+                  <ReminderTag task={t} compact />
+                  <RepeatTag task={t} compact />
+                  <PriorityTag task={t} />
+                  <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
+                </SwipeRow>
+              ))}
+            </div>
+          ) : (
+            <div className="empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
+          )}
+          <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
+        </section>
+      </DaySwipe>
       {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
       {actionItem && (
