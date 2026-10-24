@@ -11,7 +11,8 @@ import { RowActions } from '../components/RowActions'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag, WaitingTag } from '../components/WaitingTag'
-import type { NewTask, Priority, Task } from '../data/types'
+import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
+import type { NewTask, Priority, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
@@ -40,11 +41,13 @@ type Props = {
   onOpen: (id: string) => void
   onDelete: (id: string) => void
   onClearCompleted: () => void
+  /** From the stopwatch button: into waiting (or update it), or back to open with null. */
+  onSetWaiting: (id: string, waiting: Waiting | null) => void
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
 
-export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted }: Props) {
+export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onSetWaiting }: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
@@ -55,6 +58,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
   const [query, setQuery] = useState('')
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
+  // The task whose waiting form (stopwatch button) is open.
+  const [waitingFor, setWaitingFor] = useState<string | null>(null)
+  const waitingTask = tasks.find((t) => t.id === waitingFor)
   // `YYYY-MM-DD`, or '' for no date.
   const [due, setDue] = useState(() => toISODate(now))
   const [time, setTime] = useState('')
@@ -230,7 +236,12 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                   </span>
                   <RowActions
                     title={t.title}
-                    before={<NotesButton task={t} onOpen={() => setNotesFor(t.id)} />}
+                    before={
+                      <>
+                        <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
+                        <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
+                      </>
+                    }
                     onEdit={() => onOpen(t.id)}
                     onDelete={() => onDelete(t.id)}
                   />
@@ -331,6 +342,9 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
           </section>
         </aside>
       </div>
+      {waitingTask && (
+        <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />
+      )}
       {withNotes && (
         <NotesSheet
           task={withNotes}

@@ -75,6 +75,7 @@ function App() {
           onRemove={remove}
           onRemoveMany={removeMany}
           onSkip={skip}
+          onSetWaiting={setWaiting}
           briefings={briefings}
           briefingId={briefingId}
           onBriefing={setBriefingId}

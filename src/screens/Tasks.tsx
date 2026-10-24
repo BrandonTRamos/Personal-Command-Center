@@ -12,6 +12,7 @@ import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag } from '../components/WaitingTag'
+import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, sortTasks, taskMeta } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
@@ -44,6 +45,9 @@ export function Tasks({
   const [query, setQuery] = useState('')
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
+  // The task whose waiting form (stopwatch button) is open.
+  const [waitingFor, setWaitingFor] = useState<string | null>(null)
+  const waitingTask = tasks.find((t) => t.id === waitingFor)
   const now = useNow()
   const showDone = filter === 'done'
   const today = toISODate(now)
@@ -155,7 +159,12 @@ export function Tasks({
                   </RowOpen>
                   <RowActions
                     title={t.title}
-                    before={<NotesButton task={t} onOpen={() => setNotesFor(t.id)} />}
+                    before={
+                      <>
+                        <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
+                        <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
+                      </>
+                    }
                     onEdit={() => onOpen(t.id)}
                     onDelete={() => onDelete(t.id)}
                   />
@@ -176,6 +185,9 @@ export function Tasks({
           </div>
         )}
       </div>
+      {waitingTask && (
+        <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />
+      )}
       {withNotes && (
         <NotesSheet
           task={withNotes}

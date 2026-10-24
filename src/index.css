@@ -958,6 +958,9 @@ textarea.field {
 /* Neutral hover: the red one on .icon-ghost is for delete. */
 .notes-btn:hover { background: var(--chip); color: var(--text); }
 
+/* Stopwatch (Waiting form) on task rows: in the link colour while the task is waiting. */
+.waiting-btn[data-on='true'] { color: var(--link); }
+
 .btn.danger {
   border-color: var(--danger);
   background: var(--danger);

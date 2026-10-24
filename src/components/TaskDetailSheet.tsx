@@ -8,11 +8,11 @@ import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf, taskNotes } from '../lib/tasks'
 import { useEscape } from '../lib/useEscape'
 import { reminderOf, type Reminder } from '../lib/taskTime'
-import { WAITING_ON_MAX, waitingFor } from '../lib/waiting'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
+import { WaitingFields } from './WaitingSheet'
 
 type Props = {
   task: Task
@@ -116,48 +116,15 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
           </div>
         )}
         {!task.done && waiting && (
-          <>
-            <label className="field-label">
-              Waiting on
-              <input
-                className="field"
-                type="text"
-                placeholder="Who or what, e.g. Mike (optional)"
-                maxLength={WAITING_ON_MAX}
-                value={waitingOn}
-                onChange={(e) => setWaitingOn(e.target.value)}
-              />
-              {task.waitingSince && (
-                <span className="field-hint">Waiting {waitingFor(task.waitingSince, now)}.</span>
-              )}
-            </label>
-            <div className="field-label">
-              <label htmlFor="task-follow-up">Follow up</label>
-              <div className="qa-due">
-                <input
-                  id="task-follow-up"
-                  className="field"
-                  type="date"
-                  value={followUp}
-                  onChange={(e) => setFollowUp(e.target.value)}
-                  onClick={(e) => e.currentTarget.showPicker?.()}
-                />
-                <button
-                  type="button"
-                  className="btn qa-nodate"
-                  aria-pressed={followUp === ''}
-                  onClick={() => setFollowUp('')}
-                >
-                  None
-                </button>
-              </div>
-              <span className="field-hint">
-                {followUp
-                  ? 'If it’s still waiting then, it comes back to Today and you get a notification at your morning brief time.'
-                  : 'While waiting it stays off Today and its reminder is paused.'}
-              </span>
-            </div>
-          </>
+          <WaitingFields
+            id="task"
+            task={task}
+            now={now}
+            on={waitingOn}
+            onOn={setWaitingOn}
+            followUp={followUp}
+            onFollowUp={setFollowUp}
+          />
         )}
         <label className="field-label">
           Notes

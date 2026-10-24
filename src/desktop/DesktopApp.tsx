@@ -11,7 +11,7 @@ import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Tab } from '../components/tabs'
 import { taskCategories } from '../lib/tasks'
-import type { CalendarEvent, NewTask, Task, TaskPatch } from '../data/types'
+import type { CalendarEvent, NewTask, Task, TaskPatch, Waiting } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
 import { useNow } from '../lib/now'
 import type { BriefingsApi } from '../lib/useBriefings'
@@ -33,6 +33,7 @@ type Props = {
   onRemove: (id: string) => void
   onRemoveMany: (ids: string[]) => void
   onSkip: (id: string) => void
+  onSetWaiting: (id: string, waiting: Waiting | null) => void
   briefings: BriefingsApi
   /** The briefing shown on the Briefings page. */
   briefingId: string | null
@@ -53,6 +54,7 @@ export function DesktopApp({
   onRemove,
   onRemoveMany,
   onSkip,
+  onSetWaiting,
   briefings,
   briefingId,
   onBriefing,
@@ -141,6 +143,7 @@ export function DesktopApp({
             onOpen={setOpenId}
             onDelete={setDeleteId}
             onClearCompleted={() => setClearing(true)}
+            onSetWaiting={onSetWaiting}
           />
         )}
         {tab === 'briefings' && (

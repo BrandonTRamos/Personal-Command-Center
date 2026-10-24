@@ -117,6 +117,13 @@ export const HourglassIcon = (p: IconProps) => (
   </Icon>
 )
 
+export const StopwatchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="14" r="8" />
+    <path d="M10 2h4M12 14l3-3" />
+  </Icon>
+)
+
 export const SettingsIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="3" />

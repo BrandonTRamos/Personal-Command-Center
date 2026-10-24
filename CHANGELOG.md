@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-10-24
 
 ### Added
+- A stopwatch button on each task in Tasks (beside Edit and the bin) opens a quick Waiting form: who you're waiting on and when to follow up. Saving moves the task to Waiting. On a waiting task it lets you change those, or put it back to open.
 - "Waiting on" for tasks you've started but are waiting on someone else for. In a task, set Status to "Waiting on someone", optionally say who and pick a day to follow up. Waiting tasks move to a new Waiting tab on Tasks ("Waiting on Mike · 3 days"), leave Today, don't go red when overdue, and their reminder is paused. On the follow-up day the task comes back to Today and you get a notification at your morning brief time. Swipe left on a waiting task to put it back to open, or right to complete it. Agents can add a task that's already waiting and can see what you're waiting on.
 - Today: swipe left or right on the events and tasks (below the brief) to see tomorrow, the days after, or past days at a glance; on desktop, use the arrows above the Tasks and Events cards. "Back to today" jumps back, and reopening the app always starts on today. While on another day, + adds a task due that day and Calendar opens on that day.
 

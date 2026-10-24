@@ -756,21 +756,21 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   gap: 4px 10px;
 }
 
-.tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 150px 130px 120px; }
+.tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 150px 130px 160px; }
 
 @container tb (max-width: 860px) {
   .c-added { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 130px 120px; }
+  .tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 130px 160px; }
 }
 
 @container tb (max-width: 680px) {
   .c-source { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(140px, 1fr) 84px 120px 120px; }
+  .tb .tb-row { grid-template-columns: 20px minmax(140px, 1fr) 84px 120px 160px; }
 }
 
 @container tb (max-width: 470px) {
   .c-priority { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(120px, 1fr) 120px 120px; }
+  .tb .tb-row { grid-template-columns: 20px minmax(120px, 1fr) 120px 160px; }
 }
 
 /* On mid-size screens a narrower side panel leaves the week grid room for event titles. */
