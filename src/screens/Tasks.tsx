@@ -14,6 +14,7 @@ import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag } from '../components/WaitingTag'
 import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import { toISODate } from '../lib/dates'
+import { useInView } from '../lib/useInView'
 import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, oneDayLater, sortTasks, taskMeta } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
@@ -48,6 +49,8 @@ export function Tasks({
   // The task whose waiting form (stopwatch button) is open.
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
   const waitingTask = tasks.find((t) => t.id === waitingFor)
+  // Once the header's + scrolls away, a floating one takes over at the bottom.
+  const [addRef, addInView] = useInView<HTMLButtonElement>()
   const now = useNow()
   const showDone = filter === 'done'
   const today = toISODate(now)
@@ -93,7 +96,7 @@ export function Tasks({
           <h1 className="title">Tasks</h1>
           <div className="muted-13">{summary}</div>
         </div>
-        <button type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
+        <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
           <PlusIcon />
         </button>
       </header>
@@ -190,6 +193,17 @@ export function Tasks({
           </div>
         )}
       </div>
+      <button
+        type="button"
+        className="icon-btn solid fab"
+        data-shown={!addInView}
+        aria-label="Add task"
+        aria-hidden={addInView}
+        tabIndex={addInView ? -1 : 0}
+        onClick={onAdd}
+      >
+        <PlusIcon />
+      </button>
       {waitingTask && (
         <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />
       )}

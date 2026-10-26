@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-10-26
+
+### Added
+- On the phone's Tasks screen, a + button floats at the bottom-right once you scroll down, so you can add a task without scrolling back up.
+
 ## 2026-10-24
 
 ### Added
