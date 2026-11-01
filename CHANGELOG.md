@@ -4,6 +4,14 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-01
+
+### Added
+- Desktop: each task on Today and Tasks has a calendar-arrow button that moves it a day later, like swiping left on the phone (tomorrow, or the next day when you're looking at another day or it's due later).
+
+### Fixed
+- Desktop Tasks: in a narrower window the bin button no longer spills past the edge of the list; less important columns hide a bit sooner instead.
+
 ## 2026-10-26
 
 ### Added

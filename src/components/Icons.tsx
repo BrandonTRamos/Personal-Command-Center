@@ -85,6 +85,14 @@ export const CalendarIcon = (p: IconProps) => (
   </Icon>
 )
 
+/** Calendar with an arrow: move to a later day. */
+export const LaterIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4M8 15.5h7M12.5 13l2.5 2.5-2.5 2.5" />
+  </Icon>
+)
+
 export const ClockIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />

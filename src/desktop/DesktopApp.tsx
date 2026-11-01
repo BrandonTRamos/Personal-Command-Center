@@ -33,6 +33,8 @@ type Props = {
   onRemove: (id: string) => void
   onRemoveMany: (ids: string[]) => void
   onSkip: (id: string) => void
+  /** Moves a task to another day (`YYYY-MM-DD`). */
+  onReschedule: (id: string, due: string) => void
   onSetWaiting: (id: string, waiting: Waiting | null) => void
   briefings: BriefingsApi
   /** The briefing shown on the Briefings page. */
@@ -54,6 +56,7 @@ export function DesktopApp({
   onRemove,
   onRemoveMany,
   onSkip,
+  onReschedule,
   onSetWaiting,
   briefings,
   briefingId,
@@ -132,6 +135,8 @@ export function DesktopApp({
             briefings={briefings.briefings}
             onOpenBriefing={openBriefing}
             brief={brief}
+            onReschedule={onReschedule}
+            onSetWaiting={onSetWaiting}
           />
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}
@@ -143,6 +148,7 @@ export function DesktopApp({
             onOpen={setOpenId}
             onDelete={setDeleteId}
             onClearCompleted={() => setClearing(true)}
+            onReschedule={onReschedule}
             onSetWaiting={onSetWaiting}
           />
         )}

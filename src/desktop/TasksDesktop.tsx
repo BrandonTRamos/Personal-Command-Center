@@ -7,6 +7,7 @@ import { PriorityTag } from '../components/PriorityTag'
 import { RepeatField } from '../components/RepeatField'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
+import { LaterButton } from '../components/LaterButton'
 import { RowActions } from '../components/RowActions'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { TaskSearch } from '../components/TaskSearch'
@@ -25,6 +26,7 @@ import {
   groupOf,
   isOverdue,
   matchesSearch,
+  oneDayLater,
   priorityOf,
   sortTasks,
   taskCategories,
@@ -41,13 +43,24 @@ type Props = {
   onOpen: (id: string) => void
   onDelete: (id: string) => void
   onClearCompleted: () => void
+  /** Moves a task to another day (`YYYY-MM-DD`). */
+  onReschedule: (id: string, due: string) => void
   /** From the stopwatch button: into waiting (or update it), or back to open with null. */
   onSetWaiting: (id: string, waiting: Waiting | null) => void
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
 
-export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onSetWaiting }: Props) {
+export function TasksDesktop({
+  tasks,
+  onToggle,
+  onAdd,
+  onOpen,
+  onDelete,
+  onClearCompleted,
+  onReschedule,
+  onSetWaiting,
+}: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
@@ -238,6 +251,14 @@ export function TasksDesktop({ tasks, onToggle, onAdd, onOpen, onDelete, onClear
                     title={t.title}
                     before={
                       <>
+                        {/* Like the phone's swipe left: a day later (tomorrow, or the day after a later date). */}
+                        {!t.done && !isWaiting(t) && (
+                          <LaterButton
+                            title={t.title}
+                            label={oneDayLater(t, now).label}
+                            onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
+                          />
+                        )}
                         <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
                         <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
                       </>
