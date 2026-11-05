@@ -9,6 +9,14 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Changed
 - Calendar colours: events from the shared calendar are now green and your private calendar is blue (they were the other way round).
 
+## 2026-11-01
+
+### Added
+- Desktop: each task on Today and Tasks has a calendar-arrow button that moves it a day later, like swiping left on the phone (tomorrow, or the next day when you're looking at another day or it's due later).
+
+### Fixed
+- Desktop Tasks: in a narrower window the bin button no longer spills past the edge of the list; less important columns hide a bit sooner instead.
+
 ## 2026-10-26
 
 ### Added

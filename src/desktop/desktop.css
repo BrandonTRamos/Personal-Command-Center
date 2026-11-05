@@ -756,21 +756,22 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   gap: 4px 10px;
 }
 
-.tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 150px 130px 160px; }
+/* The last column holds up to five buttons (move a day, notes, waiting, Edit, delete); breakpoints keep it inside the card. */
+.tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 150px 130px 196px; }
 
-@container tb (max-width: 860px) {
+@container tb (max-width: 950px) {
   .c-added { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 130px 160px; }
+  .tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 130px 196px; }
 }
 
-@container tb (max-width: 680px) {
+@container tb (max-width: 800px) {
   .c-source { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(140px, 1fr) 84px 120px 160px; }
+  .tb .tb-row { grid-template-columns: 20px minmax(140px, 1fr) 84px 120px 196px; }
 }
 
-@container tb (max-width: 470px) {
+@container tb (max-width: 640px) {
   .c-priority { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(120px, 1fr) 120px 160px; }
+  .tb .tb-row { grid-template-columns: 20px minmax(120px, 1fr) 120px 196px; }
 }
 
 /* On mid-size screens a narrower side panel leaves the week grid room for event titles. */

@@ -1,12 +1,13 @@
 import { useState, type CSSProperties } from 'react'
+import { LaterButton } from '../components/LaterButton'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
-import type { Briefing, CalendarEvent, Task } from '../data/types'
+import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
-import { dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
+import { addDays, dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, shownDay, tasksOn } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useNow } from '../lib/now'
@@ -38,6 +39,9 @@ type Props = {
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
+  /** Moves a task to another day (`YYYY-MM-DD`). */
+  onReschedule: (id: string, due: string) => void
+  onSetWaiting: (id: string, waiting: Waiting | null) => void
 }
 
 /** "Calendar agent" -> "Calendar" */
@@ -53,6 +57,8 @@ export function TodayDesktop({
   briefings,
   onOpenBriefing,
   brief: briefApi,
+  onReschedule,
+  onSetWaiting,
 }: Props) {
   const now = useNow()
   // Tasks and events show today, or another day stepped to with the arrows (back to today when the app is reopened).
@@ -90,6 +96,11 @@ export function TodayDesktop({
     onToggle(t.id)
     justDone.remember(t)
   }
+  // The button does what the phone's swipe left does: to tomorrow from today, else to the day after the one shown.
+  // A waiting task here is due a follow-up, so that's what moves.
+  const nextDay = toISODate(addDays(isToday ? now : day, 1))
+  const later = (t: Task) =>
+    isWaiting(t) ? onSetWaiting(t.id, { on: t.waitingOn ?? '', followUp: nextDay }) : onReschedule(t.id, nextDay)
   const undoDone = () => {
     if (justDone.task) onToggle(justDone.task.id)
     justDone.forget()
@@ -200,6 +211,7 @@ export function TodayDesktop({
                   <CategoryTag task={t} />
                   {t.source && <span className="tag">{t.source}</span>}
                   <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
+                  <LaterButton title={t.title} label={isToday ? 'Tomorrow' : 'Next day'} onLater={() => later(t)} />
                 </span>
               </div>
             ))}
