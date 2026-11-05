@@ -42,7 +42,7 @@ Mobile-first (390px wide). Bottom tab bar pinned on every screen: **Today, Calen
 - Title, "Synced with Google Calendar" status
 - Month label with previous/next week buttons
 - 7-day strip: tap to select a day, dot on days with events
-- Event cards: color bar per Google calendar (Work, Family, Personal), time · location, calendar tag
+- Event cards: color bar per Google calendar (Work orange, Family = the shared calendar green, Personal = the private one blue; `CALENDAR_COLORS` in `src/lib/calendars.ts`), time · location, calendar tag
 - Empty state for open days; "Open in Google Calendar" link
 
 **Tasks**
