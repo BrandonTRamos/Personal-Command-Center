@@ -2395,3 +2395,200 @@ button.event-chip { border-left: 4px solid var(--c); }
   gap: 12px;
   margin-top: 20px;
 }
+
+/* ---------- Today (phone): headline, up next, numbered brief, schedule and task cards ---------- */
+
+.greet {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+/* A one-line read on the day ("A busy afternoon."), in place of the greeting as the big title. */
+.title.headline { font-size: 32px; }
+
+.stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stat-chip svg { color: var(--text-2); }
+.stat-chip[data-tone='danger'] { border-color: transparent; background: var(--danger-bg); color: var(--danger); }
+.stat-chip[data-tone='danger'] svg { color: var(--danger); }
+
+/* "Up next": the event on now or next today, with a strip of the coming hours. */
+.upnext {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 20px;
+  color: var(--text);
+  text-align: left;
+}
+
+.upnext-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.upnext-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.upnext-title { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.upnext-meta { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.upnext-free .upnext-title { font-size: 17px; }
+
+.mini-day { display: block; margin-top: 14px; }
+
+.mini-track {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--chip);
+}
+
+.mini-ev {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  background: var(--c);
+}
+
+.mini-now {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.mini-hours {
+  position: relative;
+  display: block;
+  height: 14px;
+  margin-top: 6px;
+}
+
+.mini-hours span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* The brief, numbered like a "daily 5", each item labelled with the agent that wrote it. */
+.brief-num {
+  flex: none;
+  width: 18px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--brief-action);
+}
+
+.brief-source {
+  margin-bottom: -6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brief-label);
+}
+
+.brief-list li .brief-check { margin: -6px -8px -6px 0; }
+
+/* Schedule and Tasks cards for the shown day. */
+.home-card {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px 0;
+}
+
+.home-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.home-card-head h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+.home-card-head .link { gap: 2px; font-size: 14px; }
+.home-card-head .icon-ghost { margin-right: -10px; color: var(--text); }
+.home-card-head .icon-ghost:hover { background: var(--chip); color: var(--text); }
+
+.home-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--chip);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-2);
+}
+
+.home-empty { padding: 4px 0 16px; font-size: 14px; color: var(--text-2); }
+.home-list.list { padding: 0; }
+.home-card .task-undo { padding: 0; }
+
+.sched { display: flex; flex-direction: column; padding-bottom: 6px; }
+
+.sched-row {
+  display: grid;
+  grid-template-columns: 54px 4px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.sched-row:last-child { border-bottom: none; }
+.sched-row:active { opacity: 0.6; }
+.sched-time { font-size: 13px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sched-bar { align-self: stretch; border-radius: 2px; background: var(--c); }
+.sched-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sched-title { overflow: hidden; font-size: 15px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.sched-where { font-size: 12px; font-weight: 600; color: var(--text-2); }
+
+.home-foot {
+  min-height: 46px;
+  margin: 0 -16px;
+  border: none;
+  border-top: 1px solid var(--divider);
+  background: none;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 700;
+}

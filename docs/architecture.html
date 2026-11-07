@@ -360,14 +360,14 @@ const FEATURES = [
     files: ['src/lib/links.ts', 'src/lib/platform.ts'],
   },
   {
-    id: 'today-events', area: 'Today', name: "Today's events",
-    what: 'Compact cards for the day\'s remaining events, linking to Calendar.',
+    id: 'today-events', area: 'Today', name: "Headline, Up next & schedule",
+    what: 'A one-line read on the day with event/task/overdue chips, an "Up next" card with a strip of the coming hours, and a Schedule card listing the day\'s events.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'calendar-sync copies Google events into the Event table every 10 minutes.',
       'The app reads Event rows (never Google directly) and turns them into per-day events.',
     ],
-    files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts'],
+    files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/screens/Today.tsx'],
   },
   {
     id: 'day-switcher', area: 'Today', name: 'Swipe between days',

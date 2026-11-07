@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
-import { PlusIcon, SettingsIcon } from '../components/Icons'
+import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
 import { NavTitle } from '../components/NavTitle'
 import { SettingsSheet } from '../components/SettingsSheet'
@@ -24,6 +24,8 @@ import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
+import { countdown, dayHeadline, upNext } from '../lib/daySummary'
+import { clockLabel, hourLabel } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
@@ -79,8 +81,6 @@ export function Today({
   const title = dayTitle(day, now)
   // On today, an event stays until its end time.
   const dayEvents = eventsOn(allEvents, day, now)
-  const events = dayEvents.slice(0, 3)
-  const moreEvents = dayEvents.length - events.length
   // Open tasks due that day. A ticked-off one leaves the list; Undo brings it back for a few seconds.
   const list = tasksOn(tasks, day, now)
   // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown. A waiting task
@@ -88,6 +88,16 @@ export function Today({
   const nextDay = toISODate(addDays(isToday ? now : day, 1))
   const later = (t: Task) =>
     isWaiting(t) ? onSetWaiting(t.id, { on: t.waitingOn ?? '', followUp: nextDay }) : onReschedule(t.id, nextDay)
+  // The read on today at the top: what's left on the calendar, what's due, what's overdue. Always today, whatever day
+  // the cards below are showing.
+  const todayKey = toISODate(now)
+  const todayEvents = isToday ? dayEvents : eventsOn(allEvents, now, now)
+  const todayTasks = isToday ? list : tasksOn(tasks, now, now)
+  const overdue = tasks.filter((t) => !t.done && !isWaiting(t) && t.due && t.due < todayKey).length
+  const stats = { events: todayEvents.length, due: todayTasks.length, overdue }
+  const next = upNext(allEvents, todayKey, now)
+  const tomorrowFirst = next ? null : eventsOn(allEvents, addDays(now, 1), now).find((e) => !e.allDay)
+
   const completeTask = (t: Task) => {
     onToggle(t.id)
     justDone.remember(t)
@@ -115,10 +125,54 @@ export function Today({
             <ThemeSelect />
           </div>
         </div>
-        <h1 ref={titleRef} className="title">
-          {greeting(now)}, Brandon
+        <div className="greet">{greeting(now)}, Brandon</div>
+        <h1 ref={titleRef} className="title headline">
+          {dayHeadline(stats, now)}
         </h1>
+        <div className="stat-chips">
+          <button type="button" className="stat-chip" onClick={() => onNavigate('calendar', todayKey)}>
+            <CalendarIcon size={15} />
+            {stats.events === 0 ? 'No events' : stats.events === 1 ? '1 event' : `${stats.events} events`}
+          </button>
+          <button type="button" className="stat-chip" onClick={() => onNavigate('tasks')}>
+            <CheckSquareIcon size={15} />
+            {stats.due === 0 ? 'No tasks' : stats.due === 1 ? '1 task' : `${stats.due} tasks`}
+          </button>
+          {overdue > 0 && (
+            <button type="button" className="stat-chip" data-tone="danger" onClick={() => onNavigate('tasks')}>
+              <ClockIcon size={15} />
+              {overdue} overdue
+            </button>
+          )}
+        </div>
       </header>
+
+      {next ? (
+        <button
+          type="button"
+          className="card upnext"
+          style={{ '--c': CALENDAR_COLORS[next.event.calendar] } as CSSProperties}
+          onClick={() => setOpenEvent(next.event)}
+        >
+          <span className="upnext-label">
+            <span className="upnext-dot" aria-hidden="true" />
+            {next.now ? `Now · ends ${countdown(next.minutes)}` : `Up next · ${countdown(next.minutes)}`}
+          </span>
+          <span className="upnext-title">{next.event.title}</span>
+          <span className="upnext-meta">{[next.event.time, next.event.where].filter(Boolean).join(' · ')}</span>
+          <MiniDay events={todayEvents} now={now} />
+        </button>
+      ) : (
+        <div className="card upnext upnext-free">
+          <span className="upnext-label">Up next</span>
+          <span className="upnext-title">Nothing else on your calendar today</span>
+          {tomorrowFirst && (
+            <span className="upnext-meta">
+              Tomorrow starts with {tomorrowFirst.title} at {clockLabel(tomorrowFirst.start)}
+            </span>
+          )}
+        </div>
+      )}
 
       <section className="brief" aria-label="Your brief">
         <div className="brief-head">
@@ -131,15 +185,19 @@ export function Today({
           </h2>
         </div>
         <ul className="brief-list">
-          {brief.map((b) => (
+          {brief.map((b, i) => (
             <li key={b.id}>
-              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
+              <span className="brief-num" aria-hidden="true">
+                {i + 1}
+              </span>
               <div className="brief-body">
+                <span className="brief-source">{b.source}</span>
                 <span>
                   <Linkify text={b.text} />
                 </span>
                 <BriefLinks links={b.links} />
               </div>
+              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
               <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
             </li>
           ))}
@@ -149,71 +207,69 @@ export function Today({
 
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
 
-      <DaySwipe className="stack-22" onStep={(dir) => setOffset(offset + dir)}>
-        <section className="stack-10" aria-label={`Events ${dayPhrase(day, now)}`}>
-          <div className="section-head">
-            <h2>
-              {title}
-              {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
-            </h2>
-            <div className="section-actions">
-              {!isToday && (
-                <button type="button" className="link" onClick={() => setOffset(0)}>
-                  Back to today
-                </button>
-              )}
-              <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
-                Calendar
-              </button>
-            </div>
+      <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
+        <div className="section-head">
+          <h2>
+            {title}
+            {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
+          </h2>
+          {!isToday && (
+            <button type="button" className="link" onClick={() => setOffset(0)}>
+              Back to today
+            </button>
+          )}
+        </div>
+
+        <section className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
+          <div className="home-card-head">
+            <h3>Schedule</h3>
+            <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
+              Calendar
+              <ChevronRightIcon size={14} />
+            </button>
           </div>
-          {events.length ? (
-            <div className="event-chips">
-              {events.map((e) => (
+          {dayEvents.length ? (
+            <div className="sched">
+              {dayEvents.map((e) => (
                 <button
                   key={e.id}
                   type="button"
-                  className="card event-chip"
+                  className="sched-row"
                   style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
                   onClick={() => setOpenEvent(e)}
                 >
-                  <div className="event-chip-time">{e.time.split(' – ')[0]}</div>
-                  <div className="event-chip-title">{e.title}</div>
-                  <div className="tag">{e.calendar}</div>
+                  <span className="sched-time">{e.allDay ? 'All day' : clockLabel(e.start)}</span>
+                  <span className="sched-bar" aria-hidden="true" />
+                  <span className="sched-text">
+                    <span className="sched-title">{e.title}</span>
+                    {e.where && <span className="sched-where">{e.where}</span>}
+                  </span>
                 </button>
               ))}
             </div>
           ) : (
-            <div className="empty">
+            <div className="home-empty">
               {isToday ? 'Nothing else scheduled today.' : `Nothing scheduled ${dayPhrase(day, now)}.`}
             </div>
           )}
-          {moreEvents > 0 && (
-            <button type="button" className="link more-events" onClick={() => onNavigate('calendar', dayKey)}>
-              +{moreEvents} more
-            </button>
-          )}
         </section>
 
-        <section className="stack-6">
-          <div className="section-head">
-            <h2>Tasks</h2>
-            <div className="section-actions">
-              <button type="button" className="link" onClick={() => onNavigate('tasks')}>
-                Upcoming
-              </button>
-              <button
-                type="button"
-                className="icon-btn outline"
-                aria-label={isToday ? 'Add task' : `Add task for ${title}`}
-                onClick={() => onAdd(isToday ? undefined : dayKey)}
-              >
-                <PlusIcon />
-              </button>
-            </div>
+        <section className="card home-card" aria-label={`Tasks ${dayPhrase(day, now)}`}>
+          <div className="home-card-head">
+            <h3>
+              Tasks{list.length > 0 && <span className="home-count">{list.length}</span>}
+            </h3>
+            <button
+              type="button"
+              className="icon-ghost"
+              aria-label={isToday ? 'Add task' : `Add task for ${title}`}
+              onClick={() => onAdd(isToday ? undefined : dayKey)}
+            >
+              <PlusIcon />
+            </button>
           </div>
           {list.length ? (
-            <div className="card list">
+            <div className="list home-list">
               {sortTasks(list).map((t) => (
                 <SwipeRow
                   key={t.id}
@@ -244,9 +300,12 @@ export function Today({
               ))}
             </div>
           ) : (
-            <div className="empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
+            <div className="home-empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
           )}
           <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
+          <button type="button" className="home-foot" onClick={() => onNavigate('tasks')}>
+            All tasks
+          </button>
         </section>
       </DaySwipe>
       {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
@@ -276,5 +335,45 @@ export function Today({
         />
       )}
     </div>
+  )
+}
+
+/** A strip of the next few hours with today's events on it and a marker for now (from an hour ago, 7 hours wide). */
+function MiniDay({ events, now }: { events: CalendarEvent[]; now: Date }) {
+  const at = now.getHours() * 60 + now.getMinutes()
+  const from = Math.max(0, Math.min(17 * 60, Math.floor(at / 60) * 60 - 60))
+  const span = 7 * 60
+  const pct = (m: number) => `${((m - from) / span) * 100}%`
+  const hours = Array.from({ length: 8 }, (_, i) => from / 60 + i)
+  return (
+    <span className="mini-day" aria-hidden="true">
+      <span className="mini-track">
+        {events
+          .filter((e) => !e.allDay && e.end > from && e.start < from + span)
+          .map((e) => (
+            <span
+              key={e.id}
+              className="mini-ev"
+              style={
+                {
+                  left: pct(Math.max(e.start, from)),
+                  width: `calc(${pct(Math.min(e.end, from + span))} - ${pct(Math.max(e.start, from))})`,
+                  '--c': CALENDAR_COLORS[e.calendar],
+                } as CSSProperties
+              }
+            />
+          ))}
+        <span className="mini-now" style={{ left: pct(at) }} />
+      </span>
+      <span className="mini-hours">
+        {hours.map((h, i) =>
+          i % 2 === 1 ? (
+            <span key={h} style={{ left: pct(h * 60) }}>
+              {hourLabel(h % 24)}
+            </span>
+          ) : null,
+        )}
+      </span>
+    </span>
   )
 }

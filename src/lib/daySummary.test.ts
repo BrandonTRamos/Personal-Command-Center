@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import type { CalendarEvent } from '../data/types'
+import { countdown, dayHeadline, partOfDay, upNext } from './daySummary'
+
+const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
+  id: 'e',
+  date: '2026-11-10',
+  time: '',
+  allDay: false,
+  start: 0,
+  end: 0,
+  title: 'E',
+  where: '',
+  calendar: 'Work',
+  ...o,
+})
+
+describe('day summary', () => {
+  const afternoon = new Date(2026, 10, 10, 13, 40)
+
+  it('names the part of the day', () => {
+    expect([9, 13, 19].map((h) => partOfDay(new Date(2026, 10, 10, h)))).toEqual(['morning', 'afternoon', 'evening'])
+  })
+
+  it('reads the day as clear, light or busy', () => {
+    expect(dayHeadline({ events: 0, due: 0, overdue: 0 }, afternoon)).toBe('A clear afternoon.')
+    expect(dayHeadline({ events: 1, due: 2, overdue: 0 }, afternoon)).toBe('A light afternoon.')
+    expect(dayHeadline({ events: 3, due: 0, overdue: 0 }, afternoon)).toBe('A busy afternoon.')
+    expect(dayHeadline({ events: 1, due: 3, overdue: 2 }, afternoon)).toBe('A busy afternoon.')
+  })
+
+  it('counts down in minutes, then hours and minutes', () => {
+    expect([0, 5, 60, 116, 120].map(countdown)).toEqual(['in 1 min', 'in 5 min', 'in 1h', 'in 1h 56m', 'in 2h'])
+  })
+
+  it("finds what's on now, else what's next today", () => {
+    const events = [
+      event({ id: 'done', start: 9 * 60, end: 10 * 60 }),
+      event({ id: 'now', start: 13 * 60, end: 14 * 60 }),
+      event({ id: 'next', start: 15 * 60, end: 16 * 60 }),
+      event({ id: 'allday', allDay: true }),
+      event({ id: 'tomorrow', date: '2026-11-11', start: 14 * 60, end: 15 * 60 }),
+    ]
+    expect(upNext(events, '2026-11-10', afternoon)).toMatchObject({ event: { id: 'now' }, now: true, minutes: 20 })
+    const later = new Date(2026, 10, 10, 14, 30)
+    expect(upNext(events, '2026-11-10', later)).toMatchObject({ event: { id: 'next' }, now: false, minutes: 30 })
+    expect(upNext(events, '2026-11-10', new Date(2026, 10, 10, 17))).toBeNull()
+  })
+})
