@@ -1,9 +1,8 @@
-import { useRef, useState, type TouchEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { DaySwipe } from '../components/DaySwipe'
 import { EventSheet } from '../components/EventSheet'
-import { NavTitle } from '../components/NavTitle'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
-import { useInView } from '../lib/useInView'
 import type { CalendarEvent } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
 import { CALENDAR_COLORS } from '../lib/calendars'
@@ -11,13 +10,14 @@ import {
   addDays,
   fromISODate,
   longDayTitle,
-  monthYear,
+  monthLong,
   startOfDay,
   startOfWeek,
   toISODate,
   weekdayLong,
   weekdayShort,
 } from '../lib/dates'
+import { blockStyle, hourLabel, hoursBetween, layoutDay, nowPercent, scrollTarget } from '../lib/timeline'
 
 type Props = {
   events: CalendarEvent[]
@@ -26,6 +26,15 @@ type Props = {
   initialDay?: string
 }
 
+/** Height of one hour in the day view. */
+const HOUR = 56
+const HOURS = hoursBetween(0, 23)
+
+/**
+ * Day view, like Outlook's on the iPhone: the month, a week strip, the chosen day and its all-day events pinned at the
+ * top, then an hour-by-hour timeline that opens near now (today) or the first event. Swipe the strip for another
+ * week, or the timeline for the next or previous day. Sync status and the Google Calendar link sit at the bottom.
+ */
 export function Calendar({ events, sync, initialDay }: Props) {
   const now = useNow()
   const [selected, setSelected] = useState(() => (initialDay ? fromISODate(initialDay) : startOfDay(now)))
@@ -33,16 +42,31 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
+  const screenRef = useRef<HTMLDivElement>(null)
+  const headRef = useRef<HTMLElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
   const status = syncLabel(sync, now)
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  const todayKey = toISODate(now)
 
-  const shiftWeek = (weeks: 1 | -1) => {
-    setSelected(addDays(selected, weeks * 7))
-    setSlide(weeks === 1 ? 'next' : 'prev')
+  const todayKey = toISODate(now)
+  const selectedKey = toISODate(selected)
+  const isToday = selectedKey === todayKey
+  const weekStart = startOfWeek(selected)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  const hasEvents = new Set(events.map((e) => e.date))
+
+  const dayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
+  const allDay = dayEvents.filter((e) => e.allDay)
+  const timed = dayEvents.filter((e) => !e.allDay)
+  const slots = layoutDay(timed)
+  const nowAt = isToday ? nowPercent(now, 0, 23) : null
+
+  const select = (day: Date) => {
+    const next = startOfDay(day)
+    if (toISODate(startOfWeek(next)) !== toISODate(weekStart)) setSlide(next > selected ? 'next' : 'prev')
+    setSelected(next)
   }
 
-  // Swipe left for next week, right for previous. Only a clearly horizontal swipe counts, so scrolling still works.
+  // Swipe the strip left for next week, right for previous. Only a clearly horizontal swipe counts.
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0]
     touchStart.current = { x: t.clientX, y: t.clientY }
@@ -55,106 +79,158 @@ export function Calendar({ events, sync, initialDay }: Props) {
     const dx = t.clientX - start.x
     const dy = t.clientY - start.y
     if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    shiftWeek(dx < 0 ? 1 : -1)
+    select(addDays(selected, dx < 0 ? 7 : -7))
   }
 
-  const weekStart = startOfWeek(selected)
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const selectedKey = toISODate(selected)
-  const dayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
-  const hasEvents = new Set(events.map((e) => e.date))
+  // Open each day near what matters: now on today, else just before its first event (8 AM when it has none). Only a
+  // new day, or its events arriving, moves the view, not every render or minute tick, so it reads the latest
+  // values from a ref (updated first, as layout effects run in order).
+  const target = useRef(0)
+  useLayoutEffect(() => {
+    target.current = scrollTarget(timed, isToday, now)
+  })
+  const scrollKey = `${selectedKey}:${timed.length}`
+  useLayoutEffect(() => {
+    const screen = screenRef.current
+    const grid = gridRef.current
+    if (!screen || !grid) return
+    const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
+    const headHeight = headRef.current?.offsetHeight ?? 0
+    screen.scrollTo({ top: Math.max(0, gridTop + (target.current / 60) * HOUR - headHeight - 12) })
+  }, [scrollKey])
 
   return (
-    <div className="screen stack-20">
-      <NavTitle title="Calendar" shown={!titleInView} />
-      <header className="screen-head">
-        <div className="stack-6">
-          <h1 ref={titleRef} className="title">
-            Calendar
+    <div ref={screenRef} className="screen cal-screen">
+      <header ref={headRef} className="cal-head">
+        <div className="cal-top">
+          <h1 className="cal-month">
+            {monthLong(selected)}
+            {selected.getFullYear() !== now.getFullYear() && <span> {selected.getFullYear()}</span>}
           </h1>
-          <div className="sync">
-            <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
-            <span>{status.text}</span>
+          <div className="cal-actions">
+            {!isToday && (
+              <button type="button" className="cal-today" onClick={() => select(now)}>
+                Today
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-ghost"
+              aria-label="Previous week"
+              onClick={() => select(addDays(selected, -7))}
+            >
+              <ChevronLeftIcon size={18} />
+            </button>
+            <button
+              type="button"
+              className="icon-ghost"
+              aria-label="Next week"
+              onClick={() => select(addDays(selected, 7))}
+            >
+              <ChevronRightIcon size={18} />
+            </button>
           </div>
         </div>
+
+        <div
+          className="week-strip"
+          key={toISODate(weekStart)}
+          data-slide={slide ?? undefined}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          {days.map((d) => {
+            const key = toISODate(d)
+            return (
+              <button
+                key={key}
+                type="button"
+                className="day"
+                aria-pressed={key === selectedKey}
+                data-today={key === todayKey}
+                aria-label={`${weekdayLong(d)} ${d.getDate()}${key === todayKey ? ', today' : ''}`}
+                onClick={() => select(d)}
+              >
+                <span className="day-label">{weekdayShort(d)}</span>
+                <span className="day-num">{d.getDate()}</span>
+                <span className="day-dot" data-on={hasEvents.has(key)} aria-hidden="true" />
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="cal-day">
+          <h2>{longDayTitle(selected)}</h2>
+          <span className="muted-13">
+            {dayEvents.length === 0
+              ? 'Nothing scheduled'
+              : dayEvents.length === 1
+                ? '1 event'
+                : `${dayEvents.length} events`}
+          </span>
+        </div>
+
+        {allDay.length > 0 && (
+          <div className="cal-allday">
+            <span className="cal-gutter-label">All day</span>
+            <div className="cal-allday-list">
+              {allDay.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="cal-allday-ev"
+                  style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                  onClick={() => setOpenEvent(e)}
+                >
+                  {e.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
-      <div className="section-head center">
-        <h2 className="month">{monthYear(selected)}</h2>
-        <div className="pair">
-          <button
-            type="button"
-            className="icon-btn outline"
-            aria-label="Previous week"
-            onClick={() => shiftWeek(-1)}
-          >
-            <ChevronLeftIcon size={16} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn outline"
-            aria-label="Next week"
-            onClick={() => shiftWeek(1)}
-          >
-            <ChevronRightIcon size={16} />
-          </button>
-        </div>
-      </div>
-
-      <div
-        className="week-strip"
-        key={toISODate(weekStart)}
-        data-slide={slide ?? undefined}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        {days.map((d) => {
-          const key = toISODate(d)
-          const on = key === selectedKey
-          return (
-            <button
-              key={key}
-              type="button"
-              className="day"
-              aria-pressed={on}
-              data-today={key === todayKey}
-              aria-label={`${weekdayLong(d)} ${d.getDate()}${key === todayKey ? ', today' : ''}`}
-              onClick={() => setSelected(d)}
-            >
-              <span className="day-label">{weekdayShort(d)}</span>
-              <span className="day-num">{d.getDate()}</span>
-              <span className="day-dot" data-on={hasEvents.has(key)} aria-hidden="true" />
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="section-head">
-        <h2>{longDayTitle(selected)}</h2>
-        <div className="muted-13">
-          {dayEvents.length === 1 ? '1 event' : `${dayEvents.length} events`}
-        </div>
-      </div>
-
-      <div className="stack-10">
-        {dayEvents.map((e) => (
-          <button key={e.id} type="button" className="card event-card" onClick={() => setOpenEvent(e)}>
-            <div className="event-bar" style={{ background: CALENDAR_COLORS[e.calendar] }} />
-            <div className="event-body">
-              <div className="event-title">{e.title}</div>
-              <div className="event-meta">
-                {[e.time, e.where].filter(Boolean).join(' · ')}
-              </div>
+      <DaySwipe onStep={(dir) => select(addDays(selected, dir))}>
+        <div ref={gridRef} className="cal-grid" style={{ height: HOURS.length * HOUR }}>
+          {HOURS.map((h) => (
+            <div key={h} className="cal-hour" style={{ top: h * HOUR }} aria-hidden="true">
+              <span>{hourLabel(h)}</span>
             </div>
-            <div className="tag">{e.calendar}</div>
-          </button>
-        ))}
-        {dayEvents.length === 0 && <div className="empty">Nothing scheduled. Enjoy the open day.</div>}
-      </div>
+          ))}
+          <div className="cal-events">
+            {timed.map((e) => {
+              const slot = slots.get(e.id)
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="cal-ev"
+                  data-short={e.end - e.start < 50}
+                  data-narrow={(slot?.cols ?? 1) > 1}
+                  style={
+                    { ...blockStyle(e, 0, 23, slot, 0, 3, 24), '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties
+                  }
+                  onClick={() => setOpenEvent(e)}
+                >
+                  <span className="cal-ev-title">{e.title}</span>
+                  <span className="cal-ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
+                </button>
+              )
+            })}
+            {nowAt !== null && <div className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
+          </div>
+        </div>
+      </DaySwipe>
 
-      <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
-        Open in Google Calendar
-      </a>
+      <div className="cal-foot">
+        <div className="sync">
+          <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
+          <span>{status.text}</span>
+        </div>
+        <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
+          Open in Google Calendar
+        </a>
+      </div>
 
       {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
     </div>

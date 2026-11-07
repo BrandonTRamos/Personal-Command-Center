@@ -38,12 +38,12 @@ Mobile-first (390px wide), styled after native iOS apps (patterns taken from Tod
 - Newest unread briefing as a card under the brief (for now; may be dropped later), opening it
 - Task checklist (open tasks due that day, plus waiting tasks whose follow-up day it is, tagged "Follow up"; their left swipe moves the follow-up a day), with an "Upcoming" link to Tasks and a + button. On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes. A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
 
-**Calendar**
-- Title, "Synced with Google Calendar" status
-- Month label with previous/next week buttons
-- 7-day strip: tap to select a day, dot on days with events. Borderless like iOS Calendar: weekday letters, the date in a circle that fills when selected, today in the link colour
-- Event cards: color bar per Google calendar (Work orange, Family = the shared calendar green, Personal = the private one blue; `CALENDAR_COLORS` in `src/lib/calendars.ts`), time · location, calendar tag
-- Empty state for open days; "Open in Google Calendar" link
+**Calendar** (phone: a day view modelled on Outlook's iPhone app; `src/screens/Calendar.tsx`)
+- Pinned frosted header (sticky inside the screen, which has no top padding of its own, so the header covers the status bar; no NavTitle here): month name (year only when it isn't this year), a Today button when another day is shown, previous/next week buttons; the 7-day strip (tap a day, swipe for another week, dot on days with events; borderless like iOS Calendar: weekday letters, the date in a circle that fills when selected, today in the link colour); the day's name and event count; its all-day events in an "All day" row
+- Below it, a 24-hour timeline (56px an hour, labels in a left gutter): events as blocks placed by time, tinted and edged in their calendar's colour (Work orange, Family = the shared calendar green, Personal = the private one blue; `CALENDAR_COLORS` in `src/lib/calendars.ts`), with title, time and place; overlapping events sit side by side; short ones put the time beside the title. A line with a dot marks the current time on today. Tapping an event opens its details sheet
+- Opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive. Swipe the timeline left/right for the next/previous day (`DaySwipe`)
+- Layout logic (hour labels, side-by-side columns, current-time position, where to open) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card
+- At the bottom: sync status ("Synced 2 min ago") and an "Open in Google Calendar" link
 
 **Tasks**
 - Title with "N open · N overdue" and a + button. On the phone, once that + scrolls out of view a floating + appears at the bottom-right above the tab bar (`.fab`, sticky inside the screen's scroll area; `useInView` in `src/lib/useInView.ts`)
@@ -116,7 +116,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, Today's day switcher, task grouping, labels, categories and search, waiting tasks and follow-ups, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
+- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, Today's day switcher, the calendar timeline layout, task grouping, labels, categories and search, waiting tasks and follow-ups, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
 - Amplify runs `npm test` before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.

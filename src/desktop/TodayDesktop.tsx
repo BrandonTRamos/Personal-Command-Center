@@ -24,7 +24,7 @@ import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
 import { isWaiting } from '../lib/waiting'
-import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
+import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
 
 const ROW = 44
 

@@ -5,7 +5,7 @@ import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES } from '../lib/calendars'
 import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from './timeline'
+import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
 
 const ROW = 48
 

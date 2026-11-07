@@ -1,3 +1,5 @@
+// Hour-grid layout for events: the phone Calendar day view, and the desktop week grid and Today card. Pure (no DOM).
+
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 
@@ -95,4 +97,18 @@ export function nowPercent(now: Date, firstHour: number, lastHour: number): numb
   const total = (lastHour - firstHour + 1) * 60
   const pct = ((now.getHours() * 60 + now.getMinutes() - firstHour * 60) / total) * 100
   return pct >= 0 && pct <= 100 ? pct : null
+}
+
+/**
+ * Where the phone's day view should open, in minutes since midnight: an hour before now on today (or before the first
+ * event, if that's earlier), half an hour before the first timed event on other days, else 8 AM.
+ */
+export function scrollTarget(events: CalendarEvent[], isToday: boolean, now: Date): number {
+  const timed = events.filter((e) => !e.allDay).map((e) => e.start)
+  const first = timed.length ? Math.min(...timed) : null
+  if (isToday) {
+    const nowMinutes = now.getHours() * 60 + now.getMinutes()
+    return Math.max(0, Math.min(nowMinutes - 60, first === null ? Infinity : first - 30))
+  }
+  return first === null ? 8 * 60 : Math.max(0, first - 30)
 }

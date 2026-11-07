@@ -44,6 +44,7 @@ const fWeekdayShort = fmt({ weekday: 'short' })
 const fWeekdayLong = fmt({ weekday: 'long' })
 const fMonthDay = fmt({ month: 'short', day: 'numeric' })
 const fMonthYear = fmt({ month: 'long', year: 'numeric' })
+const fMonthLong = fmt({ month: 'long' })
 const fFull = fmt({ weekday: 'long', month: 'long', day: 'numeric' })
 const fHeader = fmt({ weekday: 'short', month: 'short', day: 'numeric' })
 
@@ -51,6 +52,8 @@ export const weekdayShort = (d: Date) => fWeekdayShort.format(d)
 export const weekdayLong = (d: Date) => fWeekdayLong.format(d)
 export const monthDay = (d: Date) => fMonthDay.format(d)
 export const monthYear = (d: Date) => fMonthYear.format(d)
+/** "November" */
+export const monthLong = (d: Date) => fMonthLong.format(d)
 /** "Tue, Oct 20" */
 export const headerDate = (d: Date) => fHeader.format(d)
 /** "Tuesday, October 20" */

@@ -317,10 +317,6 @@ h2 {
   color: var(--text-2);
 }
 
-.month {
-  font-size: 16px;
-  font-weight: 700;
-}
 
 .link {
   display: inline-flex;
@@ -848,28 +844,9 @@ h2 {
 
 .day-dot[data-on='true'] { background: var(--text-muted); }
 
-.event-card {
-  display: flex;
-  gap: 12px;
-  padding: 14px;
-}
 
-.event-bar {
-  width: 4px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
 
-.event-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 
-.event-title { font-size: 15px; font-weight: 700; }
-.event-meta { font-size: 13px; color: var(--text-2); }
 
 /* ---------- Add-task sheet ---------- */
 
@@ -1325,7 +1302,6 @@ textarea.field {
 }
 
 /* Tappable event cards on mobile open the details sheet. */
-button.event-card,
 button.event-chip {
   width: 100%;
   border: 1px solid var(--border);
@@ -2180,9 +2156,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 /* Press feedback: a row highlights while it's held, cards give a little, buttons dim. */
 .swipe-content:has(.row-open:active, .row-details:active) { background: color-mix(in srgb, var(--card), var(--text) 5%); }
 .bf-row:active { opacity: 0.6; }
-.event-card,
 .event-chip { transition: transform 120ms ease; }
-.event-card:active,
 .event-chip:active { transform: scale(0.98); }
 .icon-btn:active,
 .icon-ghost:active,
@@ -2193,3 +2167,231 @@ button.event-chip { border-left: 4px solid var(--c); }
 /* Row buttons on the phone are icons in the secondary colour, so the title and dates lead (the stopwatch stays
    link-coloured while the task is waiting). */
 .app .row-actions .icon-ghost:not([data-on='true']) { color: var(--text-muted); }
+
+/* ---------- Calendar day view (phone) ---------- */
+
+/* The month and week strip stay pinned at the top (a frosted bar once the timeline scrolls under it), so the screen
+   has no top padding of its own; the header covers the status bar area instead. */
+.screen.cal-screen { padding-top: 0; }
+
+.cal-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -20px;
+  padding: max(16px, env(safe-area-inset-top)) 20px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--bar-border);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.cal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cal-month {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* The year, shown only when it isn't this year. */
+.cal-month span { color: var(--text-muted); font-weight: 600; }
+
+.cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -10px;
+}
+
+.cal-today {
+  height: 32px;
+  margin-right: 4px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cal-head .day { height: 64px; }
+
+.cal-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 6px;
+}
+
+.cal-day h2 { font-size: 15px; font-weight: 800; }
+
+/* All-day events: a row above the timeline, labelled in the hour gutter. */
+.cal-allday {
+  display: flex;
+  gap: 8px;
+  margin-top: -4px;
+  padding-bottom: 8px;
+}
+
+.cal-gutter-label {
+  flex: none;
+  width: 48px;
+  padding-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.cal-allday-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-allday-ev {
+  min-height: 30px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: none;
+  border-left: 3px solid var(--c);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Hour-by-hour timeline: one line per hour, labels in a gutter on the left, event blocks placed by time. */
+.cal-grid {
+  position: relative;
+  margin-top: 16px;
+}
+
+.cal-hour {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.cal-hour::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  border-top: 1px solid var(--divider);
+}
+
+.cal-hour span {
+  position: absolute;
+  top: -7px;
+  left: 0;
+  width: 48px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.cal-events {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 60px;
+  right: 0;
+}
+
+.cal-ev {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  padding: 4px 8px;
+  border: none;
+  border-left: 3px solid var(--c);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
+  color: var(--text);
+  text-align: left;
+  transition: transform 120ms ease;
+}
+
+.cal-ev:active { transform: scale(0.98); }
+
+.cal-ev-title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cal-ev-meta {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-2);
+}
+
+/* Short or side-by-side events: one line each, clipped. Short ones put the time beside the title. */
+.cal-ev[data-short='true'] { flex-direction: row; align-items: center; gap: 6px; padding-top: 2px; padding-bottom: 2px; }
+.cal-ev[data-short='true'] .cal-ev-title,
+.cal-ev[data-short='true'] .cal-ev-meta,
+.cal-ev[data-narrow='true'] .cal-ev-title,
+.cal-ev[data-narrow='true'] .cal-ev-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cal-ev[data-short='true'] .cal-ev-title { flex: none; max-width: 70%; }
+.cal-ev[data-narrow='true'] { padding-left: 6px; padding-right: 6px; }
+
+/* Current time on today: a line with a dot at the gutter. */
+.cal-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.cal-now::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}

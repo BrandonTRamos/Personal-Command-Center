@@ -400,14 +400,14 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Week strip, day\'s events coloured by calendar, and "Synced with Google Calendar" status.',
+    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar, with the "Synced with Google Calendar" status.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal.',
       'It writes Event rows and the last sync time or error to CalendarSync, which the status line shows.',
       'Read-only: nothing is written back to Google.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'src/screens/Calendar.tsx', 'src/desktop/CalendarDesktop.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
   },
   {
     id: 'sync-alert', area: 'Calendar', name: 'Sync failure alert',

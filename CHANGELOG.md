@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-07
 
 ### Changed
+- Calendar on the phone is now a proper day view, like Outlook's: the month and week stay pinned at the top, and the day is laid out hour by hour with each event as a coloured block at its time. It opens near the current time (or the day's first event), shows a line for "now", and you can swipe the timeline to go to the next or previous day. All-day events sit in a row above the hours; sync status and the Google Calendar link moved to the bottom.
 - The phone app looks and feels more like a native iPhone app: the tab bar now floats as a frosted capsule above the content, with the current tab highlighted; scrolling down shows a slim frosted bar with the screen's name at the top; pop-up sheets slide up with a grab handle; rows and buttons react when you press them.
 - Calendar's week strip is cleaner, like the iPhone Calendar: no boxes, the selected date in a filled circle and today in colour.
 - Task rows on the phone use a pencil icon for Edit, and their buttons are a quieter grey so the task itself stands out.
