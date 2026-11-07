@@ -1,7 +1,9 @@
 import { useRef, useState, type TouchEvent } from 'react'
 import { EventSheet } from '../components/EventSheet'
+import { NavTitle } from '../components/NavTitle'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
+import { useInView } from '../lib/useInView'
 import type { CalendarEvent } from '../data/types'
 import { syncLabel, type SyncState } from '../lib/events'
 import { CALENDAR_COLORS } from '../lib/calendars'
@@ -32,6 +34,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const status = syncLabel(sync, now)
+  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
+  const todayKey = toISODate(now)
 
   const shiftWeek = (weeks: 1 | -1) => {
     setSelected(addDays(selected, weeks * 7))
@@ -62,9 +66,12 @@ export function Calendar({ events, sync, initialDay }: Props) {
 
   return (
     <div className="screen stack-20">
+      <NavTitle title="Calendar" shown={!titleInView} />
       <header className="screen-head">
         <div className="stack-6">
-          <h1 className="title">Calendar</h1>
+          <h1 ref={titleRef} className="title">
+            Calendar
+          </h1>
           <div className="sync">
             <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
             <span>{status.text}</span>
@@ -110,7 +117,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
               type="button"
               className="day"
               aria-pressed={on}
-              aria-label={`${weekdayLong(d)} ${d.getDate()}`}
+              data-today={key === todayKey}
+              aria-label={`${weekdayLong(d)} ${d.getDate()}${key === todayKey ? ', today' : ''}`}
               onClick={() => setSelected(d)}
             >
               <span className="day-label">{weekdayShort(d)}</span>

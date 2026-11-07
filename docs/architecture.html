@@ -586,11 +586,11 @@ const FEATURES = [
     files: ['src/lib/resume.ts', 'src/lib/useBriefings.ts'],
   },
   {
-    id: 'look', area: 'Platform', name: 'Launch screen & dark mode',
-    what: 'Radar launch screen while data loads; System / Light / Dark theme per device.',
+    id: 'look', area: 'Platform', name: 'Look & feel',
+    what: 'Radar launch screen while data loads; System / Light / Dark theme per device; native-style phone chrome (floating frosted tab bar, compact title on scroll, sliding sheets).',
     edges: [], extra: ['pwa', 'hosting'],
-    flow: ['Both are plain HTML/CSS shipped with the app; the theme choice is stored on the device.'],
-    files: ['index.html', 'src/lib/splash.ts', 'src/lib/theme.ts', 'src/index.css'],
+    flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.'],
+    files: ['index.html', 'src/lib/splash.ts', 'src/lib/theme.ts', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/index.css'],
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',

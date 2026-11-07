@@ -3,6 +3,7 @@ import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
 import { PlusIcon, SettingsIcon } from '../components/Icons'
 import { Logo } from '../components/Logo'
+import { NavTitle } from '../components/NavTitle'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
@@ -12,6 +13,7 @@ import { useNow } from '../lib/now'
 import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
+import { useInView } from '../lib/useInView'
 import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
@@ -59,6 +61,7 @@ export function Today({
   brief: briefApi,
 }: Props) {
   const now = useNow()
+  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
@@ -96,6 +99,7 @@ export function Today({
 
   return (
     <div className="screen stack-22">
+      <NavTitle title="Today" shown={!titleInView} />
       <header className="stack-4">
         <div className="screen-top">
           <div className="eyebrow-date">{headerDate(now)}</div>
@@ -111,7 +115,9 @@ export function Today({
             <ThemeSelect />
           </div>
         </div>
-        <h1 className="title">{greeting(now)}, Brandon</h1>
+        <h1 ref={titleRef} className="title">
+          {greeting(now)}, Brandon
+        </h1>
       </header>
 
       <section className="brief" aria-label="Your brief">

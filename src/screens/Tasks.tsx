@@ -8,6 +8,7 @@ import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { RowActions } from '../components/RowActions'
+import { NavTitle } from '../components/NavTitle'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
@@ -51,6 +52,7 @@ export function Tasks({
   const waitingTask = tasks.find((t) => t.id === waitingFor)
   // Once the header's + scrolls away, a floating one takes over at the bottom.
   const [addRef, addInView] = useInView<HTMLButtonElement>()
+  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const now = useNow()
   const showDone = filter === 'done'
   const today = toISODate(now)
@@ -91,9 +93,12 @@ export function Tasks({
 
   return (
     <div className="screen stack-18">
+      <NavTitle title="Tasks" shown={!titleInView} />
       <header className="screen-head">
         <div className="stack-6">
-          <h1 className="title">Tasks</h1>
+          <h1 ref={titleRef} className="title">
+            Tasks
+          </h1>
           <div className="muted-13">{summary}</div>
         </div>
         <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
@@ -175,6 +180,7 @@ export function Tasks({
                     }
                     onEdit={() => onOpen(t.id)}
                     onDelete={() => onDelete(t.id)}
+                    iconEdit
                   />
                 </SwipeRow>
               ))}

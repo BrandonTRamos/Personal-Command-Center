@@ -4,6 +4,13 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-07
+
+### Changed
+- The phone app looks and feels more like a native iPhone app: the tab bar now floats as a frosted capsule above the content, with the current tab highlighted; scrolling down shows a slim frosted bar with the screen's name at the top; pop-up sheets slide up with a grab handle; rows and buttons react when you press them.
+- Calendar's week strip is cleaner, like the iPhone Calendar: no boxes, the selected date in a filled circle and today in colour.
+- Task rows on the phone use a pencil icon for Edit, and their buttons are a quieter grey so the task itself stands out.
+
 ## 2026-11-05
 
 ### Changed

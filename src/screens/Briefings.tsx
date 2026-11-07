@@ -1,7 +1,9 @@
 import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
+import { NavTitle } from '../components/NavTitle'
 import { groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
 import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
+import { useInView } from '../lib/useInView'
 import type { BriefingsApi } from '../lib/useBriefings'
 
 type Props = {
@@ -12,6 +14,7 @@ type Props = {
 /** The newest few briefings, then the older ones under a tab per category, by day. */
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
+  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const { briefings, ready } = api
   const unread = briefings.filter((b) => !b.readAt).length
   const { latest, tabs } = splitBriefings(briefings)
@@ -20,8 +23,11 @@ export function Briefings({ api, onOpen }: Props) {
 
   return (
     <div className="screen stack-20">
+      <NavTitle title="Briefings" shown={!titleInView} />
       <header className="stack-4">
-        <h1 className="title">Briefings</h1>
+        <h1 ref={titleRef} className="title">
+          Briefings
+        </h1>
         <div className="muted-13">
           {unread ? `${unread} unread · ` : ''}Kept for {KEEP_DAYS} days
         </div>
