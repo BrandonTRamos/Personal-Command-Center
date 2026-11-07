@@ -15,6 +15,7 @@ import {
   type GoogleEvent,
   type StoredEvent,
 } from './google'
+import { feedUrl, isOutlookId, outlookEvents } from './outlook'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -62,7 +63,7 @@ async function pages<T>(fetchPage: (pageToken?: string) => Promise<{ items?: T[]
   return all
 }
 
-async function fetchEvents(now: Date): Promise<StoredEvent[]> {
+async function fetchGoogleEvents(now: Date): Promise<StoredEvent[]> {
   const token = await accessToken()
   const calendars = await pages((pageToken) =>
     googleGet<{ items?: GoogleCalendar[]; nextPageToken?: string }>(token, '/users/me/calendarList', {
@@ -92,6 +93,28 @@ async function fetchEvents(now: Date): Promise<StoredEvent[]> {
     }),
   )
   return perCalendar.flat()
+}
+
+const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
+
+/** The work Outlook calendar, from its published .ics link (secret OUTLOOK_ICS_URL). Never log or show the link. */
+async function fetchOutlookEvents(url: string, now: Date): Promise<StoredEvent[]> {
+  let res: Response
+  try {
+    res = await fetch(url, { headers: { accept: 'text/calendar' }, signal: AbortSignal.timeout(30_000) })
+  } catch (err) {
+    throw new Error(`Couldn't reach the Outlook calendar feed (${err instanceof Error ? err.name : 'network error'}).`)
+  }
+  if (!res.ok) {
+    throw new Error(
+      res.status === 404 || res.status === 410
+        ? 'The Outlook calendar link no longer works. Publish the calendar again and update OUTLOOK_ICS_URL.'
+        : `The Outlook calendar feed returned ${res.status}.`,
+    )
+  }
+  const ics = await res.text()
+  if (!ics.includes('BEGIN:VCALENDAR')) throw new Error("The Outlook calendar link didn't return a calendar.")
+  return outlookEvents(ics, { calendar: 'Work', ...syncWindow(now), fallbackZone: TIMEZONE })
 }
 
 async function storedEvents(): Promise<StoredEvent[]> {
@@ -129,60 +152,93 @@ async function inBatches<T>(items: T[], task: (item: T) => Promise<{ errors?: un
   }
 }
 
-const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
-
 type Status = { error: string | null; eventCount: number; failingSince: string | null; alertedAt: string | null }
 
-async function saveStatus(status: Status, exists: boolean) {
-  const row = { id: 'google', syncedAt: new Date().toISOString(), ...status }
+/** A calendar the sync copies from. Each has its own CalendarSync row and its own events (told apart by id). */
+type Source = { id: 'google' | 'outlook'; label: string; owns: (eventId: string) => boolean; fetch: (now: Date) => Promise<StoredEvent[]> }
+
+async function saveStatus(source: Source, status: Status, exists: boolean) {
+  const row = { id: source.id, syncedAt: new Date().toISOString(), ...status }
   const res = exists ? await client.models.CalendarSync.update(row) : await client.models.CalendarSync.create(row)
   if (res.errors) console.error('Could not record sync status', res.errors)
 }
 
-async function recordSuccess(eventCount: number) {
-  const { data: previous } = await client.models.CalendarSync.get({ id: 'google' })
-  await saveStatus({ error: null, eventCount, failingSince: null, alertedAt: null }, Boolean(previous))
+async function recordSuccess(source: Source, eventCount: number) {
+  const { data: previous } = await client.models.CalendarSync.get({ id: source.id })
+  await saveStatus(source, { error: null, eventCount, failingSince: null, alertedAt: null }, Boolean(previous))
 }
 
 /** Records the failure, and once it has gone on for an hour posts one brief item so it doesn't go unnoticed. */
-async function recordFailure(message: string) {
+async function recordFailure(source: Source, message: string) {
   const now = new Date()
-  const { data: previous } = await client.models.CalendarSync.get({ id: 'google' })
+  const { data: previous } = await client.models.CalendarSync.get({ id: source.id })
   const failingSince = previous?.failingSince ?? now.toISOString()
   let alertedAt = previous?.alertedAt ?? null
   if (alertDue(failingSince, alertedAt, now)) {
     const res = await client.models.Summary.create({
       date: new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(now),
       source: 'Command Center',
-      text: `Google Calendar hasn't synced for over an hour, so the calendar may be out of date (${message.slice(0, 140)}).`,
+      text: `${source.label} hasn't synced for over an hour, so the calendar may be out of date (${message.slice(0, 140)}).`,
     })
     if (res.errors) console.error('Could not post sync alert', res.errors)
     else alertedAt = now.toISOString()
   }
   await saveStatus(
+    source,
     { error: message.slice(0, 500), eventCount: previous?.eventCount ?? 0, failingSince, alertedAt },
     Boolean(previous),
   )
 }
 
-export const handler = async () => {
+/** Fetches one source and makes its stored events match. A failure leaves that source's stored events as they were. */
+async function syncSource(source: Source, existing: StoredEvent[], now: Date) {
   try {
-    const fetched = await fetchEvents(new Date())
-    const existing = await storedEvents()
-    const { create, update, remove } = diffEvents(existing, fetched)
-
+    const fetched = await source.fetch(now)
+    const { create, update, remove } = diffEvents(
+      existing.filter((e) => source.owns(e.id)),
+      fetched,
+    )
     await inBatches(create, (e) => client.models.Event.create(e))
     await inBatches(update, (e) => client.models.Event.update(e))
     await inBatches(remove, (e) => client.models.Event.delete({ id: e.id }))
-
-    console.log(`Sync done: ${fetched.length} events (+${create.length} ~${update.length} -${remove.length})`)
-    await recordSuccess(fetched.length)
+    console.log(`${source.label}: ${fetched.length} events (+${create.length} ~${update.length} -${remove.length})`)
+    await recordSuccess(source, fetched.length)
     return { ok: true, events: fetched.length }
   } catch (err) {
     // Recorded for the app to show; not rethrown so the scheduler doesn't retry in a loop.
     const message = err instanceof Error ? err.message : String(err)
+    console.error(`${source.label} sync failed`, message)
+    await recordFailure(source, message).catch((e) => console.error('Status write failed', e))
+    return { ok: false, error: message }
+  }
+}
+
+/** With no Outlook link set (or after it's removed), drop its events and status so nothing stale stays behind. */
+async function clearOutlook(existing: StoredEvent[]) {
+  await inBatches(existing.filter((e) => isOutlookId(e.id)), (e) => client.models.Event.delete({ id: e.id }))
+  const { data: row } = await client.models.CalendarSync.get({ id: 'outlook' })
+  if (row) await client.models.CalendarSync.delete({ id: 'outlook' })
+}
+
+export const handler = async () => {
+  const now = new Date()
+  const google: Source = { id: 'google', label: 'Google Calendar', owns: (id) => !isOutlookId(id), fetch: fetchGoogleEvents }
+  const url = feedUrl(process.env.OUTLOOK_ICS_URL)
+  try {
+    const existing = await storedEvents()
+    const results: Record<string, unknown> = { google: await syncSource(google, existing, now) }
+    if (url) {
+      const outlook: Source = { id: 'outlook', label: 'Outlook calendar', owns: isOutlookId, fetch: (n) => fetchOutlookEvents(url, n) }
+      results.outlook = await syncSource(outlook, existing, now)
+    } else {
+      await clearOutlook(existing)
+    }
+    return results
+  } catch (err) {
+    // Reading stored events failed; record it on the Google row, which the app always shows.
+    const message = err instanceof Error ? err.message : String(err)
     console.error('Calendar sync failed', err)
-    await recordFailure(message).catch((e) => console.error('Status write failed', e))
+    await recordFailure(google, message).catch((e) => console.error('Status write failed', e))
     return { ok: false, error: message }
   }
 }

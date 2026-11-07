@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-11-07
 
+### Added
+- Your work Outlook calendar shows in the app alongside Google: work meetings appear in orange on Calendar and Today (including repeating meetings, moved or cancelled ones, and Teams "Join meeting" links). It updates every 10 minutes from the calendar link you shared, which is kept as a private setting. The status at the bottom of Calendar says "Synced with Google and Outlook", or "Outlook sync failing" if the link stops working.
+
 ### Changed
 - Today on the phone is redesigned: a one-line read on your day at the top ("A busy afternoon.") with quick chips for events, tasks and anything overdue; an "Up next" card with a countdown to your next meeting and a strip of the coming hours; the brief numbered with each agent's name; and tidy Schedule and Tasks cards that list everything for the day.
 - Calendar on the phone is now a proper day view, like Outlook's: the month and week stay pinned at the top, and the day is laid out hour by hour with each event as a coloured block at its time. It opens near the current time (or the day's first event), shows a line for "now", and you can swipe the timeline to go to the next or previous day. All-day events sit in a row above the hours; sync status and the Google Calendar link moved to the bottom.

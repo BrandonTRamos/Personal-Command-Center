@@ -263,8 +263,8 @@ const COMPONENTS = [
   },
   {
     id: 'calendarSync', name: 'calendar-sync', sub: 'Lambda · every 10 min', group: 'compute', col: 3, row: 3,
-    desc: 'Copies events from every calendar on the Google account into the Event table and records the sync time or error in CalendarSync. After an hour of failures it posts one brief item.',
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/handler.ts'],
+    desc: 'Copies events from the Google account\'s calendars and from the work Outlook calendar\'s published feed into the Event table, and records each source\'s sync time or error in CalendarSync. One source failing leaves the other\'s events alone. After an hour of failures it posts one brief item.',
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'amplify/functions/calendar-sync/handler.ts'],
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
@@ -292,6 +292,11 @@ const COMPONENTS = [
     files: ['docs/connect-google-calendar.txt', 'scripts/google-auth.mjs'],
   },
   {
+    id: 'outlook', name: 'Outlook calendar', sub: 'work · published .ics', group: 'outside', col: 2, row: 4,
+    desc: 'The work (Microsoft 365) calendar, shared as a published .ics link. The link is the Amplify secret OUTLOOK_ICS_URL; whoever has it can read the calendar, so it never goes in code or logs. Its events show as Work.',
+    files: ['docs/connect-outlook-calendar.txt', 'amplify/functions/calendar-sync/outlook.ts'],
+  },
+  {
     id: 'webpush', name: 'Web Push', sub: 'Apple / Google push', group: 'outside', col: 4, row: 4,
     desc: 'The browser vendors\' push services that carry notifications to devices, even with the app closed. Messages are signed with the VAPID key.',
     files: ['docs/push-notifications.txt', 'src/lib/push.ts'],
@@ -317,6 +322,7 @@ const EDGES = [
   { from: 'scheduler', to: 'calendarSync', label: 'every 10 min' },
   { from: 'scheduler', to: 'notify', label: 'every 5 min' },
   { from: 'calendarSync', to: 'google', label: 'read events' },
+  { from: 'calendarSync', to: 'outlook', label: 'read .ics' },
   { from: 'calendarSync', to: 'appsync', label: 'events · sync status' },
   { from: 'notify', to: 'appsync', label: 'read · log sends' },
   { from: 'cleanup', to: 'appsync', label: 'delete old rows' },
@@ -362,10 +368,10 @@ const FEATURES = [
   {
     id: 'today-events', area: 'Today', name: "Headline, Up next & schedule",
     what: 'A one-line read on the day with event/task/overdue chips, an "Up next" card with a strip of the coming hours, and a Schedule card listing the day\'s events.',
-    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
-      'calendar-sync copies Google events into the Event table every 10 minutes.',
-      'The app reads Event rows (never Google directly) and turns them into per-day events.',
+      'calendar-sync copies Google and work Outlook events into the Event table every 10 minutes.',
+      'The app reads Event rows (never Google or Outlook directly) and turns them into per-day events.',
     ],
     files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/screens/Today.tsx'],
   },
@@ -400,20 +406,21 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar, with the "Synced with Google Calendar" status.',
-    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status.',
+    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal.',
       'It writes Event rows and the last sync time or error to CalendarSync, which the status line shows.',
-      'Read-only: nothing is written back to Google.',
+      'It also reads the work Outlook calendar\'s published .ics feed (secret OUTLOOK_ICS_URL), expands repeating meetings and maps them to Work. Ids start with "outlook:" so each source only replaces its own events.',
+      'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
   },
   {
     id: 'sync-alert', area: 'Calendar', name: 'Sync failure alert',
-    what: 'If syncing fails for over an hour, one brief item from "Command Center" says so.',
-    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
-    flow: ['calendar-sync tracks failingSince / alertedAt on CalendarSync and writes one Summary per failure streak.'],
+    what: 'If Google or Outlook syncing fails for over an hour, one brief item from "Command Center" says so; the status line says which.',
+    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    flow: ['calendar-sync tracks failingSince / alertedAt on each source\'s CalendarSync row (google, outlook) and writes one Summary per failure streak.'],
     files: ['amplify/functions/calendar-sync/handler.ts'],
   },
 

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
+import { fromOutlook } from '../lib/events'
 import { useEscape } from '../lib/useEscape'
 import { EventDetails } from './EventDetails'
 import { Linkify } from './Linkify'
@@ -33,14 +34,16 @@ export function EventSheet({ event, onClose }: Props) {
           <span className="tag">{event.calendar}</span>
         </div>
         <EventDetails event={event} showTitle={false} />
-        <a
-          className="link sheet-link"
-          href={event.link ?? 'https://calendar.google.com'}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open in Google Calendar
-        </a>
+        {!fromOutlook(event) && (
+          <a
+            className="link sheet-link"
+            href={event.link ?? 'https://calendar.google.com'}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Google Calendar
+          </a>
+        )}
         <div className="sheet-actions">
           <button type="button" className="btn" autoFocus onClick={onClose}>
             Close

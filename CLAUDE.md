@@ -1,6 +1,6 @@
 # Command Center
 
-Personal PWA for Brandon (single user): a daily brief, Google Calendar view, and tasks.
+Personal PWA for Brandon (single user): a daily brief, a calendar view (Google Calendar plus his work Outlook calendar), and tasks.
 
 ## Stack
 Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interactive: pick a feature to see which parts it uses, or a part to see its features; open it in a browser).
@@ -17,7 +17,7 @@ Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interac
 - Check a build: `aws amplify list-jobs --app-id d2bie18ezxg8tg --branch-name main --region us-east-1 --max-items 3`. A deploy takes about 5–20 minutes (longer when tables change). App changes reach devices only after the user taps Refresh on the update banner.
 - Production outputs (MCP URL, agent keys table): `npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --format json --out-dir /tmp/prod-outputs`. `amplify_outputs.json` is gitignored; without it the app runs in demo mode.
 - Dependencies: Amplify builds with Node 22 / npm 10, and an npm 11 lockfile breaks its `npm ci`. Add packages with `npx -y npm@10 install <pkg> --package-lock-only`, then `npx -y npm@10 ci`, and check with `npx -y npm@10 ci --dry-run`. Make sure the lockfile diff only adds entries.
-- Secrets (Amplify console > Hosting > Secrets; never ask the user to paste them in chat): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `VAPID_PRIVATE_KEY`. The sandbox has the Google ones only.
+- Secrets (Amplify console > Hosting > Secrets; never ask the user to paste them in chat): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `VAPID_PRIVATE_KEY`, `OUTLOOK_ICS_URL` (optional). The sandbox has the Google ones only. Function secrets are read at run time, so a new or changed value needs no deploy, and an unset one leaves Amplify's placeholder text in the variable (no deploy error).
 - Type-checking functions locally needs `.amplify/generated/env/<function>.ts` (written by `npx ampx sandbox`; gitignored). A copy of another function's file works as a stand-in.
 - Hosting: rewrite `/<*>` → `/index.html` (200); `Cache-Control: no-cache` on `sw.js` and `index.html`.
 - Amplify connects to GitHub through the Amplify GitHub App (migrated from a personal access token on Oct 23, 2026), so the connection doesn't expire.
@@ -41,10 +41,10 @@ Mobile-first (390px wide), styled after native iOS apps (patterns taken from Tod
 
 **Calendar** (phone: a day view modelled on Outlook's iPhone app; `src/screens/Calendar.tsx`)
 - Pinned frosted header (sticky inside the screen, which has no top padding of its own, so the header covers the status bar; no NavTitle here): month name (year only when it isn't this year), a Today button when another day is shown, previous/next week buttons; the 7-day strip (tap a day, swipe for another week, dot on days with events; borderless like iOS Calendar: weekday letters, the date in a circle that fills when selected, today in the link colour); the day's name and event count; its all-day events in an "All day" row
-- Below it, a 24-hour timeline (56px an hour, labels in a left gutter): events as blocks placed by time, tinted and edged in their calendar's colour (Work orange, Family = the shared calendar green, Personal = the private one blue; `CALENDAR_COLORS` in `src/lib/calendars.ts`), with title, time and place; overlapping events sit side by side; short ones put the time beside the title. A line with a dot marks the current time on today. Tapping an event opens its details sheet
+- Below it, a 24-hour timeline (56px an hour, labels in a left gutter): events as blocks placed by time, tinted and edged in their calendar's colour (Work orange, which is the Outlook calendar; Family = the shared calendar green, Personal = the private one blue; `CALENDAR_COLORS` in `src/lib/calendars.ts`), with title, time and place; overlapping events sit side by side; short ones put the time beside the title. A line with a dot marks the current time on today. Tapping an event opens its details sheet
 - Opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive. Swipe the timeline left/right for the next/previous day (`DaySwipe`)
 - Layout logic (hour labels, side-by-side columns, current-time position, where to open) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card
-- At the bottom: sync status ("Synced 2 min ago") and an "Open in Google Calendar" link
+- At the bottom: sync status ("Synced with Google and Outlook · 2 min ago", or which source is failing) and an "Open in Google Calendar" link. An event's details sheet has the same link, except for Outlook events (the feed has no per-event link)
 
 **Tasks**
 - Title with "N open · N overdue" and a + button. On the phone, once that + scrolls out of view a floating + appears at the bottom-right above the tab bar (`.fab`, sticky inside the screen's scroll area; `useInView` in `src/lib/useInView.ts`)
@@ -88,12 +88,14 @@ For external agents (they run elsewhere, never in AWS). A Lambda (`amplify/funct
 - "Today" for default dates uses `APP_TIMEZONE` (`amplify/functions/mcp/resource.ts`).
 - Protocol logic is in `server.ts` with no AWS imports; `handler.ts` wires DynamoDB and the data client.
 
-## Google Calendar sync
-Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) copies events from all of one Google account's calendars (owned or editable) into the `Event` model; the app reads `Event` and never talks to Google. `CalendarSync` (id `google`) holds the last sync time or error, shown in the status line.
+## Calendar sync (Google and work Outlook)
+Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) copies events from all of one Google account's calendars (owned or editable), and from Brandon's work Outlook calendar, into the `Event` model; the app reads `Event` and never talks to Google or Outlook. `CalendarSync` has one row per source (`google`, and `outlook` while the feed is set) with the last sync time or error; `toSyncState` in `src/lib/events.ts` combines them for the status line (an error from either wins; otherwise the older sync time).
 - Credentials: Amplify secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`. Get the refresh token with `scripts/google-auth.mjs`. Setup guide: `docs/connect-google-calendar.txt`.
 - Calendars map to Work/Family/Personal by name; override with `CALENDAR_MAP` in the function's `resource.ts` (many calendars can share a name).
 - Sync logic with no AWS imports is in `google.ts`; `handler.ts` does the network and data calls. `src/lib/events.ts` turns stored events into per-day display events (all-day events are expanded per day and kept out of the hourly timelines).
-- Without a backend the app shows generated demo events.
+- Work Outlook calendar: read from its published .ics link in the Amplify secret `OUTLOOK_ICS_URL` (setup: `docs/connect-outlook-calendar.txt`). The link is effectively a password to the work calendar: never put it in code, commits, logs, error messages or chat. No secret set = no Outlook events (any already stored are removed). Parsing is in `outlook.ts` (pure, tested in `outlook.test.ts`): folded lines, Windows time zone names (mapped to IANA, falling back to `APP_TIMEZONE`), RRULE/EXDATE expanded with `rrule` in local wall-clock time, RECURRENCE-ID moves and cancellations, Outlook's midnight-to-midnight all-day events, Teams links (as `meetingUrl`, with Outlook's "Join on your computer…" block dropped from the description). Cancelled events and "Canceled:" meetings are skipped. Everything maps to Work. Ids are `outlook:<UID>` or `outlook:<UID>:<original start>` per occurrence, so a moved occurrence updates in place.
+- Each source is diffed only against its own stored events (Outlook's by the `outlook:` prefix), so one failing leaves the other's events alone, and a failed fetch keeps that source's old events. Errors never include the feed link. The sandbox can't reach outlook.office365.com, so tests use Outlook-shaped sample data.
+- Without a backend the app shows generated demo events (Work ones carry `outlook:` ids, so the demo behaves like the real thing).
 
 ## Briefings
 - Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey, category) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap. DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
@@ -109,7 +111,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Live data: every `observeQuery` effect lists `useResumeCount()` (`src/lib/resume.ts`) in its deps, so it reloads when the app returns from the background or comes back online. iOS drops the live connection while a home-screen app is suspended and missed changes are never re-sent. New live queries must do the same.
 - Instant changes: tasks and brief items show the user's edits at once instead of waiting a few seconds for the live query to echo them. `src/lib/useOptimistic.ts` keeps each pending change on top of the server list until the list catches up (matched by `updatedAt`), and drops it if the save fails, which puts the server's version back and shows a red message at the top ("Couldn't add “…” · You're offline. Your change was undone."; `src/components/SaveErrorToast.tsx`, `src/lib/saveErrors.ts`; `write` takes the action's wording). New tasks get their id in the app so the shown row and the saved one match. Logic: `src/lib/optimistic.ts`. New write paths should go through `write`.
 - Updates: the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
-- Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak (`failingSince`/`alertedAt` on `CalendarSync`).
+- Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak and source, naming Google Calendar or the Outlook calendar (`failingSince`/`alertedAt` on that source's `CalendarSync` row).
 - `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days (one-off completed tasks are kept). Old events are already dropped by the calendar sync.
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle. The service worker precaches the app and the Latin Manrope font but not the sign-in screen (~830 KB, only needed signed out; `workbox` in `vite.config.ts`).
 - Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
@@ -117,7 +119,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync, repeat rules, brief day/snooze/make-a-task, Today's day switcher, the calendar timeline layout, task grouping, labels, categories and search, waiting tasks and follow-ups, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
+- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync (incl. Outlook .ics parsing and recurrences), repeat rules, brief day/snooze/make-a-task, Today's day switcher, the calendar timeline layout, task grouping, labels, categories and search, waiting tasks and follow-ups, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
 - Amplify runs `npm test` before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.

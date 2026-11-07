@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, syncLabel, timeRange, toCalendarEvents } from './events'
+import { ago, fromOutlook, syncLabel, timeRange, toCalendarEvents, toSyncState } from './events'
 
 const rec = (o: object) => ({ id: 'x', calendar: 'Work', title: 'T', allDay: false, startsAt: '', endsAt: '', ...o })
 /** Local time on Oct 20, 2026 (or another day). */
@@ -58,5 +58,30 @@ describe('sync status', () => {
       text: 'Calendar sync failing · started 2 hr ago',
       tone: 'error',
     })
+  })
+
+  it('combines the Google and Outlook sync rows', () => {
+    expect(toSyncState([])).toEqual({ kind: 'waiting' })
+    expect(toSyncState([{ id: 'outlook', syncedAt: '2026-10-20T11:50:00Z' }])).toEqual({ kind: 'waiting' })
+    expect(toSyncState([{ id: 'google', syncedAt: '2026-10-20T11:58:00Z', error: null }])).toEqual({
+      kind: 'ok',
+      syncedAt: new Date('2026-10-20T11:58:00Z'),
+      outlook: false,
+    })
+    const both = toSyncState([
+      { id: 'google', syncedAt: '2026-10-20T11:58:00Z' },
+      { id: 'outlook', syncedAt: '2026-10-20T11:50:00Z' },
+    ])
+    expect(syncLabel(both, now).text).toBe('Synced with Google and Outlook · 10 min ago')
+    const outlookDown = toSyncState([
+      { id: 'google', syncedAt: '2026-10-20T11:58:00Z' },
+      { id: 'outlook', syncedAt: '2026-10-20T11:58:00Z', error: 'gone', failingSince: '2026-10-20T11:00:00Z' },
+    ])
+    expect(syncLabel(outlookDown, now)).toEqual({ text: 'Outlook sync failing · started 1 hr ago', tone: 'error' })
+  })
+
+  it('tells Outlook events apart', () => {
+    expect(fromOutlook({ id: 'outlook:abc:20261110T090000#2026-11-10' })).toBe(true)
+    expect(fromOutlook({ id: 'me@gmail.com:abc' })).toBe(false)
   })
 })

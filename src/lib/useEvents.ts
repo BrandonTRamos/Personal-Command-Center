@@ -5,7 +5,7 @@ import { backendConfigured, client } from './backend'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { fromISODate, toISODate } from './dates'
-import { toCalendarEvents, type EventRecord, type SyncState } from './events'
+import { toCalendarEvents, toSyncState, type EventRecord, type SyncState } from './events'
 import { useNow } from './now'
 
 function useLocalEvents(): CalendarEvent[] {
@@ -47,16 +47,7 @@ function useBackendSync(): SyncState {
 
   useEffect(() => {
     const sub = client!.models.CalendarSync.observeQuery().subscribe({
-      next: ({ items }) => {
-        const row = items.find((r) => r.id === 'google')
-        if (!row) return setState({ kind: 'waiting' })
-        const syncedAt = new Date(row.syncedAt)
-        setState(
-          row.error
-            ? { kind: 'error', since: new Date(row.failingSince ?? row.syncedAt), message: row.error }
-            : { kind: 'ok', syncedAt },
-        )
-      },
+      next: ({ items }) => setState(toSyncState(items)),
       error: (err) => console.error('Sync status subscription failed', err),
     })
     return () => sub.unsubscribe()
@@ -65,5 +56,5 @@ function useBackendSync(): SyncState {
   return state
 }
 
-/** Outcome of the last Google Calendar sync. */
+/** Outcome of the last calendar sync (Google, and Outlook when set up). */
 export const useCalendarSync = backendConfigured ? useBackendSync : useLocalSync

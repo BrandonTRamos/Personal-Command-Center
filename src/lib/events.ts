@@ -95,8 +95,29 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
 export type SyncState =
   | { kind: 'demo' }
   | { kind: 'waiting' }
-  | { kind: 'ok'; syncedAt: Date }
-  | { kind: 'error'; since: Date; message: string }
+  | { kind: 'ok'; syncedAt: Date; outlook?: boolean }
+  | { kind: 'error'; since: Date; message: string; source?: 'google' | 'outlook' }
+
+/** A CalendarSync row: `google`, plus `outlook` when the work calendar's feed is set up. */
+export type SyncRow = { id: string; syncedAt: string; error?: string | null; failingSince?: string | null }
+
+/** One status for both sources: an error from either wins (Google's first), else the older of the two sync times. */
+export function toSyncState(rows: SyncRow[]): SyncState {
+  const google = rows.find((r) => r.id === 'google')
+  if (!google) return { kind: 'waiting' }
+  const outlook = rows.find((r) => r.id === 'outlook')
+  for (const [row, source] of [
+    [google, 'google'],
+    [outlook, 'outlook'],
+  ] as const) {
+    if (row?.error) return { kind: 'error', since: new Date(row.failingSince ?? row.syncedAt), message: row.error, source }
+  }
+  const times = [google, outlook].filter((r) => r !== undefined).map((r) => new Date(r.syncedAt).getTime())
+  return { kind: 'ok', syncedAt: new Date(Math.min(...times)), outlook: Boolean(outlook) }
+}
+
+/** Events copied from the work Outlook calendar (the sync gives their ids this prefix). They have no link to open. */
+export const fromOutlook = (event: { id: string }) => event.id.startsWith('outlook:')
 
 /** "just now", "4 min ago", "3 hr ago", "2 days ago" */
 export function ago(then: Date, now: Date): string {
@@ -117,8 +138,8 @@ export function syncLabel(sync: SyncState, now: Date): { text: string; tone: 'ok
     case 'waiting':
       return { text: 'Waiting for first sync', tone: 'idle' }
     case 'ok':
-      return { text: `Synced with Google Calendar · ${ago(sync.syncedAt, now)}`, tone: 'ok' }
+      return { text: `Synced with ${sync.outlook ? 'Google and Outlook' : 'Google Calendar'} · ${ago(sync.syncedAt, now)}`, tone: 'ok' }
     case 'error':
-      return { text: `Calendar sync failing · started ${ago(sync.since, now)}`, tone: 'error' }
+      return { text: `${sync.source === 'outlook' ? 'Outlook' : 'Calendar'} sync failing · started ${ago(sync.since, now)}`, tone: 'error' }
   }
 }

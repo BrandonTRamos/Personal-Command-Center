@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES } from '../lib/calendars'
 import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
+import { fromOutlook } from '../lib/events'
 import { useNow } from '../lib/now'
 import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
 
@@ -173,16 +174,18 @@ export function CalendarDesktop({ events }: Props) {
             {selected ? (
               <>
                 <EventDetails event={selected} />
-                <div className="side-foot">
-                  <a
-                    className="link"
-                    href={selected.link ?? 'https://calendar.google.com'}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open in Google Calendar
-                  </a>
-                </div>
+                {!fromOutlook(selected) && (
+                  <div className="side-foot">
+                    <a
+                      className="link"
+                      href={selected.link ?? 'https://calendar.google.com'}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open in Google Calendar
+                    </a>
+                  </div>
+                )}
               </>
             ) : (
               <div className="muted-13">Nothing scheduled this week.</div>
