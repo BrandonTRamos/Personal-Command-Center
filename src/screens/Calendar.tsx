@@ -6,7 +6,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
 import type { CalendarEvent } from '../data/types'
 import type { SyncState } from '../lib/events'
-import { CALENDAR_COLORS } from '../lib/calendars'
+import { eventColors, mergedAttr } from '../lib/calendars'
 import {
   addDays,
   fromISODate,
@@ -179,7 +179,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
                   key={e.id}
                   type="button"
                   className="cal-allday-ev"
-                  style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                  {...mergedAttr(e)}
+                  style={eventColors(e) as CSSProperties}
                   onClick={() => setOpenEvent(e)}
                 >
                   {e.title}
@@ -207,9 +208,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
                   className="cal-ev"
                   data-short={e.end - e.start < 50}
                   data-narrow={(slot?.cols ?? 1) > 1}
-                  style={
-                    { ...blockStyle(e, 0, 23, slot, 0, 3, 24), '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties
-                  }
+                  {...mergedAttr(e)}
+                  style={{ ...blockStyle(e, 0, 23, slot, 0, 3, 24), ...eventColors(e) } as CSSProperties}
                   onClick={() => setOpenEvent(e)}
                 >
                   <span className="cal-ev-title">{e.title}</span>
@@ -229,7 +229,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
         </a>
       </div>
 
-      {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
+      {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
     </div>
   )
 }

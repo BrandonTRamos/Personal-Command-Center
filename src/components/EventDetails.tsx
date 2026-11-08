@@ -1,17 +1,16 @@
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
-import { CALENDAR_COLORS } from '../lib/calendars'
+import { CALENDAR_COLORS, eventColors, mergedAttr } from '../lib/calendars'
 import { fromISODate, longDayTitle } from '../lib/dates'
 import { ClockIcon, PinIcon } from './Icons'
 import { Linkify } from './Linkify'
 
 /** An event's details with links clickable: used by the mobile event sheet and the desktop details panel. */
 export function EventDetails({ event, showTitle = true }: { event: CalendarEvent; showTitle?: boolean }) {
-  const color = CALENDAR_COLORS[event.calendar]
   return (
     <>
       {showTitle && (
-        <div className="detail-title" style={{ '--c': color } as CSSProperties}>
+        <div className="detail-title" {...mergedAttr(event)} style={eventColors(event) as CSSProperties}>
           <span className="detail-bar" />
           <span>
             <Linkify text={event.title} />
@@ -30,10 +29,21 @@ export function EventDetails({ event, showTitle = true }: { event: CalendarEvent
           </span>
         </div>
       )}
-      <div className="detail-row">
-        <span className="detail-dot" style={{ background: color }} />
-        {event.calendar} calendar
-      </div>
+      {(event.copies ?? [event]).map((c) => (
+        <div key={c.id} className="detail-row">
+          <span className="detail-dot" style={{ background: CALENDAR_COLORS[c.calendar] }} />
+          <span className="detail-text">
+            {c.calendar} calendar
+            {/* A merged event: say what each calendar calls it, when that differs from the title shown. */}
+            {event.copies && (c.title !== event.title || c.time !== event.time) && (
+              <span className="copy-title">
+                {' · '}
+                {[c.title !== event.title && c.title, c.time !== event.time && c.time].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </span>
+        </div>
+      ))}
       {event.meetingUrl && (
         <a className="btn primary join-meeting" href={event.meetingUrl} target="_blank" rel="noopener noreferrer">
           Join meeting

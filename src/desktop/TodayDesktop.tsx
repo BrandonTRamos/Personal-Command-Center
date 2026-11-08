@@ -6,7 +6,7 @@ import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons
 import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
-import { CALENDAR_COLORS } from '../lib/calendars'
+import { eventColors, mergedAttr } from '../lib/calendars'
 import { addDays, dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, shownDay, tasksOn } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
@@ -236,7 +236,7 @@ export function TodayDesktop({
             {allDay.length > 0 && (
               <div className="ad-row">
                 {allDay.map((e) => (
-                  <span key={e.id} className="ad-pill" style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}>
+                  <span key={e.id} className="ad-pill" {...mergedAttr(e)} style={eventColors(e) as CSSProperties}>
                     {e.title}
                   </span>
                 ))}
@@ -252,10 +252,10 @@ export function TodayDesktop({
                 {events.map((e) => {
                   const style = {
                     ...blockStyle(e, first, last, slots.get(e.id), 8, 0, 36),
-                    '--c': CALENDAR_COLORS[e.calendar],
+                    ...eventColors(e),
                   }
                   return (
-                    <div key={e.id} className="ev plain" style={style as CSSProperties}>
+                    <div key={e.id} className="ev plain" {...mergedAttr(e)} style={style as CSSProperties}>
                       <span className="ev-title">
                         <Linkify text={e.title} />
                       </span>

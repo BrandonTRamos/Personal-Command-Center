@@ -6,7 +6,9 @@ import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { fromISODate, toISODate } from './dates'
 import { lastRunOf, toCalendarEvents, toSyncState, type EventRecord, type SyncState } from './events'
+import { mergeEvents } from './mergeEvents'
 import { useNow } from './now'
+import { useEventLinks } from './useEventLinks'
 
 function useLocalEvents(): CalendarEvent[] {
   const day = toISODate(useNow())
@@ -34,8 +36,17 @@ function useBackendEvents(): CalendarEvent[] {
   return useMemo(() => toCalendarEvents(records), [records])
 }
 
-/** Calendar events: the synced Google Calendar events, or generated demo data without a backend. */
-export const useEvents = backendConfigured ? useBackendEvents : useLocalEvents
+const useRawEvents = backendConfigured ? useBackendEvents : useLocalEvents
+
+/**
+ * Calendar events: the synced Google and Outlook events (or generated demo data without a backend), with copies of
+ * the same event on several calendars shown as one (`mergeEvents`).
+ */
+export function useEvents(): CalendarEvent[] {
+  const raw = useRawEvents()
+  const links = useEventLinks()
+  return useMemo(() => mergeEvents(raw, links), [raw, links])
+}
 
 function useLocalSync(): SyncState {
   return { kind: 'demo' }

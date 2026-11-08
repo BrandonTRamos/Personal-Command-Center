@@ -146,4 +146,12 @@ export type CalendarEvent = {
   description?: string
   /** Video meeting link (Google Meet, Zoom...). */
   meetingUrl?: string
+  /**
+   * Set when the same event is on several calendars and shown as one (`src/lib/mergeEvents.ts`): every copy, the one
+   * whose title is shown first. `calendar` is that first copy's.
+   */
+  copies?: EventCopy[]
 }
+
+/** One calendar's copy of a merged event. */
+export type EventCopy = { id: string; calendar: CalendarName; title: string; time: string }

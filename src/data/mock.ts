@@ -72,12 +72,16 @@ export function mockEvents(now: Date): CalendarEvent[] {
     { id: 'outlook:e-tue-2', date: at(1), time: '4:15 – 4:45 PM', start: 975, end: 1005, title: '1:1 sync', where: 'Office', calendar: 'Work', allDay: false },
     { id: 'e-tue-3', date: at(1), time: '5:30 PM', start: 1050, end: 1080, title: 'Daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
     standup(2),
+    // The same event on two calendars, with different titles: shown as one (src/lib/mergeEvents.ts).
+    { id: 'outlook:install:wed', date: at(2), time: '4:30 – 5:20 PM', start: 990, end: 1040, title: 'Operations Role Install', where: 'Microsoft Teams Meeting', calendar: 'Work', allDay: false, meetingUrl: 'https://teams.microsoft.com/l/meetup-join/demo' },
+    { id: 'e-wed-install', date: at(2), time: '4:30 – 5:30 PM', start: 990, end: 1050, title: 'Brandon Install', where: '', calendar: 'Family', allDay: false },
     { id: 'e-wed-1', date: at(2), time: '5:30 – 6:30 PM', start: 1050, end: 1110, title: 'Gym', where: 'Downtown', calendar: 'Personal', allDay: false },
     standup(3),
     { id: 'outlook:e-thu-1', date: at(3), time: '11:00 AM – 12:00 PM', start: 660, end: 720, title: 'Vendor demo', where: 'Zoom', calendar: 'Work', allDay: false },
     standup(4),
     { id: 'e-fri-1', date: at(4), time: '4:00 PM', start: 960, end: 990, title: 'Early daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
     { id: 'e-sun-1', date: at(6), time: 'All day', start: 0, end: 0, title: "Grandma's birthday", where: '', calendar: 'Family', allDay: true },
+    { id: 'e-sat-1p', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Personal', allDay: false },
     { id: 'e-sat-1', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Family', allDay: false },
   ]
 }

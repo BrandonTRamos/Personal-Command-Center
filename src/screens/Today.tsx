@@ -8,7 +8,7 @@ import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
-import { CALENDAR_COLORS } from '../lib/calendars'
+import { eventColors, mergedAttr } from '../lib/calendars'
 import { useNow } from '../lib/now'
 import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
@@ -151,7 +151,8 @@ export function Today({
         <button
           type="button"
           className="card upnext"
-          style={{ '--c': CALENDAR_COLORS[next.event.calendar] } as CSSProperties}
+          {...mergedAttr(next.event)}
+          style={eventColors(next.event) as CSSProperties}
           onClick={() => setOpenEvent(next.event)}
         >
           <span className="upnext-label">
@@ -235,7 +236,8 @@ export function Today({
                   key={e.id}
                   type="button"
                   className="sched-row"
-                  style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                  {...mergedAttr(e)}
+                  style={eventColors(e) as CSSProperties}
                   onClick={() => setOpenEvent(e)}
                 >
                   <span className="sched-time">{e.allDay ? 'All day' : clockLabel(e.start)}</span>
@@ -308,7 +310,7 @@ export function Today({
           </button>
         </section>
       </DaySwipe>
-      {openEvent && <EventSheet event={openEvent} onClose={() => setOpenEvent(null)} />}
+      {openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
       {actionItem && (
         <BriefActionSheet
@@ -354,11 +356,12 @@ function MiniDay({ events, now }: { events: CalendarEvent[]; now: Date }) {
             <span
               key={e.id}
               className="mini-ev"
+              {...mergedAttr(e)}
               style={
                 {
                   left: pct(Math.max(e.start, from)),
                   width: `calc(${pct(Math.min(e.end, from + span))} - ${pct(Math.max(e.start, from))})`,
-                  '--c': CALENDAR_COLORS[e.calendar],
+                  ...eventColors(e),
                 } as CSSProperties
               }
             />

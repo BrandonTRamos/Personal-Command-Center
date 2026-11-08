@@ -2633,3 +2633,49 @@ button.event-chip { border-left: 4px solid var(--c); }
   font-size: 14px;
   font-weight: 700;
 }
+
+/* ---------- Merged events (the same event on several calendars, src/lib/mergeEvents.ts) ---------- */
+
+/* The colour edge splits between the two calendars. Edges are borders, so the split is drawn as a stripe over a
+   transparent border; !important beats the hover rules that reset `background`. */
+:is(.cal-ev, .cal-allday-ev, .ev, .ad-pill)[data-merged] {
+  border-left-color: transparent !important;
+  background-image: linear-gradient(to bottom, var(--c) 50%, var(--c2) 50%) !important;
+  background-size: 3px 100% !important;
+  background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+}
+.sched-row[data-merged] .sched-bar,
+.mini-ev[data-merged],
+.detail-title[data-merged] .detail-bar {
+  background: linear-gradient(to bottom, var(--c) 50%, var(--c2) 50%);
+}
+.upnext[data-merged] .upnext-dot { background: linear-gradient(to right, var(--c) 50%, var(--c2) 50%); }
+
+/* Event sheet: each calendar's copy, and the merge buttons. */
+.copy-title { color: var(--text-2); }
+.merge-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.merge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.merge-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--c);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.merge-pick-time { flex-shrink: 0; min-width: 64px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.merge-pick-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.detail-label { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
+.btn.merge-btn { flex: none; min-height: 44px; padding: 0 16px; font-size: 14px; }

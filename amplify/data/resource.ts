@@ -99,6 +99,19 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 
+  /**
+   * A remembered choice about two event series on different calendars (src/lib/mergeEvents.ts): `same` shows their
+   * copies as one event ("Same as…"), false keeps them apart ("Not the same event"). Id: the two series keys, sorted,
+   * joined by "|". Display only; the events themselves are untouched.
+   */
+  EventLink: a
+    .model({
+      seriesA: a.string().required(),
+      seriesB: a.string().required(),
+      same: a.boolean().required(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** One row (id "google") with the outcome of the last calendar sync. */
   CalendarSync: a
     .model({

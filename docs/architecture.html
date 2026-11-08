@@ -419,6 +419,16 @@ const FEATURES = [
     files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
   },
   {
+    id: 'merge-events', area: 'Calendar', name: 'Same event, several calendars',
+    what: 'Copies of one event on different calendars show as one, with a two-colour edge; "Same as…" and "Not the same event" fix the misses.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'In the app: mergeEvents joins events on the same day from different calendars that start together with similar titles, or that an EventLink row says are the same. Title from Work, then Personal, then Family.',
+      'The two buttons save an EventLink row (per pair of series, so repeats follow) through AppSync; the stored events are never changed.',
+    ],
+    files: ['src/lib/mergeEvents.ts', 'src/lib/useEventLinks.ts', 'src/components/EventMerge.tsx', 'src/lib/calendars.ts'],
+  },
+  {
     id: 'sync-alert', area: 'Calendar', name: 'Sync failure alert',
     what: 'If Google or Outlook syncing fails for over an hour, one brief item from "Command Center" says so; the status line says which.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],

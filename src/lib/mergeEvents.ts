@@ -1,0 +1,151 @@
+// Shows the same event from several calendars (e.g. a work invite copied onto the family calendar) as one.
+// Display only: the calendars and the stored events are untouched. Pure so it can be tested.
+import type { CalendarEvent, CalendarName, EventCopy } from '../data/types'
+import { timeRange } from './events'
+
+/** Whose copy gives a merged event its title, place and notes: Work, then Personal, then the shared Family one. */
+export const CALENDAR_PRIORITY: CalendarName[] = ['Work', 'Personal', 'Family']
+
+/** A remembered choice for two event series: `same` merges their copies, `false` keeps them apart. */
+export type EventLinkRule = { a: string; b: string; same: boolean }
+
+/** One key per pair of series, whichever order they're given in. Also the EventLink row's id. */
+export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
+
+/**
+ * The series an event belongs to, so a choice made on one occurrence of a repeating event covers them all.
+ * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days). Google repeats are `<calendar>:<base>_<start>`;
+ * Outlook's are `outlook:<UID>:<original start>`. A one-off event is its own series.
+ */
+export function seriesKey(eventId: string): string {
+  const id = eventId.split('#')[0]
+  if (id.startsWith('outlook:')) return id.replace(/:\d{8}(T\d{6})?(~\d+)?$/, '')
+  return id.replace(/_\d{8}(T\d{6}Z?)?$/, '')
+}
+
+// Words too common to show two titles are about the same thing ("Team sync" and "Family sync" aren't).
+const COMMON = new Set([
+  'the', 'and', 'for', 'with', 'from', 'your', 'our', 'about', 'meeting', 'call', 'sync', 'weekly', 'daily', 'monthly',
+  'team', 'review', 'check', 'update', 'updated', 'zoom', 'teams', 'event', 'busy', 'invite', 'invitation', 'new',
+  'session', 'time', 'appointment', 'reminder', 'canceled', 'cancelled', 'brandon',
+])
+
+function words(title: string): Set<string> {
+  return new Set(
+    title
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3 && !COMMON.has(w))
+      .map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w)),
+  )
+}
+
+/** Same title apart from case and spacing, or a meaningful word in common ("Brandon Install" / "Ops Role Install"). */
+export function similarTitles(a: string, b: string): boolean {
+  const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim()
+  if (norm(a) === norm(b)) return true
+  const wa = words(a)
+  for (const w of words(b)) if (wa.has(w)) return true
+  return false
+}
+
+const rank = (c: CalendarName) => CALENDAR_PRIORITY.indexOf(c)
+
+/** Events merge automatically when they're on different calendars, start together and have similar titles. */
+function autoMatch(a: CalendarEvent, b: CalendarEvent): boolean {
+  if (a.allDay !== b.allDay) return false
+  if (!a.allDay && a.start !== b.start) return false
+  return similarTitles(a.title, b.title)
+}
+
+/** For a remembered "same" choice: the two occurrences on a day that overlap in time (or are both all-day). */
+function overlap(a: CalendarEvent, b: CalendarEvent): boolean {
+  if (a.allDay || b.allDay) return a.allDay && b.allDay
+  return a.start < Math.max(b.end, b.start + 1) && b.start < Math.max(a.end, a.start + 1)
+}
+
+/** The event to show for a group of copies: the highest-priority copy's details, spanning all of their times. */
+function combine(members: CalendarEvent[]): CalendarEvent {
+  const sorted = [...members].sort((x, y) => rank(x.calendar) - rank(y.calendar))
+  const top = sorted[0]
+  const start = Math.min(...sorted.map((e) => e.start))
+  const end = Math.max(...sorted.map((e) => e.end))
+  const first = <K extends 'where' | 'description' | 'meetingUrl' | 'link'>(k: K) => sorted.find((e) => e[k])?.[k]
+  const copies: EventCopy[] = sorted.map((e) => ({ id: e.id, calendar: e.calendar, title: e.title, time: e.time }))
+  return {
+    ...top,
+    start,
+    end,
+    time: top.allDay ? top.time : timeRange(start, end),
+    where: top.where || first('where') || '',
+    description: top.description ?? first('description'),
+    meetingUrl: first('meetingUrl'),
+    link: first('link'),
+    copies,
+  }
+}
+
+/**
+ * Merges copies of the same event across calendars, day by day. Two events merge when a remembered choice says their
+ * series are the same (and they overlap that day), or automatically when they start at the same time with similar
+ * titles, unless a remembered choice keeps them apart. A merged event has at most one copy per calendar.
+ */
+export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): CalendarEvent[] {
+  const ruleOf = new Map(rules.map((r) => [pairKey(r.a, r.b), r.same]))
+  const series = events.map((e) => seriesKey(e.id))
+  const parent = events.map((_, i) => i)
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])))
+  const calendarsOf = new Map<number, Set<CalendarName>>(events.map((e, i) => [i, new Set([e.calendar])]))
+  const join = (i: number, j: number) => {
+    const ri = root(i)
+    const rj = root(j)
+    if (ri === rj) return
+    const ci = calendarsOf.get(ri)!
+    const cj = calendarsOf.get(rj)!
+    for (const c of cj) if (ci.has(c)) return
+    parent[rj] = ri
+    for (const c of cj) ci.add(c)
+  }
+
+  const byDate = new Map<string, number[]>()
+  events.forEach((e, i) => byDate.set(e.date, [...(byDate.get(e.date) ?? []), i]))
+  for (const idx of byDate.values()) {
+    const pairs: [number, number][] = []
+    for (let x = 0; x < idx.length; x++)
+      for (let y = x + 1; y < idx.length; y++) if (events[idx[x]].calendar !== events[idx[y]].calendar) pairs.push([idx[x], idx[y]])
+    // Remembered "same" choices first, then automatic matches.
+    for (const [i, j] of pairs) if (ruleOf.get(pairKey(series[i], series[j])) === true && overlap(events[i], events[j])) join(i, j)
+    for (const [i, j] of pairs) if (!ruleOf.has(pairKey(series[i], series[j])) && autoMatch(events[i], events[j])) join(i, j)
+  }
+
+  const groups = new Map<number, CalendarEvent[]>()
+  events.forEach((e, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), e]))
+  const out: CalendarEvent[] = []
+  events.forEach((e, i) => {
+    if (root(i) !== i) return
+    const members = groups.get(i)!
+    out.push(members.length > 1 ? combine(members) : e)
+  })
+  return out
+}
+
+/** All the series behind an event (one, or one per merged copy). */
+export const seriesOf = (e: CalendarEvent) => (e.copies ?? [e]).map((c) => seriesKey(c.id))
+
+/** The rules that keep a merged event's copies apart ("Not the same event"). */
+export function separateRules(e: CalendarEvent): EventLinkRule[] {
+  const keys = [...new Set(seriesOf(e))]
+  const rules: EventLinkRule[] = []
+  for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) rules.push({ a: keys[i], b: keys[j], same: false })
+  return rules
+}
+
+/**
+ * Events on the same day that "Same as…" offers for `e`: on a calendar `e` isn't already on, nearest in time first.
+ */
+export function mergeCandidates(e: CalendarEvent, dayEvents: CalendarEvent[]): CalendarEvent[] {
+  const mine = new Set((e.copies ?? [e]).map((c) => c.calendar))
+  return dayEvents
+    .filter((o) => o.id !== e.id && o.date === e.date && o.allDay === e.allDay && (o.copies ?? [o]).every((c) => !mine.has(c.calendar)))
+    .sort((a, b) => Math.abs(a.start - e.start) - Math.abs(b.start - e.start))
+}

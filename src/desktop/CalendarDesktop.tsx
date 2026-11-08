@@ -1,8 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import { EventDetails } from '../components/EventDetails'
+import { EventMerge } from '../components/EventMerge'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
-import { CALENDAR_COLORS, CALENDAR_NAMES } from '../lib/calendars'
+import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, mergedAttr } from '../lib/calendars'
 import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { fromOutlook } from '../lib/events'
 import { useNow } from '../lib/now'
@@ -25,7 +26,8 @@ export function CalendarDesktop({ events }: Props) {
   const todayKey = toISODate(now)
 
   const weekEvents = events.filter((e) => keys.includes(e.date)).sort((a, b) => a.start - b.start)
-  const visible = weekEvents.filter((e) => !hidden.has(e.calendar))
+  // A merged event shows while any of its calendars is shown.
+  const visible = weekEvents.filter((e) => (e.copies ?? [e]).some((c) => !hidden.has(c.calendar)))
   const [first, last] = hourRange(
     weekEvents.filter((e) => !e.allDay),
     8,
@@ -109,7 +111,8 @@ export function CalendarDesktop({ events }: Props) {
                           type="button"
                           className="ad-pill"
                           aria-pressed={e.id === selected?.id}
-                          style={{ '--c': CALENDAR_COLORS[e.calendar] } as CSSProperties}
+                          {...mergedAttr(e)}
+                          style={eventColors(e) as CSSProperties}
                           onClick={() => setPicked(e.id)}
                         >
                           {e.title}
@@ -141,7 +144,7 @@ export function CalendarDesktop({ events }: Props) {
                     {dayEvents.map((e) => {
                       const style = {
                         ...blockStyle(e, first, last, slots.get(e.id), 3, 3, 38),
-                        '--c': CALENDAR_COLORS[e.calendar],
+                        ...eventColors(e),
                       }
                       return (
                         <button
@@ -151,6 +154,7 @@ export function CalendarDesktop({ events }: Props) {
                           data-narrow={(slots.get(e.id)?.cols ?? 1) > 1}
                           data-short={e.end - e.start < 90}
                           aria-pressed={e.id === selected?.id}
+                          {...mergedAttr(e)}
                           style={style as CSSProperties}
                           onClick={() => setPicked(e.id)}
                         >
@@ -174,7 +178,8 @@ export function CalendarDesktop({ events }: Props) {
             {selected ? (
               <>
                 <EventDetails event={selected} />
-                {!fromOutlook(selected) && (
+                <EventMerge event={selected} events={events} />
+                {(selected.link || !fromOutlook(selected)) && (
                   <div className="side-foot">
                     <a
                       className="link"
@@ -195,7 +200,7 @@ export function CalendarDesktop({ events }: Props) {
           <section className="card side-card" aria-label="Calendars">
             <div className="side-label">Calendars</div>
             {CALENDAR_NAMES.map((name) => {
-              const count = weekEvents.filter((e) => e.calendar === name).length
+              const count = weekEvents.filter((e) => (e.copies ?? [e]).some((c) => c.calendar === name)).length
               return (
                 <label key={name} className="check-row">
                   <input
