@@ -1,6 +1,10 @@
 CONNECTING GROKBOT TO COMMAND CENTER (MCP)
 ==========================================
 
+CURRENT GROK BOT SETUP: docs/connect-grokbot.md is the canonical guide for
+the private custom-connector form, Client ID/Secret fields, troubleshooting,
+and the key-rotation limitation. This file retains CLI and tool details.
+
 Grokbot runs outside AWS and talks to Command Center over MCP (Streamable HTTP).
 It can add items to your daily brief, add tasks, and read today's brief and tasks.
 Anything it adds is tagged "Grokbot" in the app.
@@ -49,27 +53,20 @@ Treat it like a password: don't commit it, paste it into chat, or put it in a re
 
 STEP 3: GIVE THE URL AND KEY TO GROKBOT
 ---------------------------------------
-Add a remote MCP server in Grokbot's settings with:
+Use Grok Bot desktop 0.79.2 or later: Connect Apps > scroll to the bottom >
+Add a custom connector. Enter the key privately in that form, not in chat
+or the agent's AddMcpServer tool arguments. Configure:
 
   URL:      the MCP URL from step 2
   Header:   Authorization: Bearer <the API key from step 2>
   Transport: Streamable HTTP (plain HTTP POST with JSON responses)
+  Client ID and Client Secret: leave blank (this is bearer-key authentication).
 
-If Grokbot takes a JSON config, the usual shape is:
-
-  {
-    "mcpServers": {
-      "command-center": {
-        "url": "https://<something>.lambda-url.us-east-1.on.aws/",
-        "headers": { "Authorization": "Bearer ccm_..." }
-      }
-    }
-  }
-
-(Field names vary by client. Use whatever Grokbot calls the URL and custom headers.)
+Saving a general secret in Grok Bot does not automatically configure the MCP
+Authorization header. See docs/connect-grokbot.md for the recovery record.
 
 Notes on what the server supports:
-- POST only. There are no sessions and no server-to-client stream, so GET returns 405.
+- POST only. There are no sessions and no server-to-client stream, so authenticated GET returns 405.
   If a client insists on opening a stream, it should fall back to plain POST.
 - Responses are JSON, never an event stream.
 
@@ -168,7 +165,10 @@ SUGGESTED INSTRUCTIONS FOR GROKBOT
 REVOKING OR ROTATING A KEY
 --------------------------
 To rotate: run step 2 again (a second key works immediately), switch Grokbot to the
-new key, then revoke the old one.
+new key, verify get_today through Grok Bot, then revoke the old one. New keys
+expire after 90 days. Editing an existing custom connector's header has not
+been verified; recreation may be needed if the UI offers no editing. See
+docs/connect-grokbot.md before uninstalling a working connection.
 
 To revoke a key: open Settings in the app (gear next to the theme picker on the phone, "Settings" in
 the desktop sidebar) > Agent keys, tap Revoke next to the key, then confirm. It stops working
