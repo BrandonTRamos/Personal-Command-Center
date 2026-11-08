@@ -8,7 +8,7 @@ Settings > Account > Sign out removes this device's saved briefings, clears its 
 
 ## Agent access
 
-New agent keys last 90 days. Settings shows their expiration and allowed tools; select only the tools each agent needs. Copy the new key into the agent's secret store, verify it works, then revoke the old key. The CLI setup script also issues expiring keys.
+New agent keys last 90 days. Settings shows their expiration and allowed tools; select only the tools each agent needs. Configure the agent's actual MCP connection to send the new key in its Authorization header, verify a tool call, then revoke the old key. Saving the key in a general secret store alone does not establish that the connector uses it. The CLI setup script also issues expiring keys. For Grok Bot's private connector form and its unverified credential-editing support, see [Grok Bot setup and rotation](connect-grokbot.md).
 
 Existing keys continue to work with all four tools. Their first use after rollout starts a fixed 30-day rotation window, persisted in DynamoDB. Settings marks these keys for replacement. Keys with malformed access-policy fields are rejected rather than treated as legacy.
 
