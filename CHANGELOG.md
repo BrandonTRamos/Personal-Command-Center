@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-08
 
 ### Added
+- Arrange your tasks your way: on the phone, touch and hold a task (on Today or the Tasks tab) until it lifts, then drag it up or down. The order shows the same on both tabs and on desktop. New tasks, and ones you move to another day, go to the bottom until you place them; repeating tasks like daily meds keep their spot each day.
 - The same event on more than one calendar (say, a work install also on the family calendar) now shows as one event, with a two-colour edge and the work title first (then personal, then family). Tap it to see each calendar's version. If the app misses a pair, use "Same as…" on the event to merge it, or "Not the same event" to split one it got wrong; the choice sticks for repeating events too.
 - A Sync now button next to the calendar status (bottom of Calendar on the phone, the sidebar on desktop) fetches your Google and Outlook calendars straight away instead of waiting for the next 10-minute sync.
 - On the phone, pop-up sheets (event details, tasks, notes, settings and the rest) close with a swipe down, like other iPhone apps: drag from the top of the sheet, or from anywhere when it's scrolled to the top.

@@ -34,7 +34,7 @@ function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
-  const { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting } = useTasks()
+  const { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder } = useTasks()
   const events = useEvents()
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
@@ -99,6 +99,7 @@ function App() {
             onOpen={setOpenId}
             onReschedule={reschedule}
             onSetWaiting={setWaiting}
+            onReorder={reorder}
             briefings={briefings.briefings}
             onOpenBriefing={setBriefingId}
             brief={brief}
@@ -114,6 +115,7 @@ function App() {
             onClearCompleted={() => setClearing(true)}
             onReschedule={reschedule}
             onSetWaiting={setWaiting}
+            onReorder={reorder}
           />
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}

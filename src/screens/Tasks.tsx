@@ -8,6 +8,7 @@ import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { NavTitle } from '../components/NavTitle'
+import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag } from '../components/WaitingTag'
@@ -60,6 +61,8 @@ type Props = {
   onReschedule: (id: string, due: string) => void
   /** Back to open (null), or a new follow-up day, for a waiting task. */
   onSetWaiting: (id: string, waiting: Waiting | null) => void
+  /** A group dragged into a new order (task ids, top to bottom). */
+  onReorder: (ids: string[]) => void
 }
 
 export function Tasks({
@@ -70,6 +73,7 @@ export function Tasks({
   onClearCompleted,
   onReschedule,
   onSetWaiting,
+  onReorder,
 }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [query, setQuery] = useState('')
@@ -161,13 +165,20 @@ export function Tasks({
             <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
               {g.name}
             </h2>
-            <div className="card list">
-              {g.items.map((t) => (
+            {/* Touch and hold a row to drag it within its group (Upcoming only, and not while searching, where the
+                list is only part of the group). The order is shared with Today. */}
+            <ReorderList
+              items={g.items}
+              className="card list"
+              enabled={filter === 'upcoming' && !query.trim()}
+              onReorder={onReorder}
+              row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}
                   className="row task-row"
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
                   left={leftAction(t)}
+                  reorder={reorder}
                 >
                   {/* No checkbox: swipe right to complete, or Mark done in the task sheet. Notes, waiting, edit and
                       delete are in the task sheet too, so the row is just the title, its details and the due date. */}
@@ -183,8 +194,8 @@ export function Tasks({
                     </span>
                   )}
                 </SwipeRow>
-              ))}
-            </div>
+              )}
+            />
           </section>
         ))}
         {visible.length === 0 && (

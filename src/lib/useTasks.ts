@@ -7,6 +7,7 @@ import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
+import { orderUpdates } from './reorder'
 import { matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
@@ -29,6 +30,8 @@ export type TaskApi = {
   skip: (id: string) => void
   /** Put a task in waiting (or change who / when to follow up), or back to open with null. */
   setWaiting: (id: string, waiting: Waiting | null) => void
+  /** A list the user dragged into a new order (task ids, top to bottom); saves each task's new place. */
+  reorder: (ids: string[]) => void
 }
 
 const today = () => toISODate(startOfDay(new Date()))
@@ -75,11 +78,15 @@ function shownWaiting(t: Task, waiting: Waiting | null) {
   }
 }
 
+/** A task moved to another day goes to the bottom of that day's list (its dragged place was for the old one). */
+const movedDay = (t: Task, due: string | null) => (t.due ?? null) !== due
+
 /** The task with the detail sheet's changes. */
 const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
   ...t,
   title: patch.title,
   ...shownTime(dueFor(patch.due, patch.repeat, patch.repeatFrom), patch.dueTime, patch),
+  sortOrder: movedDay(t, dueFor(patch.due, patch.repeat, patch.repeatFrom)) ? undefined : t.sortOrder,
   description: patch.description || undefined,
   notes: patch.notes || undefined,
   priority: patch.priority,
@@ -136,7 +143,7 @@ function useLocalTasks(): TaskApi {
   }, [])
 
   const reschedule = useCallback((id: string, due: string) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, due } : t)))
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, due, sortOrder: undefined } : t)))
   }, [])
 
   const skip = useCallback((id: string) => {
@@ -152,7 +159,12 @@ function useLocalTasks(): TaskApi {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...shownWaiting(t, waiting) } : t)))
   }, [])
 
-  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting }
+  const reorder = useCallback((ids: string[]) => {
+    const place = new Map(ids.map((id, i) => [id, i]))
+    setTasks((prev) => prev.map((t) => (place.has(t.id) ? { ...t, sortOrder: place.get(t.id) } : t)))
+  }, [])
+
+  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
@@ -180,6 +192,7 @@ function useBackendTasks(): TaskApi {
             notes: t.notes ?? undefined,
             priority: t.priority ?? 'normal',
             category: t.category ?? undefined,
+            sortOrder: t.sortOrder ?? undefined,
             createdAt: t.createdAt,
             updatedAt: t.updatedAt,
             repeat: t.repeat ?? undefined,
@@ -258,6 +271,7 @@ function useBackendTasks(): TaskApi {
           notes: patch.notes || null,
           priority: patch.priority,
           category: shown.category ?? null,
+          sortOrder: shown.sortOrder ?? null,
           repeat: patch.repeat,
           repeatFrom: patch.repeat ? patch.repeatFrom : null,
           waitingSince: shown.waitingSince ?? null,
@@ -282,7 +296,10 @@ function useBackendTasks(): TaskApi {
   const reschedule = useCallback(
     (id: string, due: string) => {
       const task = tasks.find((t) => t.id === id)
-      if (task) void write(id, { ...task, due }, `move “${task.title}”`, () => client!.models.Task.update({ id, due }))
+      if (task)
+        void write(id, { ...task, due, sortOrder: undefined }, `move “${task.title}”`, () =>
+          client!.models.Task.update({ id, due, sortOrder: null }),
+        )
     },
     [tasks, write],
   )
@@ -321,7 +338,21 @@ function useBackendTasks(): TaskApi {
     [tasks, write],
   )
 
-  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting }
+  const reorder = useCallback(
+    (ids: string[]) => {
+      const byId = new Map(tasks.map((t) => [t.id, t]))
+      const ordered = ids.flatMap((id) => byId.get(id) ?? [])
+      for (const { id, sortOrder } of orderUpdates(ordered)) {
+        const task = byId.get(id)!
+        void write(id, { ...task, sortOrder }, `move “${task.title}”`, () =>
+          client!.models.Task.update({ id, sortOrder }),
+        )
+      }
+    },
+    [tasks, write],
+  )
+
+  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
 }
 
 export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks

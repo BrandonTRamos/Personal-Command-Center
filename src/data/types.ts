@@ -29,6 +29,8 @@ export type Task = {
   priority?: Priority
   /** Free-form, one per task, e.g. "Home" or "Errands" (tidied by `matchCategory` in src/lib/tasks.ts). */
   category?: string
+  /** Where the user dragged it in its list: lower first; unset = after those, in the default order. */
+  sortOrder?: number
   /** ISO datetime the task was added. */
   createdAt?: string
   /** ISO datetime of the last change. Equal to createdAt until the task is edited. */

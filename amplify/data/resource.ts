@@ -32,6 +32,11 @@ const schema = a.schema({
       /** Free-form, one per task, e.g. "Home" (tidied by matchCategory in src/lib/tasks.ts). */
       category: a.string(),
       /**
+       * Where the user dragged it in its list (Today, Tomorrow, …): lower first. Unset = after the arranged ones, in
+       * the default order (sortTasks in src/lib/tasks.ts). Cleared when it moves to another day; repeats keep it.
+       */
+      sortOrder: a.float(),
+      /**
        * Repeat rule in the RFC 5545 RRULE format without DTSTART, e.g. "FREQ=WEEKLY;BYDAY=MO,TH" (src/lib/repeat.ts).
        * Only one occurrence exists at a time: completing it creates the next.
        */

@@ -1370,6 +1370,17 @@ button.event-chip { border-left: 4px solid var(--c); }
   touch-action: pan-y;
 }
 
+/* Touch and hold to drag a row to another place (src/lib/useReorder.ts): no text selection or link menu on the
+   hold, and the lifted row floats over its neighbours with a shadow while they slide out of its way. */
+.app .swipe { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.swipe[data-dragging='true'] {
+  z-index: 2;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.swipe[data-dragging='true'] .swipe-content { border-radius: 12px; }
+.swipe[data-dragging='true'] .row { border-bottom-color: transparent; }
+
 /* Rows are now wrapped, so draw the separators between wrappers instead. */
 .swipe .row { border-bottom: 1px solid var(--divider); }
 .swipe:last-child .row { border-bottom: none; }

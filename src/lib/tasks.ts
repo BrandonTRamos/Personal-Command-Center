@@ -120,10 +120,16 @@ export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
 
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
 
-/** Highest priority first, then earliest due (timed ones first on a day, by time), then oldest. Returns a new array. */
+/**
+ * Tasks the user arranged by dragging come first, in that order (`sortOrder`). The rest follow: highest priority
+ * first, then earliest due (timed ones first on a day, by time), then oldest. Returns a new array.
+ */
 export function sortTasks(tasks: Task[]): Task[] {
+  const placed = (t: Task) => t.sortOrder !== undefined && t.sortOrder !== null
   return [...tasks].sort(
     (a, b) =>
+      Number(placed(b)) - Number(placed(a)) ||
+      (placed(a) && placed(b) ? a.sortOrder! - b.sortOrder! : 0) ||
       RANK[priorityOf(a)] - RANK[priorityOf(b)] ||
       (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
       (a.dueTime ?? '99:99').localeCompare(b.dueTime ?? '99:99') ||
@@ -169,6 +175,8 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
     source: task.source,
     description: task.description,
     category: task.category,
+    // The next one takes the same place in its day's list as this one had.
+    sortOrder: task.sortOrder,
     priority: task.priority ?? ('normal' as Priority),
     due: next.due,
     // The time and reminder carry over; a reminder is relative to the due date, so it moves with it.

@@ -19,6 +19,7 @@ import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
+import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
 import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
@@ -44,6 +45,8 @@ type Props = {
   onReschedule: (id: string, due: string) => void
   /** Moves a waiting task's follow-up day. */
   onSetWaiting: (id: string, waiting: Waiting | null) => void
+  /** The day's tasks dragged into a new order (ids, top to bottom); shared with the Tasks tab. */
+  onReorder: (ids: string[]) => void
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
@@ -58,6 +61,7 @@ export function Today({
   onOpen,
   onReschedule,
   onSetWaiting,
+  onReorder,
   briefings,
   onOpenBriefing,
   brief: briefApi,
@@ -271,8 +275,13 @@ export function Today({
             </button>
           </div>
           {list.length ? (
-            <div className="list home-list">
-              {sortTasks(list).map((t) => (
+            // Touch and hold a row to drag it to another place; the Tasks tab shows the same order.
+            <ReorderList
+              items={sortTasks(list)}
+              className="list home-list"
+              enabled
+              onReorder={onReorder}
+              row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}
                   className="row row-compact"
@@ -281,6 +290,7 @@ export function Today({
                     label: isToday ? 'Tomorrow' : 'Next day',
                     onSwipe: () => later(t),
                   }}
+                  reorder={reorder}
                 >
                   {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
                   <RowOpen onOpen={() => onOpen(t.id)}>
@@ -299,8 +309,8 @@ export function Today({
                   <PriorityTag task={t} />
                   <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
                 </SwipeRow>
-              ))}
-            </div>
+              )}
+            />
           ) : (
             <div className="home-empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
           )}

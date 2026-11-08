@@ -445,6 +445,17 @@ const FEATURES = [
     files: ['src/lib/tasks.ts', 'src/screens/Tasks.tsx', 'src/desktop/TasksDesktop.tsx'],
   },
   {
+    id: 'reorder', area: 'Tasks', name: 'Drag to reorder',
+    what: 'Touch and hold a task row on Today or Tasks, then drag it to a new place in its list; both tabs show the same order.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync'],
+    flow: [
+      'On drop the app writes sortOrder (0, 1, 2, … top to bottom) on each Task whose place changed.',
+      'sortTasks puts arranged tasks first in that order and the rest after; moving a task to another day clears its place.',
+      'task-repeat copies sortOrder into the next occurrence, so repeating tasks keep their spot.',
+    ],
+    files: ['src/lib/useReorder.ts', 'src/lib/reorder.ts', 'src/components/ReorderList.tsx', 'src/lib/tasks.ts', 'src/lib/useTasks.ts'],
+  },
+  {
     id: 'waiting', area: 'Tasks', name: 'Waiting on & follow-ups',
     what: 'Tasks waiting on someone else: their own tab, off Today, reminder paused; back on Today with a push on the follow-up day.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'agents>mcp', 'mcp>appsync'],

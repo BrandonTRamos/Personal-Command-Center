@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode, type TouchEvent } from 'react'
+import type { RowDragProps } from '../lib/useReorder'
 
 type Action = { label: string; onSwipe: () => void }
 
@@ -9,6 +10,8 @@ type Props = {
   right?: Action
   /** Revealed when the row is dragged to the left. */
   left?: Action
+  /** Touch and hold to drag the row to another place in its list (`rowProps` from useReorder). */
+  reorder?: RowDragProps
 }
 
 /** How far a row must be dragged before letting go triggers its action. */
@@ -19,7 +22,7 @@ const MAX_DRAG = 140
  * A list row that can be swiped sideways to run an action, like iOS Mail. Only a clearly sideways drag counts,
  * so vertical scrolling and taps work as normal.
  */
-export function SwipeRow({ className, children, right, left }: Props) {
+export function SwipeRow({ className, children, right, left, reorder }: Props) {
   // The drag moves the row directly; React only re-renders when the revealed side or its armed state changes.
   const [reveal, setReveal] = useState<{ side: 'right' | 'left'; armed: boolean } | null>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -39,7 +42,8 @@ export function SwipeRow({ className, children, right, left }: Props) {
 
   const onTouchMove = (e: TouchEvent) => {
     const g = gesture.current
-    if (!g) return
+    // Held and lifted for reordering: the drag moves the row, not a swipe.
+    if (!g || reorder?.['data-dragging']) return
     const t = e.touches[0]
     const mx = t.clientX - g.x
     const my = t.clientY - g.y
@@ -64,7 +68,7 @@ export function SwipeRow({ className, children, right, left }: Props) {
   }
 
   return (
-    <div className="swipe">
+    <div className="swipe" {...reorder}>
       {right && reveal?.side === 'right' && (
         <div className="swipe-bg swipe-right" data-armed={reveal.armed} aria-hidden="true">
           {right.label}

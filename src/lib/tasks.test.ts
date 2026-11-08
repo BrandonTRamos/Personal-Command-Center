@@ -104,6 +104,17 @@ describe('sortTasks', () => {
     ]
     expect(sortTasks(tasks).map((t) => t.id)).toEqual(['urgent', 'undated', 'older', 'newer', 'later', 'low'])
   })
+
+  it('puts tasks the user arranged first, in their order, and the rest after in the usual order', () => {
+    const tasks = [
+      task({ id: 'new-high', priority: 'high', due: '2026-10-22' }),
+      task({ id: 'second', sortOrder: 1, due: '2026-10-22', dueTime: '08:00' }),
+      task({ id: 'new-low', priority: 'low', due: '2026-10-22' }),
+      task({ id: 'first', sortOrder: 0, priority: 'low', due: '2026-10-22' }),
+      task({ id: 'third', sortOrder: 2.5, due: '2026-10-22' }),
+    ]
+    expect(sortTasks(tasks).map((t) => t.id)).toEqual(['first', 'second', 'third', 'new-high', 'new-low'])
+  })
 })
 
 describe('repeating tasks', () => {
@@ -162,6 +173,11 @@ describe('categories', () => {
   it('carries the category to the next occurrence', () => {
     const t = task({ id: 'r', due: '2026-10-22', repeat: 'FREQ=DAILY', category: 'Health' })
     expect(occurrenceAfter(t, { due: '2026-10-23', repeat: 'FREQ=DAILY' }).category).toBe('Health')
+  })
+
+  it('keeps the place the user dragged a repeating task to', () => {
+    const t = task({ id: 'r1', due: '2026-10-22', repeat: 'FREQ=DAILY', sortOrder: 2 })
+    expect(occurrenceAfter(t, { due: '2026-10-23', repeat: 'FREQ=DAILY' }).sortOrder).toBe(2)
   })
 })
 
