@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-08
 
 ### Added
+- A Sync now button next to the calendar status (bottom of Calendar on the phone, the sidebar on desktop) fetches your Google and Outlook calendars straight away instead of waiting for the next 10-minute sync.
 - On the phone, pop-up sheets (event details, tasks, notes, settings and the rest) close with a swipe down, like other iPhone apps: drag from the top of the sheet, or from anywhere when it's scrolled to the top.
 - Your work Outlook calendar shows in the app alongside Google: work meetings appear in blue on Calendar and Today (including repeating meetings, moved or cancelled ones, and Teams "Join meeting" links). It updates every 10 minutes from the calendar link you shared, which is kept as a private setting. The status at the bottom of Calendar says "Synced with Google and Outlook", or "Outlook sync failing" if the link stops working.
 

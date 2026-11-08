@@ -205,6 +205,15 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(agentKeys)),
 
+  /**
+   * Runs the calendar sync now (the Sync now button). Returns at once (the function runs in the background); the
+   * CalendarSync rows show when it has finished.
+   */
+  syncCalendars: a
+    .mutation()
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(calendarSync).async()),
+
   /** One row per notification sent; the id is a key like "brief:2026-10-21" so nothing is sent twice. */
   NotificationLog: a
     .model({

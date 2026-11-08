@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, fromOutlook, syncLabel, timeRange, toCalendarEvents, toSyncState } from './events'
+import { ago, fromOutlook, lastRunOf, syncLabel, syncNowLabel, timeRange, toCalendarEvents, toSyncState } from './events'
 
 const rec = (o: object) => ({ id: 'x', calendar: 'Work', title: 'T', allDay: false, startsAt: '', endsAt: '', ...o })
 /** Local time on Oct 20, 2026 (or another day). */
@@ -67,6 +67,7 @@ describe('sync status', () => {
       kind: 'ok',
       syncedAt: new Date('2026-10-20T11:58:00Z'),
       outlook: false,
+      lastRun: new Date('2026-10-20T11:58:00Z'),
     })
     const both = toSyncState([
       { id: 'google', syncedAt: '2026-10-20T11:58:00Z' },
@@ -83,5 +84,23 @@ describe('sync status', () => {
   it('tells Outlook events apart', () => {
     expect(fromOutlook({ id: 'outlook:abc:20261110T090000#2026-11-10' })).toBe(true)
     expect(fromOutlook({ id: 'me@gmail.com:abc' })).toBe(false)
+  })
+
+  it('tracks a Sync now press', () => {
+    const before = toSyncState([
+      { id: 'google', syncedAt: '2026-10-20T11:50:00Z' },
+      { id: 'outlook', syncedAt: '2026-10-20T11:50:01Z', error: 'x' },
+    ])
+    expect(lastRunOf(before)).toBe(new Date('2026-10-20T11:50:00Z').getTime())
+    // Google done, Outlook not yet: the run hasn't finished.
+    const half = toSyncState([
+      { id: 'google', syncedAt: '2026-10-20T11:59:00Z' },
+      { id: 'outlook', syncedAt: '2026-10-20T11:50:01Z' },
+    ])
+    expect(lastRunOf(half)).toBe(new Date('2026-10-20T11:50:01Z').getTime())
+    expect(lastRunOf({ kind: 'demo' })).toBe(0)
+    expect(syncNowLabel(before, now, { syncing: true, failed: false }).text).toBe('Syncing calendars…')
+    expect(syncNowLabel(before, now, { syncing: false, failed: true }).tone).toBe('error')
+    expect(syncNowLabel(before, now, { syncing: false, failed: false })).toEqual(syncLabel(before, now))
   })
 })

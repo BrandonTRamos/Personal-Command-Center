@@ -95,8 +95,8 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
 export type SyncState =
   | { kind: 'demo' }
   | { kind: 'waiting' }
-  | { kind: 'ok'; syncedAt: Date; outlook?: boolean }
-  | { kind: 'error'; since: Date; message: string; source?: 'google' | 'outlook' }
+  | { kind: 'ok'; syncedAt: Date; outlook?: boolean; lastRun?: Date }
+  | { kind: 'error'; since: Date; message: string; source?: 'google' | 'outlook'; lastRun?: Date }
 
 /** A CalendarSync row: `google`, plus `outlook` when the work calendar's feed is set up. */
 export type SyncRow = { id: string; syncedAt: string; error?: string | null; failingSince?: string | null }
@@ -106,14 +106,29 @@ export function toSyncState(rows: SyncRow[]): SyncState {
   const google = rows.find((r) => r.id === 'google')
   if (!google) return { kind: 'waiting' }
   const outlook = rows.find((r) => r.id === 'outlook')
+  // Every sync run updates each source's row, so the oldest of them is when the last full run finished.
+  const lastRun = new Date(Math.min(...[google, outlook].filter((r) => r !== undefined).map((r) => new Date(r.syncedAt).getTime())))
   for (const [row, source] of [
     [google, 'google'],
     [outlook, 'outlook'],
   ] as const) {
-    if (row?.error) return { kind: 'error', since: new Date(row.failingSince ?? row.syncedAt), message: row.error, source }
+    if (row?.error) return { kind: 'error', since: new Date(row.failingSince ?? row.syncedAt), message: row.error, source, lastRun }
   }
-  const times = [google, outlook].filter((r) => r !== undefined).map((r) => new Date(r.syncedAt).getTime())
-  return { kind: 'ok', syncedAt: new Date(Math.min(...times)), outlook: Boolean(outlook) }
+  return { kind: 'ok', syncedAt: lastRun, outlook: Boolean(outlook), lastRun }
+}
+
+/** When the last full sync run finished (ms), or 0 if unknown. A Sync now press is done once this moves on. */
+export const lastRunOf = (sync: SyncState) => ('lastRun' in sync && sync.lastRun ? sync.lastRun.getTime() : 0)
+
+/** Status line while a Sync now press is under way or couldn't start; otherwise the usual `syncLabel`. */
+export function syncNowLabel(
+  sync: SyncState,
+  now: Date,
+  press: { syncing: boolean; failed: boolean },
+): { text: string; tone: 'ok' | 'error' | 'idle' } {
+  if (press.syncing) return { text: 'Syncing calendars…', tone: 'idle' }
+  if (press.failed) return { text: "Couldn't start a sync. Check your connection.", tone: 'error' }
+  return syncLabel(sync, now)
 }
 
 /** Events copied from the work Outlook calendar (the sync gives their ids this prefix). They have no link to open. */

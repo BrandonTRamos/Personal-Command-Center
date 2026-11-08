@@ -791,6 +791,46 @@ h2 {
 .sync-dot[data-tone='error'] { background: var(--danger); }
 .sync-dot[data-tone='idle'] { background: var(--text-muted); }
 
+/* Sync status with its Sync now button. The button is a 44px target around a smaller pill. */
+.sync-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sync-row .sync { min-width: 0; }
+.sync-now {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+.sync-now-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sync-now[data-compact] .sync-now-pill { width: 30px; padding: 0; justify-content: center; }
+.sync-now:disabled { opacity: 1; color: var(--text-2); }
+.sync-now[data-syncing] svg { animation: sync-spin 0.9s linear infinite; }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sync-now[data-syncing] svg { animation: none; }
+}
+
 .week-strip {
   /* Horizontal swipes change week (see Calendar.tsx); vertical ones still scroll the screen. */
   touch-action: pan-y;
@@ -2390,11 +2430,12 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .cal-foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   margin-top: 20px;
 }
+.cal-foot .sync-row { align-self: stretch; }
 
 /* ---------- Today (phone): headline, up next, numbered brief, schedule and task cards ---------- */
 

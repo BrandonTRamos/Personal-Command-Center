@@ -80,6 +80,8 @@
 }
 
 .dt-side-foot .sync { align-items: flex-start; line-height: 1.35; }
+.dt-side-foot .sync-row { align-items: flex-start; margin-right: -8px; }
+.dt-side-foot .sync-now { margin-top: -12px; }
 .dt-side-foot .sync-dot { flex-shrink: 0; margin-top: 4px; }
 
 .dt-user {

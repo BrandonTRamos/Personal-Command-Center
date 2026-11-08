@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { mockEvents } from '../data/mock'
 import type { CalendarEvent } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { fromISODate, toISODate } from './dates'
-import { toCalendarEvents, toSyncState, type EventRecord, type SyncState } from './events'
+import { lastRunOf, toCalendarEvents, toSyncState, type EventRecord, type SyncState } from './events'
 import { useNow } from './now'
 
 function useLocalEvents(): CalendarEvent[] {
@@ -58,3 +58,42 @@ function useBackendSync(): SyncState {
 
 /** Outcome of the last calendar sync (Google, and Outlook when set up). */
 export const useCalendarSync = backendConfigured ? useBackendSync : useLocalSync
+
+/** Longest we show "Syncing…" for; the status line shows whatever the last run recorded after that. */
+const SYNC_NOW_MAX_MS = 90_000
+
+/**
+ * The Sync now button: starts a calendar sync on the server and reports `syncing` until the sync status shows a
+ * newer run (or SYNC_NOW_MAX_MS passes). Demo mode just pretends for a moment.
+ */
+export function useSyncNow(sync: SyncState) {
+  const last = lastRunOf(sync)
+  // The last run's time when the button was pressed; done once a newer run is recorded.
+  const [pressedAt, setPressedAt] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms))
+
+  const syncing = pressedAt !== null && last <= pressedAt
+
+  const syncNow = async () => {
+    if (syncing) return
+    setFailed(false)
+    const from = last
+    setPressedAt(from)
+    later(() => setPressedAt((p) => (p === from ? null : p)), backendConfigured ? SYNC_NOW_MAX_MS : 1200)
+    if (!backendConfigured) return
+    try {
+      const res = await client!.mutations.syncCalendars()
+      if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
+    } catch (err) {
+      console.error('Sync now failed', err)
+      setPressedAt(null)
+      setFailed(true)
+      later(() => setFailed(false), 6000)
+    }
+  }
+
+  return { syncing, failed, syncNow }
+}

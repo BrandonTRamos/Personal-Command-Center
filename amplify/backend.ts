@@ -48,6 +48,10 @@ const mcpUrl = mcpLambda.addFunctionUrl({ authType: FunctionUrlAuthType.NONE })
 // something floods it. Requests over the cap get 429 Too Many Requests.
 backend.mcp.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 5
 
+// One calendar sync at a time: the 10-minute timer and the Sync now button can fire together, and two runs writing
+// the same events would clash. Both are asynchronous invokes, so a run that has to wait is retried by Lambda.
+backend.calendarSync.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 1
+
 backend.addOutput({ custom: { mcpUrl: mcpUrl.url, agentKeysTable: agentKeys.tableName } })
 
 // Repeating tasks: every change to a Task row reaches the task-repeat function through the table's stream, which

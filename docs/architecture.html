@@ -263,7 +263,7 @@ const COMPONENTS = [
   },
   {
     id: 'calendarSync', name: 'calendar-sync', sub: 'Lambda · every 10 min', group: 'compute', col: 3, row: 3,
-    desc: 'Copies events from the Google account\'s calendars and from the work Outlook calendar\'s published feed into the Event table, and records each source\'s sync time or error in CalendarSync. One source failing leaves the other\'s events alone. After an hour of failures it posts one brief item.',
+    desc: 'Every 10 minutes, or when Sync now is pressed (one run at a time), copies events from the Google account\'s calendars and from the work Outlook calendar\'s published feed into the Event table, and records each source\'s sync time or error in CalendarSync. One source failing leaves the other\'s events alone. After an hour of failures it posts one brief item.',
     files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'amplify/functions/calendar-sync/handler.ts'],
   },
   {
@@ -323,6 +323,7 @@ const EDGES = [
   { from: 'scheduler', to: 'notify', label: 'every 5 min' },
   { from: 'calendarSync', to: 'google', label: 'read events' },
   { from: 'calendarSync', to: 'outlook', label: 'read .ics' },
+  { from: 'appsync', to: 'calendarSync', label: 'Sync now', labelAt: [818, 381] },
   { from: 'calendarSync', to: 'appsync', label: 'events · sync status' },
   { from: 'notify', to: 'appsync', label: 'read · log sends' },
   { from: 'cleanup', to: 'appsync', label: 'delete old rows' },
@@ -406,15 +407,16 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status.',
-    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
+    edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal.',
       'It writes Event rows and the last sync time or error to CalendarSync, which the status line shows.',
       'It also reads the work Outlook calendar\'s published .ics feed (secret OUTLOOK_ICS_URL), expands repeating meetings and maps them to Work. Ids start with "outlook:" so each source only replaces its own events.',
+      'Sync now calls the syncCalendars mutation, which starts calendar-sync in the background; the button spins until CalendarSync shows a newer run. Only one sync runs at a time.',
       'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
   },
   {
     id: 'sync-alert', area: 'Calendar', name: 'Sync failure alert',

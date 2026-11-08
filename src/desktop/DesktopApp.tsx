@@ -6,14 +6,14 @@ import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
 import { SettingsIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
+import { SyncStatus } from '../components/SyncStatus'
 import { ThemeSelect } from '../components/ThemeSelect'
 import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Tab } from '../components/tabs'
 import { taskCategories } from '../lib/tasks'
 import type { CalendarEvent, NewTask, Task, TaskPatch, Waiting } from '../data/types'
-import { syncLabel, type SyncState } from '../lib/events'
-import { useNow } from '../lib/now'
+import type { SyncState } from '../lib/events'
 import type { BriefingsApi } from '../lib/useBriefings'
 import type { Brief } from '../lib/useSummaries'
 import { BriefingsDesktop } from './BriefingsDesktop'
@@ -65,8 +65,6 @@ export function DesktopApp({
   brief,
 }: Props) {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
-  const now = useNow()
-  const status = syncLabel(sync, now)
   // The add-task sheet, with the due date to start from (today when not given).
   const [adding, setAdding] = useState<{ due?: string } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -110,10 +108,7 @@ export function DesktopApp({
           ))}
         </nav>
         <div className="dt-side-foot">
-          <div className="sync">
-            <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
-            <span>{status.text}</span>
-          </div>
+          <SyncStatus sync={sync} compact />
           <div className="dt-user">
             <span className="dt-avatar" aria-hidden="true">
               B
