@@ -1,6 +1,6 @@
 # Home maintenance Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Implement the approved Due list House tab and import all 27 maintenance items with persistent history.
 
@@ -41,11 +41,11 @@
 - `maintenanceSuccessor(task, completionDate)`: deterministic open successor, including an undated successor for unknown intervals.
 - Optional Task fields: maintenanceId, maintenanceArea, maintenanceWho, maintenanceFrequency, maintenanceArchived, maintenanceError; root ID equals maintenanceId.
 
-- [ ] Write behavior tests for 27 unique source rows; duplicate-title seasonal gutters remain separate; empty dates; incomplete import; group identity; archive visibility; interval and seasonal schedules; exact multi-year interval validation; future last-done rejection; explicit due precedence; clamping; metadata carryover; deterministic successors.
-- [ ] Run `npx vitest run src/lib/maintenance.test.ts`; confirm RED because helpers do not exist.
-- [ ] Implement helpers and optional schema/types. Preserve existing task recurrence behavior while carrying maintenance metadata through occurrence copies.
-- [ ] Run `npx vitest run src/lib/maintenance.test.ts src/lib/tasks.test.ts src/lib/repeat.test.ts`; expect all pass.
-- [ ] Commit domain and tests.
+- [x] Write behavior tests for 27 unique source rows; duplicate-title seasonal gutters remain separate; empty dates; incomplete import; group identity; archive visibility; interval and seasonal schedules; exact multi-year interval validation; future last-done rejection; explicit due precedence; clamping; metadata carryover; deterministic successors.
+- [x] Run `npx vitest run src/lib/maintenance.test.ts`; confirm RED because helpers do not exist.
+- [x] Implement helpers and optional schema/types. Preserve existing task recurrence behavior while carrying maintenance metadata through occurrence copies.
+- [x] Run `npx vitest run src/lib/maintenance.test.ts src/lib/tasks.test.ts src/lib/repeat.test.ts`; expect all pass.
+- [x] Commit domain and tests.
 
 ### Task 2: Persistence, recurrence, and retention
 
@@ -57,11 +57,11 @@
 - Extend `TaskApi` with Promise-returning maintenance import/save/archive/retry operations; allow optional completion date in toggle. All app writes use the existing optimistic adapter.
 - Backend reconciliation uses the same deterministic IDs and current root state; parent/child bookkeeping is retry-safe. Stream path preserves ordinary repeats.
 
-- [ ] Write adapter-level tests with an in-memory store: concurrent import/create conflict adoption; partial import retry without reset; concurrent completion/retry; missing interval open successor; explicit historical completion; failed writes; archive/restore including pending successors; edited-successor undo refusal; metadata stream decoding; retention excludes maintenance.
-- [ ] Run focused tests, confirm RED for missing behavior.
-- [ ] Implement adapter commands, wire demo/live TaskApi and schema mapping, reconcile stream changes, protect generic deletion/clearing and cleanup. Use retained root archive state as authority, with occurrence archive projection for backend readers.
-- [ ] Run `npx vitest run src/lib/maintenance.test.ts src/lib/maintenanceStore.test.ts amplify/functions/task-repeat amplify/functions/cleanup`; expect all pass.
-- [ ] Commit persistence and retention changes.
+- [x] Write adapter-level tests with an in-memory store: concurrent import/create conflict adoption; partial import retry without reset; concurrent completion/retry; missing interval open successor; explicit historical completion; failed writes; archive/restore including pending successors; edited-successor undo refusal; metadata stream decoding; retention excludes maintenance.
+- [x] Run focused tests, confirm RED for missing behavior.
+- [x] Implement adapter commands, wire demo/live TaskApi and schema mapping, reconcile stream changes, protect generic deletion/clearing and cleanup. Use retained root archive state as authority, with occurrence archive projection for backend readers.
+- [x] Run `npx vitest run src/lib/maintenance.test.ts src/lib/maintenanceStore.test.ts amplify/functions/task-repeat amplify/functions/cleanup`; expect all pass.
+- [x] Commit persistence and retention changes.
 
 ### Task 3: House UI and shared navigation/actions
 
@@ -69,12 +69,12 @@
 
 **Interfaces:** House consumes `TaskApi`, date, and optional desktop flag. MaintenanceSheet consumes current task/family, TaskApi and onClose; shares details with desktop panel. Existing Today/Tasks receive `regularTasks(allTasks)`; maintenance item opening routes to MaintenanceSheet.
 
-- [ ] Extend pure selection tests for date groups, due counts, all-unscheduled setup, history ordering, archived checklist, shared occurrence identity and protected generic clear/delete selections. Watch missing behavior fail before implementing it.
-- [ ] Implement Upcoming/Checklist/History; first import and partial retry; needs scheduling list; full source instructions; editable title/instructions/notes/date/interval/season anchor; last-done recording; complete with past date; Undo; archive/restore; pending/retry/error states.
-- [ ] Match the approved Due list mockup and existing app tokens, gestures and accessibility. Lazy-load House and maintenance sheets. Integrate fifth tab on phone/desktop and task opening/filtering.
-- [ ] Run `npm test`, `npm run lint`, `npm run build`; expect all pass.
-- [ ] Inspect demo behavior in a browser at 320/390px and desktop in both themes. Verify imports, schedule, history, complete/undo, shared Today/Tasks rows and navigation. Capture review screenshots as useful; no mockup-only success claims.
-- [ ] Commit UI integration.
+- [x] Extend pure selection tests for date groups, due counts, all-unscheduled setup, history ordering, archived checklist, shared occurrence identity and protected generic clear/delete selections. Watch missing behavior fail before implementing it.
+- [x] Implement Upcoming/Checklist/History; first import and partial retry; needs scheduling list; full source instructions; editable title/instructions/notes/date/interval/season anchor; last-done recording; complete with past date; Undo; archive/restore; pending/retry/error states.
+- [x] Match the approved Due list mockup and existing app tokens, gestures and accessibility. Lazy-load House and maintenance sheets. Integrate fifth tab on phone/desktop and task opening/filtering.
+- [x] Run `npm test`, `npm run lint`, `npm run build`; expect all pass.
+- [x] Inspect demo behavior in a browser at 320/390px and desktop in both themes. Verify imports, schedule, history, complete/undo, shared Today/Tasks rows and navigation. Capture review screenshots as useful; no mockup-only success claims.
+- [x] Commit UI integration.
 
 ### Task 4: Documentation and final branch validation
 
@@ -82,8 +82,8 @@
 
 **Interfaces:** Documents describe shipped branch behavior and data retention, not the earlier throwaway mockup.
 
-- [ ] Update feature/model/stream/retention documentation and architecture paths.
-- [ ] Run all three repository checks and browser verification; record exact results.
+- [x] Update feature/model/stream/retention documentation and architecture paths.
+- [x] Run all three repository checks and browser verification; record exact results.
 - [ ] Request one fresh whole-branch review against spec/plan; fix substantive findings with reproducing tests and rerun affected checks.
 - [ ] Commit fixes/docs; finish with clean branch and concise implementation/check status. Leave deployment for an explicit request.
 

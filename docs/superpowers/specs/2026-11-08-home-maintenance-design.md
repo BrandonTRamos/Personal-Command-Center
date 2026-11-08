@@ -1,6 +1,6 @@
 # Home maintenance: Due list
 
-Status: proposed for approval. Product implementation has not started.
+Status: approved by Brandon with “Implement”. Implemented on `feat/home-maintenance-design`; final branch review follows validation.
 
 ## Intent and decisions
 
@@ -90,4 +90,4 @@ Run the repository checks: `npm test`, `npm run lint`, `npm run build`. Inspect 
 
 Update `CLAUDE.md` and the architecture HTML in the same implementation commit; update the architecture SVG if backend boundaries change. Add the changelog entry when shipping. Work on `feat/home-maintenance-design`. No push to main or production deploy is authorized by this design review.
 
-Implementation is gated on approval of this document. Next step after approval: create the implementation plan with the writing-plans skill.
+Implementation plan: `../plans/2026-11-08-home-maintenance.md`. Approval and implementation stay separate from production deployment.

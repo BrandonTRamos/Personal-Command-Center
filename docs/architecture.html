@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -258,7 +258,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and completed occurrences of repeating tasks older than 90 days.',
+    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts'],
   },
   {
@@ -273,7 +273,7 @@ const COMPONENTS = [
   },
   {
     id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
-    desc: 'Runs on the Task table\'s stream. When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), whichever device or agent made the change.',
+    desc: 'Runs on the Task table\'s stream. When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), whichever device or agent made the change. Maintenance uses deterministic successors and projects root archive state; concurrent completion and Undo use conditional writes.',
     files: ['amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/handler.ts'],
   },
   {
@@ -436,6 +436,20 @@ const FEATURES = [
     files: ['amplify/functions/calendar-sync/handler.ts'],
   },
 
+  // House
+  {
+    id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
+    what: 'Import the 27 maintenance jobs once, schedule work, mark it done, and keep its service history. Due jobs also appear in Today and Tasks.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
+    flow: [
+      'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
+      'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
+      'Intervals run from actual completion; seasonal jobs retain their annual anchor. Unknown multi-year intervals keep the next occurrence undated.',
+      'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
+      'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
+    ],
+    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts'],
+  },
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
@@ -627,7 +641,7 @@ const FEATURES = [
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',
     what: 'Old brief items, notification records and finished repeat occurrences are cleared out daily.',
     edges: ['scheduler>cleanup', 'cleanup>appsync', 'appsync>dynamodb'],
-    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks are kept.'],
+    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.'],
     files: ['amplify/functions/cleanup/handler.ts'],
   },
 ]
