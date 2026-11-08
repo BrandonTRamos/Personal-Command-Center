@@ -4,10 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
-## 2026-11-07
+## 2026-11-08
 
 ### Added
 - Your work Outlook calendar shows in the app alongside Google: work meetings appear in orange on Calendar and Today (including repeating meetings, moved or cancelled ones, and Teams "Join meeting" links). It updates every 10 minutes from the calendar link you shared, which is kept as a private setting. The status at the bottom of Calendar says "Synced with Google and Outlook", or "Outlook sync failing" if the link stops working.
+
+## 2026-11-07
 
 ### Changed
 - Today on the phone is redesigned: a one-line read on your day at the top ("A busy afternoon.") with quick chips for events, tasks and anything overdue; an "Up next" card with a countdown to your next meeting and a strip of the coming hours; the brief numbered with each agent's name; and tidy Schedule and Tasks cards that list everything for the day.
