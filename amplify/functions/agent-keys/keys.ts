@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
+import type { AttributeValue } from '@aws-sdk/client-dynamodb'
+import { keyPolicy } from './policy'
 
 // Agent key rules shared by the agent-keys function (Settings > Agent keys) and its tests. Keys look like
 // scripts/new-agent-key.sh makes them: "ccm_" and 43 URL-safe characters. Only the SHA-256 hash is ever stored;
@@ -23,4 +25,13 @@ export const hashKey = (key: string) => createHash('sha256').update(key).digest(
 export function newKey(): { key: string; hash: string } {
   const key = `ccm_${randomBytes(32).toString('base64url')}`
   return { key, hash: hashKey(key) }
+}
+
+/** Preserve malformed attributes as null, so absent and invalid policies cannot be confused. */
+export function policyFromItem(item: Record<string, AttributeValue>, now: number) {
+  return keyPolicy({
+    scopes: item.scopes === undefined ? undefined : item.scopes.SS ?? null,
+    expiresAt: item.expiresAt === undefined ? undefined : item.expiresAt.S ?? null,
+    legacyGraceStartedAt: item.legacyGraceStartedAt === undefined ? undefined : item.legacyGraceStartedAt.S ?? null,
+  }, now)
 }

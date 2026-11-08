@@ -191,6 +191,9 @@ const schema = a.schema({
     createdAt: a.string(),
     lastUsedAt: a.string(),
     revokedAt: a.string(),
+    scopes: a.string().array(),
+    expiresAt: a.string(),
+    rotationNeeded: a.boolean(),
   }),
 
   /** A key just made in Settings: the only time the key itself is returned (only its hash is stored). */
@@ -199,12 +202,14 @@ const schema = a.schema({
     agent: a.string().required(),
     createdAt: a.string(),
     key: a.string().required(),
+    scopes: a.string().array(),
+    expiresAt: a.string(),
   }),
 
   /** Makes a key for an agent (name: 1-40 letters, numbers, spaces, . _ -) and returns it once. */
   createAgentKey: a
     .mutation()
-    .arguments({ agent: a.string().required() })
+    .arguments({ agent: a.string().required(), scopes: a.string().array() })
     .returns(a.ref('NewAgentKey'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(agentKeys)),

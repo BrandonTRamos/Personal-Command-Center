@@ -5,32 +5,43 @@ import {
   UpdateItemCommand,
   type AttributeValue,
 } from '@aws-sdk/client-dynamodb'
-import { agentName, KeyError, newKey } from './keys'
+import { agentName, KeyError, newKey, policyFromItem } from './keys'
+import { newKeyPolicy, ScopeError, TOOL_SCOPES, type ToolScope } from './policy'
 
 // Keys are made here (Settings > Agent keys > New key) or with scripts/new-agent-key.sh.
-// Items: keyHash, agent, createdAt, lastUsedAt?, revokedAt?.
+// Items include explicit scopes and expiry; legacy keys are migrated on first authenticated use.
 const dynamo = new DynamoDBClient({})
 const TABLE = process.env.AGENT_KEYS_TABLE
 
-type AgentKey = { id: string; agent: string; createdAt: string | null; lastUsedAt: string | null; revokedAt: string | null }
+type AgentKey = {
+  id: string; agent: string; createdAt: string | null; lastUsedAt: string | null; revokedAt: string | null
+  scopes: ToolScope[]; expiresAt: string | null; rotationNeeded: boolean
+}
 
 // Amplify's function resolver sends the operation name as a top-level `fieldName` (no `info`, despite the
 // AppSyncResolverHandler type in Schema[...]['functionHandler']).
-type ResolverEvent = { fieldName?: string; info?: { fieldName?: string }; arguments: { id?: string; agent?: string } }
+type ResolverEvent = { fieldName?: string; info?: { fieldName?: string }; arguments: { id?: string; agent?: string; scopes?: unknown } }
 
-const toKey = (item: Record<string, AttributeValue>): AgentKey => ({
-  id: item.keyHash.S ?? '',
-  agent: item.agent?.S ?? '(unnamed)',
-  createdAt: item.createdAt?.S ?? null,
-  lastUsedAt: item.lastUsedAt?.S ?? null,
-  revokedAt: item.revokedAt?.S ?? null,
-})
+const toKey = (item: Record<string, AttributeValue>): AgentKey => {
+  // Expired keys still show their configured permissions; the MCP authentication check uses the current time.
+  const policy = policyFromItem(item, 0)
+  return {
+    id: item.keyHash?.S ?? '',
+    agent: item.agent?.S ?? '(unnamed)',
+    createdAt: item.createdAt?.S ?? null,
+    lastUsedAt: item.lastUsedAt?.S ?? null,
+    revokedAt: item.revokedAt?.S ?? null,
+    scopes: policy.kind === 'active' ? policy.scopes : policy.kind === 'legacy' ? [...TOOL_SCOPES] : [],
+    expiresAt: item.expiresAt?.S ?? null,
+    rotationNeeded: policy.kind !== 'active' || policy.rotationNeeded,
+  }
+}
 
 async function list(): Promise<AgentKey[]> {
   const items: Record<string, AttributeValue>[] = []
   let start: Record<string, AttributeValue> | undefined
   do {
-    const page = await dynamo.send(new ScanCommand({ TableName: TABLE, ExclusiveStartKey: start }))
+    const page = await dynamo.send(new ScanCommand({ TableName: TABLE, ExclusiveStartKey: start, ConsistentRead: true }))
     items.push(...(page.Items ?? []))
     start = page.LastEvaluatedKey
   } while (start)
@@ -41,9 +52,14 @@ async function list(): Promise<AgentKey[]> {
 }
 
 /** Makes a key for `agent` and returns it. This is the only time the key itself exists outside the agent. */
-async function create(agent: string): Promise<AgentKey & { key: string }> {
+async function create(agent: string, requestedScopes: unknown): Promise<AgentKey & { key: string }> {
+  const now = Date.now()
+  const policy = newKeyPolicy(requestedScopes, now)
   const { key, hash } = newKey()
-  const item = { keyHash: { S: hash }, agent: { S: agent }, createdAt: { S: new Date().toISOString() } }
+  const item = {
+    keyHash: { S: hash }, agent: { S: agent }, createdAt: { S: new Date(now).toISOString() },
+    scopes: { SS: policy.scopes }, expiresAt: { S: policy.expiresAt },
+  }
   await dynamo.send(
     new PutItemCommand({ TableName: TABLE, Item: item, ConditionExpression: 'attribute_not_exists(keyHash)' }),
   )
@@ -73,10 +89,10 @@ export const handler = async (event: ResolverEvent) => {
       return list()
     case 'createAgentKey':
       try {
-        return await create(agentName(event.arguments.agent))
+        return await create(agentName(event.arguments.agent), event.arguments.scopes)
       } catch (err) {
         // Name problems go back to the app as written; anything else is logged without detail.
-        if (err instanceof KeyError) throw err
+        if (err instanceof KeyError || err instanceof ScopeError) throw err
         console.error('createAgentKey failed', (err as Error).name)
         throw new Error('The key could not be created. Try again.')
       }

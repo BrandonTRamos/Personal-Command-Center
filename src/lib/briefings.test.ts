@@ -3,6 +3,18 @@ import type { Briefing } from '../data/types'
 import { briefingMeta, dayLabel, groupBriefings, prepareBriefing, splitBriefings } from './briefings'
 
 describe('prepareBriefing', () => {
+  it.each([
+    '<!-- <head> --><html><head></head><body>Private briefing</body></html>',
+    '<script>fetch("https://example.invalid")</script><html><head></head></html>',
+    '<template><head></head></template><p>Private briefing</p>',
+    '<title><head></title><p>Private briefing</p>',
+  ])('enforces the policy before any untrusted markup: %s', (html) => {
+    const out = prepareBriefing(html)
+    expect(out.indexOf('<meta http-equiv="Content-Security-Policy"')).toBeLessThan(out.indexOf(html))
+    expect(out).toContain("base-uri 'none'")
+    expect(out).toContain("form-action 'none'")
+  })
+
   it('adds the safety rules at the top of <head>', () => {
     const out = prepareBriefing('<!doctype html><html><head><title>T</title></head><body></body></html>')
     expect(out.startsWith('<!doctype html><html><head><meta http-equiv="Content-Security-Policy"')).toBe(true)
@@ -13,13 +25,13 @@ describe('prepareBriefing', () => {
 
   it('is not fooled by <header>', () => {
     const out = prepareBriefing('<html><body><header>Top</header></body></html>')
-    expect(out.startsWith('<html><head><meta')).toBe(true)
+    expect(out.startsWith('<!doctype html><html><head><meta')).toBe(true)
     expect(out).toContain('<header>Top</header>')
   })
 
-  it('keeps the doctype first when there is no <html> or <head>', () => {
-    expect(prepareBriefing('<!DOCTYPE html><p>Hi</p>').startsWith('<!DOCTYPE html><meta')).toBe(true)
-    expect(prepareBriefing('<p>Hi</p>').startsWith('<meta')).toBe(true)
+  it('uses standards mode for complete documents and fragments', () => {
+    expect(prepareBriefing('<!DOCTYPE html><p>Hi</p>').startsWith('<!doctype html><html><head><meta')).toBe(true)
+    expect(prepareBriefing('<p>Hi</p>').startsWith('<!doctype html><html><head><meta')).toBe(true)
   })
 })
 

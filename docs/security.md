@@ -1,0 +1,31 @@
+# Security and rollout
+
+## Sign-in and local data
+
+Cognito requires an authenticator app (TOTP) after this change is deployed. Amplify's sign-in screen handles setup for an existing account without a configured authenticator. Keep the account's recovery email accessible; account creation remains admin-only.
+
+Settings > Account > Sign out removes this device's saved briefings, clears its badge/notifications and unsubscribes push. Re-enable notifications after signing back in. Confirmed credential loss also clears private state; an ordinary temporary network failure preserves offline reading. Cache writes are session-bound so an old request cannot restore content after logout.
+
+## Agent access
+
+New agent keys last 90 days. Settings shows their expiration and allowed tools; select only the tools each agent needs. Copy the new key into the agent's secret store, verify it works, then revoke the old key. The CLI setup script also issues expiring keys.
+
+Existing keys continue to work with all four tools. Their first use after rollout starts a fixed 30-day rotation window, persisted in DynamoDB. Settings marks these keys for replacement. Keys with malformed access-policy fields are rejected rather than treated as legacy.
+
+The MCP endpoint accepts at most 512 KiB per request and 10 messages per batch, runs at most two tools concurrently per request, and admits 60 requests per key per UTC minute. Quotas are atomic across Lambda instances. A 429 includes `Retry-After`; clients should wait and retry. Authentication/storage failures run no tools. Key reads are strongly consistent for revocation. Reserved Lambda concurrency (5) remains an additional bound.
+
+The Function URL remains public with bearer authentication inside Lambda. Per-key quotas do not stop floods of invalid keys before invocation; edge filtering/API Gateway is a future option if this small personal endpoint attracts sustained abuse.
+
+## Briefing and hosting policy
+
+Every briefing begins with a trusted CSP before any untrusted markup. The iframe keeps an opaque origin: never add `allow-same-origin`, use a blob URL, or render briefing HTML directly in the app. Inline interactive scripts/styles, HTTPS images/fonts/media, and ordinary outbound links remain supported. Fetches, embedded frames, form submissions and external scripts are blocked. External media can still contact its host; a briefing is not an air-gapped document.
+
+`customHttp.yml` sets anti-framing, HSTS, nosniff, referrer and permissions headers. Its host CSP permits the US East 1 Cognito and AppSync HTTP/WebSocket endpoints. Update that allowlist when changing regions/services. Inline scripts are allowed because the existing interactive `srcdoc` briefings inherit the host policy; their own stricter policy supplies the additional restrictions. Eliminating host inline-script permission would require a separate-origin briefing renderer or a change to supported briefing interactivity.
+
+Run `npm run test:browser` with Chromium installed (`npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`) to exercise the actual renderer and CSP in a browser. The test intercepts all fixture network traffic and uses no AWS credentials. After deployment, verify the response headers on the Amplify URL; local checks cannot prove hosting configuration has rolled out.
+
+## Dependency maintenance
+
+Use npm 10 for lockfile edits and validate with `npx -y npm@10 ci --dry-run`. The checked-in overrides patch Handlebars, Immutable 3, Lodash, MySQL2 and serialize-javascript without forcing a new major API. Reassess/remove overrides as upstream Amplify releases adopt the fixes.
+
+The production-only npm audit has no advisories at the time of this change. Build dependencies still have upstream findings, including bundled Amplify copies and packages whose fixes require incompatible majors (notably Zod 3 and GraphQL Tools). A dev classification does not prove code cannot reach a Lambda bundle. Review each advisory's actual execution path; do not use `npm audit fix --force` to silently downgrade Amplify or replace APIs it requires.

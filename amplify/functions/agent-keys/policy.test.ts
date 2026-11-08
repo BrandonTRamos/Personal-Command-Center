@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { keyPolicy, newKeyPolicy, normalizeScopes } from './policy'
+
+const now = Date.parse('2026-11-08T12:00:00.000Z')
+
+describe('key permissions and expiry', () => {
+  it('creates explicit default permissions and a 90-day expiry', () => {
+    expect(newKeyPolicy(undefined, now)).toEqual({
+      scopes: ['add_summary', 'add_task', 'get_today', 'publish_briefing'],
+      expiresAt: '2027-02-06T12:00:00.000Z',
+    })
+    expect(newKeyPolicy(['get_today'], now).scopes).toEqual(['get_today'])
+  })
+
+  it('rejects malformed or empty new scopes', () => {
+    for (const input of [null, [], [''], ['delete_everything'], ['get_today', 'get_today'], 'get_today', [null]]) {
+      expect(() => normalizeScopes(input)).toThrow()
+    }
+  })
+
+  it('identifies only a fully missing policy as a legacy key', () => {
+    expect(keyPolicy({}, now)).toEqual({ kind: 'legacy' })
+    for (const input of [
+      { scopes: ['get_today'] }, { expiresAt: '2027-01-01T00:00:00.000Z' },
+      { scopes: null }, { legacyGraceStartedAt: '2026-11-01T00:00:00.000Z' },
+    ]) expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
+  })
+
+  it('denies expired and malformed policy attributes', () => {
+    for (const input of [
+      { scopes: ['get_today'], expiresAt: '2026-11-08T12:00:00.000Z' },
+      { scopes: ['get_today'], expiresAt: 'forever' },
+      { scopes: ['unknown'], expiresAt: '2027-01-01T00:00:00.000Z' },
+      { scopes: [], expiresAt: '2027-01-01T00:00:00.000Z' },
+      { scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z', legacyGraceStartedAt: null },
+      { scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z' },
+    ]) expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
+    expect(keyPolicy({ scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z' }, now)).toEqual({
+      kind: 'active', scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z', rotationNeeded: false,
+    })
+  })
+
+  it('keeps a migrated legacy deadline fixed and requires rotation', () => {
+    const input = {
+      scopes: ['add_summary', 'add_task', 'get_today', 'publish_briefing'],
+      expiresAt: '2026-12-08T12:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z',
+    }
+    expect(keyPolicy(input, now)).toEqual({ kind: 'active', scopes: input.scopes, expiresAt: input.expiresAt, rotationNeeded: true })
+    expect(keyPolicy(input, Date.parse('2026-12-08T12:00:00.000Z'))).toEqual({ kind: 'invalid' })
+  })
+})

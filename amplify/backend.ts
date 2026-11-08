@@ -34,12 +34,12 @@ const agentKeys = new Table(keysStack, 'AgentKeys', {
 })
 
 const mcpLambda = backend.mcp.resources.lambda
-// Read to check keys; write to record when each was last used.
-agentKeys.grantReadWriteData(mcpLambda)
+// Consistent key reads, atomic quota/migration and last-use updates. MCP cannot mint, delete or list keys.
+agentKeys.grant(mcpLambda, 'dynamodb:GetItem', 'dynamodb:UpdateItem')
 backend.mcp.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Lists and revokes keys for Settings > Agent keys (signed-in user only, through the data API).
-agentKeys.grantReadWriteData(backend.agentKeysFn.resources.lambda)
+agentKeys.grant(backend.agentKeysFn.resources.lambda, 'dynamodb:Scan', 'dynamodb:PutItem', 'dynamodb:UpdateItem')
 backend.agentKeysFn.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Public URL; requests are authenticated by the bearer key inside the function.

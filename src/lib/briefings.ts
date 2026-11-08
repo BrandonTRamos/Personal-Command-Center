@@ -59,7 +59,7 @@ export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: Br
  * Together with the iframe sandbox (no same origin) it can't reach the app or its sign-in.
  */
 const CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; media-src https: data:"
+  "default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; media-src https: data:"
 
 // <base target> sends every link to a new tab (the browser, or the linked app on a phone). In-page links like
 // "#section" would then open a blank tab, so they scroll instead.
@@ -67,17 +67,12 @@ const HASH_LINKS = `document.addEventListener('click',function(e){var a=e.target
 
 const INJECT = `<meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><script>${HASH_LINKS}</script>`
 
-/** The briefing's HTML with the safety rules added at the top of <head>, ready for an iframe's srcdoc. */
+/** The browser parses this trusted head before any agent HTML, including comments, templates and early scripts. */
 export function prepareBriefing(html: string): string {
-  const insert = (at: number, text: string) => html.slice(0, at) + text + html.slice(at)
-  const head = /<head(\s[^>]*)?>/i.exec(html)
-  if (head) return insert(head.index + head[0].length, INJECT)
-  const root = /<html(\s[^>]*)?>/i.exec(html)
-  if (root) return insert(root.index + root[0].length, `<head>${INJECT}</head>`)
-  // Kept after the doctype, which must come first or the page renders in quirks mode.
-  const doctype = /<!doctype[^>]*>/i.exec(html)
-  if (doctype) return insert(doctype.index + doctype[0].length, INJECT)
-  return INJECT + html
+  // Leave the head open: the HTML parser ignores a repeated doctype/html/head opener, then the original </head>
+  // (or the first body element in a fragment) closes it normally. Styles, titles and inline scripts keep working.
+  // Searching for a head in untrusted HTML lets a comment/raw-text element swallow the policy, or scripts precede it.
+  return `<!doctype html><html><head>${INJECT}${html}`
 }
 
 const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })

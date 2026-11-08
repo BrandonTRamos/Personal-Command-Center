@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
+import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
 
 let calls: [string, Record<string, unknown>][] = []
 
 const store: Store = {
   async authenticate(token) {
-    return token === 'good' ? { name: 'Grokbot' } : null
+    return token === 'good' ? { name: 'Grokbot', scopes: [...TOOL_SCOPES] } : null
   },
   today: () => '2026-10-20',
   async addSummary(input) {
@@ -48,6 +49,85 @@ beforeEach(() => {
 })
 
 describe('transport', () => {
+  it('rejects bodies over 512 KiB, counting UTF-8 bytes before parsing', async () => {
+    expect((await post('é'.repeat(262145))).statusCode).toBe(413)
+    expect((await post(' '.repeat(524289))).statusCode).toBe(413)
+    expect((await post(' '.repeat(524288))).statusCode).toBe(400)
+  })
+
+  it('rejects an oversized batch before any tools run', async () => {
+    const result = await post(Array.from({ length: 11 }, (_, i) => rpc('tools/call', { name: 'add_task', arguments: { title: 'x' } }, i)))
+    expect(result.statusCode).toBe(400)
+    expect(calls).toHaveLength(0)
+    expect((await post(Array.from({ length: 10 }, (_, i) => rpc('ping', undefined, i)))).statusCode).toBe(200)
+  })
+
+  it.each([null, [], 1, 'text', false].map((args) => [args]))('rejects malformed argument container %j without tool work', async (args) => {
+    const result = await post(rpc('tools/call', { name: 'get_today', arguments: args }))
+    expect(JSON.parse(result.body).error?.code).toBe(-32602)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('runs at most two tools at a time, preserving batch response order', async () => {
+    let active = 0
+    let peak = 0
+    const limited: Store = {
+      ...store,
+      async addTask(input) {
+        active++
+        peak = Math.max(peak, active)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        active--
+        return { id: input.title }
+      },
+    }
+    const result = await handleRequest(limited, {
+      method: 'POST', headers: { authorization: 'Bearer good' },
+      body: JSON.stringify(Array.from({ length: 10 }, (_, i) => rpc('tools/call', { name: 'add_task', arguments: { title: String(i) } }, i))),
+    })
+    expect(peak).toBe(2)
+    expect(JSON.parse(result.body).map((r: { id: number }) => r.id)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+  })
+
+  it('filters tool discovery and denies calls outside the key scope', async () => {
+    const scoped: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_today'] }) }
+    const request = (body: unknown) => handleRequest(scoped, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(body),
+    })
+    const list = await request(rpc('tools/list'))
+    expect(JSON.parse(list.body).result.tools.map((t: { name: string }) => t.name)).toEqual(['get_today'])
+    const denied = await request(rpc('tools/call', { name: 'add_task', arguments: { title: 'Forbidden' } }))
+    expect(JSON.parse(denied.body).error?.code).toBe(-32602)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('fails closed if authentication storage fails', async () => {
+    const result = await handleRequest({ ...store, authenticate: async () => { throw new Error('storage unavailable') } }, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('initialize')),
+    })
+    expect(result.statusCode).toBe(503)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('rate limits initialization with a Retry-After response', async () => {
+    const result = await handleRequest({ ...store, authenticate: async () => { throw new RateLimitError(12) } }, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('initialize')),
+    })
+    expect(result.statusCode).toBe(429)
+    expect(result.headers['retry-after']).toBe('12')
+  })
+
+  it('counts authenticated unsupported HTTP methods toward the request quota', async () => {
+    let count = 0
+    const counted: Store = { ...store, authenticate: async (token) => {
+      if (++count > 1) throw new RateLimitError(30)
+      return store.authenticate(token)
+    } }
+    const request = { headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('initialize')) }
+    expect((await handleRequest(counted, { ...request, method: 'GET' })).statusCode).toBe(405)
+    expect((await handleRequest(counted, { ...request, method: 'POST' })).statusCode).toBe(429)
+  })
+
   it('rejects bad keys, wrong methods and malformed bodies', async () => {
     expect((await post(rpc('ping'), 'bad')).statusCode).toBe(401)
     expect((await post(rpc('ping'), '')).statusCode).toBe(401)

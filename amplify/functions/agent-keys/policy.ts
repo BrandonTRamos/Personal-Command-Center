@@ -1,0 +1,51 @@
+// Shared by the MCP endpoint, key management and Settings. No AWS or Node dependencies.
+export const TOOL_SCOPES = ['add_summary', 'add_task', 'get_today', 'publish_briefing'] as const
+export type ToolScope = (typeof TOOL_SCOPES)[number]
+export const KEY_LIFETIME_MS = 90 * 24 * 60 * 60_000
+export const LEGACY_GRACE_MS = 30 * 24 * 60 * 60_000
+
+export class ScopeError extends Error {}
+export class RateLimitError extends Error {
+  readonly retryAfter: number
+  constructor(retryAfter: number) {
+    super('Rate limit exceeded')
+    this.retryAfter = retryAfter
+  }
+}
+
+export function normalizeScopes(value: unknown): ToolScope[] {
+  if (value === undefined) return [...TOOL_SCOPES]
+  if (!Array.isArray(value) || value.length === 0 || value.some((scope) => !TOOL_SCOPES.includes(scope)) || new Set(value).size !== value.length) {
+    throw new ScopeError('Choose at least one valid tool permission, without duplicates.')
+  }
+  return [...value] as ToolScope[]
+}
+
+export function newKeyPolicy(scopes: unknown, now: number) {
+  return { scopes: normalizeScopes(scopes), expiresAt: new Date(now + KEY_LIFETIME_MS).toISOString() }
+}
+
+type PolicyInput = { scopes?: unknown; expiresAt?: unknown; legacyGraceStartedAt?: unknown }
+type KeyPolicy =
+  | { kind: 'legacy' | 'invalid' }
+  | { kind: 'active'; scopes: ToolScope[]; expiresAt: string; rotationNeeded: boolean }
+
+const timestamp = (value: unknown): value is string => typeof value === 'string' &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
+
+/** Only old rows with no security fields get a grace period; broken or partially written policy never grants access. */
+export function keyPolicy(input: PolicyInput, now: number): KeyPolicy {
+  if (input.scopes === undefined && input.expiresAt === undefined && input.legacyGraceStartedAt === undefined) return { kind: 'legacy' }
+  if (input.scopes === undefined || !timestamp(input.expiresAt) || Date.parse(input.expiresAt) <= now) return { kind: 'invalid' }
+  let scopes: ToolScope[]
+  try {
+    scopes = normalizeScopes(input.scopes)
+  } catch {
+    return { kind: 'invalid' }
+  }
+  const rotationNeeded = input.legacyGraceStartedAt !== undefined
+  if (rotationNeeded && (!timestamp(input.legacyGraceStartedAt) ||
+    Date.parse(input.expiresAt) !== Date.parse(input.legacyGraceStartedAt) + LEGACY_GRACE_MS ||
+    scopes.length !== TOOL_SCOPES.length)) return { kind: 'invalid' }
+  return { kind: 'active', scopes, expiresAt: input.expiresAt, rotationNeeded }
+}
