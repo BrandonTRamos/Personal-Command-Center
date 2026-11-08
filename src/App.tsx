@@ -111,7 +111,6 @@ function App() {
             onToggle={toggle}
             onAdd={() => openAdd()}
             onOpen={setOpenId}
-            onDelete={setDeleteId}
             onClearCompleted={() => setClearing(true)}
             onReschedule={reschedule}
             onSetWaiting={setWaiting}

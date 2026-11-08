@@ -1,32 +1,61 @@
 import { useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { PlusIcon } from '../components/Icons'
+import { NotesIcon, PlusIcon } from '../components/Icons'
 import type { Task, Waiting } from '../data/types'
 import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
-import { RowActions } from '../components/RowActions'
 import { NavTitle } from '../components/NavTitle'
-import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag } from '../components/WaitingTag'
-import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
-import { GROUP_ORDER, addedLabel, groupOf, isOverdue, matchesSearch, oneDayLater, sortTasks, taskMeta } from '../lib/tasks'
+import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
+
+/** An open task's due date sits in a chip at the right of its row. An agent's note ("3 emails") takes the date's
+    place in the details instead, as do done and waiting tasks' status lines. */
+const dueChip = (t: Task) => !t.done && !isWaiting(t) && !t.note && !!t.due
+
+/** The quiet line under a task's title: its note or status, tags, and a mark when it has notes. Empty = not shown. */
+function TaskRowDetails({ task: t, now }: { task: Task; now: Date }) {
+  const meta = !dueChip(t)
+  const hasNotes = !!taskNotes(t)
+  const tags = !!(t.source || t.category || t.repeat || t.remindBefore !== undefined || t.remindAt || t.priority === 'high' || t.priority === 'low' || (isWaiting(t) && t.followUp))
+  if (!meta && !tags && !hasNotes) return null
+  return (
+    <span className="task-row-details">
+      {meta && (
+        <span className="row-meta" data-overdue={isOverdue(t, now)}>
+          <Linkify text={taskMeta(t, now)} />
+        </span>
+      )}
+      <FollowUpTag task={t} now={now} />
+      <PriorityTag task={t} />
+      <RepeatTag task={t} />
+      <ReminderTag task={t} />
+      <CategoryTag task={t} />
+      {t.source && <span className="tag">{t.source}</span>}
+      {hasNotes && (
+        <span className="task-row-notes" title="Has notes">
+          <NotesIcon size={13} />
+          <span className="sr-only">Has notes</span>
+        </span>
+      )}
+    </span>
+  )
+}
 
 type Props = {
   tasks: Task[]
   onToggle: (id: string) => void
   onAdd: () => void
   onOpen: (id: string) => void
-  onDelete: (id: string) => void
   onClearCompleted: () => void
   onReschedule: (id: string, due: string) => void
   /** Back to open (null), or a new follow-up day, for a waiting task. */
@@ -38,18 +67,12 @@ export function Tasks({
   onToggle,
   onAdd,
   onOpen,
-  onDelete,
   onClearCompleted,
   onReschedule,
   onSetWaiting,
 }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [query, setQuery] = useState('')
-  const [notesFor, setNotesFor] = useState<string | null>(null)
-  const withNotes = tasks.find((t) => t.id === notesFor)
-  // The task whose waiting form (stopwatch button) is open.
-  const [waitingFor, setWaitingFor] = useState<string | null>(null)
-  const waitingTask = tasks.find((t) => t.id === waitingFor)
   // Once the header's + scrolls away, a floating one takes over at the bottom.
   const [addRef, addInView] = useInView<HTMLButtonElement>()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
@@ -142,46 +165,23 @@ export function Tasks({
               {g.items.map((t) => (
                 <SwipeRow
                   key={t.id}
-                  className="row row-tall row-split"
+                  className="row task-row"
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
                   left={leftAction(t)}
                 >
-                  {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
-                  {/* The title gets the full width; the details sit beside the buttons below it. */}
+                  {/* No checkbox: swipe right to complete, or Mark done in the task sheet. Notes, waiting, edit and
+                      delete are in the task sheet too, so the row is just the title, its details and the due date. */}
                   <RowOpen onOpen={() => onOpen(t.id)}>
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
                     </span>
+                    <TaskRowDetails task={t} now={now} />
                   </RowOpen>
-                  {/* Tapping the details opens the task too; keyboard users have the title for that. */}
-                  <div className="row-details" onClick={() => onOpen(t.id)}>
-                    <span className="row-meta" data-overdue={isOverdue(t, now)}>
-                      <Linkify text={taskMeta(t, now)} />
+                  {dueChip(t) && (
+                    <span className="tag task-row-due" data-overdue={isOverdue(t, now)} onClick={() => onOpen(t.id)}>
+                      {taskMeta(t, now)}
                     </span>
-                    {t.createdAt && <span className="row-added">Added {addedLabel(t, now)}</span>}
-                    {(t.source || t.category || t.repeat || t.remindBefore !== undefined || t.remindAt || t.priority === 'high' || t.priority === 'low' || (isWaiting(t) && t.followUp)) && (
-                      <span className="row-tags">
-                        <FollowUpTag task={t} now={now} />
-                        <RepeatTag task={t} />
-                        <ReminderTag task={t} />
-                        <PriorityTag task={t} />
-                        <CategoryTag task={t} />
-                        {t.source && <span className="tag">{t.source}</span>}
-                      </span>
-                    )}
-                  </div>
-                  <RowActions
-                    title={t.title}
-                    before={
-                      <>
-                        <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
-                        <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
-                      </>
-                    }
-                    onEdit={() => onOpen(t.id)}
-                    onDelete={() => onDelete(t.id)}
-                    iconEdit
-                  />
+                  )}
                 </SwipeRow>
               ))}
             </div>
@@ -210,19 +210,6 @@ export function Tasks({
       >
         <PlusIcon />
       </button>
-      {waitingTask && (
-        <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />
-      )}
-      {withNotes && (
-        <NotesSheet
-          task={withNotes}
-          onClose={() => setNotesFor(null)}
-          onEdit={() => {
-            setNotesFor(null)
-            onOpen(withNotes.id)
-          }}
-        />
-      )}
     </div>
   )
 }

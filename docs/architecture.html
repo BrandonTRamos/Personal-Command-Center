@@ -439,7 +439,7 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Overdue / Today / Tomorrow / This week … groups, and a search box matching every word.',
+    what: 'Overdue / Today / Tomorrow / This week … groups, and a search box matching every word. On the phone each row is the title, a quiet details line and the due date in a chip on the right; tapping it opens the task.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: ['Grouping, sorting and search all happen in the app over the live Task list.'],
     files: ['src/lib/tasks.ts', 'src/screens/Tasks.tsx', 'src/desktop/TasksDesktop.tsx'],
@@ -449,7 +449,7 @@ const FEATURES = [
     what: 'Tasks waiting on someone else: their own tab, off Today, reminder paused; back on Today with a push on the follow-up day.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'agents>mcp', 'mcp>appsync'],
     flow: [
-      'The stopwatch button on a task row (or the task sheet\'s Status switch) writes waitingSince, waitingOn and followUp on the Task.',
+      'The task sheet\'s Status switch (or the stopwatch button on desktop task rows) writes waitingSince, waitingOn and followUp on the Task.',
       'notify skips the due-time reminder of a waiting task, and on its follow-up day sends a push at the morning brief time.',
       'Agents can add a task already waiting (waiting_on, follow_up) and see waiting tasks in get_today.',
     ],
