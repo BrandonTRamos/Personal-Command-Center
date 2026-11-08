@@ -36,7 +36,7 @@ export const handler = async () => {
 
   const now = new Date()
   const { date } = localNow(now, TIMEZONE)
-  const [stored, logs, summaries, tasks, events, briefings] = await Promise.all([
+  const [stored, logs, summaries, allTasks, events, briefings] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
@@ -45,6 +45,7 @@ export const handler = async () => {
     // A few days' worth at most (the cleanup function deletes older ones).
     listAll((nextToken) => client.models.Briefing.list({ nextToken })),
   ])
+  const tasks = allTasks.filter(t => !t.maintenanceArchived)
   // What the brief shows right now: today's items and ones snoozed into today, minus checked-off and still-snoozed.
   const localDate = (iso: string) => localNow(new Date(iso), TIMEZONE).date
   const brief = summaries

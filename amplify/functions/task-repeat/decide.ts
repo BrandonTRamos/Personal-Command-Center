@@ -33,6 +33,13 @@ export function taskFromImage(image: Image | undefined): Task | null {
     repeatFrom: str(image, 'repeatFrom') as RepeatFrom | undefined,
     repeatOf: str(image, 'repeatOf'),
     nextId: str(image, 'nextId'),
+    notes: str(image, 'notes'),
+    maintenanceId: str(image, 'maintenanceId'),
+    maintenanceArea: str(image, 'maintenanceArea'),
+    maintenanceWho: str(image, 'maintenanceWho'),
+    maintenanceFrequency: str(image, 'maintenanceFrequency'),
+    maintenanceArchived: image.maintenanceArchived?.BOOL,
+    maintenanceError: str(image, 'maintenanceError'),
   }
 }
 
@@ -43,7 +50,7 @@ export type Action = { kind: 'next'; task: Task } | { kind: 'undo'; task: Task }
  * back ("undo"). Anything else, including this function's own writes, needs nothing.
  */
 export function decide(before: Task | null, after: Task | null): Action {
-  if (!before || !after || !after.repeat) return null
+  if (!before || !after || (!after.repeat && !after.maintenanceId)) return null
   if (!before.done && after.done && !after.nextId) return { kind: 'next', task: after }
   if (before.done && !after.done) return { kind: 'undo', task: after }
   return null

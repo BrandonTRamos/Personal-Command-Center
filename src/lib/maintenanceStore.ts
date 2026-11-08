@@ -1,0 +1,156 @@
+import type { Task } from '../data/types'
+import {
+  maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor,
+  type MaintenancePatch,
+} from './maintenance'
+
+/** All writes must throw on provider errors. The app adapter adds optimistic state and error feedback. */
+export type MaintenanceStore = {
+  get: (id: string) => Promise<Task | null>
+  list: () => Promise<Task[]>
+  create: (task: Task) => Promise<Task>
+  update: (id: string, patch: Partial<Task>) => Promise<Task>
+  remove: (id: string) => Promise<void>
+}
+
+async function required(store: MaintenanceStore, id: string) {
+  const task = await store.get(id)
+  if (!task?.maintenanceId) throw new Error('This maintenance item is no longer available.')
+  return task
+}
+
+/** A conditional create conflict is success only when it is the same maintenance family. Never overwrite it. */
+async function createOnce(store: MaintenanceStore, task: Task) {
+  const existing = await store.get(task.id)
+  if (existing) {
+    if (existing.maintenanceId !== task.maintenanceId) throw new Error('Maintenance record identity conflict.')
+    return existing
+  }
+  try { return await store.create(task) } catch (error) {
+    const winner = await store.get(task.id)
+    if (winner && winner.maintenanceId === task.maintenanceId) return winner
+    throw error
+  }
+}
+
+export async function importMaintenance(store: MaintenanceStore) {
+  for (const task of maintenanceSeed()) await createOnce(store, task)
+}
+
+const untouched = (task: Task) => !task.done && task.createdAt === task.updatedAt
+
+export async function syncMaintenanceArchive(store: MaintenanceStore, rootId: string) {
+  const family = (await store.list()).filter(t => t.maintenanceId === rootId && !t.done)
+  for (const task of family) {
+    // Read authority anew, including when processing a delayed archive/restore stream event.
+    const root = await required(store, rootId)
+    if (!!task.maintenanceArchived !== !!root.maintenanceArchived)
+      await store.update(task.id, { maintenanceArchived: !!root.maintenanceArchived })
+  }
+}
+
+export async function archiveMaintenance(store: MaintenanceStore, id: string, archived: boolean) {
+  const task = await required(store, id)
+  await store.update(task.maintenanceId!, { maintenanceArchived: archived })
+  await syncMaintenanceArchive(store, task.maintenanceId!)
+}
+
+/** Safe to run concurrently from the app, the stream, or a user retry. */
+export async function ensureMaintenanceNext(store: MaintenanceStore, id: string) {
+  let task = await required(store, id)
+  if (!task.done) return
+  const completedOn = task.doneAt ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+  try {
+    const root = await required(store, task.maintenanceId!)
+    const next = await createOnce(store, { ...maintenanceSuccessor(task, completedOn), maintenanceArchived: !!root.maintenanceArchived })
+    task = await required(store, id)
+    if (!task.done) {
+      await settleMaintenanceUndo(store, id, completedOn)
+      return
+    }
+    if (task.nextId !== next.id || task.maintenanceError)
+      await store.update(id, { nextId: next.id, maintenanceError: undefined })
+    await syncMaintenanceArchive(store, task.maintenanceId!)
+  } catch (error) {
+    try { await store.update(id, { maintenanceError: 'Completion recorded. Next occurrence needs a retry.' }) } catch { /* A failed write is still surfaced by the caller. */ }
+    throw error
+  }
+}
+
+function validateCompletion(date: string, today: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) !== date)
+    throw new Error('Enter a valid completion date.')
+  if (date > today) throw new Error('Completion cannot be in the future.')
+}
+
+export async function completeMaintenance(store: MaintenanceStore, id: string, date: string, today: string) {
+  validateCompletion(date, today)
+  const task = await required(store, id)
+  const root = await required(store, task.maintenanceId!)
+  if (root.maintenanceArchived) throw new Error('Restore this item before recording work.')
+  if (!task.done) await store.update(id, { done: true, doneAt: date, maintenanceError: undefined })
+  await ensureMaintenanceNext(store, id)
+}
+
+/** Rechecks after the reopen write to reconcile a successor edited concurrently with Undo. */
+export async function settleMaintenanceUndo(store: MaintenanceStore, id: string, previousDoneAt?: string) {
+  const parent = await required(store, id)
+  if (parent.done) return
+  const next = await store.get(maintenanceSuccessor(parent, previousDoneAt ?? '').id)
+  if (next && !untouched(next)) {
+    await store.update(id, { done: true, doneAt: previousDoneAt, maintenanceError: 'Undo was not applied: the next occurrence has changed.' })
+    throw new Error('The next occurrence has changed. Its earlier completion was kept.')
+  }
+  if (next) await store.remove(next.id)
+  await store.update(id, { nextId: undefined, maintenanceError: undefined })
+}
+
+export async function undoMaintenance(store: MaintenanceStore, id: string) {
+  const task = await required(store, id)
+  if (!task.done) return
+  const next = await store.get(maintenanceSuccessor(task, task.doneAt ?? '').id)
+  if (next && !untouched(next)) throw new Error('The next occurrence has changed. Its earlier completion was kept.')
+  await store.update(id, { done: false, doneAt: undefined })
+  await settleMaintenanceUndo(store, id, task.doneAt)
+}
+
+export async function saveMaintenance(store: MaintenanceStore, id: string, patch: MaintenancePatch, today: string) {
+  const task = await required(store, id)
+  if (task.done) throw new Error('Completed entries are retained history. Edit the current occurrence instead.')
+  if (!(patch.title.trim())) throw new Error('Enter a title.')
+  const schedule = maintenanceSchedule(task, patch, today)
+  if (patch.lastDone) {
+    await createOnce(store, {
+      ...task, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
+      done: true, doneAt: patch.lastDone, nextId: undefined, repeatOf: undefined,
+      createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
+    })
+  }
+  await store.update(id, {
+    title: patch.title.trim(), description: patch.description.trim(), notes: patch.notes.trim(),
+    ...schedule, maintenanceError: undefined,
+  })
+}
+
+export type MaintenanceActions = {
+  import: () => Promise<boolean>
+  save: (id: string, patch: MaintenancePatch) => Promise<boolean>
+  complete: (id: string, date?: string) => Promise<boolean>
+  undo: (id: string) => Promise<boolean>
+  archive: (id: string, archived: boolean) => Promise<boolean>
+  retry: (id: string) => Promise<boolean>
+}
+
+export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void): MaintenanceActions {
+  const run = async (what: string, action: () => Promise<void>) => {
+    try { await action(); return true } catch (error) { onError(what, error); return false }
+  }
+  return {
+    import: () => run('import the maintenance checklist', () => importMaintenance(store)),
+    save: (id, patch) => run('save maintenance', () => saveMaintenance(store, id, patch, today())),
+    complete: (id, date) => run('record maintenance', () => completeMaintenance(store, id, date ?? today(), today())),
+    undo: id => run('undo maintenance', () => undoMaintenance(store, id)),
+    archive: (id, archived) => run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
+    retry: id => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),
+  }
+}

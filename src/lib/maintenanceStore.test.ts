@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import type { Task } from '../data/types'
+import { maintenanceGroups, maintenanceSeed, maintenanceSuccessor } from './maintenance'
+import {
+  importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
+  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, type MaintenanceStore,
+} from './maintenanceStore'
+
+function memory(initial: Task[] = []) {
+  const rows = new Map(initial.map(t => [t.id, structuredClone(t)]))
+  let tick = 0
+  let failId = ''
+  const store: MaintenanceStore = {
+    get: async id => structuredClone(rows.get(id) ?? null),
+    list: async () => structuredClone([...rows.values()]),
+    create: async task => {
+      if (task.id === failId) throw new Error('Offline')
+      if (rows.has(task.id)) throw new Error('Already exists')
+      const timestamp = String(++tick)
+      const saved = { ...task, createdAt: timestamp, updatedAt: timestamp }
+      rows.set(task.id, saved)
+      return structuredClone(saved)
+    },
+    update: async (id, patch) => {
+      if (id === failId) throw new Error('Offline')
+      const task = rows.get(id)
+      if (!task) throw new Error('Not found')
+      const saved = { ...task, ...patch, id, updatedAt: String(++tick) }
+      rows.set(id, saved)
+      return structuredClone(saved)
+    },
+    remove: async id => { rows.delete(id) },
+  }
+  return { store, rows, fail: (id: string) => { failId = id } }
+}
+const today = '2026-11-08'
+const root = () => maintenanceSeed()[0]
+
+describe('maintenance persistence', () => {
+  it('imports concurrently once, retries missing rows, and never resets saved work', async () => {
+    const { store } = memory()
+    await Promise.all([importMaintenance(store), importMaintenance(store)])
+    expect(await store.list()).toHaveLength(27)
+    await store.update(root().id, { due: '2026-11-20', notes: 'My own notes' })
+    await importMaintenance(store)
+    expect(await store.get(root().id)).toMatchObject({ due: '2026-11-20', notes: 'My own notes' })
+    const partial = memory()
+    partial.fail(maintenanceSeed()[3].id)
+    await expect(importMaintenance(partial.store)).rejects.toThrow('Offline')
+    partial.fail('')
+    await importMaintenance(partial.store)
+    expect(await partial.store.list()).toHaveLength(27)
+  })
+
+  it('records one completion and one deterministic successor across concurrent retries', async () => {
+    const { store } = memory([root()])
+    await Promise.all([completeMaintenance(store, root().id, today, today), completeMaintenance(store, root().id, today, today)])
+    await ensureMaintenanceNext(store, root().id)
+    const group = maintenanceGroups(await store.list())[0]
+    expect(group.history).toHaveLength(1)
+    expect(group.current).toMatchObject({ due: '2026-12-08', repeatOf: root().id })
+    expect(await store.list()).toHaveLength(2)
+  })
+
+  it('keeps an unconfigured multi-year job open without inventing a next date', async () => {
+    const task = maintenanceSeed().find(t => t.maintenanceFrequency === 'Every few years')!
+    const { store } = memory([task])
+    await completeMaintenance(store, task.id, today, today)
+    expect(maintenanceGroups(await store.list())[0].current).toMatchObject({ due: null, repeat: undefined })
+  })
+
+  it('saves a real historical date once, respecting explicit next due and preserving original notes', async () => {
+    const { store } = memory([root()])
+    const patch = { title: 'Smoke alarms', description: 'Test each unit', notes: 'Upstairs done too', due: '2026-12-01', lastDone: '2026-10-01' }
+    await saveMaintenance(store, root().id, patch, today)
+    await saveMaintenance(store, root().id, patch, today)
+    const group = maintenanceGroups(await store.list())[0]
+    expect(group.history).toHaveLength(1)
+    expect(group.history[0].doneAt).toBe('2026-10-01')
+    expect(group.current).toMatchObject({ due: '2026-12-01', notes: 'Upstairs done too' })
+    await expect(saveMaintenance(store, group.history[0].id, patch, today)).rejects.toThrow(/completed/i)
+  })
+
+  it('allows undo only while the successor is untouched, without erasing prior history', async () => {
+    const { store } = memory([root()])
+    await completeMaintenance(store, root().id, today, today)
+    const next = maintenanceGroups(await store.list())[0].current!
+    await store.update(next.id, { due: '2026-12-20' })
+    await expect(undoMaintenance(store, root().id)).rejects.toThrow(/changed/i)
+    expect((await store.get(root().id))?.done).toBe(true)
+    const fresh = memory([root()])
+    await completeMaintenance(fresh.store, root().id, today, today)
+    await undoMaintenance(fresh.store, root().id)
+    expect(await fresh.store.list()).toHaveLength(1)
+    expect((await fresh.store.get(root().id))?.done).toBe(false)
+  })
+
+  it('honors archive state during pending creation, stale reconciliation, and restoration', async () => {
+    const { store } = memory([root()])
+    await store.update(root().id, { done: true, doneAt: today })
+    await archiveMaintenance(store, root().id, true)
+    await ensureMaintenanceNext(store, root().id)
+    expect(maintenanceGroups(await store.list())[0]).toMatchObject({ archived: true, current: { maintenanceArchived: true } })
+    await archiveMaintenance(store, root().id, false)
+    await syncMaintenanceArchive(store, root().id)
+    expect(maintenanceGroups(await store.list())[0]).toMatchObject({ archived: false, current: { maintenanceArchived: false } })
+  })
+
+  it('surfaces successor failures and retries without duplicating the saved completion', async () => {
+    const m = memory([root()])
+    m.fail(maintenanceSuccessor(root(), today).id)
+    await expect(completeMaintenance(m.store, root().id, today, today)).rejects.toThrow(/Offline/)
+    expect((await m.store.get(root().id))?.done).toBe(true)
+    m.fail('')
+    await ensureMaintenanceNext(m.store, root().id)
+    expect(maintenanceGroups(await m.store.list())[0].history).toHaveLength(1)
+    await expect(completeMaintenance(m.store, root().id, '2027-01-01', today)).rejects.toThrow(/future/i)
+  })
+})

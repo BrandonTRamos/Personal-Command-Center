@@ -45,6 +45,12 @@ describe('taskFromImage', () => {
 })
 
 describe('decide', () => {
+  it('retains maintenance metadata and creates an undated successor even without an interval', () => {
+    const before = task({ done: false, maintenanceId: 'root', maintenanceArea: 'Roof', maintenanceWho: 'Pro', maintenanceFrequency: 'Every few years', maintenanceArchived: false })
+    const after = task({ done: true, doneAt: '2026-11-08', maintenanceId: 'root' })
+    expect(before).toMatchObject({ maintenanceId: 'root', maintenanceArea: 'Roof', maintenanceWho: 'Pro', maintenanceFrequency: 'Every few years', maintenanceArchived: false })
+    expect(decide(before, after)).toEqual({ kind: 'next', task: after })
+  })
   it('makes the next occurrence when a repeating task is completed', () => {
     const before = task({ ...repeating, done: false })
     const after = task({ ...repeating, done: true, doneAt: '2026-10-22' })
