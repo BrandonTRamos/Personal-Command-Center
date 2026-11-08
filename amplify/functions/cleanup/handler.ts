@@ -3,6 +3,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/cleanup'
 import type { Schema } from '../../data/resource'
+import { expiredRepeat } from './tasks'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -58,7 +59,7 @@ export const handler = async () => {
   const oldDone = await listAll((nextToken) =>
     client.models.Task.list({ filter: { done: { eq: true }, doneAt: { lt: repeatCutoff } }, nextToken }),
   )
-  const oldRepeats = oldDone.filter((t) => t.repeat)
+  const oldRepeats = oldDone.filter((t) => expiredRepeat(t, repeatCutoff))
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
   console.log(

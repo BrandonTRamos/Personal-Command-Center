@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { mockTasks } from '../data/mock'
 import type { NewTask, Task, TaskPatch, Waiting } from '../data/types'
 import { backendConfigured, client } from './backend'
@@ -11,9 +11,19 @@ import { orderUpdates } from './reorder'
 import { matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
+import { maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
+import { maintenanceDataStore } from './maintenanceDataStore'
+import { taskRecord, taskUpdateFields } from './taskRecord'
+import { reportSaveError } from './saveErrors'
+import { maintenanceMutation } from './maintenanceMutation'
+import type { GraphQLQuery } from 'aws-amplify/api'
+
+// A maintenance command may save its completion before a later successor write fails.
+const reportMaintenanceError = (what: string, error: unknown) => reportSaveError(what, error, false)
 
 export type TaskApi = {
   tasks: Task[]
+  maintenance: MaintenanceActions
   /**
    * Completing a repeating task also creates its next occurrence; unchecking it removes that again if untouched.
    * With a backend the task-repeat function does that, so it works from any device or app version.
@@ -103,8 +113,48 @@ const untouchedNext = (tasks: Task[], id: string) =>
 
 function useLocalTasks(): TaskApi {
   const [tasks, setTasks] = useState<Task[]>(() => mockTasks(new Date()))
+  const taskRef = useRef(tasks)
+  useEffect(() => { taskRef.current = tasks }, [tasks])
+  const store = useMemo<MaintenanceStore>(() => {
+    const commit = (rows: Task[]) => { taskRef.current = rows; setTasks(rows) }
+    return {
+      get: async id => taskRef.current.find(t => t.id === id) ?? null,
+      list: async () => [...taskRef.current],
+      create: async task => {
+        if (taskRef.current.some(t => t.id === task.id)) throw new Error('Already exists')
+        const timestamp = new Date().toISOString()
+        const created = { ...task, createdAt: timestamp, updatedAt: timestamp }
+        commit([...taskRef.current, created])
+        return created
+      },
+      update: async (id, patch, expected) => {
+        const task = taskRef.current.find(t => t.id === id)
+        if (!task) throw new Error('Item not found')
+        if (expected && Object.entries(expected).some(([key, value]) => task[key as keyof Task] !== value)) throw new Error('The maintenance item changed. Try again.')
+        const timestamp = new Date(Math.max(Date.now(), Date.parse(task.updatedAt ?? '') + 1 || 0)).toISOString()
+        const updated = { ...task, ...patch, updatedAt: timestamp }
+        commit(taskRef.current.map(t => t.id === id ? updated : t))
+        return updated
+      },
+      remove: async (id, expected) => {
+        const task = taskRef.current.find(t => t.id === id)
+        if (task && expected && Object.entries(expected).some(([key, value]) => task[key as keyof Task] !== value)) throw new Error('The maintenance item changed. Try again.')
+        commit(taskRef.current.filter(t => t.id !== id))
+      },
+    }
+  }, [])
+  const maintenance = useMemo<MaintenanceActions>(() => ({
+    import: () => maintenanceActions(store, today, reportMaintenanceError).import(),
+    save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
+    complete: (id, date) => maintenanceActions(store, today, reportMaintenanceError).complete(id, date),
+    undo: id => maintenanceActions(store, today, reportMaintenanceError).undo(id),
+    archive: (id, archived) => maintenanceActions(store, today, reportMaintenanceError).archive(id, archived),
+    retry: id => maintenanceActions(store, today, reportMaintenanceError).retry(id),
+  }), [store])
 
   const toggle = useCallback((id: string) => {
+    const item = taskRef.current.find(t => t.id === id)
+    if (item?.maintenanceId) { void (item.done ? maintenance.undo(id) : maintenance.complete(id)); return }
     setTasks((prev) => {
       const task = prev.find((t) => t.id === id)
       if (!task) return prev
@@ -121,7 +171,7 @@ function useLocalTasks(): TaskApi {
       const fields = occurrenceAfter(task, next)
       return [...done, { ...fields, id: crypto.randomUUID(), createdAt: now, updatedAt: now }]
     })
-  }, [])
+  }, [maintenance])
 
   const add = useCallback((task: NewTask) => {
     const id = crypto.randomUUID()
@@ -134,12 +184,13 @@ function useLocalTasks(): TaskApi {
   }, [])
 
   const remove = useCallback((id: string) => {
+    if (taskRef.current.find(t => t.id === id)?.maintenanceId) { void maintenance.archive(id, true); return }
     setTasks((prev) => prev.filter((t) => t.id !== id))
-  }, [])
+  }, [maintenance])
 
   const removeMany = useCallback((ids: string[]) => {
     const gone = new Set(ids)
-    setTasks((prev) => prev.filter((t) => !gone.has(t.id)))
+    setTasks((prev) => prev.filter((t) => t.maintenanceId || !gone.has(t.id)))
   }, [])
 
   const reschedule = useCallback((id: string, due: string) => {
@@ -164,12 +215,28 @@ function useLocalTasks(): TaskApi {
     setTasks((prev) => prev.map((t) => (place.has(t.id) ? { ...t, sortOrder: place.get(t.id) } : t)))
   }, [])
 
-  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
+  return { tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
 function useBackendTasks(): TaskApi {
   const { items: tasks, receive, write } = useOptimisticList<Task>()
+  const store = useMemo(() => maintenanceDataStore({
+    get: id => client!.models.Task.get({ id }),
+    list: nextToken => client!.models.Task.list({ nextToken }),
+    create: task => {
+      const { createdAt, updatedAt, ...fields } = task
+      void createdAt; void updatedAt
+      return client!.models.Task.create(fields)
+    },
+    update: (id, patch, expected) => expected
+      ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'update', id, patch, expected)
+      : client!.models.Task.update({ ...taskUpdateFields(patch), id }),
+    remove: (id, expected) => expected
+      ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'delete', id, {}, expected)
+      : client!.models.Task.delete({ id }),
+  }, () => tasks, write), [tasks, write])
+  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError), [store])
   const resumed = useResumeCount()
 
   useEffect(() => {
@@ -178,6 +245,7 @@ function useBackendTasks(): TaskApi {
         splashLoaded('tasks')
         receive(
           items.map((t) => ({
+            ...taskRecord(t),
             id: t.id,
             title: t.title,
             due: t.due ?? null,
@@ -216,6 +284,7 @@ function useBackendTasks(): TaskApi {
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
       if (!task) return
+      if (task.maintenanceId) { void (task.done ? maintenance.undo(id) : maintenance.complete(id)); return }
       const done = !task.done
       const doneAt = done ? today() : undefined
       // `null` clears doneAt; undefined would leave the stored value untouched. The next occurrence of a repeating
@@ -224,7 +293,7 @@ function useBackendTasks(): TaskApi {
         client!.models.Task.update({ id, done, doneAt: doneAt ?? null }),
       )
     },
-    [tasks, write],
+    [tasks, write, maintenance],
   )
 
   const add = useCallback(
@@ -286,12 +355,13 @@ function useBackendTasks(): TaskApi {
   const remove = useCallback(
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
+      if (task?.maintenanceId) { void maintenance.archive(id, true); return }
       void write(id, null, `delete “${task?.title ?? 'task'}”`, () => client!.models.Task.delete({ id }))
     },
-    [tasks, write],
+    [tasks, write, maintenance],
   )
 
-  const removeMany = useCallback((ids: string[]) => ids.forEach(remove), [remove])
+  const removeMany = useCallback((ids: string[]) => ids.filter(id => !tasks.find(t => t.id === id)?.maintenanceId).forEach(remove), [remove, tasks])
 
   const reschedule = useCallback(
     (id: string, due: string) => {
@@ -352,7 +422,7 @@ function useBackendTasks(): TaskApi {
     [tasks, write],
   )
 
-  return { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
+  return { tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
 }
 
 export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks

@@ -78,6 +78,12 @@ export const HomeIcon = (p: IconProps) => (
   </Icon>
 )
 
+export const WrenchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m14 6 4 4 3-3a6 6 0 0 1-8 8l-6 6a2.1 2.1 0 0 1-3-3l6-6a6 6 0 0 1 8-8z" />
+  </Icon>
+)
+
 export const CalendarIcon = (p: IconProps) => (
   <Icon {...p}>
     <rect x="3" y="5" width="18" height="16" rx="2" />

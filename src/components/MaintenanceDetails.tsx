@@ -1,0 +1,109 @@
+import { useId, useState, type SubmitEvent } from 'react'
+import type { Task } from '../data/types'
+import { toISODate } from '../lib/dates'
+import { firstOnOrAfter } from '../lib/repeat'
+import { maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceSuccessor, type MaintenanceGroup } from '../lib/maintenance'
+import { useNow } from '../lib/now'
+import type { TaskApi } from '../lib/useTasks'
+import { CloseIcon } from './Icons'
+
+export type MaintenanceDetailsProps = {
+  task: Task
+  group: MaintenanceGroup
+  api: TaskApi
+  onClose?: () => void
+  onComplete?: (task: Task) => void
+  onCurrent?: (id: string) => void
+}
+
+export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCurrent }: MaintenanceDetailsProps) {
+  const fieldId = useId()
+  const today = toISODate(useNow())
+  const [title, setTitle] = useState(task.title)
+  const [description, setDescription] = useState(task.description ?? '')
+  const [notes, setNotes] = useState(task.notes ?? '')
+  const [due, setDue] = useState(task.due ?? '')
+  const [lastDone, setLastDone] = useState('')
+  const [interval, setInterval] = useState(() => String(maintenanceInterval(task) ?? ''))
+  const [anchor, setAnchor] = useState(() => task.repeat && ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '') ? firstOnOrAfter(task.repeat, today) ?? '' : '')
+  const [completedOn, setCompletedOn] = useState(today)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const seasonal = ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '')
+  const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null }
+  let schedule: ReturnType<typeof maintenanceSchedule> | undefined
+  let validation = ''
+  try { schedule = maintenanceSchedule(task, input, today) } catch (error) { validation = (error as Error).message }
+  const nextAfterDone = schedule ? maintenanceSuccessor({ ...task, ...schedule }, completedOn).due : null
+  const initialLastDone = group.history[0]?.doneAt
+  const successor = api.tasks.find(t => t.repeatOf === task.id && !t.done)
+  const canUndo = !successor || successor.updatedAt === successor.createdAt
+  const historyOnly = maintenanceHistoryOnly(task)
+
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (validation || !title.trim()) return
+    setBusy(true); setMessage('')
+    const ok = await api.maintenance.save(task.id, input)
+    setBusy(false)
+    if (ok) { setDue(schedule?.due ?? ''); setLastDone(''); setMessage('Saved.'); onClose?.() }
+    else setMessage('Could not save. Check the error message and try again.')
+  }
+
+  const complete = async () => {
+    if (validation || !title.trim()) return
+    setBusy(true); setMessage('')
+    const saved = await api.maintenance.save(task.id, input)
+    const ok = saved && await api.maintenance.complete(task.id, completedOn)
+    setBusy(false)
+    if (ok) { onComplete?.(task); onClose?.() }
+    else setMessage('Could not finish recording this work. Check the error message and retry.')
+  }
+
+  const archive = async () => {
+    setBusy(true)
+    const ok = await api.maintenance.archive(task.id, !group.archived)
+    setBusy(false)
+    if (ok) onClose?.()
+    else setMessage('Could not change archive state. Try again.')
+  }
+
+  return (
+    <section className="maintenance-details">
+      <div className="maintenance-detail-kicker"><span>{task.maintenanceArea}</span>{onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close maintenance details"><CloseIcon /></button>}</div>
+      <h2>{task.title}</h2>
+      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}</div>
+      <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div><div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div></dl>
+      <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
+      {task.notes && <><h3>Notes</h3><p className="maintenance-instructions">{task.notes}</p></>}
+      {task.maintenanceError && <div className="maintenance-notice" role="alert">{task.maintenanceError}<button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); await api.maintenance.retry(task.id); setBusy(false) }}>Retry next occurrence</button></div>}
+      {task.done ? <>
+        <p className="maintenance-help">This completion is kept in your service history.</p>
+        <div className="maintenance-actions">{group.current && <button type="button" className="btn" onClick={() => onCurrent?.(group.current!.id)}>Current item</button>}
+          {!historyOnly && <button type="button" className="btn ghost" disabled={busy || !canUndo} onClick={async () => { setBusy(true); const ok = await api.maintenance.undo(task.id); setBusy(false); if (ok) onClose?.() }}>Undo completion</button>}</div>
+        {historyOnly ? <p className="maintenance-help">This recorded last-done date is retained history. Use Current item to change the schedule.</p> : !canUndo && <p className="maintenance-help">The next occurrence has changed, so this completion cannot be undone.</p>}
+        {group.pending && <button type="button" className="btn" disabled={busy} onClick={() => void api.maintenance.retry(task.id)}>Retry next occurrence</button>}
+      </> : <form onSubmit={save}>
+        <fieldset disabled={busy || group.archived}>
+          <label className="field-label" htmlFor={`${fieldId}-due`}>Next due<input id={`${fieldId}-due`} className="field" type="date" value={due} onChange={e => setDue(e.target.value)} /></label>
+          {!group.history.length && <label className="field-label">Last done (optional)<input className="field" type="date" max={today} value={lastDone} onChange={e => setLastDone(e.target.value)} /><span className="maintenance-help">Use a real date. Leave Next due blank to calculate it from this completion.</span></label>}
+          {seasonal ? <label className="field-label">Annual {task.maintenanceFrequency?.toLowerCase()} anchor<input className="field" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /><span className="maintenance-help">{task.maintenanceFrequency === 'Spring' ? 'March–May' : 'September–November'}. Deferring this job keeps its annual month and day.</span></label> : <label className="field-label">Repeat every<div className="maintenance-interval"><input className="field" type="number" min="1" max="999" step="1" value={interval} onChange={e => setInterval(e.target.value)} aria-label="Repeat interval" /><span>{['Monthly', 'Every 3 months'].includes(task.maintenanceFrequency ?? '') ? 'months after completion' : 'years after completion'}</span></div>{!interval && <span className="maintenance-help">Choose an exact interval to enable automatic scheduling.</span>}</label>}
+          <details className="maintenance-edit"><summary>Edit title, instructions & notes</summary>
+            <label className="field-label">Title<input className="field" value={title} onChange={e => setTitle(e.target.value)} required /></label>
+            <label className="field-label">Instructions<textarea className="field" rows={5} value={description} onChange={e => setDescription(e.target.value)} /></label>
+            <label className="field-label">Notes<textarea className="field" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></label>
+          </details>
+          {validation && <p className="maintenance-validation" role="alert">{validation}</p>}
+          {schedule?.due && <p className="maintenance-help">Next due: {maintenanceDate(schedule.due)}</p>}
+          <button type="submit" className="btn maintenance-save" disabled={busy || !!validation || !title.trim()}>{busy ? 'Saving…' : 'Save schedule'}</button>
+          <div className="maintenance-complete"><label className="field-label">Completed on<input className="field" type="date" max={today} value={completedOn} onChange={e => setCompletedOn(e.target.value)} /></label><p className="maintenance-help">Next after completion: {nextAfterDone ? maintenanceDate(nextAfterDone) : 'Needs scheduling'}</p><button type="button" className="btn maintenance-done" disabled={busy || !!validation || !completedOn || completedOn > today || !title.trim()} onClick={complete}>Mark done</button></div>
+        </fieldset>
+      </form>}
+      <p className="maintenance-message" role="status">{message}</p>
+      <h3>Service history</h3>
+      {group.history.length ? <ol className="maintenance-history-small">{group.history.map(t => <li key={t.id}><strong>{maintenanceDate(t.doneAt)}</strong><span>{t.title}</span></li>)}</ol> : <p className="maintenance-help">No completions recorded yet.</p>}
+      <button type="button" className="btn ghost maintenance-archive" disabled={busy} onClick={archive}>{group.archived ? 'Restore item' : 'Archive item'}</button>
+      <p className="maintenance-help">Archiving stops tracking this job and keeps its history.</p>
+    </section>
+  )
+}

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { saveErrorText } from './saveErrors'
 
 describe('saveErrorText', () => {
+  it('does not claim an entire multi-write command was rolled back after a partial save', () => {
+    expect(saveErrorText('record maintenance', new Error('Next occurrence failed'), true, false).detail)
+      .toBe('Next occurrence failed. Check the saved item before retrying.')
+  })
   it('says what failed and that the change was undone', () => {
     expect(saveErrorText('add “Buy milk”', new Error('Network error'), true)).toEqual({
       title: "Couldn't add “Buy milk”",

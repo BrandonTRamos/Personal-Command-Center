@@ -87,9 +87,9 @@ const store: Store = {
       store.taskCategories(),
     ])
     // Waiting tasks are listed on their own, not as overdue or due today.
-    const due = open.filter((t) => !isWaiting(t) && t.due && t.due <= date)
+    const due = open.filter((t) => !t.maintenanceArchived && !isWaiting(t) && t.due && t.due <= date)
     const waiting = open
-      .filter(isWaiting)
+      .filter(t => !t.maintenanceArchived && isWaiting(t))
       .sort((a, b) => (a.waitingSince ?? '').localeCompare(b.waitingSince ?? ''))
     const view = (t: (typeof open)[number]) => ({
       id: t.id,

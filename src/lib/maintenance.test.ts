@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import type { Task } from '../data/types'
+import {
+  maintenanceSeed, maintenanceGroups, regularTasks, maintenanceSchedule,
+  maintenanceSuccessor, maintenanceSections, clearableCompletedTasks,
+  maintenanceHistory,
+} from './maintenance'
+
+const today = '2026-11-08'
+const job = (patch: Partial<Task> = {}): Task => ({ ...maintenanceSeed()[0], ...patch })
+
+describe('maintenance import and selection', () => {
+  it('orders service history across families newest first, including archived jobs', () => {
+    const a = job({ done: true, doneAt: '2026-10-01', maintenanceArchived: true })
+    const b = { ...maintenanceSeed()[1], done: true, doneAt: '2026-11-01' }
+    expect(maintenanceHistory([a, b]).map(t => t.id)).toEqual([b.id, a.id])
+  })
+  it('preserves all 27 unique source rows, instructions and notes without assigning dates', () => {
+    const seed = maintenanceSeed()
+    expect(seed).toHaveLength(27)
+    expect(new Set(seed.map(t => t.id)).size).toBe(27)
+    expect(seed.every(t => t.id === t.maintenanceId && t.due === null && !t.done && t.description)).toBe(true)
+    expect(seed.filter(t => t.maintenanceArea === 'Gutters')).toHaveLength(2)
+    expect(seed.find(t => t.maintenanceFrequency === 'Every few years')?.repeat).toBeUndefined()
+    expect(seed.find(t => t.maintenanceArea === 'Fireplace / chimney')?.notes).toContain('Skip this')
+  })
+
+  it('groups by identity, keeps history, and uses the retained root archive state', () => {
+    const root = job({ done: true, doneAt: '2026-10-08', maintenanceArchived: true })
+    const next = { ...root, id: 'next', title: 'A new title', done: false, due: today, repeatOf: root.id }
+    const group = maintenanceGroups([next, root])[0]
+    expect(group).toMatchObject({ id: root.id, current: next, history: [root], archived: true })
+    expect(regularTasks([root, next])).toEqual([])
+  })
+
+  it('shares scheduled occurrence IDs with Tasks without an undated backlog or retained-history clutter', () => {
+    const ordinary: Task = { id: 'ordinary', title: 'Buy milk', done: false, due: null }
+    const due = job({ due: today })
+    const history = { ...due, id: 'old', done: true, doneAt: '2026-10-08' }
+    expect(regularTasks([...maintenanceSeed().slice(1), due, history, ordinary]).map(t => t.id)).toEqual([due.id, ordinary.id])
+    expect(clearableCompletedTasks([history, { ...ordinary, done: true }]).map(t => t.id)).toEqual(['ordinary'])
+  })
+
+  it('groups actual overdue/today/upcoming dates; all blank imports need scheduling', () => {
+    expect(maintenanceSections(maintenanceSeed(), today).needsScheduling).toHaveLength(27)
+    expect(maintenanceSections(maintenanceSeed(), today).today).toHaveLength(0)
+    const rows = maintenanceSeed().slice(0, 3).map((t, i) => ({ ...t, due: ['2026-11-07', today, '2026-11-20'][i] }))
+    const sections = maintenanceSections(rows, today)
+    expect([sections.overdue.length, sections.today.length, sections.coming.length]).toEqual([1, 1, 1])
+  })
+})
+
+describe('maintenance scheduling', () => {
+  it('keeps blank initial dates despite a known recurrence', () => {
+    expect(maintenanceSchedule(job(), { due: null }, today)).toMatchObject({ due: null, repeat: 'FREQ=MONTHLY', repeatFrom: 'done' })
+  })
+
+  it('uses completion-based intervals with month-end and leap-year clamping', () => {
+    expect(maintenanceSchedule(job(), { due: null, lastDone: '2026-01-31' }, today).due).toBe('2026-02-28')
+    const yearly = job({ maintenanceFrequency: 'Yearly', repeat: undefined })
+    expect(maintenanceSchedule(yearly, { due: null, lastDone: '2024-02-29' }, today).due).toBe('2025-02-28')
+    expect(maintenanceSchedule(job(), { due: '2026-12-01', lastDone: '2026-10-08' }, today).due).toBe('2026-12-01')
+    expect(() => maintenanceSchedule(job(), { due: null, lastDone: '2027-01-01' }, today)).toThrow(/future/i)
+    expect(() => maintenanceSchedule(job(), { due: '2026-02-30' }, today)).toThrow(/date/i)
+  })
+
+  it('requires an exact positive whole interval for multi-year automation', () => {
+    const t = job({ maintenanceFrequency: 'Every few years', repeat: undefined })
+    expect(maintenanceSchedule(t, { due: '2026-12-01' }, today).repeat).toBeUndefined()
+    expect(maintenanceSchedule(t, { due: null, interval: 3, lastDone: '2024-10-01' }, today)).toMatchObject({ due: '2027-10-01', repeat: 'FREQ=YEARLY;INTERVAL=3', repeatFrom: 'done' })
+    for (const interval of [0, -1, 1.5, 1000]) expect(() => maintenanceSchedule(t, { due: null, interval }, today)).toThrow(/interval/i)
+  })
+
+  it('clears multi-year automation when the interval is explicitly removed', () => {
+    const t = job({ maintenanceFrequency: 'Every few years', repeat: 'FREQ=YEARLY;INTERVAL=3' })
+    expect(maintenanceSchedule(t, { due: '2027-10-01', interval: null }, today).repeat).toBeUndefined()
+    expect(() => maintenanceSchedule(job(), { due: null, interval: null }, today)).toThrow(/interval/i)
+  })
+
+  it('keeps seasonal anchors after late completion and deferral', () => {
+    const fall = job({ maintenanceFrequency: 'Fall', repeat: undefined })
+    const schedule = maintenanceSchedule(fall, { due: '2026-11-15' }, today)
+    expect(schedule.repeatFrom).toBe('due')
+    const moved = { ...fall, ...schedule, due: '2027-01-15', done: true, doneAt: '2027-01-16' }
+    expect(maintenanceSuccessor(moved, '2027-01-16').due).toBe('2027-11-15')
+    expect(maintenanceSchedule({ ...fall, ...schedule }, { due: '2027-01-15' }, today).repeat).toBe(schedule.repeat)
+    expect(() => maintenanceSchedule(fall, { due: '2026-07-01' }, today)).toThrow(/fall/i)
+  })
+
+  it('creates deterministic successors with metadata, including an undated unconfigured job', () => {
+    const t = job({ repeat: 'FREQ=MONTHLY', repeatFrom: 'done', due: today, done: true, doneAt: today })
+    const a = maintenanceSuccessor(t, today)
+    expect(a.id).toBe(maintenanceSuccessor(t, today).id)
+    expect(a).toMatchObject({ due: '2026-12-08', done: false, repeatOf: t.id, maintenanceId: t.maintenanceId, maintenanceWho: 'DIY' })
+    const unknown = { ...t, repeat: undefined, maintenanceFrequency: 'Every few years' }
+    expect(maintenanceSuccessor(unknown, today)).toMatchObject({ due: null, done: false, maintenanceId: t.maintenanceId })
+  })
+})

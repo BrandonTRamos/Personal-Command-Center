@@ -1,0 +1,369 @@
+{
+  "sourceUrl": "https://docs.google.com/spreadsheets/d/1FEZk5yIMDaonydTeuBONIzWiof0PU7zvC8gmrwwSHzc/edit",
+  "sheet": "Checklist",
+  "range": "Checklist!A1:H35",
+  "capturedOn": "2026-11-08",
+  "headers": [
+    "Frequency",
+    "Area",
+    "Task",
+    "How to do it / what to look for",
+    "Who (DIY or Pro)",
+    "Last done",
+    "Next due",
+    "Notes"
+  ],
+  "rows": [
+    {
+      "sourceKey": "home-maintenance-v1-row-2",
+      "values": [
+        "Monthly",
+        "Safety",
+        "Test smoke and carbon monoxide alarms",
+        "Press the test button on each alarm. You should hear a loud beep. If it doesn't beep, replace the batteries or the whole unit.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-3",
+      "values": [
+        "Monthly",
+        "Heating & cooling",
+        "Check the heating/cooling air filter",
+        "Pull out the filter and hold it up to a light. If you can't see light through it, or it looks gray and dusty, replace it. Most filters need changing every 1–3 months.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-4",
+      "values": [
+        "Monthly",
+        "Plumbing",
+        "Look for leaks under sinks and around toilets, dishwasher, and washer",
+        "Open the cabinets under kitchen and bathroom sinks. Look for wet spots, drips, or water stains. Also check around the base of toilets, under the dishwasher, and around the washing machine hoses.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-5",
+      "values": [
+        "Monthly",
+        "Safety",
+        "Check fire extinguisher gauges",
+        "Look at the gauge on each extinguisher. The needle should be in the green (full) zone. If it's in the red, replace or recharge the extinguisher.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-6",
+      "values": [
+        "Every 3 months",
+        "Electrical",
+        "Test and reset the safety outlets (GFCI)",
+        "These are the outlets with Test and Reset buttons, usually in the kitchen, bathrooms, garage, and outside. Press Test — power should shut off. Then press Reset to turn it back on. If Test doesn't kill the power, call an electrician.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-7",
+      "values": [
+        "Every 3 months",
+        "Plumbing",
+        "Run water in sinks and showers you rarely use",
+        "Turn on the taps in guest bathrooms or unused sinks for a minute or two. This keeps the water in the drain traps from drying out (dry traps let sewer smells into the house).",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-8",
+      "values": [
+        "Every 3 months",
+        "Kitchen",
+        "Clean the garbage disposal and the range hood filter",
+        "For the disposal: run cold water, drop in a few ice cubes and a bit of dish soap, then run it. For the range hood: pull out the metal grease filter and wash it in hot soapy water (or the dishwasher if the label says it's OK).",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-9",
+      "values": [
+        "Spring",
+        "Heating & cooling",
+        "Air conditioning service",
+        "Have a licensed HVAC tech check and tune up the A/C before hot weather. They'll clean coils, check refrigerant, and make sure it's ready for summer.",
+        "Pro",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-10",
+      "values": [
+        "Spring",
+        "Outside / foundation",
+        "Walk around the outside of the house",
+        "Look for cracks in the foundation, peeling or bubbling paint, and gaps in the caulk around windows and doors. Note anything that looks new or getting worse.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-11",
+      "values": [
+        "Spring",
+        "Roof",
+        "Look at the roof from the ground",
+        "From the yard, look for missing, curled, or damaged shingles. Also watch for shingle granules collecting in the gutters. Don't climb up unless you're comfortable and have proper safety gear.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-12",
+      "values": [
+        "Spring",
+        "Gutters",
+        "Clean the gutters and check the downspouts",
+        "Scoop leaves and debris out of the gutters. Make sure downspouts are clear and carry water at least a few feet away from the foundation (use extensions if needed).",
+        "DIY",
+        "",
+        "",
+        "Can hire a gutter-cleaning service if you're not comfortable on a ladder"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-13",
+      "values": [
+        "Spring",
+        "Outside / plumbing",
+        "Check outdoor faucets and sprinklers for leaks",
+        "Turn on each outdoor faucet (hose bib) and look for dripping at the handle or where it meets the wall. Walk the sprinkler zones while they're running and watch for puddles, misting heads, or heads that don't pop up.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-14",
+      "values": [
+        "Fall",
+        "Heating & cooling",
+        "Furnace or heat pump service",
+        "Have a licensed HVAC tech service the heating system before cold weather. They'll clean, check safety controls, and make sure heat works reliably.",
+        "Pro",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-15",
+      "values": [
+        "Fall",
+        "Gutters",
+        "Clean the gutters after the leaves fall",
+        "Once most leaves are down, clear gutters again so winter rain and snowmelt can drain. Clogged gutters can cause ice dams and water damage.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-16",
+      "values": [
+        "Fall",
+        "Outside / plumbing",
+        "Turn off and drain outdoor faucets; unhook hoses",
+        "Disconnect all garden hoses. Turn off the indoor shut-off for each outdoor faucet (if you have one), then open the outdoor faucet to let remaining water drain out. This helps prevent pipes from freezing and bursting.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-17",
+      "values": [
+        "Fall",
+        "Windows & doors",
+        "Seal drafts around windows and doors",
+        "On a windy day, feel for drafts. Add weatherstripping or fresh caulk where you feel cold air coming in. Close storm windows if you have them.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-18",
+      "values": [
+        "Fall",
+        "Fireplace / chimney",
+        "Chimney check (if you have a fireplace)",
+        "Have a chimney sweep inspect and clean the chimney before you use the fireplace for the season. Creosote buildup is a fire hazard.",
+        "Pro",
+        "",
+        "",
+        "Skip this if you don't have a fireplace or wood stove"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-19",
+      "values": [
+        "Yearly",
+        "Pest control",
+        "Professional termite inspection",
+        "Termites are common in North Carolina. Hire a licensed pest company for an annual inspection. Between visits, watch for mud tubes on the foundation, wood that sounds hollow when tapped, and small piles of shed wings near windows or doors.",
+        "Pro",
+        "",
+        "",
+        "Common issue in Apex, NC"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-20",
+      "values": [
+        "Yearly",
+        "Plumbing / water heater",
+        "Flush the water heater and test its pressure-relief valve",
+        "Turn off power or gas to the water heater. Attach a hose to the drain valve at the bottom and flush out sediment into a bucket or floor drain (follow your manual). The pressure-relief valve is the safety valve (usually with a metal lever) that lets water out if the tank gets too hot — lift the lever briefly to make sure water comes out, then let it snap shut. If you're unsure, hire a plumber.",
+        "DIY or Pro",
+        "",
+        "",
+        "If you're not comfortable, hire a plumber"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-21",
+      "values": [
+        "Yearly",
+        "Electrical",
+        "Look at the breaker box",
+        "Open the panel cover (don't touch the wires). Look and smell for scorch marks, melted plastic, or a burning smell. If you see or smell any of that, or if breakers keep switching off on their own, call a licensed electrician right away.",
+        "DIY check; Pro if problems",
+        "",
+        "",
+        "Call an electrician if you see scorch marks, smell burning, or breakers trip on their own"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-22",
+      "values": [
+        "Yearly",
+        "Plumbing",
+        "Make sure the main water shut-off valve turns",
+        "Find the main shut-off (often near where the water line enters the house, or by the water meter). Turn it off and back on to confirm it isn't stuck. Knowing where it is and that it works helps in a plumbing emergency.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-23",
+      "values": [
+        "Yearly",
+        "Attic & crawl space",
+        "Check the attic and crawl space",
+        "Look for water stains or active leaks, mold or mildew, signs of pests (droppings, nests, chewed wires), and insulation that has been flattened or moved aside. Fix issues or call the right pro (roofer, pest control, insulation).",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-24",
+      "values": [
+        "Yearly",
+        "Laundry",
+        "Clean the dryer vent line all the way outside",
+        "Unplug the dryer. Disconnect the vent hose from the back and clean out lint. Also clear the outdoor vent flap so it opens freely. Lint buildup is a leading cause of house fires.",
+        "DIY",
+        "",
+        "",
+        "Or hire a dryer-vent cleaning service"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-25",
+      "values": [
+        "Yearly",
+        "Bathrooms / kitchen",
+        "Redo cracked caulk around tubs, showers, and sinks",
+        "Peel or scrape out old, cracked, or moldy caulk. Clean and dry the area thoroughly, then apply a fresh bead of bathroom/kitchen caulk and smooth it. Good caulk keeps water from getting behind fixtures.",
+        "DIY",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-26",
+      "values": [
+        "Every few years",
+        "Whole house",
+        "Full professional home inspection",
+        "Hire a licensed home inspector to go through the whole house — structure, roof, electrical, plumbing, HVAC, and more. Useful every few years, or before big renovations or if you're selling.",
+        "Pro",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-27",
+      "values": [
+        "Every few years",
+        "Roof",
+        "Professional roof inspection (every 3–5 years)",
+        "Have a roofing pro climb up and inspect shingles, flashing, valleys, and vents more thoroughly than you can from the ground. Catching problems early is cheaper than a full roof replacement.",
+        "Pro",
+        "",
+        "",
+        "About every 3–5 years"
+      ]
+    },
+    {
+      "sourceKey": "home-maintenance-v1-row-28",
+      "values": [
+        "Every few years",
+        "Safety",
+        "Replace smoke alarms and carbon monoxide alarms when they age out",
+        "Smoke alarms should be replaced at 10 years old; carbon monoxide alarms at about 5–7 years. The manufacture date is printed on the back of the unit. When in doubt, replace them.",
+        "DIY",
+        "",
+        "",
+        "Age is printed on the back of each unit"
+      ]
+    }
+  ]
+}
