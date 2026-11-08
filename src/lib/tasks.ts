@@ -187,6 +187,11 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
     repeatFrom: task.repeatFrom ?? 'due',
     repeatOf: task.id,
     done: false,
+    maintenanceId: task.maintenanceId,
+    maintenanceArea: task.maintenanceArea,
+    maintenanceWho: task.maintenanceWho,
+    maintenanceFrequency: task.maintenanceFrequency,
+    maintenanceArchived: task.maintenanceArchived,
   }
 }
 

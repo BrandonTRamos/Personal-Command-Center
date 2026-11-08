@@ -47,6 +47,12 @@ const schema = a.schema({
       repeatOf: a.string(),
       /** On a completed occurrence: the next one, created by the task-repeat function. */
       nextId: a.string(),
+      maintenanceId: a.string(),
+      maintenanceArea: a.string(),
+      maintenanceWho: a.string(),
+      maintenanceFrequency: a.string(),
+      maintenanceArchived: a.boolean(),
+      maintenanceError: a.string(),
       /**
        * Set while the task is waiting on someone else (src/lib/waiting.ts): when it started. Cleared when it goes back
        * to open; kept when it's completed, so unchecking it returns it to waiting.

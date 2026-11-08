@@ -42,6 +42,15 @@ export type Task = {
   repeatOf?: string
   /** On a completed occurrence: the next one (set by the task-repeat function). */
   nextId?: string
+  /** Stable retained root ID for one home-maintenance job and all its occurrences. */
+  maintenanceId?: string
+  maintenanceArea?: string
+  maintenanceWho?: string
+  maintenanceFrequency?: string
+  /** The retained root owns this state; open occurrences project it for backend readers. */
+  maintenanceArchived?: boolean
+  /** Retryable recurrence reconciliation failure, displayed in House. */
+  maintenanceError?: string
   /** ISO datetime it started waiting on someone else; unset when open (src/lib/waiting.ts). Kept once completed. */
   waitingSince?: string
   /** Who or what it's waiting on, e.g. "Mike". */
