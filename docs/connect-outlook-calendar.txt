@@ -3,7 +3,7 @@ CONNECTING THE WORK OUTLOOK CALENDAR
 
 The same scheduled function that copies Google Calendar (amplify/functions/calendar-sync)
 also reads your work Outlook calendar every 10 minutes, from its published .ics link, and
-shows those events as Work (orange). Read-only: nothing is written back to Outlook.
+shows those events as Work (blue). Read-only: nothing is written back to Outlook.
 
 It covers the same window as Google: 2 weeks back to 3 months ahead. Repeating meetings,
 moved or cancelled occurrences, all-day events and Teams links are handled. Meetings
@@ -32,7 +32,7 @@ Save. The next sync (within 10 minutes; no deploy needed once the code is live) 
 STEP 3: CHECK
 -------------
 The Calendar screen's footer says "Synced with Google and Outlook". Work meetings
-appear in orange. If it says "Outlook sync failing", the link stopped working.
+appear in blue. If it says "Outlook sync failing", the link stopped working.
 
 
 CHANGING OR REMOVING IT

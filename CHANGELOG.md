@@ -7,7 +7,10 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-08
 
 ### Added
-- Your work Outlook calendar shows in the app alongside Google: work meetings appear in orange on Calendar and Today (including repeating meetings, moved or cancelled ones, and Teams "Join meeting" links). It updates every 10 minutes from the calendar link you shared, which is kept as a private setting. The status at the bottom of Calendar says "Synced with Google and Outlook", or "Outlook sync failing" if the link stops working.
+- Your work Outlook calendar shows in the app alongside Google: work meetings appear in blue on Calendar and Today (including repeating meetings, moved or cancelled ones, and Teams "Join meeting" links). It updates every 10 minutes from the calendar link you shared, which is kept as a private setting. The status at the bottom of Calendar says "Synced with Google and Outlook", or "Outlook sync failing" if the link stops working.
+
+### Changed
+- Calendar colours: work (Outlook) meetings are now blue, and your private calendar moved to a purple-blue so the two stay easy to tell apart.
 
 ## 2026-11-07
 
