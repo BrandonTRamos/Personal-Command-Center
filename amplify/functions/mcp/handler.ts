@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto'
 import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
-import { DynamoDBClient, GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb'
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
@@ -11,6 +10,7 @@ import { taskCategories } from '../../../src/lib/tasks'
 import { reminderLabel } from '../../../src/lib/taskTime'
 import { isWaiting } from '../../../src/lib/waiting'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
+import { createKeyAuthenticator } from './access'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -41,27 +41,7 @@ function checked<T>(res: { data: T | null; errors?: unknown }): T {
 }
 
 const store: Store = {
-  async authenticate(token) {
-    if (!KEYS_TABLE) throw new Error('AGENT_KEYS_TABLE is not set')
-    const keyHash = createHash('sha256').update(token).digest('hex')
-    const { Item } = await dynamo.send(new GetItemCommand({ TableName: KEYS_TABLE, Key: { keyHash: { S: keyHash } } }))
-    if (!Item || Item.revokedAt || !Item.agent?.S) return null
-    // Shown as "last used" under Settings > Agent keys. Written at most hourly to keep requests fast.
-    const lastUsed = Item.lastUsedAt?.S ? Date.parse(Item.lastUsedAt.S) : 0
-    if (Date.now() - lastUsed > 60 * 60_000) {
-      await dynamo
-        .send(
-          new UpdateItemCommand({
-            TableName: KEYS_TABLE,
-            Key: { keyHash: { S: keyHash } },
-            UpdateExpression: 'SET lastUsedAt = :t',
-            ExpressionAttributeValues: { ':t': { S: new Date().toISOString() } },
-          }),
-        )
-        .catch((err) => console.error('Could not record key use', err))
-    }
-    return { name: Item.agent.S }
-  },
+  authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {
     // en-CA formats as YYYY-MM-DD.

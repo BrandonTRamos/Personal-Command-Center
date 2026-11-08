@@ -5,10 +5,11 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
+import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
-export type Agent = { name: string }
+export type Agent = { name: string; scopes: ToolScope[] }
 
 export type Priority = 'low' | 'normal' | 'high'
 
@@ -97,6 +98,9 @@ const JSON_HEADERS = { 'content-type': 'application/json' }
 
 /** DynamoDB items are capped at 400 KB; this leaves room for the rest of the record. */
 export const MAX_BRIEFING_BYTES = 350_000
+export const MAX_REQUEST_BYTES = 512 * 1024
+const MAX_BATCH_MESSAGES = 10
+const MAX_CONCURRENT_TOOLS = 2
 
 const TOOLS = [
   {
@@ -435,12 +439,14 @@ async function handleMessage(store: Store, agent: Agent, msg: JsonRpcRequest): P
     case 'ping':
       return rpcResult(msg.id, {})
     case 'tools/list':
-      return rpcResult(msg.id, { tools: TOOLS })
+      return rpcResult(msg.id, { tools: TOOLS.filter((tool) => agent.scopes.includes(tool.name as ToolScope)) })
     case 'tools/call': {
       const name = msg.params?.name
       if (typeof name !== 'string') return rpcError(msg.id, -32602, 'Missing tool name')
       if (!TOOLS.some((t) => t.name === name)) return rpcError(msg.id, -32602, `Unknown tool: ${name}`)
-      const args = (msg.params?.arguments ?? {}) as Record<string, unknown>
+      if (!agent.scopes.includes(name as ToolScope)) return rpcError(msg.id, -32602, 'This key does not allow that tool')
+      const args = msg.params?.arguments === undefined ? {} : msg.params.arguments
+      if (!isRecord(args)) return rpcError(msg.id, -32602, 'Tool arguments must be an object')
       try {
         const result = await callTool(store, agent, name, args)
         return rpcResult(msg.id, {
@@ -466,12 +472,19 @@ function bearerToken(headers: HttpRequest['headers']): string | null {
 }
 
 export async function handleRequest(store: Store, req: HttpRequest): Promise<HttpResponse> {
-  // Stateless: no sessions and no server-to-client stream, so only POST is supported.
-  if (req.method !== 'POST') return json(405, { error: 'Method not allowed' }, { allow: 'POST' })
-
   const token = bearerToken(req.headers)
-  const agent = token ? await store.authenticate(token) : null
+  let agent: Agent | null
+  try {
+    // Authentication also consumes the distributed per-key quota, including initialize and malformed requests.
+    agent = token ? await store.authenticate(token) : null
+  } catch (err) {
+    if (err instanceof RateLimitError) return json(429, { error: 'Too many requests' }, { 'retry-after': String(err.retryAfter) })
+    return json(503, { error: 'Authentication temporarily unavailable' })
+  }
   if (!agent) return json(401, { error: 'Unauthorized' }, { 'www-authenticate': 'Bearer' })
+  // Stateless: only POST is supported. Authenticated requests still consume quota for other methods.
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed' }, { allow: 'POST' })
+  if (new TextEncoder().encode(req.body).length > MAX_REQUEST_BYTES) return json(413, { error: 'Request body too large' })
 
   let parsed: unknown
   try {
@@ -482,12 +495,28 @@ export async function handleRequest(store: Store, req: HttpRequest): Promise<Htt
 
   const batch = Array.isArray(parsed)
   const messages = (batch ? parsed : [parsed]) as JsonRpcRequest[]
-  if (messages.length === 0 || messages.some((m) => typeof m !== 'object' || m === null || m.jsonrpc !== '2.0')) {
+  if (messages.length === 0 || messages.length > MAX_BATCH_MESSAGES || messages.some((m) =>
+    !isRecord(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string' ||
+    (m.params !== undefined && !isRecord(m.params)) ||
+    (m.id !== undefined && m.id !== null && typeof m.id !== 'string' && typeof m.id !== 'number'))) {
     return json(400, rpcError(null, -32600, 'Invalid Request'))
   }
 
-  const responses = (await Promise.all(messages.map((m) => handleMessage(store, agent, m)))).filter((r) => r !== null)
+  const results: (unknown | null)[] = new Array(messages.length)
+  let next = 0
+  const worker = async () => {
+    while (next < messages.length) {
+      const index = next++
+      results[index] = await handleMessage(store, agent, messages[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT_TOOLS, messages.length) }, worker))
+  const responses = results.filter((r) => r !== null)
   // Only notifications in, nothing to return.
   if (responses.length === 0) return { statusCode: 202, headers: {}, body: '' }
   return json(200, batch ? responses : responses[0])
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

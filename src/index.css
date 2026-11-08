@@ -1515,6 +1515,10 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .settings-label { font-size: 15px; font-weight: 700; }
 
+.key-scopes { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.key-scopes .settings-row { justify-content: flex-start; }
+.key-scopes input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); }
+
 .settings-hint {
   font-size: 12px;
   font-weight: 500;

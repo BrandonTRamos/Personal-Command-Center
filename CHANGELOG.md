@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-08
 
 ### Added
+- Settings now has Sign out, which removes saved briefings and turns off notifications on that device. Agent keys show their permissions and expiry, and you can give each agent only the tools it needs.
 - Arrange your tasks your way: on the phone, touch and hold a task (on Today or the Tasks tab) until it lifts, then drag it up or down. The order shows the same on both tabs and on desktop. New tasks, and ones you move to another day, go to the bottom until you place them; repeating tasks like daily meds keep their spot each day.
 - The same event on more than one calendar (say, a work install also on the family calendar) now shows as one event, with a two-colour edge and the work title first (then personal, then family). Tap it to see each calendar's version. If the app misses a pair, use "Same as…" on the event to merge it, or "Not the same event" to split one it got wrong; the choice sticks for repeating events too.
 - A Sync now button next to the calendar status (bottom of Calendar on the phone, the sidebar on desktop) fetches your Google and Outlook calendars straight away instead of waiting for the next 10-minute sync.
@@ -14,8 +15,15 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Your work Outlook calendar shows in the app alongside Google: work meetings appear in blue on Calendar and Today (including repeating meetings, moved or cancelled ones, and Teams "Join meeting" links). It updates every 10 minutes from the calendar link you shared, which is kept as a private setting. The status at the bottom of Calendar says "Synced with Google and Outlook", or "Outlook sync failing" if the link stops working.
 
 ### Changed
+- Sign-in requires an authenticator app. New agent keys expire after 90 days; existing keys get 30 days to rotate after their first use following this update.
 - Tasks on the phone are easier to scan: each task's due date now sits in a chip on the right (red when overdue), its other details sit together in a quiet line under the title, and the row of four buttons is gone. Tap a task to see its notes, mark it as waiting, check when it was added or delete it. Swiping works as before.
 - Calendar colours: work (Outlook) meetings are now blue, and your private calendar moved to a purple-blue so the two stay easy to tell apart.
+
+### Fixed
+- Briefings enforce their security rules before any supplied HTML, including unusually formatted documents. Interactive buttons and links still work.
+
+### Behind the scenes
+- Agent requests have size, batch and rate limits. Hosting sends security headers, and dependency updates remove the reported critical advisories.
 
 ## 2026-11-07
 

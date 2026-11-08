@@ -218,7 +218,7 @@ const COMPONENTS = [
   },
   {
     id: 'cognito', name: 'Cognito', sub: 'one user · sign-in', group: 'api', col: 1, row: 1,
-    desc: 'The user pool behind sign-in. Admin-only account creation, so only Brandon can sign in. Its tokens authorise the app\'s calls to AppSync.',
+    desc: 'The user pool behind sign-in, with required authenticator-app MFA and admin-only account creation. Its tokens authorise the app\'s calls to AppSync.',
     files: ['amplify/auth/resource.ts', 'src/SignInScreen.tsx'],
   },
   {
@@ -238,7 +238,7 @@ const COMPONENTS = [
   },
   {
     id: 'mcp', name: 'MCP endpoint', sub: 'Lambda · Function URL', group: 'compute', col: 0, row: 1,
-    desc: 'The agents\' door in: a public Function URL speaking MCP over HTTP. Checks the bearer key, then runs add_summary, add_task, get_today or publish_briefing through the data API. At most 5 requests at once (more get 429).',
+    desc: 'The agents\' door in: a public Function URL speaking MCP over HTTP. Checks key expiry, tool permissions and an atomic per-key quota before data access. Limits: 60 requests/key/minute, 512 KiB, 10 messages/batch, 2 tools at once per request, 5 Lambda requests at once.',
     files: ['amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts'],
   },
   {
@@ -278,7 +278,7 @@ const COMPONENTS = [
   },
   {
     id: 'keysTable', name: 'Agent keys table', sub: 'DynamoDB · hashes only', group: 'storage', col: 0, row: 3,
-    desc: 'SHA-256 hashes of agent keys, with names and last use. Deliberately outside the data schema, so the app can\'t read it; only the MCP and agent-keys functions can.',
+    desc: 'SHA-256 hashes of agent keys, with names, allowed tools, expiry, last use and atomic quota counters. Outside the data schema; only MCP and agent-keys access it.',
     files: ['amplify/backend.ts'],
   },
   {
@@ -519,8 +519,8 @@ const FEATURES = [
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (fetched only when opened).',
-      'The app shows the page in a sandboxed iframe with network requests blocked.',
-      'Pages are cached in Cache Storage for offline reading.',
+      'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access.',
+      'Pages are cached for offline reading; logout clears them and invalidates late writes.',
     ],
     files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts'],
   },
@@ -574,11 +574,12 @@ const FEATURES = [
   // Agents & settings
   {
     id: 'agent-keys', area: 'Agents & settings', name: 'Agent keys in Settings',
-    what: 'Make, list and revoke agent keys; copy the MCP URL.',
+    what: 'Make, list and revoke expiring agent keys; choose allowed tools and copy the MCP URL.',
     edges: ['pwa>appsync', 'appsync>agentKeysFn', 'agentKeysFn>keysTable'],
     flow: [
       'The app calls createAgentKey / listAgentKeys / revokeAgentKey on AppSync, which runs agent-keys.',
       'A new key is shown once; only its hash is stored.',
+      'New keys expire in 90 days. Existing keys get a fixed 30-day rotation window on first use and a replacement reminder.',
     ],
     files: ['src/components/SettingsSheet.tsx', 'amplify/functions/agent-keys/keys.ts'],
   },
@@ -593,10 +594,10 @@ const FEATURES = [
   // Platform
   {
     id: 'sign-in', area: 'Platform', name: 'Sign-in',
-    what: 'One account; the sign-in screen loads only when signed out.',
+    what: 'One account with required authenticator-app MFA; the sign-in screen loads only when signed out.',
     edges: ['pwa>cognito', 'cognito>appsync'],
-    flow: ['Cognito issues tokens that authorise every app call to AppSync.'],
-    files: ['src/SignInScreen.tsx', 'amplify/auth/resource.ts'],
+    flow: ['Cognito enrolls/checks TOTP before issuing tokens for AppSync. Settings > Account signs out, removes cached briefings and disables push on this device. Temporary network errors retain offline access.'],
+    files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'amplify/auth/resource.ts'],
   },
   {
     id: 'deploy', area: 'Platform', name: 'Deploys & update banner',

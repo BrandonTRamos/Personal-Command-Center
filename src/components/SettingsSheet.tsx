@@ -8,6 +8,8 @@ import { useAgentKeys, type NewKey } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
 import { useSheet } from '../lib/useSheet'
 import { NotifyToggle } from './NotifyToggle'
+import { SignOutButton } from './SignOutButton'
+import { TOOL_SCOPES, type ToolScope } from '../../amplify/functions/agent-keys/policy'
 
 /** Settings: notifications (this device, plus what's sent and when) and MCP agent keys. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -25,6 +27,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <h2>Settings</h2>
         <NotificationSection />
         <AgentKeySection />
+        <SignOutButton />
         <div className="sheet-actions">
           <button type="button" className="btn" onClick={onClose}>
             Done
@@ -158,6 +161,10 @@ function NotificationSection() {
 
 /** Demo mode has no deployed endpoint; a stand-in keeps the layout the same. */
 const MCP_URL = mcpUrl ?? 'https://example.lambda-url.us-east-1.on.aws/'
+const SCOPE_LABELS: Record<ToolScope, string> = {
+  add_summary: 'Add brief items', add_task: 'Add tasks', get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
+}
+const expiryDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 /** A read-only value with a Copy button; the text can also be selected by hand if copying is blocked. */
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -207,6 +214,10 @@ function NewKeyPanel({ made, onDone }: { made: NewKey; onDone: () => void }) {
       <p className="settings-hint">
         The agent sends it as <code>Authorization: Bearer &lt;key&gt;</code>.
       </p>
+      <p className="settings-hint">
+        {made.expiresAt ? `Expires ${expiryDate(made.expiresAt)}. ` : ''}
+        Permissions: {made.scopes.map((scope) => SCOPE_LABELS[scope]).join(', ')}.
+      </p>
       <button type="button" className="btn primary" onClick={onDone}>
         Done, I've copied it
       </button>
@@ -219,16 +230,17 @@ function NewKeyForm({
   onCreate,
   onCancel,
 }: {
-  onCreate: (agent: string) => Promise<string | null>
+  onCreate: (agent: string, scopes: ToolScope[]) => Promise<string | null>
   onCancel: () => void
 }) {
   const [name, setName] = useState('')
+  const [scopes, setScopes] = useState<ToolScope[]>([...TOOL_SCOPES])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     setBusy(true)
-    setError(await onCreate(name))
+    setError(await onCreate(name, scopes))
     setBusy(false)
   }
   return (
@@ -245,12 +257,23 @@ function NewKeyForm({
         />
       </label>
       <p className="settings-hint">Shown as the source on the brief items, tasks and briefings it adds.</p>
+      <fieldset className="key-scopes">
+        <legend className="settings-label">Tool permissions</legend>
+        {TOOL_SCOPES.map((scope) => (
+          <label className="settings-row switch-label" key={scope}>
+            <input type="checkbox" checked={scopes.includes(scope)} onChange={(e) => setScopes((current) =>
+              e.target.checked ? [...current, scope] : current.filter((value) => value !== scope))} />
+            {SCOPE_LABELS[scope]}
+          </label>
+        ))}
+      </fieldset>
+      <p className="settings-hint">Choose only what this agent needs. Keys expire after 90 days.</p>
       {error && <p className="settings-error">{error}</p>}
       <div className="key-actions">
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>
-        <button type="submit" className="btn primary" disabled={busy || !name.trim()}>
+        <button type="submit" className="btn primary" disabled={busy || !name.trim() || scopes.length === 0}>
           {busy ? 'Creating…' : 'Create key'}
         </button>
       </div>
@@ -278,8 +301,8 @@ function AgentKeySection() {
   }
 
   /** Resolves to an error to show in the form, or null once the key is made. */
-  const onCreate = async (agent: string) => {
-    const result = await create(agent)
+  const onCreate = async (agent: string, scopes: ToolScope[]) => {
+    const result = await create(agent, scopes)
     if ('error' in result) return result.error
     setAdding(false)
     setMade(result)
@@ -320,6 +343,15 @@ function AgentKeySection() {
                   <span className="key-id" title={k.id}>
                     …{k.id.slice(-6)}
                   </span>
+                </div>
+                <div className="settings-hint">
+                  {k.scopes.length ? k.scopes.map((scope) => SCOPE_LABELS[scope]).join(' · ') : 'Invalid permissions — replace this key'}
+                </div>
+                <div className={k.rotationNeeded || (k.expiresAt && new Date(k.expiresAt) <= now) ? 'settings-error' : 'settings-hint'}>
+                  {k.rotationNeeded ? 'Rotation needed · ' : ''}
+                  {k.expiresAt
+                    ? `${new Date(k.expiresAt) <= now ? 'Expired' : 'Expires'} ${expiryDate(k.expiresAt)}`
+                    : 'Legacy key: 30-day rotation window starts on its next use'}
                 </div>
               </div>
               {k.revokedAt ? (
