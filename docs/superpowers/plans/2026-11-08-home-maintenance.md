@@ -84,8 +84,16 @@
 
 - [x] Update feature/model/stream/retention documentation and architecture paths.
 - [x] Run all three repository checks and browser verification; record exact results.
-- [ ] Request one fresh whole-branch review against spec/plan; fix substantive findings with reproducing tests and rerun affected checks.
-- [ ] Commit fixes/docs; finish with clean branch and concise implementation/check status. Leave deployment for an explicit request.
+- [x] Request one fresh whole-branch review against spec/plan; fix substantive findings with reproducing tests and rerun affected checks.
+- [x] Commit fixes/docs; finish with clean branch and concise implementation/check status. Leave deployment for an explicit request.
+
+### Final validation
+
+- `npm test`: 369 tests passed across 37 files. `npm run lint` and `npm run build` passed; existing bundle-size warning remains.
+- Backend handler TypeScript check passed against generated Amplify environment declarations.
+- Demo browser checks passed at 320, 390, 1000 and 1440px in both themes: 27-row import, scheduling, shared Today/Tasks details, completion/Undo, historical last-done protection, history, archive/restore. No browser page errors. Architecture feature selection highlights its six components.
+- Independent review found four substantive issues. Each reproduced RED, then passed GREEN: historical snapshots cannot reopen or repeat; Undo reconciles a concurrent re-completion without losing its successor; stale archive projections recheck root authority; stale saves reject instead of mutating completed history or creating an extra historical snapshot. No minor findings deferred.
+- Execution decisions: native implementation with one final independent review; dev-only `VITE_DEMO=1` for isolated browser checks; AWS deployment and live AppSync behavior remain unverified because deployment was not requested. Keep the requested feature branch locally.
 
 ## Execution note
 

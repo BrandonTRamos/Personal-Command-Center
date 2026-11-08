@@ -2,7 +2,7 @@ import { useId, useState, type SubmitEvent } from 'react'
 import type { Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
-import { maintenanceDate, maintenanceInterval, maintenanceSchedule, maintenanceSuccessor, type MaintenanceGroup } from '../lib/maintenance'
+import { maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceSuccessor, type MaintenanceGroup } from '../lib/maintenance'
 import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon } from './Icons'
@@ -38,6 +38,7 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
   const initialLastDone = group.history[0]?.doneAt
   const successor = api.tasks.find(t => t.repeatOf === task.id && !t.done)
   const canUndo = !successor || successor.updatedAt === successor.createdAt
+  const historyOnly = maintenanceHistoryOnly(task)
 
   const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -79,8 +80,8 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
       {task.done ? <>
         <p className="maintenance-help">This completion is kept in your service history.</p>
         <div className="maintenance-actions">{group.current && <button type="button" className="btn" onClick={() => onCurrent?.(group.current!.id)}>Current item</button>}
-          <button type="button" className="btn ghost" disabled={busy || !canUndo} onClick={async () => { setBusy(true); const ok = await api.maintenance.undo(task.id); setBusy(false); if (ok) onClose?.() }}>Undo completion</button></div>
-        {!canUndo && <p className="maintenance-help">The next occurrence has changed, so this completion cannot be undone.</p>}
+          {!historyOnly && <button type="button" className="btn ghost" disabled={busy || !canUndo} onClick={async () => { setBusy(true); const ok = await api.maintenance.undo(task.id); setBusy(false); if (ok) onClose?.() }}>Undo completion</button>}</div>
+        {historyOnly ? <p className="maintenance-help">This recorded last-done date is retained history. Use Current item to change the schedule.</p> : !canUndo && <p className="maintenance-help">The next occurrence has changed, so this completion cannot be undone.</p>}
         {group.pending && <button type="button" className="btn" disabled={busy} onClick={() => void api.maintenance.retry(task.id)}>Retry next occurrence</button>}
       </> : <form onSubmit={save}>
         <fieldset disabled={busy || group.archived}>

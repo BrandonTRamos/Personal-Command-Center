@@ -19,6 +19,9 @@ export const maintenanceDate = (date: string | null | undefined) => date
   ? new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   : 'Not set'
 
+/** Initial last-done snapshots are retained facts, separate from the occurrence chain. */
+export const maintenanceHistoryOnly = (task: Task) => !!task.maintenanceId && task.id !== task.maintenanceId && !task.repeatOf
+
 /** Non-secret, deterministic record identities. Fixed width keeps long-running recurrence keys bounded. */
 export function maintenanceRecordId(...parts: string[]): string {
   const text = JSON.stringify(parts)

@@ -78,6 +78,12 @@ try {
   await closeSheet()
   await tab('Upcoming').click()
   assert.match(await row(wholeHouse).innerText(), /2027/)
+  await tab('History').click()
+  await row(wholeHouse).click()
+  assert.equal(await page.getByRole('button', { name: 'Undo completion', exact: true }).count(), 0, 'Recorded last-done snapshots must not reopen beside the current item')
+  await page.getByRole('button', { name: 'Current item', exact: true }).click()
+  await page.getByRole('button', { name: 'Close maintenance details' }).click()
+  await tab('Upcoming').click()
 
   for (const width of [320, 390, 1000, 1440]) {
     await page.setViewportSize({ width, height: 950 })

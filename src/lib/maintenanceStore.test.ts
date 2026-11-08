@@ -3,7 +3,7 @@ import type { Task } from '../data/types'
 import { maintenanceGroups, maintenanceSeed, maintenanceSuccessor } from './maintenance'
 import {
   importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
-  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, type MaintenanceStore,
+  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -11,6 +11,7 @@ function memory(initial: Task[] = []) {
   let tick = 0
   let failId = ''
   let beforeRemove: (() => Promise<void>) | undefined
+  let beforeUpdate: ((id: string, patch: Partial<Task>) => Promise<void>) | undefined
   const store: MaintenanceStore = {
     get: async id => structuredClone(rows.get(id) ?? null),
     list: async () => structuredClone([...rows.values()]),
@@ -23,6 +24,8 @@ function memory(initial: Task[] = []) {
       return structuredClone(saved)
     },
     update: async (id, patch, expected) => {
+      const hook = beforeUpdate; beforeUpdate = undefined
+      await hook?.(id, patch)
       if (id === failId) throw new Error('Offline')
       const task = rows.get(id)
       if (!task) throw new Error('Not found')
@@ -39,12 +42,58 @@ function memory(initial: Task[] = []) {
       rows.delete(id)
     },
   }
-  return { store, rows, fail: (id: string) => { failId = id }, onRemove: (hook: () => Promise<void>) => { beforeRemove = hook } }
+  return { store, rows, fail: (id: string) => { failId = id }, onRemove: (hook: () => Promise<void>) => { beforeRemove = hook }, onUpdate: (hook: (id: string, patch: Partial<Task>) => Promise<void>) => { beforeUpdate = hook } }
 }
 const today = '2026-11-08'
 const root = () => maintenanceSeed()[0]
 
 describe('maintenance persistence', () => {
+  it('retains standalone last-done history and refuses to reopen or repeat it', async () => {
+    const { store } = memory([root()])
+    await saveMaintenance(store, root().id, { title: root().title, description: '', notes: '', due: '2026-12-01', lastDone: '2026-10-01' }, today)
+    const history = maintenanceGroups(await store.list())[0].history[0]
+    await expect(undoMaintenance(store, history.id)).rejects.toThrow(/historical/i)
+    await ensureMaintenanceNext(store, history.id)
+    const group = maintenanceGroups(await store.list())[0]
+    expect(group.history).toHaveLength(1)
+    expect(group.current?.due).toBe('2026-12-01')
+    expect((await store.list()).filter(t => !t.done)).toHaveLength(1)
+  })
+
+  it('repairs the successor if another device completes during Undo reconciliation', async () => {
+    const m = memory([root()])
+    await completeMaintenance(m.store, root().id, today, today)
+    await m.store.update(root().id, { done: false, doneAt: undefined })
+    m.onRemove(async () => { await completeMaintenance(m.store, root().id, '2026-11-07', today) })
+    await settleMaintenanceUndo(m.store, root().id, today)
+    const group = maintenanceGroups(await m.store.list())[0]
+    expect(group.history[0].doneAt).toBe('2026-11-07')
+    expect(group.current).toBeDefined()
+    expect((await m.store.get(root().id))?.nextId).toBe(group.current!.id)
+  })
+
+  it('reconciles a stale restore projection after another device rearchives', async () => {
+    const m = memory([root()])
+    await completeMaintenance(m.store, root().id, today, today)
+    await archiveMaintenance(m.store, root().id, true)
+    await m.store.update(root().id, { maintenanceArchived: false })
+    m.onUpdate(async () => { await archiveMaintenance(m.store, root().id, true) })
+    await syncMaintenanceArchive(m.store, root().id)
+    const group = maintenanceGroups(await m.store.list())[0]
+    expect(group.archived).toBe(true)
+    expect(group.current?.maintenanceArchived).toBe(true)
+  })
+
+  it('rejects a stale Save without changing completed history or creating historical snapshots', async () => {
+    const m = memory([root()])
+    m.onUpdate(async () => { await completeMaintenance(m.store, root().id, today, today) })
+    await expect(saveMaintenance(m.store, root().id, { title: 'Stale edit', description: '', notes: '', due: '2027-04-01', interval: 3, lastDone: '2026-10-01' }, today)).rejects.toThrow(/changed/i)
+    const group = maintenanceGroups(await m.store.list())[0]
+    expect(group.history).toHaveLength(1)
+    expect(group.history[0].title).toBe(root().title)
+    expect(group.current?.due).toBe('2026-12-08')
+  })
+
   it('keeps the first saved completion date when devices submit different dates concurrently', async () => {
     const { store } = memory([root()])
     await Promise.all([completeMaintenance(store, root().id, today, today), completeMaintenance(store, root().id, '2026-11-07', today)])

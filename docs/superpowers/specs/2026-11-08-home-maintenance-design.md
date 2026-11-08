@@ -1,6 +1,6 @@
 # Home maintenance: Due list
 
-Status: approved by Brandon with “Implement”. Implemented on `feat/home-maintenance-design`; final branch review follows validation.
+Status: approved by Brandon with “Implement”. Implemented on `feat/home-maintenance-design`; independent branch review completed and all four substantive findings fixed with regression tests. Not deployed.
 
 ## Intent and decisions
 
