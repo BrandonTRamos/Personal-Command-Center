@@ -594,10 +594,10 @@ const FEATURES = [
   },
   {
     id: 'look', area: 'Platform', name: 'Look & feel',
-    what: 'Radar launch screen while data loads; System / Light / Dark theme per device; native-style phone chrome (floating frosted tab bar, compact title on scroll, sliding sheets).',
+    what: 'Radar launch screen while data loads; System / Light / Dark theme per device; native-style phone chrome (floating frosted tab bar, compact title on scroll, sheets that slide up and close with a swipe down).',
     edges: [], extra: ['pwa', 'hosting'],
-    flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.'],
-    files: ['index.html', 'src/lib/splash.ts', 'src/lib/theme.ts', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/index.css'],
+    flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.', 'Sheets share useSheet: Escape on desktop, swipe down on the phone (rules in sheetDrag.ts).'],
+    files: ['index.html', 'src/lib/splash.ts', 'src/lib/theme.ts', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/lib/useSheet.ts', 'src/index.css'],
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',

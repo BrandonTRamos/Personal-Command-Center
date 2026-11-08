@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS } from '../lib/calendars'
 import { fromOutlook } from '../lib/events'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 import { EventDetails } from './EventDetails'
 import { Linkify } from './Linkify'
 
@@ -13,11 +13,12 @@ type Props = {
 
 /** Bottom sheet with an event's details, opened by tapping an event on mobile. */
 export function EventSheet({ event, onClose }: Props) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   const color = CALENDAR_COLORS[event.calendar]
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="sheet"
         role="dialog"
         aria-modal="true"

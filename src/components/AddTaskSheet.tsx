@@ -3,7 +3,7 @@ import type { NewTask, Priority } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 import { type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
@@ -20,7 +20,7 @@ type Props = {
 }
 
 export function AddTaskSheet({ onAdd, onClose, categories, due: startDue }: Props) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [due, setDue] = useState(() => startDue ?? toISODate(new Date()))
@@ -54,6 +54,7 @@ export function AddTaskSheet({ onAdd, onClose, categories, due: startDue }: Prop
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <form
+        ref={sheetRef}
         className="sheet"
         role="dialog"
         aria-modal="true"

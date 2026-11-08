@@ -5,7 +5,7 @@ import { useNow } from '../lib/now'
 import { snoozedLabel, snoozeOptions } from '../lib/briefActions'
 import type { Cleared } from '../lib/useSummaries'
 import { ArrowUpRightIcon, CheckSquareIcon, ClockIcon, MoreIcon } from './Icons'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 
 /** Checkbox that clears a brief item. The item leaves the brief right away; Undo covers misclicks. */
 export function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {
@@ -54,11 +54,12 @@ type SheetProps = {
 
 /** What can be done with a brief item besides checking it off. */
 export function BriefActionSheet({ item, onTask, onSnooze, onClose }: SheetProps) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   const now = useNow()
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="sheet brief-sheet"
         role="dialog"
         aria-modal="true"

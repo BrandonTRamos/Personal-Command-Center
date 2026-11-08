@@ -1,6 +1,6 @@
 import type { Task } from '../data/types'
 import { taskNotes } from '../lib/tasks'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 import { NotesIcon } from './Icons'
 import { Linkify } from './Linkify'
 
@@ -26,10 +26,11 @@ export function NotesButton({ task, onOpen }: { task: Task; onOpen: () => void }
 
 /** Just the task's notes, readable without opening the editing sheet. Edit task opens that sheet. */
 export function NotesSheet({ task, onClose, onEdit }: { task: Task; onClose: () => void; onEdit: () => void }) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="sheet"
         role="dialog"
         aria-modal="true"

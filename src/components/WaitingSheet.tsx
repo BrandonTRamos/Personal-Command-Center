@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import type { Task, Waiting } from '../data/types'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 import { isWaiting, WAITING_ON_MAX, waitingFor } from '../lib/waiting'
 import { StopwatchIcon } from './Icons'
 
@@ -91,7 +91,7 @@ type SheetProps = {
 
 /** The waiting fields on their own: saving moves the task to Waiting (or updates it); Back to open undoes that. */
 export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   const waiting = isWaiting(task)
   const [on, setOn] = useState(task.waitingOn ?? '')
   const [followUp, setFollowUp] = useState(task.followUp ?? '')
@@ -105,6 +105,7 @@ export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <form
+        ref={sheetRef}
         className="sheet"
         role="dialog"
         aria-modal="true"

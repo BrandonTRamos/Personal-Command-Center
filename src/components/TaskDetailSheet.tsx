@@ -6,7 +6,7 @@ import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, nextOf, priorityOf, taskNotes } from '../lib/tasks'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
@@ -28,7 +28,7 @@ type Props = {
 }
 
 export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories }: Props) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   const [title, setTitle] = useState(task.title)
   // One Notes field: older tasks' separate notes text is shown after the description and saved into it.
   const [notes, setNotes] = useState(() => taskNotes(task))
@@ -75,6 +75,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <form
+        ref={sheetRef}
         className="sheet wide"
         role="dialog"
         aria-modal="true"

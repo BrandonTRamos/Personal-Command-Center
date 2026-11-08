@@ -6,15 +6,16 @@ import { useNow } from '../lib/now'
 import { mcpUrl } from '../lib/backend'
 import { useAgentKeys, type NewKey } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
-import { useEscape } from '../lib/useEscape'
+import { useSheet } from '../lib/useSheet'
 import { NotifyToggle } from './NotifyToggle'
 
 /** Settings: notifications (this device, plus what's sent and when) and MCP agent keys. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
-  useEscape(onClose)
+  const sheetRef = useSheet(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="sheet wide settings-sheet"
         role="dialog"
         aria-modal="true"
