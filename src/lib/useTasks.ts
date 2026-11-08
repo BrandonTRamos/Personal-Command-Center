@@ -15,6 +15,11 @@ import { maintenanceActions, type MaintenanceActions, type MaintenanceStore } fr
 import { maintenanceDataStore } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
+import { maintenanceMutation } from './maintenanceMutation'
+import type { GraphQLQuery } from 'aws-amplify/api'
+
+// A maintenance command may save its completion before a later successor write fails.
+const reportMaintenanceError = (what: string, error: unknown) => reportSaveError(what, error, false)
 
 export type TaskApi = {
   tasks: Task[]
@@ -122,24 +127,29 @@ function useLocalTasks(): TaskApi {
         commit([...taskRef.current, created])
         return created
       },
-      update: async (id, patch) => {
+      update: async (id, patch, expected) => {
         const task = taskRef.current.find(t => t.id === id)
         if (!task) throw new Error('Item not found')
+        if (expected && Object.entries(expected).some(([key, value]) => task[key as keyof Task] !== value)) throw new Error('The maintenance item changed. Try again.')
         const timestamp = new Date(Math.max(Date.now(), Date.parse(task.updatedAt ?? '') + 1 || 0)).toISOString()
         const updated = { ...task, ...patch, updatedAt: timestamp }
         commit(taskRef.current.map(t => t.id === id ? updated : t))
         return updated
       },
-      remove: async id => { commit(taskRef.current.filter(t => t.id !== id)) },
+      remove: async (id, expected) => {
+        const task = taskRef.current.find(t => t.id === id)
+        if (task && expected && Object.entries(expected).some(([key, value]) => task[key as keyof Task] !== value)) throw new Error('The maintenance item changed. Try again.')
+        commit(taskRef.current.filter(t => t.id !== id))
+      },
     }
   }, [])
   const maintenance = useMemo<MaintenanceActions>(() => ({
-    import: () => maintenanceActions(store, today, reportSaveError).import(),
-    save: (id, patch) => maintenanceActions(store, today, reportSaveError).save(id, patch),
-    complete: (id, date) => maintenanceActions(store, today, reportSaveError).complete(id, date),
-    undo: id => maintenanceActions(store, today, reportSaveError).undo(id),
-    archive: (id, archived) => maintenanceActions(store, today, reportSaveError).archive(id, archived),
-    retry: id => maintenanceActions(store, today, reportSaveError).retry(id),
+    import: () => maintenanceActions(store, today, reportMaintenanceError).import(),
+    save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
+    complete: (id, date) => maintenanceActions(store, today, reportMaintenanceError).complete(id, date),
+    undo: id => maintenanceActions(store, today, reportMaintenanceError).undo(id),
+    archive: (id, archived) => maintenanceActions(store, today, reportMaintenanceError).archive(id, archived),
+    retry: id => maintenanceActions(store, today, reportMaintenanceError).retry(id),
   }), [store])
 
   const toggle = useCallback((id: string) => {
@@ -219,10 +229,14 @@ function useBackendTasks(): TaskApi {
       void createdAt; void updatedAt
       return client!.models.Task.create(fields)
     },
-    update: (id, patch) => client!.models.Task.update({ ...taskUpdateFields(patch), id }),
-    remove: id => client!.models.Task.delete({ id }),
+    update: (id, patch, expected) => expected
+      ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'update', id, patch, expected)
+      : client!.models.Task.update({ ...taskUpdateFields(patch), id }),
+    remove: (id, expected) => expected
+      ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'delete', id, {}, expected)
+      : client!.models.Task.delete({ id }),
   }, () => tasks, write), [tasks, write])
-  const maintenance = useMemo(() => maintenanceActions(store, today, reportSaveError), [store])
+  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError), [store])
   const resumed = useResumeCount()
 
   useEffect(() => {

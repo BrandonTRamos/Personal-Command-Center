@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -20,11 +20,17 @@ import { BriefingsDesktop } from './BriefingsDesktop'
 import { CalendarDesktop } from './CalendarDesktop'
 import { TasksDesktop } from './TasksDesktop'
 import { TodayDesktop } from './TodayDesktop'
+import { maintenanceGroups, clearableCompletedTasks } from '../lib/maintenance'
+import type { TaskApi } from '../lib/useTasks'
+
+const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
+const MaintenanceSheet = lazy(() => import('../components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 type Props = {
   tab: Tab
   onTab: (tab: Tab) => void
   tasks: Task[]
+  taskApi: TaskApi
   events: CalendarEvent[]
   sync: SyncState
   onToggle: (id: string) => void
@@ -48,6 +54,7 @@ export function DesktopApp({
   tab,
   onTab,
   tasks,
+  taskApi,
   events,
   sync,
   onToggle,
@@ -69,11 +76,12 @@ export function DesktopApp({
   const [adding, setAdding] = useState<{ due?: string } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
-  const openTask = tasks.find((t) => t.id === openId)
+  const openTask = taskApi.tasks.find((t) => t.id === openId)
+  const openMaintenance = openTask?.maintenanceId ? maintenanceGroups(taskApi.tasks).find(g => g.id === openTask.maintenanceId) : undefined
   const [clearing, setClearing] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const deleteTask = tasks.find((t) => t.id === deleteId)
-  const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
+  const doneIds = clearableCompletedTasks(tasks).map((t) => t.id)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   const deleteBriefing = briefings.briefings.find((b) => b.id === deleteBriefingId)
   const openBriefing = (id: string) => {
@@ -135,6 +143,7 @@ export function DesktopApp({
           />
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}
+        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}
         {tab === 'tasks' && (
           <TasksDesktop
             tasks={tasks}
@@ -158,7 +167,8 @@ export function DesktopApp({
       {adding && (
         <AddTaskSheet due={adding.due} onAdd={onAdd} categories={categories} onClose={() => setAdding(null)} />
       )}
-      {openTask && (
+      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
+      {openTask && !openMaintenance && (
         <TaskDetailSheet
           key={openTask.id}
           task={openTask}
@@ -175,8 +185,9 @@ export function DesktopApp({
       )}
       {deleteTask && (
         <ConfirmDeleteSheet
-          title="Delete this task?"
-          message={`“${deleteTask.title}” will be permanently removed. This can't be undone.`}
+          title={deleteTask.maintenanceId ? 'Archive this maintenance item?' : 'Delete this task?'}
+          confirmLabel={deleteTask.maintenanceId ? 'Archive' : 'Delete'}
+          message={deleteTask.maintenanceId ? `Tracking “${deleteTask.title}” will stop. Its service history is kept.` : `“${deleteTask.title}” will be permanently removed. This can't be undone.`}
           onConfirm={() => {
             onRemove(deleteTask.id)
             setDeleteId(null)

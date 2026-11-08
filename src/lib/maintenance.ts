@@ -12,8 +12,12 @@ export type MaintenanceGroup = {
   pending: boolean
 }
 
-export type MaintenanceInput = { due: string | null; lastDone?: string | null; interval?: number; anchor?: string | null }
+export type MaintenanceInput = { due: string | null; lastDone?: string | null; interval?: number | null; anchor?: string | null }
 export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string }
+
+export const maintenanceDate = (date: string | null | undefined) => date
+  ? new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  : 'Not set'
 
 /** Non-secret, deterministic record identities. Fixed width keeps long-running recurrence keys bounded. */
 export function maintenanceRecordId(...parts: string[]): string {
@@ -58,6 +62,9 @@ export function regularTasks(tasks: Task[]): Task[] {
 
 export const clearableCompletedTasks = (tasks: Task[]) => tasks.filter(t => t.done && !t.maintenanceId)
 
+export const maintenanceHistory = (tasks: Task[]) => tasks.filter(t => t.maintenanceId && t.done)
+  .sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+
 export function maintenanceSections(tasks: Task[], today: string) {
   const groups = maintenanceGroups(tasks).filter(g => !g.archived)
   const dated = groups.filter(g => g.current?.due).sort((a, b) => a.current!.due!.localeCompare(b.current!.due!))
@@ -94,7 +101,8 @@ export function maintenanceSchedule(task: Task, input: MaintenanceInput, today: 
       repeat = pinRule('FREQ=YEARLY', anchor)
     } else repeat = task.repeat
   } else {
-    const interval = input.interval ?? maintenanceInterval(task)
+    if (input.interval === null && frequency !== 'Every few years') throw new Error('Choose a repeat interval.')
+    const interval = input.interval === null ? undefined : input.interval ?? maintenanceInterval(task)
     if (interval !== undefined) {
       if (!Number.isInteger(interval) || interval < 1 || interval > 999) throw new Error('Choose a whole interval from 1 to 999.')
       const unit = frequency === 'Monthly' || frequency === 'Every 3 months' ? 'MONTHLY' : 'YEARLY'

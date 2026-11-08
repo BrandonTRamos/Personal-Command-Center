@@ -1,5 +1,5 @@
 import type { Task } from '../data/types'
-import type { MaintenanceStore } from './maintenanceStore'
+import type { MaintenanceStore, TaskExpectation } from './maintenanceStore'
 import { taskRecord } from './taskRecord'
 
 type Result = { data?: unknown; errors?: readonly { message: string }[] }
@@ -8,8 +8,8 @@ export type TaskPersistence = {
   get: (id: string) => Promise<Result>
   list: (nextToken?: string) => Promise<Page>
   create: (task: Task) => Promise<Result>
-  update: (id: string, patch: Partial<Task>) => Promise<Result>
-  remove: (id: string) => Promise<Result>
+  update: (id: string, patch: Partial<Task>, expected?: TaskExpectation) => Promise<Result>
+  remove: (id: string, expected?: TaskExpectation) => Promise<Result>
 }
 type Writer = (id: string, task: Task | null, what: string, save: () => Promise<{ data?: { updatedAt?: string } | null; errors?: readonly { message: string }[] }>) => Promise<boolean>
 
@@ -54,19 +54,26 @@ export function maintenanceDataStore(provider: TaskPersistence, current: () => T
       }
       return res
     }),
-    update: async (id, patch) => {
+    update: async (id, patch, expected) => {
       const base = current().find(t => t.id === id) ?? await get(id)
       if (!base) throw new Error('This maintenance item is no longer available.')
-      return save(id, { ...base, ...patch }, `save “${base.title}”`, () => provider.update(id, patch))
+      return save(id, { ...base, ...patch }, `save “${base.title}”`, async () => {
+        const res = await provider.update(id, patch, expected)
+        if (expected?.done === false && patch.done === true && res.errors?.length) {
+          const winner = await get(id)
+          if (winner?.done) return { data: winner }
+        }
+        return res
+      })
     },
-    remove: async id => {
+    remove: async (id, expected) => {
       if (!write) {
-        const res = await provider.remove(id)
+        const res = await provider.remove(id, expected)
         if (res.errors?.length) throw new Error(res.errors[0].message)
         return
       }
       const ok = await write(id, null, 'undo maintenance', async () => {
-        const res = await provider.remove(id)
+        const res = await provider.remove(id, expected)
         return { errors: res.errors }
       })
       if (!ok) throw new Error('Undo could not be saved.')

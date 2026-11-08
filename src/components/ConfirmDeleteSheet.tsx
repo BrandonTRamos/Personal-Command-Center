@@ -5,10 +5,11 @@ type Props = {
   message: string
   onConfirm: () => void
   onClose: () => void
+  confirmLabel?: string
 }
 
 /** "Are you sure?" step before anything is deleted. Cancel is focused so a stray Enter doesn't delete. */
-export function ConfirmDeleteSheet({ title, message, onConfirm, onClose }: Props) {
+export function ConfirmDeleteSheet({ title, message, onConfirm, onClose, confirmLabel = 'Delete' }: Props) {
   const sheetRef = useSheet(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -20,7 +21,7 @@ export function ConfirmDeleteSheet({ title, message, onConfirm, onClose }: Props
             Cancel
           </button>
           <button type="button" className="btn danger" onClick={onConfirm}>
-            Delete
+            {confirmLabel}
           </button>
         </div>
       </div>

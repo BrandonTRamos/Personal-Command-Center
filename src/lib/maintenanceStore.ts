@@ -9,9 +9,11 @@ export type MaintenanceStore = {
   get: (id: string) => Promise<Task | null>
   list: () => Promise<Task[]>
   create: (task: Task) => Promise<Task>
-  update: (id: string, patch: Partial<Task>) => Promise<Task>
-  remove: (id: string) => Promise<void>
+  update: (id: string, patch: Partial<Task>, expected?: TaskExpectation) => Promise<Task>
+  remove: (id: string, expected?: TaskExpectation) => Promise<void>
 }
+export type TaskExpectation = { done?: boolean; updatedAt?: string }
+const version = (task: Task): TaskExpectation => ({ done: task.done, ...(task.updatedAt ? { updatedAt: task.updatedAt } : {}) })
 
 async function required(store: MaintenanceStore, id: string) {
   const task = await store.get(id)
@@ -70,6 +72,7 @@ export async function ensureMaintenanceNext(store: MaintenanceStore, id: string)
     }
     if (task.nextId !== next.id || task.maintenanceError)
       await store.update(id, { nextId: next.id, maintenanceError: undefined })
+    if (!(await required(store, id)).done) await settleMaintenanceUndo(store, id, completedOn)
     await syncMaintenanceArchive(store, task.maintenanceId!)
   } catch (error) {
     try { await store.update(id, { maintenanceError: 'Completion recorded. Next occurrence needs a retry.' }) } catch { /* A failed write is still surfaced by the caller. */ }
@@ -88,7 +91,10 @@ export async function completeMaintenance(store: MaintenanceStore, id: string, d
   const task = await required(store, id)
   const root = await required(store, task.maintenanceId!)
   if (root.maintenanceArchived) throw new Error('Restore this item before recording work.')
-  if (!task.done) await store.update(id, { done: true, doneAt: date, maintenanceError: undefined })
+  if (!task.done) {
+    try { await store.update(id, { done: true, doneAt: date, maintenanceError: undefined }, version(task)) }
+    catch (error) { if (!(await required(store, id)).done) throw error }
+  }
   await ensureMaintenanceNext(store, id)
 }
 
@@ -101,7 +107,12 @@ export async function settleMaintenanceUndo(store: MaintenanceStore, id: string,
     await store.update(id, { done: true, doneAt: previousDoneAt, maintenanceError: 'Undo was not applied: the next occurrence has changed.' })
     throw new Error('The next occurrence has changed. Its earlier completion was kept.')
   }
-  if (next) await store.remove(next.id)
+  if (next) {
+    try { await store.remove(next.id, version(next)) } catch (error) {
+      await store.update(id, { done: true, doneAt: previousDoneAt, maintenanceError: 'Undo was not applied: the next occurrence has changed.' }, { done: false })
+      throw error
+    }
+  }
   await store.update(id, { nextId: undefined, maintenanceError: undefined })
 }
 
@@ -110,7 +121,14 @@ export async function undoMaintenance(store: MaintenanceStore, id: string) {
   if (!task.done) return
   const next = await store.get(maintenanceSuccessor(task, task.doneAt ?? '').id)
   if (next && !untouched(next)) throw new Error('The next occurrence has changed. Its earlier completion was kept.')
-  await store.update(id, { done: false, doneAt: undefined })
+  // Remove only the version actually inspected. The server condition protects another device's intervening edit.
+  try {
+    if (next) await store.remove(next.id, version(next))
+    await store.update(id, { done: false, doneAt: undefined }, version(task))
+  } catch (error) {
+    await ensureMaintenanceNext(store, id)
+    throw new Error('The maintenance item changed. Its earlier completion was kept.', { cause: error })
+  }
   await settleMaintenanceUndo(store, id, task.doneAt)
 }
 

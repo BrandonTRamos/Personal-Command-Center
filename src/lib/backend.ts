@@ -7,7 +7,9 @@ import type { Schema } from '../../amplify/data/resource'
 const outputs = import.meta.glob('../../amplify_outputs.json', { eager: true, import: 'default' })
 const found = Object.values(outputs)[0] as (Parameters<typeof Amplify.configure>[0] & { auth?: unknown }) | undefined
 // The sandbox writes a `{ "version": "1.5" }` stub before the first deploy finishes; ignore it.
-const config = found?.auth ? found : undefined
+// Explicitly local development only, for UI verification without moving the real backend outputs.
+const demo = import.meta.env.DEV && import.meta.env.VITE_DEMO === '1'
+const config = !demo && found?.auth ? found : undefined
 
 export const backendConfigured = config !== undefined
 

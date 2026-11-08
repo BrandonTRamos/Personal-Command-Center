@@ -1,14 +1,21 @@
 import type { Task } from '../data/types'
 
+const fields = [
+  'id', 'title', 'due', 'dueTime', 'remindBefore', 'remindAt', 'done', 'doneAt', 'note', 'source',
+  'description', 'notes', 'priority', 'category', 'sortOrder', 'createdAt', 'updatedAt', 'repeat',
+  'repeatFrom', 'repeatOf', 'nextId', 'waitingSince', 'waitingOn', 'followUp', 'maintenanceId',
+  'maintenanceArea', 'maintenanceWho', 'maintenanceFrequency', 'maintenanceArchived', 'maintenanceError',
+] as const satisfies readonly (keyof Task)[]
+
 /** Amplify nullable optionals become ordinary Task optionals; due alone uses null. */
 export function taskRecord(value: unknown): Task {
   const raw = value as Record<string, unknown>
   if (!raw || typeof raw.id !== 'string' || typeof raw.title !== 'string' || typeof raw.done !== 'boolean')
     throw new Error('Invalid task record.')
-  return { ...Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v === null ? undefined : v])), due: raw.due ?? null } as Task
+  return { ...Object.fromEntries(fields.map(k => [k, raw[k] === null ? undefined : raw[k]])), due: raw.due ?? null } as Task
 }
 
 /** Undefined explicitly clears a field in a partial update, rather than leaving the stored value. */
-export function taskUpdateFields(patch: Partial<Task>) {
-  return Object.fromEntries(Object.entries(patch).filter(([k]) => !['id', 'createdAt', 'updatedAt'].includes(k)).map(([k, v]) => [k, v === undefined ? null : v]))
+export function taskUpdateFields(patch: Partial<Task>): Record<string, string | number | boolean | null> {
+  return Object.fromEntries(Object.entries(patch).filter(([k]) => fields.includes(k as keyof Task) && !['id', 'createdAt', 'updatedAt'].includes(k)).map(([k, v]) => [k, v === undefined ? null : v]))
 }

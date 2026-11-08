@@ -10,6 +10,7 @@ function memory(initial: Task[] = []) {
   const rows = new Map(initial.map(t => [t.id, structuredClone(t)]))
   let tick = 0
   let failId = ''
+  let beforeRemove: (() => Promise<void>) | undefined
   const store: MaintenanceStore = {
     get: async id => structuredClone(rows.get(id) ?? null),
     list: async () => structuredClone([...rows.values()]),
@@ -21,22 +22,46 @@ function memory(initial: Task[] = []) {
       rows.set(task.id, saved)
       return structuredClone(saved)
     },
-    update: async (id, patch) => {
+    update: async (id, patch, expected) => {
       if (id === failId) throw new Error('Offline')
       const task = rows.get(id)
       if (!task) throw new Error('Not found')
+      if (expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
       const saved = { ...task, ...patch, id, updatedAt: String(++tick) }
       rows.set(id, saved)
       return structuredClone(saved)
     },
-    remove: async id => { rows.delete(id) },
+    remove: async (id, expected) => {
+      const hook = beforeRemove; beforeRemove = undefined
+      await hook?.()
+      const task = rows.get(id)
+      if (task && expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
+      rows.delete(id)
+    },
   }
-  return { store, rows, fail: (id: string) => { failId = id } }
+  return { store, rows, fail: (id: string) => { failId = id }, onRemove: (hook: () => Promise<void>) => { beforeRemove = hook } }
 }
 const today = '2026-11-08'
 const root = () => maintenanceSeed()[0]
 
 describe('maintenance persistence', () => {
+  it('keeps the first saved completion date when devices submit different dates concurrently', async () => {
+    const { store } = memory([root()])
+    await Promise.all([completeMaintenance(store, root().id, today, today), completeMaintenance(store, root().id, '2026-11-07', today)])
+    const group = maintenanceGroups(await store.list())[0]
+    expect(group.history[0].doneAt).toBe(today)
+    expect(group.current?.due).toBe('2026-12-08')
+  })
+
+  it('does not delete a successor edited between the Undo read and delete', async () => {
+    const m = memory([root()])
+    await completeMaintenance(m.store, root().id, today, today)
+    const next = maintenanceGroups(await m.store.list())[0].current!
+    m.onRemove(async () => { await m.store.update(next.id, { notes: 'Edited on another device' }) })
+    await expect(undoMaintenance(m.store, root().id)).rejects.toThrow(/changed/i)
+    expect((await m.store.get(next.id))?.notes).toBe('Edited on another device')
+    expect((await m.store.get(root().id))?.done).toBe(true)
+  })
   it('imports concurrently once, retries missing rows, and never resets saved work', async () => {
     const { store } = memory()
     await Promise.all([importMaintenance(store), importMaintenance(store)])

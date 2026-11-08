@@ -9,6 +9,8 @@ import { decide, taskFromImage, type Image } from './decide'
 import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import { ensureMaintenanceNext, settleMaintenanceUndo, syncMaintenanceArchive } from '../../../src/lib/maintenanceStore'
+import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
+import type { GraphQLQuery } from 'aws-amplify/api'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -22,8 +24,12 @@ const maintenanceStore = maintenanceDataStore({
     void createdAt; void updatedAt
     return client.models.Task.create(fields)
   },
-  update: (id, patch) => client.models.Task.update({ ...taskUpdateFields(patch), id }),
-  remove: id => client.models.Task.delete({ id }),
+  update: (id, patch, expected) => expected
+    ? maintenanceMutation((query, variables) => client.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables, authMode: 'iam' }), 'update', id, patch, expected)
+    : client.models.Task.update({ ...taskUpdateFields(patch), id }),
+  remove: (id, expected) => expected
+    ? maintenanceMutation((query, variables) => client.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables, authMode: 'iam' }), 'delete', id, {}, expected)
+    : client.models.Task.delete({ id }),
 })
 
 const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'

@@ -15,12 +15,15 @@ import { useIsDesktop } from './lib/useIsDesktop'
 import { useSummaries } from './lib/useSummaries'
 import { taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
+import { maintenanceGroups, regularTasks, clearableCompletedTasks } from './lib/maintenance'
 import { Briefings } from './screens/Briefings'
 import { Calendar } from './screens/Calendar'
 import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
 
 const DesktopApp = lazy(() => import('./desktop/DesktopApp').then((m) => ({ default: m.DesktopApp })))
+const House = lazy(() => import('./screens/House').then(m => ({ default: m.House })))
+const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
   // Opened from a "new briefing" notification: start on that briefing.
@@ -34,7 +37,9 @@ function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
-  const { tasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder } = useTasks()
+  const taskApi = useTasks()
+  const { tasks: allTasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder } = taskApi
+  const tasks = useMemo(() => regularTasks(allTasks), [allTasks])
   const events = useEvents()
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
@@ -56,9 +61,10 @@ function App() {
     setTab(next)
     setCalendarDay(day)
   }
-  const openTask = tasks.find((t) => t.id === openId)
+  const openTask = allTasks.find((t) => t.id === openId)
+  const openMaintenance = openTask?.maintenanceId ? maintenanceGroups(allTasks).find(g => g.id === openTask.maintenanceId) : undefined
   const deleteTask = tasks.find((t) => t.id === deleteId)
-  const doneIds = tasks.filter((t) => t.done).map((t) => t.id)
+  const doneIds = clearableCompletedTasks(allTasks).map((t) => t.id)
 
   if (desktop)
     return (
@@ -67,6 +73,7 @@ function App() {
           tab={tab}
           onTab={setTab}
           tasks={tasks}
+          taskApi={taskApi}
           events={events}
           sync={sync}
           onToggle={toggle}
@@ -119,6 +126,7 @@ function App() {
           />
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
+        {tab === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} /></Suspense>}
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} />
       <UpdateBanner />
@@ -144,7 +152,8 @@ function App() {
         />
       )}
       {adding && <AddTaskSheet due={adding.due} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
-      {openTask && (
+      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
+      {openTask && !openMaintenance && (
         <TaskDetailSheet
           key={openTask.id}
           task={openTask}

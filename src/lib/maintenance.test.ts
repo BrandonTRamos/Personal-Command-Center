@@ -3,12 +3,18 @@ import type { Task } from '../data/types'
 import {
   maintenanceSeed, maintenanceGroups, regularTasks, maintenanceSchedule,
   maintenanceSuccessor, maintenanceSections, clearableCompletedTasks,
+  maintenanceHistory,
 } from './maintenance'
 
 const today = '2026-11-08'
 const job = (patch: Partial<Task> = {}): Task => ({ ...maintenanceSeed()[0], ...patch })
 
 describe('maintenance import and selection', () => {
+  it('orders service history across families newest first, including archived jobs', () => {
+    const a = job({ done: true, doneAt: '2026-10-01', maintenanceArchived: true })
+    const b = { ...maintenanceSeed()[1], done: true, doneAt: '2026-11-01' }
+    expect(maintenanceHistory([a, b]).map(t => t.id)).toEqual([b.id, a.id])
+  })
   it('preserves all 27 unique source rows, instructions and notes without assigning dates', () => {
     const seed = maintenanceSeed()
     expect(seed).toHaveLength(27)
@@ -63,6 +69,12 @@ describe('maintenance scheduling', () => {
     expect(maintenanceSchedule(t, { due: '2026-12-01' }, today).repeat).toBeUndefined()
     expect(maintenanceSchedule(t, { due: null, interval: 3, lastDone: '2024-10-01' }, today)).toMatchObject({ due: '2027-10-01', repeat: 'FREQ=YEARLY;INTERVAL=3', repeatFrom: 'done' })
     for (const interval of [0, -1, 1.5, 1000]) expect(() => maintenanceSchedule(t, { due: null, interval }, today)).toThrow(/interval/i)
+  })
+
+  it('clears multi-year automation when the interval is explicitly removed', () => {
+    const t = job({ maintenanceFrequency: 'Every few years', repeat: 'FREQ=YEARLY;INTERVAL=3' })
+    expect(maintenanceSchedule(t, { due: '2027-10-01', interval: null }, today).repeat).toBeUndefined()
+    expect(() => maintenanceSchedule(job(), { due: null, interval: null }, today)).toThrow(/interval/i)
   })
 
   it('keeps seasonal anchors after late completion and deferral', () => {
