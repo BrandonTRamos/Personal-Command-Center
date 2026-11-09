@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-09
 
 ### Changed
+- The app opens straight to your tasks, brief and calendar as they were last time, then updates them once it reconnects, instead of waiting on the network. It also shows them when you're offline. Signing out removes these saved copies.
 - Overdue tasks on Today now show their due date in a red pill, matching the Tasks tab.
 - Today's Tasks card now includes overdue tasks on phone and desktop.
 - Out-of-office blocks on your work calendar ("OOO", "Out of office", "PTO" and the like) no longer show on Today, so Up next shows your real next meeting and they don't count towards a busy day. They still show on Calendar.

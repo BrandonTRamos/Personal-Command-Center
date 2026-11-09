@@ -9,21 +9,40 @@ import { lastRunOf, toCalendarEvents, toSyncState, type EventRecord, type SyncSt
 import { mergeEvents } from './mergeEvents'
 import { useNow } from './now'
 import { useEventLinks } from './useEventLinks'
+import { useSavedCopy } from './useSavedCopy'
 
 function useLocalEvents(): CalendarEvent[] {
   const day = toISODate(useNow())
   return useMemo(() => mockEvents(fromISODate(day)), [day])
 }
 
+// A cold start shows the events saved on this device until the live query answers (useSavedCopy).
 function useBackendEvents(): CalendarEvent[] {
-  const [records, setRecords] = useState<EventRecord[]>([])
+  const { saved, accept } = useSavedCopy<EventRecord>('events')
+  const [records, setRecords] = useState<EventRecord[]>(() => saved ?? [])
   const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Event.observeQuery().subscribe({
-      next: ({ items }) => {
+      next: ({ items, isSynced }) => {
         splashLoaded('events')
-        setRecords(items.map((e) => ({ ...e })))
+        const list = accept(
+          () =>
+            items.map((e): EventRecord => ({
+              id: e.id,
+              calendar: e.calendar,
+              title: e.title,
+              location: e.location,
+              allDay: e.allDay,
+              startsAt: e.startsAt,
+              endsAt: e.endsAt,
+              link: e.link,
+              description: e.description,
+              meetingUrl: e.meetingUrl,
+            })),
+          isSynced,
+        )
+        if (list) setRecords(list)
       },
       error: (err) => {
         splashLoaded('events')
@@ -31,7 +50,7 @@ function useBackendEvents(): CalendarEvent[] {
       },
     })
     return () => sub.unsubscribe()
-  }, [resumed])
+  }, [accept, resumed])
 
   return useMemo(() => toCalendarEvents(records), [records])
 }

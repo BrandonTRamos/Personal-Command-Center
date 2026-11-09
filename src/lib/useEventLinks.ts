@@ -3,6 +3,7 @@ import { backendConfigured, client } from './backend'
 import { pairKey, type EventLinkRule } from './mergeEvents'
 import { useResumeCount } from './resume'
 import { reportSaveError } from './saveErrors'
+import { useSavedCopy } from './useSavedCopy'
 
 // Choices just made in this app, shown at once and kept on top of the server's list until it catches up (or, in demo
 // mode, for the session).
@@ -18,14 +19,18 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l)
 }
 
+// A cold start uses the choices saved on this device until the live query answers, so merged events don't show
+// apart for a moment (useSavedCopy).
 function useServerRules(): EventLinkRule[] {
-  const [rules, setRules] = useState<EventLinkRule[]>([])
+  const { saved, accept } = useSavedCopy<EventLinkRule>('eventLinks')
+  const [rules, setRules] = useState<EventLinkRule[]>(() => saved ?? [])
   const resumed = useResumeCount()
   useEffect(() => {
     if (!backendConfigured) return
     const sub = client!.models.EventLink.observeQuery().subscribe({
-      next: ({ items }) => {
-        const list = items.map((r) => ({ a: r.seriesA, b: r.seriesB, same: r.same }))
+      next: ({ items, isSynced }) => {
+        const list = accept(() => items.map((r) => ({ a: r.seriesA, b: r.seriesB, same: r.same })), isSynced)
+        if (!list) return
         // Drop pending choices the server now has.
         let dropped = false
         for (const r of list) {
@@ -38,7 +43,7 @@ function useServerRules(): EventLinkRule[] {
       error: (err) => console.error('Event link subscription failed', err),
     })
     return () => sub.unsubscribe()
-  }, [resumed])
+  }, [accept, resumed])
   return rules
 }
 

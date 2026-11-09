@@ -5,6 +5,7 @@ import App from './App.tsx'
 import { hideSplash } from './lib/splash'
 import { createAuthSession, type AuthState } from './lib/authSession'
 import { clearBriefingCache, resumeBriefingCache } from './lib/briefingCache'
+import { clearDataCache, resumeDataCache } from './lib/dataCache'
 import { clearLocalPush } from './lib/push'
 
 const SignInScreen = lazy(() => import('./SignInScreen'))
@@ -23,10 +24,14 @@ export function SignedIn() {
         if (next === 'out') hideSplash()
         setState(next)
       },
-      onAuthenticated: resumeBriefingCache,
+      onAuthenticated: () => {
+        resumeBriefingCache()
+        resumeDataCache()
+      },
       onUnauthenticated: () => {
         // App unmounting drops all screen state; these invalidate asynchronous work and saved copies.
         void clearBriefingCache()
+        clearDataCache()
         void clearLocalPush()
       },
     })

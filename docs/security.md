@@ -4,7 +4,7 @@
 
 Cognito requires an authenticator app (TOTP) after this change is deployed. Amplify's sign-in screen handles setup for an existing account without a configured authenticator. Keep the account's recovery email accessible; account creation remains admin-only.
 
-Settings > Account > Sign out removes this device's saved briefings, clears its badge/notifications and unsubscribes push. Re-enable notifications after signing back in. Confirmed credential loss also clears private state; an ordinary temporary network failure preserves offline reading. Cache writes are session-bound so an old request cannot restore content after logout.
+Settings > Account > Sign out removes this device's saved briefings and its saved copies of tasks, the brief, events and merge choices (`src/lib/dataCache.ts`), clears its badge/notifications and unsubscribes push. Re-enable notifications after signing back in. Confirmed credential loss also clears private state; an ordinary temporary network failure preserves offline reading. Cache writes are session-bound so an old request cannot restore content after logout.
 
 ## Agent access
 
