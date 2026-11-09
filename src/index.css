@@ -715,6 +715,7 @@ h2 {
   cursor: pointer;
 }
 .tag.task-row-due[data-overdue='true'] { color: var(--danger); background: var(--danger-bg); }
+.row-compact .task-row-due { max-width: none; }
 
 .row-text {
   flex: 1;

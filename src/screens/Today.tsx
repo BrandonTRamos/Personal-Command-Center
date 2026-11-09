@@ -28,6 +28,7 @@ import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { countdown, dayHeadline, isOutOfOffice, upNext } from '../lib/daySummary'
 import { clockLabel, hourLabel } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
+import { TaskDueTag } from '../components/TaskDueTag'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
@@ -300,7 +301,9 @@ export function Today({
                       <Linkify text={t.title} />
                     </span>
                   </RowOpen>
-                  {t.dueTime && !isWaiting(t) && (
+                  {isOverdue(t, now) ? (
+                    <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
+                  ) : t.dueTime && !isWaiting(t) && (
                     <span className="row-time" data-overdue={isOverdue(t, now)}>
                       {timeLabel(t.dueTime)}
                     </span>

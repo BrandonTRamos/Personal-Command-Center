@@ -21,6 +21,7 @@ import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { isOverdue, sortTasks, taskNotes } from '../lib/tasks'
+import { TaskDueTag } from '../components/TaskDueTag'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
@@ -203,7 +204,9 @@ export function TodayDesktop({
                 </RowOpen>
                 <span className="tb-tags">
                   <FollowUpTag task={t} now={now} compact />
-                  {t.dueTime && !isWaiting(t) && (
+                  {isOverdue(t, now) ? (
+                    <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
+                  ) : t.dueTime && !isWaiting(t) && (
                     <span className="row-time" data-overdue={isOverdue(t, now)}>
                       {timeLabel(t.dueTime)}
                     </span>
