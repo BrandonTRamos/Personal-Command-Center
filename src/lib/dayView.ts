@@ -33,11 +33,13 @@ export function eventsOn(events: CalendarEvent[], day: Date, now: Date): Calenda
 }
 
 /**
- * Open tasks due on the day, and waiting ones to follow up then (today: also ones whose follow-up day has passed).
+ * Open tasks due on the day, and waiting ones to follow up then. Today also includes overdue tasks and follow-ups.
  * Other waiting tasks are left out: there's nothing to do until someone gets back.
  */
 export function tasksOn(tasks: Task[], day: Date, now: Date): Task[] {
   const key = toISODate(day)
   const today = dayDiff(now, day) === 0
-  return tasks.filter((t) => (isWaiting(t) ? followUpOn(t, key, today) : !t.done && t.due === key))
+  return tasks.filter((t) =>
+    isWaiting(t) ? followUpOn(t, key, today) : !t.done && !!t.due && (today ? t.due <= key : t.due === key),
+  )
 }

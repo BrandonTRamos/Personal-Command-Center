@@ -93,7 +93,7 @@ export function TodayDesktop({
   const nowAt = isToday ? nowPercent(now, first, last) : null
   const slots = layoutDay(events)
 
-  // Only what's due that day. Overdue and upcoming tasks live on the Tasks screen.
+  // Tasks due that day, including overdue tasks when viewing today.
   const shown = sortTasks(tasksOn(tasks, day, now))
   const completeTask = (t: Task) => {
     onToggle(t.id)

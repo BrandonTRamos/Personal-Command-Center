@@ -56,6 +56,21 @@ describe('day view', () => {
     expect(tasksOn(tasks, shownDay(now, 1), now).map((t) => t.id)).toEqual(['tomorrow'])
   })
 
+  it('includes overdue open tasks only when viewing today', () => {
+    const tasks = [
+      task({ id: 'overdue', due: '2026-10-22' }),
+      task({ id: 'yesterday', due: '2026-10-23' }),
+      task({ id: 'today', due: '2026-10-24' }),
+      task({ id: 'tomorrow', due: '2026-10-25' }),
+      task({ id: 'done', due: '2026-10-22', done: true }),
+      task({ id: 'waiting', due: '2026-10-22', waitingSince: '2026-10-20T12:00:00Z' }),
+      task({ id: 'undated' }),
+    ]
+    expect(tasksOn(tasks, shownDay(now, 0), now).map((t) => t.id)).toEqual(['overdue', 'yesterday', 'today'])
+    expect(tasksOn(tasks, shownDay(now, -1), now).map((t) => t.id)).toEqual(['yesterday'])
+    expect(tasksOn(tasks, shownDay(now, 1), now).map((t) => t.id)).toEqual(['tomorrow'])
+  })
+
   it('brings back waiting tasks on their follow-up day, and overdue follow-ups on today', () => {
     const since = '2026-10-20T12:00:00Z'
     const tasks = [

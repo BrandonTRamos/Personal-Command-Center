@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-09
 
 ### Changed
+- Today's Tasks card now includes overdue tasks on phone and desktop.
 - Out-of-office blocks on your work calendar ("OOO", "Out of office", "PTO" and the like) no longer show on Today, so Up next shows your real next meeting and they don't count towards a busy day. They still show on Calendar.
 
 ## 2026-11-08
