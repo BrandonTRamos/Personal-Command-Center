@@ -25,7 +25,7 @@ import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
-import { countdown, dayHeadline, upNext } from '../lib/daySummary'
+import { countdown, dayHeadline, isOutOfOffice, upNext } from '../lib/daySummary'
 import { clockLabel, hourLabel } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
 import { timeLabel } from '../lib/taskTime'
@@ -54,7 +54,7 @@ type Props = {
 
 export function Today({
   tasks,
-  events: allEvents,
+  events: calendarEvents,
   onToggle,
   onNavigate,
   onAdd,
@@ -67,6 +67,8 @@ export function Today({
   brief: briefApi,
 }: Props) {
   const now = useNow()
+  // Work out-of-office blocks ("OOO") stay on Calendar but not here.
+  const allEvents = calendarEvents.filter((e) => !isOutOfOffice(e))
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)

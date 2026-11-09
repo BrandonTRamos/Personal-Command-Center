@@ -9,6 +9,7 @@ import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { addDays, dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, shownDay, tasksOn } from '../lib/dayView'
+import { isOutOfOffice } from '../lib/daySummary'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useNow } from '../lib/now'
 import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
@@ -49,7 +50,7 @@ const sourceLabel = (source: string) => source.replace(/ agent$/i, '')
 
 export function TodayDesktop({
   tasks,
-  events: allEvents,
+  events: calendarEvents,
   onToggle,
   onNavigate,
   onAdd,
@@ -61,6 +62,8 @@ export function TodayDesktop({
   onSetWaiting,
 }: Props) {
   const now = useNow()
+  // Work out-of-office blocks ("OOO") stay on Calendar but not here.
+  const allEvents = calendarEvents.filter((e) => !isOutOfOffice(e))
   // Tasks and events show today, or another day stepped to with the arrows (back to today when the app is reopened).
   const [offset, setOffset] = useDayOffset()
   // Which way the day slid, for the slide-in animation.

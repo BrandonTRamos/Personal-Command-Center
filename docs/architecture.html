@@ -373,6 +373,7 @@ const FEATURES = [
     flow: [
       'calendar-sync copies Google and work Outlook events into the Event table every 10 minutes.',
       'The app reads Event rows (never Google or Outlook directly) and turns them into per-day events.',
+      'Today leaves out work out-of-office blocks ("OOO", "Out of office", "PTO"); Calendar still shows them.',
     ],
     files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/screens/Today.tsx'],
   },

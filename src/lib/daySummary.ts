@@ -48,3 +48,16 @@ export function upNext(events: CalendarEvent[], today: string, now: Date): UpNex
   const next = timed.find((e) => e.start > at)
   return next ? { event: next, now: false, minutes: next.start - at } : null
 }
+
+// "OOO", "OOF", "PTO", "Out of office", "Out of the office", "Out-of-office", as words anywhere in the title.
+const OUT_OF_OFFICE = /\b(?:ooo|oof|pto)\b|\bout[\s-]+of[\s-]+(?:the[\s-]+)?office\b/i
+
+/**
+ * A work out-of-office block ("OOO", "Brandon - OOO", "Out of office", "PTO"). Today leaves these out: they often
+ * span the whole day and aren't something to attend. Only on the Work calendar (a merged event counts if any copy is
+ * Work); Calendar still shows them.
+ */
+export function isOutOfOffice(e: CalendarEvent): boolean {
+  const work = e.calendar === 'Work' || (e.copies ?? []).some((c) => c.calendar === 'Work')
+  return work && OUT_OF_OFFICE.test(e.title)
+}
