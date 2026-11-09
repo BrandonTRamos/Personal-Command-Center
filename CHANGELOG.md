@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-09
 
 ### Changed
+- The app now loads only the tasks you're working with (open ones, ones finished in the last 30 days, and home care), so it stays quick as your history grows. Older completed tasks load when you open the Completed tab, and "Delete all completed" appears once they're in.
 - The app opens straight to your tasks, brief and calendar as they were last time, then updates them once it reconnects, instead of waiting on the network. It also shows them when you're offline. Signing out removes these saved copies.
 - Overdue tasks on Today now show their due date in a red pill, matching the Tasks tab.
 - Today's Tasks card now includes overdue tasks on phone and desktop.

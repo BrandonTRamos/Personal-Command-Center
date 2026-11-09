@@ -651,6 +651,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 .tb-due[data-follow-up='true'] { color: var(--link); }
 
 .tb-empty { margin: 16px 0; }
+.tb .older-done { margin: 16px 0 4px; }
 
 /* Add-task sheet becomes a centred dialog. */
 .dt-app .sheet-backdrop { align-items: center; }

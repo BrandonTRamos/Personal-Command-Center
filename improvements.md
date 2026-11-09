@@ -1,6 +1,6 @@
 # Performance improvements
 
-Ordered from biggest expected gain to smallest. Item 1 is done (with the part of item 6 it needs); the rest are not implemented yet.
+Ordered from biggest expected gain to smallest. Items 1 and 2 are done (item 1 with the part of item 6 it needs, item 2 with item 3's bigger pages for tasks only); the rest are not implemented yet.
 
 How this was measured: a production build (`vite build`) plus a source-map breakdown of each chunk, and a read of the data hooks, launch screen and Lambda handlers. Gains are estimates. The ones that depend on how much data is stored (number of tasks and events) can't be checked here because production data isn't available locally.
 
@@ -27,7 +27,12 @@ Current numbers for reference:
 
 **Files:** `src/lib/useTasks.ts`, `src/lib/useSummaries.ts`, `src/lib/useEvents.ts`, `src/lib/splash.ts`, `src/lib/signOutCleanup.ts`
 
-## 2. Stop loading every task ever created
+## 2. Stop loading every task ever created — done
+
+**Done:** `useTasks` no longer uses `observeQuery` for tasks. It lists open tasks, tasks completed in the last 30 days and every maintenance row (`liveTaskFilter` in `src/lib/taskFeed.ts`), 1000 rows per request, and keeps them live with unfiltered create/update/delete subscriptions, so editing or reopening an older task still shows. Opening the Completed tab (phone or desktop) loads every older completed task once (and again after a resume); "Delete all completed" waits until they're in. Only the 30-day window is saved on the device. Tested in `taskFeed.test.ts`.
+
+**Not done:** the secondary index. DynamoDB index keys can't be booleans, so indexing open tasks needs a new string field (for example `status`) that every writer sets (app, MCP, task-repeat, maintenance) plus a backfill of existing rows. The server still scans the whole Task table with a filter, so read cost still grows with history, but only matching rows are sent to the phone. That belongs with item 9.
+
 
 **Now:** `Task.observeQuery()` with no filter (`useTasks.ts:243`) downloads the whole Task table on every launch and every resume. Cleanup keeps all one-off completed tasks and all maintenance history permanently, so this list only grows. Every row then goes through `taskRecord` mapping, the optimistic merge, and every screen's filters, on every live update.
 
@@ -44,7 +49,7 @@ Current numbers for reference:
 
 **Now:** `observeQuery` lists one page at a time, one request after another, using AppSync's default page size (100). Events cover two weeks back to three months ahead across every calendar, which can be several hundred rows. That means several back-to-back requests before the calendar is complete, repeated on every resume.
 
-**Change:** Pass `limit: 1000` to each `observeQuery` (the runtime passes it through to `list`, though the TypeScript types may need a small cast). Do the same in the Lambdas' `listAll` helpers (notify, mcp, cleanup, task-repeat).
+**Change:** (Tasks already list 1000 rows per request; see item 2.) Pass `limit: 1000` to each `observeQuery` (the runtime passes it through to `list`, though the TypeScript types may need a small cast). Do the same in the Lambdas' `listAll` helpers (notify, mcp, cleanup, task-repeat).
 
 **Gain:** About 3–10× fewer sequential requests for events and tasks. On a phone network each request costs roughly 100–300 ms, so this could cut a second or more from launch and resume.
 
@@ -125,7 +130,7 @@ Current numbers for reference:
 
 **Change:**
 - Add secondary indexes on `Task.repeatOf` and `Task.maintenanceId`, and query them.
-- Query open tasks through an index instead of scanning with a filter.
+- Query open tasks through an index instead of scanning with a filter. Booleans can't be index keys, so this needs a string field such as `status` set by every writer, plus a backfill (left over from item 2).
 - In notify, read logs only for the keys this run might send (`get` per planned key), or only today's, instead of every log.
 - Use `limit: 1000` on the remaining lists (item 3).
 

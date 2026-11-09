@@ -1148,6 +1148,9 @@ textarea.field {
 /* "Delete all completed" on the mobile Tasks screen: normal height, not stretched like the sheet buttons. */
 .clear-done { flex: none; }
 
+/* Under the Completed list while tasks completed more than 30 days ago load. */
+.older-done { margin: 0; text-align: center; }
+
 /* Week strip (and the desktop Today day) slides in from the side it came from after a swipe or arrow tap. */
 .week-strip[data-slide='next'],
 .day-slide[data-slide='next'] { animation: week-in-next 220ms ease-out; }

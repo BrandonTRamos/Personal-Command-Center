@@ -11,8 +11,10 @@ const splashPart = (part: CachedPart): Part | null => (part === 'eventLinks' ? n
  * observeQuery sends a list page by page (`isSynced` false) before the complete one. Those partial lists are shown
  * only until there is a complete list to show (saved, or loaded earlier this session, such as before a resume);
  * after that, showing them would briefly drop rows that are still there.
+ *
+ * `keep` limits what is saved (tasks save only their live window, not older completed tasks loaded on request).
  */
-export function useSavedCopy<T>(part: CachedPart, scope?: string) {
+export function useSavedCopy<T>(part: CachedPart, scope?: string, keep?: (item: T) => boolean) {
   const [session] = useState(dataSession)
   const [saved] = useState(() => readCached<T>(part, scope))
   const complete = useRef(saved !== null)
@@ -28,11 +30,11 @@ export function useSavedCopy<T>(part: CachedPart, scope?: string) {
       const list = items()
       if (isSynced) {
         complete.current = true
-        writeCached(part, list, session, listScope)
+        writeCached(part, keep ? list.filter(keep) : list, session, listScope)
       }
       return list
     },
-    [part, session],
+    [part, session, keep],
   )
 
   return { saved, accept }

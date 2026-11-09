@@ -123,6 +123,8 @@ function App() {
             onReschedule={reschedule}
             onSetWaiting={setWaiting}
             onReorder={reorder}
+            allCompleted={taskApi.allCompleted}
+            onLoadCompleted={taskApi.loadCompleted}
           />
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
