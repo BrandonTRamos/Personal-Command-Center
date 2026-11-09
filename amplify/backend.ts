@@ -15,7 +15,7 @@ import { taskRepeat } from './functions/task-repeat/resource'
 const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat })
 
 // One tag on everything the backend creates, for Billing > Cost allocation tags and Cost Explorer. The Amplify Hosting
-// app isn't created here; it carries the same tag, set by hand (CLAUDE.md, Cost tracking).
+// app isn't created here; it carries the same tag, set by hand (AGENTS.md, Cost tracking).
 Tags.of(backend.stack).add('project', 'command-center')
 
 // Single user: only an admin can create accounts (no public sign-up).

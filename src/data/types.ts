@@ -1,4 +1,4 @@
-// Mirrors the Amplify models in CLAUDE.md (Task, Summary) so the swap is mechanical.
+// Mirrors the Amplify models in AGENTS.md (Task, Summary) so the swap is mechanical.
 import type { RepeatFrom } from '../lib/repeat'
 
 export type Priority = 'low' | 'normal' | 'high'

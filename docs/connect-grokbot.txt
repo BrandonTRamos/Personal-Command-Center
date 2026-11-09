@@ -182,4 +182,4 @@ WHERE THINGS LIVE
   amplify/functions/mcp/handler.ts    Lambda entry, DynamoDB and data wiring
   amplify/backend.ts                  Function URL and the API key table
   scripts/new-agent-key.sh            key minting
-  CLAUDE.md                           short summary of the above
+  AGENTS.md                           short summary of the above
