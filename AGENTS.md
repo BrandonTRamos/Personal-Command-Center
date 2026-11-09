@@ -150,11 +150,11 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 ## Working preferences
 - Keep this file up to date: when a change adds, removes or alters a feature, model, function, tool, setting or workflow, update the matching section here in the same commit (and `docs/architecture.svg` if services change). Future sessions rely on it being accurate. This file (`AGENTS.md`) is the source of truth; `CLAUDE.md` only imports it, so edit this file, not that one.
 - Keep `docs/architecture.html` up to date in the same commit: a new or changed feature gets an entry (or edit) in its `FEATURES` list, with the connections it uses, how it works and its main files; a new, renamed or removed function, table, schedule or outside service changes `COMPONENTS` and `EDGES` (and `docs/architecture.svg`). Then open the page and check that the feature lights up the right path and nothing overlaps.
-- Keep `CHANGELOG.md` up to date: every push to `main` (a deploy) adds a line for each feature, change, fix or behind-the-scenes improvement it ships, under today's date (newest first; add the date heading if it isn't there yet) and the right section (Added, Changed, Fixed, Behind the scenes). Write it in the same commit or push, in plain language for Brandon, not code terms. Notes-only pushes (docs, AGENTS.md) don't need an entry.
+- Keep `CHANGELOG.md` up to date: each PR adds a line for each feature, change, fix or behind-the-scenes improvement it ships, under today's date (newest first; add the date heading if it isn't there yet) and the right section (Added, Changed, Fixed, Behind the scenes). Write it in plain language for Brandon, not code terms. Notes-only PRs (docs, AGENTS.md) don't need an entry.
 - Keep answers short and direct
 - Whenever opening a PR that includes infrastructure changes, tell Brandon what infrastructure is being added or changed and its cost implications; identify estimates and any uncertainty.
 - When troubleshooting, one command at a time
 - Explain in plain language; Brandon often reads from his phone
-- Confirm before every push to `main` (it deploys), even when an earlier push was approved
+- Make changes on branches and submit PRs; do not push directly to `main`.
 - Never ask for or display secrets: refresh tokens, VAPID private key, GitHub tokens, agent keys
 - Before saying a change is done: `npm test`, `npm run lint`, `npm run build`, and look at UI changes in a browser (demo mode works without a backend)
