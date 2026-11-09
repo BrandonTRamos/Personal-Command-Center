@@ -13,6 +13,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Today's Tasks card now includes overdue tasks on phone and desktop.
 - Out-of-office blocks on your work calendar ("OOO", "Out of office", "PTO" and the like) no longer show on Today, so Up next shows your real next meeting and they don't count towards a busy day. They still show on Calendar.
 
+### Behind the scenes
+- The calendar, brief, briefings and event matches now load in far fewer trips to the server (up to 1000 items at a time instead of 100), so they fill in sooner when you open or return to the app. Notifications, agents, cleanup and repeating tasks read the database the same way.
+
 ## 2026-11-08
 
 ### Added

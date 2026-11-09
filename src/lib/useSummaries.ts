@@ -3,6 +3,7 @@ import { mockSummaries } from '../data/mock'
 import type { NewTask, Summary } from '../data/types'
 import { taskFromSummary } from './briefActions'
 import { backendConfigured, client } from './backend'
+import { paged } from './pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from './briefDay'
 import { toISODate } from './dates'
 import { useOptimisticList } from './useOptimistic'
@@ -131,7 +132,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
   const resumed = useResumeCount()
 
   useEffect(() => {
-    const sub = client!.models.Summary.observeQuery({ filter: briefDayFilter(date) }).subscribe({
+    const sub = client!.models.Summary.observeQuery(paged({ filter: briefDayFilter(date) })).subscribe({
       next: ({ items, isSynced }) => {
         splashLoaded('brief')
         const list = accept(

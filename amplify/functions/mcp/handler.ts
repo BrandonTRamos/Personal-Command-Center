@@ -4,6 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
+import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
 import { taskCategories } from '../../../src/lib/tasks'
@@ -76,14 +77,14 @@ const store: Store = {
   },
 
   async taskCategories() {
-    return taskCategories(await listAll((nextToken) => client.models.Task.list({ nextToken })))
+    return taskCategories(await listAll((nextToken) => client.models.Task.list({ limit: PAGE_SIZE, nextToken })))
   },
 
   async getToday(date): Promise<TodaySnapshot> {
     const localDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date(iso))
     const [listed, open, categories] = await Promise.all([
-      listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
-      listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, nextToken })),
+      listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
+      listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, limit: PAGE_SIZE, nextToken })),
       store.taskCategories(),
     ])
     // Waiting tasks are listed on their own, not as overdue or due today.
@@ -140,7 +141,7 @@ const store: Store = {
     const publishedAt = new Date().toISOString()
     const existing = key
       ? await listAll((nextToken) =>
-          client.models.Briefing.list({ filter: { source: { eq: source }, replaceKey: { eq: key } }, nextToken }),
+          client.models.Briefing.list({ filter: { source: { eq: source }, replaceKey: { eq: key } }, limit: PAGE_SIZE, nextToken }),
         )
       : []
     const match = existing.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0]

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { mockEvents } from '../data/mock'
 import type { CalendarEvent } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { fromISODate, toISODate } from './dates'
@@ -23,7 +24,7 @@ function useBackendEvents(): CalendarEvent[] {
   const resumed = useResumeCount()
 
   useEffect(() => {
-    const sub = client!.models.Event.observeQuery().subscribe({
+    const sub = client!.models.Event.observeQuery(paged()).subscribe({
       next: ({ items, isSynced }) => {
         splashLoaded('events')
         const list = accept(
@@ -76,7 +77,7 @@ function useBackendSync(): SyncState {
   const resumed = useResumeCount()
 
   useEffect(() => {
-    const sub = client!.models.CalendarSync.observeQuery().subscribe({
+    const sub = client!.models.CalendarSync.observeQuery(paged()).subscribe({
       next: ({ items }) => setState(toSyncState(items)),
       error: (err) => console.error('Sync status subscription failed', err),
     })

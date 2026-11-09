@@ -3,6 +3,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/calendar-sync'
 import type { Schema } from '../../data/resource'
+import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import {
   alertDue,
   diffEvents,
@@ -121,7 +122,7 @@ async function storedEvents(): Promise<StoredEvent[]> {
   const items: StoredEvent[] = []
   let nextToken: string | undefined
   do {
-    const res = await client.models.Event.list({ limit: 1000, nextToken })
+    const res = await client.models.Event.list({ limit: PAGE_SIZE, nextToken })
     if (res.errors) throw new Error(`Listing events failed: ${JSON.stringify(res.errors)}`)
     for (const e of res.data) {
       items.push({

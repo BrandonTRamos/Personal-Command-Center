@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { backendConfigured, client } from './backend'
+import { paged } from './pageSize'
 import { pairKey, type EventLinkRule } from './mergeEvents'
 import { useResumeCount } from './resume'
 import { reportSaveError } from './saveErrors'
@@ -27,7 +28,7 @@ function useServerRules(): EventLinkRule[] {
   const resumed = useResumeCount()
   useEffect(() => {
     if (!backendConfigured) return
-    const sub = client!.models.EventLink.observeQuery().subscribe({
+    const sub = client!.models.EventLink.observeQuery(paged()).subscribe({
       next: ({ items, isSynced }) => {
         const list = accept(() => items.map((r) => ({ a: r.seriesA, b: r.seriesB, same: r.same })), isSynced)
         if (!list) return
