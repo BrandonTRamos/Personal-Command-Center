@@ -23,6 +23,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Briefings enforce their security rules before any supplied HTML, including unusually formatted documents. Interactive buttons and links still work.
 
 ### Behind the scenes
+- Agent notes moved to `AGENTS.md`; `CLAUDE.md` now imports them.
 - Agent requests have size, batch and rate limits. Hosting sends security headers, and dependency updates remove the reported critical advisories.
 
 ## 2026-11-07
