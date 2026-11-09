@@ -10,8 +10,8 @@ type Result = { data?: { updatedAt?: string } | null; errors?: readonly { messag
  * (null: gone) straight away, runs `save`, and if it fails goes back to the server's version and shows a red message
  * "Couldn't {what}". Resolves to whether it saved.
  */
-export function useOptimisticList<T extends { id: string; updatedAt?: string }>() {
-  const [state, setState] = useState(() => synced<T>())
+export function useOptimisticList<T extends { id: string; updatedAt?: string }>(initial: () => T[] = () => []) {
+  const [state, setState] = useState(() => synced<T>(initial()))
   const items = useMemo(() => view(state), [state])
 
   const receive = useCallback((server: T[]) => setState((s) => received(s, server)), [])

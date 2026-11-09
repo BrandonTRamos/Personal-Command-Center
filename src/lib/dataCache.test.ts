@@ -1,0 +1,109 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+type Row = { id: string; title: string }
+const task: Row = { id: 't1', title: 'Call the plumber' }
+
+describe('saved copies of Today data', () => {
+  let storage: Map<string, string>
+  let cache: typeof import('./dataCache')
+
+  beforeEach(async () => {
+    vi.resetModules()
+    vi.useFakeTimers()
+    storage = new Map([['cc-theme', 'dark']])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    })
+    cache = await import('./dataCache')
+    cache.resumeDataCache()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('has nothing before anything is saved', () => {
+    expect(cache.readCached('tasks')).toBeNull()
+  })
+
+  it('saves the latest list shortly after it arrives', () => {
+    const session = cache.dataSession()
+    cache.writeCached('tasks', [{ ...task, title: 'old' }], session)
+    cache.writeCached('tasks', [task], session)
+    expect(cache.readCached('tasks')).toBeNull()
+    vi.advanceTimersByTime(500)
+    expect(cache.readCached<Row>('tasks')).toEqual([task])
+  })
+
+  it('saves an empty list as a real answer', () => {
+    cache.writeCached('events', [], cache.dataSession())
+    cache.flushDataCache()
+    expect(cache.readCached('events')).toEqual([])
+  })
+
+  it('ignores a copy saved for another day', () => {
+    cache.writeCached('brief', [task], cache.dataSession(), '2026-11-08')
+    cache.flushDataCache()
+    expect(cache.readCached('brief', '2026-11-09')).toBeNull()
+    expect(cache.readCached('brief', '2026-11-08')).toEqual([task])
+  })
+
+  it('ignores copies in an older format or that are unreadable', () => {
+    storage.set('cc-data-tasks', JSON.stringify({ v: 0, items: [task] }))
+    expect(cache.readCached('tasks')).toBeNull()
+    storage.set('cc-data-tasks', '{not json')
+    expect(cache.readCached('tasks')).toBeNull()
+  })
+
+  it('reads nothing while signed out', async () => {
+    cache.writeCached('tasks', [task], cache.dataSession())
+    cache.flushDataCache()
+    vi.resetModules()
+    const fresh = await import('./dataCache')
+    expect(fresh.readCached('tasks')).toBeNull()
+    fresh.resumeDataCache()
+    expect(fresh.readCached('tasks')).toEqual([task])
+  })
+
+  it('signing out deletes every saved copy and leaves other settings alone', () => {
+    const session = cache.dataSession()
+    for (const part of ['tasks', 'brief', 'events', 'eventLinks'] as const) cache.writeCached(part, [task], session)
+    cache.flushDataCache()
+    cache.clearDataCache()
+    expect([...storage.keys()]).toEqual(['cc-theme'])
+  })
+
+  it('a save still waiting at sign-out never lands', () => {
+    cache.writeCached('tasks', [task], cache.dataSession())
+    cache.clearDataCache()
+    vi.advanceTimersByTime(1000)
+    expect(storage.has('cc-data-tasks')).toBe(false)
+  })
+
+  it('a list from before sign-out is not saved into the next session', () => {
+    const old = cache.dataSession()
+    cache.clearDataCache()
+    cache.resumeDataCache()
+    cache.writeCached('tasks', [task], old)
+    cache.flushDataCache()
+    expect(cache.readCached('tasks')).toBeNull()
+    cache.writeCached('tasks', [task], cache.dataSession())
+    cache.flushDataCache()
+    expect(cache.readCached('tasks')).toEqual([task])
+  })
+
+  it('carries on when storage is full or blocked', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new Error('blocked') },
+      setItem: () => { throw new Error('full') },
+      removeItem: () => { throw new Error('blocked') },
+    })
+    cache.writeCached('tasks', [task], cache.dataSession())
+    expect(() => cache.flushDataCache()).not.toThrow()
+    expect(cache.readCached('tasks')).toBeNull()
+    expect(() => cache.clearDataCache()).not.toThrow()
+  })
+})

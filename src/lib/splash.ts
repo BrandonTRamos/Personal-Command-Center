@@ -8,7 +8,7 @@ const MAX_MS = 5000
 /** Long enough to read "Locked on" before it fades. */
 const LINGER_MS = 450
 
-type Part = 'brief' | 'tasks' | 'events'
+export type Part = 'brief' | 'tasks' | 'events'
 /** Status while each part is the next one still loading, in the order they're shown. */
 const STATUS: [Part, string][] = [
   ['brief', 'Pulling today’s brief'],

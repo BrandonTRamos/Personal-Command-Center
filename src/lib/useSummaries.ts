@@ -8,6 +8,7 @@ import { toISODate } from './dates'
 import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
+import { useSavedCopy } from './useSavedCopy'
 
 /** What was just taken off the brief, kept for a few seconds so it can be undone. */
 export type Cleared =
@@ -121,18 +122,21 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
+// A cold start shows the brief saved on this device for today until the live query answers (useSavedCopy).
 function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
-  const { items, receive, write } = useOptimisticList<Summary>()
-  const { cleared, remember, forget } = useUndoWindow()
   const date = toISODate(now)
+  const { saved, accept } = useSavedCopy<Summary>('brief', date)
+  const { items, receive, write } = useOptimisticList<Summary>(() => saved ?? [])
+  const { cleared, remember, forget } = useUndoWindow()
   const resumed = useResumeCount()
 
   useEffect(() => {
     const sub = client!.models.Summary.observeQuery({ filter: briefDayFilter(date) }).subscribe({
-      next: ({ items }) => {
+      next: ({ items, isSynced }) => {
         splashLoaded('brief')
-        receive(
-          items.map((s) => ({
+        const list = accept(
+          () =>
+            items.map((s): Summary => ({
             id: s.id,
             date: s.date,
             source: s.source,
@@ -144,7 +148,10 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
             snoozedUntil: s.snoozedUntil ?? undefined,
             taskId: s.taskId ?? undefined,
           })),
+          isSynced,
+          date,
         )
+        if (list) receive(list)
       },
       error: (err) => {
         splashLoaded('brief')
@@ -152,7 +159,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
       },
     })
     return () => sub.unsubscribe()
-  }, [date, receive, resumed])
+  }, [accept, date, receive, resumed])
 
   const find = useCallback((id: string) => items.find((s) => s.id === id), [items])
 

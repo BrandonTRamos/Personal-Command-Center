@@ -1,6 +1,6 @@
 # Performance improvements
 
-Ordered from biggest expected gain to smallest. Nothing here is implemented yet.
+Ordered from biggest expected gain to smallest. Item 1 is done (with the part of item 6 it needs); the rest are not implemented yet.
 
 How this was measured: a production build (`vite build`) plus a source-map breakdown of each chunk, and a read of the data hooks, launch screen and Lambda handlers. Gains are estimates. The ones that depend on how much data is stored (number of tasks and events) can't be checked here because production data isn't available locally.
 
@@ -15,7 +15,9 @@ Current numbers for reference:
 
 ---
 
-## 1. Show the last-known data immediately on launch (largest perceived gain)
+## 1. Show the last-known data immediately on launch (largest perceived gain) — done
+
+**Done:** `src/lib/dataCache.ts` and `src/lib/useSavedCopy.ts` save tasks, today's brief, events and event merge choices in localStorage and show them on a cold start. Partial observeQuery pages no longer replace a complete list (that part of item 6). The splash still keeps its fixed delays (item 5).
 
 **Now:** A cold start of the home-screen app waits for three network round-trip chains (tasks, brief, events) before Today has content. The splash screen covers this for up to 5 s. Only the Briefings list is saved on the device (`briefingCache.ts`).
 

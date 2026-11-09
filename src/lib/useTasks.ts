@@ -5,6 +5,7 @@ import { backendConfigured, client } from './backend'
 import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
+import { useSavedCopy } from './useSavedCopy'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { orderUpdates } from './reorder'
@@ -219,8 +220,10 @@ function useLocalTasks(): TaskApi {
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
+// A cold start shows the tasks saved on this device until the live query has the complete list (useSavedCopy).
 function useBackendTasks(): TaskApi {
-  const { items: tasks, receive, write } = useOptimisticList<Task>()
+  const { saved, accept } = useSavedCopy<Task>('tasks')
+  const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
   const store = useMemo(() => maintenanceDataStore({
     get: id => client!.models.Task.get({ id }),
     list: nextToken => client!.models.Task.list({ nextToken }),
@@ -241,10 +244,10 @@ function useBackendTasks(): TaskApi {
 
   useEffect(() => {
     const sub = client!.models.Task.observeQuery().subscribe({
-      next: ({ items }) => {
+      next: ({ items, isSynced }) => {
         splashLoaded('tasks')
-        receive(
-          items.map((t) => ({
+        const list = accept(() =>
+          items.map((t): Task => ({
             ...taskRecord(t),
             id: t.id,
             title: t.title,
@@ -270,7 +273,9 @@ function useBackendTasks(): TaskApi {
             waitingOn: t.waitingOn ?? undefined,
             followUp: t.followUp ?? undefined,
           })),
+          isSynced,
         )
+        if (list) receive(list)
       },
       error: (err) => {
         splashLoaded('tasks')
@@ -278,7 +283,7 @@ function useBackendTasks(): TaskApi {
       },
     })
     return () => sub.unsubscribe()
-  }, [receive, resumed])
+  }, [accept, receive, resumed])
 
   const toggle = useCallback(
     (id: string) => {
