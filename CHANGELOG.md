@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-09
+
+### Changed
+- Out-of-office blocks on your work calendar ("OOO", "Out of office", "PTO" and the like) no longer show on Today, so Up next shows your real next meeting and they don't count towards a busy day. They still show on Calendar.
+
 ## 2026-11-08
 
 ### Added

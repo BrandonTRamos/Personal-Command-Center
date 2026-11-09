@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { countdown, dayHeadline, partOfDay, upNext } from './daySummary'
+import { countdown, dayHeadline, isOutOfOffice, partOfDay, upNext } from './daySummary'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -45,5 +45,18 @@ describe('day summary', () => {
     const later = new Date(2026, 10, 10, 14, 30)
     expect(upNext(events, '2026-11-10', later)).toMatchObject({ event: { id: 'next' }, now: false, minutes: 30 })
     expect(upNext(events, '2026-11-10', new Date(2026, 10, 10, 17))).toBeNull()
+  })
+
+  it('spots out-of-office blocks on the work calendar', () => {
+    const ooo = (title: string, o: Partial<CalendarEvent> = {}) => isOutOfOffice(event({ title, ...o }))
+    const yes = ['OOO', 'ooo', 'Brandon - OOO', 'OOO: vacation', 'OOF', 'PTO', 'Out of office', 'Out of the Office', 'out-of-office']
+    for (const t of yes) expect(ooo(t)).toBe(true)
+    for (const t of ['Zoom call', 'Foood truck', 'Office hours', 'Outcome review', 'Laptop']) expect(ooo(t)).toBe(false)
+    expect(ooo('OOO', { calendar: 'Personal' })).toBe(false)
+    const copies = [
+      { id: 'a', calendar: 'Family' as const, title: 'OOO', time: '' },
+      { id: 'b', calendar: 'Work' as const, title: 'OOO', time: '' },
+    ]
+    expect(ooo('OOO', { calendar: 'Family', copies })).toBe(true)
   })
 })
