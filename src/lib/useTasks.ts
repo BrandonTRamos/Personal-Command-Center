@@ -17,6 +17,7 @@ import { maintenanceDataStore } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
 import { maintenanceMutation } from './maintenanceMutation'
+import { completedTaskFilter, inLiveWindow, liveTaskFilter, recentCutoff, taskFeed, type FeedMessage } from './taskFeed'
 import type { GraphQLQuery } from 'aws-amplify/api'
 
 // A maintenance command may save its completion before a later successor write fails.
@@ -43,6 +44,26 @@ export type TaskApi = {
   setWaiting: (id: string, waiting: Waiting | null) => void
   /** A list the user dragged into a new order (task ids, top to bottom); saves each task's new place. */
   reorder: (ids: string[]) => void
+  /**
+   * `tasks` holds open tasks, ones completed in the last RECENT_DONE_DAYS days and all maintenance rows. The Completed
+   * tab calls `loadCompleted` to add every older completed task; `allCompleted` is true once they're in.
+   */
+  allCompleted: boolean
+  loadCompleted: () => void
+}
+
+/** Rows per list request (AppSync's default is 100), so most lists arrive in one round trip. */
+const PAGE = 1000
+
+const noop = () => {}
+
+/** Tasks saved on the device for a quick start: the live window only, not older completed tasks. */
+const savedWindow = (t: Task) => inLiveWindow(t, recentCutoff(new Date()))
+
+/** A Task row from the data API as the app holds it. */
+const fromRecord = (raw: unknown): Task => {
+  const t = taskRecord(raw)
+  return { ...t, priority: t.priority ?? 'normal' }
 }
 
 const today = () => toISODate(startOfDay(new Date()))
@@ -216,13 +237,16 @@ function useLocalTasks(): TaskApi {
     setTasks((prev) => prev.map((t) => (place.has(t.id) ? { ...t, sortOrder: place.get(t.id) } : t)))
   }, [])
 
-  return { tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
+  return {
+    tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder,
+    allCompleted: true, loadCompleted: noop,
+  }
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
 // A cold start shows the tasks saved on this device until the live query has the complete list (useSavedCopy).
 function useBackendTasks(): TaskApi {
-  const { saved, accept } = useSavedCopy<Task>('tasks')
+  const { saved, accept } = useSavedCopy<Task>('tasks', undefined, savedWindow)
   const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
   const store = useMemo(() => maintenanceDataStore({
     get: id => client!.models.Task.get({ id }),
@@ -242,48 +266,92 @@ function useBackendTasks(): TaskApi {
   const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError), [store])
   const resumed = useResumeCount()
 
+  // The live list: open tasks, recent completions and maintenance rows (taskFeed.ts), not every task ever completed.
+  // Subscriptions are unfiltered so a change to a task outside that window (an old one reopened) still shows.
+  const feedRef = useRef<ReturnType<typeof taskFeed<Task>> | null>(null)
+  const show = useCallback(() => {
+    const feed = feedRef.current
+    if (!feed) return
+    const list = accept(() => feed.items(), feed.synced)
+    if (list) receive(list)
+  }, [accept, receive])
+
   useEffect(() => {
-    const sub = client!.models.Task.observeQuery().subscribe({
-      next: ({ items, isSynced }) => {
-        splashLoaded('tasks')
-        const list = accept(() =>
-          items.map((t): Task => ({
-            ...taskRecord(t),
-            id: t.id,
-            title: t.title,
-            due: t.due ?? null,
-            dueTime: t.dueTime ?? undefined,
-            remindBefore: t.remindBefore ?? undefined,
-            remindAt: t.remindAt ?? undefined,
-            done: t.done,
-            doneAt: t.doneAt ?? undefined,
-            note: t.note ?? undefined,
-            source: t.source ?? undefined,
-            description: t.description ?? undefined,
-            notes: t.notes ?? undefined,
-            priority: t.priority ?? 'normal',
-            category: t.category ?? undefined,
-            sortOrder: t.sortOrder ?? undefined,
-            createdAt: t.createdAt,
-            updatedAt: t.updatedAt,
-            repeat: t.repeat ?? undefined,
-            repeatFrom: t.repeatFrom ?? undefined,
-            repeatOf: t.repeatOf ?? undefined,
-            waitingSince: t.waitingSince ?? undefined,
-            waitingOn: t.waitingOn ?? undefined,
-            followUp: t.followUp ?? undefined,
-          })),
-          isSynced,
-        )
-        if (list) receive(list)
+    const feed = taskFeed<Task>()
+    feedRef.current = feed
+    let closed = false
+    const failed = (err: unknown) => {
+      splashLoaded('tasks')
+      console.error('Task subscription failed', err)
+    }
+    const listen = (type: FeedMessage<Task>['type']) => ({
+      next: (item: unknown) => {
+        if (closed || !item) return
+        feed.message({ type, item: fromRecord(item) })
+        if (feed.synced) show()
       },
-      error: (err) => {
-        splashLoaded('tasks')
-        console.error('Task subscription failed', err)
-      },
+      error: failed,
     })
-    return () => sub.unsubscribe()
-  }, [accept, receive, resumed])
+    const subs = [
+      client!.models.Task.onCreate().subscribe(listen('create')),
+      client!.models.Task.onUpdate().subscribe(listen('update')),
+      client!.models.Task.onDelete().subscribe(listen('delete')),
+    ]
+    void (async () => {
+      const filter = liveTaskFilter(recentCutoff(new Date()))
+      let nextToken: string | null | undefined
+      do {
+        const { data, errors, nextToken: next } = await client!.models.Task.list({ filter, limit: PAGE, nextToken })
+        if (closed) return
+        if (errors?.length) return failed(errors)
+        nextToken = next
+        feed.listed(data.map(fromRecord), !nextToken)
+        splashLoaded('tasks')
+        show()
+      } while (nextToken)
+    })().catch((err) => {
+      if (!closed) failed(err)
+    })
+    return () => {
+      closed = true
+      subs.forEach((s) => s.unsubscribe())
+    }
+  }, [show, resumed])
+
+  // Older completed tasks: loaded once the Completed tab asks for them, and again after a resume.
+  const [wantCompleted, setWantCompleted] = useState(false)
+  // The resume they were loaded for: a resume starts a new live list, which loads them again.
+  const [loadedFor, setLoadedFor] = useState(-1)
+  const allCompleted = loadedFor === resumed
+  useEffect(() => {
+    const feed = feedRef.current
+    if (!wantCompleted || !feed) return
+    let closed = false
+    void (async () => {
+      const found: Task[] = []
+      let nextToken: string | null | undefined
+      do {
+        const { data, errors, nextToken: next } = await client!.models.Task.list({
+          filter: completedTaskFilter,
+          limit: PAGE,
+          nextToken,
+        })
+        if (closed) return
+        if (errors?.length) throw new Error(errors[0].message)
+        found.push(...data.map(fromRecord))
+        nextToken = next
+      } while (nextToken)
+      feed.older(found)
+      setLoadedFor(resumed)
+      show()
+    })().catch((err) => {
+      if (!closed) console.error('Loading completed tasks failed', err)
+    })
+    return () => {
+      closed = true
+    }
+  }, [wantCompleted, show, resumed])
+  const loadCompleted = useCallback(() => setWantCompleted(true), [])
 
   const toggle = useCallback(
     (id: string) => {
@@ -427,7 +495,10 @@ function useBackendTasks(): TaskApi {
     [tasks, write],
   )
 
-  return { tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder }
+  return {
+    tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder,
+    allCompleted, loadCompleted,
+  }
 }
 
 export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks

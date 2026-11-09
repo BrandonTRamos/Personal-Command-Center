@@ -154,6 +154,8 @@ export function DesktopApp({
             onClearCompleted={() => setClearing(true)}
             onReschedule={onReschedule}
             onSetWaiting={onSetWaiting}
+            allCompleted={taskApi.allCompleted}
+            onLoadCompleted={taskApi.loadCompleted}
           />
         )}
         {tab === 'briefings' && (

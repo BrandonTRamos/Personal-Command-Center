@@ -15,6 +15,7 @@ import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
+import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
@@ -64,6 +65,10 @@ type Props = {
   onSetWaiting: (id: string, waiting: Waiting | null) => void
   /** A group dragged into a new order (task ids, top to bottom). */
   onReorder: (ids: string[]) => void
+  /** False while only recent completions are loaded (`tasks` keeps RECENT_DONE_DAYS of them). */
+  allCompleted: boolean
+  /** Loads every older completed task; called when the Completed tab opens. */
+  onLoadCompleted: () => void
 }
 
 export function Tasks({
@@ -75,6 +80,8 @@ export function Tasks({
   onReschedule,
   onSetWaiting,
   onReorder,
+  allCompleted,
+  onLoadCompleted,
 }: Props) {
   const [filter, setFilter] = useState<Filter>('upcoming')
   const [query, setQuery] = useState('')
@@ -149,12 +156,20 @@ export function Tasks({
             </>
           )}
         </button>
-        <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
+        <button
+          type="button"
+          aria-pressed={showDone}
+          onClick={() => {
+            setFilter('done')
+            onLoadCompleted()
+          }}
+        >
           Completed
         </button>
       </div>
 
-      {showDone && tasks.some((t) => t.done) && (
+      {/* Only once every completed task is loaded, so "all" means all. */}
+      {showDone && allCompleted && tasks.some((t) => t.done) && (
         <button type="button" className="btn danger-outline clear-done" onClick={onClearCompleted}>
           Delete all completed
         </button>
@@ -197,7 +212,7 @@ export function Tasks({
             />
           </section>
         ))}
-        {visible.length === 0 && (
+        {visible.length === 0 && (allCompleted || !showDone) && (
           <div className="empty">
             {query.trim()
               ? `No ${filter === 'upcoming' ? '' : `${filter === 'done' ? 'completed' : 'waiting'} `}tasks match “${query.trim()}”.`
@@ -207,6 +222,9 @@ export function Tasks({
                   ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
                   : 'All clear. Nothing coming up.'}
           </div>
+        )}
+        {showDone && !allCompleted && (
+          <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
         )}
       </div>
       <button

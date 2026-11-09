@@ -633,8 +633,9 @@ const FEATURES = [
     flow: [
       'Every live query restarts on resume (useResumeCount), since iOS drops the connection while the app is suspended.',
       'Tasks, today\'s brief, events and merge choices are saved on the device after each complete load (dataCache.ts); a cold start shows that copy at once, and partial pages never replace a complete list (useSavedCopy).',
+      'Tasks load only open ones, those completed in the last 30 days and maintenance rows (taskFeed.ts), 1000 rows per request; older completed tasks load when the Completed tab opens.',
     ],
-    files: ['src/lib/resume.ts', 'src/lib/dataCache.ts', 'src/lib/useSavedCopy.ts', 'src/lib/useBriefings.ts'],
+    files: ['src/lib/resume.ts', 'src/lib/dataCache.ts', 'src/lib/useSavedCopy.ts', 'src/lib/taskFeed.ts', 'src/lib/useBriefings.ts'],
   },
   {
     id: 'look', area: 'Platform', name: 'Look & feel',

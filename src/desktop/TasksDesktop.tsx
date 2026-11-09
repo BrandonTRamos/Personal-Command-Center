@@ -33,6 +33,7 @@ import {
   taskNotes,
 } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
+import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
 
@@ -47,6 +48,10 @@ type Props = {
   onReschedule: (id: string, due: string) => void
   /** From the stopwatch button: into waiting (or update it), or back to open with null. */
   onSetWaiting: (id: string, waiting: Waiting | null) => void
+  /** False while only recent completions are loaded (`tasks` keeps RECENT_DONE_DAYS of them). */
+  allCompleted: boolean
+  /** Loads every older completed task; called when the Completed tab opens. */
+  onLoadCompleted: () => void
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
@@ -60,6 +65,8 @@ export function TasksDesktop({
   onClearCompleted,
   onReschedule,
   onSetWaiting,
+  allCompleted,
+  onLoadCompleted,
 }: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<Filter>('upcoming')
@@ -160,7 +167,8 @@ export function TasksDesktop({
           <h1 className="title">Tasks</h1>
         </div>
         <div className="dt-actions">
-          {showDone && tasks.some((t) => t.done) && (
+          {/* Only once every completed task is loaded, so "all" means all. */}
+          {showDone && allCompleted && tasks.some((t) => t.done) && (
             <button type="button" className="pill danger" onClick={onClearCompleted}>
               Delete all completed
             </button>
@@ -178,7 +186,14 @@ export function TasksDesktop({
                 </>
               )}
             </button>
-            <button type="button" aria-pressed={showDone} onClick={() => setFilter('done')}>
+            <button
+              type="button"
+              aria-pressed={showDone}
+              onClick={() => {
+                setFilter('done')
+                onLoadCompleted()
+              }}
+            >
               Completed
             </button>
           </div>
@@ -270,7 +285,7 @@ export function TasksDesktop({
               ))}
             </div>
           ))}
-          {groups.length === 0 && (
+          {groups.length === 0 && (allCompleted || !showDone) && (
             <div className="empty tb-empty">
               {query.trim()
                 ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
@@ -280,6 +295,9 @@ export function TasksDesktop({
                     ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
                     : 'All clear. Nothing coming up.'}
             </div>
+          )}
+          {showDone && !allCompleted && (
+            <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
           )}
         </section>
 
