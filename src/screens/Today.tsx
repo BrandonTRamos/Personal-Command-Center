@@ -87,7 +87,7 @@ export function Today({
   const title = dayTitle(day, now)
   // On today, an event stays until its end time.
   const dayEvents = eventsOn(allEvents, day, now)
-  // Open tasks due that day. A ticked-off one leaves the list; Undo brings it back for a few seconds.
+  // Open tasks due that day, including overdue on today. Completing removes a task; Undo brings it back.
   const list = tasksOn(tasks, day, now)
   // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown. A waiting task
   // here is due a follow-up, so that's what moves.
@@ -100,7 +100,7 @@ export function Today({
   const todayEvents = isToday ? dayEvents : eventsOn(allEvents, now, now)
   const todayTasks = isToday ? list : tasksOn(tasks, now, now)
   const overdue = tasks.filter((t) => !t.done && !isWaiting(t) && t.due && t.due < todayKey).length
-  const stats = { events: todayEvents.length, due: todayTasks.length, overdue }
+  const stats = { events: todayEvents.length, due: todayTasks.length - overdue, overdue }
   const next = upNext(allEvents, todayKey, now)
   const tomorrowFirst = next ? null : eventsOn(allEvents, addDays(now, 1), now).find((e) => !e.allDay)
 
