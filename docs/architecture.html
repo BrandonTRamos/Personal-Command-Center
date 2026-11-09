@@ -393,10 +393,11 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
+      'Overdue tasks show a red due-date pill shared with the Tasks tab, including the time when set; tap it to open the task.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
     ],
-    files: ['src/lib/dayView.ts', 'src/lib/useTasks.ts', 'src/lib/useJustDone.ts', 'src/components/SwipeRow.tsx', 'src/components/LaterButton.tsx'],
+    files: ['src/lib/dayView.ts', 'src/lib/useTasks.ts', 'src/lib/useJustDone.ts', 'src/components/TaskDueTag.tsx', 'src/components/SwipeRow.tsx', 'src/components/LaterButton.tsx'],
   },
   {
     id: 'latest-briefing', area: 'Today', name: 'Latest briefing card',

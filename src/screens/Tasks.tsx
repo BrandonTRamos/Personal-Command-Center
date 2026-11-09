@@ -11,6 +11,7 @@ import { NavTitle } from '../components/NavTitle'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskSearch } from '../components/TaskSearch'
+import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
@@ -189,9 +190,7 @@ export function Tasks({
                     <TaskRowDetails task={t} now={now} />
                   </RowOpen>
                   {dueChip(t) && (
-                    <span className="tag task-row-due" data-overdue={isOverdue(t, now)} onClick={() => onOpen(t.id)}>
-                      {taskMeta(t, now)}
-                    </span>
+                    <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
                   )}
                 </SwipeRow>
               )}
