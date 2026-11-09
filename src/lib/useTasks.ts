@@ -6,6 +6,7 @@ import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { useSavedCopy } from './useSavedCopy'
+import { PAGE_SIZE } from './pageSize'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { orderUpdates } from './reorder'
@@ -51,9 +52,6 @@ export type TaskApi = {
   allCompleted: boolean
   loadCompleted: () => void
 }
-
-/** Rows per list request (AppSync's default is 100), so most lists arrive in one round trip. */
-const PAGE = 1000
 
 const noop = () => {}
 
@@ -250,7 +248,7 @@ function useBackendTasks(): TaskApi {
   const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
   const store = useMemo(() => maintenanceDataStore({
     get: id => client!.models.Task.get({ id }),
-    list: nextToken => client!.models.Task.list({ nextToken }),
+    list: nextToken => client!.models.Task.list({ limit: PAGE_SIZE, nextToken }),
     create: task => {
       const { createdAt, updatedAt, ...fields } = task
       void createdAt; void updatedAt
@@ -301,7 +299,7 @@ function useBackendTasks(): TaskApi {
       const filter = liveTaskFilter(recentCutoff(new Date()))
       let nextToken: string | null | undefined
       do {
-        const { data, errors, nextToken: next } = await client!.models.Task.list({ filter, limit: PAGE, nextToken })
+        const { data, errors, nextToken: next } = await client!.models.Task.list({ filter, limit: PAGE_SIZE, nextToken })
         if (closed) return
         if (errors?.length) return failed(errors)
         nextToken = next
@@ -333,7 +331,7 @@ function useBackendTasks(): TaskApi {
       do {
         const { data, errors, nextToken: next } = await client!.models.Task.list({
           filter: completedTaskFilter,
-          limit: PAGE,
+          limit: PAGE_SIZE,
           nextToken,
         })
         if (closed) return

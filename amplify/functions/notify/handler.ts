@@ -4,6 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
+import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
 import { isWaiting } from '../../../src/lib/waiting'
 import { badgeCount, DEFAULT_SETTINGS, localNow, plan } from './plan'
@@ -30,7 +31,7 @@ async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nex
 
 export const handler = async () => {
   if (!VAPID_PUBLIC_KEY) return { skipped: 'push is not set up (run scripts/setup-push.mjs)' }
-  const devices = await listAll((nextToken) => client.models.PushDevice.list({ nextToken }))
+  const devices = await listAll((nextToken) => client.models.PushDevice.list({ limit: PAGE_SIZE, nextToken }))
   if (devices.length === 0) return { skipped: 'no devices have notifications turned on' }
   webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY)
 
@@ -38,12 +39,12 @@ export const handler = async () => {
   const { date } = localNow(now, TIMEZONE)
   const [stored, logs, summaries, allTasks, events, briefings] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
-    listAll((nextToken) => client.models.NotificationLog.list({ nextToken })),
-    listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), nextToken })),
-    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, nextToken })),
-    listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, nextToken })),
+    listAll((nextToken) => client.models.NotificationLog.list({ limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, limit: PAGE_SIZE, nextToken })),
     // A few days' worth at most (the cleanup function deletes older ones).
-    listAll((nextToken) => client.models.Briefing.list({ nextToken })),
+    listAll((nextToken) => client.models.Briefing.list({ limit: PAGE_SIZE, nextToken })),
   ])
   const tasks = allTasks.filter(t => !t.maintenanceArchived)
   // What the brief shows right now: today's items and ones snoozed into today, minus checked-off and still-snoozed.

@@ -1,6 +1,6 @@
 # Performance improvements
 
-Ordered from biggest expected gain to smallest. Items 1 and 2 are done (item 1 with the part of item 6 it needs, item 2 with item 3's bigger pages for tasks only); the rest are not implemented yet.
+Ordered from biggest expected gain to smallest. Items 1, 2 and 3 are done (item 1 with the part of item 6 it needs); the rest are not implemented yet.
 
 How this was measured: a production build (`vite build`) plus a source-map breakdown of each chunk, and a read of the data hooks, launch screen and Lambda handlers. Gains are estimates. The ones that depend on how much data is stored (number of tasks and events) can't be checked here because production data isn't available locally.
 
@@ -45,9 +45,11 @@ Current numbers for reference:
 
 **Files:** `src/lib/useTasks.ts`, `amplify/data/resource.ts`, `src/screens/Tasks.tsx`, `src/screens/House.tsx`
 
-## 3. Fewer round-trips per live query (bigger pages)
+## 3. Fewer round-trips per live query (bigger pages) — done
 
-**Now:** `observeQuery` lists one page at a time, one request after another, using AppSync's default page size (100). Events cover two weeks back to three months ahead across every calendar, which can be several hundred rows. That means several back-to-back requests before the calendar is complete, repeated on every resume.
+**Done:** `PAGE_SIZE` (1000) in `src/lib/pageSize.ts` is used by every list loop: the app's `observeQuery` calls through `paged()` (the runtime passes `limit` to `list` and leaves it out of the subscriptions; the types don't include it, hence the helper), the task lists and maintenance store in `useTasks`, and the `listAll` helpers and list loops in notify, mcp, cleanup, task-repeat and calendar-sync. Not measured on production data. The one-off `PushDevice` lookups by endpoint in `src/lib/push.ts` still use the default page; there are only a few devices.
+
+**Was:** `observeQuery` lists one page at a time, one request after another, using AppSync's default page size (100). Events cover two weeks back to three months ahead across every calendar, which can be several hundred rows. That means several back-to-back requests before the calendar is complete, repeated on every resume.
 
 **Change:** (Tasks already list 1000 rows per request; see item 2.) Pass `limit: 1000` to each `observeQuery` (the runtime passes it through to `list`, though the TypeScript types may need a small cast). Do the same in the Lambdas' `listAll` helpers (notify, mcp, cleanup, task-repeat).
 
@@ -132,7 +134,6 @@ Current numbers for reference:
 - Add secondary indexes on `Task.repeatOf` and `Task.maintenanceId`, and query them.
 - Query open tasks through an index instead of scanning with a filter. Booleans can't be index keys, so this needs a string field such as `status` set by every writer, plus a backfill (left over from item 2).
 - In notify, read logs only for the keys this run might send (`get` per planned key), or only today's, instead of every log.
-- Use `limit: 1000` on the remaining lists (item 3).
 
 **Gain:** Faster completions of repeating and maintenance tasks (the next occurrence appears sooner), faster MCP responses for agents, and lower DynamoDB read cost as history grows. The DynamoDB cost is small today but grows with the number of stored tasks. Adding indexes is a schema change, so the deploy takes longer, as table changes do.
 

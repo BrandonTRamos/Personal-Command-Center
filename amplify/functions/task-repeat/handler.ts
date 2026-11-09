@@ -10,6 +10,7 @@ import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import { ensureMaintenanceNext, settleMaintenanceUndo, syncMaintenanceArchive } from '../../../src/lib/maintenanceStore'
 import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
+import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import type { GraphQLQuery } from 'aws-amplify/api'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -18,7 +19,7 @@ Amplify.configure(resourceConfig, libraryOptions)
 const client = generateClient<Schema>({ authMode: 'iam' })
 const maintenanceStore = maintenanceDataStore({
   get: id => client.models.Task.get({ id }),
-  list: nextToken => client.models.Task.list({ nextToken }),
+  list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
   create: task => {
     const { createdAt, updatedAt, ...fields } = task
     void createdAt; void updatedAt
@@ -40,7 +41,7 @@ async function occurrencesOf(id: string) {
   const items = []
   let nextToken: string | undefined
   do {
-    const res = await client.models.Task.list({ filter: { repeatOf: { eq: id } }, nextToken })
+    const res = await client.models.Task.list({ filter: { repeatOf: { eq: id } }, limit: PAGE_SIZE, nextToken })
     if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
     items.push(...res.data)
     nextToken = res.nextToken ?? undefined

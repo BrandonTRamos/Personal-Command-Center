@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { mockBriefingHtml, mockBriefings } from '../data/mock'
 import type { Briefing } from '../data/types'
 import { backendConfigured, client } from './backend'
+import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { newestFirst } from './briefings'
 import { briefingSession, isBriefingSession, loadBriefingPage, pruneBriefingCache, readBriefingList, writeBriefingList } from './briefingCache'
@@ -46,7 +47,7 @@ function useBackendBriefings(): BriefingsApi {
 
   useEffect(() => {
     let stopped = false
-    const sub = client!.models.Briefing.observeQuery().subscribe({
+    const sub = client!.models.Briefing.observeQuery(paged()).subscribe({
       next: ({ items, isSynced }) => {
         // Partial pages would briefly hide saved items, so wait for the full list.
         if (stopped || !isSynced || !isBriefingSession(session)) return
