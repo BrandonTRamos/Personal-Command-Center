@@ -45,6 +45,21 @@ describe('morning brief', () => {
     expect(body({ brief: { count: 1, first: 'x' }, tasksDueToday: 1 })).toBe('1 thing needs you: x · 1 task due today')
   })
 
+  it("names today's birthdays first, but not holidays or other days' birthdays", () => {
+    const body = (extra: Partial<PlanInput>) => plan(base(at('2026-10-21T11:32:00Z'), extra))[0].body
+    const day = (id: string, title: string, calendar: string, startsAt = '2026-10-21') => ({ id, title, allDay: true, startsAt, calendar })
+    const mom = day('b1', 'Mom’s birthday', 'Birthdays')
+    expect(body({ events: [mom, day('h1', 'Veterans Day', 'Holidays'), day('b0', 'Jo’s birthday', 'Birthdays', '2026-10-22')] })).toBe(
+      '🎂 Mom’s birthday · 2 things need you: Daycare pickup overlaps your call. · 3 tasks due today',
+    )
+    const four = ['Mom', 'Jake', 'Ana', 'Lee'].map((n, i) => day(`b${i}`, `${n}’s birthday`, 'Birthdays'))
+    expect(body({ events: four, brief: { count: 0 }, tasksDueToday: 0 })).toBe('🎂 Mom’s birthday, Jake’s birthday +2 more')
+    // The same birthday from two sources is named once; a birthday doesn't get a timed reminder.
+    expect(plan(base(at('2026-10-21T11:32:00Z'), { events: [mom, { ...mom, id: 'b2' }], tasksDueToday: 0, brief: { count: 0 } }))).toEqual([
+      expect.objectContaining({ body: '🎂 Mom’s birthday' }),
+    ])
+  })
+
   it('follows the settings', () => {
     expect(plan(base(at('2026-10-21T11:32:00Z'), { settings: { ...DEFAULT_SETTINGS, briefEnabled: false } }))).toHaveLength(0)
     const evening = { ...DEFAULT_SETTINGS, briefTime: '18:00' }

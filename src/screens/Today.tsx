@@ -8,7 +8,7 @@ import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
-import { eventColors, mergedAttr } from '../lib/calendars'
+import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { useNow } from '../lib/now'
 import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
@@ -105,7 +105,8 @@ export function Today({
   const todayEvents = isToday ? dayEvents : eventsOn(allEvents, now, now)
   const todayTasks = isToday ? list : tasksOn(tasks, now, now)
   const overdue = tasks.filter((t) => !t.done && !isWaiting(t) && t.due && t.due < todayKey).length
-  const stats = { events: todayEvents.length, due: todayTasks.length - overdue, overdue }
+  // Birthdays and holidays are listed but don't make the day busy.
+  const stats = { events: todayEvents.filter((e) => !isBackground(e)).length, due: todayTasks.length - overdue, overdue }
   const next = upNext(allEvents, todayKey, now)
   const tomorrowFirst = next ? null : eventsOn(allEvents, addDays(now, 1), now).find((e) => !e.allDay)
 

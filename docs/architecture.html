@@ -388,6 +388,7 @@ const FEATURES = [
       'calendar-sync copies Google and work Outlook events into the Event table every 10 minutes.',
       'The app reads Event rows (never Google or Outlook directly) and turns them into per-day events.',
       'Today leaves out work out-of-office blocks ("OOO", "Out of office", "PTO"); Calendar still shows them.',
+      'Birthdays and holidays are listed in the Schedule card but don\'t count toward the headline or the events chip (isBackground).',
     ],
     files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/screens/Today.tsx'],
   },
@@ -427,7 +428,7 @@ const FEATURES = [
     what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
-      'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal.',
+      'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal, plus every subscribed holiday calendar as Holidays and contacts\' birthdays (birthday events on the primary calendar, or the older Birthdays calendar) as Birthdays.',
       'It writes Event rows and the last sync time or error to CalendarSync, which the status line shows.',
       'It also reads the work Outlook calendar\'s published .ics feed (secret OUTLOOK_ICS_URL), expands repeating meetings and maps them to Work. Ids start with "outlook:" so each source only replaces its own events.',
       'Sync now calls the syncCalendars mutation, which starts calendar-sync in the background; the button spins until CalendarSync shows a newer run. Only one sync runs at a time.',
@@ -580,6 +581,7 @@ const FEATURES = [
     edges: ['scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
     flow: [
       'notify reads settings, the brief, tasks and events, plans what is due now and skips anything already in NotificationLog.',
+      'The morning brief starts with today\'s birthdays ("🎂 Mom’s birthday"); holidays stay out.',
       'The service worker shows the notification and opens the app when tapped.',
     ],
     files: ['amplify/functions/notify/plan.ts', 'public/push-sw.js'],

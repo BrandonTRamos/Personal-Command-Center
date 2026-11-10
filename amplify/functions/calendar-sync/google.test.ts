@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { alertDue, diffEvents, htmlToText, parseOverrides, pickCalendars, syncWindow, toStoredEvent } from './google'
+import {
+  alertDue,
+  birthdayTitle,
+  diffEvents,
+  dropDuplicateBirthdays,
+  htmlToText,
+  parseOverrides,
+  pickCalendars,
+  syncWindow,
+  toStoredEvent,
+} from './google'
 
 describe('choosing calendars', () => {
   const cals = [
@@ -8,20 +18,31 @@ describe('choosing calendars', () => {
     { id: 'w1', summary: 'Work stuff', accessRole: 'owner' },
     { id: 'team', summary: 'Team Calendar', accessRole: 'writer' },
     { id: 'hol', summary: 'Holidays in United States', accessRole: 'reader' },
+    { id: 'en.usa#holiday@group.v.calendar.google.com', summary: 'Holidays in United States', accessRole: 'reader' },
+    { id: 'en.christian#holiday@group.v.calendar.google.com', summary: 'Christian Holidays', accessRole: 'reader' },
+    { id: 'addressbook#contacts@group.v.calendar.google.com', summary: 'Birthdays', accessRole: 'reader' },
+    { id: 'other@group.calendar.google.com', summary: 'Someone else', accessRole: 'reader' },
+  ]
+  const special = [
+    ['Holidays in United States', 'Holidays'],
+    ['Christian Holidays', 'Holidays'],
+    ['Birthdays', 'Birthdays'],
   ]
 
   it('parses CALENDAR_MAP', () => {
     expect(parseOverrides('')).toEqual({})
     expect(parseOverrides('{"Team":"Work"}')).toEqual({ team: 'Work' })
-    expect(() => parseOverrides('{"Team":"Boss"}')).toThrow(/Work, Family or Personal/)
+    expect(() => parseOverrides('{"Team":"Boss"}')).toThrow(/Work, Family, Personal, Birthdays, Holidays/)
+    expect(parseOverrides('{"Team":"Holidays"}')).toEqual({ team: 'Holidays' })
   })
 
-  it('syncs owned and editable calendars, named by their titles', () => {
+  it('syncs owned and editable calendars, named by their titles, plus holidays and birthdays', () => {
     expect(pickCalendars(cals).map((c) => [c.summary, c.name])).toEqual([
       ['me@gmail.com', 'Personal'],
       ['Family', 'Family'],
       ['Work stuff', 'Work'],
       ['Team Calendar', 'Personal'],
+      ...special,
     ])
   })
 
@@ -31,7 +52,16 @@ describe('choosing calendars', () => {
       ['w1', 'Work'],
       ['team', 'Work'],
       ['hol', 'Personal'],
+      // Named in the map (same title as 'hol'), so the map wins.
+      ['en.usa#holiday@group.v.calendar.google.com', 'Personal'],
+      ['en.christian#holiday@group.v.calendar.google.com', 'Holidays'],
+      ['addressbook#contacts@group.v.calendar.google.com', 'Birthdays'],
     ])
+  })
+
+  it('lets CALENDAR_MAP rename a holiday calendar', () => {
+    const only = pickCalendars(cals, parseOverrides('{"Christian Holidays":"Family"}'))
+    expect(only.map((c) => [c.summary, c.name])).toEqual([special[0], ['Christian Holidays', 'Family'], special[2]])
   })
 })
 
@@ -68,6 +98,49 @@ describe('toStoredEvent', () => {
     ]
     e = toStoredEvent('c', 'Work', { ...base, conferenceData: { entryPoints } })!
     expect([e.meetingUrl, e.description]).toEqual(['https://zoom.us/j/9', null])
+  })
+})
+
+describe('birthdays and holidays', () => {
+  const allDay = { start: { date: '2026-11-11' }, end: { date: '2026-11-12' } }
+
+  it('moves birthday events to Birthdays and says whose birthday it is', () => {
+    const e = toStoredEvent('me@gmail.com', 'Personal', { id: 'b_20261111', summary: 'Mom', eventType: 'birthday', ...allDay })!
+    expect([e.calendar, e.title, e.allDay]).toEqual(['Birthdays', 'Mom’s birthday', true])
+    const legacy = toStoredEvent('addressbook#contacts@group.v.calendar.google.com', 'Birthdays', { id: 'x', summary: 'Jake’s birthday', ...allDay })!
+    expect([legacy.calendar, legacy.title]).toEqual(['Birthdays', 'Jake’s birthday'])
+    const plain = toStoredEvent('me@gmail.com', 'Personal', { id: 'p', summary: 'Mom', ...allDay })!
+    expect([plain.calendar, plain.title]).toEqual(['Personal', 'Mom'])
+  })
+
+  it('words birthday titles', () => {
+    expect(birthdayTitle('Mom', 'birthday')).toBe('Mom’s birthday')
+    expect(birthdayTitle('Mom', undefined)).toBe('Mom’s birthday')
+    expect(birthdayTitle('Happy birthday!', 'self')).toBe('Happy birthday!')
+    expect(birthdayTitle('Ana & Lee', 'anniversary')).toBe('Ana & Lee’s anniversary')
+    expect(birthdayTitle('Name day', 'custom')).toBe('Name day')
+  })
+
+  it("keeps only a holiday's kind as its note", () => {
+    const e = toStoredEvent('en.usa#holiday@group.v.calendar.google.com', 'Holidays', {
+      id: 'h',
+      summary: 'Halloween',
+      description: 'Observance\nTo hide observances, go to Google Calendar Settings > Holidays in United States',
+      ...allDay,
+    })!
+    expect([e.calendar, e.description]).toEqual(['Holidays', 'Observance'])
+  })
+
+  it('keeps one of each birthday a day when it comes from two calendars', () => {
+    const mk = (cal: string, id: string, summary: string, date = '2026-11-11') =>
+      toStoredEvent(cal, 'Birthdays', { id, summary, start: { date }, end: { date } })!
+    const events = [
+      mk('me@gmail.com', 'a', 'Mom’s birthday'),
+      mk('contacts', 'b', "Mom's birthday"),
+      mk('contacts', 'c', "Mom's birthday", '2027-11-11'),
+      mk('contacts', 'd', 'Jake’s birthday'),
+    ]
+    expect(dropDuplicateBirthdays(events).map((e) => e.id)).toEqual(['me@gmail.com:a', 'contacts:c', 'contacts:d'])
   })
 })
 

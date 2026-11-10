@@ -3,8 +3,11 @@
 import type { CalendarEvent, CalendarName, EventCopy } from '../data/types'
 import { timeRange } from './events'
 
-/** Whose copy gives a merged event its title, place and notes: Work, then Personal, then the shared Family one. */
-export const CALENDAR_PRIORITY: CalendarName[] = ['Work', 'Personal', 'Family']
+/**
+ * Whose copy gives a merged event its title, place and notes: Work, then Personal, then the shared Family one, then
+ * Google's Birthdays and Holidays (so your own title and notes win).
+ */
+export const CALENDAR_PRIORITY: CalendarName[] = ['Work', 'Personal', 'Family', 'Birthdays', 'Holidays']
 
 /** A remembered choice for two event series: `same` merges their copies, `false` keeps them apart. */
 export type EventLinkRule = { a: string; b: string; same: boolean }
@@ -28,6 +31,8 @@ const COMMON = new Set([
   'the', 'and', 'for', 'with', 'from', 'your', 'our', 'about', 'meeting', 'call', 'sync', 'weekly', 'daily', 'monthly',
   'team', 'review', 'check', 'update', 'updated', 'zoom', 'teams', 'event', 'busy', 'invite', 'invitation', 'new',
   'session', 'time', 'appointment', 'reminder', 'canceled', 'cancelled', 'brandon',
+  // Two people's birthdays (or any two "… Day"s) on the same day aren't the same event.
+  'day', 'birthday', 'anniversary',
 ])
 
 function words(title: string): Set<string> {
@@ -40,10 +45,15 @@ function words(title: string): Set<string> {
   )
 }
 
+/** The same title apart from case, spacing and the style of apostrophe ("Mom's birthday" / "mom’s birthday"). */
+export function sameTitle(a: string, b: string): boolean {
+  const norm = (t: string) => t.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
+  return norm(a) === norm(b)
+}
+
 /** Same title apart from case and spacing, or a meaningful word in common ("Brandon Install" / "Ops Role Install"). */
 export function similarTitles(a: string, b: string): boolean {
-  const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim()
-  if (norm(a) === norm(b)) return true
+  if (sameTitle(a, b)) return true
   const wa = words(a)
   for (const w of words(b)) if (wa.has(w)) return true
   return false

@@ -7,7 +7,10 @@ so your Google credentials never reach the browser. Access is read-only.
 
 It syncs ALL calendars on your Google account that you own or can edit (Work, Family,
 Personal, a shared family calendar, and so on), from 2 weeks back to 3 months ahead.
-Read-only subscriptions such as Holidays and Birthdays are skipped.
+(CALENDAR_MAP in amplify/functions/calendar-sync/resource.ts can narrow that list.)
+Every holiday calendar you subscribe to in Google syncs as Holidays, and your contacts'
+birthdays as Birthdays, whatever CALENDAR_MAP says. To add or drop a holiday calendar,
+subscribe or unsubscribe in Google Calendar; the app follows within 10 minutes.
 
 Setup is one-time. Steps 1-3 happen in your browser and terminal, step 4 stores the
 secrets, step 5 checks it works.

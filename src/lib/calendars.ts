@@ -1,13 +1,24 @@
 import type { CalendarEvent, CalendarName } from '../data/types'
 
-export const CALENDAR_NAMES: CalendarName[] = ['Work', 'Family', 'Personal']
+export const CALENDAR_NAMES: CalendarName[] = ['Work', 'Family', 'Personal', 'Birthdays', 'Holidays']
 
-// Work is the Outlook calendar (blue), Family the shared calendar (green), Personal the private one (purple-blue).
+// Work is the Outlook calendar (blue), Family the shared calendar (green), Personal the private one (purple-blue),
+// Birthdays (contacts' birthdays) rose and Holidays (Google's holiday calendars) teal.
 export const CALENDAR_COLORS: Record<CalendarName, string> = {
   Work: '#3B6FD8',
   Family: '#2E9C6A',
   Personal: '#7457D6',
+  Birthdays: '#D6457A',
+  Holidays: '#1F9AA8',
 }
+
+const BACKGROUND: CalendarName[] = ['Birthdays', 'Holidays']
+
+/**
+ * A birthday or holiday: shown, but not something to attend, so Today doesn't count it. A merged event counts as one
+ * of these only when every copy is (they rank last, so its `calendar` says so).
+ */
+export const isBackground = (e: Pick<CalendarEvent, 'calendar'>) => BACKGROUND.includes(e.calendar)
 
 /**
  * Colour variables for an event: `--c`, plus `--c2` (its second calendar) when it is merged from several calendars.

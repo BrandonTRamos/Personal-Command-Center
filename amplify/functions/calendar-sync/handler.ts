@@ -7,6 +7,8 @@ import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import {
   alertDue,
   diffEvents,
+  dropDuplicateBirthdays,
+  isBirthdayCalendar,
   parseOverrides,
   pickCalendars,
   syncWindow,
@@ -76,8 +78,10 @@ async function fetchGoogleEvents(now: Date): Promise<StoredEvent[]> {
   console.log('Syncing calendars', chosen.map((c) => `${c.summary} -> ${c.name}`))
   const { timeMin, timeMax } = syncWindow(now)
 
+  // The primary calendar's birthday events come before the older Birthdays calendar's, so they win a duplicate.
+  const ordered = [...chosen].sort((a, b) => Number(isBirthdayCalendar(a.id)) - Number(isBirthdayCalendar(b.id)))
   const perCalendar = await Promise.all(
-    chosen.map(async (cal) => {
+    ordered.map(async (cal) => {
       const events = await pages((pageToken) =>
         googleGet<{ items?: GoogleEvent[]; nextPageToken?: string }>(token, `/calendars/${encodeURIComponent(cal.id)}/events`, {
           singleEvents: 'true',
@@ -86,14 +90,14 @@ async function fetchGoogleEvents(now: Date): Promise<StoredEvent[]> {
           timeMax,
           maxResults: '250',
           fields:
-            'nextPageToken,items(id,status,summary,location,description,htmlLink,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),updated,start,end,attendees(self,responseStatus))',
+            'nextPageToken,items(id,status,summary,location,description,htmlLink,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),updated,start,end,attendees(self,responseStatus),eventType,birthdayProperties(type))',
           ...(pageToken && { pageToken }),
         }),
       )
       return events.map((e) => toStoredEvent(cal.id, cal.name, e)).filter((e): e is StoredEvent => e !== null)
     }),
   )
-  return perCalendar.flat()
+  return dropDuplicateBirthdays(perCalendar.flat())
 }
 
 const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'

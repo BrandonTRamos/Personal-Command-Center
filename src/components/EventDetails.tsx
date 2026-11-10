@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS, eventColors, mergedAttr } from '../lib/calendars'
 import { fromISODate, longDayTitle } from '../lib/dates'
+import { sameTitle } from '../lib/mergeEvents'
 import { ClockIcon, PinIcon } from './Icons'
 import { Linkify } from './Linkify'
 
@@ -29,21 +30,25 @@ export function EventDetails({ event, showTitle = true }: { event: CalendarEvent
           </span>
         </div>
       )}
-      {(event.copies ?? [event]).map((c) => (
-        <div key={c.id} className="detail-row">
-          <span className="detail-dot" style={{ background: CALENDAR_COLORS[c.calendar] }} />
-          <span className="detail-text">
-            {c.calendar} calendar
-            {/* A merged event: say what each calendar calls it, when that differs from the title shown. */}
-            {event.copies && (c.title !== event.title || c.time !== event.time) && (
-              <span className="copy-title">
-                {' · '}
-                {[c.title !== event.title && c.title, c.time !== event.time && c.time].filter(Boolean).join(' · ')}
-              </span>
-            )}
-          </span>
-        </div>
-      ))}
+      {(event.copies ?? [event]).map((c) => {
+        // "Grandma's birthday" and Google's "Grandma’s birthday" are the same title.
+        const otherTitle = sameTitle(c.title, event.title) ? null : c.title
+        return (
+          <div key={c.id} className="detail-row">
+            <span className="detail-dot" style={{ background: CALENDAR_COLORS[c.calendar] }} />
+            <span className="detail-text">
+              {c.calendar} calendar
+              {/* A merged event: say what each calendar calls it, when that differs from the title shown. */}
+              {event.copies && (otherTitle || c.time !== event.time) && (
+                <span className="copy-title">
+                  {' · '}
+                  {[otherTitle, c.time !== event.time && c.time].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </span>
+          </div>
+        )
+      })}
       {event.meetingUrl && (
         <a className="btn primary join-meeting" href={event.meetingUrl} target="_blank" rel="noopener noreferrer">
           Join meeting

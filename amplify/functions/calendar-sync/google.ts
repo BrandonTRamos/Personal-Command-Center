@@ -1,7 +1,7 @@
 // Google Calendar -> stored events. Pure logic (no AWS or network imports) so it can be tested on its own;
 // handler.ts supplies fetch and the data client.
 
-export type CalendarName = 'Work' | 'Family' | 'Personal'
+export type CalendarName = 'Work' | 'Family' | 'Personal' | 'Birthdays' | 'Holidays'
 
 export type GoogleCalendar = { id: string; summary?: string; primary?: boolean; accessRole?: string }
 
@@ -20,6 +20,9 @@ export type GoogleEvent = {
   /** Google Meet link. */
   hangoutLink?: string
   conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
+  /** "birthday" for contacts' birthdays (and anniversaries) kept on the primary calendar. */
+  eventType?: string
+  birthdayProperties?: { type?: string }
 }
 
 /** What we keep per event. `startsAt`/`endsAt` are ISO datetimes, or `YYYY-MM-DD` (end exclusive) when `allDay`. */
@@ -68,16 +71,22 @@ function meetingUrl(e: GoogleEvent): string | null {
 
 export type CalendarChoice = { id: string; name: CalendarName; summary: string }
 
-const NAMES: CalendarName[] = ['Work', 'Family', 'Personal']
+const NAMES: CalendarName[] = ['Work', 'Family', 'Personal', 'Birthdays', 'Holidays']
 
-/** Parses the CALENDAR_MAP override: `{ "<calendar id or name>": "Work" | "Family" | "Personal" }`. */
+/** Google's holiday calendars (`en.usa#holiday@…`, `en.christian#holiday@…`): read-only subscriptions. */
+export const isHolidayCalendar = (id: string) => /#holiday@group\.v\.calendar\.google\.com$/i.test(id)
+
+/** Google's older Birthdays calendar, made from contacts. Newer accounts keep birthdays on the primary calendar. */
+export const isBirthdayCalendar = (id: string) => /#contacts@group\.v\.calendar\.google\.com$/i.test(id)
+
+/** Parses the CALENDAR_MAP override: `{ "<calendar id or name>": "Work" | "Family" | "Personal" | … }`. */
 export function parseOverrides(raw: string | undefined): Record<string, CalendarName> {
   if (!raw?.trim()) return {}
   const parsed: unknown = JSON.parse(raw)
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('CALENDAR_MAP must be a JSON object')
   const out: Record<string, CalendarName> = {}
   for (const [key, value] of Object.entries(parsed)) {
-    if (!NAMES.includes(value as CalendarName)) throw new Error(`CALENDAR_MAP: "${String(value)}" must be Work, Family or Personal`)
+    if (!NAMES.includes(value as CalendarName)) throw new Error(`CALENDAR_MAP: "${String(value)}" must be one of ${NAMES.join(', ')}`)
     out[key.toLowerCase()] = value as CalendarName
   }
   return out
@@ -85,9 +94,10 @@ export function parseOverrides(raw: string | undefined): Record<string, Calendar
 
 /**
  * Chooses which calendars to sync and what to call them.
- * With overrides, only the listed calendars (by id or name) are synced. Without, every calendar the user can edit is
- * synced, which skips read-only subscriptions like holidays and birthdays. Names containing "work" or "family" map to
- * those; everything else is Personal. Any number of calendars can map to the same name.
+ * Every holiday calendar the user subscribes to is synced as Holidays, and the older contacts Birthdays calendar as
+ * Birthdays, unless overrides name them. Otherwise, with overrides, only the listed calendars (by id or name) are
+ * synced. Without, every calendar the user can edit is synced; names containing "work" or "family" map to those and
+ * everything else is Personal. Any number of calendars can map to the same name.
  */
 export function pickCalendars(calendars: GoogleCalendar[], overrides: Record<string, CalendarName> = {}): CalendarChoice[] {
   const restricted = Object.keys(overrides).length > 0
@@ -95,6 +105,11 @@ export function pickCalendars(calendars: GoogleCalendar[], overrides: Record<str
   for (const cal of calendars) {
     const summary = cal.summary ?? cal.id
     const override = overrides[cal.id.toLowerCase()] ?? overrides[summary.toLowerCase()]
+    const special: CalendarName | null = isHolidayCalendar(cal.id) ? 'Holidays' : isBirthdayCalendar(cal.id) ? 'Birthdays' : null
+    if (special) {
+      choices.push({ id: cal.id, name: override ?? special, summary })
+      continue
+    }
     if (restricted) {
       if (override) choices.push({ id: cal.id, name: override, summary })
       continue
@@ -106,7 +121,24 @@ export function pickCalendars(calendars: GoogleCalendar[], overrides: Record<str
   return choices
 }
 
-/** Null for events we don't show: cancelled, declined by the user, or without a start. */
+/**
+ * A birthday's title always says it's a birthday ("Mom" → "Mom’s birthday"), however Google words it; anniversaries
+ * likewise. Other contact dates (Google's "custom" and "other") keep their own title.
+ */
+export function birthdayTitle(summary: string, type: string | undefined): string {
+  if (/birthday|anniversary/i.test(summary)) return summary
+  if (!type || type === 'birthday' || type === 'self') return `${summary}’s birthday`
+  if (type === 'anniversary') return `${summary}’s anniversary`
+  return summary
+}
+
+/** A holiday's note is Google's first line ("Public holiday" or "Observance"), without its how-to-hide hint. */
+const holidayNote = (description: string | undefined) => description?.split(/\r?\n/)[0].trim() || null
+
+/**
+ * Null for events we don't show: cancelled, declined by the user, or without a start. Birthday events go to
+ * Birthdays whichever calendar holds them.
+ */
 export function toStoredEvent(calendarId: string, calendar: CalendarName, e: GoogleEvent): StoredEvent | null {
   if (e.status === 'cancelled') return null
   if (e.attendees?.some((a) => a.self && a.responseStatus === 'declined')) return null
@@ -114,19 +146,41 @@ export function toStoredEvent(calendarId: string, calendar: CalendarName, e: Goo
   const startsAt = e.start?.dateTime ?? e.start?.date
   if (!startsAt) return null
   const endsAt = e.end?.dateTime ?? e.end?.date ?? startsAt
+  const birthday = e.eventType === 'birthday' || calendar === 'Birthdays'
+  const summary = e.summary?.trim() || '(No title)'
   return {
     id: `${calendarId}:${e.id}`,
-    calendar,
-    title: e.summary?.trim() || '(No title)',
+    calendar: birthday ? 'Birthdays' : calendar,
+    title: birthday && e.summary?.trim() ? birthdayTitle(summary, e.birthdayProperties?.type) : summary,
     location: e.location?.trim() || null,
     allDay,
     startsAt,
     endsAt,
     link: e.htmlLink ?? null,
     updated: e.updated ?? '',
-    description: e.description ? htmlToText(e.description).slice(0, DESCRIPTION_MAX) || null : null,
+    description:
+      calendar === 'Holidays'
+        ? holidayNote(e.description)
+        : e.description
+          ? htmlToText(e.description).slice(0, DESCRIPTION_MAX) || null
+          : null,
     meetingUrl: meetingUrl(e),
   }
+}
+
+/**
+ * Birthdays can reach us twice when an account has both the older contacts Birthdays calendar and birthday events
+ * on the primary calendar: keeps the first of each title on each day.
+ */
+export function dropDuplicateBirthdays(events: StoredEvent[]): StoredEvent[] {
+  const seen = new Set<string>()
+  return events.filter((e) => {
+    if (e.calendar !== 'Birthdays') return true
+    const key = `${e.startsAt.slice(0, 10)}|${e.title.toLowerCase().replace(/['’]/g, '')}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 const FIELDS = ['calendar', 'title', 'location', 'allDay', 'startsAt', 'endsAt', 'link', 'updated', 'description', 'meetingUrl'] as const

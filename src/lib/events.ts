@@ -17,7 +17,7 @@ export type EventRecord = {
   meetingUrl?: string | null
 }
 
-const NAMES: CalendarName[] = ['Work', 'Family', 'Personal']
+const NAMES: CalendarName[] = ['Work', 'Family', 'Personal', 'Birthdays', 'Holidays']
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
