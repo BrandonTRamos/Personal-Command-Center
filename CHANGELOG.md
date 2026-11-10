@@ -7,12 +7,16 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-10
 
 ### Added
+- An Apps section on the AWS page, between EC2 and Costs, listing your Amplify apps. Each card shows whether the latest deploy of its main branch is deploying, queued, deployed, failed or cancelled, what it's deploying (for example "PR #22 · t3/ec2-controls"), when it started or finished and how long it took. Deploys update the moment they start or finish, even with the page closed. Tap an app for its web address, repository, last 5 deploys, any other branches and a link to the Amplify console. It's read-only.
 - Start, stop and reboot EC2 instances from the AWS page. Tap an instance for its details and the buttons. Only instances you've tagged `command-center:control` = `true` in the EC2 console get them (AWS itself enforces this). Stop and Reboot ask first, and Stop warns when the public IP will change. The page checks every few seconds while something is starting or stopping, and shows when you last started or stopped each one.
 - An AWS page: your EC2 instances in every region, whether each is running or stopped, and whether AWS's health checks pass, updating live while it's open. Below that, what the AWS account cost yesterday, over the last 7 days and so far this month (with a forecast for the month), with a daily chart and a breakdown by service. On the phone it's in Settings under AWS dashboard; on desktop it's AWS in the sidebar. It's read-only for now.
 
 ### Changed
 - Each service in the AWS page's cost breakdown now has its own colour, and keeps it when you switch between Yesterday, 7 days and Month.
 - The launch screen gets out of the way sooner: about a second faster on most starts, and straight away once your saved tasks, brief and calendar are showing.
+
+### Fixed
+- In dark mode, "Starting" and "Stopping" on the AWS page now show an amber dot instead of the same green as "Running".
 
 ### Behind the scenes
 - AWS costs now update once a day (6 AM) and when you tap Refresh, instead of every 6 hours, which brings what the page costs to run down to about 60¢ a month.

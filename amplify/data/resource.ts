@@ -278,6 +278,28 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 
   /**
+   * An Amplify Hosting app in this AWS account, any region (id = the app id), with its production branch's recent
+   * deploys. Written only by the aws-monitor function: a live check while the AWS page is open, deploy status changes
+   * as they happen (EventBridge), and the daily sweep. Read-only for the app.
+   */
+  AmplifyApp: a
+    .model({
+      region: a.string().required(),
+      name: a.string().required(),
+      /** The connected repository's URL. */
+      repository: a.string(),
+      /** e.g. "d2bie18ezxg8tg.amplifyapp.com"; a branch is served at <branch>.<defaultDomain>. */
+      defaultDomain: a.string(),
+      /** The branch the card follows (productionBranchOf in aws-monitor/amplify.ts). */
+      productionBranch: a.string(),
+      /** JSON array of the production branch's last 5 deploys, newest first (DeployJob in aws-monitor/amplify.ts). */
+      jobs: a.string(),
+      /** JSON array of the other branches, each with its latest deploy (BranchInfo). */
+      branches: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
+
+  /**
    * One row (id "current"): the account's daily costs from Cost Explorer for the last 7 days and this month so far,
    * written by aws-monitor once a day (6 AM New York time) and on the AWS page's Refresh button.
    */
@@ -302,6 +324,8 @@ const schema = a.schema({
     checkedAt: a.string().required(),
     /** Regions that couldn't be checked, or EC2 not reachable at all. */
     error: a.string(),
+    /** The same for Amplify apps. */
+    appsError: a.string(),
     /** With `costs`: "updated", "recent" (fetched in the last 15 minutes, so not again) or "failed". */
     costs: a.string(),
     costError: a.string(),

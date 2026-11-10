@@ -1,7 +1,9 @@
 import { useState, type CSSProperties } from 'react'
 import '../aws.css'
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
+import { AppSheet } from '../components/AppSheet'
 import { InstanceSheet } from '../components/InstanceSheet'
+import { appSummary, buildLabel, commitLine, deployInfo, deployTiming, latestJob, sortApps, type AmplifyApp } from '../lib/amplifyApps'
 import {
   barLabel,
   chartBars,
@@ -37,7 +39,7 @@ type Props = {
   onClose?: () => void
 }
 
-/** The AWS page: EC2 instances, live (with start, stop and reboot for tagged ones), and the account's costs. */
+/** The AWS page: EC2 instances, live (with start, stop and reboot for tagged ones), Amplify apps and their deploys, and the account's costs. */
 export function AwsScreen({ desktop = false, onClose }: Props) {
   const api = useAws()
 
@@ -52,7 +54,10 @@ export function AwsScreen({ desktop = false, onClose }: Props) {
           <RefreshButton api={api} />
         </header>
         <div className="aws-columns">
-          <Instances api={api} />
+          <div className="aws-column">
+            <Instances api={api} />
+            <Apps api={api} />
+          </div>
           <Costs api={api} />
         </div>
       </div>
@@ -73,6 +78,7 @@ export function AwsScreen({ desktop = false, onClose }: Props) {
       </header>
       <div className="aws-scroll">
         <Instances api={api} />
+        <Apps api={api} />
         <Costs api={api} />
       </div>
     </div>
@@ -171,6 +177,69 @@ function InstanceCard({ rec, now, onOpen }: { rec: Instance; now: Date; onOpen: 
       <div className="aws-instance-ids">
         {rec.publicIp && <span>{rec.publicIp}</span>}
         {rec.name && <span>{rec.id}</span>}
+        <ChevronRightIcon size={16} className="aws-instance-open" />
+      </div>
+    </button>
+  )
+}
+
+/** Apps: for now Amplify Hosting apps, each with its production branch's latest deploy. Read-only. */
+function Apps({ api }: { api: AwsApi }) {
+  const now = useNow()
+  const { apps, check } = api
+  const [openId, setOpenId] = useState<string | null>(null)
+  const open = apps?.find((a) => a.id === openId)
+  const live = check.appsError
+    ? { tone: 'error', text: check.appsError }
+    : check.checkedAt
+      ? { tone: 'ok', text: `Live · checked ${ago(check.checkedAt, now)}` }
+      : { tone: 'idle', text: 'Checking…' }
+  return (
+    <section className="aws-section" aria-labelledby="aws-apps">
+      <div className="aws-section-head">
+        <h2 id="aws-apps">Apps</h2>
+        {apps && apps.length > 0 && <span>{appSummary(apps)}</span>}
+      </div>
+      <div className="sync" role="status">
+        <span className="sync-dot" data-tone={live.tone} aria-hidden="true" />
+        <span>{live.text}</span>
+      </div>
+      <h3 className="aws-subhead">Amplify</h3>
+      {apps === null ? (
+        <div className="empty">Loading apps…</div>
+      ) : apps.length === 0 ? (
+        <div className="empty">No Amplify apps in any region.</div>
+      ) : (
+        <ul className="aws-instances">
+          {sortApps(apps).map((a) => (
+            <li key={a.id}>
+              <AppCard app={a} now={now} onOpen={() => setOpenId(a.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && <AppSheet app={open} now={now} onClose={() => setOpenId(null)} />}
+    </section>
+  )
+}
+
+function AppCard({ app, now, onOpen }: { app: AmplifyApp; now: Date; onOpen: () => void }) {
+  const job = latestJob(app)
+  const state = deployInfo(job)
+  const commit = commitLine(app)
+  const timing = [deployTiming(job, now), job && buildLabel(job)].filter(Boolean).join(' · ')
+  return (
+    <button type="button" className="card aws-instance" onClick={onOpen}>
+      <div className="aws-instance-top">
+        <span className="aws-instance-name">{app.name}</span>
+        <span className="aws-state" data-tone={state.tone}>
+          <span className="aws-dot" aria-hidden="true" />
+          {state.label}
+        </span>
+      </div>
+      {commit && <div className="aws-instance-meta aws-app-commit">{commit}</div>}
+      <div className="aws-instance-ids">
+        {timing && <span>{timing}</span>}
         <ChevronRightIcon size={16} className="aws-instance-open" />
       </div>
     </button>

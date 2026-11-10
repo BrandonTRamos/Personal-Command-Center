@@ -1,6 +1,15 @@
 import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
 import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
+import {
+  AmplifyClient,
+  GetAppCommand,
+  ListJobsCommand,
+  paginateListApps,
+  paginateListBranches,
+  type App,
+  type Branch,
+} from '@aws-sdk/client-amplify'
 import { CostExplorerClient, GetCostAndUsageCommand, GetCostForecastCommand, type ResultByTime } from '@aws-sdk/client-cost-explorer'
 import {
   DescribeRegionsCommand,
@@ -17,12 +26,14 @@ import {
 import { env } from '$amplify/env/aws-monitor'
 import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
+import { fromStoredApp, RECENT_JOBS, sameApp, toAppRecord, toStoredApp, type ApiJob, type AppRecord } from './amplify'
 import { costsDue, costWindow, currencyOf, monthForecast, toCostDays } from './costs'
 import {
   controlError,
   controlRefusal,
   controlRequest,
   diffInstances,
+  diffRecords,
   fromStored,
   regionInstances,
   STATE_AFTER,
@@ -42,6 +53,12 @@ const ec2Clients = new Map<string, EC2Client>()
 const ec2 = (region: string) => {
   if (!ec2Clients.has(region)) ec2Clients.set(region, new EC2Client({ region, maxAttempts: 2 }))
   return ec2Clients.get(region)!
+}
+
+const amplifyClients = new Map<string, AmplifyClient>()
+const amplify = (region: string) => {
+  if (!amplifyClients.has(region)) amplifyClients.set(region, new AmplifyClient({ region, maxAttempts: 3 }))
+  return amplifyClients.get(region)!
 }
 
 const COST_ROW = 'current'
@@ -175,6 +192,108 @@ async function control(args: { action?: unknown; instanceId?: unknown; region?: 
   }
 }
 
+// ---------- Amplify apps ----------
+
+async function listJobs(region: string, appId: string, branchName: string, max: number): Promise<ApiJob[]> {
+  const res = await amplify(region).send(new ListJobsCommand({ appId, branchName, maxResults: max }))
+  return res.jobSummaries ?? []
+}
+
+/** One app's record: its branches, the production branch's recent deploys and every other branch's latest. */
+async function describeApp(region: string, app: App): Promise<AppRecord | null> {
+  const appId = app.appId!
+  const branches: Branch[] = []
+  for await (const page of paginateListBranches({ client: amplify(region) }, { appId })) branches.push(...(page.branches ?? []))
+  const draft = toAppRecord(region, app, branches, [], new Map())
+  const production = draft?.productionBranch
+  const [productionJobs, ...others] = await Promise.all([
+    production ? listJobs(region, appId, production, RECENT_JOBS) : Promise.resolve([]),
+    ...(draft?.branches ?? []).map((b) => listJobs(region, appId, b.name, 1)),
+  ])
+  const latest = new Map((draft?.branches ?? []).map((b, i) => [b.name, others[i][0]]))
+  return toAppRecord(region, app, branches, productionJobs, latest)
+}
+
+/** Every Amplify app in one region. A region without Amplify (no endpoint) has none. */
+async function regionApps(region: string): Promise<AppRecord[]> {
+  const apps: App[] = []
+  try {
+    for await (const page of paginateListApps({ client: amplify(region) }, {})) apps.push(...(page.apps ?? []))
+  } catch (err) {
+    if ((err as { code?: string })?.code === 'ENOTFOUND') return []
+    throw err
+  }
+  const records = await Promise.all(apps.filter((a) => a.appId).map((a) => describeApp(region, a)))
+  return records.filter((r): r is AppRecord => r !== null)
+}
+
+async function storedApps(): Promise<AppRecord[]> {
+  const rows: AppRecord[] = []
+  let nextToken: string | null | undefined
+  do {
+    const res = await client.models.AmplifyApp.list({ limit: PAGE_SIZE, nextToken })
+    if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
+    rows.push(...res.data.map((r) => fromStoredApp(r)))
+    nextToken = res.nextToken
+  } while (nextToken)
+  return rows
+}
+
+async function saveApp(rec: AppRecord, exists: boolean) {
+  const row = toStoredApp(rec)
+  const res = await (exists ? client.models.AmplifyApp.update(row) : client.models.AmplifyApp.create(row))
+  if (!res.errors?.length) return
+  // A deploy event and a check wrote it at the same moment: try the other way once.
+  const retry = await (exists ? client.models.AmplifyApp.create(row) : client.models.AmplifyApp.update(row))
+  if (retry.errors?.length) throw new Error(retry.errors.map((e) => e.message).join('; '))
+}
+
+/** Looks at every region and makes the stored Amplify apps match. Returns the regions that couldn't be checked. */
+async function sweepApps(): Promise<string[]> {
+  const all = await regions()
+  const results = await Promise.allSettled(all.map((r) => regionApps(r)))
+  const checked: string[] = []
+  const failed: string[] = []
+  const fresh: AppRecord[] = []
+  results.forEach((res, i) => {
+    if (res.status === 'fulfilled') {
+      checked.push(all[i])
+      fresh.push(...res.value)
+    } else {
+      failed.push(all[i])
+      console.error(`Couldn't check Amplify in ${all[i]}`, res.reason)
+    }
+  })
+  const { create, update, remove } = diffRecords(await storedApps(), fresh, checked, sameApp)
+  await Promise.all([
+    ...create.map((r) => saveApp(r, false)),
+    ...update.map((r) => saveApp(r, true)),
+    ...remove.map((id) => client.models.AmplifyApp.delete({ id })),
+  ])
+  if (create.length + update.length + remove.length) {
+    console.log('Apps changed', { created: create.length, updated: update.length, removed: remove.length })
+  }
+  return failed
+}
+
+/** A deploy started or finished (from EventBridge): refreshes that one app straight away. */
+async function refreshApp(appId: string, region: string) {
+  const app = await amplify(region)
+    .send(new GetAppCommand({ appId }))
+    .then((res) => res.app ?? null)
+    .catch((err: { name?: string }) => {
+      if (err?.name === 'NotFoundException') return null
+      throw err
+    })
+  const { data: old } = await client.models.AmplifyApp.get({ id: appId })
+  const fresh = app && (await describeApp(region, app))
+  if (!fresh) {
+    if (old) await client.models.AmplifyApp.delete({ id: appId })
+    return
+  }
+  await saveApp(fresh, !!old)
+}
+
 type CostOutcome = 'updated' | 'recent' | 'failed'
 
 /** Fetches daily costs and the month's forecast into the AwsCost row (two Cost Explorer requests, $0.01 each). */
@@ -257,12 +376,22 @@ export const handler = async (event: unknown) => {
     return
   }
 
+  if (trigger.kind === 'deploy-change') {
+    console.log('Deploy change', trigger)
+    await refreshApp(trigger.appId, trigger.region)
+    return
+  }
+
   if (trigger.kind === 'control') return control(trigger.args)
 
   if (trigger.kind === 'check') {
-    const [failed, costs] = await Promise.all([
+    const [failed, appsFailed, costs] = await Promise.all([
       sweepInstances().catch((err) => {
         console.error('Instance check failed', err)
+        return null
+      }),
+      sweepApps().catch((err) => {
+        console.error('App check failed', err)
         return null
       }),
       trigger.costs ? refreshCosts(false) : Promise.resolve(null),
@@ -270,11 +399,12 @@ export const handler = async (event: unknown) => {
     return {
       checkedAt: new Date().toISOString(),
       error: failed === null ? "Couldn't reach EC2." : failed.length ? `Couldn't check ${failed.join(', ')}.` : null,
+      appsError: appsFailed === null ? "Couldn't reach Amplify." : appsFailed.length ? `Couldn't check ${appsFailed.join(', ')}.` : null,
       costs: costs?.outcome ?? null,
       costError: costs?.error ?? null,
     }
   }
 
-  // Once a day: costs, and an EC2 sweep so the saved list stays current even when the page isn't opened.
-  await Promise.all([sweepInstances(), refreshCosts(true)])
+  // Once a day: costs, and EC2 and Amplify sweeps so the saved lists stay current even when the page isn't opened.
+  await Promise.all([sweepInstances(), sweepApps(), refreshCosts(true)])
 }
