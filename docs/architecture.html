@@ -283,7 +283,7 @@ const COMPONENTS = [
   },
   {
     id: 'scheduler', name: 'Scheduler', sub: 'EventBridge · timers', group: 'compute', col: 1, row: 4,
-    desc: 'Starts the scheduled functions: calendar-sync every 10 minutes, notify every 5 minutes, cleanup daily, aws-monitor every 6 hours (no arrow drawn for that one; it would cross the whole diagram).',
+    desc: 'Starts the scheduled functions: calendar-sync every 10 minutes, notify every 5 minutes, cleanup daily, aws-monitor daily at 6 AM New York time (no arrow drawn for that one; it would cross the whole diagram).',
     files: ['amplify/functions/*/resource.ts (schedule)'],
   },
   {
@@ -303,7 +303,7 @@ const COMPONENTS = [
   },
   {
     id: 'awsMonitor', name: 'aws-monitor', sub: 'Lambda · AWS page', group: 'compute', col: 4, row: 1,
-    desc: 'Behind the AWS page (read-only). Checks every region\'s EC2 instances and their status checks when the app calls checkAws (on open and every 30 s while the page shows), refreshes one instance when EventBridge reports a state change, and every 6 hours fetches daily costs by service (plus, once a day, the month\'s forecast) from Cost Explorer. Writes Ec2Instance rows and the AwsCost row through AppSync so open pages update live.',
+    desc: 'Behind the AWS page (read-only). Checks every region\'s EC2 instances and their status checks when the app calls checkAws (on open and every 30 s while the page shows), refreshes one instance when EventBridge reports a state change, and once a day (6 AM New York time) fetches daily costs by service and the month\'s forecast from Cost Explorer. Writes Ec2Instance rows and the AwsCost row through AppSync so open pages update live.',
     files: ['amplify/functions/aws-monitor/handler.ts', 'amplify/functions/aws-monitor/ec2.ts', 'amplify/functions/aws-monitor/costs.ts'],
   },
   {
@@ -611,7 +611,7 @@ const FEATURES = [
     flow: [
       'While the page is open the app calls checkAws on open and every 30 s; aws-monitor describes every region and updates the Ec2Instance rows, which reach the page over its live subscription.',
       'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
-      'Every 6 hours (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service from Cost Explorer into the AwsCost row; the forecast is fetched once a day.',
+      'Once a day at 6 AM New York time (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service and the month\'s forecast from Cost Explorer into the AwsCost row.',
       'Instances and costs are saved on the device, so the page opens at once and offline.',
     ],
     files: ['src/screens/Aws.tsx', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/handler.ts'],

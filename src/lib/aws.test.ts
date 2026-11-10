@@ -10,6 +10,7 @@ import {
   periodTitle,
   serviceBreakdown,
   serviceLabel,
+  serviceSlots,
   sortInstances,
   stateInfo,
   sumDays,
@@ -137,6 +138,33 @@ describe('serviceBreakdown', () => {
     expect(serviceLabel('Amazon Simple Storage Service')).toBe('S3')
     expect(serviceLabel('EC2 - Other')).toBe('EC2 disks, IPs & other')
     expect(serviceLabel('Tax')).toBe('Tax')
+  })
+})
+
+describe('serviceSlots', () => {
+  it('gives each service a colour by its spend over all fetched days, so switching periods keeps colours', () => {
+    const slots = serviceSlots(snap().days)
+    expect([...slots]).toEqual([
+      ['AWS Amplify', 1],
+      ['Amazon Simple Storage Service', 2],
+      ['Amazon Route 53', 3],
+    ])
+    // Yesterday only has Amplify and S3, and they keep their colours.
+    expect(serviceBreakdown(periodDays(snap(), 'yesterday'), 6, slots).map((r) => [r.label, r.slot])).toEqual([
+      ['Amplify', 1],
+      ['S3', 2],
+    ])
+  })
+
+  it('colours only the first six; the rest and Other are grey', () => {
+    const services = Object.fromEntries(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n, i) => [n, 7 - i]))
+    const days = [{ date: 'd', total: 28, services }]
+    const slots = serviceSlots(days)
+    expect(slots.get('F')).toBe(6)
+    expect(slots.has('G')).toBe(false)
+    const rows = serviceBreakdown(days, 7, slots)
+    expect(rows.find((r) => r.label === 'G')?.slot).toBeNull()
+    expect(serviceBreakdown(days, 2, slots).at(-1)).toMatchObject({ label: 'Other', slot: null })
   })
 })
 

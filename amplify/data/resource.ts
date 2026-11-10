@@ -246,7 +246,7 @@ const schema = a.schema({
 
   /**
    * An EC2 instance in this AWS account, any region (id = the instance id). Written only by the aws-monitor function:
-   * a live check while the AWS page is open, EC2 state changes as they happen, and a 6-hour sweep. Read-only.
+   * a live check while the AWS page is open, EC2 state changes as they happen, and a daily sweep. Read-only.
    */
   Ec2Instance: a
     .model({
@@ -270,7 +270,7 @@ const schema = a.schema({
 
   /**
    * One row (id "current"): the account's daily costs from Cost Explorer for the last 7 days and this month so far,
-   * written by aws-monitor every 6 hours and on the AWS page's Refresh button.
+   * written by aws-monitor once a day (6 AM New York time) and on the AWS page's Refresh button.
    */
   AwsCost: a
     .model({
@@ -285,8 +285,6 @@ const schema = a.schema({
       days: a.string(),
       /** Expected total for asOf's month: spent so far plus Cost Explorer's forecast. */
       monthForecast: a.float(),
-      /** The UTC day the forecast was fetched (once a day). */
-      forecastDate: a.string(),
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 

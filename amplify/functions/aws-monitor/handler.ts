@@ -123,7 +123,7 @@ async function refreshInstance(instanceId: string, region: string) {
 
 type CostOutcome = 'updated' | 'recent' | 'failed'
 
-/** Fetches daily costs (and, once a day, the month's forecast) into the AwsCost row. */
+/** Fetches daily costs and the month's forecast into the AwsCost row (two Cost Explorer requests, $0.01 each). */
 async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; error?: string }> {
   const now = new Date()
   const window = costWindow(now)
@@ -153,27 +153,20 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
     } while (token)
     const days = toCostDays(results)
 
-    // The forecast changes slowly; fetch it once a day (each request costs $0.01).
-    let forecast = row?.forecastDate === window.today ? (row.monthForecast ?? null) : null
-    let forecastDate = row?.forecastDate === window.today ? window.today : null
-    if (!forecastDate) {
-      try {
-        const res = await costExplorer.send(
-          new GetCostForecastCommand({
-            TimePeriod: { Start: window.today, End: window.forecastEnd },
-            Granularity: 'MONTHLY',
-            Metric: 'UNBLENDED_COST',
-          }),
-        )
-        const rest = Number(res.Total?.Amount)
-        if (Number.isFinite(rest)) {
-          forecast = monthForecast(days, window.today, rest)
-          forecastDate = window.today
-        }
-      } catch (err) {
-        // Not enough history yet, or the last moments of the month: show no forecast.
-        console.warn('No cost forecast', err)
-      }
+    let forecast: number | null = null
+    try {
+      const res = await costExplorer.send(
+        new GetCostForecastCommand({
+          TimePeriod: { Start: window.today, End: window.forecastEnd },
+          Granularity: 'MONTHLY',
+          Metric: 'UNBLENDED_COST',
+        }),
+      )
+      const rest = Number(res.Total?.Amount)
+      if (Number.isFinite(rest)) forecast = monthForecast(days, window.today, rest)
+    } catch (err) {
+      // Not enough history yet, or the last moments of the month: show no forecast.
+      console.warn('No cost forecast', err)
     }
 
     await write({
@@ -183,7 +176,6 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
       currency: currencyOf(results),
       days: JSON.stringify(days),
       monthForecast: forecast,
-      forecastDate,
     })
     return { outcome: 'updated' }
   } catch (err) {
@@ -227,6 +219,6 @@ export const handler = async (event: unknown) => {
     }
   }
 
-  // Every 6 hours: costs, and an EC2 sweep so the saved list stays current even when the page isn't opened.
+  // Once a day: costs, and an EC2 sweep so the saved list stays current even when the page isn't opened.
   await Promise.all([sweepInstances(), refreshCosts(true)])
 }

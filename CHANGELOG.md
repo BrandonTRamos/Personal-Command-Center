@@ -10,9 +10,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - An AWS page: your EC2 instances in every region, whether each is running or stopped, and whether AWS's health checks pass, updating live while it's open. Below that, what the AWS account cost yesterday, over the last 7 days and so far this month (with a forecast for the month), with a daily chart and a breakdown by service. On the phone it's in Settings under AWS dashboard; on desktop it's AWS in the sidebar. It's read-only for now.
 
 ### Changed
+- Each service in the AWS page's cost breakdown now has its own colour, and keeps it when you switch between Yesterday, 7 days and Month.
 - The launch screen gets out of the way sooner: about a second faster on most starts, and straight away once your saved tasks, brief and calendar are showing.
 
 ### Behind the scenes
+- AWS costs now update once a day (6 AM) and when you tap Refresh, instead of every 6 hours, which brings what the page costs to run down to about 60¢ a month.
 - Your sign-in now stays fresh for a day instead of an hour, so opening the app after a break skips a check with the sign-in service and your latest tasks and calendar arrive a little sooner.
 - Quick switches to another app now skip reloading every list. The app still reloads after more than 30 seconds away or when it comes back online.
 

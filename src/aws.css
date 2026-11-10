@@ -211,14 +211,16 @@
 
 .aws-service-line {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
   font-size: 14px;
   font-weight: 700;
 }
 
-.aws-service-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.aws-service-amount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+/* Each service's colour (--service, set per row from --series-N) marks its swatch and bar; the name stays text-coloured. */
+.aws-service-swatch { flex-shrink: 0; width: 10px; height: 10px; border-radius: 3px; background: var(--service); }
+.aws-service-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.aws-service-amount { flex-shrink: 0; margin-left: 4px; font-variant-numeric: tabular-nums; }
 
 .aws-service-bar {
   height: 6px;
@@ -232,7 +234,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--service);
 }
 
 .aws-services-empty { font-size: 14px; color: var(--text-2); }
