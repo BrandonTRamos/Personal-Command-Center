@@ -4,8 +4,8 @@ import { useSyncExternalStore } from 'react'
 // reconnects when the app returns, but changes made in between (an agent publishing a briefing, a task added on
 // another device) are never re-sent. Live queries restart whenever this count changes, which reloads them.
 
-/** Shorter trips away (a glance at a notification) keep the connection. */
-const AWAY_MS = 5_000
+/** Keep live queries through short app switches; reload after more than 30 seconds away. */
+const AWAY_MS = 30_000
 
 let count = 0
 let hiddenAt: number | null = null

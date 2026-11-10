@@ -1,6 +1,6 @@
 # Performance improvements
 
-Ordered from most important (biggest expected gain) to least: number 1 matters most. Items 1, 2 and 3 are done (item 1 with the part of item 7 it needs); the rest are not implemented yet, so the next one to do is the first not marked done. Items 6, 11, 15, 19 and 20 were added on Nov 9, 2026 from a second read of the code and placed by expected gain; the list was renumbered then.
+Ordered from most important (biggest expected gain) to least: number 1 matters most. Items 1–4 are done (item 1 with the part of item 7 it needs); the rest are not implemented yet, so the next one to do is the first not marked done. Items 6, 11, 15, 19 and 20 were added on Nov 9, 2026 from a second read of the code and placed by expected gain; the list was renumbered then.
 
 How this was measured: a production build (`vite build`) plus a source-map breakdown of each chunk, and a read of the data hooks, launch screen and Lambda handlers. Gains are estimates. The ones that depend on how much data is stored (number of tasks and events) can't be checked here because production data isn't available locally.
 
@@ -57,9 +57,11 @@ Current numbers for reference:
 
 **Files:** `src/lib/useEvents.ts`, `src/lib/useTasks.ts`, `src/lib/useSummaries.ts`, `src/lib/useBriefings.ts`, `src/lib/useEventLinks.ts`, `amplify/functions/*/handler.ts`
 
-## 4. Make resume cheaper
+## 4. Make resume cheaper — done
 
-**Now:** Coming back after more than 5 s away (`resume.ts`) tears down and recreates all 6 live queries at once. That is 18 GraphQL subscriptions (create/update/delete per model) plus a full re-list of each model, every time you switch back to the app.
+**Done:** `AWAY_MS` in `src/lib/resume.ts` is now 30 seconds instead of 5. Shorter app switches keep the existing queries; returning after more than 30 seconds or coming back online still reloads all live data. Items 2 and 3 already reduced each reload's cost. Timing checks covered short switches, the 30-second boundary, long suspensions and online recovery; tests, lint and the production build passed. The optional socket-state check was not added, so longer returns still reload unconditionally; actual iOS socket lifetime and production savings were not measured.
+
+**Was:** Coming back after more than 5 s away (`resume.ts`) tears down and recreates all 6 live queries at once. That is 18 GraphQL subscriptions (create/update/delete per model) plus a full re-list of each model, every time you switch back to the app.
 
 **Change:**
 - Lower the cost of each re-list using items 2 and 3.
