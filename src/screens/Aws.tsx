@@ -15,6 +15,8 @@ import {
   periodDays,
   periodNote,
   periodTitle,
+  projectOptions,
+  projectView,
   serviceBreakdown,
   serviceSlots,
   sortInstances,
@@ -26,6 +28,7 @@ import {
   type CostPeriod,
   type CostSnapshot,
   type Instance,
+  type ProjectOption,
 } from '../lib/aws'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import { ago } from '../lib/events'
@@ -255,10 +258,21 @@ function AppCard({ app, now, onOpen }: { app: AmplifyApp; now: Date; onOpen: () 
 function Costs({ api }: { api: AwsApi }) {
   const now = useNow()
   const [period, setPeriod] = useState<CostPeriod>('month')
+  // Null: All projects. A project that's no longer in the data (after a refresh) falls back to All projects.
+  const [picked, setPicked] = useState<string | null>(null)
   const { cost } = api
+  const options = cost ? projectOptions(cost) : []
+  const project = picked !== null && options.some((o) => o.project === picked) ? picked : null
+  const view = cost && projectView(cost, project)
+  const label = project === null ? null : options.find((o) => o.project === project)!.label
 
   return (
-    <AwsSection title="Costs" summary="Whole account">
+    <AwsSection title="Costs" summary={label ?? 'Whole account'}>
+      {cost?.asOf && (cost.projects ? (
+        <ProjectPicker options={options} project={project} onPick={setPicked} />
+      ) : (
+        <p className="aws-project-note">Costs by project show after the next update.</p>
+      ))}
       <div className="segmented three" role="group" aria-label="Period">
         {COST_PERIODS.map((p) => (
           <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
@@ -266,10 +280,15 @@ function Costs({ api }: { api: AwsApi }) {
           </button>
         ))}
       </div>
-      {!cost || !cost.asOf ? (
+      {!cost || !cost.asOf || !view ? (
         <div className="empty">{cost?.error ?? 'Costs show here after the first update (once a day, or tap Refresh).'}</div>
       ) : (
-        <CostCards cost={cost} period={period} />
+        <CostCards
+          cost={view}
+          period={period}
+          slots={serviceSlots(cost.days)}
+          project={label}
+        />
       )}
       <div className="aws-foot">
         {api.refreshNote && <p className="aws-note">{api.refreshNote}</p>}
@@ -277,6 +296,7 @@ function Costs({ api }: { api: AwsApi }) {
         <p>
           {cost?.syncedAt ? `Costs updated ${ago(new Date(cost.syncedAt), now)}. ` : ''}
           From Cost Explorer, which runs up to a day behind. Days are in UTC.
+          {project === '' && ' Unallocated is everything without a project tag, such as resources tagged before it or shared charges.'}
         </p>
         <a className="link" href={COST_EXPLORER_URL} target="_blank" rel="noreferrer">
           Open Cost Explorer
@@ -287,15 +307,44 @@ function Costs({ api }: { api: AwsApi }) {
   )
 }
 
-function CostCards({ cost, period }: { cost: CostSnapshot; period: CostPeriod }) {
+const ALL_PROJECTS = 'all'
+
+/** All projects, or one of the projects found in the costs (by the `project` tag), as a native menu. */
+function ProjectPicker({ options, project, onPick }: { options: ProjectOption[]; project: string | null; onPick: (p: string | null) => void }) {
+  return (
+    <label className="aws-project">
+      <span className="aws-project-label">Project</span>
+      <span className="aws-project-select">
+        <select
+          value={project === null ? ALL_PROJECTS : `p:${project}`}
+          onChange={(e) => onPick(e.target.value === ALL_PROJECTS ? null : e.target.value.slice(2))}
+        >
+          <option value={ALL_PROJECTS}>All projects</option>
+          {options.map((o) => (
+            <option key={o.project} value={`p:${o.project}`}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <ChevronRightIcon size={16} className="aws-project-chevron" />
+      </span>
+    </label>
+  )
+}
+
+function CostCards({ cost, period, slots, project }: { cost: CostSnapshot; period: CostPeriod; slots: Map<string, number>; project: string | null }) {
   const days = periodDays(cost, period)
   const total = sumDays(days)
-  const note = periodNote(cost, period)
-  const services = serviceBreakdown(days, 6, serviceSlots(cost.days))
+  // The forecast is the whole account's, so a project shows its daily average instead.
+  const note = periodNote(cost, period, project === null)
+  const services = serviceBreakdown(days, 6, slots)
   return (
     <>
       <div className="card aws-total">
-        <div className="aws-total-period">{periodTitle(cost.asOf!, period)}</div>
+        <div className="aws-total-period">
+          {periodTitle(cost.asOf!, period)}
+          {project !== null && ` · ${project}`}
+        </div>
         <div className="aws-total-amount">{money(total, cost.currency)}</div>
         {note && <div className="aws-total-note">{note}</div>}
         <DailyBars bars={chartBars(cost, period)} currency={cost.currency} />

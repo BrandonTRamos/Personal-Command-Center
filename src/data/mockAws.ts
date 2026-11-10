@@ -1,5 +1,5 @@
 // Demo data for the AWS page (no backend), generated relative to now.
-import { addUtcDays, costWindow, monthForecast, nextMonthStart, utcDay, type CostDay } from '../../amplify/functions/aws-monitor/costs'
+import { addUtcDays, costWindow, mergeProjectDays, monthForecast, nextMonthStart, utcDay, type ProjectCosts } from '../../amplify/functions/aws-monitor/costs'
 import type { AmplifyApp, DeployJob } from '../lib/amplifyApps'
 import type { CostSnapshot, Instance } from '../lib/aws'
 
@@ -65,25 +65,34 @@ export function mockInstances(now: Date): Instance[] {
   ]
 }
 
+/** Each demo project's daily services (before the day-to-day wobble), so their mixes differ. '' is Unallocated. */
+const MOCK_PROJECTS: Record<string, Record<string, number>> = {
+  'command-center': { 'AWS Amplify': 0.21, 'AWS AppSync': 0.039, 'Amazon DynamoDB': 0.0046, 'AWS Lambda': 0.002, 'AWS Secrets Manager': 0.0133 },
+  'wellbeing-app': { 'AWS Amplify': 0.18, 'Amazon DynamoDB': 0.012, 'Amazon Cognito': 0.006, 'Amazon Simple Storage Service': 0.004 },
+  'family-photos': { 'AWS Amplify': 0.13, 'Amazon Simple Storage Service': 0.024, 'Amazon CloudFront': 0.017 },
+  '': { 'Amazon Elastic Compute Cloud - Compute': 0.5, 'EC2 - Other': 0.08, 'AWS Cost Explorer': 0.02 },
+}
+
 export function mockCosts(now: Date): CostSnapshot {
   const { start, today } = costWindow(now)
-  const days: CostDay[] = []
+  const projects: ProjectCosts[] = Object.keys(MOCK_PROJECTS).map((project) => ({ project, days: [] }))
+  // A project tagged under an older name, before it was renamed: its own row, not merged with the new one.
+  projects.push({ project: 'wellbeing', days: [] })
   for (let date = start, i = 0; date <= today; date = addUtcDays(date, 1), i++) {
-    const wave = (n: number) => Math.round(n * (0.8 + 0.4 * Math.abs(Math.sin(i * 1.7))) * 1e4) / 1e4
-    const services: Record<string, number> = {
-      'AWS Amplify': wave(0.52),
-      'Amazon Elastic Compute Cloud - Compute': wave(0.5),
-      'EC2 - Other': wave(0.08),
-      'AWS Secrets Manager': 0.0133,
-      'Amazon Simple Storage Service': wave(0.011),
-      'Amazon DynamoDB': wave(0.0046),
-      'AWS AppSync': wave(0.039),
-    }
-    if (date.endsWith('-01')) services['Amazon Route 53'] = 1.0
-    // Today is only partly in.
-    if (date === today) for (const k of Object.keys(services)) services[k] = Math.round(services[k] * 0.3 * 1e4) / 1e4
-    days.push({ date, services, total: Object.values(services).reduce((s, n) => s + n, 0) })
+    const wave = (n: number, k: number) => Math.round(n * (0.8 + 0.4 * Math.abs(Math.sin(i * 1.7 + k))) * 1e4) / 1e4
+    projects.forEach((p, k) => {
+      const services: Record<string, number> =
+        p.project === 'wellbeing'
+          ? i < 3 ? { 'AWS Amplify': 0.05 } : {}
+          : Object.fromEntries(Object.entries(MOCK_PROJECTS[p.project]).map(([name, n]) => [name, wave(n, k)]))
+      if (p.project === '' && date.endsWith('-01')) services['Amazon Route 53'] = 1.0
+      // Today is only partly in.
+      if (date === today) for (const name of Object.keys(services)) services[name] = Math.round(services[name] * 0.3 * 1e4) / 1e4
+      if (Object.keys(services).length > 0) p.days.push({ date, services, total: Object.values(services).reduce((s, n) => s + n, 0) })
+    })
   }
+  // The account is the sum of its projects, as on the server.
+  const days = mergeProjectDays(projects)
   const left = (Date.parse(nextMonthStart(today)) - Date.parse(today)) / 86_400_000
   return {
     syncedAt: new Date(now.getTime() - 2 * 3_600_000).toISOString(),
@@ -92,6 +101,7 @@ export function mockCosts(now: Date): CostSnapshot {
     currency: 'USD',
     days,
     monthForecast: monthForecast(days, today, left * 1.25),
+    projects,
   }
 }
 

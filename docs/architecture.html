@@ -303,7 +303,7 @@ const COMPONENTS = [
   },
   {
     id: 'awsMonitor', name: 'aws-monitor', sub: 'Lambda · AWS page', group: 'compute', col: 4, row: 1,
-    desc: 'Behind the AWS page. Checks every region\'s EC2 instances and their status checks when the app calls checkAws (on open and every 30 s while the page shows, every 5 s while one is changing), checks every region\'s Amplify apps and their recent deploys in the same pass, starts, stops or reboots a tagged instance when the app calls controlEc2, refreshes one instance or one app when EventBridge reports an EC2 state change or an Amplify deploy status change, and once a day (6 AM New York time) sweeps both and fetches daily costs by service and the month\'s forecast from Cost Explorer. Writes Ec2Instance and AmplifyApp rows and the AwsCost row through AppSync so open pages update live.',
+    desc: 'Behind the AWS page. Checks every region\'s EC2 instances and their status checks when the app calls checkAws (on open and every 30 s while the page shows, every 5 s while one is changing), checks every region\'s Amplify apps and their recent deploys in the same pass, starts, stops or reboots a tagged instance when the app calls controlEc2, refreshes one instance or one app when EventBridge reports an EC2 state change or an Amplify deploy status change, and once a day (6 AM New York time) sweeps both and fetches daily costs by service and project (the project cost allocation tag, in the same query) and the month\'s forecast from Cost Explorer. Writes Ec2Instance and AmplifyApp rows and the AwsCost row through AppSync so open pages update live.',
     files: ['amplify/functions/aws-monitor/handler.ts', 'amplify/functions/aws-monitor/ec2.ts', 'amplify/functions/aws-monitor/amplify.ts', 'amplify/functions/aws-monitor/costs.ts'],
   },
   {
@@ -616,6 +616,19 @@ const FEATURES = [
       'Instances and costs are saved on the device, so the page opens at once and offline.',
     ],
     files: ['src/screens/Aws.tsx', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/handler.ts'],
+  },
+  {
+    id: 'aws-cost-projects', area: 'AWS', name: 'Costs by project',
+    what: 'A Project menu in the AWS page\'s Costs section: All projects (the default) or one project found in the costs (by the project cost allocation tag), or Unallocated for charges without the tag. The total, daily chart and By service list all follow it, for Yesterday, 7 days and Month.',
+    edges: ['pwa>appsync', 'awsMonitor>awsApis', 'awsMonitor>appsync', 'appsync>dynamodb'],
+    extra: ['scheduler'],
+    flow: [
+      'aws-monitor asks Cost Explorer for daily costs grouped by service and by the project tag in one query (following every page), so projects cost no extra request beyond any extra pages.',
+      'It works out the whole account by adding up the projects, so the two always agree, and saves both in the AwsCost row (projects as a JSON field) from the same fetch.',
+      'The app lists the projects it finds, with names for known ones and others as tagged. Picking one swaps in its days; service colours stay those of the whole account.',
+      'The month forecast is the whole account\'s, so a project shows its daily average instead. A row or saved copy from before projects were fetched says they show after the next update rather than calling everything Unallocated.',
+    ],
+    files: ['amplify/functions/aws-monitor/costs.ts', 'amplify/functions/aws-monitor/handler.ts', 'src/lib/aws.ts', 'src/screens/Aws.tsx'],
   },
   {
     id: 'ec2-controls', area: 'AWS', name: 'Start, stop and reboot EC2',

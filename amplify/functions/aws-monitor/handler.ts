@@ -27,7 +27,7 @@ import { env } from '$amplify/env/aws-monitor'
 import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { fromStoredApp, RECENT_JOBS, sameApp, toAppRecord, toStoredApp, type ApiJob, type AppRecord } from './amplify'
-import { costsDue, costWindow, currencyOf, monthForecast, toCostDays } from './costs'
+import { costsDue, costWindow, currencyOf, monthForecast, PROJECT_TAG, toCostBreakdown } from './costs'
 import {
   controlError,
   controlRefusal,
@@ -296,7 +296,10 @@ async function refreshApp(appId: string, region: string) {
 
 type CostOutcome = 'updated' | 'recent' | 'failed'
 
-/** Fetches daily costs and the month's forecast into the AwsCost row (two Cost Explorer requests, $0.01 each). */
+/**
+ * Fetches daily costs (per service and project, in one query) and the month's forecast into the AwsCost row: usually two
+ * Cost Explorer requests at $0.01 each, plus one per extra page of results.
+ */
 async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; error?: string }> {
   const now = new Date()
   const window = costWindow(now)
@@ -317,14 +320,18 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
           TimePeriod: { Start: window.start, End: window.end },
           Granularity: 'DAILY',
           Metrics: ['UnblendedCost'],
-          GroupBy: [{ Type: 'DIMENSION', Key: 'SERVICE' }],
+          // Cost Explorer allows two groupings: service, then the project cost allocation tag.
+          GroupBy: [
+            { Type: 'DIMENSION', Key: 'SERVICE' },
+            { Type: 'TAG', Key: PROJECT_TAG },
+          ],
           NextPageToken: token,
         }),
       )
       results.push(...(page.ResultsByTime ?? []))
       token = page.NextPageToken
     } while (token)
-    const days = toCostDays(results)
+    const { days, projects } = toCostBreakdown(results)
 
     let forecast: number | null = null
     try {
@@ -348,6 +355,7 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
       asOf: window.today,
       currency: currencyOf(results),
       days: JSON.stringify(days),
+      projects: projects ? JSON.stringify(projects) : null,
       monthForecast: forecast,
     })
     return { outcome: 'updated' }

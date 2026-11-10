@@ -35,8 +35,11 @@ export function costWindow(now: Date) {
   }
 }
 
-/** Amounts smaller than this (a hundredth of a cent) are dropped. */
-const TINY = 0.0001
+/** The cost allocation tag that says which project a resource belongs to (activated in Billing). */
+export const PROJECT_TAG = 'project'
+
+/** One project's daily costs. `project` is the tag's value; '' means charges with no project tag (Unallocated). */
+export type ProjectCosts = { project: string; days: CostDay[] }
 
 type ApiResult = {
   TimePeriod?: { Start?: string }
@@ -44,26 +47,79 @@ type ApiResult = {
 }
 
 /**
- * Daily totals from GetCostAndUsage (DAILY, grouped by SERVICE). Pages can repeat a day with more of its services,
- * so days are merged by date.
+ * The project in a TAG group key: Cost Explorer writes "project$command-center", and "project$" for charges without
+ * the tag. Null when the key isn't a tag key at all.
  */
-export function toCostDays(results: ApiResult[]): CostDay[] {
-  const days = new Map<string, Record<string, number>>()
+export function projectOfKey(key: string | undefined): string | null {
+  if (key === undefined) return null
+  const i = key.indexOf('$')
+  return i < 0 ? null : key.slice(i + 1)
+}
+
+/**
+ * Daily costs from GetCostAndUsage (DAILY, grouped by SERVICE and then by the project tag): per project, and for the
+ * whole account as the sum of the projects, so the two always agree. Pages can repeat a day with more of its groups,
+ * so days are merged by date. Credits (negative amounts) are kept; only amounts that round to zero are dropped.
+ * `projects` is null when a group has no tag key (results from a request not grouped by project).
+ */
+export function toCostBreakdown(results: ApiResult[]): { days: CostDay[]; projects: ProjectCosts[] | null } {
+  const dates = new Set<string>()
+  const byProject = new Map<string, Map<string, Record<string, number>>>()
+  let tagged = true
   for (const r of results) {
     const date = r.TimePeriod?.Start
     if (!date) continue
-    const services = days.get(date) ?? {}
-    days.set(date, services)
+    dates.add(date)
     for (const g of r.Groups ?? []) {
-      const name = g.Keys?.[0]
+      const service = g.Keys?.[0]
       const amount = Number(g.Metrics?.UnblendedCost?.Amount ?? 0)
-      if (!name || !Number.isFinite(amount) || Math.abs(amount) < TINY) continue
-      services[name] = round((services[name] ?? 0) + amount)
+      if (!service || !Number.isFinite(amount)) continue
+      const project = projectOfKey(g.Keys?.[1])
+      if (project === null) tagged = false
+      const days = byProject.get(project ?? '') ?? new Map<string, Record<string, number>>()
+      byProject.set(project ?? '', days)
+      const services = days.get(date) ?? {}
+      days.set(date, services)
+      services[service] = round((services[service] ?? 0) + amount)
     }
   }
-  return [...days.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, services]) => ({ date, services, total: round(Object.values(services).reduce((s, n) => s + n, 0)) }))
+  const projects = [...byProject.entries()]
+    .map(([project, days]) => ({ project, days: toDays(days) }))
+    .filter((p) => p.days.length > 0)
+    .sort((a, b) => a.project.localeCompare(b.project))
+  // Days with no charges at all still count (as zero) for the account.
+  const account = mergeProjectDays(projects)
+  const known = new Set(account.map((d) => d.date))
+  for (const date of dates) if (!known.has(date)) account.push({ date, total: 0, services: {} })
+  account.sort((a, b) => a.date.localeCompare(b.date))
+  return { days: account, projects: tagged ? projects : null }
+}
+
+/** Daily totals grouped by SERVICE only (no project). */
+export function toCostDays(results: ApiResult[]): CostDay[] {
+  return toCostBreakdown(results).days
+}
+
+/** Each project's days added up per day and service: the whole account. */
+export function mergeProjectDays(projects: ProjectCosts[]): CostDay[] {
+  const merged = new Map<string, Record<string, number>>()
+  for (const p of projects) for (const d of p.days) {
+    const services = merged.get(d.date) ?? {}
+    merged.set(d.date, services)
+    for (const [name, amount] of Object.entries(d.services)) services[name] = round((services[name] ?? 0) + amount)
+  }
+  return toDays(merged, true)
+}
+
+/** Dates to CostDays (sorted), leaving out services that came to zero (and, unless `keepEmpty`, days with none). */
+function toDays(byDate: Map<string, Record<string, number>>, keepEmpty = false): CostDay[] {
+  const out: CostDay[] = []
+  for (const [date, all] of byDate) {
+    const services = Object.fromEntries(Object.entries(all).filter(([, n]) => n !== 0))
+    if (!keepEmpty && Object.keys(services).length === 0) continue
+    out.push({ date, services, total: round(Object.values(services).reduce((s, n) => s + n, 0)) })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date))
 }
 
 /** The currency the results are in (USD unless Cost Explorer says otherwise). */
@@ -75,7 +131,8 @@ export function currencyOf(results: ApiResult[]): string {
   return 'USD'
 }
 
-const round = (n: number) => Math.round(n * 1e6) / 1e6
+/** To a millionth of a dollar; -0 becomes 0. */
+const round = (n: number) => Math.round(n * 1e6) / 1e6 + 0
 
 /** Whether the Refresh button should fetch costs again (the last fetch is older than COST_REFRESH_MINUTES). */
 export function costsDue(syncedAt: string | null | undefined, now: Date): boolean {
