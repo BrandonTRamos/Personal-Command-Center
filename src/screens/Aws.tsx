@@ -1,13 +1,13 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import '../aws.css'
-import { ArrowUpRightIcon, ChevronLeftIcon, RefreshIcon } from '../components/Icons'
+import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
+import { InstanceSheet } from '../components/InstanceSheet'
 import {
   barLabel,
   chartBars,
   COST_EXPLORER_URL,
   COST_PERIODS,
   healthInfo,
-  instanceConsoleUrl,
   instanceSummary,
   money,
   periodDays,
@@ -17,17 +17,19 @@ import {
   serviceSlots,
   sortInstances,
   stateInfo,
+  stoppedSince,
   sumDays,
   uptime,
   type Bar,
   type CostPeriod,
   type CostSnapshot,
-  type InstanceRecord,
+  type Instance,
 } from '../lib/aws'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import { ago } from '../lib/events'
 import { useNow } from '../lib/now'
 import { useAws, type AwsApi } from '../lib/useAws'
+import { useEscape } from '../lib/useEscape'
 
 type Props = {
   /** Desktop: a page in the main area. Phone: full screen over the app, with Back. */
@@ -35,23 +37,16 @@ type Props = {
   onClose?: () => void
 }
 
-/** The AWS page (read-only): EC2 instances, live, and the account's costs by day, week and month. */
+/** The AWS page: EC2 instances, live (with start, stop and reboot for tagged ones), and the account's costs. */
 export function AwsScreen({ desktop = false, onClose }: Props) {
   const api = useAws()
-
-  useEffect(() => {
-    if (desktop || !onClose) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [desktop, onClose])
 
   if (desktop)
     return (
       <div className="dt-content aws">
         <header className="dt-head">
           <div className="stack-6">
-            <div className="eyebrow-date">Read-only · this account, every region</div>
+            <div className="eyebrow-date">This account, every region</div>
             <h1 className="title">AWS</h1>
           </div>
           <RefreshButton api={api} />
@@ -65,13 +60,14 @@ export function AwsScreen({ desktop = false, onClose }: Props) {
 
   return (
     <div className="reader aws" role="dialog" aria-modal="true" aria-label="AWS">
+      {onClose && <EscapeCloses onClose={onClose} />}
       <header className="reader-head">
         <button type="button" className="icon-btn" aria-label="Back" onClick={onClose}>
           <ChevronLeftIcon size={24} />
         </button>
         <div className="reader-title">
           <div className="reader-name">AWS</div>
-          <div className="reader-meta">Read-only · every region</div>
+          <div className="reader-meta">Every region</div>
         </div>
         <RefreshButton api={api} />
       </header>
@@ -81,6 +77,12 @@ export function AwsScreen({ desktop = false, onClose }: Props) {
       </div>
     </div>
   )
+}
+
+/** Escape closes the phone's full-screen page, unless a sheet is open over it (that closes first). */
+function EscapeCloses({ onClose }: { onClose: () => void }) {
+  useEscape(onClose)
+  return null
 }
 
 function RefreshButton({ api }: { api: AwsApi }) {
@@ -104,6 +106,8 @@ function RefreshButton({ api }: { api: AwsApi }) {
 function Instances({ api }: { api: AwsApi }) {
   const now = useNow()
   const { instances, check } = api
+  const [openId, setOpenId] = useState<string | null>(null)
+  const open = instances?.find((r) => r.id === openId)
   const live = check.error
     ? { tone: 'error', text: check.error }
     : check.checkedAt
@@ -127,21 +131,22 @@ function Instances({ api }: { api: AwsApi }) {
         <ul className="aws-instances">
           {sortInstances(instances).map((r) => (
             <li key={r.id}>
-              <InstanceCard rec={r} now={now} />
+              <InstanceCard rec={r} now={now} onOpen={() => setOpenId(r.id)} />
             </li>
           ))}
         </ul>
       )}
+      {open && <InstanceSheet rec={open} now={now} control={api.control} onClose={() => setOpenId(null)} />}
     </section>
   )
 }
 
-function InstanceCard({ rec, now }: { rec: InstanceRecord; now: Date }) {
+function InstanceCard({ rec, now, onOpen }: { rec: Instance; now: Date; onOpen: () => void }) {
   const state = stateInfo(rec.state)
   const health = healthInfo(rec)
-  const up = uptime(rec, now)
+  const up = uptime(rec, now) ?? stoppedSince(rec, now)
   return (
-    <a className="card aws-instance" href={instanceConsoleUrl(rec)} target="_blank" rel="noreferrer">
+    <button type="button" className="card aws-instance" onClick={onOpen}>
       <div className="aws-instance-top">
         <span className="aws-instance-name">{rec.name ?? rec.id}</span>
         <span className="aws-state" data-tone={state.tone}>
@@ -166,9 +171,9 @@ function InstanceCard({ rec, now }: { rec: InstanceRecord; now: Date }) {
       <div className="aws-instance-ids">
         {rec.publicIp && <span>{rec.publicIp}</span>}
         {rec.name && <span>{rec.id}</span>}
-        <ArrowUpRightIcon size={14} className="aws-instance-open" />
+        <ChevronRightIcon size={16} className="aws-instance-open" />
       </div>
-    </a>
+    </button>
   )
 }
 

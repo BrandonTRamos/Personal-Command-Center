@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-10
 
 ### Added
+- Start, stop and reboot EC2 instances from the AWS page. Tap an instance for its details and the buttons. Only instances you've tagged `command-center:control` = `true` in the EC2 console get them (AWS itself enforces this). Stop and Reboot ask first, and Stop warns when the public IP will change. The page checks every few seconds while something is starting or stopping, and shows when you last started or stopped each one.
 - An AWS page: your EC2 instances in every region, whether each is running or stopped, and whether AWS's health checks pass, updating live while it's open. Below that, what the AWS account cost yesterday, over the last 7 days and so far this month (with a forecast for the month), with a daily chart and a breakdown by service. On the phone it's in Settings under AWS dashboard; on desktop it's AWS in the sidebar. It's read-only for now.
 
 ### Changed

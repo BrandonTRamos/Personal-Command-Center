@@ -7,6 +7,9 @@ import {
   EC2Client,
   paginateDescribeInstances,
   paginateDescribeInstanceStatus,
+  RebootInstancesCommand,
+  StartInstancesCommand,
+  StopInstancesCommand,
   type DescribeInstancesCommandInput,
   type InstanceStatus,
   type Reservation,
@@ -15,7 +18,18 @@ import { env } from '$amplify/env/aws-monitor'
 import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { costsDue, costWindow, currencyOf, monthForecast, toCostDays } from './costs'
-import { diffInstances, fromStored, regionInstances, triggerOf, type InstanceRecord } from './ec2'
+import {
+  controlError,
+  controlRefusal,
+  controlRequest,
+  diffInstances,
+  fromStored,
+  regionInstances,
+  STATE_AFTER,
+  triggerOf,
+  type Ec2Action,
+  type InstanceRecord,
+} from './ec2'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -69,7 +83,9 @@ async function storedInstances(): Promise<InstanceRecord[]> {
   return rows
 }
 
-async function save(rec: InstanceRecord, exists: boolean) {
+type LastAction = { lastAction: Ec2Action; lastActionAt: string }
+
+async function save(rec: InstanceRecord | (InstanceRecord & LastAction), exists: boolean) {
   const write = exists ? client.models.Ec2Instance.update(rec) : client.models.Ec2Instance.create(rec)
   const res = await write
   if (!res.errors?.length) return
@@ -119,6 +135,44 @@ async function refreshInstance(instanceId: string, region: string) {
     return
   }
   await save(fresh, !!old)
+}
+
+/**
+ * Starts, stops or reboots one instance for the app. Checks the instance's control tag first (IAM checks it again),
+ * then writes the state AWS answered with and the action, so every open app shows "Stopping" at once.
+ */
+async function control(args: { action?: unknown; instanceId?: unknown; region?: unknown }): Promise<{ state: string | null; error: string | null }> {
+  const req = controlRequest(args)
+  if ('error' in req) return { state: null, error: req.error }
+  const { action, instanceId, region } = req
+  try {
+    if (!(await regions()).includes(region)) return { state: null, error: 'Not a region of this account.' }
+    const [current] = await describe(region, { InstanceIds: [instanceId] })
+    const refusal = controlRefusal(current, action)
+    if (refusal) return { state: current?.state ?? null, error: refusal }
+
+    let state: string | undefined
+    if (action === 'start') {
+      const res = await ec2(region).send(new StartInstancesCommand({ InstanceIds: [instanceId] }))
+      state = res.StartingInstances?.[0]?.CurrentState?.Name
+    } else if (action === 'stop') {
+      const res = await ec2(region).send(new StopInstancesCommand({ InstanceIds: [instanceId] }))
+      state = res.StoppingInstances?.[0]?.CurrentState?.Name
+    } else {
+      await ec2(region).send(new RebootInstancesCommand({ InstanceIds: [instanceId] }))
+    }
+    const after = state ?? STATE_AFTER[action]
+    console.log('Control', { action, instanceId, region, state: after })
+    const { data: old } = await client.models.Ec2Instance.get({ id: instanceId })
+    await save({ ...current!, state: after, lastAction: action, lastActionAt: new Date().toISOString() }, !!old).catch((err) =>
+      // The action itself worked: the next check or state change brings the row up to date.
+      console.error('Could not record the action', err),
+    )
+    return { state: after, error: null }
+  } catch (err) {
+    console.error('Control failed', { action, instanceId, region }, err)
+    return { state: null, error: controlError(err) }
+  }
 }
 
 type CostOutcome = 'updated' | 'recent' | 'failed'
@@ -202,6 +256,8 @@ export const handler = async (event: unknown) => {
     await refreshInstance(trigger.instanceId, trigger.region)
     return
   }
+
+  if (trigger.kind === 'control') return control(trigger.args)
 
   if (trigger.kind === 'check') {
     const [failed, costs] = await Promise.all([

@@ -1,8 +1,9 @@
 import { defineFunction } from '@aws-amplify/backend'
 
 /**
- * The AWS page (read-only): EC2 instances and the account's costs. Runs on three triggers: the app's `checkAws`
- * mutation (a live EC2 check every 30 s while the page is open; Refresh also fetches costs), EC2 state changes from
+ * The AWS page: EC2 instances (start, stop and reboot for tagged ones) and the account's costs. Runs on four triggers:
+ * the app's `checkAws` mutation (a live EC2 check every 30 s while the page is open, every 5 s while an instance is
+ * changing; Refresh also fetches costs), the app's `controlEc2` mutation (start, stop, reboot), EC2 state changes from
  * EventBridge (backend.ts), and this daily schedule at 6 AM New York time (costs, plus an EC2 sweep). Grouped with
  * `data` because the schema grants it access to the Ec2Instance and AwsCost models.
  */

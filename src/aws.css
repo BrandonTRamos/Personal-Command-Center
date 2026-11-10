@@ -47,12 +47,15 @@
 .aws-instances { list-style: none; display: flex; flex-direction: column; gap: 10px; }
 
 .aws-instance {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 14px 16px;
+  font: inherit;
   color: var(--text);
-  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
 }
 
 .aws-instance:hover { border-color: var(--text-muted); }
@@ -121,6 +124,60 @@
 }
 
 .aws-instance-open { margin-left: auto; flex-shrink: 0; }
+
+/* ---------- Instance sheet (src/components/InstanceSheet.tsx) ---------- */
+
+.aws-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.aws-sheet-head h2 {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aws-facts {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--divider);
+}
+
+.aws-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: 14px;
+}
+
+.aws-facts dt { flex-shrink: 0; font-weight: 600; color: var(--text-2); }
+
+.aws-facts dd {
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.aws-controls { display: flex; flex-direction: column; gap: 10px; }
+.aws-controls:empty { display: none; }
+
+.aws-actions { display: flex; gap: 10px; }
+
+.aws-controls .aws-note { font-size: 14px; font-weight: 500; line-height: 1.45; }
+
+.aws-controls code {
+  white-space: nowrap;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--chip);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.aws-last { font-size: 13px; font-weight: 600; color: var(--text-2); }
 
 /* ---------- Costs ---------- */
 

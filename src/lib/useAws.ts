@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mockCosts, mockInstances } from '../data/mockAws'
-import { fromStored } from '../../amplify/functions/aws-monitor/ec2'
+import { STATE_AFTER } from '../../amplify/functions/aws-monitor/ec2'
 import { backendConfigured, client } from './backend'
-import { toCostSnapshot, type CostSnapshot, type InstanceRecord } from './aws'
+import { isChanging, toCostSnapshot, toInstance, type CostSnapshot, type Ec2Action, type Instance } from './aws'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { useSavedCopy } from './useSavedCopy'
 
 /** How often the open AWS page checks EC2. */
 export const CHECK_EVERY_MS = 30_000
+/** …and while an instance is starting or stopping, so other regions settle as quickly as us-east-1's pushed changes. */
+export const CHECK_CHANGING_MS = 5_000
 
 export type AwsCheck = {
   /** The last live check that answered (null until one has, this session). */
@@ -19,7 +21,7 @@ export type AwsCheck = {
 
 export type AwsApi = {
   /** Null until the list has loaded (or a saved copy shown). */
-  instances: InstanceRecord[] | null
+  instances: Instance[] | null
   cost: CostSnapshot | null
   check: AwsCheck
   /** The Refresh button: checks EC2 and fetches costs (unless fetched in the last 15 minutes). */
@@ -27,6 +29,8 @@ export type AwsApi = {
   refreshing: boolean
   /** What Refresh did with costs, when worth saying ("updated in the last 15 minutes", or the error). */
   refreshNote: string | null
+  /** Starts, stops or reboots an instance. Resolves to null when AWS accepted it, else why not. */
+  control: (rec: Instance, action: Ec2Action) => Promise<string | null>
 }
 
 type CheckResult = { checkedAt: string; error?: string | null; costs?: string | null; costError?: string | null }
@@ -43,17 +47,37 @@ async function checkAws(costs: boolean): Promise<CheckResult | null> {
   }
 }
 
+/** Start, stop or reboot on the server. The function writes the new state, which arrives over the subscription. */
+async function controlEc2(rec: Instance, action: Ec2Action): Promise<string | null> {
+  try {
+    const res = await client!.mutations.controlEc2({ instanceId: rec.id, region: rec.region, action })
+    if (res.errors?.length || !res.data) throw new Error(res.errors?.map((e) => e.message).join('; ') || 'No answer')
+    return res.data.error ?? null
+  } catch (err) {
+    console.error('EC2 action failed', err)
+    return navigator.onLine ? "Couldn't reach AWS. Nothing was changed." : "You're offline. Nothing was changed."
+  }
+}
+
+/** Checks on a timer while the page is on screen: every 30 s, or every 5 s while `changing`. */
+function usePolling(tick: () => void, changing: boolean) {
+  useEffect(() => {
+    const id = window.setInterval(tick, changing ? CHECK_CHANGING_MS : CHECK_EVERY_MS)
+    return () => window.clearInterval(id)
+  }, [tick, changing])
+}
+
 function useBackendAws(): AwsApi {
   const resumed = useResumeCount()
 
   // EC2 instances: live from the Ec2Instance model (written by aws-monitor), shown from this device's copy until then.
-  const ec2Copy = useSavedCopy<InstanceRecord>('ec2')
-  const [instances, setInstances] = useState<InstanceRecord[] | null>(() => ec2Copy.saved)
+  const ec2Copy = useSavedCopy<Instance>('ec2')
+  const [instances, setInstances] = useState<Instance[] | null>(() => ec2Copy.saved?.map(toInstance) ?? null)
   const acceptEc2 = ec2Copy.accept
   useEffect(() => {
     const sub = client!.models.Ec2Instance.observeQuery(paged()).subscribe({
       next: ({ items, isSynced }) => {
-        const list = acceptEc2(() => items.map((r) => fromStored(r)), isSynced)
+        const list = acceptEc2(() => items.map((r) => toInstance(r)), isSynced)
         if (list) setInstances(list)
       },
       error: (err) => console.error('EC2 subscription failed', err),
@@ -76,7 +100,7 @@ function useBackendAws(): AwsApi {
     return () => sub.unsubscribe()
   }, [acceptCost, resumed])
 
-  // Live checks: on open, every 30 s while the page is on screen, and on return to the app.
+  // Live checks: on open, on return to the app, and every 30 s while the page is on screen (5 s while one is changing).
   const [check, setCheck] = useState<AwsCheck>({ checkedAt: null, error: null })
   const polling = useRef(false)
   const record = useCallback((res: CheckResult | null) => {
@@ -87,23 +111,20 @@ function useBackendAws(): AwsApi {
     )
   }, [])
 
+  const tick = useCallback(() => {
+    if (polling.current || document.visibilityState !== 'visible') return
+    polling.current = true
+    void checkAws(false).then((res) => {
+      polling.current = false
+      record(res)
+    })
+  }, [record])
   useEffect(() => {
-    const tick = () => {
-      if (polling.current || document.visibilityState !== 'visible') return
-      polling.current = true
-      void checkAws(false).then((res) => {
-        polling.current = false
-        record(res)
-      })
-    }
     tick()
-    const id = window.setInterval(tick, CHECK_EVERY_MS)
     document.addEventListener('visibilitychange', tick)
-    return () => {
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', tick)
-    }
-  }, [record, resumed])
+    return () => document.removeEventListener('visibilitychange', tick)
+  }, [tick, resumed])
+  usePolling(tick, !!instances?.some((r) => isChanging(r.state)))
 
   const [refreshing, setRefreshing] = useState(false)
   const [refreshNote, setRefreshNote] = useState<string | null>(null)
@@ -119,19 +140,39 @@ function useBackendAws(): AwsApi {
     })
   }, [refreshing, record])
 
-  return { instances, cost, check, refresh, refreshing, refreshNote }
+  return { instances, cost, check, refresh, refreshing, refreshNote, control: controlEc2 }
 }
 
-/** Demo mode: generated instances and costs; checks and Refresh just pretend. */
+/** How long a demo instance takes to finish starting or stopping. */
+const DEMO_SETTLE_MS = 6_000
+
+/** Demo mode: generated instances and costs; checks and Refresh just pretend, and actions play out locally. */
 function useLocalAws(): AwsApi {
-  const [instances] = useState(() => mockInstances(new Date()))
+  const [instances, setInstances] = useState(() => mockInstances(new Date()))
   const [cost] = useState(() => mockCosts(new Date()))
   const [checkedAt, setCheckedAt] = useState(() => new Date())
   const [refreshing, setRefreshing] = useState(false)
-  useEffect(() => {
-    const id = window.setInterval(() => setCheckedAt(new Date()), CHECK_EVERY_MS)
-    return () => window.clearInterval(id)
+  const tick = useCallback(() => setCheckedAt(new Date()), [])
+  usePolling(tick, instances.some((r) => isChanging(r.state)))
+
+  const control = useCallback(async (rec: Instance, action: Ec2Action) => {
+    await new Promise((r) => window.setTimeout(r, 500))
+    const patch = (fields: Partial<Instance>) => setInstances((list) => list.map((r) => (r.id === rec.id ? { ...r, ...fields } : r)))
+    patch({ state: STATE_AFTER[action], lastAction: action, lastActionAt: new Date().toISOString() })
+    if (action === 'reboot') return null
+    window.setTimeout(() => {
+      const started = action === 'start'
+      patch({
+        state: started ? 'running' : 'stopped',
+        launchedAt: started ? new Date().toISOString() : rec.launchedAt,
+        systemStatus: started ? 'initializing' : 'not-applicable',
+        instanceStatus: started ? 'initializing' : 'not-applicable',
+        publicIp: started ? (rec.elasticIp ? rec.publicIp : '18.207.44.120') : rec.elasticIp ? rec.publicIp : null,
+      })
+    }, DEMO_SETTLE_MS)
+    return null
   }, [])
+
   const refresh = useCallback(() => {
     setRefreshing(true)
     window.setTimeout(() => {
@@ -139,7 +180,7 @@ function useLocalAws(): AwsApi {
       setRefreshing(false)
     }, 900)
   }, [])
-  return { instances, cost, check: { checkedAt, error: null }, refresh, refreshing, refreshNote: null }
+  return { instances, cost, check: { checkedAt, error: null }, refresh, refreshing, refreshNote: null, control }
 }
 
 /** The AWS page's data: EC2 instances (live) and the account's costs. */

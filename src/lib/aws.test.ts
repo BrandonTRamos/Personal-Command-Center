@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   barLabel,
   chartBars,
+  confirmFor,
+  isChanging,
+  lastActionLabel,
+  stoppedSince,
+  toInstance,
   healthInfo,
   instanceSummary,
   money,
@@ -33,6 +38,9 @@ const inst = (over: Partial<InstanceRecord>): InstanceRecord => ({
   launchedAt: null,
   platform: null,
   zone: null,
+  controllable: false,
+  elasticIp: false,
+  autoScalingGroup: null,
   ...over,
 })
 
@@ -86,6 +94,60 @@ const snap = (over: Partial<CostSnapshot> = {}): CostSnapshot => ({
     { date: '2026-11-10', total: 0.1, services: { 'AWS Amplify': 0.1 } },
   ],
   ...over,
+})
+
+describe('instance controls', () => {
+  it('reads the last action from a row, ignoring anything unknown', () => {
+    const row = { ...inst({}), lastAction: 'stop', lastActionAt: '2026-11-10T14:14:00.000Z', createdAt: 'x' }
+    expect(toInstance(row)).toEqual({ ...inst({}), lastAction: 'stop', lastActionAt: '2026-11-10T14:14:00.000Z' })
+    expect(toInstance({ ...inst({}), lastAction: 'terminate' }).lastAction).toBeNull()
+    expect(toInstance({ id: 'i-1', region: 'us-east-1', state: 'stopped' })).toMatchObject({ controllable: false, lastAction: null, lastActionAt: null })
+  })
+
+  it('knows which states are still changing', () => {
+    expect(['pending', 'stopping', 'shutting-down'].every(isChanging)).toBe(true)
+    expect(['running', 'stopped', 'terminated'].some(isChanging)).toBe(false)
+  })
+
+  it('says how long ago an instance was stopped from here', () => {
+    const now = new Date('2026-11-10T14:16:00.000Z')
+    const at = '2026-11-10T14:14:00.000Z'
+    expect(stoppedSince({ state: 'stopped', lastAction: 'stop', lastActionAt: at }, now)).toBe('Stopped 2 min ago')
+    expect(stoppedSince({ state: 'stopping', lastAction: 'stop', lastActionAt: at }, now)).toBeNull()
+    expect(stoppedSince({ state: 'stopped', lastAction: 'start', lastActionAt: at }, now)).toBeNull()
+    expect(stoppedSince({ state: 'stopped', lastAction: null, lastActionAt: null }, now)).toBeNull()
+  })
+
+  it('labels the last action with its day and time (New York)', () => {
+    const now = new Date(2026, 10, 10, 15, 0)
+    expect(lastActionLabel({ lastAction: 'stop', lastActionAt: new Date(2026, 10, 10, 9, 14).toISOString() }, now)).toBe(
+      'Stopped from Command Center · Today 9:14 AM',
+    )
+    expect(lastActionLabel({ lastAction: 'start', lastActionAt: new Date(2026, 10, 9, 18, 0).toISOString() }, now)).toBe(
+      'Started from Command Center · Yesterday 6 PM',
+    )
+    expect(lastActionLabel({ lastAction: 'reboot', lastActionAt: new Date(2026, 10, 5, 7, 5).toISOString() }, now)).toBe(
+      'Rebooted from Command Center · Thu, Nov 5 7:05 AM',
+    )
+    expect(lastActionLabel({ lastAction: null, lastActionAt: null }, now)).toBeNull()
+  })
+
+  it('asks before Stop and Reboot, warning about a changing IP and Auto Scaling', () => {
+    const web = inst({ name: 'web', publicIp: '3.3.3.3' })
+    expect(confirmFor(web, 'start')).toBeNull()
+    expect(confirmFor(web, 'stop')).toEqual({
+      title: 'Stop web?',
+      message:
+        'It will shut down. Anything running on it stops, and you can start it again from here. Its public IP (3.3.3.3) will change when it starts again.',
+      confirmLabel: 'Stop',
+    })
+    expect(confirmFor({ ...web, elasticIp: true }, 'stop')?.message).not.toMatch(/public IP/)
+    expect(confirmFor(inst({ autoScalingGroup: 'web-asg' }), 'stop')).toMatchObject({
+      title: 'Stop i-1?',
+      message: expect.stringContaining('Auto Scaling group web-asg'),
+    })
+    expect(confirmFor(web, 'reboot')).toMatchObject({ title: 'Reboot web?', confirmLabel: 'Reboot' })
+  })
 })
 
 describe('cost periods', () => {
