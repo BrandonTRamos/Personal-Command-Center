@@ -109,7 +109,7 @@ export function diffInstances(stored: InstanceRecord[], fresh: InstanceRecord[],
   }
 }
 
-/** What started the function: the app's live check, an EC2 state change, or the 6-hour schedule. */
+/** What started the function: the app's live check, an EC2 state change, or the daily schedule. */
 export type Trigger =
   | { kind: 'check'; costs: boolean }
   | { kind: 'state-change'; instanceId: string; region: string }

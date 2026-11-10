@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import '../aws.css'
 import { ArrowUpRightIcon, ChevronLeftIcon, RefreshIcon } from '../components/Icons'
 import {
@@ -14,6 +14,7 @@ import {
   periodNote,
   periodTitle,
   serviceBreakdown,
+  serviceSlots,
   sortInstances,
   stateInfo,
   sumDays,
@@ -190,7 +191,7 @@ function Costs({ api }: { api: AwsApi }) {
         ))}
       </div>
       {!cost || !cost.asOf ? (
-        <div className="empty">{cost?.error ?? 'Costs show here after the first update (every 6 hours, or Refresh).'}</div>
+        <div className="empty">{cost?.error ?? 'Costs show here after the first update (once a day, or tap Refresh).'}</div>
       ) : (
         <CostCards cost={cost} period={period} />
       )}
@@ -214,7 +215,7 @@ function CostCards({ cost, period }: { cost: CostSnapshot; period: CostPeriod })
   const days = periodDays(cost, period)
   const total = sumDays(days)
   const note = periodNote(cost, period)
-  const services = serviceBreakdown(days)
+  const services = serviceBreakdown(days, 6, serviceSlots(cost.days))
   return (
     <>
       <div className="card aws-total">
@@ -230,8 +231,13 @@ function CostCards({ cost, period }: { cost: CostSnapshot; period: CostPeriod })
         ) : (
           <ul>
             {services.map((s) => (
-              <li key={s.name} title={s.name}>
+              <li
+                key={s.name}
+                title={s.name}
+                style={{ '--service': s.slot ? `var(--series-${s.slot})` : 'var(--series-other)' } as CSSProperties}
+              >
                 <div className="aws-service-line">
+                  <span className="aws-service-swatch" aria-hidden="true" />
                   <span className="aws-service-name">{s.label}</span>
                   <span className="aws-service-amount">{money(s.amount, cost.currency)}</span>
                 </div>

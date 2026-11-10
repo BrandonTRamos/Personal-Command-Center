@@ -55,6 +55,15 @@
   --tab-pill: rgba(26, 26, 24, 0.07);
   /* Background of a pressed row or button. */
   --press: rgba(26, 26, 24, 0.05);
+  /* Chart series (AWS costs by service): the dataviz reference palette's first six slots, in this order, validated
+     for colour-blind separation on the card surface in each theme. Other is grey. */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-other: #a3a39c;
   color-scheme: light;
 }
 
@@ -102,6 +111,13 @@
   --bar-border: rgba(255, 255, 255, 0.08);
   --tab-pill: rgba(255, 255, 255, 0.09);
   --press: rgba(255, 255, 255, 0.06);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-other: #6f726b;
   color-scheme: dark;
 }
 

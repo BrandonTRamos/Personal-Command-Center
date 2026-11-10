@@ -110,21 +110,43 @@ export function periodDays(snapshot: CostSnapshot, period: CostPeriod): CostDay[
 
 export const sumDays = (days: CostDay[]) => days.reduce((s, d) => s + d.total, 0)
 
-export type ServiceCost = { name: string; label: string; amount: number; share: number }
+export type ServiceCost = {
+  name: string
+  label: string
+  amount: number
+  share: number
+  /** Its colour, 1–SERVICE_COLORS (`--series-N`); null for Other and services without one (shown grey). */
+  slot: number | null
+}
+
+/** How many services get a colour of their own (the validated palette's first six: `--series-1` to `--series-6`). */
+export const SERVICE_COLORS = 6
+
+/**
+ * Each service's colour, by how much it cost over all the fetched days (most first), so a service keeps its colour
+ * when the period changes. Services past the first SERVICE_COLORS get none.
+ */
+export function serviceSlots(days: CostDay[]): Map<string, number> {
+  const totals = new Map<string, number>()
+  for (const d of days) for (const [name, amount] of Object.entries(d.services)) totals.set(name, (totals.get(name) ?? 0) + amount)
+  const ranked = [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, SERVICE_COLORS)
+  return new Map(ranked.map(([name], i) => [name, i + 1]))
+}
 
 /**
  * Cost per service over some days, largest first. Services under half a cent, and any past the first `max`, are
- * added up as "Other". `share` is each one's part of the total (0–1), for the bars.
+ * added up as "Other". `share` is each one's part of the total (0–1), for the bars; `slots` (serviceSlots) colours
+ * them.
  */
-export function serviceBreakdown(days: CostDay[], max = 6): ServiceCost[] {
+export function serviceBreakdown(days: CostDay[], max = 6, slots: Map<string, number> = new Map()): ServiceCost[] {
   const totals = new Map<string, number>()
   for (const d of days) for (const [name, amount] of Object.entries(d.services)) totals.set(name, (totals.get(name) ?? 0) + amount)
   const sorted = [...totals].sort((a, b) => b[1] - a[1])
   const shown = sorted.filter(([, amount], i) => i < max && Math.abs(amount) >= 0.005)
   const other = sorted.filter((entry) => !shown.includes(entry)).reduce((s, [, amount]) => s + amount, 0)
   const total = Math.max(sortedTotal(sorted), 0)
-  const rows = shown.map(([name, amount]) => ({ name, label: serviceLabel(name), amount }))
-  if (Math.abs(other) >= 0.005) rows.push({ name: 'Other', label: 'Other', amount: other })
+  const rows = shown.map(([name, amount]) => ({ name, label: serviceLabel(name), amount, slot: slots.get(name) ?? null }))
+  if (Math.abs(other) >= 0.005) rows.push({ name: 'Other', label: 'Other', amount: other, slot: null })
   return rows.map((r) => ({ ...r, share: total > 0 ? Math.max(0, r.amount) / total : 0 }))
 }
 
