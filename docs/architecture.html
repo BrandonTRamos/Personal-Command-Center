@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -283,7 +283,7 @@ const COMPONENTS = [
   },
   {
     id: 'scheduler', name: 'Scheduler', sub: 'EventBridge · timers', group: 'compute', col: 1, row: 4,
-    desc: 'Starts the scheduled functions: calendar-sync every 10 minutes, notify every 5 minutes, cleanup daily.',
+    desc: 'Starts the scheduled functions: calendar-sync every 10 minutes, notify every 5 minutes, cleanup daily, aws-monitor every 6 hours (no arrow drawn for that one; it would cross the whole diagram).',
     files: ['amplify/functions/*/resource.ts (schedule)'],
   },
   {
@@ -300,6 +300,16 @@ const COMPONENTS = [
     id: 'webpush', name: 'Web Push', sub: 'Apple / Google push', group: 'outside', col: 4, row: 4,
     desc: 'The browser vendors\' push services that carry notifications to devices, even with the app closed. Messages are signed with the VAPID key.',
     files: ['docs/push-notifications.txt', 'src/lib/push.ts'],
+  },
+  {
+    id: 'awsMonitor', name: 'aws-monitor', sub: 'Lambda · AWS page', group: 'compute', col: 4, row: 1,
+    desc: 'Behind the AWS page (read-only). Checks every region\'s EC2 instances and their status checks when the app calls checkAws (on open and every 30 s while the page shows), refreshes one instance when EventBridge reports a state change, and every 6 hours fetches daily costs by service (plus, once a day, the month\'s forecast) from Cost Explorer. Writes Ec2Instance rows and the AwsCost row through AppSync so open pages update live.',
+    files: ['amplify/functions/aws-monitor/handler.ts', 'amplify/functions/aws-monitor/ec2.ts', 'amplify/functions/aws-monitor/costs.ts'],
+  },
+  {
+    id: 'awsApis', name: 'AWS account APIs', sub: 'EC2 · Cost Explorer', group: 'outside', col: 5, row: 1,
+    desc: 'The account\'s own AWS APIs: EC2 Describe calls in every enabled region, and Cost Explorer (us-east-1, $0.01 per request). The function\'s role can only read; it can\'t start, stop or change anything. EC2 state changes in us-east-1 arrive as EventBridge events (free).',
+    files: ['amplify/backend.ts'],
   },
 ]
 
@@ -328,6 +338,10 @@ const EDGES = [
   { from: 'notify', to: 'appsync', label: 'read · log sends' },
   { from: 'cleanup', to: 'appsync', label: 'delete old rows' },
   { from: 'notify', to: 'webpush', label: 'send (VAPID)' },
+  { from: 'appsync', to: 'awsMonitor', label: 'live check', labelAt: [870, 262] },
+  { from: 'awsMonitor', to: 'appsync', label: 'instances · costs', labelAt: [858, 234] },
+  { from: 'awsMonitor', to: 'awsApis', label: 'describe · costs', labelAt: [1015, 127] },
+  { from: 'awsApis', to: 'awsMonitor', label: 'EC2 state changes', labelAt: [1125, 226] },
   { from: 'webpush', to: 'pwa', label: 'deliver to device', via: [[1215, 572], [1215, 8], [740, 8]] },
 ]
 
@@ -586,6 +600,21 @@ const FEATURES = [
       'Each push carries that device\'s count, since a closed app\'s badge only changes when a notification arrives.',
     ],
     files: ['src/lib/badge.ts', 'amplify/functions/notify/plan.ts'],
+  },
+
+  // AWS
+  {
+    id: 'aws-page', area: 'AWS', name: 'AWS dashboard',
+    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Read-only. Phone: Settings > AWS dashboard; desktop: AWS in the sidebar.',
+    edges: ['pwa>appsync', 'appsync>awsMonitor', 'awsMonitor>appsync', 'awsMonitor>awsApis', 'awsApis>awsMonitor', 'appsync>dynamodb'],
+    extra: ['scheduler'],
+    flow: [
+      'While the page is open the app calls checkAws on open and every 30 s; aws-monitor describes every region and updates the Ec2Instance rows, which reach the page over its live subscription.',
+      'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
+      'Every 6 hours (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service from Cost Explorer into the AwsCost row; the forecast is fetched once a day.',
+      'Instances and costs are saved on the device, so the page opens at once and offline.',
+    ],
+    files: ['src/screens/Aws.tsx', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/handler.ts'],
   },
 
   // Agents & settings

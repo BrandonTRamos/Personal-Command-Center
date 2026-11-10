@@ -4,6 +4,7 @@ import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { TabBar, type Tab } from './components/TabBar'
+import type { Page } from './components/tabs'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, useOpenFromNotification } from './lib/openFromNotification'
@@ -27,7 +28,9 @@ const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then
 
 function App() {
   // Opened from a "new briefing" notification: start on that briefing.
-  const [tab, setTab] = useState<Tab>(() => (briefingFromUrl() ? 'briefings' : 'today'))
+  // Desktop can also show the AWS page (sidebar); the phone opens AWS from Settings, so it shows Today instead.
+  const [page, setTab] = useState<Page>(() => (briefingFromUrl() ? 'briefings' : 'today'))
+  const tab: Tab = page === 'aws' ? 'today' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
@@ -70,7 +73,7 @@ function App() {
     return (
       <Suspense fallback={null}>
         <DesktopApp
-          tab={tab}
+          tab={page}
           onTab={setTab}
           tasks={tasks}
           taskApi={taskApi}

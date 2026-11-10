@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { dataSession, readCached, writeCached, type CachedPart } from './dataCache'
 import { splashLoaded, type Part } from './splash'
 
-const splashPart = (part: CachedPart): Part | null => (part === 'eventLinks' ? null : part)
+// Only what Today shows holds the launch screen.
+const SPLASH_PARTS: CachedPart[] = ['tasks', 'brief', 'events']
+const splashPart = (part: CachedPart): Part | null => (SPLASH_PARTS.includes(part) ? (part as Part) : null)
 
 /**
  * A live list's saved copy on this device (`dataCache`): `saved` is what to show before the live query answers (null

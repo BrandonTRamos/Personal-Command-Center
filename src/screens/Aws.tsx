@@ -1,0 +1,293 @@
+import { useEffect, useState } from 'react'
+import '../aws.css'
+import { ArrowUpRightIcon, ChevronLeftIcon, RefreshIcon } from '../components/Icons'
+import {
+  barLabel,
+  chartBars,
+  COST_EXPLORER_URL,
+  COST_PERIODS,
+  healthInfo,
+  instanceConsoleUrl,
+  instanceSummary,
+  money,
+  periodDays,
+  periodNote,
+  periodTitle,
+  serviceBreakdown,
+  sortInstances,
+  stateInfo,
+  sumDays,
+  uptime,
+  type Bar,
+  type CostPeriod,
+  type CostSnapshot,
+  type InstanceRecord,
+} from '../lib/aws'
+import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
+import { ago } from '../lib/events'
+import { useNow } from '../lib/now'
+import { useAws, type AwsApi } from '../lib/useAws'
+
+type Props = {
+  /** Desktop: a page in the main area. Phone: full screen over the app, with Back. */
+  desktop?: boolean
+  onClose?: () => void
+}
+
+/** The AWS page (read-only): EC2 instances, live, and the account's costs by day, week and month. */
+export function AwsScreen({ desktop = false, onClose }: Props) {
+  const api = useAws()
+
+  useEffect(() => {
+    if (desktop || !onClose) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [desktop, onClose])
+
+  if (desktop)
+    return (
+      <div className="dt-content aws">
+        <header className="dt-head">
+          <div className="stack-6">
+            <div className="eyebrow-date">Read-only · this account, every region</div>
+            <h1 className="title">AWS</h1>
+          </div>
+          <RefreshButton api={api} />
+        </header>
+        <div className="aws-columns">
+          <Instances api={api} />
+          <Costs api={api} />
+        </div>
+      </div>
+    )
+
+  return (
+    <div className="reader aws" role="dialog" aria-modal="true" aria-label="AWS">
+      <header className="reader-head">
+        <button type="button" className="icon-btn" aria-label="Back" onClick={onClose}>
+          <ChevronLeftIcon size={24} />
+        </button>
+        <div className="reader-title">
+          <div className="reader-name">AWS</div>
+          <div className="reader-meta">Read-only · every region</div>
+        </div>
+        <RefreshButton api={api} />
+      </header>
+      <div className="aws-scroll">
+        <Instances api={api} />
+        <Costs api={api} />
+      </div>
+    </div>
+  )
+}
+
+function RefreshButton({ api }: { api: AwsApi }) {
+  return (
+    <button
+      type="button"
+      className="sync-now"
+      data-syncing={api.refreshing || undefined}
+      disabled={api.refreshing}
+      onClick={api.refresh}
+      title="Check instances and update costs"
+    >
+      <span className="sync-now-pill">
+        <RefreshIcon size={14} strokeWidth={2.2} />
+        <span>{api.refreshing ? 'Refreshing' : 'Refresh'}</span>
+      </span>
+    </button>
+  )
+}
+
+function Instances({ api }: { api: AwsApi }) {
+  const now = useNow()
+  const { instances, check } = api
+  const live = check.error
+    ? { tone: 'error', text: check.error }
+    : check.checkedAt
+      ? { tone: 'ok', text: `Live · checked ${ago(check.checkedAt, now)}` }
+      : { tone: 'idle', text: 'Checking…' }
+  return (
+    <section className="aws-section" aria-labelledby="aws-ec2">
+      <div className="aws-section-head">
+        <h2 id="aws-ec2">EC2 instances</h2>
+        {instances && <span>{instanceSummary(instances)}</span>}
+      </div>
+      <div className="sync" role="status">
+        <span className="sync-dot" data-tone={live.tone} aria-hidden="true" />
+        <span>{live.text}</span>
+      </div>
+      {instances === null ? (
+        <div className="empty">Loading instances…</div>
+      ) : instances.length === 0 ? (
+        <div className="empty">No EC2 instances in any region.</div>
+      ) : (
+        <ul className="aws-instances">
+          {sortInstances(instances).map((r) => (
+            <li key={r.id}>
+              <InstanceCard rec={r} now={now} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function InstanceCard({ rec, now }: { rec: InstanceRecord; now: Date }) {
+  const state = stateInfo(rec.state)
+  const health = healthInfo(rec)
+  const up = uptime(rec, now)
+  return (
+    <a className="card aws-instance" href={instanceConsoleUrl(rec)} target="_blank" rel="noreferrer">
+      <div className="aws-instance-top">
+        <span className="aws-instance-name">{rec.name ?? rec.id}</span>
+        <span className="aws-state" data-tone={state.tone}>
+          <span className="aws-dot" aria-hidden="true" />
+          {state.label}
+        </span>
+      </div>
+      <div className="aws-instance-meta">
+        {[rec.instanceType, rec.region, rec.platform].filter(Boolean).join(' · ')}
+      </div>
+      {(health || up) && (
+        <div className="aws-instance-health">
+          {health && (
+            <span className="aws-health" data-tone={health.tone}>
+              <span className="aws-dot" aria-hidden="true" />
+              {health.label}
+            </span>
+          )}
+          {up && <span>{up}</span>}
+        </div>
+      )}
+      <div className="aws-instance-ids">
+        {rec.publicIp && <span>{rec.publicIp}</span>}
+        {rec.name && <span>{rec.id}</span>}
+        <ArrowUpRightIcon size={14} className="aws-instance-open" />
+      </div>
+    </a>
+  )
+}
+
+function Costs({ api }: { api: AwsApi }) {
+  const now = useNow()
+  const [period, setPeriod] = useState<CostPeriod>('month')
+  const { cost } = api
+
+  return (
+    <section className="aws-section" aria-labelledby="aws-costs">
+      <div className="aws-section-head">
+        <h2 id="aws-costs">Costs</h2>
+        <span>Whole account</span>
+      </div>
+      <div className="segmented three" role="group" aria-label="Period">
+        {COST_PERIODS.map((p) => (
+          <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {!cost || !cost.asOf ? (
+        <div className="empty">{cost?.error ?? 'Costs show here after the first update (every 6 hours, or Refresh).'}</div>
+      ) : (
+        <CostCards cost={cost} period={period} />
+      )}
+      <div className="aws-foot">
+        {api.refreshNote && <p className="aws-note">{api.refreshNote}</p>}
+        {cost?.error && cost.asOf && <p className="aws-note" data-tone="error">Last update failed: {cost.error}</p>}
+        <p>
+          {cost?.syncedAt ? `Costs updated ${ago(new Date(cost.syncedAt), now)}. ` : ''}
+          From Cost Explorer, which runs up to a day behind. Days are in UTC.
+        </p>
+        <a className="link" href={COST_EXPLORER_URL} target="_blank" rel="noreferrer">
+          Open Cost Explorer
+          <ArrowUpRightIcon size={14} />
+        </a>
+      </div>
+    </section>
+  )
+}
+
+function CostCards({ cost, period }: { cost: CostSnapshot; period: CostPeriod }) {
+  const days = periodDays(cost, period)
+  const total = sumDays(days)
+  const note = periodNote(cost, period)
+  const services = serviceBreakdown(days)
+  return (
+    <>
+      <div className="card aws-total">
+        <div className="aws-total-period">{periodTitle(cost.asOf!, period)}</div>
+        <div className="aws-total-amount">{money(total, cost.currency)}</div>
+        {note && <div className="aws-total-note">{note}</div>}
+        <DailyBars bars={chartBars(cost, period)} currency={cost.currency} />
+      </div>
+      <div className="card aws-services">
+        <h3>By service</h3>
+        {services.length === 0 ? (
+          <p className="aws-services-empty">Nothing charged.</p>
+        ) : (
+          <ul>
+            {services.map((s) => (
+              <li key={s.name} title={s.name}>
+                <div className="aws-service-line">
+                  <span className="aws-service-name">{s.label}</span>
+                  <span className="aws-service-amount">{money(s.amount, cost.currency)}</span>
+                </div>
+                <div className="aws-service-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.round(s.share * 100)}%` }} />
+                </div>
+                <span className="sr-only">{Math.round(s.share * 100)}% of the total</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  )
+}
+
+const dayName = (date: string) => `${weekdayShort(fromISODate(date))}, ${monthDay(fromISODate(date))}`
+
+/** One bar per day; hovering or tapping a bar shows that day's cost above the chart. */
+function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
+  const [picked, setPicked] = useState<string | null>(null)
+  const max = Math.max(...bars.map((b) => b.total ?? 0), 0.01)
+  const pick = bars.find((b) => b.date === picked)
+  return (
+    <div className="aws-chart" data-dense={bars.length > 7 || undefined} onPointerLeave={() => setPicked(null)}>
+      <div className="aws-chart-readout" aria-live="polite">
+        {pick && pick.total !== null
+          ? `${dayName(pick.date)} · ${money(pick.total, currency)}${pick.partial ? ' so far' : ''}`
+          : ' '}
+      </div>
+      <div className="aws-bars" role="list" aria-label="Cost per day">
+        {bars.map((b, i) => {
+          const label = barLabel(bars, i)
+          const text = b.total === null ? `${dayName(b.date)}: still to come` : `${dayName(b.date)}: ${money(b.total, currency)}${b.partial ? ' so far' : ''}`
+          return (
+            <button
+              key={b.date}
+              type="button"
+              role="listitem"
+              className="aws-bar"
+              data-on={b.highlight || undefined}
+              data-partial={b.partial || undefined}
+              data-picked={b.date === picked || undefined}
+              disabled={b.total === null}
+              aria-label={text}
+              onPointerEnter={() => setPicked(b.date)}
+              onClick={() => setPicked(b.date)}
+            >
+              <span className="aws-bar-track">
+                {b.total !== null && <span className="aws-bar-fill" style={{ height: `${Math.max(2, (Math.max(b.total, 0) / max) * 100)}%` }} />}
+              </span>
+              <span className="aws-bar-label">{label ?? ''}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

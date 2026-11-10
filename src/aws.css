@@ -1,0 +1,243 @@
+/* The AWS page (src/screens/Aws.tsx). Loaded with the page, so it stays out of the main bundle. */
+
+.aws { color: var(--text); }
+
+/* Phone: full screen over the app (.reader), with this scrolling under the header. */
+.aws-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 20px 20px max(32px, calc(env(safe-area-inset-bottom) + 20px));
+}
+
+.aws .reader-head .sync-now { margin-right: 4px; }
+
+/* Desktop: instances and costs side by side. */
+.aws-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 32px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .aws-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+.aws-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.aws-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.aws-section-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.aws-section-head > span { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+.aws-section > .sync { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+/* ---------- Instances ---------- */
+
+.aws-instances { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+.aws-instance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.aws-instance:hover { border-color: var(--text-muted); }
+
+.aws-instance-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.aws-instance-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aws-state,
+.aws-health {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.aws-state {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+}
+
+.aws-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--text-muted);
+}
+
+[data-tone='ok'] > .aws-dot { background: var(--ok); }
+[data-tone='busy'] > .aws-dot { background: var(--accent); }
+[data-tone='bad'] > .aws-dot { background: var(--danger); }
+.aws-health[data-tone='bad'] { color: var(--danger); }
+
+.aws-instance-meta { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+.aws-instance-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.aws-instance-health .aws-health { color: var(--text); font-size: 13px; }
+
+.aws-instance-ids {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.aws-instance-open { margin-left: auto; flex-shrink: 0; }
+
+/* ---------- Costs ---------- */
+
+.aws-total { padding: 18px 16px 12px; }
+
+.aws-total-period { font-size: 13px; font-weight: 700; color: var(--text-2); }
+
+.aws-total-amount {
+  margin-top: 2px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.aws-total-note { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+.aws-chart { margin-top: 14px; }
+
+.aws-chart-readout {
+  height: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bars touch only through a 2px gap; each column is a full-height target, wider than its bar. */
+.aws-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  height: 128px;
+  margin-top: 4px;
+}
+
+.aws-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.aws-bar:disabled { cursor: default; opacity: 1; }
+
+.aws-bar-track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.aws-bar-fill {
+  width: min(100%, 22px);
+  border-radius: 4px 4px 0 0;
+  background: var(--segment-bg);
+}
+
+.aws-bar[data-on] .aws-bar-fill { background: var(--ink); }
+/* Today is still coming in: lighter, so it doesn't read as a cheap day. */
+.aws-bar[data-partial] .aws-bar-fill { opacity: 0.4; }
+.aws-bar[data-picked] .aws-bar-fill { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.aws-bar-label {
+  height: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.aws-chart[data-dense] .aws-bar-label { font-size: 10px; overflow: visible; white-space: nowrap; }
+
+.aws-services { padding: 16px; }
+
+.aws-services h3 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+
+.aws-services ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+
+.aws-service-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.aws-service-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.aws-service-amount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+.aws-service-bar {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--chip);
+  overflow: hidden;
+}
+
+.aws-service-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ink);
+}
+
+.aws-services-empty { font-size: 14px; color: var(--text-2); }
+
+.aws-foot { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); line-height: 1.5; }
+.aws-foot .link { align-self: flex-start; gap: 4px; }
+.aws-note { color: var(--text); }
+.aws-note[data-tone='error'] { color: var(--danger); }

@@ -2,17 +2,20 @@ import { defineBackend } from '@aws-amplify/backend'
 import { RemovalPolicy, Stack, Tags } from 'aws-cdk-lib'
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
+import { Rule } from 'aws-cdk-lib/aws-events'
+import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets'
 import { EventSourceMapping, FilterCriteria, FilterRule, FunctionUrlAuthType, StartingPosition } from 'aws-cdk-lib/aws-lambda'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { agentKeys as agentKeysFn } from './functions/agent-keys/resource'
+import { awsMonitor } from './functions/aws-monitor/resource'
 import { calendarSync } from './functions/calendar-sync/resource'
 import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
 import { notify } from './functions/notify/resource'
 import { taskRepeat } from './functions/task-repeat/resource'
 
-const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat })
+const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat, awsMonitor })
 
 // One tag on everything the backend creates, for Billing > Cost allocation tags and Cost Explorer. The Amplify Hosting
 // app isn't created here; it carries the same tag, set by hand (AGENTS.md, Cost tracking).
@@ -84,3 +87,28 @@ const taskStream = new EventSourceMapping(Stack.of(taskTable), 'TaskRepeatStream
   retryAttempts: 3,
 })
 taskStream.node.addDependency(streamAccess)
+
+// The AWS page (read-only): EC2 instances in every region and the account's costs. Describe and Cost Explorer reads
+// only; it can't start, stop or change anything. Cost Explorer requests cost $0.01 each (costs.ts limits how often).
+const awsMonitorLambda = backend.awsMonitor.resources.lambda
+awsMonitorLambda.addToRolePolicy(
+  new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: [
+      'ec2:DescribeRegions',
+      'ec2:DescribeInstances',
+      'ec2:DescribeInstanceStatus',
+      'ce:GetCostAndUsage',
+      'ce:GetCostForecast',
+    ],
+    resources: ['*'],
+  }),
+)
+// EC2 state changes (started, stopped, …) reach the function as they happen, so the page updates at once. EventBridge
+// rules are per region: this one sees instances in the backend's region (us-east-1); the page's live check covers the
+// rest. AWS service events on the default bus are free.
+new Rule(Stack.of(awsMonitorLambda), 'Ec2StateChange', {
+  description: 'EC2 instance state changes to the AWS page (aws-monitor)',
+  eventPattern: { source: ['aws.ec2'], detailType: ['EC2 Instance State-change Notification'] },
+  targets: [new LambdaFunction(awsMonitorLambda, { retryAttempts: 2 })],
+})

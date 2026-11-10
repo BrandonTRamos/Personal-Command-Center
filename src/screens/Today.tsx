@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
 import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
@@ -28,6 +28,8 @@ import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { countdown, dayHeadline, isOutOfOffice, upNext } from '../lib/daySummary'
 import { clockLabel, hourLabel } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
+
+const AwsScreen = lazy(() => import('./Aws').then((m) => ({ default: m.AwsScreen })))
 import { TaskDueTag } from '../components/TaskDueTag'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
@@ -73,6 +75,8 @@ export function Today({
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // The AWS page, opened from Settings.
+  const [awsOpen, setAwsOpen] = useState(false)
   const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
   const [notesFor, setNotesFor] = useState<string | null>(null)
@@ -326,7 +330,20 @@ export function Today({
         </section>
       </DaySwipe>
       {openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />}
-      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && (
+        <SettingsSheet
+          onClose={() => setSettingsOpen(false)}
+          onOpenAws={() => {
+            setSettingsOpen(false)
+            setAwsOpen(true)
+          }}
+        />
+      )}
+      {awsOpen && (
+        <Suspense fallback={null}>
+          <AwsScreen onClose={() => setAwsOpen(false)} />
+        </Suspense>
+      )}
       {actionItem && (
         <BriefActionSheet
           item={actionItem}

@@ -1,6 +1,6 @@
 # Command Center
 
-Personal PWA for Brandon (single user): a daily brief, a calendar view (Google Calendar plus his work Outlook calendar), and tasks.
+Personal PWA for Brandon (single user): a daily brief, a calendar view (Google Calendar plus his work Outlook calendar), tasks, and a read-only AWS page (EC2 and costs).
 
 ## Stack
 Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interactive: pick a feature to see which parts it uses, or a part to see its features; open it in a browser).
@@ -12,6 +12,7 @@ Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interac
     - Maintenance occurrences also have `maintenanceId` (retained root ID), area, DIY/Pro designation, source frequency, archive projection and reconciliation error. House uses the same Task IDs as Today and Tasks; its completions are retained permanently.
   - `Summary`: date, source, text (agent-written brief items), optional links, snoozedUntil, taskId
   - `EventLink`: a remembered merge choice for two event series (id = the two series keys sorted and joined by `|`; `seriesA`, `seriesB`, `same`)
+  - `Ec2Instance` (id = instance id) and `AwsCost` (one row, `current`): the AWS page's data, written only by `aws-monitor` (see AWS page)
 
 ## Deploy and operations
 - Production: Amplify app `d2bie18ezxg8tg`, branch `main`, region `us-east-1`, https://main.d2bie18ezxg8tg.amplifyapp.com. Every push to `main` runs `amplify.yml`: `npm ci`, `npm test`, `ampx pipeline-deploy` (backend), then `npm run build` (app). A failing test stops the deploy.
@@ -80,6 +81,15 @@ Mobile-first (390px wide), styled after native iOS apps (patterns taken from Tod
 - Mobile: that list, with a full-screen reader with Back and Delete
 - Desktop: that list on the left, the selected briefing filling the right
 
+**AWS** (read-only; `src/screens/Aws.tsx`, lazy-loaded with its own `src/aws.css`)
+- Not a tab: on the phone it opens full screen from Settings > AWS dashboard (Back closes it); on desktop it's "AWS" in the sidebar, under the tabs (`Page = Tab | 'aws'` in `src/components/tabs.ts`; the phone never shows it as a tab)
+- EC2 instances, every region of this account: name (Name tag, else the id), state pill (Running / Starting / Stopping / Stopped / Terminated), type · region · platform, AWS's two status checks while running ("2/2 checks passed", "1 of 2 checks failed", "Checks starting"), uptime ("Up 3 days"), public IP and id. Running first. Tapping a card opens it in the EC2 console. "Live · checked just now" under the heading
+- Live: the page calls `checkAws` on open, every 30 s while it's on screen and on return to the app (`useAws` in `src/lib/useAws.ts`); EC2 state changes in us-east-1 also arrive at once through EventBridge. Instances come from the `Ec2Instance` model over a live subscription, so other devices update too
+- Costs, whole account (Cost Explorer unblended cost, credits included, UTC days): Yesterday / 7 days / Month switch (7 days = the 7 days before today; Month = the 1st through today, today still filling in). A total, a line under it (the month's forecast, or a daily average), daily bars (Month: the whole month, later days empty, today faded; else the last 7 days with yesterday picked out; hover or tap a bar for its day and amount), and a By service list with share bars (services under half a cent and past the first 6 go under Other; names shortened by `serviceLabel`). Footer: when costs were last fetched, the up-to-a-day lag, and Open Cost Explorer
+- Refresh (header): an EC2 check plus a cost fetch, unless costs were fetched in the last 15 minutes (`COST_REFRESH_MINUTES`; each Cost Explorer request costs $0.01)
+- Logic: `src/lib/aws.ts` (states, checks, uptime, periods, breakdown, bars, money). Demo data: `src/data/mockAws.ts`. Instances and costs are saved on the device (`dataCache` parts `ec2`, `awsCost`; they don't hold the launch screen)
+- Controls (start/stop/reboot) and CloudWatch metrics are planned later; the function's role can't change anything today
+
 **Visual style**
 - Font: Manrope
 - Background #F6F6F4, text #1A1A18, secondary text #5E5E58
@@ -116,6 +126,12 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Generic deletion archives maintenance; bulk completed clearing and daily cleanup retain its history. Undo is refused once the successor has changed. Reconciliation failure leaves a recorded completion and a retry action; multi-write errors do not claim all saved steps were undone. Current implementation/design: `docs/superpowers/specs/2026-11-08-home-maintenance-design.md`.
 - `VITE_DEMO=1 npm run dev` forces development-only demo mode without moving backend outputs. Run `node scripts/maintenance-browser-check.mjs` against that server for import, scheduling, shared Today/Tasks details, completion/Undo, archive/restore and responsive theme checks. Install Playwright Chromium first.
 
+## AWS page backend
+- `amplify/functions/aws-monitor` (one function, three triggers, `triggerOf` in `ec2.ts`): the `checkAws(costs)` mutation (sync; returns `checkedAt`, `error` for unreachable regions, `costs` = updated/recent/failed), EventBridge "EC2 Instance State-change Notification" events (rule `Ec2StateChange` in `amplify/backend.ts`; EventBridge rules are regional, so only us-east-1 instances push changes, other regions update on the live check or the sweep), and `schedule: 'every 6h'` (an EC2 sweep plus a forced cost fetch).
+- EC2: `DescribeRegions` (cached an hour), then `DescribeInstances` + `DescribeInstanceStatus` (IncludeAllInstances) in every region in parallel; `diffInstances` writes only what changed, and never removes rows for a region that couldn't be reached. Writes go through the data API so subscriptions fire.
+- Costs (`costs.ts`, UTC): `GetCostAndUsage` DAILY, grouped by SERVICE, from the earlier of the 1st and 7 days ago through today; `GetCostForecast` from today to the month's end, once per UTC day (`forecastDate`), added to what's been spent before today as `monthForecast`. Stored as JSON in `AwsCost.days`. A failed fetch keeps the old days and records `error`.
+- IAM (`amplify/backend.ts`): `ec2:DescribeRegions`, `ec2:DescribeInstances`, `ec2:DescribeInstanceStatus`, `ce:GetCostAndUsage`, `ce:GetCostForecast`, nothing else. Cost: about 5 Cost Explorer requests a day on the schedule ($0.01 each, about $1.50/month) plus $0.01–0.02 per Refresh that fetches costs; Lambda and EventBridge are effectively free at this volume.
+
 ## Briefings
 - Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey, category) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap. DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
 - Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens). `prepareBriefing` prefixes a trusted head/CSP before all agent HTML, with `<base target="_blank">` and a fragment-link handler. Fetches, frames, external scripts and forms are blocked; HTTPS images/fonts/media remain supported. Never find the policy insertion point with a regex over agent HTML, add same-origin, or use a blob URL. The host CSP permits inline scripts to preserve inherited srcdoc interactivity.
@@ -136,12 +152,12 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Calendar sync failing for over an hour posts one brief item (source "Command Center") per failure streak and source, naming Google Calendar or the Outlook calendar (`failingSince`/`alertedAt` on that source's `CalendarSync` row).
 - `amplify/functions/cleanup` runs daily: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed occurrences of repeating tasks older than 90 days (one-off tasks and all maintenance history are kept). Old events are already dropped by the calendar sync.
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle. The service worker precaches the app and the Latin Manrope font but not the sign-in screen (~830 KB, only needed signed out; `workbox` in `vite.config.ts`).
-- Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar.
+- Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, "Settings" in the desktop sidebar. On the phone its first row, AWS dashboard, opens the AWS page (`onOpenAws`; desktop has AWS in the sidebar instead).
 - Sheets (bottom sheets on mobile, centred dialogs on desktop): every sheet calls `useSheet(onClose)` (`src/lib/useSheet.ts`) and puts the returned ref on its `.sheet` element: Escape closes the top one (`useEscape`), and on the phone (inside `.app`) a swipe down closes it, from the top of the sheet (grabber and title) at any time, or from anywhere while its content is scrolled to the top; it follows the finger and closes past 140px (or 30% of a short sheet) or on a quick flick, else springs back. Text areas, selects and sliders don't start it (`data-no-sheet-drag` opts an element out). Rules in `src/lib/sheetDrag.ts`, and a sheet's last `.sheet-actions` row stays pinned to the bottom while a long sheet scrolls. Swipe rows (`src/components/SwipeRow.tsx`) move the row directly during a drag rather than re-rendering per touch.
 - Ideas not yet built: `docs/future-improvements.md`.
 
 ## Testing
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync (incl. Outlook .ics parsing and recurrences), repeat rules, brief day/snooze/make-a-task, Today's day switcher, the calendar timeline layout, task grouping, labels, categories and search, waiting tasks and follow-ups, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection.
+- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts` and `amplify/**/*.test.ts`, next to the code they test: MCP protocol and tools, notification planning and badge counts, calendar sync (incl. Outlook .ics parsing and recurrences), repeat rules, brief day/snooze/make-a-task, Today's day switcher, the calendar timeline layout, task grouping, labels, categories and search, waiting tasks and follow-ups, due times and task reminders, pending changes and save-error wording, briefings (incl. category tabs), event mapping, link detection, the AWS page (instance mapping and diffs, cost days and forecast, periods, service breakdown, chart bars).
 - Amplify runs `npm test` before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - `npm run test:browser` checks hostile briefing markup and the real iframe under hosting CSP, including allowed interactivity/resources and blocked network/app access. Install Chromium using Playwright or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Fixtures make no AWS calls.
 - Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone. Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).

@@ -1,0 +1,254 @@
+// What the AWS page shows: instance states and health, and costs per period and service. Pure, so it's tested.
+import { addUtcDays, monthStartOf, nextMonthStart, type CostDay } from '../../amplify/functions/aws-monitor/costs'
+import type { InstanceRecord } from '../../amplify/functions/aws-monitor/ec2'
+import { fromISODate, monthDay, monthLong, weekdayShort } from './dates'
+
+export type { CostDay, InstanceRecord }
+
+/** The AwsCost row as the app uses it. */
+export type CostSnapshot = {
+  syncedAt: string | null
+  error: string | null
+  /** UTC day the costs were fetched on. */
+  asOf: string | null
+  currency: string
+  days: CostDay[]
+  monthForecast: number | null
+}
+
+export type Tone = 'ok' | 'busy' | 'idle' | 'bad'
+
+// ---------- Instances ----------
+
+const STATES: Record<string, { label: string; tone: Tone; order: number }> = {
+  running: { label: 'Running', tone: 'ok', order: 0 },
+  pending: { label: 'Starting', tone: 'busy', order: 1 },
+  stopping: { label: 'Stopping', tone: 'busy', order: 1 },
+  'shutting-down': { label: 'Terminating', tone: 'busy', order: 1 },
+  stopped: { label: 'Stopped', tone: 'idle', order: 2 },
+  terminated: { label: 'Terminated', tone: 'idle', order: 3 },
+}
+
+export function stateInfo(state: string): { label: string; tone: Tone } {
+  const known = STATES[state]
+  if (known) return { label: known.label, tone: known.tone }
+  return { label: state ? state[0].toUpperCase() + state.slice(1) : 'Unknown', tone: 'idle' }
+}
+
+/** AWS's two status checks, only while running ("2/2 checks passed", as the EC2 console says). */
+export function healthInfo(rec: Pick<InstanceRecord, 'state' | 'systemStatus' | 'instanceStatus'>): { label: string; tone: Tone } | null {
+  if (rec.state !== 'running') return null
+  const checks = [rec.systemStatus, rec.instanceStatus]
+  const failed = checks.filter((c) => c === 'impaired').length
+  if (failed) return { label: `${failed} of 2 checks failed`, tone: 'bad' }
+  if (checks.every((c) => c === 'ok')) return { label: '2/2 checks passed', tone: 'ok' }
+  if (checks.includes('initializing')) return { label: 'Checks starting', tone: 'busy' }
+  return { label: 'Checks pending', tone: 'busy' }
+}
+
+/** "Up 3 days" for a running instance, from when it last started. */
+export function uptime(rec: Pick<InstanceRecord, 'state' | 'launchedAt'>, now: Date): string | null {
+  if (rec.state !== 'running' || !rec.launchedAt) return null
+  const minutes = Math.floor((now.getTime() - Date.parse(rec.launchedAt)) / 60_000)
+  if (!Number.isFinite(minutes) || minutes < 0) return null
+  if (minutes < 60) return `Up ${Math.max(1, minutes)} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 48) return `Up ${hours} hr`
+  return `Up ${Math.floor(hours / 24)} days`
+}
+
+/** Running first, then changing, stopped and terminated; by name within each. */
+export function sortInstances(list: InstanceRecord[]): InstanceRecord[] {
+  const order = (r: InstanceRecord) => STATES[r.state]?.order ?? 2
+  return [...list].sort((a, b) => order(a) - order(b) || (a.name ?? a.id).localeCompare(b.name ?? b.id))
+}
+
+/** "1 running · 2 stopped" (terminated ones, which AWS removes within the hour, aren't counted). */
+export function instanceSummary(list: InstanceRecord[]): string {
+  if (!list.length) return 'No instances'
+  const counts = new Map<string, number>()
+  for (const r of sortInstances(list)) {
+    if (r.state === 'terminated') continue
+    const label = stateInfo(r.state).label.toLowerCase()
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  return [...counts].map(([label, n]) => `${n} ${label}`).join(' · ') || 'No instances'
+}
+
+export const instanceConsoleUrl = (r: Pick<InstanceRecord, 'id' | 'region'>) =>
+  `https://${r.region}.console.aws.amazon.com/ec2/home?region=${r.region}#InstanceDetails:instanceId=${r.id}`
+
+export const COST_EXPLORER_URL = 'https://us-east-1.console.aws.amazon.com/costmanagement/home#/cost-explorer'
+
+// ---------- Costs ----------
+
+export type CostPeriod = 'yesterday' | 'week' | 'month'
+
+export const COST_PERIODS: { id: CostPeriod; label: string }[] = [
+  { id: 'yesterday', label: 'Yesterday' },
+  { id: 'week', label: '7 days' },
+  { id: 'month', label: 'Month' },
+]
+
+/** First and last day (inclusive) of a period, counted from the day the costs were fetched. */
+export function periodRange(asOf: string, period: CostPeriod): { from: string; to: string } {
+  const yesterday = addUtcDays(asOf, -1)
+  if (period === 'yesterday') return { from: yesterday, to: yesterday }
+  if (period === 'week') return { from: addUtcDays(asOf, -7), to: yesterday }
+  return { from: monthStartOf(asOf), to: asOf }
+}
+
+/** The period's days, with a zero day for any Cost Explorer left out. */
+export function periodDays(snapshot: CostSnapshot, period: CostPeriod): CostDay[] {
+  if (!snapshot.asOf) return []
+  const { from, to } = periodRange(snapshot.asOf, period)
+  const byDate = new Map(snapshot.days.map((d) => [d.date, d]))
+  const out: CostDay[] = []
+  for (let day = from; day <= to; day = addUtcDays(day, 1)) out.push(byDate.get(day) ?? { date: day, total: 0, services: {} })
+  return out
+}
+
+export const sumDays = (days: CostDay[]) => days.reduce((s, d) => s + d.total, 0)
+
+export type ServiceCost = { name: string; label: string; amount: number; share: number }
+
+/**
+ * Cost per service over some days, largest first. Services under half a cent, and any past the first `max`, are
+ * added up as "Other". `share` is each one's part of the total (0–1), for the bars.
+ */
+export function serviceBreakdown(days: CostDay[], max = 6): ServiceCost[] {
+  const totals = new Map<string, number>()
+  for (const d of days) for (const [name, amount] of Object.entries(d.services)) totals.set(name, (totals.get(name) ?? 0) + amount)
+  const sorted = [...totals].sort((a, b) => b[1] - a[1])
+  const shown = sorted.filter(([, amount], i) => i < max && Math.abs(amount) >= 0.005)
+  const other = sorted.filter((entry) => !shown.includes(entry)).reduce((s, [, amount]) => s + amount, 0)
+  const total = Math.max(sortedTotal(sorted), 0)
+  const rows = shown.map(([name, amount]) => ({ name, label: serviceLabel(name), amount }))
+  if (Math.abs(other) >= 0.005) rows.push({ name: 'Other', label: 'Other', amount: other })
+  return rows.map((r) => ({ ...r, share: total > 0 ? Math.max(0, r.amount) / total : 0 }))
+}
+
+const sortedTotal = (entries: [string, number][]) => entries.reduce((s, [, n]) => s + Math.max(n, 0), 0)
+
+const SERVICE_NAMES: Record<string, string> = {
+  'Amazon Elastic Compute Cloud - Compute': 'EC2 instances',
+  'EC2 - Other': 'EC2 disks, IPs & other',
+  'Amazon Simple Storage Service': 'S3',
+  'Amazon Simple Notification Service': 'SNS',
+  'Amazon Simple Queue Service': 'SQS',
+  'Amazon Simple Email Service': 'SES',
+  'Amazon Virtual Private Cloud': 'VPC',
+  'Amazon Elastic Container Service': 'ECS',
+  'Amazon Elastic Container Registry Public': 'ECR Public',
+  'Amazon EC2 Container Registry (ECR)': 'ECR',
+  'Amazon Relational Database Service': 'RDS',
+  'Amazon Elastic Load Balancing': 'Load balancing',
+  'Elastic Load Balancing': 'Load balancing',
+  AmazonCloudWatch: 'CloudWatch',
+  'AWS Key Management Service': 'KMS',
+  'AWS Cost Explorer': 'Cost Explorer',
+}
+
+/** Cost Explorer's service names, shortened ("Amazon Simple Storage Service" → "S3", "AWS Amplify" → "Amplify"). */
+export function serviceLabel(name: string): string {
+  return SERVICE_NAMES[name] ?? name.replace(/^(Amazon|AWS)\s+/, '')
+}
+
+/** "$7.12"; an amount under a cent shows as "<$0.01" rather than "$0.00". */
+export function money(n: number, currency = 'USD'): string {
+  const format = (v: number) =>
+    new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
+  if (n > 0 && n < 0.005) return `<${format(0.01)}`
+  return format(Math.abs(n) < 0.005 ? 0 : n)
+}
+
+const day = (iso: string) => fromISODate(iso)
+
+/** "Mon, Nov 9" · "Nov 3 – 9" · "November so far". */
+export function periodTitle(asOf: string, period: CostPeriod): string {
+  const { from, to } = periodRange(asOf, period)
+  if (period === 'yesterday') return `${weekdayShort(day(to))}, ${monthDay(day(to))}`
+  if (period === 'week') {
+    const sameMonth = from.slice(0, 7) === to.slice(0, 7)
+    return `${monthDay(day(from))} – ${sameMonth ? Number(to.slice(8)) : monthDay(day(to))}`
+  }
+  return `${monthLong(day(asOf))} so far`
+}
+
+/** The line under the period's total: the month's forecast, or a daily average to compare with. */
+export function periodNote(snapshot: CostSnapshot, period: CostPeriod): string | null {
+  if (!snapshot.asOf) return null
+  if (period === 'month') {
+    return snapshot.monthForecast === null ? null : `On track for ${money(snapshot.monthForecast, snapshot.currency)} by month end`
+  }
+  const average = sumDays(periodDays(snapshot, 'week')) / 7
+  return period === 'week'
+    ? `About ${money(average, snapshot.currency)} a day`
+    : `7-day average ${money(average, snapshot.currency)} a day`
+}
+
+export type Bar = {
+  date: string
+  /** Null for days still to come this month. */
+  total: number | null
+  /** The day (or days) the total above covers. */
+  highlight: boolean
+  /** Today, which Cost Explorer is still filling in. */
+  partial: boolean
+}
+
+/**
+ * Daily bars under the total: every day of the month for Month (later days empty), else the last 7 days, with
+ * yesterday picked out for Yesterday.
+ */
+export function chartBars(snapshot: CostSnapshot, period: CostPeriod): Bar[] {
+  const asOf = snapshot.asOf
+  if (!asOf) return []
+  const byDate = new Map(snapshot.days.map((d) => [d.date, d.total]))
+  const yesterday = addUtcDays(asOf, -1)
+  const [from, to] = period === 'month' ? [monthStartOf(asOf), addUtcDays(nextMonthStart(asOf), -1)] : [addUtcDays(asOf, -7), yesterday]
+  const bars: Bar[] = []
+  for (let date = from; date <= to; date = addUtcDays(date, 1)) {
+    bars.push({
+      date,
+      total: date > asOf ? null : (byDate.get(date) ?? 0),
+      highlight: period !== 'yesterday' || date === yesterday,
+      partial: date === asOf,
+    })
+  }
+  return bars
+}
+
+/** Label under a bar: the day of the month, only every few days for a whole month so they fit. */
+export function barLabel(bars: Bar[], i: number): string | null {
+  const d = bars[i].date
+  if (bars.length <= 7) return weekdayShort(day(d)).slice(0, 2)
+  const n = Number(d.slice(8))
+  return n === 1 || n % 5 === 0 ? String(n) : null
+}
+
+/** The AwsCost row as stored (days as JSON) to a CostSnapshot. A damaged days field shows as no days. */
+export function toCostSnapshot(row: {
+  syncedAt?: string | null
+  error?: string | null
+  asOf?: string | null
+  currency?: string | null
+  days?: string | null
+  monthForecast?: number | null
+}): CostSnapshot {
+  let days: CostDay[] = []
+  try {
+    const parsed = JSON.parse(row.days ?? '[]') as unknown
+    if (Array.isArray(parsed)) days = parsed as CostDay[]
+  } catch {
+    // Leave empty.
+  }
+  return {
+    syncedAt: row.syncedAt ?? null,
+    error: row.error ?? null,
+    asOf: row.asOf ?? null,
+    currency: row.currency || 'USD',
+    days,
+    monthForecast: row.monthForecast ?? null,
+  }
+}
