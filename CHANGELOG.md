@@ -10,6 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The launch screen gets out of the way sooner: about a second faster on most starts, and straight away once your saved tasks, brief and calendar are showing.
 
 ### Behind the scenes
+- Your sign-in now stays fresh for a day instead of an hour, so opening the app after a break skips a check with the sign-in service and your latest tasks and calendar arrive a little sooner.
 - Quick switches to another app now skip reloading every list. The app still reloads after more than 30 seconds away or when it comes back online.
 
 ## 2026-11-09

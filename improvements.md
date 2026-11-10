@@ -1,6 +1,6 @@
 # Performance improvements
 
-Ordered from most important (biggest expected gain) to least: number 1 matters most. Items 1–5 are done (item 1 with the part of item 7 it needs); the rest are not implemented yet, so the next one to do is the first not marked done. Items 6, 11, 15, 19 and 20 were added on Nov 9, 2026 from a second read of the code and placed by expected gain; the list was renumbered then.
+Ordered from most important (biggest expected gain) to least: number 1 matters most. Items 1–6 are done (item 1 with the part of item 7 it needs); the rest are not implemented yet, so the next one to do is the first not marked done. Items 6, 11, 15, 19 and 20 were added on Nov 9, 2026 from a second read of the code and placed by expected gain; the list was renumbered then.
 
 How this was measured: a production build (`vite build`) plus a source-map breakdown of each chunk, and a read of the data hooks, launch screen and Lambda handlers. Gains are estimates. The ones that depend on how much data is stored (number of tasks and events) can't be checked here because production data isn't available locally.
 
@@ -84,9 +84,13 @@ Current numbers for reference:
 
 **Files:** `src/lib/splash.ts`
 
-## 6. Longer sign-in tokens, so cold starts skip a Cognito round-trip
+## 6. Longer sign-in tokens, so cold starts skip a Cognito round-trip — done
 
-**Now:** The user pool client uses the default token lifetimes (`amplify/auth/resource.ts` sets none), so access and ID tokens last 1 hour. Any cold start more than an hour after the last one has to refresh the token with Cognito before the first data request or live connection can go out. The saved copy (item 1) still shows at once; this delays fresh data.
+**Done:** Access and ID tokens last 24 hours, set on the user pool client in `amplify/backend.ts`; the refresh token keeps its default 30 days. The trade-off is written up in `docs/security.md`. Checked by building the backend template locally (the client shows 24 hours for both tokens, and its sign-in flows are unchanged); not deployed or timed from here. Tokens issued before the deploy keep their 1-hour life, so the gain starts after the next refresh. Launches more than a day apart still refresh first.
+
+**Not done:** a second sign-in round-trip remains on every cold start, whatever the token life. Amplify also fetches temporary AWS credentials from the Cognito identity pool before each first request (`fetchAuthSession` waits for `GetCredentialsForIdentity`, and those credentials are kept in memory only), though the app only ever uses the user pool token. Skipping it (for example by leaving the identity pool out of the config the app passes to `Amplify.configure`) would be a separate change with no security trade-off; not tried.
+
+**Was:** The user pool client uses the default token lifetimes (`amplify/auth/resource.ts` sets none), so access and ID tokens last 1 hour. Any cold start more than an hour after the last one has to refresh the token with Cognito before the first data request or live connection can go out. The saved copy (item 1) still shows at once; this delays fresh data.
 
 **Change:** Raise the access and ID token lifetime to 24 hours, the most Cognito allows, on the user pool client in `amplify/backend.ts` (`cfnUserPoolClient.accessTokenValidity`, `idTokenValidity`, `tokenValidityUnits`).
 
