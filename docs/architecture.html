@@ -610,6 +610,7 @@ const FEATURES = [
     extra: ['scheduler'],
     flow: [
       'While the page is open the app calls checkAws on open and every 30 s; aws-monitor describes every region and updates the Ec2Instance rows, which reach the page over its live subscription.',
+      'EC2 instances, Apps and Costs each start collapsed on phone and desktop. Tap a heading to expand it independently; counts and summaries remain visible while closed.',
       'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
       'Once a day at 6 AM New York time (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service and the month\'s forecast from Cost Explorer into the AwsCost row.',
       'Instances and costs are saved on the device, so the page opens at once and offline.',

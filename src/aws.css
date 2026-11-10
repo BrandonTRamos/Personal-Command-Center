@@ -31,19 +31,28 @@
 /* Desktop: instances and apps share the left column. */
 .aws-column { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
 
-.aws-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.aws-section { min-width: 0; flex-shrink: 0; }
+
+.aws-section-content { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
 
 .aws-section-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
   gap: 12px;
+  cursor: pointer;
+  list-style: none;
 }
 
+.aws-section-head::-webkit-details-marker { display: none; }
+.aws-section-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .aws-section-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.aws-section-head > span { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.aws-section-head > span { margin-left: auto; text-align: right; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.aws-section-chevron { flex-shrink: 0; margin-left: auto; color: var(--text-2); }
+.aws-section-head > span + .aws-section-chevron { margin-left: 0; }
+.aws-section[open] > .aws-section-head .aws-section-chevron { transform: rotate(90deg); }
 
-.aws-section > .sync { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.aws-section-content > .sync { font-size: 13px; font-weight: 600; color: var(--text-2); }
 
 /* ---------- Instances ---------- */
 
