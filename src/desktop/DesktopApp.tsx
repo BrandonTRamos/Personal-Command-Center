@@ -4,13 +4,13 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
-import { SettingsIcon } from '../components/Icons'
+import { ServerIcon, SettingsIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { SyncStatus } from '../components/SyncStatus'
 import { ThemeSelect } from '../components/ThemeSelect'
 import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
-import { TABS, type Tab } from '../components/tabs'
+import { TABS, type Page } from '../components/tabs'
 import { taskCategories } from '../lib/tasks'
 import type { CalendarEvent, NewTask, Task, TaskPatch, Waiting } from '../data/types'
 import type { SyncState } from '../lib/events'
@@ -24,11 +24,12 @@ import { maintenanceGroups, clearableCompletedTasks } from '../lib/maintenance'
 import type { TaskApi } from '../lib/useTasks'
 
 const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
+const AwsScreen = lazy(() => import('../screens/Aws').then((m) => ({ default: m.AwsScreen })))
 const MaintenanceSheet = lazy(() => import('../components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 type Props = {
-  tab: Tab
-  onTab: (tab: Tab) => void
+  tab: Page
+  onTab: (tab: Page) => void
   tasks: Task[]
   taskApi: TaskApi
   events: CalendarEvent[]
@@ -114,6 +115,10 @@ export function DesktopApp({
               )}
             </button>
           ))}
+          <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => onTab('aws')}>
+            <ServerIcon size={20} strokeWidth={1.8} />
+            AWS
+          </button>
         </nav>
         <div className="dt-side-foot">
           <SyncStatus sync={sync} compact />
@@ -143,6 +148,11 @@ export function DesktopApp({
           />
         )}
         {tab === 'calendar' && <CalendarDesktop events={events} />}
+        {tab === 'aws' && (
+          <Suspense fallback={<div>Loading AWS…</div>}>
+            <AwsScreen desktop />
+          </Suspense>
+        )}
         {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}
         {tab === 'tasks' && (
           <TasksDesktop

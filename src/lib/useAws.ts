@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { mockCosts, mockInstances } from '../data/mockAws'
+import { fromStored } from '../../amplify/functions/aws-monitor/ec2'
+import { backendConfigured, client } from './backend'
+import { toCostSnapshot, type CostSnapshot, type InstanceRecord } from './aws'
+import { paged } from './pageSize'
+import { useResumeCount } from './resume'
+import { useSavedCopy } from './useSavedCopy'
+
+/** How often the open AWS page checks EC2. */
+export const CHECK_EVERY_MS = 30_000
+
+export type AwsCheck = {
+  /** The last live check that answered (null until one has, this session). */
+  checkedAt: Date | null
+  /** Why the last check didn't work fully (a region unreachable, offline). */
+  error: string | null
+}
+
+export type AwsApi = {
+  /** Null until the list has loaded (or a saved copy shown). */
+  instances: InstanceRecord[] | null
+  cost: CostSnapshot | null
+  check: AwsCheck
+  /** The Refresh button: checks EC2 and fetches costs (unless fetched in the last 15 minutes). */
+  refresh: () => void
+  refreshing: boolean
+  /** What Refresh did with costs, when worth saying ("updated in the last 15 minutes", or the error). */
+  refreshNote: string | null
+}
+
+type CheckResult = { checkedAt: string; error?: string | null; costs?: string | null; costError?: string | null }
+
+/** One live check on the server (`costs`: also fetch costs). Null when it couldn't be made. */
+async function checkAws(costs: boolean): Promise<CheckResult | null> {
+  try {
+    const res = await client!.mutations.checkAws({ costs })
+    if (res.errors?.length || !res.data) throw new Error(res.errors?.map((e) => e.message).join('; ') || 'No answer')
+    return res.data
+  } catch (err) {
+    console.error('AWS check failed', err)
+    return null
+  }
+}
+
+function useBackendAws(): AwsApi {
+  const resumed = useResumeCount()
+
+  // EC2 instances: live from the Ec2Instance model (written by aws-monitor), shown from this device's copy until then.
+  const ec2Copy = useSavedCopy<InstanceRecord>('ec2')
+  const [instances, setInstances] = useState<InstanceRecord[] | null>(() => ec2Copy.saved)
+  const acceptEc2 = ec2Copy.accept
+  useEffect(() => {
+    const sub = client!.models.Ec2Instance.observeQuery(paged()).subscribe({
+      next: ({ items, isSynced }) => {
+        const list = acceptEc2(() => items.map((r) => fromStored(r)), isSynced)
+        if (list) setInstances(list)
+      },
+      error: (err) => console.error('EC2 subscription failed', err),
+    })
+    return () => sub.unsubscribe()
+  }, [acceptEc2, resumed])
+
+  // Costs: the single AwsCost row.
+  const costCopy = useSavedCopy<CostSnapshot>('awsCost')
+  const [cost, setCost] = useState<CostSnapshot | null>(() => costCopy.saved?.[0] ?? null)
+  const acceptCost = costCopy.accept
+  useEffect(() => {
+    const sub = client!.models.AwsCost.observeQuery(paged()).subscribe({
+      next: ({ items, isSynced }) => {
+        const list = acceptCost(() => items.filter((r) => r.id === 'current').map(toCostSnapshot), isSynced)
+        if (list) setCost(list[0] ?? null)
+      },
+      error: (err) => console.error('Cost subscription failed', err),
+    })
+    return () => sub.unsubscribe()
+  }, [acceptCost, resumed])
+
+  // Live checks: on open, every 30 s while the page is on screen, and on return to the app.
+  const [check, setCheck] = useState<AwsCheck>({ checkedAt: null, error: null })
+  const polling = useRef(false)
+  const record = useCallback((res: CheckResult | null) => {
+    setCheck((c) =>
+      res
+        ? { checkedAt: new Date(res.checkedAt), error: res.error ?? null }
+        : { ...c, error: navigator.onLine ? "Couldn't reach AWS." : "You're offline." },
+    )
+  }, [])
+
+  useEffect(() => {
+    const tick = () => {
+      if (polling.current || document.visibilityState !== 'visible') return
+      polling.current = true
+      void checkAws(false).then((res) => {
+        polling.current = false
+        record(res)
+      })
+    }
+    tick()
+    const id = window.setInterval(tick, CHECK_EVERY_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [record, resumed])
+
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshNote, setRefreshNote] = useState<string | null>(null)
+  const refresh = useCallback(() => {
+    if (refreshing) return
+    setRefreshing(true)
+    setRefreshNote(null)
+    void checkAws(true).then((res) => {
+      record(res)
+      setRefreshing(false)
+      if (res?.costs === 'recent') setRefreshNote('Costs were updated in the last 15 minutes.')
+      else if (res?.costs === 'failed') setRefreshNote(res.costError ?? "Couldn't load costs.")
+    })
+  }, [refreshing, record])
+
+  return { instances, cost, check, refresh, refreshing, refreshNote }
+}
+
+/** Demo mode: generated instances and costs; checks and Refresh just pretend. */
+function useLocalAws(): AwsApi {
+  const [instances] = useState(() => mockInstances(new Date()))
+  const [cost] = useState(() => mockCosts(new Date()))
+  const [checkedAt, setCheckedAt] = useState(() => new Date())
+  const [refreshing, setRefreshing] = useState(false)
+  useEffect(() => {
+    const id = window.setInterval(() => setCheckedAt(new Date()), CHECK_EVERY_MS)
+    return () => window.clearInterval(id)
+  }, [])
+  const refresh = useCallback(() => {
+    setRefreshing(true)
+    window.setTimeout(() => {
+      setCheckedAt(new Date())
+      setRefreshing(false)
+    }, 900)
+  }, [])
+  return { instances, cost, check: { checkedAt, error: null }, refresh, refreshing, refreshNote: null }
+}
+
+/** The AWS page's data: EC2 instances (live) and the account's costs. */
+export const useAws = backendConfigured ? useBackendAws : useLocalAws

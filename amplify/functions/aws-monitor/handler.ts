@@ -1,0 +1,232 @@
+import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
+import { Amplify } from 'aws-amplify'
+import { generateClient } from 'aws-amplify/data'
+import { CostExplorerClient, GetCostAndUsageCommand, GetCostForecastCommand, type ResultByTime } from '@aws-sdk/client-cost-explorer'
+import {
+  DescribeRegionsCommand,
+  EC2Client,
+  paginateDescribeInstances,
+  paginateDescribeInstanceStatus,
+  type DescribeInstancesCommandInput,
+  type InstanceStatus,
+  type Reservation,
+} from '@aws-sdk/client-ec2'
+import { env } from '$amplify/env/aws-monitor'
+import type { Schema } from '../../data/resource'
+import { PAGE_SIZE } from '../../../src/lib/pageSize'
+import { costsDue, costWindow, currencyOf, monthForecast, toCostDays } from './costs'
+import { diffInstances, fromStored, regionInstances, triggerOf, type InstanceRecord } from './ec2'
+
+const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
+Amplify.configure(resourceConfig, libraryOptions)
+// Writes go through the data API (not straight to DynamoDB) so an open AWS page gets them as live updates.
+const client = generateClient<Schema>({ authMode: 'iam' })
+
+// Cost Explorer has one endpoint, in us-east-1.
+const costExplorer = new CostExplorerClient({ region: 'us-east-1' })
+const ec2Clients = new Map<string, EC2Client>()
+const ec2 = (region: string) => {
+  if (!ec2Clients.has(region)) ec2Clients.set(region, new EC2Client({ region, maxAttempts: 2 }))
+  return ec2Clients.get(region)!
+}
+
+const COST_ROW = 'current'
+
+/** The account's enabled regions, kept for an hour while the function stays warm. */
+let regionCache: { at: number; regions: string[] } | null = null
+async function regions(): Promise<string[]> {
+  if (regionCache && Date.now() - regionCache.at < 3_600_000) return regionCache.regions
+  const home = process.env.AWS_REGION ?? 'us-east-1'
+  const res = await ec2(home).send(new DescribeRegionsCommand({}))
+  const list = (res.Regions ?? []).map((r) => r.RegionName).filter((r): r is string => !!r).sort()
+  regionCache = { at: Date.now(), regions: list }
+  return list
+}
+
+async function describe(region: string, input: DescribeInstancesCommandInput = {}): Promise<InstanceRecord[]> {
+  const reservations: Reservation[] = []
+  for await (const page of paginateDescribeInstances({ client: ec2(region) }, input)) reservations.push(...(page.Reservations ?? []))
+  if (!reservations.length) return []
+  const statuses: InstanceStatus[] = []
+  for await (const page of paginateDescribeInstanceStatus(
+    { client: ec2(region) },
+    { IncludeAllInstances: true, ...(input.InstanceIds && { InstanceIds: input.InstanceIds }) },
+  )) {
+    statuses.push(...(page.InstanceStatuses ?? []))
+  }
+  return regionInstances(region, reservations, statuses)
+}
+
+async function storedInstances(): Promise<InstanceRecord[]> {
+  const rows: InstanceRecord[] = []
+  let nextToken: string | null | undefined
+  do {
+    const res = await client.models.Ec2Instance.list({ limit: PAGE_SIZE, nextToken })
+    if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
+    rows.push(...res.data.map((r) => fromStored(r)))
+    nextToken = res.nextToken
+  } while (nextToken)
+  return rows
+}
+
+async function save(rec: InstanceRecord, exists: boolean) {
+  const write = exists ? client.models.Ec2Instance.update(rec) : client.models.Ec2Instance.create(rec)
+  const res = await write
+  if (!res.errors?.length) return
+  // Another run (the schedule, a state change, a second device) wrote it first: try the other way once.
+  const retry = await (exists ? client.models.Ec2Instance.create(rec) : client.models.Ec2Instance.update(rec))
+  if (retry.errors?.length) throw new Error(retry.errors.map((e) => e.message).join('; '))
+}
+
+/** Looks at every region and makes the stored instances match. Returns the regions that couldn't be checked. */
+async function sweepInstances(): Promise<string[]> {
+  const all = await regions()
+  const results = await Promise.allSettled(all.map((r) => describe(r)))
+  const checked: string[] = []
+  const failed: string[] = []
+  const fresh: InstanceRecord[] = []
+  results.forEach((res, i) => {
+    if (res.status === 'fulfilled') {
+      checked.push(all[i])
+      fresh.push(...res.value)
+    } else {
+      failed.push(all[i])
+      console.error(`Couldn't check ${all[i]}`, res.reason)
+    }
+  })
+  const { create, update, remove } = diffInstances(await storedInstances(), fresh, checked)
+  await Promise.all([
+    ...create.map((r) => save(r, false)),
+    ...update.map((r) => save(r, true)),
+    ...remove.map((id) => client.models.Ec2Instance.delete({ id })),
+  ])
+  if (create.length + update.length + remove.length) {
+    console.log('Instances changed', { created: create.length, updated: update.length, removed: remove.length })
+  }
+  return failed
+}
+
+/** An EC2 state change (from EventBridge): refreshes that one instance straight away. */
+async function refreshInstance(instanceId: string, region: string) {
+  const [fresh] = await describe(region, { InstanceIds: [instanceId] }).catch((err: { name?: string }) => {
+    // Gone already (terminated long enough ago): the next sweep tidies it up.
+    if (err?.name === 'InvalidInstanceID.NotFound') return []
+    throw err
+  })
+  const { data: old } = await client.models.Ec2Instance.get({ id: instanceId })
+  if (!fresh) {
+    if (old) await client.models.Ec2Instance.delete({ id: instanceId })
+    return
+  }
+  await save(fresh, !!old)
+}
+
+type CostOutcome = 'updated' | 'recent' | 'failed'
+
+/** Fetches daily costs (and, once a day, the month's forecast) into the AwsCost row. */
+async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; error?: string }> {
+  const now = new Date()
+  const window = costWindow(now)
+  const { data: row } = await client.models.AwsCost.get({ id: COST_ROW })
+  if (!force && !costsDue(row?.syncedAt, now)) return { outcome: 'recent' }
+
+  const write = async (fields: Omit<Schema['AwsCost']['type'], 'id' | 'createdAt' | 'updatedAt'>) => {
+    const res = await (row ? client.models.AwsCost.update({ id: COST_ROW, ...fields }) : client.models.AwsCost.create({ id: COST_ROW, ...fields }))
+    if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
+  }
+
+  try {
+    const results: ResultByTime[] = []
+    let token: string | undefined
+    do {
+      const page = await costExplorer.send(
+        new GetCostAndUsageCommand({
+          TimePeriod: { Start: window.start, End: window.end },
+          Granularity: 'DAILY',
+          Metrics: ['UnblendedCost'],
+          GroupBy: [{ Type: 'DIMENSION', Key: 'SERVICE' }],
+          NextPageToken: token,
+        }),
+      )
+      results.push(...(page.ResultsByTime ?? []))
+      token = page.NextPageToken
+    } while (token)
+    const days = toCostDays(results)
+
+    // The forecast changes slowly; fetch it once a day (each request costs $0.01).
+    let forecast = row?.forecastDate === window.today ? (row.monthForecast ?? null) : null
+    let forecastDate = row?.forecastDate === window.today ? window.today : null
+    if (!forecastDate) {
+      try {
+        const res = await costExplorer.send(
+          new GetCostForecastCommand({
+            TimePeriod: { Start: window.today, End: window.forecastEnd },
+            Granularity: 'MONTHLY',
+            Metric: 'UNBLENDED_COST',
+          }),
+        )
+        const rest = Number(res.Total?.Amount)
+        if (Number.isFinite(rest)) {
+          forecast = monthForecast(days, window.today, rest)
+          forecastDate = window.today
+        }
+      } catch (err) {
+        // Not enough history yet, or the last moments of the month: show no forecast.
+        console.warn('No cost forecast', err)
+      }
+    }
+
+    await write({
+      syncedAt: now.toISOString(),
+      error: null,
+      asOf: window.today,
+      currency: currencyOf(results),
+      days: JSON.stringify(days),
+      monthForecast: forecast,
+      forecastDate,
+    })
+    return { outcome: 'updated' }
+  } catch (err) {
+    console.error('Cost refresh failed', err)
+    const error = costError(err)
+    await write({ error }).catch((e) => console.error('Could not record the cost error', e))
+    return { outcome: 'failed', error }
+  }
+}
+
+function costError(err: unknown): string {
+  const name = (err as { name?: string })?.name ?? ''
+  if (name === 'AccessDeniedException') return "Cost Explorer refused access. Check the function's permissions."
+  if (name === 'LimitExceededException') return 'Cost Explorer is busy. Try again in a minute.'
+  if (name === 'DataUnavailableException') return "Cost Explorer has no data yet. It's turned on per account and fills in within a day."
+  return `Couldn't load costs (${name || 'unknown error'}).`
+}
+
+export const handler = async (event: unknown) => {
+  const trigger = triggerOf(event)
+
+  if (trigger.kind === 'state-change') {
+    console.log('State change', trigger)
+    await refreshInstance(trigger.instanceId, trigger.region)
+    return
+  }
+
+  if (trigger.kind === 'check') {
+    const [failed, costs] = await Promise.all([
+      sweepInstances().catch((err) => {
+        console.error('Instance check failed', err)
+        return null
+      }),
+      trigger.costs ? refreshCosts(false) : Promise.resolve(null),
+    ])
+    return {
+      checkedAt: new Date().toISOString(),
+      error: failed === null ? "Couldn't reach EC2." : failed.length ? `Couldn't check ${failed.join(', ')}.` : null,
+      costs: costs?.outcome ?? null,
+      costError: costs?.error ?? null,
+    }
+  }
+
+  // Every 6 hours: costs, and an EC2 sweep so the saved list stays current even when the page isn't opened.
+  await Promise.all([sweepInstances(), refreshCosts(true)])
+}

@@ -18,6 +18,10 @@ The MCP endpoint accepts at most 512 KiB per request and 10 messages per batch, 
 
 The Function URL remains public with bearer authentication inside Lambda. Per-key quotas do not stop floods of invalid keys before invocation; edge filtering/API Gateway is a future option if this small personal endpoint attracts sustained abuse.
 
+## AWS page
+
+The `aws-monitor` function's role can only read: `ec2:DescribeRegions`, `ec2:DescribeInstances`, `ec2:DescribeInstanceStatus`, `ce:GetCostAndUsage` and `ce:GetCostForecast` on `*` (these actions don't support narrower resources). It cannot start, stop, terminate or modify instances. The page shows instance ids, public and private IPs and the account's costs to the signed-in user; the `Ec2Instance` and `AwsCost` models are read-only to app users, written only by the function. Adding start/stop later means new `ec2:StartInstances`/`StopInstances` permissions, ideally limited by tag, and a confirmation in the app.
+
 ## Briefing and hosting policy
 
 Every briefing begins with a trusted CSP before any untrusted markup. The iframe keeps an opaque origin: never add `allow-same-origin`, use a blob URL, or render briefing HTML directly in the app. Inline interactive scripts/styles, HTTPS images/fonts/media, and ordinary outbound links remain supported. Fetches, embedded frames, form submissions and external scripts are blocked. External media can still contact its host; a briefing is not an air-gapped document.

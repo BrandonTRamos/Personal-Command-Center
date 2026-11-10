@@ -1,5 +1,6 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
 import { agentKeys } from '../functions/agent-keys/resource'
+import { awsMonitor } from '../functions/aws-monitor/resource'
 import { calendarSync } from '../functions/calendar-sync/resource'
 import { cleanup } from '../functions/cleanup/resource'
 import { mcp } from '../functions/mcp/resource'
@@ -243,6 +244,73 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(calendarSync).async()),
 
+  /**
+   * An EC2 instance in this AWS account, any region (id = the instance id). Written only by the aws-monitor function:
+   * a live check while the AWS page is open, EC2 state changes as they happen, and a 6-hour sweep. Read-only.
+   */
+  Ec2Instance: a
+    .model({
+      region: a.string().required(),
+      /** The Name tag. */
+      name: a.string(),
+      instanceType: a.string(),
+      /** pending, running, stopping, stopped, shutting-down or terminated. */
+      state: a.string().required(),
+      /** AWS's status checks: ok, impaired, initializing, insufficient-data or not-applicable. */
+      systemStatus: a.string(),
+      instanceStatus: a.string(),
+      publicIp: a.string(),
+      privateIp: a.string(),
+      /** When it last started (ISO datetime). */
+      launchedAt: a.string(),
+      platform: a.string(),
+      zone: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
+
+  /**
+   * One row (id "current"): the account's daily costs from Cost Explorer for the last 7 days and this month so far,
+   * written by aws-monitor every 6 hours and on the AWS page's Refresh button.
+   */
+  AwsCost: a
+    .model({
+      /** Last successful fetch (ISO datetime). */
+      syncedAt: a.string(),
+      /** Null when the last fetch worked. */
+      error: a.string(),
+      /** The UTC day ("YYYY-MM-DD") the costs were fetched on: "yesterday" and "this month" count from it. */
+      asOf: a.string(),
+      currency: a.string(),
+      /** JSON array of { date, total, services: { [service]: amount } } (CostDay in aws-monitor/costs.ts). */
+      days: a.string(),
+      /** Expected total for asOf's month: spent so far plus Cost Explorer's forecast. */
+      monthForecast: a.float(),
+      /** The UTC day the forecast was fetched (once a day). */
+      forecastDate: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
+
+  /** The outcome of a live check from the AWS page. */
+  AwsCheck: a.customType({
+    checkedAt: a.string().required(),
+    /** Regions that couldn't be checked, or EC2 not reachable at all. */
+    error: a.string(),
+    /** With `costs`: "updated", "recent" (fetched in the last 15 minutes, so not again) or "failed". */
+    costs: a.string(),
+    costError: a.string(),
+  }),
+
+  /**
+   * Checks every region's EC2 instances now (the AWS page calls it on open and every 30 s while it's shown); with
+   * `costs`, also refetches costs unless they were fetched in the last 15 minutes (the Refresh button).
+   */
+  checkAws: a
+    .mutation()
+    .arguments({ costs: a.boolean() })
+    .returns(a.ref('AwsCheck'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(awsMonitor)),
+
   /** One row per notification sent; the id is a key like "brief:2026-10-21" so nothing is sent twice. */
   NotificationLog: a
     .model({
@@ -251,13 +319,14 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 })
   // Functions that read and write the models: external agents (mcp), Google Calendar (calendarSync),
-  // push notifications (notify), the daily tidy-up (cleanup) and repeating tasks (taskRepeat).
+  // push notifications (notify), the daily tidy-up (cleanup), repeating tasks (taskRepeat) and the AWS page (awsMonitor).
   .authorization((allow) => [
     allow.resource(taskRepeat).to(['query', 'mutate']),
     allow.resource(mcp).to(['query', 'mutate']),
     allow.resource(calendarSync).to(['query', 'mutate']),
     allow.resource(notify).to(['query', 'mutate']),
     allow.resource(cleanup).to(['query', 'mutate']),
+    allow.resource(awsMonitor).to(['query', 'mutate']),
   ])
 
 export type Schema = ClientSchema<typeof schema>

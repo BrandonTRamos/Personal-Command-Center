@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-11-10
 
+### Added
+- An AWS page: your EC2 instances in every region, whether each is running or stopped, and whether AWS's health checks pass, updating live while it's open. Below that, what the AWS account cost yesterday, over the last 7 days and so far this month (with a forecast for the month), with a daily chart and a breakdown by service. On the phone it's in Settings under AWS dashboard; on desktop it's AWS in the sidebar. It's read-only for now.
+
 ### Changed
 - The launch screen gets out of the way sooner: about a second faster on most starts, and straight away once your saved tasks, brief and calendar are showing.
 

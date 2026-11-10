@@ -70,7 +70,7 @@ describe('saved copies of Today data', () => {
 
   it('signing out deletes every saved copy and leaves other settings alone', () => {
     const session = cache.dataSession()
-    for (const part of ['tasks', 'brief', 'events', 'eventLinks'] as const) cache.writeCached(part, [task], session)
+    for (const part of ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost'] as const) cache.writeCached(part, [task], session)
     cache.flushDataCache()
     cache.clearDataCache()
     expect([...storage.keys()]).toEqual(['cc-theme'])
