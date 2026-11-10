@@ -82,6 +82,7 @@ Mobile-first (390px wide), styled after native iOS apps (patterns taken from Tod
 - Desktop: that list on the left, the selected briefing filling the right
 
 **AWS** (`src/screens/Aws.tsx`, lazy-loaded with its own `src/aws.css`)
+- EC2 instances, Apps and Costs are independent native disclosures, collapsed each time the dashboard opens on phone and desktop; tap a heading to toggle it. Counts and summaries stay visible while collapsed.
 - Not a tab: on the phone it opens full screen from Settings > AWS dashboard (Back closes it); on desktop it's "AWS" in the sidebar, under the tabs (`Page = Tab | 'aws'` in `src/components/tabs.ts`; the phone never shows it as a tab)
 - EC2 instances, every region of this account: name (Name tag, else the id), state pill (Running / Starting / Stopping / Stopped / Terminated), type · region · platform, AWS's two status checks while running ("2/2 checks passed", "1 of 2 checks failed", "Checks starting"), uptime ("Up 3 days", or "Stopped 2 min ago" after a stop from the app), public IP and id. Running first. "Live · checked just now" under the heading
 - Tapping a card opens its details sheet (bottom sheet on the phone, dialog on desktop; `src/components/InstanceSheet.tsx`): status, type, region and zone, public IP (marked Elastic IP when it is one), private IP, id, Auto Scaling group, the last action from the app ("Stopped from Command Center · Today 9:14 AM") and Open in EC2 console

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import '../aws.css'
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
 import { AppSheet } from '../components/AppSheet'
@@ -109,6 +109,20 @@ function RefreshButton({ api }: { api: AwsApi }) {
   )
 }
 
+/** Independent native disclosures start closed each time the dashboard opens. */
+function AwsSection({ title, summary, children }: { title: string; summary?: ReactNode; children: ReactNode }) {
+  return (
+    <details className="aws-section">
+      <summary className="aws-section-head">
+        <h2>{title}</h2>
+        {summary && <span>{summary}</span>}
+        <ChevronRightIcon size={20} className="aws-section-chevron" />
+      </summary>
+      <div className="aws-section-content">{children}</div>
+    </details>
+  )
+}
+
 function Instances({ api }: { api: AwsApi }) {
   const now = useNow()
   const { instances, check } = api
@@ -120,11 +134,7 @@ function Instances({ api }: { api: AwsApi }) {
       ? { tone: 'ok', text: `Live · checked ${ago(check.checkedAt, now)}` }
       : { tone: 'idle', text: 'Checking…' }
   return (
-    <section className="aws-section" aria-labelledby="aws-ec2">
-      <div className="aws-section-head">
-        <h2 id="aws-ec2">EC2 instances</h2>
-        {instances && <span>{instanceSummary(instances)}</span>}
-      </div>
+    <AwsSection title="EC2 instances" summary={instances && instanceSummary(instances)}>
       <div className="sync" role="status">
         <span className="sync-dot" data-tone={live.tone} aria-hidden="true" />
         <span>{live.text}</span>
@@ -143,7 +153,7 @@ function Instances({ api }: { api: AwsApi }) {
         </ul>
       )}
       {open && <InstanceSheet rec={open} now={now} control={api.control} onClose={() => setOpenId(null)} />}
-    </section>
+    </AwsSection>
   )
 }
 
@@ -195,11 +205,7 @@ function Apps({ api }: { api: AwsApi }) {
       ? { tone: 'ok', text: `Live · checked ${ago(check.checkedAt, now)}` }
       : { tone: 'idle', text: 'Checking…' }
   return (
-    <section className="aws-section" aria-labelledby="aws-apps">
-      <div className="aws-section-head">
-        <h2 id="aws-apps">Apps</h2>
-        {apps && apps.length > 0 && <span>{appSummary(apps)}</span>}
-      </div>
+    <AwsSection title="Apps" summary={apps && apps.length > 0 ? appSummary(apps) : undefined}>
       <div className="sync" role="status">
         <span className="sync-dot" data-tone={live.tone} aria-hidden="true" />
         <span>{live.text}</span>
@@ -219,7 +225,7 @@ function Apps({ api }: { api: AwsApi }) {
         </ul>
       )}
       {open && <AppSheet app={open} now={now} onClose={() => setOpenId(null)} />}
-    </section>
+    </AwsSection>
   )
 }
 
@@ -252,11 +258,7 @@ function Costs({ api }: { api: AwsApi }) {
   const { cost } = api
 
   return (
-    <section className="aws-section" aria-labelledby="aws-costs">
-      <div className="aws-section-head">
-        <h2 id="aws-costs">Costs</h2>
-        <span>Whole account</span>
-      </div>
+    <AwsSection title="Costs" summary="Whole account">
       <div className="segmented three" role="group" aria-label="Period">
         {COST_PERIODS.map((p) => (
           <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
@@ -281,7 +283,7 @@ function Costs({ api }: { api: AwsApi }) {
           <ArrowUpRightIcon size={14} />
         </a>
       </div>
-    </section>
+    </AwsSection>
   )
 }
 

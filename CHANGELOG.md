@@ -12,6 +12,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - An AWS page: your EC2 instances in every region, whether each is running or stopped, and whether AWS's health checks pass, updating live while it's open. Below that, what the AWS account cost yesterday, over the last 7 days and so far this month (with a forecast for the month), with a daily chart and a breakdown by service. On the phone it's in Settings under AWS dashboard; on desktop it's AWS in the sidebar. It's read-only for now.
 
 ### Changed
+- EC2 instances, Apps and Costs on the AWS dashboard now expand and collapse independently, starting collapsed whenever you open it. Their summaries stay visible in the headings.
 - Each service in the AWS page's cost breakdown now has its own colour, and keeps it when you switch between Yesterday, 7 days and Month.
 - The launch screen gets out of the way sooner: about a second faster on most starts, and straight away once your saved tasks, brief and calendar are showing.
 
