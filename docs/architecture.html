@@ -218,8 +218,8 @@ const COMPONENTS = [
   },
   {
     id: 'cognito', name: 'Cognito', sub: 'one user · sign-in', group: 'api', col: 1, row: 1,
-    desc: 'The user pool behind sign-in, with required authenticator-app MFA and admin-only account creation. Its tokens authorise the app\'s calls to AppSync.',
-    files: ['amplify/auth/resource.ts', 'src/SignInScreen.tsx'],
+    desc: 'The user pool behind sign-in, with required authenticator-app MFA and admin-only account creation. Its tokens authorise the app\'s calls to AppSync and last 24 hours, so most launches skip a token refresh.',
+    files: ['amplify/auth/resource.ts', 'amplify/backend.ts', 'src/SignInScreen.tsx'],
   },
   {
     id: 'pwa', name: 'App (PWA)', sub: 'React · offline · push', group: 'frontend', col: 2, row: 0, span: 2,
@@ -613,7 +613,7 @@ const FEATURES = [
     id: 'sign-in', area: 'Platform', name: 'Sign-in',
     what: 'One account with required authenticator-app MFA; the sign-in screen loads only when signed out.',
     edges: ['pwa>cognito', 'cognito>appsync'],
-    flow: ['Cognito enrolls/checks TOTP before issuing tokens for AppSync. Settings > Account signs out, removes cached briefings, tasks, brief and events, and disables push on this device. Temporary network errors retain offline access.'],
+    flow: ['Cognito enrolls/checks TOTP before issuing tokens for AppSync. The tokens last 24 hours (the refresh token 30 days), so a launch within a day of the last one needs no token refresh first. Settings > Account signs out, removes cached briefings, tasks, brief and events, and disables push on this device. Temporary network errors retain offline access.'],
     files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'amplify/auth/resource.ts'],
   },
   {

@@ -23,6 +23,14 @@ backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = {
   allowAdminCreateUserOnly: true,
 }
 
+// Sign-in tokens last a day, the most Cognito allows, instead of the default hour, so opening the app more than an
+// hour after the last time doesn't wait on a token refresh before fresh data loads. The trade-off (a copied token
+// works for up to a day) is in docs/security.md. The refresh token keeps its default 30 days.
+const userPoolClient = backend.auth.resources.cfnResources.cfnUserPoolClient
+userPoolClient.accessTokenValidity = 24
+userPoolClient.idTokenValidity = 24
+userPoolClient.tokenValidityUnits = { accessToken: 'hours', idToken: 'hours' }
+
 // MCP endpoint for external agents. Each agent gets its own API key; only the SHA-256 hash is stored.
 // Keys are made in Settings > Agent keys (or with scripts/new-agent-key.sh). The table is deliberately outside the data schema so
 // signed-in app users can't read it.

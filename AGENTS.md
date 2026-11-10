@@ -6,7 +6,7 @@ Personal PWA for Brandon (single user): a daily brief, a calendar view (Google C
 Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interactive: pick a feature to see which parts it uses, or a part to see its features; open it in a browser).
 - Vite + React + TypeScript, with `vite-plugin-pwa` for the service worker and manifest
 - AWS Amplify Gen 2 for hosting and backend (`/amplify`)
-- Auth: Cognito via `defineAuth`, single user, required TOTP MFA (Authenticator handles enrollment)
+- Auth: Cognito via `defineAuth`, single user, required TOTP MFA (Authenticator handles enrollment). Access and ID tokens last 24 hours (set on the user pool client in `amplify/backend.ts`; trade-off in `docs/security.md`)
 - Data: `defineData` (AppSync + DynamoDB)
   - `Task`: title, due, optional dueTime and reminder (remindBefore minutes / remindAt time), done, source (e.g. "Inbox agent"), optional category (free-form, one per task), optional sortOrder (where it was dragged in its list), optional repeat rule, optional waiting state (waitingSince, waitingOn, followUp)
     - Maintenance occurrences also have `maintenanceId` (retained root ID), area, DIY/Pro designation, source frequency, archive projection and reconciliation error. House uses the same Task IDs as Today and Tasks; its completions are retained permanently.
