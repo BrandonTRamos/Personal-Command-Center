@@ -29,8 +29,14 @@ describe('toCalendarEvents', () => {
       rec({ id: 'v', allDay: true, startsAt: '2026-10-24', endsAt: '2026-10-27', calendar: 'Holidays', location: null }),
     ])
     expect(days.map((d) => d.date)).toEqual(['2026-10-24', '2026-10-25', '2026-10-26'])
-    expect(days[0]).toMatchObject({ time: 'All day', allDay: true, start: 0, end: 0, calendar: 'Personal', where: '' })
+    expect(days[0]).toMatchObject({ time: 'All day', allDay: true, start: 0, end: 0, calendar: 'Holidays', where: '' })
     expect(new Set(days.map((d) => d.id)).size).toBe(3)
+  })
+
+  it('keeps the five calendars and files anything else under Personal', () => {
+    const names = ['Work', 'Family', 'Personal', 'Birthdays', 'Holidays', 'Vacation']
+    const days = toCalendarEvents(names.map((calendar) => rec({ id: calendar, allDay: true, startsAt: '2026-10-24', endsAt: '2026-10-25', calendar })))
+    expect(days.map((d) => d.calendar)).toEqual(['Work', 'Family', 'Personal', 'Birthdays', 'Holidays', 'Personal'])
   })
 
   it('caps very long all-day events and skips bad data', () => {

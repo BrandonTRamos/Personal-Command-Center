@@ -81,6 +81,10 @@ export function mockEvents(now: Date): CalendarEvent[] {
     standup(4),
     { id: 'e-fri-1', date: at(4), time: '4:00 PM', start: 960, end: 990, title: 'Early daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
     { id: 'e-sun-1', date: at(6), time: 'All day', start: 0, end: 0, title: "Grandma's birthday", where: '', calendar: 'Family', allDay: true },
+    // Google's Birthdays and Holidays: Grandma's merges with the Family copy above, Jake's is on today.
+    { id: 'me@gmail.com:bday-grandma', date: at(6), time: 'All day', start: 0, end: 0, title: 'Grandma’s birthday', where: '', calendar: 'Birthdays', allDay: true },
+    { id: 'me@gmail.com:bday-jake', date: toISODate(now), time: 'All day', start: 0, end: 0, title: 'Jake’s birthday', where: '', calendar: 'Birthdays', allDay: true },
+    { id: 'en.usa#holiday@group.v.calendar.google.com:veterans', date: at(2), time: 'All day', start: 0, end: 0, title: 'Veterans Day', where: '', calendar: 'Holidays', allDay: true, description: 'Public holiday' },
     { id: 'e-sat-1p', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Personal', allDay: false },
     { id: 'e-sat-1', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Family', allDay: false },
   ]

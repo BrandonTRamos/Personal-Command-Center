@@ -133,7 +133,8 @@ export type TaskPatch = {
 /** A task waiting on someone else: who (empty for unsaid) and an optional day to follow up (`YYYY-MM-DD`). */
 export type Waiting = { on: string; followUp: string | null }
 
-export type CalendarName = 'Work' | 'Family' | 'Personal'
+/** Birthdays and Holidays are Google's read-only ones: background days, not plans (`isBackground`, src/lib/calendars.ts). */
+export type CalendarName = 'Work' | 'Family' | 'Personal' | 'Birthdays' | 'Holidays'
 
 export type CalendarEvent = {
   id: string

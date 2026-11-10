@@ -42,7 +42,14 @@ export const handler = async () => {
     listAll((nextToken) => client.models.NotificationLog.list({ limit: PAGE_SIZE, nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
     listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, limit: PAGE_SIZE, nextToken })),
-    listAll((nextToken) => client.models.Event.list({ filter: { allDay: { eq: false } }, limit: PAGE_SIZE, nextToken })),
+    // Timed events for reminders, and birthdays for the morning brief.
+    listAll((nextToken) =>
+      client.models.Event.list({
+        filter: { or: [{ allDay: { eq: false } }, { calendar: { eq: 'Birthdays' } }] },
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    ),
     // A few days' worth at most (the cleanup function deletes older ones).
     listAll((nextToken) => client.models.Briefing.list({ limit: PAGE_SIZE, nextToken })),
   ])

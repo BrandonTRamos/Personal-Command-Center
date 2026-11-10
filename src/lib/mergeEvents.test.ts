@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, CalendarName } from '../data/types'
-import { mergeCandidates, mergeEvents, pairKey, separateRules, seriesKey, similarTitles } from './mergeEvents'
+import { mergeCandidates, mergeEvents, pairKey, sameTitle, separateRules, seriesKey, similarTitles } from './mergeEvents'
 
 const ev = (id: string, calendar: CalendarName, title: string, start: number, end: number, extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id,
@@ -87,5 +87,33 @@ describe('merging the same event across calendars', () => {
     // Offers events on calendars the event isn't on yet, nearest in time first.
     expect(mergeCandidates(merged, [merged, trash, personal]).map((e) => e.title)).toEqual(['Gym'])
     expect(mergeCandidates(work, [work, trash, family]).map((e) => e.title)).toEqual(['Brandon Install', 'Trash Night'])
+  })
+})
+
+describe('birthdays and holidays', () => {
+  const day = (id: string, calendar: CalendarName, title: string, extra: Partial<CalendarEvent> = {}) =>
+    ev(id, calendar, title, 0, 0, { allDay: true, time: 'All day', ...extra })
+
+  it("don't match on the words birthday, anniversary or day", () => {
+    expect(similarTitles('Mom’s birthday', 'Jake’s birthday')).toBe(false)
+    expect(similarTitles('Veterans Day', 'Field day')).toBe(false)
+    expect(similarTitles('Ana & Lee’s anniversary', 'Our anniversary')).toBe(false)
+    expect(similarTitles('Grandma’s birthday', "Grandma's birthday")).toBe(true)
+    expect(sameTitle('Grandma’s  Birthday', "grandma's birthday")).toBe(true)
+    expect(sameTitle('Grandma’s birthday', 'Grandpa’s birthday')).toBe(false)
+  })
+
+  it('merge with your own all-day copy, which keeps its title and notes', () => {
+    const google = day('me@gmail.com:b_20261111#2026-11-11', 'Birthdays', 'Grandma’s birthday')
+    const mine = day('fam@group:g#2026-11-11', 'Family', "Grandma's birthday", { description: 'Bring the cake' })
+    const [merged] = mergeEvents([google, mine], [])
+    expect([merged.calendar, merged.title, merged.description]).toEqual(['Family', "Grandma's birthday", 'Bring the cake'])
+    expect(merged.copies?.map((c) => c.calendar)).toEqual(['Family', 'Birthdays'])
+  })
+
+  it('rank below every other calendar, Holidays last', () => {
+    const xmas = [day('h#1', 'Holidays', 'Christmas Day'), day('b#1', 'Birthdays', 'Christmas birthday party')]
+    expect(mergeEvents(xmas, [])[0].calendar).toBe('Birthdays')
+    expect(mergeEvents([...xmas, day('p#1', 'Personal', 'Christmas')], [])[0].calendar).toBe('Personal')
   })
 })

@@ -2,7 +2,7 @@
 import { reminderMoment, timeLabel, wallMinutes, type ReminderFields } from '../../../src/lib/taskTime'
 import { isWaiting } from '../../../src/lib/waiting'
 
-export type PlanEvent = { id: string; title: string; location?: string | null; allDay: boolean; startsAt: string }
+export type PlanEvent = { id: string; title: string; location?: string | null; allDay: boolean; startsAt: string; calendar?: string }
 
 export type PlanBriefing = { id: string; title: string; source: string; publishedAt: string }
 
@@ -108,6 +108,19 @@ export function localNow(now: Date, timeZone: string): { date: string; minutes: 
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+/** How many birthdays the morning brief names before "+N more". */
+const BIRTHDAYS_NAMED = 2
+
+/** "🎂 Mom’s birthday", "🎂 Mom’s birthday, Jake’s birthday +1 more": today's birthdays, for the morning brief. */
+export function birthdayLine(events: PlanEvent[], date: string): string | null {
+  const titles = [
+    ...new Set(events.filter((e) => e.calendar === 'Birthdays' && e.allDay && e.startsAt.slice(0, 10) === date).map((e) => e.title)),
+  ]
+  if (!titles.length) return null
+  const more = titles.length - BIRTHDAYS_NAMED
+  return `🎂 ${titles.slice(0, BIRTHDAYS_NAMED).join(', ')}${more > 0 ? ` +${more} more` : ''}`
+}
+
 /** The `YYYY-MM-DD` after this one. */
 function nextDay(date: string): string {
   const d = new Date(`${date}T12:00:00Z`)
@@ -126,6 +139,8 @@ export function plan(input: PlanInput): Note[] {
   const briefKey = `brief:${date}`
   if (settings.briefEnabled && minutes >= briefAt && minutes < briefAt + BRIEF_CATCH_UP && !sent.has(briefKey)) {
     const parts: string[] = []
+    const birthdays = birthdayLine(input.events, date)
+    if (birthdays) parts.push(birthdays)
     if (input.brief.count) {
       parts.push(`${plural(input.brief.count, 'thing needs', 'things need')} you${input.brief.first ? `: ${input.brief.first}` : ''}`)
     }

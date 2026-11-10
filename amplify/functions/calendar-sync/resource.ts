@@ -21,7 +21,8 @@ export const calendarSync = defineFunction({
     // The work Outlook calendar's published .ics link; its events show as Work. Optional: unset = no Outlook events.
     OUTLOOK_ICS_URL: secret('OUTLOOK_ICS_URL'),
     // Which calendars to sync and what the app calls them (by calendar id, or name). When set, only these are synced.
-    // Many calendars can share a name. Empty = every calendar you can edit, named automatically.
+    // Many calendars can share a name. Empty = every calendar you can edit, named automatically. Either way, every
+    // subscribed holiday calendar syncs as Holidays and birthdays (contacts' birthdays) as Birthdays.
     CALENDAR_MAP: JSON.stringify({
       'brandontramos@gmail.com': 'Personal',
       // "Shared Calendar". The id keeps working if the calendar is renamed.
