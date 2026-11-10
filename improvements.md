@@ -1,6 +1,6 @@
 # Performance improvements
 
-Ordered from most important (biggest expected gain) to least: number 1 matters most. Items 1–4 are done (item 1 with the part of item 7 it needs); the rest are not implemented yet, so the next one to do is the first not marked done. Items 6, 11, 15, 19 and 20 were added on Nov 9, 2026 from a second read of the code and placed by expected gain; the list was renumbered then.
+Ordered from most important (biggest expected gain) to least: number 1 matters most. Items 1–5 are done (item 1 with the part of item 7 it needs); the rest are not implemented yet, so the next one to do is the first not marked done. Items 6, 11, 15, 19 and 20 were added on Nov 9, 2026 from a second read of the code and placed by expected gain; the list was renumbered then.
 
 How this was measured: a production build (`vite build`) plus a source-map breakdown of each chunk, and a read of the data hooks, launch screen and Lambda handlers. Gains are estimates. The ones that depend on how much data is stored (number of tasks and events) can't be checked here because production data isn't available locally.
 
@@ -72,9 +72,11 @@ Current numbers for reference:
 
 **Files:** `src/lib/resume.ts`
 
-## 5. Shorten the launch screen's fixed delays
+## 5. Shorten the launch screen's fixed delays — done
 
-**Now:** Even when data is ready immediately, the splash stays for at least 1.2 s (`MIN_MS`), then lingers 450 ms on "Locked on", then fades for 400 ms. That is about 2 s minimum on every cold start.
+**Done:** Timings moved to `src/lib/splashTiming.ts` (`hideDelay`, tested). `MIN_MS` is 600 ms (was 1200). The "Locked on" pause is 250 ms (was 450) and is skipped when every part was shown from the saved copy (or demo data), so a start with saved data fades as soon as the copy has rendered and 0.6 s has passed. The fade is 250 ms (was 320 ms, removed after 400 ms) and the splash stops catching taps as it starts. In demo mode the fade now starts at about 0.6 s and the splash is gone by about 0.9 s, down from about 1.2 s and 1.6 s. The 5 s cap and the "Weak signal" pause are unchanged. Not measured on a phone.
+
+**Was:** Even when data is ready immediately, the splash stays for at least 1.2 s (`MIN_MS`), then lingers 450 ms on "Locked on", then fades for 400 ms. That is about 2 s minimum on every cold start.
 
 **Change:** Once item 1 exists, end the splash as soon as cached data has rendered. Also cut `MIN_MS` (for example to about 600 ms) and the linger. Keep the animation, but don't hold the app behind it.
 

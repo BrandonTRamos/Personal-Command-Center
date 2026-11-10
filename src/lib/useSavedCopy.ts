@@ -21,7 +21,7 @@ export function useSavedCopy<T>(part: CachedPart, scope?: string, keep?: (item: 
 
   useEffect(() => {
     const splash = splashPart(part)
-    if (saved && splash) splashLoaded(splash)
+    if (saved && splash) splashLoaded(splash, true)
   }, [part, saved])
 
   const accept = useCallback(

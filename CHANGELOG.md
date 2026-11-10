@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-11-10
 
+### Changed
+- The launch screen gets out of the way sooner: about a second faster on most starts, and straight away once your saved tasks, brief and calendar are showing.
+
 ### Behind the scenes
 - Quick switches to another app now skip reloading every list. The app still reloads after more than 30 seconds away or when it comes back online.
 

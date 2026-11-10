@@ -1,12 +1,7 @@
 // The launch screen (#splash in index.html): the radar icon sweeping until the Today screen's data has loaded,
 // with a typed status line and a check as each part arrives.
 
-/** At least about half a sweep, so it never just blinks. */
-const MIN_MS = 1200
-/** Never hold the app back on a slow or offline start. */
-const MAX_MS = 5000
-/** Long enough to read "Locked on" before it fades. */
-const LINGER_MS = 450
+import { FADE_MS, hideDelay, LINGER_MS, MAX_MS } from './splashTiming'
 
 export type Part = 'brief' | 'tasks' | 'events'
 /** Status while each part is the next one still loading, in the order they're shown. */
@@ -16,6 +11,8 @@ const STATUS: [Part, string][] = [
   ['events', 'Syncing your calendar'],
 ]
 const waiting = new Set<Part>(STATUS.map(([part]) => part))
+/** Whether every part so far was shown from this device's saved copy (no pause on "Locked on" then). */
+let allSaved = true
 let hidden = false
 
 const splash = () => document.getElementById('splash')
@@ -44,7 +41,10 @@ function showProgress() {
   setStatus(next ? next[1] : 'Locked on')
 }
 
-/** Fades the launch screen out (once it has shown for MIN_MS since the page started) and removes it. */
+/**
+ * Fades the launch screen out (once it has shown for MIN_MS since the page started, and after `linger` ms unless
+ * everything came from the saved copy) and removes it. It stops catching taps as soon as the fade starts.
+ */
 export function hideSplash(linger = 0) {
   if (hidden) return
   hidden = true
@@ -56,15 +56,19 @@ export function hideSplash(linger = 0) {
       window.setTimeout(() => {
         window.clearInterval(typing)
         el.remove()
-      }, 400)
+      }, FADE_MS + 50)
     },
-    Math.max(MIN_MS - performance.now(), linger),
+    hideDelay(performance.now(), linger, allSaved && waiting.size === 0),
   )
 }
 
-/** A data hook's first answer, or its failure (offline). The launch screen goes once all three are in. */
-export function splashLoaded(part: Part) {
+/**
+ * A data hook's first answer, or its failure (offline); `saved` when it was shown from this device's saved copy (or
+ * demo data). The launch screen goes once all three are in.
+ */
+export function splashLoaded(part: Part, saved = false) {
   if (!waiting.delete(part)) return
+  if (!saved) allSaved = false
   splash()?.querySelector(`[data-part="${part}"]`)?.setAttribute('data-done', '')
   showProgress()
   if (waiting.size === 0) hideSplash(LINGER_MS)

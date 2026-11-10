@@ -1937,7 +1937,7 @@ button.event-chip { border-left: 4px solid var(--c); }
   justify-content: center;
   padding-bottom: 6vh;
   background: var(--bg);
-  transition: opacity 320ms ease;
+  transition: opacity 250ms ease; /* FADE_MS in src/lib/splashTiming.ts */
 }
 
 #splash.splash-out { opacity: 0; pointer-events: none; }
@@ -1952,7 +1952,7 @@ button.event-chip { border-left: 4px solid var(--c); }
   border-radius: 23%;
   background: var(--icon-tile);
   box-shadow: 0 10px 30px var(--shadow);
-  transition: transform 320ms ease;
+  transition: transform 250ms ease;
 }
 
 .sp-tile > div,
