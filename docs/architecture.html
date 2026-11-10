@@ -631,7 +631,7 @@ const FEATURES = [
     what: 'Lists update live, reload after the app was in the background, open instantly with the last-known tasks, brief and events, and briefings work offline.',
     edges: ['pwa>appsync'],
     flow: [
-      'Every live query restarts on resume (useResumeCount), since iOS drops the connection while the app is suspended.',
+      'Live queries restart after more than 30 seconds in the background or on coming back online (useResumeCount), since iOS drops the connection while the app is suspended. Shorter app switches keep the existing queries.',
       'Tasks, today\'s brief, events and merge choices are saved on the device after each complete load (dataCache.ts); a cold start shows that copy at once, and partial pages never replace a complete list (useSavedCopy).',
       'Tasks load only open ones, those completed in the last 30 days and maintenance rows (taskFeed.ts), 1000 rows per request; older completed tasks load when the Completed tab opens.',
     ],

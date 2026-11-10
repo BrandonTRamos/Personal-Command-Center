@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-10
+
+### Behind the scenes
+- Quick switches to another app now skip reloading every list. The app still reloads after more than 30 seconds away or when it comes back online.
+
 ## 2026-11-09
 
 ### Changed
