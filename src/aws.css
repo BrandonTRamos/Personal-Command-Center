@@ -28,6 +28,9 @@
   .aws-columns { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Desktop: instances and apps share the left column. */
+.aws-column { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+
 .aws-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .aws-section-head {
@@ -95,7 +98,7 @@
 }
 
 [data-tone='ok'] > .aws-dot { background: var(--ok); }
-[data-tone='busy'] > .aws-dot { background: var(--accent); }
+[data-tone='busy'] > .aws-dot { background: var(--busy); }
 [data-tone='bad'] > .aws-dot { background: var(--danger); }
 .aws-health[data-tone='bad'] { color: var(--danger); }
 
@@ -178,6 +181,69 @@
 }
 
 .aws-last { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+/* ---------- Apps (Amplify; cards reuse the instance card's classes) ---------- */
+
+.aws-subhead {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.aws-app-commit { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* App sheet (src/components/AppSheet.tsx) */
+
+/* Links in the facts list stay on one line (a long web address ends in …), with the row's padding as extra tap area. */
+.aws-facts dd .link {
+  display: block;
+  min-height: 0;
+  margin: -10px 0;
+  padding: 10px 0;
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aws-app-group h3 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.aws-app-none { font-size: 14px; color: var(--text-2); }
+
+.aws-deploys { list-style: none; display: flex; flex-direction: column; }
+
+.aws-deploys > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.aws-deploys > li:last-child { border-bottom: 0; }
+.aws-deploys .aws-health { padding-top: 6px; }
+
+.aws-deploy-text { flex: 1; min-width: 0; }
+
+.aws-deploy-title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aws-deploy-meta { font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+.aws-deploy-build {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Costs ---------- */
 

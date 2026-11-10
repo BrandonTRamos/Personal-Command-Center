@@ -21,6 +21,8 @@
   --link-hover: #7c2a08;
   --danger: #b3261e;
   --ok: #2e9c6a;
+  /* Something under way (EC2 starting, an Amplify deploy running): distinct from --ok in both themes. */
+  --busy: #f07a3e;
   --radius: 16px;
 
   /* Primary buttons, selected days, checkboxes. */
@@ -97,6 +99,7 @@
   --danger: #ff7a6e;
   --danger-bg: #3a1d1a;
   --ok: #34c77b;
+  --busy: #f2b443;
   --empty-border: #34362f;
   --shadow: rgba(0, 0, 0, 0.5);
   --backdrop: rgba(0, 0, 0, 0.6);

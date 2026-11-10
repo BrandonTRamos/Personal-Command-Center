@@ -1,5 +1,6 @@
 // Demo data for the AWS page (no backend), generated relative to now.
 import { addUtcDays, costWindow, monthForecast, nextMonthStart, utcDay, type CostDay } from '../../amplify/functions/aws-monitor/costs'
+import type { AmplifyApp, DeployJob } from '../lib/amplifyApps'
 import type { CostSnapshot, Instance } from '../lib/aws'
 
 export function mockInstances(now: Date): Instance[] {
@@ -92,4 +93,66 @@ export function mockCosts(now: Date): CostSnapshot {
     days,
     monthForecast: monthForecast(days, today, left * 1.25),
   }
+}
+
+/** Demo Amplify apps: one deploying, one that failed, two deployed (one with a preview branch). */
+export function mockApps(now: Date): AmplifyApp[] {
+  const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+  const job = (id: number, status: string, startedAgo: number, took: number | null, commitMessage: string | null): DeployJob => ({
+    id: String(id),
+    status,
+    commitId: commitMessage ? `${id}f3a9c1e7b2d4085a6c9e1f2b3d4c5a6e7f8091a`.slice(0, 40) : null,
+    commitMessage,
+    startedAt: at(startedAgo),
+    endedAt: took === null ? null : at(startedAgo - took),
+    jobType: commitMessage ? 'RELEASE' : 'MANUAL',
+  })
+  return [
+    {
+      id: 'd2bie18ezxg8tg',
+      region: 'us-east-1',
+      name: 'Personal-Command-Center',
+      repository: 'https://github.com/example/Personal-Command-Center',
+      defaultDomain: 'd2bie18ezxg8tg.amplifyapp.com',
+      productionBranch: 'main',
+      jobs: [
+        job(87, 'RUNNING', 4, null, 'Merge pull request #23 from example/t3/aws-amplify-apps'),
+        job(86, 'SUCCEED', 3 * 60, 6, 'Merge pull request #22 from example/t3/ec2-controls'),
+        job(85, 'SUCCEED', 3 * 60 + 30, 5, 'Merge pull request #21 from example/t3/aws-daily-colors'),
+        job(84, 'FAILED', 26 * 60, 3, 'AWS page: costs by service'),
+        job(83, 'SUCCEED', 50 * 60, 7, 'Merge pull request #20 from example/t3/aws-dashboard'),
+      ],
+      branches: [],
+    },
+    {
+      id: 'd1wellbeing2x',
+      region: 'us-east-1',
+      name: 'Wellbeing-App-2',
+      repository: 'https://github.com/example/Wellbeing-App-2',
+      defaultDomain: 'd1wellbeing2x.amplifyapp.com',
+      productionBranch: 'main',
+      jobs: [job(12, 'FAILED', 20, 4, 'Add mood check-in reminders'), job(11, 'SUCCEED', 2 * 1440, 5, 'Weekly summary screen')],
+      branches: [],
+    },
+    {
+      id: 'd3familyphoto',
+      region: 'us-east-1',
+      name: 'family-photo-app',
+      repository: 'https://github.com/example/family-photo-app',
+      defaultDomain: 'd3familyphoto.amplifyapp.com',
+      productionBranch: 'main',
+      jobs: [job(41, 'SUCCEED', 2 * 60, 8, 'Album sharing links'), job(40, 'SUCCEED', 3 * 1440, 9, 'Faster thumbnails')],
+      branches: [{ name: 'dev', stage: 'DEVELOPMENT', latest: job(18, 'SUCCEED', 5 * 60, 6, 'Try a new upload flow') }],
+    },
+    {
+      id: 'd4wellbeing1',
+      region: 'us-east-1',
+      name: 'Wellbeing-App',
+      repository: 'https://github.com/example/Wellbeing-App',
+      defaultDomain: 'd4wellbeing1.amplifyapp.com',
+      productionBranch: 'main',
+      jobs: [job(30, 'SUCCEED', 9 * 1440, 4, null)],
+      branches: [],
+    },
+  ]
 }

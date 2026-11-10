@@ -10,6 +10,7 @@ import { data } from './data/resource'
 import { agentKeys as agentKeysFn } from './functions/agent-keys/resource'
 import { awsMonitor } from './functions/aws-monitor/resource'
 import { CONTROL_TAG } from './functions/aws-monitor/ec2'
+import { DEPLOY_CHANGE } from './functions/aws-monitor/amplify'
 import { calendarSync } from './functions/calendar-sync/resource'
 import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
@@ -89,9 +90,9 @@ const taskStream = new EventSourceMapping(Stack.of(taskTable), 'TaskRepeatStream
 })
 taskStream.node.addDependency(streamAccess)
 
-// The AWS page: EC2 instances in every region and the account's costs. Describe and Cost Explorer reads, plus start,
-// stop and reboot of instances tagged command-center:control = true (below). Cost Explorer requests cost $0.01 each
-// (costs.ts limits how often).
+// The AWS page: EC2 instances and Amplify apps in every region, and the account's costs. Describe, list and Cost
+// Explorer reads, plus start, stop and reboot of instances tagged command-center:control = true (below). Cost Explorer
+// requests cost $0.01 each (costs.ts limits how often); the EC2 and Amplify reads are free.
 const awsMonitorLambda = backend.awsMonitor.resources.lambda
 awsMonitorLambda.addToRolePolicy(
   new PolicyStatement({
@@ -102,6 +103,11 @@ awsMonitorLambda.addToRolePolicy(
       'ec2:DescribeInstanceStatus',
       'ce:GetCostAndUsage',
       'ce:GetCostForecast',
+      // Amplify apps: read-only (no starting, stopping or deleting deploys).
+      'amplify:ListApps',
+      'amplify:GetApp',
+      'amplify:ListBranches',
+      'amplify:ListJobs',
     ],
     resources: ['*'],
   }),
@@ -122,5 +128,11 @@ awsMonitorLambda.addToRolePolicy(
 new Rule(Stack.of(awsMonitorLambda), 'Ec2StateChange', {
   description: 'EC2 instance state changes to the AWS page (aws-monitor)',
   eventPattern: { source: ['aws.ec2'], detailType: ['EC2 Instance State-change Notification'] },
+  targets: [new LambdaFunction(awsMonitorLambda, { retryAttempts: 2 })],
+})
+// Amplify deploys starting, succeeding or failing, the same way (us-east-1 apps only; the live check covers the rest).
+new Rule(Stack.of(awsMonitorLambda), 'AmplifyDeployChange', {
+  description: 'Amplify deploy status changes to the AWS page (aws-monitor)',
+  eventPattern: { source: ['aws.amplify'], detailType: [DEPLOY_CHANGE] },
   targets: [new LambdaFunction(awsMonitorLambda, { retryAttempts: 2 })],
 })

@@ -153,6 +153,17 @@ describe('triggerOf', () => {
     expect(triggerOf({ source: 'aws.events', 'detail-type': 'Scheduled Event' })).toEqual({ kind: 'schedule' })
   })
 
+  it('sends an Amplify deploy status change to that app', () => {
+    expect(
+      triggerOf({
+        source: 'aws.amplify',
+        'detail-type': 'Amplify Deployment Status Change',
+        region: 'us-east-1',
+        detail: { appId: 'd2bie18ezxg8tg', branchName: 'main', jobId: '87', jobStatus: 'STARTED' },
+      }),
+    ).toEqual({ kind: 'deploy-change', appId: 'd2bie18ezxg8tg', region: 'us-east-1' })
+  })
+
   it('sends controlEc2 to the controls, with its arguments', () => {
     const args = { instanceId: 'i-1', region: 'us-east-1', action: 'stop' }
     expect(triggerOf({ arguments: args, info: { fieldName: 'controlEc2' } })).toEqual({ kind: 'control', args })

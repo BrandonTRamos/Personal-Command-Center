@@ -1,4 +1,5 @@
 // EC2 instances as the AWS page shows them, with no AWS imports so it can be tested (and shared with the app).
+import { DEPLOY_CHANGE } from './amplify'
 
 /** One instance as stored in the Ec2Instance model (id = the instance id). */
 export type InstanceRecord = {
@@ -126,19 +127,22 @@ export function fromStored(row: StoredRow): InstanceRecord {
 export const sameInstance = (a: InstanceRecord, b: InstanceRecord) => FIELDS.every((f) => a[f] === b[f])
 
 /**
- * What to write so the stored rows match a fresh look at AWS. Only rows in `checked` regions can be removed: a region
- * that couldn't be reached keeps its rows rather than losing them.
+ * What to write so stored rows (EC2 instances, Amplify apps) match a fresh look at AWS. Only rows in `checked` regions
+ * can be removed: a region that couldn't be reached keeps its rows rather than losing them.
  */
-export function diffInstances(stored: InstanceRecord[], fresh: InstanceRecord[], checked: Iterable<string>) {
+export function diffRecords<T extends { id: string; region: string }>(stored: T[], fresh: T[], checked: Iterable<string>, same: (a: T, b: T) => boolean) {
   const regions = new Set(checked)
   const old = new Map(stored.map((r) => [r.id, r]))
   const seen = new Set(fresh.map((r) => r.id))
   return {
     create: fresh.filter((r) => !old.has(r.id)),
-    update: fresh.filter((r) => old.has(r.id) && !sameInstance(old.get(r.id)!, r)),
+    update: fresh.filter((r) => old.has(r.id) && !same(old.get(r.id)!, r)),
     remove: stored.filter((r) => !seen.has(r.id) && regions.has(r.region)).map((r) => r.id),
   }
 }
+
+export const diffInstances = (stored: InstanceRecord[], fresh: InstanceRecord[], checked: Iterable<string>) =>
+  diffRecords(stored, fresh, checked, sameInstance)
 
 // ---------- Start, stop and reboot ----------
 
@@ -191,11 +195,12 @@ export function controlError(err: unknown): string {
   return `Couldn't reach AWS (${name || 'unknown error'}).`
 }
 
-/** What started the function: the app's live check, an action from the app, an EC2 state change, or the schedule. */
+/** What started the function: the app's live check, an action from the app, an EC2 state change, an Amplify deploy, or the schedule. */
 export type Trigger =
   | { kind: 'check'; costs: boolean }
   | { kind: 'control'; args: { action?: unknown; instanceId?: unknown; region?: unknown } }
   | { kind: 'state-change'; instanceId: string; region: string }
+  | { kind: 'deploy-change'; appId: string; region: string }
   | { kind: 'schedule' }
 
 export const STATE_CHANGE = 'EC2 Instance State-change Notification'
@@ -207,13 +212,16 @@ export function triggerOf(event: unknown): Trigger {
     fieldName?: string
     'detail-type'?: string
     region?: string
-    detail?: { 'instance-id'?: string }
+    detail?: { 'instance-id'?: string; appId?: string }
   }
   const field = e.info?.fieldName ?? e.fieldName
   if (field === 'controlEc2') return { kind: 'control', args: e.arguments ?? {} }
   if (field || e.arguments) return { kind: 'check', costs: e.arguments?.costs === true }
   if (e['detail-type'] === STATE_CHANGE && e.detail?.['instance-id'] && e.region) {
     return { kind: 'state-change', instanceId: e.detail['instance-id'], region: e.region }
+  }
+  if (e['detail-type'] === DEPLOY_CHANGE && e.detail?.appId && e.region) {
+    return { kind: 'deploy-change', appId: e.detail.appId, region: e.region }
   }
   return { kind: 'schedule' }
 }
