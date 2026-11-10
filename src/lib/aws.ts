@@ -1,11 +1,11 @@
 // What the AWS page shows: instance states and health, and costs per period and service. Pure, so it's tested.
-import { addUtcDays, monthStartOf, nextMonthStart, type CostDay } from '../../amplify/functions/aws-monitor/costs'
+import { addUtcDays, monthStartOf, nextMonthStart, type CostDay, type ProjectCosts } from '../../amplify/functions/aws-monitor/costs'
 import { actionsFor, CONTROL_TAG, fromStored, type Ec2Action, type InstanceRecord } from '../../amplify/functions/aws-monitor/ec2'
 import { dayDiff, fromISODate, monthDay, monthLong, weekdayShort } from './dates'
 import { ago } from './events'
 import { clockLabel } from './timeline'
 
-export type { CostDay, Ec2Action, InstanceRecord }
+export type { CostDay, Ec2Action, InstanceRecord, ProjectCosts }
 export { actionsFor, CONTROL_TAG }
 
 /** An instance as the app shows it: the stored record plus the last action sent from the app. */
@@ -34,6 +34,11 @@ export type CostSnapshot = {
   currency: string
   days: CostDay[]
   monthForecast: number | null
+  /**
+   * The same days per project (`project` tag; '' = Unallocated). Null when not available: rows and saved copies from
+   * before projects were fetched. Empty when there were no charges at all.
+   */
+  projects: ProjectCosts[] | null
 }
 
 export type Tone = 'ok' | 'busy' | 'idle' | 'bad'
@@ -264,11 +269,20 @@ export function periodTitle(asOf: string, period: CostPeriod): string {
   return `${monthLong(day(asOf))} so far`
 }
 
-/** The line under the period's total: the month's forecast, or a daily average to compare with. */
-export function periodNote(snapshot: CostSnapshot, period: CostPeriod): string | null {
-  if (!snapshot.asOf) return null
+/**
+ * The line under the period's total: the month's forecast, or a daily average to compare with. The forecast is the
+ * whole account's, so a project's view (`forecast` false) shows its daily average this month so far instead.
+ */
+export function periodNote(snapshot: CostSnapshot, period: CostPeriod, forecast = true): string | null {
+  const asOf = snapshot.asOf
+  if (!asOf) return null
   if (period === 'month') {
-    return snapshot.monthForecast === null ? null : `On track for ${money(snapshot.monthForecast, snapshot.currency)} by month end`
+    if (forecast) {
+      return snapshot.monthForecast === null ? null : `On track for ${money(snapshot.monthForecast, snapshot.currency)} by month end`
+    }
+    // Days before today; today is still filling in.
+    const before = periodDays(snapshot, 'month').filter((d) => d.date < asOf)
+    return before.length === 0 ? null : `About ${money(sumDays(before) / before.length, snapshot.currency)} a day so far`
   }
   const average = sumDays(periodDays(snapshot, 'week')) / 7
   return period === 'week'
@@ -316,6 +330,79 @@ export function barLabel(bars: Bar[], i: number): string | null {
   return n === 1 || n % 5 === 0 ? String(n) : null
 }
 
+// ---------- Costs by project ----------
+
+/** Readable names for known `project` tag values; any other value shows as it is. */
+const PROJECT_NAMES: Record<string, string> = {
+  'command-center': 'Command Center',
+  'wellbeing-app': 'Wellbeing App',
+  wellbeing: 'Wellbeing',
+  'family-photos': 'Family Photos',
+}
+
+export const UNALLOCATED = 'Unallocated'
+
+/** A `project` tag value's name: known ones spelled out, '' (no tag) as Unallocated, others unchanged. */
+export function projectLabel(project: string): string {
+  if (project === '') return UNALLOCATED
+  return PROJECT_NAMES[project] ?? project
+}
+
+export type ProjectOption = { project: string; label: string; total: number }
+
+/**
+ * The projects to pick from, as found in the fetched days: by spend over all of them (most first), Unallocated last.
+ * Every tag value is its own project, even when two look alike; a clash of names adds the tag value to tell them apart.
+ */
+export function projectOptions(snapshot: CostSnapshot): ProjectOption[] {
+  const options = (snapshot.projects ?? []).map((p) => ({ project: p.project, label: projectLabel(p.project), total: sumDays(p.days) }))
+  const counts = new Map<string, number>()
+  for (const o of options) counts.set(o.label, (counts.get(o.label) ?? 0) + 1)
+  return options
+    .map((o) => (counts.get(o.label)! > 1 && o.project !== '' ? { ...o, label: `${o.label} (${o.project})` } : o))
+    .sort((a, b) => Number(a.project === '') - Number(b.project === '') || b.total - a.total || a.label.localeCompare(b.label))
+}
+
+/**
+ * The costs to show for a project (null: All projects): its days in place of the account's, and no forecast, which
+ * is the whole account's. Null when that project isn't in the data (no projects yet, or gone after a refresh).
+ */
+export function projectView(snapshot: CostSnapshot, project: string | null): CostSnapshot | null {
+  if (project === null) return snapshot
+  const found = snapshot.projects?.find((p) => p.project === project)
+  return found ? { ...snapshot, days: found.days, monthForecast: null } : null
+}
+
+const isCostDay = (d: unknown): d is CostDay => {
+  const day = d as CostDay
+  return (
+    typeof day === 'object' && day !== null && typeof day.date === 'string' && typeof day.total === 'number' &&
+    typeof day.services === 'object' && day.services !== null && !Array.isArray(day.services)
+  )
+}
+
+/** Stored or saved project costs, checked; null when missing or damaged (shown as not available, never as zero). */
+export function toProjects(value: unknown): ProjectCosts[] | null {
+  let parsed = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return null
+    }
+  }
+  if (!Array.isArray(parsed)) return null
+  const ok = parsed.every(
+    (p) => typeof p === 'object' && p !== null && typeof p.project === 'string' && Array.isArray(p.days) && p.days.every(isCostDay),
+  )
+  return ok ? (parsed as ProjectCosts[]) : null
+}
+
+/** A cost snapshot saved on the device, which may come from an app version without project costs. */
+export function fromSavedCost(saved: CostSnapshot): CostSnapshot {
+  return { ...saved, projects: toProjects(saved.projects) }
+}
+
 /** The AwsCost row as stored (days as JSON) to a CostSnapshot. A damaged days field shows as no days. */
 export function toCostSnapshot(row: {
   syncedAt?: string | null
@@ -323,6 +410,7 @@ export function toCostSnapshot(row: {
   asOf?: string | null
   currency?: string | null
   days?: string | null
+  projects?: string | null
   monthForecast?: number | null
 }): CostSnapshot {
   let days: CostDay[] = []
@@ -339,5 +427,6 @@ export function toCostSnapshot(row: {
     currency: row.currency || 'USD',
     days,
     monthForecast: row.monthForecast ?? null,
+    projects: row.projects ? toProjects(row.projects) : null,
   }
 }

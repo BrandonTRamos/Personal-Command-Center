@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { mergeProjectDays, type ProjectCosts } from '../../amplify/functions/aws-monitor/costs'
+import { mockCosts } from '../data/mockAws'
 import {
   barLabel,
   chartBars,
+  fromSavedCost,
+  projectLabel,
+  projectOptions,
+  projectView,
+  toProjects,
   confirmFor,
   isChanging,
   lastActionLabel,
@@ -93,6 +100,7 @@ const snap = (over: Partial<CostSnapshot> = {}): CostSnapshot => ({
     { date: '2026-11-09', total: 2, services: { 'AWS Amplify': 1.5, 'Amazon Simple Storage Service': 0.5 } },
     { date: '2026-11-10', total: 0.1, services: { 'AWS Amplify': 0.1 } },
   ],
+  projects: null,
   ...over,
 })
 
@@ -270,6 +278,153 @@ describe('toCostSnapshot', () => {
       currency: 'USD',
       days: [],
       monthForecast: null,
+      projects: null,
     })
+  })
+
+  it('reads project costs, telling missing or damaged ones (not available) from none at all', () => {
+    const row = { days: '[]', asOf: '2026-11-10' }
+    // A row written before projects were fetched: not available, not all Unallocated.
+    expect(toCostSnapshot(row).projects).toBeNull()
+    expect(toCostSnapshot({ ...row, projects: null }).projects).toBeNull()
+    expect(toCostSnapshot({ ...row, projects: 'nope' }).projects).toBeNull()
+    expect(toCostSnapshot({ ...row, projects: '{"project":"a"}' }).projects).toBeNull()
+    expect(toCostSnapshot({ ...row, projects: '[{"project":"a","days":[{"date":"2026-11-01"}]}]' }).projects).toBeNull()
+    expect(toCostSnapshot({ ...row, projects: '[]' }).projects).toEqual([])
+    const good = [{ project: '', days: [{ date: '2026-11-01', total: 1, services: { Tax: 1 } }] }]
+    expect(toCostSnapshot({ ...row, projects: JSON.stringify(good) }).projects).toEqual(good)
+    expect(toProjects(good)).toEqual(good)
+  })
+
+  it('reads a copy saved on the device by an older app version', () => {
+    const { projects: _, ...old } = snap()
+    expect(fromSavedCost(old as CostSnapshot).projects).toBeNull()
+    expect(fromSavedCost(snap({ projects: [] })).projects).toEqual([])
+  })
+})
+
+// The same days as snap(), split between two projects.
+const projects: ProjectCosts[] = [
+  {
+    project: 'command-center',
+    days: [
+      { date: '2026-11-02', total: 0.8, services: { 'AWS Amplify': 0.8 } },
+      { date: '2026-11-09', total: 1.5, services: { 'AWS Amplify': 1.5 } },
+      { date: '2026-11-10', total: 0.1, services: { 'AWS Amplify': 0.1 } },
+    ],
+  },
+  {
+    project: '',
+    days: [
+      { date: '2026-11-02', total: 0.2, services: { 'Amazon Route 53': 0.2 } },
+      { date: '2026-11-03', total: 1, services: { 'AWS Amplify': 1 } },
+      { date: '2026-11-09', total: 0.5, services: { 'Amazon Simple Storage Service': 0.5 } },
+    ],
+  },
+]
+
+describe('costs by project', () => {
+  it('labels projects, keeping unknown tag values and look-alikes apart', () => {
+    expect(projectLabel('command-center')).toBe('Command Center')
+    expect(projectLabel('wellbeing-app')).toBe('Wellbeing App')
+    expect(projectLabel('wellbeing')).toBe('Wellbeing')
+    expect(projectLabel('family-photos')).toBe('Family Photos')
+    expect(projectLabel('')).toBe('Unallocated')
+    expect(projectLabel('side-quest')).toBe('side-quest')
+  })
+
+  it('offers the projects in the data by spend, Unallocated last', () => {
+    const day = (total: number) => [{ date: '2026-11-09', total, services: { S3: total } }]
+    const options = projectOptions(
+      snap({
+        projects: [
+          { project: '', days: day(9) },
+          { project: 'wellbeing', days: day(0.1) },
+          { project: 'wellbeing-app', days: day(2) },
+          { project: 'side-quest', days: day(3) },
+          // Unknown value spelled like a known project's name: both get their tag value.
+          { project: 'Command Center', days: day(1) },
+          { project: 'command-center', days: day(1) },
+        ],
+      }),
+    )
+    expect(options.map((o) => o.label)).toEqual([
+      'side-quest',
+      'Wellbeing App',
+      'Command Center (Command Center)',
+      'Command Center (command-center)',
+      'Wellbeing',
+      'Unallocated',
+    ])
+    expect(projectOptions(snap())).toEqual([])
+  })
+
+  it("shows a project's own total, bars and services for each period", () => {
+    const cost = snap({ projects })
+    const view = projectView(cost, 'command-center')!
+    expect(sumDays(periodDays(view, 'yesterday'))).toBe(1.5)
+    expect(sumDays(periodDays(view, 'week'))).toBe(1.5)
+    expect(sumDays(periodDays(view, 'month'))).toBeCloseTo(2.4)
+    expect(chartBars(view, 'month').slice(0, 3).map((b) => b.total)).toEqual([0, 0.8, 0])
+    expect(serviceBreakdown(periodDays(view, 'month')).map((s) => s.name)).toEqual(['AWS Amplify'])
+    const unallocated = projectView(cost, '')!
+    expect(sumDays(periodDays(unallocated, 'month'))).toBeCloseTo(1.7)
+    expect(serviceBreakdown(periodDays(unallocated, 'week')).map((s) => s.name)).toEqual(['AWS Amplify', 'Amazon Simple Storage Service'])
+  })
+
+  it('adds up to the whole account (All projects)', () => {
+    const cost = snap({ projects })
+    expect(projectView(cost, null)).toBe(cost)
+    for (const period of ['yesterday', 'week', 'month'] as const) {
+      const parts = projects.map((p) => sumDays(periodDays(projectView(cost, p.project)!, period)))
+      expect(parts.reduce((s, n) => s + n, 0)).toBeCloseTo(sumDays(periodDays(cost, period)), 9)
+    }
+  })
+
+  it('counts UTC week and month boundaries the same way for a project', () => {
+    const view = projectView(
+      snap({
+        asOf: '2026-11-03',
+        projects: [
+          {
+            project: 'a',
+            days: [
+              { date: '2026-10-26', total: 8, services: { S3: 8 } },
+              { date: '2026-10-31', total: 1, services: { S3: 1 } },
+              { date: '2026-11-01', total: 2, services: { S3: 2 } },
+              { date: '2026-11-03', total: 4, services: { S3: 4 } },
+            ],
+          },
+        ],
+      }),
+      'a',
+    )!
+    expect(sumDays(periodDays(view, 'week'))).toBe(3)
+    expect(sumDays(periodDays(view, 'month'))).toBe(6)
+    expect(sumDays(periodDays(view, 'yesterday'))).toBe(0)
+  })
+
+  it("never shows the account's forecast for a project", () => {
+    const cost = snap({ projects })
+    const view = projectView(cost, 'command-center')!
+    expect(view.monthForecast).toBeNull()
+    // Its daily average this month, before today (2.3 over Nov 1–9).
+    expect(periodNote(view, 'month', false)).toBe('About $0.26 a day so far')
+    expect(periodNote(view, 'week', false)).toBe('About $0.21 a day')
+    expect(periodNote(snap({ asOf: '2026-11-01', projects }), 'month', false)).toBeNull()
+    expect(periodNote(cost, 'month')).toBe('On track for $21.50 by month end')
+  })
+
+  it('has no view for a project that is missing or not available', () => {
+    expect(projectView(snap({ projects }), 'family-photos')).toBeNull()
+    expect(projectView(snap(), 'command-center')).toBeNull()
+  })
+
+  it('demo data: projects add up to the account, with Unallocated and differing services', () => {
+    const cost = mockCosts(new Date('2026-11-10T15:00:00Z'))
+    expect(cost.projects!.map((p) => p.project)).toContain('')
+    expect(mergeProjectDays(cost.projects!)).toEqual(cost.days)
+    const services = (p: string) => serviceBreakdown(projectView(cost, p)!.days, 99).map((s) => s.name).sort()
+    expect(services('command-center')).not.toEqual(services('family-photos'))
   })
 })

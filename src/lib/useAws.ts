@@ -3,7 +3,7 @@ import { mockApps, mockCosts, mockInstances } from '../data/mockAws'
 import { STATE_AFTER } from '../../amplify/functions/aws-monitor/ec2'
 import { backendConfigured, client } from './backend'
 import { toAmplifyApp, type AmplifyApp } from './amplifyApps'
-import { isChanging, toCostSnapshot, toInstance, type CostSnapshot, type Ec2Action, type Instance } from './aws'
+import { fromSavedCost, isChanging, toCostSnapshot, toInstance, type CostSnapshot, type Ec2Action, type Instance } from './aws'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { useSavedCopy } from './useSavedCopy'
@@ -109,7 +109,11 @@ function useBackendAws(): AwsApi {
 
   // Costs: the single AwsCost row.
   const costCopy = useSavedCopy<CostSnapshot>('awsCost')
-  const [cost, setCost] = useState<CostSnapshot | null>(() => costCopy.saved?.[0] ?? null)
+  const [cost, setCost] = useState<CostSnapshot | null>(() => {
+    // A copy saved by an older app version has no project costs: show them as not available yet.
+    const saved = costCopy.saved?.[0]
+    return saved ? fromSavedCost(saved) : null
+  })
   const acceptCost = costCopy.accept
   useEffect(() => {
     const sub = client!.models.AwsCost.observeQuery(paged()).subscribe({

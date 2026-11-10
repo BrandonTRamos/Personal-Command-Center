@@ -314,6 +314,11 @@ const schema = a.schema({
       currency: a.string(),
       /** JSON array of { date, total, services: { [service]: amount } } (CostDay in aws-monitor/costs.ts). */
       days: a.string(),
+      /**
+       * JSON array of { project, days } (ProjectCosts in aws-monitor/costs.ts): the same days split by the `project`
+       * cost allocation tag ('' = no tag). Null on rows written before projects were fetched.
+       */
+      projects: a.string(),
       /** Expected total for asOf's month: spent so far plus Cost Explorer's forecast. */
       monthForecast: a.float(),
     })
