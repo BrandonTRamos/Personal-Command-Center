@@ -1,9 +1,29 @@
 // What the AWS page shows: instance states and health, and costs per period and service. Pure, so it's tested.
 import { addUtcDays, monthStartOf, nextMonthStart, type CostDay } from '../../amplify/functions/aws-monitor/costs'
-import type { InstanceRecord } from '../../amplify/functions/aws-monitor/ec2'
-import { fromISODate, monthDay, monthLong, weekdayShort } from './dates'
+import { actionsFor, CONTROL_TAG, fromStored, type Ec2Action, type InstanceRecord } from '../../amplify/functions/aws-monitor/ec2'
+import { dayDiff, fromISODate, monthDay, monthLong, weekdayShort } from './dates'
+import { ago } from './events'
+import { clockLabel } from './timeline'
 
-export type { CostDay, InstanceRecord }
+export type { CostDay, Ec2Action, InstanceRecord }
+export { actionsFor, CONTROL_TAG }
+
+/** An instance as the app shows it: the stored record plus the last action sent from the app. */
+export type Instance = InstanceRecord & {
+  lastAction: Ec2Action | null
+  /** ISO datetime. */
+  lastActionAt: string | null
+}
+
+/** An Ec2Instance row (or a saved copy of one) as an Instance. */
+export function toInstance(row: Parameters<typeof fromStored>[0] & { lastAction?: string | null; lastActionAt?: string | null }): Instance {
+  const action = row.lastAction as Ec2Action | null | undefined
+  return {
+    ...fromStored(row),
+    lastAction: action === 'start' || action === 'stop' || action === 'reboot' ? action : null,
+    lastActionAt: row.lastActionAt ?? null,
+  }
+}
 
 /** The AwsCost row as the app uses it. */
 export type CostSnapshot = {
@@ -57,9 +77,56 @@ export function uptime(rec: Pick<InstanceRecord, 'state' | 'launchedAt'>, now: D
   return `Up ${Math.floor(hours / 24)} days`
 }
 
+/** Starting or stopping: the page checks more often until it settles. */
+export const isChanging = (state: string) => state === 'pending' || state === 'stopping' || state === 'shutting-down'
+
+/** "Stopped 2 min ago", for an instance stopped from the app (AWS doesn't say when other stops happened). */
+export function stoppedSince(rec: Pick<Instance, 'state' | 'lastAction' | 'lastActionAt'>, now: Date): string | null {
+  if (rec.state !== 'stopped' || rec.lastAction !== 'stop' || !rec.lastActionAt) return null
+  return `Stopped ${ago(new Date(rec.lastActionAt), now)}`
+}
+
+const PAST: Record<Ec2Action, string> = { start: 'Started', stop: 'Stopped', reboot: 'Rebooted' }
+
+/** "Stopped from Command Center · Today 9:14 AM": the last action sent from the app. */
+export function lastActionLabel(rec: Pick<Instance, 'lastAction' | 'lastActionAt'>, now: Date): string | null {
+  if (!rec.lastAction || !rec.lastActionAt) return null
+  const at = new Date(rec.lastActionAt)
+  if (Number.isNaN(at.getTime())) return null
+  const days = dayDiff(at, now)
+  const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${weekdayShort(at)}, ${monthDay(at)}`
+  return `${PAST[rec.lastAction]} from Command Center · ${day} ${clockLabel(at.getHours() * 60 + at.getMinutes())}`
+}
+
+export const ACTION_LABELS: Record<Ec2Action, { label: string; busy: string }> = {
+  start: { label: 'Start', busy: 'Starting…' },
+  stop: { label: 'Stop', busy: 'Stopping…' },
+  reboot: { label: 'Reboot', busy: 'Rebooting…' },
+}
+
+/** The "Are you sure?" step for Stop and Reboot; null for Start, which goes straight through. */
+export function confirmFor(
+  rec: Pick<Instance, 'id' | 'name' | 'publicIp' | 'elasticIp' | 'autoScalingGroup'>,
+  action: Ec2Action,
+): { title: string; message: string; confirmLabel: string } | null {
+  const name = rec.name ?? rec.id
+  if (action === 'reboot') {
+    return {
+      title: `Reboot ${name}?`,
+      message: "It restarts straight away and can't be reached for a minute or two. Its IP addresses stay the same.",
+      confirmLabel: 'Reboot',
+    }
+  }
+  if (action !== 'stop') return null
+  const parts = ['It will shut down. Anything running on it stops, and you can start it again from here.']
+  if (rec.publicIp && !rec.elasticIp) parts.push(`Its public IP (${rec.publicIp}) will change when it starts again.`)
+  if (rec.autoScalingGroup) parts.push(`It's in the Auto Scaling group ${rec.autoScalingGroup}, which may start a replacement.`)
+  return { title: `Stop ${name}?`, message: parts.join(' '), confirmLabel: 'Stop' }
+}
+
 /** Running first, then changing, stopped and terminated; by name within each. */
-export function sortInstances(list: InstanceRecord[]): InstanceRecord[] {
-  const order = (r: InstanceRecord) => STATES[r.state]?.order ?? 2
+export function sortInstances<T extends InstanceRecord>(list: T[]): T[] {
+  const order = (r: T) => STATES[r.state]?.order ?? 2
   return [...list].sort((a, b) => order(a) - order(b) || (a.name ?? a.id).localeCompare(b.name ?? b.id))
 }
 

@@ -246,7 +246,8 @@ const schema = a.schema({
 
   /**
    * An EC2 instance in this AWS account, any region (id = the instance id). Written only by the aws-monitor function:
-   * a live check while the AWS page is open, EC2 state changes as they happen, and a daily sweep. Read-only.
+   * a live check while the AWS page is open, EC2 state changes as they happen, a daily sweep, and controlEc2.
+   * Read-only for the app.
    */
   Ec2Instance: a
     .model({
@@ -265,6 +266,14 @@ const schema = a.schema({
       launchedAt: a.string(),
       platform: a.string(),
       zone: a.string(),
+      /** Tagged command-center:control = true, so the app can start, stop and reboot it. */
+      controllable: a.boolean(),
+      /** Its public IP is an Elastic IP (kept when it stops). */
+      elasticIp: a.boolean(),
+      autoScalingGroup: a.string(),
+      /** The last start, stop or reboot sent from the app, and when (ISO datetime). Kept until the next one. */
+      lastAction: a.string(),
+      lastActionAt: a.string(),
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 
@@ -306,6 +315,23 @@ const schema = a.schema({
     .mutation()
     .arguments({ costs: a.boolean() })
     .returns(a.ref('AwsCheck'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(awsMonitor)),
+
+  /** What controlEc2 did: the instance's state straight after, or why nothing was done. */
+  Ec2ActionResult: a.customType({
+    state: a.string(),
+    error: a.string(),
+  }),
+
+  /**
+   * Starts, stops or reboots an EC2 instance (action: start, stop or reboot). Only instances tagged
+   * command-center:control = true; the function checks the tag and its IAM policy only allows tagged ones.
+   */
+  controlEc2: a
+    .mutation()
+    .arguments({ instanceId: a.string().required(), region: a.string().required(), action: a.string().required() })
+    .returns(a.ref('Ec2ActionResult'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(awsMonitor)),
 

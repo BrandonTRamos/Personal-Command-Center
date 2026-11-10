@@ -9,6 +9,7 @@ import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { agentKeys as agentKeysFn } from './functions/agent-keys/resource'
 import { awsMonitor } from './functions/aws-monitor/resource'
+import { CONTROL_TAG } from './functions/aws-monitor/ec2'
 import { calendarSync } from './functions/calendar-sync/resource'
 import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
@@ -88,8 +89,9 @@ const taskStream = new EventSourceMapping(Stack.of(taskTable), 'TaskRepeatStream
 })
 taskStream.node.addDependency(streamAccess)
 
-// The AWS page (read-only): EC2 instances in every region and the account's costs. Describe and Cost Explorer reads
-// only; it can't start, stop or change anything. Cost Explorer requests cost $0.01 each (costs.ts limits how often).
+// The AWS page: EC2 instances in every region and the account's costs. Describe and Cost Explorer reads, plus start,
+// stop and reboot of instances tagged command-center:control = true (below). Cost Explorer requests cost $0.01 each
+// (costs.ts limits how often).
 const awsMonitorLambda = backend.awsMonitor.resources.lambda
 awsMonitorLambda.addToRolePolicy(
   new PolicyStatement({
@@ -102,6 +104,16 @@ awsMonitorLambda.addToRolePolicy(
       'ce:GetCostForecast',
     ],
     resources: ['*'],
+  }),
+)
+// Start, stop and reboot, only for instances carrying the control tag (any region). Nothing else can be changed:
+// no terminate, no tag edits, so an instance can't be made controllable from here.
+awsMonitorLambda.addToRolePolicy(
+  new PolicyStatement({
+    effect: Effect.ALLOW,
+    actions: ['ec2:StartInstances', 'ec2:StopInstances', 'ec2:RebootInstances'],
+    resources: [`arn:aws:ec2:*:${Stack.of(awsMonitorLambda).account}:instance/*`],
+    conditions: { StringEqualsIgnoreCase: { [`aws:ResourceTag/${CONTROL_TAG}`]: 'true' } },
   }),
 )
 // EC2 state changes (started, stopped, …) reach the function as they happen, so the page updates at once. EventBridge

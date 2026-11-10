@@ -1,8 +1,8 @@
 // Demo data for the AWS page (no backend), generated relative to now.
 import { addUtcDays, costWindow, monthForecast, nextMonthStart, utcDay, type CostDay } from '../../amplify/functions/aws-monitor/costs'
-import type { CostSnapshot, InstanceRecord } from '../lib/aws'
+import type { CostSnapshot, Instance } from '../lib/aws'
 
-export function mockInstances(now: Date): InstanceRecord[] {
+export function mockInstances(now: Date): Instance[] {
   return [
     {
       id: 'i-0a1b2c3d4e5f60718',
@@ -17,6 +17,11 @@ export function mockInstances(now: Date): InstanceRecord[] {
       launchedAt: new Date(now.getTime() - 3 * 86_400_000 - 5 * 3_600_000).toISOString(),
       platform: 'Linux/UNIX',
       zone: 'us-east-1a',
+      controllable: true,
+      elasticIp: false,
+      autoScalingGroup: null,
+      lastAction: 'start',
+      lastActionAt: new Date(now.getTime() - 3 * 86_400_000 - 5 * 3_600_000).toISOString(),
     },
     {
       id: 'i-09f8e7d6c5b4a3921',
@@ -31,6 +36,30 @@ export function mockInstances(now: Date): InstanceRecord[] {
       launchedAt: null,
       platform: 'Linux/UNIX',
       zone: 'us-west-2b',
+      controllable: true,
+      elasticIp: false,
+      autoScalingGroup: null,
+      lastAction: null,
+      lastActionAt: null,
+    },
+    {
+      id: 'i-04c3b2a1f0e9d8c76',
+      region: 'eu-west-1',
+      name: 'vpn',
+      instanceType: 't4g.nano',
+      state: 'running',
+      systemStatus: 'ok',
+      instanceStatus: 'ok',
+      publicIp: '52.48.7.91',
+      privateIp: '172.31.9.40',
+      launchedAt: new Date(now.getTime() - 41 * 86_400_000).toISOString(),
+      platform: 'Linux/UNIX',
+      zone: 'eu-west-1c',
+      controllable: false,
+      elasticIp: true,
+      autoScalingGroup: null,
+      lastAction: null,
+      lastActionAt: null,
     },
   ]
 }

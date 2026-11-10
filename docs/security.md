@@ -20,7 +20,9 @@ The Function URL remains public with bearer authentication inside Lambda. Per-ke
 
 ## AWS page
 
-The `aws-monitor` function's role can only read: `ec2:DescribeRegions`, `ec2:DescribeInstances`, `ec2:DescribeInstanceStatus`, `ce:GetCostAndUsage` and `ce:GetCostForecast` on `*` (these actions don't support narrower resources). It cannot start, stop, terminate or modify instances. The page shows instance ids, public and private IPs and the account's costs to the signed-in user; the `Ec2Instance` and `AwsCost` models are read-only to app users, written only by the function. Adding start/stop later means new `ec2:StartInstances`/`StopInstances` permissions, ideally limited by tag, and a confirmation in the app.
+The `aws-monitor` function's role reads `ec2:DescribeRegions`, `ec2:DescribeInstances`, `ec2:DescribeInstanceStatus`, `ce:GetCostAndUsage` and `ce:GetCostForecast` on `*` (these actions don't support narrower resources). It can also call `ec2:StartInstances`, `ec2:StopInstances` and `ec2:RebootInstances`, but only on instances in this account tagged `command-center:control` = `true` (an IAM `aws:ResourceTag` condition, case-insensitive on the value). It cannot terminate, modify or tag instances, so it can't make an instance controllable itself: the tag is added by hand in the EC2 console. The function checks the tag again before acting and validates the instance id, region and action.
+
+Controls are app-only: the `controlEc2` mutation needs a Cognito user (MFA), and there is no MCP tool for it. Stop and Reboot are confirmed in the app. CloudTrail records each call under the function's role; the app keeps the last action on the instance's row. The page shows instance ids, public and private IPs and the account's costs to the signed-in user; the `Ec2Instance` and `AwsCost` models are read-only to app users, written only by the function.
 
 ## Briefing and hosting policy
 
