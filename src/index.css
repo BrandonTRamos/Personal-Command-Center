@@ -246,6 +246,32 @@ h2 {
 
 .tab:active { transform: scale(0.95); }
 
+/* More groups the phone's secondary destinations. */
+.more-list { overflow: hidden; }
+
+.more-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 84px;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.more-link + .more-link { border-top: 1px solid var(--divider); }
+.more-link:active { background: var(--press); }
+.more-link:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 12px; }
+.more-link > svg { flex-shrink: 0; color: var(--text-muted); }
+.more-icon { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: var(--bg); color: var(--text-2); }
+.more-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.more-link-text strong { font-size: 16px; font-weight: 800; }
+.more-link-text > span { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.more-back { align-self: flex-start; gap: 2px; min-height: 44px; margin: -12px 0 8px -6px; }
+
 /* Compact title: a slim frosted bar with the screen's name, faded in once the large title scrolls away (iOS style).
    Positioned against .main, so it stays put while the screen scrolls under it. */
 .nav-title {
@@ -1537,19 +1563,6 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .settings-label { font-size: 15px; font-weight: 700; }
-
-/* A row that opens another page (Settings > AWS dashboard). */
-.settings-link {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  text-align: left;
-}
-.settings-link > svg { flex-shrink: 0; color: var(--text-2); }
-.settings-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 
 .key-scopes { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 .key-scopes .settings-row { justify-content: flex-start; }

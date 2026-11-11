@@ -10,13 +10,9 @@ import { useSheet } from '../lib/useSheet'
 import { NotifyToggle } from './NotifyToggle'
 import { SignOutButton } from './SignOutButton'
 import { TOOL_SCOPES, type ToolScope } from '../../amplify/functions/agent-keys/policy'
-import { ChevronRightIcon, ServerIcon } from './Icons'
 
-/**
- * Settings: notifications (this device, plus what's sent and when) and MCP agent keys. On the phone it's also the way
- * to the AWS page (`onOpenAws`); desktop has AWS in the sidebar instead.
- */
-export function SettingsSheet({ onClose, onOpenAws }: { onClose: () => void; onOpenAws?: () => void }) {
+/** Settings: notifications (this device, plus what's sent and when), MCP agent keys and sign-out. */
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const sheetRef = useSheet(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -29,19 +25,6 @@ export function SettingsSheet({ onClose, onOpenAws }: { onClose: () => void; onO
         onClick={(e) => e.stopPropagation()}
       >
         <h2>Settings</h2>
-        {onOpenAws && (
-          <section className="settings-section" aria-label="AWS">
-            <h3>AWS</h3>
-            <button type="button" className="settings-row settings-link" onClick={onOpenAws}>
-              <ServerIcon size={20} />
-              <span className="settings-link-text">
-                <span className="settings-label">AWS dashboard</span>
-                <span className="settings-hint">EC2 instances and this month's costs</span>
-              </span>
-              <ChevronRightIcon size={18} />
-            </button>
-          </section>
-        )}
         <NotificationSection />
         <AgentKeySection />
         <SignOutButton />

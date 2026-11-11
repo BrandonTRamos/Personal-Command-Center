@@ -3,8 +3,8 @@ import { AddTaskSheet } from './components/AddTaskSheet'
 import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
-import { TabBar, type Tab } from './components/TabBar'
-import type { Page } from './components/tabs'
+import { TabBar } from './components/TabBar'
+import type { MobileTab, Page } from './components/tabs'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, useOpenFromNotification } from './lib/openFromNotification'
@@ -21,16 +21,17 @@ import { Briefings } from './screens/Briefings'
 import { Calendar } from './screens/Calendar'
 import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
+import { More } from './screens/More'
 
 const DesktopApp = lazy(() => import('./desktop/DesktopApp').then((m) => ({ default: m.DesktopApp })))
 const House = lazy(() => import('./screens/House').then(m => ({ default: m.House })))
+const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.AwsScreen })))
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
   // Opened from a "new briefing" notification: start on that briefing.
-  // Desktop can also show the AWS page (sidebar); the phone opens AWS from Settings, so it shows Today instead.
-  const [page, setTab] = useState<Page>(() => (briefingFromUrl() ? 'briefings' : 'today'))
-  const tab: Tab = page === 'aws' ? 'today' : page
+  const [page, setTab] = useState<Page | 'more'>(() => (briefingFromUrl() ? 'briefings' : 'today'))
+  const tab: MobileTab = page === 'house' || page === 'aws' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
@@ -60,7 +61,7 @@ function App() {
   const brief = useSummaries(now, briefTasks)
   useBadgeSeen()
   const openAdd = (due?: string) => setAdding({ due })
-  const goTo = (next: Tab, day?: string) => {
+  const goTo = (next: Page | 'more', day?: string) => {
     setTab(next)
     setCalendarDay(day)
   }
@@ -73,7 +74,7 @@ function App() {
     return (
       <Suspense fallback={null}>
         <DesktopApp
-          tab={page}
+          tab={page === 'more' ? 'today' : page}
           onTab={setTab}
           tasks={tasks}
           taskApi={taskApi}
@@ -131,11 +132,17 @@ function App() {
           />
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
-        {tab === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} /></Suspense>}
+        {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
+        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} onBack={() => goTo('more')} /></Suspense>}
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} />
       <UpdateBanner />
       <SaveErrorToast />
+      {page === 'aws' && (
+        <Suspense fallback={null}>
+          <AwsScreen onClose={() => goTo('more')} />
+        </Suspense>
+      )}
       {reading && (
         <BriefingReader
           briefing={reading}

@@ -347,6 +347,18 @@ const EDGES = [
 
 // `edges` are from>to pairs from EDGES; the boxes they touch light up, plus any listed in `extra`.
 const FEATURES = [
+  {
+    id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More opens House and the AWS dashboard; AWS has moved out of Settings. Desktop keeps House and AWS in its sidebar.',
+    edges: [],
+    extra: ['pwa'],
+    flow: [
+      'Mobile and desktop use separate tab lists. Briefings keeps its unread dot immediately left of More.',
+      'House keeps More selected and offers Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
+      'Navigation runs locally; House and AWS keep their existing data paths and lazy-loaded screens.',
+    ],
+    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/App.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
+  },
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
@@ -457,7 +469,7 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, mark it done, and keep its service history. Due jobs also appear in Today and Tasks.',
+    what: 'Import the 27 maintenance jobs once, schedule work, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
@@ -607,7 +619,7 @@ const FEATURES = [
   // AWS
   {
     id: 'aws-page', area: 'AWS', name: 'AWS dashboard',
-    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: Settings > AWS dashboard; desktop: AWS in the sidebar.',
+    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS in the sidebar.',
     edges: ['pwa>appsync', 'appsync>awsMonitor', 'awsMonitor>appsync', 'awsMonitor>awsApis', 'awsApis>awsMonitor', 'appsync>dynamodb'],
     extra: ['scheduler'],
     flow: [
