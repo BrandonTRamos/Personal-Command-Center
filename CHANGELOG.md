@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-11
+
+### Changed
+- On the phone, the bottom tabs are now Today, Calendar, Tasks, Briefings and More. More opens House and the AWS dashboard; AWS has moved out of Settings. Desktop navigation stays the same.
+
 ## 2026-11-10
 
 ### Added

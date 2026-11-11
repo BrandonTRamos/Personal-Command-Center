@@ -1,14 +1,26 @@
-import { CalendarIcon, CheckSquareIcon, HomeIcon, NewspaperIcon, WrenchIcon } from './Icons'
+import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, WrenchIcon } from './Icons'
 
 export type Tab = 'today' | 'calendar' | 'tasks' | 'house' | 'briefings'
 
-/** What the main area can show: a tab, or (desktop sidebar) the AWS page. On the phone AWS opens from Settings. */
+/** Desktop pages; mobile reaches House and AWS through More. */
 export type Page = Tab | 'aws'
+export type MobileTab = Exclude<Tab, 'house'> | 'more'
 
-export const TABS = [
+const PRIMARY_TABS = [
   { id: 'today', label: 'Today', Icon: HomeIcon },
   { id: 'calendar', label: 'Calendar', Icon: CalendarIcon },
   { id: 'tasks', label: 'Tasks', Icon: CheckSquareIcon },
+] as const
+const BRIEFINGS_TAB = { id: 'briefings', label: 'Briefings', Icon: NewspaperIcon } as const
+
+export const TABS = [
+  ...PRIMARY_TABS,
   { id: 'house', label: 'House', Icon: WrenchIcon },
-  { id: 'briefings', label: 'Briefings', Icon: NewspaperIcon },
+  BRIEFINGS_TAB,
+] as const
+
+export const MOBILE_TABS = [
+  ...PRIMARY_TABS,
+  BRIEFINGS_TAB,
+  { id: 'more', label: 'More', Icon: MoreIcon },
 ] as const

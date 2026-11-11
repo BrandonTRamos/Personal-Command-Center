@@ -1,18 +1,18 @@
-import { TABS, type Tab } from './tabs'
+import { MOBILE_TABS, type MobileTab } from './tabs'
 
-export type { Tab }
+export type { Tab } from './tabs'
 
 type Props = {
-  active: Tab
-  onChange: (tab: Tab) => void
+  active: MobileTab
+  onChange: (tab: MobileTab) => void
   /** Tabs with something new, marked with a dot (e.g. unread briefings). */
-  dots?: Partial<Record<Tab, boolean>>
+  dots?: Partial<Record<MobileTab, boolean>>
 }
 
 export function TabBar({ active, onChange, dots = {} }: Props) {
   return (
     <nav className="tabbar" aria-label="Main">
-      {TABS.map(({ id, label, Icon }) => {
+      {MOBILE_TABS.map(({ id, label, Icon }) => {
         const on = id === active
         return (
           <button
