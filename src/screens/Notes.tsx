@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react'
 import type { NewTask, Note } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SparkIcon } from '../components/Icons'
+import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { NoteSheet } from '../components/NoteSheet'
 import { toISODate } from '../lib/dates'
-import { noteLabel, noteMeta, taskFromNote } from '../lib/notes'
+import { findingsMeta, noteLabel, noteMeta, researchState, taskFromNote } from '../lib/notes'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
-import { useNotes, type NoteFields } from '../lib/useNotes'
+import { useNotes } from '../lib/useNotes'
 
 type Props = {
   /** How a note becomes a task, and how its Undo takes the task away again. */
@@ -35,8 +35,8 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
   // The sheet: a new note (null id) or the one being edited.
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
-  // The note being made into a task, with its title and text as they stood.
-  const [making, setMaking] = useState<{ note: Note; fields: NoteFields } | null>(null)
+  // The note being made into a task, as it stood (with any edits from the sheet).
+  const [making, setMaking] = useState<Note | null>(null)
   // The note just moved to Tasks, for Undo.
   const [moved, setMoved] = useState<{ note: Note; taskId: string } | null>(null)
   const editNote = editing?.id ? api.notes.find((n) => n.id === editing.id) : undefined
@@ -48,16 +48,16 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
     return () => window.clearTimeout(timer)
   }, [moved])
 
-  const makeTask = (note: Note, fields: NoteFields) => {
+  const makeTask = (note: Note) => {
     setEditing(null)
-    setMaking({ note, fields })
+    setMaking(note)
   }
 
   const addTask = (task: NewTask) => {
     if (!making) return
     const { id, saved } = tasks.add(task)
-    api.moveToTask(making.note.id, id, saved)
-    setMoved({ note: making.note, taskId: id })
+    api.moveToTask(making.id, id, saved)
+    setMoved({ note: making, taskId: id })
   }
 
   const undoMove = () => {
@@ -111,6 +111,7 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
                   <p className="note-text">
                     <Linkify text={note.text} />
                   </p>
+                  <NoteResearch note={note} now={now} />
                 </RowOpen>
                 <footer className="note-foot">
                   <span className="note-meta">
@@ -121,7 +122,7 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
                     type="button"
                     className="note-task-btn"
                     aria-label={`Make “${noteLabel(note)}” a task`}
-                    onClick={() => makeTask(note, { title: note.title, text: note.text })}
+                    onClick={() => makeTask(note)}
                   >
                     <CheckSquareIcon size={16} />
                     Make it a task
@@ -147,10 +148,16 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
           onClose={() => setEditing(null)}
           onMakeTask={
             editNote
-              ? (fields) => {
+              ? (edit) => {
                   // Keep any edits made in the sheet before it leaves the screen.
-                  if (fields.title !== editNote.title || fields.text !== editNote.text) api.update(editNote.id, fields)
-                  makeTask({ ...editNote, ...fields }, fields)
+                  const changed =
+                    edit.title !== editNote.title ||
+                    edit.text !== editNote.text ||
+                    edit.research !== (editNote.research ?? false) ||
+                    edit.removeFindings
+                  if (changed) api.update(editNote.id, edit)
+                  const { removeFindings, ...fields } = edit
+                  makeTask({ ...editNote, ...fields, ...(removeFindings ? { findings: undefined } : {}) })
                 }
               : undefined
           }
@@ -166,7 +173,7 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
       )}
       {making && (
         <AddTaskSheet
-          start={taskFromNote({ ...making.note, ...making.fields }, toISODate(now))}
+          start={taskFromNote(making, toISODate(now))}
           categories={categories}
           onAdd={addTask}
           onClose={() => setMaking(null)}
@@ -184,5 +191,30 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
         />
       )}
     </>
+  )
+}
+
+/** Under a note's text: "Research requested" while an agent hasn't answered, then its findings (first lines). */
+function NoteResearch({ note, now }: { note: Note; now: Date }) {
+  const state = researchState(note)
+  if (state === 'none') return null
+  if (state === 'requested') {
+    return (
+      <span className="note-research-tag">
+        <SearchIcon size={13} />
+        Research requested
+      </span>
+    )
+  }
+  return (
+    <div className="note-findings">
+      <span className="note-findings-who">
+        <SearchIcon size={13} />
+        {findingsMeta(note, now)}
+      </span>
+      <p className="note-findings-text clamped">
+        <Linkify text={note.findings!} />
+      </p>
+    </div>
   )
 }

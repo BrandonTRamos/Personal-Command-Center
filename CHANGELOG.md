@@ -9,6 +9,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Notes, under More on the phone and in the desktop sidebar. Each note is its own card with an optional title, the text (links are tappable) and who wrote it and when. Tap + to write one, tap a card to edit or delete it. "Make it a task" opens a new task filled in with the note, due today, for you to adjust; once added, the note leaves Notes, with Undo for a few seconds.
 - Agents can add notes too, with a new add_note tool. A key only gets it if it's made from now on: make a new key in Settings > Agent keys for any agent that should add notes.
+- Research on notes. Switch on Research in a note and it shows "Research requested"; an agent picks it up, looks into it and posts what it found in a shaded section under the note, with its name and the time (links are tappable). Remove the findings in the note to clear them, or to have it researched again while Research is still on. Making a researched note into a task copies the findings into the task's notes. Agents use two new tools, get_research_requests and post_research, which also need a key made from now on.
 
 ## 2026-11-11
 

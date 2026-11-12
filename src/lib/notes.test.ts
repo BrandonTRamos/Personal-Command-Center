@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Note } from '../data/types'
-import { checkNote, noteLabel, noteMeta, shownNotes, taskFromNote } from './notes'
+import {
+  checkFindings, checkNote, findingsMeta, noteLabel, noteMeta, researchQueue, researchRefusal, researchState, shownNotes, taskFromNote,
+} from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
 
@@ -61,10 +63,58 @@ describe('taskFromNote', () => {
     })
   })
 
+  it('adds research findings after the text, naming the agent', () => {
+    const researched = note({ title: 'Heat pumps', text: 'Worth it here?', findings: 'Yes: rebates cover 30%.', researchSource: 'Researcher' })
+    expect(taskFromNote(researched, '2026-11-12').description).toBe('Worth it here?\n\nResearch (Researcher):\nYes: rebates cover 30%.')
+    expect(taskFromNote(note({ text: 'Heat pumps', findings: 'Yes.' }), '2026-11-12').description).toBe('Research (agent):\nYes.')
+  })
+
   it('cuts a long title to fit a task', () => {
     const task = taskFromNote(note({ text: 'y'.repeat(300) }), '2026-11-12')
     expect(task.title).toHaveLength(200)
     expect(task.title.endsWith('…')).toBe(true)
     expect(task.description).toBe('y'.repeat(300))
+  })
+})
+
+describe('research', () => {
+  it('is requested while the switch is on and done once findings arrive', () => {
+    expect(researchState(note({}))).toBe('none')
+    expect(researchState(note({ research: true }))).toBe('requested')
+    expect(researchState(note({ research: true, findings: 'Found it' }))).toBe('done')
+    // Findings stay shown even if the switch is later turned off.
+    expect(researchState(note({ research: false, findings: 'Found it' }))).toBe('done')
+  })
+
+  it('queues requested notes still on the screen, oldest first', () => {
+    const list = [
+      note({ id: 'new', research: true, createdAt: '2026-11-12T10:00:00Z' }),
+      note({ id: 'done', research: true, findings: 'x', createdAt: '2026-11-01T10:00:00Z' }),
+      note({ id: 'task', research: true, taskId: 't1', createdAt: '2026-11-01T10:00:00Z' }),
+      note({ id: 'off', createdAt: '2026-11-01T10:00:00Z' }),
+      note({ id: 'old', research: true, createdAt: '2026-11-02T10:00:00Z' }),
+    ]
+    expect(researchQueue(list).map((n) => n.id)).toEqual(['old', 'new'])
+  })
+
+  it('only takes findings for notes that ask for research', () => {
+    expect(researchRefusal(null)).toMatch(/No note/)
+    expect(researchRefusal({ research: true, taskId: 't1' })).toMatch(/made into a task/)
+    expect(researchRefusal({ research: false })).toMatch(/doesn't ask for research/)
+    expect(researchRefusal({ research: true })).toBeNull()
+  })
+
+  it('checks findings', () => {
+    expect(checkFindings('  Rebates cover 30%\nSource: https://a.b  ')).toEqual({ ok: true, findings: 'Rebates cover 30%\nSource: https://a.b' })
+    expect(checkFindings('  ')).toEqual({ ok: false, error: 'findings is required' })
+    expect(checkFindings(5)).toEqual({ ok: false, error: 'findings must be a string' })
+    expect(checkFindings('x'.repeat(20001))).toMatchObject({ ok: false })
+    expect(checkFindings('x'.repeat(20000))).toMatchObject({ ok: true })
+  })
+
+  it('says who posted the findings and when', () => {
+    const now = new Date('2026-11-12T15:00:00-05:00')
+    expect(findingsMeta(note({ researchSource: 'Researcher', researchedAt: '2026-11-12T10:02:00-05:00' }), now)).toBe('Researcher · Today, 10:02 AM')
+    expect(findingsMeta(note({}), now)).toBe('Agent')
   })
 })

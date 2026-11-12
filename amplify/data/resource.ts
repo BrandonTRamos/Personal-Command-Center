@@ -95,6 +95,13 @@ const schema = a.schema({
       source: a.string(),
       /** The task the user turned it into ("Make it a task"); the note then leaves the Notes screen. */
       taskId: a.string(),
+      /** The Research switch: the user wants an agent to look into it (MCP get_research_requests). */
+      research: a.boolean(),
+      /** What the agent found (MCP post_research), shown under the note. */
+      findings: a.string(),
+      /** The agent that posted the findings. */
+      researchSource: a.string(),
+      researchedAt: a.datetime(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

@@ -1,35 +1,45 @@
 import { useState, type SubmitEvent } from 'react'
 import type { Note } from '../data/types'
-import { checkNote, noteMeta, NOTE_TEXT_MAX, NOTE_TITLE_MAX } from '../lib/notes'
+import { checkNote, findingsMeta, noteMeta, NOTE_TEXT_MAX, NOTE_TITLE_MAX } from '../lib/notes'
 import { useNow } from '../lib/now'
-import type { NoteFields } from '../lib/useNotes'
+import type { NoteEdit } from '../lib/useNotes'
 import { useSheet } from '../lib/useSheet'
-import { CheckSquareIcon } from './Icons'
+import { CheckSquareIcon, SearchIcon } from './Icons'
+import { Linkify } from './Linkify'
 
 type Props = {
   /** The note being edited; none for a new one. */
   note?: Note
-  onSave: (fields: NoteFields) => void
+  onSave: (edit: NoteEdit) => void
   onClose: () => void
   /** Existing notes only: the note as it stands in the sheet, to make into a task. */
-  onMakeTask?: (fields: NoteFields) => void
+  onMakeTask?: (edit: NoteEdit) => void
   onDelete?: () => void
 }
 
-/** Writes a new note, or edits one (with Make it a task and Delete). */
+/** Writes a new note, or edits one (with Research, its findings, Make it a task and Delete). */
 export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete }: Props) {
   const sheetRef = useSheet(onClose)
   const now = useNow()
   const [title, setTitle] = useState(note?.title ?? '')
   const [text, setText] = useState(note?.text ?? '')
+  const [research, setResearch] = useState(note?.research ?? false)
+  // Removing findings waits for Save, so Cancel (or Undo) keeps them.
+  const [removeFindings, setRemoveFindings] = useState(false)
   const check = checkNote({ title, text })
-  const changed = !note || title.trim() !== (note.title ?? '') || text.trim() !== note.text
-  const fields = check.ok ? { title: check.title, text: check.text } : null
+  const changed =
+    !note ||
+    title.trim() !== (note.title ?? '') ||
+    text.trim() !== note.text ||
+    research !== (note.research ?? false) ||
+    removeFindings
+  const edit: NoteEdit | null = check.ok ? { title: check.title, text: check.text, research, removeFindings } : null
+  const findings = note?.findings && !removeFindings ? note.findings : null
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!fields) return
-    if (changed) onSave(fields)
+    if (!edit) return
+    if (changed) onSave(edit)
     onClose()
   }
 
@@ -65,8 +75,48 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete }: Props
           onChange={(e) => setText(e.target.value)}
         />
         {note && <p className="muted-13">{noteMeta(note, now)}</p>}
+
+        <label className="note-research-switch">
+          <input type="checkbox" role="switch" className="switch" checked={research} onChange={(e) => setResearch(e.target.checked)} />
+          <span className="note-research-label">
+            <strong>Research</strong>
+            <span>
+              {findings
+                ? 'An agent researched this. Its findings are below.'
+                : research
+                  ? 'An agent will look into this and post what it finds under the note.'
+                  : 'Ask an agent to look into this for you.'}
+            </span>
+          </span>
+        </label>
+
+        {findings && note && (
+          <section className="note-findings" aria-label="Research findings">
+            <div className="note-findings-head">
+              <span className="note-findings-who">
+                <SearchIcon size={14} />
+                {findingsMeta(note, now)}
+              </span>
+              <button type="button" className="link-btn" onClick={() => setRemoveFindings(true)}>
+                Remove
+              </button>
+            </div>
+            <p className="note-findings-text">
+              <Linkify text={findings} />
+            </p>
+          </section>
+        )}
+        {removeFindings && (
+          <p className="muted-13 note-findings-removed">
+            {research ? 'Findings will be removed when you save, and an agent will research this again.' : 'Findings will be removed when you save.'}{' '}
+            <button type="button" className="link-btn" onClick={() => setRemoveFindings(false)}>
+              Undo
+            </button>
+          </p>
+        )}
+
         {note && onMakeTask && (
-          <button type="button" className="btn note-make-task" disabled={!fields} onClick={() => fields && onMakeTask(fields)}>
+          <button type="button" className="btn note-make-task" disabled={!edit} onClick={() => edit && onMakeTask(edit)}>
             <CheckSquareIcon size={18} />
             Make it a task
           </button>
@@ -80,7 +130,7 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete }: Props
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={!fields}>
+          <button type="submit" className="btn primary" disabled={!edit}>
             {note ? 'Save' : 'Add note'}
           </button>
         </div>

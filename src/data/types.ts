@@ -87,6 +87,14 @@ export type Note = {
   source?: string
   /** Set when the user turned it into a task; it then leaves the Notes screen. */
   taskId?: string
+  /** The Research switch: the user wants an agent to research it (MCP get_research_requests). */
+  research?: boolean
+  /** What the agent found (MCP post_research), shown under the note. */
+  findings?: string
+  /** The agent that posted the findings. */
+  researchSource?: string
+  /** ISO datetime the findings were posted. */
+  researchedAt?: string
   createdAt?: string
   updatedAt?: string
 }

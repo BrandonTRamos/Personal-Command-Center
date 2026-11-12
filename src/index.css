@@ -327,6 +327,46 @@ h2 {
 textarea.note-field { min-height: 180px; }
 .note-make-task { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; }
 .notes-desktop .note-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+/* Research: the switch in the sheet, the tag while waiting, and the agent's findings under the note. */
+.note-research-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.note-research-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.note-research-label strong { font-size: 15px; font-weight: 700; }
+.note-research-label span { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.note-research-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.note-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--chip);
+}
+.note-findings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.note-findings-head .link-btn { min-height: 32px; font-size: 13px; }
+.note-findings-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.note-findings-who svg { flex-shrink: 0; }
+.note-findings-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-findings-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.note-findings-removed .link-btn { display: inline; min-height: 0; padding: 0; font-size: 13px; }
 
 /* Compact title: a slim frosted bar with the screen's name, faded in once the large title scrolls away (iOS style).
    Positioned against .main, so it stays put while the screen scrolls under it. */

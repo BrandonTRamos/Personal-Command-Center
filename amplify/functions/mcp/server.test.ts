@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
+import type { Note } from '../../../src/data/types'
 
 let calls: [string, Record<string, unknown>][] = []
+let notes: Note[] = []
 
 const store: Store = {
   async authenticate(token) {
@@ -20,6 +22,15 @@ const store: Store = {
   async addNote(input) {
     calls.push(['note', input])
     return { id: 'n1' }
+  },
+  async researchNotes() {
+    return notes.filter((n) => n.research)
+  },
+  async getNote(id) {
+    return notes.find((n) => n.id === id) ?? null
+  },
+  async postResearch(input) {
+    calls.push(['research', input])
   },
   async taskCategories() {
     return ['Errands', 'Home']
@@ -50,6 +61,7 @@ async function tool(name: string, args: Record<string, unknown>) {
 
 beforeEach(() => {
   calls = []
+  notes = []
 })
 
 describe('transport', () => {
@@ -156,7 +168,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -227,6 +239,49 @@ describe('add_note', () => {
       body: JSON.stringify(rpc('tools/call', { name: 'add_note', arguments: { text: 'x' } })),
     })
     expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('research', () => {
+  it('lists notes waiting for research, oldest first, without done ones or ones made into tasks', async () => {
+    notes = [
+      { id: 'b', text: 'Best heat pump for a cold climate?', research: true, createdAt: '2026-11-12T10:00:00Z' },
+      { id: 'a', title: 'Tires', text: 'Winter tires worth it?', source: 'Inbox agent', research: true, createdAt: '2026-11-10T10:00:00Z' },
+      { id: 'c', text: 'done', research: true, findings: 'x', createdAt: '2026-11-01T10:00:00Z' },
+      { id: 'd', text: 'task', research: true, taskId: 't1', createdAt: '2026-11-01T10:00:00Z' },
+      { id: 'e', text: 'off', createdAt: '2026-11-01T10:00:00Z' },
+    ]
+    const { result } = await tool('get_research_requests', {})
+    expect(result).toEqual({
+      notes: [
+        { id: 'a', title: 'Tires', text: 'Winter tires worth it?', addedBy: 'Inbox agent', createdAt: '2026-11-10T10:00:00Z' },
+        { id: 'b', title: null, text: 'Best heat pump for a cold climate?', addedBy: 'user', createdAt: '2026-11-12T10:00:00Z' },
+      ],
+    })
+  })
+
+  it('posts trimmed findings tagged with the agent', async () => {
+    notes = [{ id: 'a', text: 'Winter tires?', research: true }]
+    const { result, stored } = await tool('post_research', { note_id: 'a', findings: '  Yes, below 45°F.\nhttps://example.com  ' })
+    expect(stored).toEqual({ id: 'a', findings: 'Yes, below 45°F.\nhttps://example.com', source: 'Grokbot' })
+    expect(result).toEqual({ id: 'a', source: 'Grokbot' })
+  })
+
+  it.each([
+    [{ note_id: 'a' }, /findings is required/],
+    [{ findings: 'x' }, /note_id is required/],
+    [{ note_id: 'a', findings: 'x'.repeat(20001) }, /at most 20000/],
+    [{ note_id: 'missing', findings: 'x' }, /No note/],
+    [{ note_id: 'off', findings: 'x' }, /doesn't ask for research/],
+    [{ note_id: 'task', findings: 'x' }, /made into a task/],
+  ])('refuses %j', async (args, message) => {
+    notes = [
+      { id: 'a', text: 'x', research: true },
+      { id: 'off', text: 'x' },
+      { id: 'task', text: 'x', research: true, taskId: 't1' },
+    ]
+    expect((await tool('post_research', args)).error).toMatch(message)
     expect(calls).toHaveLength(0)
   })
 })
