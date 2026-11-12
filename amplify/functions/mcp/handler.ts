@@ -4,6 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
+import type { Note } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -39,6 +40,24 @@ async function listAll<T>(
 function checked<T>(res: { data: T | null; errors?: unknown }): T {
   if (res.errors || !res.data) throw new Error(`Write failed: ${JSON.stringify(res.errors)}`)
   return res.data
+}
+
+type NoteRow = Schema['Note']['type']
+
+function toNote(n: NoteRow): Note {
+  return {
+    id: n.id,
+    title: n.title ?? undefined,
+    text: n.text,
+    source: n.source ?? undefined,
+    taskId: n.taskId ?? undefined,
+    research: n.research ?? undefined,
+    findings: n.findings ?? undefined,
+    researchSource: n.researchSource ?? undefined,
+    researchedAt: n.researchedAt ?? undefined,
+    createdAt: n.createdAt,
+    updatedAt: n.updatedAt,
+  }
 }
 
 const store: Store = {
@@ -79,6 +98,21 @@ const store: Store = {
   async addNote({ title, text, source }) {
     const { id } = checked(await client.models.Note.create({ title, text, source }))
     return { id }
+  },
+
+  async researchNotes() {
+    const rows = await listAll((nextToken) => client.models.Note.list({ filter: { research: { eq: true } }, limit: PAGE_SIZE, nextToken }))
+    return rows.map(toNote)
+  },
+
+  async getNote(id) {
+    const { data, errors } = await client.models.Note.get({ id })
+    if (errors) throw new Error(`Get failed: ${JSON.stringify(errors)}`)
+    return data ? toNote(data) : null
+  },
+
+  async postResearch({ id, findings, source }) {
+    checked(await client.models.Note.update({ id, findings, researchSource: source, researchedAt: new Date().toISOString() }))
   },
 
   async taskCategories() {

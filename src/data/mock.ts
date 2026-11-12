@@ -63,6 +63,16 @@ export function mockNotes(now: Date): Note[] {
       id: 'n1', source: 'Inbox agent', createdAt: at(35), updatedAt: at(35), title: 'Contractor quotes so far',
       text: 'Deck repair: Ridgeline $4,800 (2 weeks out), Hammer & Co $5,350 (can start Monday).\nBoth include permits. Thread: https://mail.google.com',
     },
+    {
+      id: 'n4', createdAt: at(3 * 60), updatedAt: at(3 * 60), research: true, title: 'Heat pump or new furnace?',
+      text: 'The furnace is 18 years old. Is a heat pump worth it in our climate, and what rebates are there?',
+    },
+    {
+      id: 'n5', createdAt: at(30 * 60), updatedAt: at(50), research: true, title: 'Winter tires',
+      text: 'Do we need winter tires for the commute, or are all-seasons fine?',
+      researchSource: 'Research agent', researchedAt: at(50),
+      findings: 'All-seasons are fine for your commute; winter tires pay off mainly with regular snow or ice, or below about 45°F.\n\n- All-season grip drops noticeably below 45°F\n- Winter tires stop up to 20% shorter on ice\n- Expect $600–900 a set, plus a second set of rims\n\nSources:\nhttps://www.consumerreports.org/cars/tires/winter-tires\nhttps://www.tirerack.com/tires/tiretech',
+    },
     { id: 'n2', createdAt: at(26 * 60), updatedAt: at(26 * 60), text: 'Ask the vet about switching to the senior food at the next visit.' },
     {
       id: 'n3', createdAt: at(4 * 24 * 60), updatedAt: at(4 * 24 * 60), title: 'Gift ideas for Mom',

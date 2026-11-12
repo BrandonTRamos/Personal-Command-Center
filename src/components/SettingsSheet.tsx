@@ -162,7 +162,8 @@ function NotificationSection() {
 /** Demo mode has no deployed endpoint; a stand-in keeps the layout the same. */
 const MCP_URL = mcpUrl ?? 'https://example.lambda-url.us-east-1.on.aws/'
 const SCOPE_LABELS: Record<ToolScope, string> = {
-  add_summary: 'Add brief items', add_task: 'Add tasks', add_note: 'Add notes', get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
+  add_summary: 'Add brief items', add_task: 'Add tasks', add_note: 'Add notes', get_research_requests: 'Read notes to research',
+  post_research: 'Post research findings', get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
 }
 const expiryDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 

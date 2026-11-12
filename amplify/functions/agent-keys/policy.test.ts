@@ -6,7 +6,7 @@ const now = Date.parse('2026-11-08T12:00:00.000Z')
 describe('key permissions and expiry', () => {
   it('creates explicit default permissions and a 90-day expiry', () => {
     expect(newKeyPolicy(undefined, now)).toEqual({
-      scopes: ['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing'],
+      scopes: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing'],
       expiresAt: '2027-02-06T12:00:00.000Z',
     })
     expect(newKeyPolicy(['get_today'], now).scopes).toEqual(['get_today'])
@@ -49,9 +49,9 @@ describe('key permissions and expiry', () => {
     expect(keyPolicy(input, Date.parse('2026-12-08T12:00:00.000Z'))).toEqual({ kind: 'invalid' })
   })
 
-  it('accepts legacy keys migrated with every tool, before or after add_note existed, but not fewer', () => {
+  it('accepts legacy keys migrated with every tool, before or after the notes tools existed, but not fewer', () => {
     const grace = { expiresAt: '2026-12-08T12:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z' }
-    const all = ['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing']
+    const all = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing']
     expect(keyPolicy({ ...grace, scopes: all }, now)).toMatchObject({ kind: 'active', scopes: all, rotationNeeded: true })
     expect(keyPolicy({ ...grace, scopes: ['add_summary', 'add_task', 'get_today'] }, now)).toEqual({ kind: 'invalid' })
   })

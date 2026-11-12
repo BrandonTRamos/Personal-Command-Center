@@ -1,7 +1,8 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
-import { checkNote, NOTE_TEXT_MAX, NOTE_TITLE_MAX } from '../../../src/lib/notes'
+import type { Note } from '../../../src/data/types'
+import { checkFindings, checkNote, FINDINGS_MAX, NOTE_TEXT_MAX, NOTE_TITLE_MAX, researchQueue, researchRefusal } from '../../../src/lib/notes'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
@@ -78,6 +79,11 @@ export type Store = {
   addSummary(input: { date: string; source: string; text: string; links?: BriefLink[] }): Promise<{ id: string }>
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
   addNote(input: { title?: string; text: string; source: string }): Promise<{ id: string }>
+  /** Notes with the Research switch on (findings or not). */
+  researchNotes(): Promise<Note[]>
+  getNote(id: string): Promise<Note | null>
+  /** Stores an agent's findings on a note, replacing any earlier ones. */
+  postResearch(input: { id: string; findings: string; source: string }): Promise<void>
   /** Every task category in use (one spelling each). */
   taskCategories(): Promise<string[]>
   getToday(date: string): Promise<TodaySnapshot>
@@ -199,6 +205,26 @@ const TOOLS = [
         title: { type: 'string', description: `Optional short heading shown above the text (max ${NOTE_TITLE_MAX} characters).` },
       },
       required: ['text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_research_requests',
+    description:
+      "List the notes the user wants researched: they switched Research on for these notes on the Notes screen of their app. Oldest first. Look into each one (what the note asks or is about), then post what you found with post_research. A note leaves this list once it has findings.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'post_research',
+    description:
+      `Post your research findings on a note from get_research_requests. They show under the note in the user's app, tagged with your agent name, and replace any earlier findings on it. Write plain text, not Markdown: lead with the answer, keep it short and scannable, use line breaks and "- " bullets, and put source links (full https URLs) on their own lines; they become tappable. Max ${FINDINGS_MAX} characters.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        note_id: { type: 'string', description: 'The note\'s id from get_research_requests.' },
+        findings: { type: 'string', description: 'What you found, as plain text with line breaks.' },
+      },
+      required: ['note_id', 'findings'],
       additionalProperties: false,
     },
   },
@@ -406,6 +432,21 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       const note = checkNote({ title: args.title as string | undefined, text: args.text as string | undefined })
       if (!note.ok) throw new ToolError(note.error)
       const { id } = await store.addNote({ title: note.title, text: note.text, source: agent.name })
+      return { id, source: agent.name }
+    }
+    case 'get_research_requests': {
+      const notes = researchQueue(await store.researchNotes())
+      return {
+        notes: notes.map((n) => ({ id: n.id, title: n.title ?? null, text: n.text, addedBy: n.source ?? 'user', createdAt: n.createdAt ?? null })),
+      }
+    }
+    case 'post_research': {
+      const id = text(args.note_id, 'note_id', 100, true)!
+      const findings = checkFindings(args.findings)
+      if (!findings.ok) throw new ToolError(findings.error)
+      const refusal = researchRefusal(await store.getNote(id))
+      if (refusal) throw new ToolError(refusal)
+      await store.postResearch({ id, findings: findings.findings, source: agent.name })
       return { id, source: agent.name }
     }
     case 'get_today':

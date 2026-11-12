@@ -1,7 +1,9 @@
 // Shared by the MCP endpoint, key management and Settings. No AWS or Node dependencies.
-export const TOOL_SCOPES = ['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing'] as const
+export const TOOL_SCOPES = [
+  'add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing',
+] as const
 export type ToolScope = (typeof TOOL_SCOPES)[number]
-/** Every tool when legacy keys were migrated before add_note existed; a migrated key holds at least these. */
+/** Every tool when legacy keys were migrated, before the notes tools existed; a migrated key holds at least these. */
 const LEGACY_SCOPES: readonly ToolScope[] = ['add_summary', 'add_task', 'get_today', 'publish_briefing']
 export const KEY_LIFETIME_MS = 90 * 24 * 60 * 60_000
 export const LEGACY_GRACE_MS = 30 * 24 * 60 * 60_000

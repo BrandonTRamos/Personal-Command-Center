@@ -8,7 +8,16 @@ import { useResumeCount } from './resume'
 import { useOptimisticList } from './useOptimistic'
 import { useSavedCopy } from './useSavedCopy'
 
-export type NoteFields = { title?: string; text: string }
+export type NoteFields = { title?: string; text: string; research: boolean }
+/** An edit from the note sheet; `removeFindings` clears the agent's findings (with Research on, it's researched again). */
+export type NoteEdit = NoteFields & { removeFindings?: boolean }
+
+const NO_FINDINGS = { findings: undefined, researchSource: undefined, researchedAt: undefined }
+
+/** The note as shown after an edit. */
+function edited(note: Note, edit: NoteEdit): Note {
+  return { ...note, title: edit.title, text: edit.text, research: edit.research, ...(edit.removeFindings ? NO_FINDINGS : {}) }
+}
 
 export type NotesApi = {
   /** Notes on the Notes screen, newest first (not ones turned into tasks). */
@@ -16,7 +25,7 @@ export type NotesApi = {
   /** False until the first list (saved or live) has arrived. */
   ready: boolean
   add: (fields: NoteFields) => void
-  update: (id: string, fields: NoteFields) => void
+  update: (id: string, edit: NoteEdit) => void
   remove: (id: string) => void
   /** Takes the note off the screen as task `taskId`, once `saved` (the task's save) resolves true. */
   moveToTask: (id: string, taskId: string, saved: Promise<boolean>) => void
@@ -27,8 +36,8 @@ export type NotesApi = {
 function useLocalNotes(): NotesApi {
   const [items, setItems] = useState<Note[]>(() => mockNotes(new Date()))
   const patch = useCallback(
-    (id: string, change: Partial<Note>) =>
-      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, ...change, updatedAt: new Date().toISOString() } : n))),
+    (id: string, change: (note: Note) => Note) =>
+      setItems((prev) => prev.map((n) => (n.id === id ? { ...change(n), updatedAt: new Date().toISOString() } : n))),
     [],
   )
   return {
@@ -38,10 +47,10 @@ function useLocalNotes(): NotesApi {
       const now = new Date().toISOString()
       setItems((prev) => [...prev, { id: crypto.randomUUID(), ...fields, createdAt: now, updatedAt: now }])
     }, []),
-    update: useCallback((id: string, fields: NoteFields) => patch(id, { title: fields.title, text: fields.text }), [patch]),
+    update: useCallback((id: string, edit: NoteEdit) => patch(id, (n) => edited(n, edit)), [patch]),
     remove: useCallback((id: string) => setItems((prev) => prev.filter((n) => n.id !== id)), []),
-    moveToTask: useCallback((id: string, taskId: string) => patch(id, { taskId }), [patch]),
-    restore: useCallback((id: string) => patch(id, { taskId: undefined }), [patch]),
+    moveToTask: useCallback((id: string, taskId: string) => patch(id, (n) => ({ ...n, taskId })), [patch]),
+    restore: useCallback((id: string) => patch(id, (n) => ({ ...n, taskId: undefined })), [patch]),
   }
 }
 
@@ -64,6 +73,10 @@ function useBackendNotes(): NotesApi {
               text: n.text,
               source: n.source ?? undefined,
               taskId: n.taskId ?? undefined,
+              research: n.research ?? undefined,
+              findings: n.findings ?? undefined,
+              researchSource: n.researchSource ?? undefined,
+              researchedAt: n.researchedAt ?? undefined,
               createdAt: n.createdAt,
               updatedAt: n.updatedAt,
             })),
@@ -90,19 +103,21 @@ function useBackendNotes(): NotesApi {
       const now = new Date().toISOString()
       const note: Note = { id, ...fields, createdAt: now, updatedAt: now }
       void write(id, note, `add “${noteLabel(note)}”`, () =>
-        client!.models.Note.create({ id, title: fields.title ?? null, text: fields.text }),
+        client!.models.Note.create({ id, title: fields.title ?? null, text: fields.text, research: fields.research }),
       )
     },
     [write],
   )
 
   const update = useCallback(
-    (id: string, fields: NoteFields) => {
+    (id: string, edit: NoteEdit) => {
       const note = find(id)
       if (!note) return
-      const shown = { ...note, title: fields.title, text: fields.text }
+      const shown = edited(note, edit)
+      // Findings are left alone unless removed, so ones an agent posts while the sheet is open aren't lost.
+      const cleared = edit.removeFindings ? { findings: null, researchSource: null, researchedAt: null } : {}
       void write(id, shown, `save “${noteLabel(shown)}”`, () =>
-        client!.models.Note.update({ id, title: fields.title ?? null, text: fields.text }),
+        client!.models.Note.update({ id, title: edit.title ?? null, text: edit.text, research: edit.research, ...cleared }),
       )
     },
     [find, write],

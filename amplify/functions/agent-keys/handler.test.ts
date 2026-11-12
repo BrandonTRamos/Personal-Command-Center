@@ -34,7 +34,7 @@ describe('key management', () => {
     send.mockResolvedValue({})
     const { handler } = await import('./handler')
     await handler({ fieldName: 'createAgentKey', arguments: { agent: 'Older client' } })
-    expect(send.mock.calls[0][0].input.Item.scopes).toEqual({ SS: ['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing'] })
+    expect(send.mock.calls[0][0].input.Item.scopes).toEqual({ SS: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing'] })
   })
 
   it('rejects malformed permissions before storing anything', async () => {
@@ -51,7 +51,7 @@ describe('key management', () => {
     const { handler } = await import('./handler')
     const result = await handler({ fieldName: 'listAgentKeys', arguments: {} })
     expect(result).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'legacy', scopes: ['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing'], expiresAt: null, rotationNeeded: true }),
+      expect.objectContaining({ id: 'legacy', scopes: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing'], expiresAt: null, rotationNeeded: true }),
       expect.objectContaining({ id: 'new', scopes: ['get_today'], expiresAt: '2027-02-06T12:00:00.000Z', rotationNeeded: false }),
     ]))
     expect(send.mock.calls[0][0]).toBeInstanceOf(ScanCommand)
