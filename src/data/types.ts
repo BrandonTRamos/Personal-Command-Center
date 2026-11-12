@@ -78,6 +78,19 @@ export type Summary = {
 
 export type BriefLink = { label: string; url: string }
 
+/** A note on the Notes screen (More > Notes), the user's or an agent's (MCP add_note). */
+export type Note = {
+  id: string
+  title?: string
+  text: string
+  /** The agent that added it; unset when the user wrote it. */
+  source?: string
+  /** Set when the user turned it into a task; it then leaves the Notes screen. */
+  taskId?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

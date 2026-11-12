@@ -1,6 +1,7 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
+import { checkNote, NOTE_TEXT_MAX, NOTE_TITLE_MAX } from '../../../src/lib/notes'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
@@ -76,6 +77,7 @@ export type Store = {
   today(): string
   addSummary(input: { date: string; source: string; text: string; links?: BriefLink[] }): Promise<{ id: string }>
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
+  addNote(input: { title?: string; text: string; source: string }): Promise<{ id: string }>
   /** Every task category in use (one spelling each). */
   taskCategories(): Promise<string[]>
   getToday(date: string): Promise<TodaySnapshot>
@@ -183,6 +185,20 @@ const TOOLS = [
         },
       },
       required: ['title'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'add_note',
+    description:
+      "Add a note to the Notes screen of the user's app: something worth keeping that isn't a task or a brief item, such as a reference, an idea, a summary of a thread, or details to look at later. Each note shows as its own card, tagged with your agent name, and stays until the user deletes it; the user can turn one into a task. Web addresses in the text become links.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: `The note itself; line breaks are kept (max ${NOTE_TEXT_MAX} characters).` },
+        title: { type: 'string', description: `Optional short heading shown above the text (max ${NOTE_TITLE_MAX} characters).` },
+      },
+      required: ['text'],
       additionalProperties: false,
     },
   },
@@ -383,6 +399,14 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
         ...(input.category ? { category: input.category } : {}),
         ...(input.waitingOn ? { waitingOn: input.waitingOn } : {}),
       }
+    }
+    case 'add_note': {
+      if (args.text !== undefined && typeof args.text !== 'string') throw new ToolError('text must be a string')
+      if (args.title !== undefined && args.title !== null && typeof args.title !== 'string') throw new ToolError('title must be a string')
+      const note = checkNote({ title: args.title as string | undefined, text: args.text as string | undefined })
+      if (!note.ok) throw new ToolError(note.error)
+      const { id } = await store.addNote({ title: note.title, text: note.text, source: agent.name })
+      return { id, source: agent.name }
     }
     case 'get_today':
       return store.getToday(date(args.date, 'date') ?? store.today())

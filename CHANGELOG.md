@@ -4,6 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-12
+
+### Added
+- Notes, under More on the phone and in the desktop sidebar. Each note is its own card with an optional title, the text (links are tappable) and who wrote it and when. Tap + to write one, tap a card to edit or delete it. "Make it a task" opens a new task filled in with the note, due today, for you to adjust; once added, the note leaves Notes, with Undo for a few seconds.
+- Agents can add notes too, with a new add_note tool. A key only gets it if it's made from now on: make a new key in Settings > Agent keys for any agent that should add notes.
+
 ## 2026-11-11
 
 ### Changed

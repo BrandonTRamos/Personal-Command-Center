@@ -4,7 +4,7 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
-import { ServerIcon, SettingsIcon } from '../components/Icons'
+import { NotesIcon, ServerIcon, SettingsIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { SyncStatus } from '../components/SyncStatus'
 import { ThemeSelect } from '../components/ThemeSelect'
@@ -24,6 +24,7 @@ import { maintenanceGroups, clearableCompletedTasks } from '../lib/maintenance'
 import type { TaskApi } from '../lib/useTasks'
 
 const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
+const Notes = lazy(() => import('../screens/Notes').then(m => ({ default: m.Notes })))
 const AwsScreen = lazy(() => import('../screens/Aws').then((m) => ({ default: m.AwsScreen })))
 const MaintenanceSheet = lazy(() => import('../components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
@@ -115,6 +116,10 @@ export function DesktopApp({
               )}
             </button>
           ))}
+          <button type="button" aria-current={tab === 'notes' ? 'page' : undefined} onClick={() => onTab('notes')}>
+            <NotesIcon size={20} strokeWidth={1.8} />
+            Notes
+          </button>
           <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => onTab('aws')}>
             <ServerIcon size={20} strokeWidth={1.8} />
             AWS
@@ -151,6 +156,11 @@ export function DesktopApp({
         {tab === 'aws' && (
           <Suspense fallback={<div>Loading AWS…</div>}>
             <AwsScreen desktop />
+          </Suspense>
+        )}
+        {tab === 'notes' && (
+          <Suspense fallback={<div>Loading notes…</div>}>
+            <Notes tasks={taskApi} categories={categories} desktop />
           </Suspense>
         )}
         {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}

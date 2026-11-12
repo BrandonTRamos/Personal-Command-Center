@@ -1,7 +1,7 @@
 // Placeholder data, generated relative to today so every screen has content.
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
-import type { Briefing, CalendarEvent, Summary, Task } from './types'
+import type { Briefing, CalendarEvent, Note, Summary, Task } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -53,6 +53,21 @@ export function mockSummaries(now: Date): Summary[] {
     },
     { id: 's3', date, source: 'Spending agent', text: 'Spending is on pace for the week. No unusual charges.' },
     { id: 's4', date, source: 'Tasks agent', text: 'Car registration is two days overdue.' },
+  ]
+}
+
+export function mockNotes(now: Date): Note[] {
+  const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+  return [
+    {
+      id: 'n1', source: 'Inbox agent', createdAt: at(35), updatedAt: at(35), title: 'Contractor quotes so far',
+      text: 'Deck repair: Ridgeline $4,800 (2 weeks out), Hammer & Co $5,350 (can start Monday).\nBoth include permits. Thread: https://mail.google.com',
+    },
+    { id: 'n2', createdAt: at(26 * 60), updatedAt: at(26 * 60), text: 'Ask the vet about switching to the senior food at the next visit.' },
+    {
+      id: 'n3', createdAt: at(4 * 24 * 60), updatedAt: at(4 * 24 * 60), title: 'Gift ideas for Mom',
+      text: 'Pottery class for two\nThe blue scarf from the market\nFramed photo from the lake trip',
+    },
   ]
 }
 

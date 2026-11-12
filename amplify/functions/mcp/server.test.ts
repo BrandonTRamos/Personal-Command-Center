@@ -17,6 +17,10 @@ const store: Store = {
     calls.push(['task', input])
     return { id: 't1' }
   },
+  async addNote(input) {
+    calls.push(['note', input])
+    return { id: 'n1' }
+  },
   async taskCategories() {
     return ['Errands', 'Home']
   },
@@ -152,7 +156,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -187,6 +191,42 @@ describe('add_summary', () => {
     [[5], /must be \{label, url\}/],
   ])('rejects links %j', async (links, message) => {
     expect((await tool('add_summary', { text: 'x', links })).error).toMatch(message)
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('add_note', () => {
+  it('tags the agent and trims the title and text, keeping line breaks', async () => {
+    const { result, stored } = await tool('add_note', { title: '  Wifi  ', text: '  Network: Home\nPassword on the router  ' })
+    expect(stored).toEqual({ title: 'Wifi', text: 'Network: Home\nPassword on the router', source: 'Grokbot' })
+    expect(result).toEqual({ id: 'n1', source: 'Grokbot' })
+  })
+
+  it('makes the title optional', async () => {
+    const { stored } = await tool('add_note', { text: 'Gate code 4512', title: '  ' })
+    expect(stored).toEqual({ title: undefined, text: 'Gate code 4512', source: 'Grokbot' })
+  })
+
+  it.each([
+    [{}, /text is required/],
+    [{ text: '   ' }, /text is required/],
+    [{ text: 5 }, /text must be a string/],
+    [{ text: 'x', title: 5 }, /title must be a string/],
+    [{ text: 'x'.repeat(5001) }, /at most 5000/],
+    [{ text: 'x', title: 'x'.repeat(201) }, /at most 200/],
+  ])('rejects %j', async (args, message) => {
+    expect((await tool('add_note', args)).error).toMatch(message)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('is refused for keys without the add_note permission', async () => {
+    const limited: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_today'] }) }
+    const res = await handleRequest(limited, {
+      method: 'POST',
+      headers: { authorization: 'Bearer good' },
+      body: JSON.stringify(rpc('tools/call', { name: 'add_note', arguments: { text: 'x' } })),
+    })
+    expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
     expect(calls).toHaveLength(0)
   })
 })
