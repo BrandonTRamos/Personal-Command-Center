@@ -76,6 +76,11 @@ const store: Store = {
     return { id }
   },
 
+  async addNote({ title, text, source }) {
+    const { id } = checked(await client.models.Note.create({ title, text, source }))
+    return { id }
+  },
+
   async taskCategories() {
     return taskCategories(await listAll((nextToken) => client.models.Task.list({ limit: PAGE_SIZE, nextToken })))
   },

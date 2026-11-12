@@ -82,6 +82,22 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * A note on the Notes screen (More > Notes), written by the user or an agent (MCP add_note). Rules for its fields
+   * are in src/lib/notes.ts. Kept until the user deletes it.
+   */
+  Note: a
+    .model({
+      /** Optional heading; the card shows the text alone without one. */
+      title: a.string(),
+      text: a.string().required(),
+      /** The agent that added it; unset when the user wrote it. */
+      source: a.string(),
+      /** The task the user turned it into ("Make it a task"); the note then leaves the Notes screen. */
+      taskId: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

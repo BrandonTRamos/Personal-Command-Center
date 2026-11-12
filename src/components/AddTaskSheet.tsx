@@ -17,12 +17,14 @@ type Props = {
   due?: string
   /** Categories already in use, suggested in the Category field. */
   categories: string[]
+  /** Starting title and notes, and who the task is from (e.g. a note being made into a task). */
+  start?: Pick<NewTask, 'title' | 'description' | 'source'>
 }
 
-export function AddTaskSheet({ onAdd, onClose, categories, due: startDue }: Props) {
+export function AddTaskSheet({ onAdd, onClose, categories, due: startDue, start }: Props) {
   const sheetRef = useSheet(onClose)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [title, setTitle] = useState(start?.title ?? '')
+  const [description, setDescription] = useState(start?.description ?? '')
   const [due, setDue] = useState(() => startDue ?? toISODate(new Date()))
   const [time, setTime] = useState('')
   const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
@@ -47,6 +49,7 @@ export function AddTaskSheet({ onAdd, onClose, categories, due: startDue }: Prop
       category: category.trim() || undefined,
       repeat: repeatCheck.value?.rule,
       repeatFrom: repeatCheck.value?.from,
+      ...(start?.source ? { source: start.source } : {}),
     })
     onClose()
   }

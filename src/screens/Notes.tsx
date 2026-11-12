@@ -1,0 +1,188 @@
+import { useEffect, useState } from 'react'
+import type { NewTask, Note } from '../data/types'
+import { AddTaskSheet } from '../components/AddTaskSheet'
+import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
+import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SparkIcon } from '../components/Icons'
+import { Linkify, RowOpen } from '../components/Linkify'
+import { NavTitle } from '../components/NavTitle'
+import { NoteSheet } from '../components/NoteSheet'
+import { toISODate } from '../lib/dates'
+import { noteLabel, noteMeta, taskFromNote } from '../lib/notes'
+import { useNow } from '../lib/now'
+import { useInView } from '../lib/useInView'
+import { useNotes, type NoteFields } from '../lib/useNotes'
+
+type Props = {
+  /** How a note becomes a task, and how its Undo takes the task away again. */
+  tasks: {
+    add: (task: NewTask) => { id: string; saved: Promise<boolean> }
+    remove: (id: string) => void
+  }
+  /** Categories in use, suggested when a note is made into a task. */
+  categories: string[]
+  desktop?: boolean
+  /** Phone: back to More. */
+  onBack?: () => void
+}
+
+const UNDO_MS = 8000
+
+/** More > Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
+export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
+  const api = useNotes()
+  const now = useNow()
+  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
+  // The sheet: a new note (null id) or the one being edited.
+  const [editing, setEditing] = useState<{ id: string | null } | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
+  // The note being made into a task, with its title and text as they stood.
+  const [making, setMaking] = useState<{ note: Note; fields: NoteFields } | null>(null)
+  // The note just moved to Tasks, for Undo.
+  const [moved, setMoved] = useState<{ note: Note; taskId: string } | null>(null)
+  const editNote = editing?.id ? api.notes.find((n) => n.id === editing.id) : undefined
+  const deleteNote = api.notes.find((n) => n.id === deleteId)
+
+  useEffect(() => {
+    if (!moved) return
+    const timer = window.setTimeout(() => setMoved(null), UNDO_MS)
+    return () => window.clearTimeout(timer)
+  }, [moved])
+
+  const makeTask = (note: Note, fields: NoteFields) => {
+    setEditing(null)
+    setMaking({ note, fields })
+  }
+
+  const addTask = (task: NewTask) => {
+    if (!making) return
+    const { id, saved } = tasks.add(task)
+    api.moveToTask(making.note.id, id, saved)
+    setMoved({ note: making.note, taskId: id })
+  }
+
+  const undoMove = () => {
+    if (!moved) return
+    tasks.remove(moved.taskId)
+    api.restore(moved.note.id)
+    setMoved(null)
+  }
+
+  const count = api.notes.length
+  const summary = api.ready ? `${count} ${count === 1 ? 'note' : 'notes'}` : 'Loading…'
+
+  return (
+    <>
+      {!desktop && <NavTitle title="Notes" shown={!titleInView} />}
+      <div className={desktop ? 'dt-content notes-desktop' : 'screen stack-18'}>
+        {!desktop && onBack && (
+          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
+            <ChevronLeftIcon size={20} />
+            More
+          </button>
+        )}
+        <header className={desktop ? 'dt-head' : 'screen-head'}>
+          <div className="stack-6">
+            {desktop && <div className="eyebrow-date">{summary}</div>}
+            <h1 ref={titleRef} className="title">
+              Notes
+            </h1>
+            {!desktop && <div className="muted-13">{summary}</div>}
+          </div>
+          <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
+            <PlusIcon />
+          </button>
+        </header>
+
+        {moved && (
+          <div className="task-undo" role="status">
+            <span>Moved to Tasks: “{noteLabel(moved.note)}”</span>
+            <button type="button" onClick={undoMove}>
+              Undo
+            </button>
+          </div>
+        )}
+
+        {count > 0 ? (
+          <div className="note-list">
+            {api.notes.map((note) => (
+              <article key={note.id} className="card note-card" aria-label={noteLabel(note)}>
+                <RowOpen onOpen={() => setEditing({ id: note.id })}>
+                  {note.title && <h2 className="note-title">{note.title}</h2>}
+                  <p className="note-text">
+                    <Linkify text={note.text} />
+                  </p>
+                </RowOpen>
+                <footer className="note-foot">
+                  <span className="note-meta">
+                    {note.source && <SparkIcon size={13} />}
+                    {noteMeta(note, now)}
+                  </span>
+                  <button
+                    type="button"
+                    className="note-task-btn"
+                    aria-label={`Make “${noteLabel(note)}” a task`}
+                    onClick={() => makeTask(note, { title: note.title, text: note.text })}
+                  >
+                    <CheckSquareIcon size={16} />
+                    Make it a task
+                  </button>
+                </footer>
+              </article>
+            ))}
+          </div>
+        ) : (
+          api.ready && (
+            <div className="empty">
+              No notes yet. Tap + to write one; agents can add them too.
+            </div>
+          )
+        )}
+      </div>
+
+      {editing && (editing.id === null || editNote) && (
+        <NoteSheet
+          key={editing.id ?? 'new'}
+          note={editNote}
+          onSave={(fields) => (editNote ? api.update(editNote.id, fields) : api.add(fields))}
+          onClose={() => setEditing(null)}
+          onMakeTask={
+            editNote
+              ? (fields) => {
+                  // Keep any edits made in the sheet before it leaves the screen.
+                  if (fields.title !== editNote.title || fields.text !== editNote.text) api.update(editNote.id, fields)
+                  makeTask({ ...editNote, ...fields }, fields)
+                }
+              : undefined
+          }
+          onDelete={
+            editNote
+              ? () => {
+                  setEditing(null)
+                  setDeleteId(editNote.id)
+                }
+              : undefined
+          }
+        />
+      )}
+      {making && (
+        <AddTaskSheet
+          start={taskFromNote({ ...making.note, ...making.fields }, toISODate(now))}
+          categories={categories}
+          onAdd={addTask}
+          onClose={() => setMaking(null)}
+        />
+      )}
+      {deleteNote && (
+        <ConfirmDeleteSheet
+          title="Delete this note?"
+          message={`“${noteLabel(deleteNote)}” will be removed from every device. This can't be undone.`}
+          onConfirm={() => {
+            api.remove(deleteNote.id)
+            setDeleteId(null)
+          }}
+          onClose={() => setDeleteId(null)}
+        />
+      )}
+    </>
+  )
+}

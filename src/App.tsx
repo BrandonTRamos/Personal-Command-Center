@@ -25,13 +25,14 @@ import { More } from './screens/More'
 
 const DesktopApp = lazy(() => import('./desktop/DesktopApp').then((m) => ({ default: m.DesktopApp })))
 const House = lazy(() => import('./screens/House').then(m => ({ default: m.House })))
+const Notes = lazy(() => import('./screens/Notes').then(m => ({ default: m.Notes })))
 const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.AwsScreen })))
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
   // Opened from a "new briefing" notification: start on that briefing.
   const [page, setTab] = useState<Page | 'more'>(() => (briefingFromUrl() ? 'briefings' : 'today'))
-  const tab: MobileTab = page === 'house' || page === 'aws' ? 'more' : page
+  const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
@@ -133,6 +134,11 @@ function App() {
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
         {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
+        {page === 'notes' && (
+          <Suspense fallback={<div className="screen">Loading notes…</div>}>
+            <Notes tasks={briefTasks} categories={categories} onBack={() => goTo('more')} />
+          </Suspense>
+        )}
         {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} onBack={() => goTo('more')} /></Suspense>}
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} />
