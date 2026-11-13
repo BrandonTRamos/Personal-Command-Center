@@ -205,6 +205,14 @@ export function orderTiming(order: Order, now: Date): { text: string; late: bool
     const when = day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day
     return { text: `${label} ${when}, ${fTime.format(at)}`, late: false }
   }
+  return arrivalTiming(order, today)
+}
+
+/**
+ * When an outstanding order is coming, as of `today` (`YYYY-MM-DD`): the open-order half of `orderTiming`. Takes the
+ * date rather than a clock so the notify function can pass the app's day (it runs in UTC).
+ */
+export function arrivalTiming(order: Order, today: string): { text: string; late: boolean } {
   const verb = order.status === 'delayed' ? 'Now expected' : 'Arrives'
   const { eta } = order
   const last = lastDay(order)

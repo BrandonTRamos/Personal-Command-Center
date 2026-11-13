@@ -44,7 +44,7 @@ async function clearPrivateNotifications() {
   ])
 }
 
-// Tapping a notification focuses the open app, or opens it. An open app is told the URL (e.g. `/?briefing=<id>`)
+// Tapping a notification focuses the open app, or opens it. An open app is told the URL (e.g. `/?briefing=<id>`, `/?page=orders`)
 // so it can show that briefing without reloading (src/lib/openFromNotification.ts).
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

@@ -78,6 +78,7 @@ function toOrder(o: OrderRow): Order {
     notes: o.notes ?? undefined,
     source: o.source ?? undefined,
     statusAt: o.statusAt ?? undefined,
+    statusBy: o.statusBy ?? undefined,
     createdAt: o.createdAt,
     updatedAt: o.updatedAt,
   }
@@ -153,7 +154,7 @@ const store: Store = {
     return { id }
   },
 
-  async updateOrder(id, fields, statusAt) {
+  async updateOrder(id, fields, status) {
     // Every field is written, so ones left out of `fields` are cleared (null).
     const row = checked(
       await client.models.Order.update({
@@ -169,7 +170,8 @@ const store: Store = {
         orderNumber: fields.orderNumber ?? null,
         orderUrl: fields.orderUrl ?? null,
         notes: fields.notes ?? null,
-        statusAt: statusAt ?? null,
+        statusAt: status.at ?? null,
+        statusBy: status.by ?? null,
       }),
     )
     return toOrder(row)

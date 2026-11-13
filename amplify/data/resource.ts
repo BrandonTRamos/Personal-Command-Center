@@ -132,6 +132,8 @@ const schema = a.schema({
       source: a.string(),
       /** When the status last changed. */
       statusAt: a.datetime(),
+      /** The agent that last set the status; unset when the user did. The notify function pushes agents' changes. */
+      statusBy: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
 
@@ -214,6 +216,8 @@ const schema = a.schema({
       reminderMinutes: a.integer().required(),
       /** Notify when an agent publishes a briefing. Null on rows saved before briefings existed, which means off. */
       briefingsEnabled: a.boolean(),
+      /** Notify when an agent adds an order or changes its status. Null on older rows, which means on. */
+      ordersEnabled: a.boolean(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

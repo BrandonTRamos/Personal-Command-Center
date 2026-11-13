@@ -105,9 +105,10 @@ export type Store = {
   /** Every order on the Orders screen, outstanding and done. */
   listOrders(): Promise<Order[]>
   getOrder(id: string): Promise<Order | null>
-  addOrder(input: OrderFields & { source: string; statusAt: string }): Promise<{ id: string }>
+  addOrder(input: OrderFields & { source: string; statusAt: string; statusBy: string }): Promise<{ id: string }>
   /** Replaces the order's fields (unset ones are cleared) and returns it as saved. */
-  updateOrder(id: string, fields: OrderFields, statusAt: string | undefined): Promise<Order>
+  /** `status`: when the status last changed and who changed it (kept as they were unless this call changes it). */
+  updateOrder(id: string, fields: OrderFields, status: { at?: string; by?: string }): Promise<Order>
   /** Every task category in use (one spelling each). */
   taskCategories(): Promise<string[]>
   getToday(date: string): Promise<TodaySnapshot>
@@ -184,6 +185,7 @@ function orderView(o: Order) {
     notes: o.notes ?? null,
     addedBy: o.source ?? 'user',
     statusUpdatedAt: o.statusAt ?? null,
+    statusUpdatedBy: o.statusAt ? (o.statusBy ?? 'user') : null,
     createdAt: o.createdAt ?? null,
   }
 }
@@ -321,7 +323,7 @@ const TOOLS = [
   {
     name: 'add_order',
     description:
-      "Add an order to the Orders screen of the user's app, for example from an order confirmation or shipping email. Tagged with your agent name. One order per item or shipment the user would track separately. Refused when the same item from the same store (and order number) is already tracked; update that one with update_order instead.",
+      "Add an order to the Orders screen of the user's app, for example from an order confirmation or shipping email. Tagged with your agent name. One order per item or shipment the user would track separately. Refused when the same item from the same store (and order number) is already tracked; update that one with update_order instead. The user gets a push notification for each new order.",
     inputSchema: {
       type: 'object',
       properties: ORDER_PROPERTIES,
@@ -332,7 +334,7 @@ const TOOLS = [
   {
     name: 'update_order',
     description:
-      "Change an order on the Orders screen, e.g. when a shipping or delivery email arrives: set status (shipped, out_for_delivery, delayed, arrived …), a new eta, or tracking details. Only the fields you pass change; pass \"\" (or null) to clear one, except item and status. Get the order_id from get_orders.",
+      "Change an order on the Orders screen, e.g. when a shipping or delivery email arrives: set status (shipped, out_for_delivery, delayed, arrived …), a new eta, or tracking details. Only the fields you pass change; pass \"\" (or null) to clear one, except item and status. Get the order_id from get_orders. A new status sends the user a push notification, so set it only when it really changed.",
     inputSchema: {
       type: 'object',
       properties: { order_id: { type: 'string', description: 'The order’s id from get_orders.' }, ...ORDER_PROPERTIES },
@@ -585,7 +587,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
           `That order is already tracked (order_id ${existing.id}, ${statusLabel(existing.status).toLowerCase()}). Use update_order with that order_id to change it.`,
         )
       }
-      const { id } = await store.addOrder({ ...check.fields, source: agent.name, statusAt: new Date().toISOString() })
+      const { id } = await store.addOrder({ ...check.fields, source: agent.name, statusAt: new Date().toISOString(), statusBy: agent.name })
       return { id, source: agent.name, status: check.fields.status }
     }
     case 'update_order': {
@@ -604,8 +606,12 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       if ('eta' in args && !merged.eta && !('eta_latest' in args)) merged.etaLatest = undefined
       const check = checkOrder(merged)
       if (!check.ok) throw new ToolError(check.error)
-      const statusAt = check.fields.status !== order.status ? new Date().toISOString() : order.statusAt
-      return { order: orderView(await store.updateOrder(id, check.fields, statusAt)) }
+      // A new status is stamped with the time and this agent, which the notify function pushes.
+      const status =
+        check.fields.status !== order.status
+          ? { at: new Date().toISOString(), by: agent.name }
+          : { at: order.statusAt, by: order.statusBy }
+      return { order: orderView(await store.updateOrder(id, check.fields, status)) }
     }
     case 'get_today':
       return store.getToday(date(args.date, 'date') ?? store.today())

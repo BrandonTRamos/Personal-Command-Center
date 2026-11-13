@@ -496,7 +496,7 @@ const FEATURES = [
   // Orders
   {
     id: 'orders', area: 'Orders', name: 'Orders on the way',
-    what: 'Things bought and not yet delivered, colour-coded by status (ordered, shipped, out for delivery, delayed; then arrived, returned, cancelled), grouped by status with when each should arrive and late ones in red. Status tiles filter; Track opens the carrier page; Mark arrived (with Undo). Agents read, add and update orders with get_orders, add_order and update_order. Phone: More > Orders; desktop: Orders in the sidebar.',
+    what: 'Things bought and not yet delivered, colour-coded by status (ordered, shipped, out for delivery, delayed; then arrived, returned, cancelled), grouped by status with when each should arrive and late ones in red. Status tiles filter; Track opens the carrier page; Mark arrived (with Undo). Agents read, add and update orders with get_orders, add_order and update_order, and their changes are pushed (see Order updates). Phone: More > Orders; desktop: Orders in the sidebar.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_order (key needs the add_order permission); the endpoint checks it with checkOrder, refuses one already tracked (duplicateOrder) and writes an Order row with source set to the agent.',
@@ -629,6 +629,17 @@ const FEATURES = [
     edges: ['agents>mcp', 'mcp>appsync', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
     flow: ['notify announces briefings published in the last hour; tapping opens /?briefing=<id>.'],
     files: ['src/lib/openFromNotification.ts'],
+  },
+  {
+    id: 'order-push', area: 'Notifications', name: 'Order updates',
+    what: 'A push when an agent adds an order or changes its status ("Out for delivery: Running shoes" · "Nike · Arriving today"), opening Orders. Your own changes in the app aren\'t pushed. On by default; Settings > Notifications > Order updates.',
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    flow: [
+      'add_order and update_order (on a status change) stamp the Order with statusAt and statusBy = the agent; the app clears statusBy when you change a status yourself.',
+      'notify lists orders whose status changed in the last hour and pushes each one with a statusBy, once per status and time (NotificationLog key order:<id>:<status>:<statusAt>). The arrival line uses the app\'s day (arrivalTiming), since the function runs in UTC.',
+      'Tapping opens /?page=orders; a newer update to the same order replaces the earlier notification (tag order:<id>).',
+    ],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'amplify/functions/mcp/server.ts'],
   },
   {
     id: 'badge', area: 'Notifications', name: 'App icon badge',
