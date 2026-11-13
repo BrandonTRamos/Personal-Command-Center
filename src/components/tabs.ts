@@ -2,8 +2,8 @@ import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, Wrenc
 
 export type Tab = 'today' | 'calendar' | 'tasks' | 'house' | 'briefings'
 
-/** Desktop pages; mobile reaches Notes, House and AWS through More. */
-export type Page = Tab | 'aws' | 'notes'
+/** Desktop pages; mobile reaches Notes, Orders, House and AWS through More. */
+export type Page = Tab | 'aws' | 'notes' | 'orders'
 export type MobileTab = Exclude<Tab, 'house'> | 'more'
 
 const PRIMARY_TABS = [

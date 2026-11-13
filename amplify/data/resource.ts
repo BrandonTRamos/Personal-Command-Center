@@ -105,6 +105,36 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * Something bought and not yet (or recently) delivered, on the Orders screen (More > Orders). Added and updated by
+   * the user or by agents (MCP add_order, update_order, get_orders). Rules for its fields are in src/lib/orders.ts.
+   * Kept until the user deletes it.
+   */
+  Order: a
+    .model({
+      /** What was ordered. */
+      item: a.string().required(),
+      /** Where from, e.g. "Amazon". */
+      store: a.string(),
+      /** Outstanding: ordered, shipped, out_for_delivery, delayed. Done: arrived, returned, cancelled. */
+      status: a.enum(['ordered', 'shipped', 'out_for_delivery', 'delayed', 'arrived', 'returned', 'cancelled']),
+      /** Expected arrival; with etaLatest, the start of a window. */
+      eta: a.date(),
+      /** End of an arrival window. */
+      etaLatest: a.date(),
+      carrier: a.string(),
+      tracking: a.string(),
+      trackingUrl: a.string(),
+      orderNumber: a.string(),
+      orderUrl: a.string(),
+      notes: a.string(),
+      /** The agent that added it; unset when the user did. */
+      source: a.string(),
+      /** When the status last changed. */
+      statusAt: a.datetime(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

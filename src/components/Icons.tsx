@@ -197,3 +197,18 @@ export const ServerIcon = (p: IconProps) => (
     <path d="M7 7.5h.01M7 16.5h.01" />
   </Icon>
 )
+
+export const PackageIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />
+    <path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5" />
+  </Icon>
+)
+
+export const TruckIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8" />
+    <circle cx="6.5" cy="17.5" r="1.8" />
+    <circle cx="16.5" cy="17.5" r="1.8" />
+  </Icon>
+)

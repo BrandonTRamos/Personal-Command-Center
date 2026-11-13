@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, Order, Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -349,13 +349,13 @@ const EDGES = [
 const FEATURES = [
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More opens Notes, House and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, House and AWS in its sidebar.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More opens Notes, Orders, House and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
     edges: [],
     extra: ['pwa'],
     flow: [
       'Mobile and desktop use separate tab lists. Briefings keeps its unread dot immediately left of More.',
-      'Notes and House keep More selected and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
-      'Navigation runs locally; Notes, House and AWS keep their own data paths and lazy-loaded screens.',
+      'Notes, Orders and House keep More selected and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
+      'Navigation runs locally; Notes, Orders, House and AWS keep their own data paths and lazy-loaded screens.',
     ],
     files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/App.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
   },
@@ -492,6 +492,18 @@ const FEATURES = [
       'Make it a task creates the Task first, then sets taskId on the Note so it leaves the screen; Undo deletes the task and clears taskId.',
     ],
     files: ['src/screens/Notes.tsx', 'src/components/NoteSheet.tsx', 'src/lib/notes.ts', 'src/lib/useNotes.ts', 'amplify/functions/mcp/server.ts'],
+  },
+  // Orders
+  {
+    id: 'orders', area: 'Orders', name: 'Orders on the way',
+    what: 'Things bought and not yet delivered, colour-coded by status (ordered, shipped, out for delivery, delayed; then arrived, returned, cancelled), grouped by status with when each should arrive and late ones in red. Status tiles filter; Track opens the carrier page; Mark arrived (with Undo). Agents read, add and update orders with get_orders, add_order and update_order. Phone: More > Orders; desktop: Orders in the sidebar.',
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    flow: [
+      'An agent calls add_order (key needs the add_order permission); the endpoint checks it with checkOrder, refuses one already tracked (duplicateOrder) and writes an Order row with source set to the agent.',
+      'update_order reads the Order, merges only the fields given (empty clears), re-checks it and writes it back, stamping statusAt when the status changes. get_orders lists outstanding orders soonest first, flagging late ones.',
+      'The Orders screen lists Order rows over a live query, saved on the device for a quick start, with changes shown at once (useOptimisticList). Mark arrived writes only status and statusAt.',
+    ],
+    files: ['src/screens/Orders.tsx', 'src/components/OrderSheet.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],
   },
   // Tasks
   {

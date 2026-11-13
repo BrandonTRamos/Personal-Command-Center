@@ -4,6 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-13
+
+### Added
+- Orders, under More on the phone and in the desktop sidebar: everything you've bought that hasn't arrived yet. Each order shows its status in colour (blue Ordered, purple Shipped, orange Out for delivery, red Delayed, green Arrived, grey Returned or Cancelled), the store and order number, and when it should arrive, such as "Arrives tomorrow" or "Arrives Nov 18 – 20", turning red with "3 days late" once that day has passed. Tiles at the top count each status and filter to it when tapped. Tap Track to open the carrier's tracking page (made automatically for UPS, USPS, FedEx and DHL), Mark arrived to move it to Done (with Undo), or the card to edit it. Tap + to add one.
+- Agents can read, add and update orders with three new tools (get_orders, add_order, update_order), for example adding an order from a confirmation email and marking it shipped or arrived as later emails come in. They won't add the same order twice. Like other new tools, they need a key made from now on: make a new key in Settings > Agent keys for any agent that should track orders.
+
 ## 2026-11-12
 
 ### Added

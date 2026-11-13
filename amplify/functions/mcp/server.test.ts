@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { Note } from '../../../src/data/types'
+import type { Note, Order } from '../../../src/data/types'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
+let orders: Order[] = []
 
 const store: Store = {
   async authenticate(token) {
@@ -31,6 +32,21 @@ const store: Store = {
   },
   async postResearch(input) {
     calls.push(['research', input])
+  },
+  async listOrders() {
+    return orders
+  },
+  async getOrder(id) {
+    return orders.find((o) => o.id === id) ?? null
+  },
+  async addOrder(input) {
+    calls.push(['order', input])
+    return { id: 'o1' }
+  },
+  async updateOrder(id, fields, statusAt) {
+    calls.push(['updateOrder', { id, fields, statusAt }])
+    const before = orders.find((o) => o.id === id)!
+    return { id, ...fields, statusAt, source: before.source, createdAt: before.createdAt }
   },
   async taskCategories() {
     return ['Errands', 'Home']
@@ -62,6 +78,7 @@ async function tool(name: string, args: Record<string, unknown>) {
 beforeEach(() => {
   calls = []
   notes = []
+  orders = []
 })
 
 describe('transport', () => {
@@ -168,7 +185,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -203,6 +220,109 @@ describe('add_summary', () => {
     [[5], /must be \{label, url\}/],
   ])('rejects links %j', async (links, message) => {
     expect((await tool('add_summary', { text: 'x', links })).error).toMatch(message)
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('orders', () => {
+  const lamp: Order = {
+    id: 'a', item: 'Desk lamp', store: 'Amazon', status: 'shipped', eta: '2026-10-22', carrier: 'UPS', tracking: '1Z9',
+    orderNumber: '112-1', source: 'Inbox agent', statusAt: '2026-10-19T12:00:00.000Z', createdAt: '2026-10-18T12:00:00.000Z',
+  }
+
+  it('lists outstanding orders soonest first, flagging late ones, with done ones on request', async () => {
+    orders = [
+      { id: 'b', item: 'Socks', status: 'ordered' },
+      lamp,
+      { id: 'c', item: 'Rug', status: 'delayed', eta: '2026-10-18' },
+      { id: 'd', item: 'Mug', status: 'arrived', statusAt: '2026-10-19T15:00:00.000Z' },
+    ]
+    const { result } = await tool('get_orders', {})
+    const r = result as { today: string; outstanding: Record<string, unknown>[]; done?: unknown }
+    expect(r.today).toBe('2026-10-20')
+    expect(r.outstanding.map((o) => o.id)).toEqual(['c', 'a', 'b'])
+    expect(r.outstanding[0]).toMatchObject({ late: true, statusLabel: 'Delayed' })
+    expect(r.outstanding[1]).toMatchObject({
+      item: 'Desk lamp', trackingNumber: '1Z9', trackingUrl: 'https://www.ups.com/track?tracknum=1Z9', addedBy: 'Inbox agent', late: false,
+    })
+    expect(r.done).toBeUndefined()
+    const all = (await tool('get_orders', { include_done: true })).result as { done: { id: string }[] }
+    expect(all.done.map((o) => o.id)).toEqual(['d'])
+    expect((await tool('get_orders', { include_done: 'yes' })).error).toMatch(/include_done/)
+  })
+
+  it('adds an order tagged with the agent', async () => {
+    const { result, stored } = await tool('add_order', {
+      item: ' Desk lamp ', store: 'Target', status: 'Out for delivery', eta: '2026-10-20', tracking_number: '9400', carrier: 'USPS',
+    })
+    expect(result).toEqual({ id: 'o1', source: 'Grokbot', status: 'out_for_delivery' })
+    expect(stored).toMatchObject({
+      item: 'Desk lamp', store: 'Target', status: 'out_for_delivery', eta: '2026-10-20', tracking: '9400', carrier: 'USPS', source: 'Grokbot',
+    })
+    expect(typeof stored?.statusAt).toBe('string')
+  })
+
+  it('refuses an order that is already tracked', async () => {
+    orders = [lamp]
+    expect((await tool('add_order', { item: 'desk lamp', store: 'amazon', order_number: '112-1' })).error).toMatch(/already tracked \(order_id a, shipped\)/)
+    expect(calls).toHaveLength(0)
+  })
+
+  it.each([
+    [{}, /item is required/],
+    [{ item: 'x', status: 'lost' }, /status must be one of/],
+    [{ item: 'x', eta: 'soon' }, /eta must be a date/],
+    [{ item: 'x', eta_latest: '2026-10-22' }, /eta_latest needs eta/],
+    [{ item: 'x', tracking_url: 'ftp://x' }, /tracking_url must start/],
+  ])('rejects add_order %j', async (args, message) => {
+    expect((await tool('add_order', args)).error).toMatch(message)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('updates only the fields given, clearing ones set to "" or null, and stamps a status change', async () => {
+    orders = [lamp]
+    const { result, stored } = await tool('update_order', { order_id: 'a', status: 'delivered', carrier: '', notes: 'On the porch' })
+    expect(stored).toMatchObject({ id: 'a' })
+    const { fields, statusAt } = stored as { fields: Record<string, unknown>; statusAt: string }
+    expect(fields).toEqual({
+      item: 'Desk lamp', store: 'Amazon', status: 'arrived', eta: '2026-10-22', tracking: '1Z9', orderNumber: '112-1', notes: 'On the porch',
+    })
+    expect(statusAt).not.toBe(lamp.statusAt)
+    expect((result as { order: Record<string, unknown> }).order).toMatchObject({ status: 'arrived', notes: 'On the porch', carrier: null })
+  })
+
+  it('keeps the status time when the status is unchanged, and clears a window with its date', async () => {
+    orders = [{ ...lamp, etaLatest: '2026-10-24' }]
+    const { stored } = await tool('update_order', { order_id: 'a', status: 'shipped', eta: null })
+    const { fields, statusAt } = stored as { fields: Record<string, unknown>; statusAt: string }
+    expect(statusAt).toBe(lamp.statusAt)
+    expect(fields.eta).toBeUndefined()
+    expect(fields.etaLatest).toBeUndefined()
+  })
+
+  it.each([
+    [{ order_id: 'zzz', status: 'shipped' }, /No order with that id/],
+    [{ order_id: 'a' }, /Nothing to change/],
+    [{ order_id: 'a', item: '' }, /item can't be cleared/],
+    [{ order_id: 'a', status: null }, /status can't be cleared/],
+    [{ order_id: 'a', eta_latest: '2026-10-21' }, /eta_latest can't be before eta/],
+    [{ status: 'shipped' }, /order_id is required/],
+  ])('rejects update_order %j', async (args, message) => {
+    orders = [lamp]
+    expect((await tool('update_order', args)).error).toMatch(message)
+    expect(calls).toHaveLength(0)
+  })
+
+  it('is refused for keys without the order permissions', async () => {
+    const limited: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_today'] }) }
+    for (const name of ['get_orders', 'add_order', 'update_order']) {
+      const res = await handleRequest(limited, {
+        method: 'POST',
+        headers: { authorization: 'Bearer good' },
+        body: JSON.stringify(rpc('tools/call', { name, arguments: { item: 'x', order_id: 'a' } })),
+      })
+      expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
+    }
     expect(calls).toHaveLength(0)
   })
 })
