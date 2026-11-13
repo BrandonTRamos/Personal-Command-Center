@@ -701,6 +701,7 @@ const FEATURES = [
     what: 'Make, list and revoke expiring agent keys; choose allowed tools and copy the MCP URL.',
     edges: ['pwa>appsync', 'appsync>agentKeysFn', 'agentKeysFn>keysTable'],
     flow: [
+      'Settings resolves /mcp against the Function URL from the backend outputs, so the displayed and copied address includes the endpoint path.',
       'The app calls createAgentKey / listAgentKeys / revokeAgentKey on AppSync, which runs agent-keys.',
       'A new key is shown once; only its hash is stored.',
       'New keys expire in 90 days. Existing keys get a fixed 30-day rotation window on first use and a replacement reminder.',
