@@ -30,6 +30,7 @@ function useBackendSettings(): NotificationSettingsApi {
               remindersEnabled: data.remindersEnabled,
               reminderMinutes: data.reminderMinutes,
               briefingsEnabled: data.briefingsEnabled ?? DEFAULT_SETTINGS.briefingsEnabled,
+              ordersEnabled: data.ordersEnabled ?? DEFAULT_SETTINGS.ordersEnabled,
             }
           : DEFAULT_SETTINGS,
       )

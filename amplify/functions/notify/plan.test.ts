@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { badgeCount, DEFAULT_SETTINGS, localNow, plan, type PlanInput } from './plan'
+import type { Order } from '../../../src/data/types'
+import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanInput } from './plan'
 
 const tz = 'America/New_York'
 const at = (iso: string) => new Date(iso)
@@ -14,6 +15,7 @@ const base = (now: Date, extra: Partial<PlanInput> = {}): PlanInput => ({
   events: [],
   briefings: [],
   tasks: [],
+  orders: [],
   ...extra,
 })
 // 12:00 in New York, after the morning brief's window.
@@ -206,5 +208,57 @@ describe('waiting tasks', () => {
     expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingOn: null, waitingSince: '2026-10-21T10:00:00Z' })])).toEqual([
       ['followup:w1:2026-10-21', 'Follow up: Fence quote', 'Waiting since today'],
     ])
+  })
+})
+
+describe('order updates', () => {
+  // Noon in New York on Wed, Oct 21.
+  const order = (o: Partial<Order> = {}): Order => ({
+    id: 'o1',
+    item: 'Running shoes',
+    store: 'Nike',
+    status: 'out_for_delivery',
+    statusAt: '2026-10-21T15:50:00Z',
+    statusBy: 'Inbox agent',
+    createdAt: '2026-10-18T12:00:00Z',
+    ...o,
+  })
+  const notes = (orders: Order[], extra: Partial<PlanInput> = {}) =>
+    plan(base(noon, { brief: { count: 0 }, tasksDueToday: 0, orders, ...extra }))
+
+  it('pushes an agent’s status change, opening Orders', () => {
+    expect(notes([order()])).toEqual([
+      {
+        key: 'order:o1:out_for_delivery:2026-10-21T15:50:00Z',
+        title: 'Out for delivery: Running shoes',
+        body: 'Nike · Arriving today',
+        url: 'https://app/?page=orders',
+        tag: 'order:o1',
+      },
+    ])
+  })
+
+  it('skips the user’s own changes, old ones, sent ones and all of them when turned off', () => {
+    expect(notes([order({ statusBy: undefined })])).toHaveLength(0)
+    expect(notes([order({ statusAt: '2026-10-21T14:30:00Z' })])).toHaveLength(0)
+    expect(notes([order()], { sent: new Set(['order:o1:out_for_delivery:2026-10-21T15:50:00Z']) })).toHaveLength(0)
+    expect(notes([order()], { settings: { ...DEFAULT_SETTINGS, ordersEnabled: false } })).toHaveLength(0)
+  })
+
+  it('pushes a change back to an earlier status again', () => {
+    const sent = new Set(['order:o1:shipped:2026-10-21T14:00:00Z'])
+    expect(notes([order({ status: 'shipped', statusAt: '2026-10-21T15:55:00Z' })], { sent })).toHaveLength(1)
+  })
+
+  it('words new orders, arrival dates in the app’s day, and done orders', () => {
+    const today = '2026-10-21'
+    const added = order({ status: 'shipped', eta: '2026-10-22', createdAt: '2026-10-21T15:50:01Z' })
+    expect(orderNote(added, today)).toEqual({ title: 'New order: Running shoes', body: 'Shipped · Nike · Arrives tomorrow' })
+    expect(orderNote(order({ status: 'delayed', eta: '2026-10-24' }), today).body).toBe('Nike · Now expected Sat, Oct 24 · in 3 days')
+    expect(orderNote(order({ status: 'arrived' }), today)).toEqual({ title: 'Arrived: Running shoes', body: 'Nike' })
+    expect(orderNote(order({ status: 'cancelled', store: undefined }), today)).toEqual({
+      title: 'Cancelled: Running shoes',
+      body: 'Updated by Inbox agent',
+    })
   })
 })

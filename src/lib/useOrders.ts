@@ -24,7 +24,17 @@ export type OrdersApi = {
 /** The order as shown after an edit: the sheet's fields replace the old ones (cleared ones go). */
 function edited(order: Order, fields: OrderFields, now: string): Order {
   const { id, source, createdAt } = order
-  return { id, source, createdAt, ...fields, statusAt: fields.status !== order.status ? now : order.statusAt, updatedAt: now }
+  // A status set here is the user's own, so it's stamped with no agent (and isn't pushed).
+  const changed = fields.status !== order.status
+  return {
+    id,
+    source,
+    createdAt,
+    ...fields,
+    statusAt: changed ? now : order.statusAt,
+    statusBy: changed ? undefined : order.statusBy,
+    updatedAt: now,
+  }
 }
 
 /** Every field, with null for cleared ones (undefined would leave the stored value as it was). */
@@ -43,6 +53,7 @@ function row(order: Order) {
     orderUrl: order.orderUrl ?? null,
     notes: order.notes ?? null,
     statusAt: order.statusAt ?? null,
+    statusBy: order.statusBy ?? null,
   }
 }
 
@@ -62,7 +73,7 @@ function useLocalOrders(): OrdersApi {
     update: useCallback((id: string, fields: OrderFields) => patch(id, (o) => edited(o, fields, new Date().toISOString())), [patch]),
     setStatus: useCallback(
       (id: string, status: OrderStatus, statusAt?: string) =>
-        patch(id, (o) => ({ ...o, status, statusAt: statusAt ?? new Date().toISOString(), updatedAt: new Date().toISOString() })),
+        patch(id, (o) => ({ ...o, status, statusAt: statusAt ?? new Date().toISOString(), statusBy: undefined, updatedAt: new Date().toISOString() })),
       [patch],
     ),
     remove: useCallback((id: string) => setOrders((prev) => prev.filter((o) => o.id !== id)), []),
@@ -96,6 +107,7 @@ function useBackendOrders(): OrdersApi {
               notes: o.notes ?? undefined,
               source: o.source ?? undefined,
               statusAt: o.statusAt ?? undefined,
+              statusBy: o.statusBy ?? undefined,
               createdAt: o.createdAt,
               updatedAt: o.updatedAt,
             })),
@@ -141,9 +153,10 @@ function useBackendOrders(): OrdersApi {
       const order = find(id)
       if (!order) return
       const at = statusAt ?? new Date().toISOString()
-      // Only the status changes, so an agent's update to other fields meanwhile isn't overwritten.
-      void write(id, { ...order, status, statusAt: at }, `mark “${orderLabel(order)}” ${statusLabel(status).toLowerCase()}`, () =>
-        client!.models.Order.update({ id, status, statusAt: at }),
+      // Only the status changes, so an agent's update to other fields meanwhile isn't overwritten. It's the user's own
+      // change, so no agent is recorded (and nothing is pushed).
+      void write(id, { ...order, status, statusAt: at, statusBy: undefined }, `mark “${orderLabel(order)}” ${statusLabel(status).toLowerCase()}`, () =>
+        client!.models.Order.update({ id, status, statusAt: at, statusBy: null }),
       )
     },
     [find, write],

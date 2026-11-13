@@ -43,10 +43,10 @@ const store: Store = {
     calls.push(['order', input])
     return { id: 'o1' }
   },
-  async updateOrder(id, fields, statusAt) {
-    calls.push(['updateOrder', { id, fields, statusAt }])
+  async updateOrder(id, fields, status) {
+    calls.push(['updateOrder', { id, fields, statusAt: status.at, statusBy: status.by }])
     const before = orders.find((o) => o.id === id)!
-    return { id, ...fields, statusAt, source: before.source, createdAt: before.createdAt }
+    return { id, ...fields, statusAt: status.at, statusBy: status.by, source: before.source, createdAt: before.createdAt }
   },
   async taskCategories() {
     return ['Errands', 'Home']
@@ -227,7 +227,7 @@ describe('add_summary', () => {
 describe('orders', () => {
   const lamp: Order = {
     id: 'a', item: 'Desk lamp', store: 'Amazon', status: 'shipped', eta: '2026-10-22', carrier: 'UPS', tracking: '1Z9',
-    orderNumber: '112-1', source: 'Inbox agent', statusAt: '2026-10-19T12:00:00.000Z', createdAt: '2026-10-18T12:00:00.000Z',
+    orderNumber: '112-1', source: 'Inbox agent', statusAt: '2026-10-19T12:00:00.000Z', statusBy: 'Inbox agent', createdAt: '2026-10-18T12:00:00.000Z',
   }
 
   it('lists outstanding orders soonest first, flagging late ones, with done ones on request', async () => {
@@ -260,6 +260,7 @@ describe('orders', () => {
       item: 'Desk lamp', store: 'Target', status: 'out_for_delivery', eta: '2026-10-20', tracking: '9400', carrier: 'USPS', source: 'Grokbot',
     })
     expect(typeof stored?.statusAt).toBe('string')
+    expect(stored?.statusBy).toBe('Grokbot')
   })
 
   it('refuses an order that is already tracked', async () => {
@@ -283,7 +284,8 @@ describe('orders', () => {
     orders = [lamp]
     const { result, stored } = await tool('update_order', { order_id: 'a', status: 'delivered', carrier: '', notes: 'On the porch' })
     expect(stored).toMatchObject({ id: 'a' })
-    const { fields, statusAt } = stored as { fields: Record<string, unknown>; statusAt: string }
+    const { fields, statusAt, statusBy } = stored as { fields: Record<string, unknown>; statusAt: string; statusBy: string }
+    expect(statusBy).toBe('Grokbot')
     expect(fields).toEqual({
       item: 'Desk lamp', store: 'Amazon', status: 'arrived', eta: '2026-10-22', tracking: '1Z9', orderNumber: '112-1', notes: 'On the porch',
     })
@@ -294,8 +296,9 @@ describe('orders', () => {
   it('keeps the status time when the status is unchanged, and clears a window with its date', async () => {
     orders = [{ ...lamp, etaLatest: '2026-10-24' }]
     const { stored } = await tool('update_order', { order_id: 'a', status: 'shipped', eta: null })
-    const { fields, statusAt } = stored as { fields: Record<string, unknown>; statusAt: string }
+    const { fields, statusAt, statusBy } = stored as { fields: Record<string, unknown>; statusAt: string; statusBy: string }
     expect(statusAt).toBe(lamp.statusAt)
+    expect(statusBy).toBe('Inbox agent')
     expect(fields.eta).toBeUndefined()
     expect(fields.etaLatest).toBeUndefined()
   })

@@ -7,7 +7,7 @@ import { TabBar } from './components/TabBar'
 import type { MobileTab, Page } from './components/tabs'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
-import { briefingFromUrl, useOpenFromNotification } from './lib/openFromNotification'
+import { briefingFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useBadgeSeen } from './lib/badge'
@@ -31,8 +31,11 @@ const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.Aws
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
-  // Opened from a "new briefing" notification: start on that briefing.
-  const [page, setTab] = useState<Page | 'more'>(() => (briefingFromUrl() ? 'briefings' : 'today'))
+  // Opened from a notification: start on that briefing, or on Orders for an order update.
+  const [page, setTab] = useState<Page | 'more'>(() => {
+    const target = targetFromUrl()
+    return !target ? 'today' : 'briefing' in target ? 'briefings' : target.page
+  })
   const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
@@ -50,8 +53,9 @@ function App() {
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
   const briefings = useBriefings()
-  useOpenFromNotification((id) => {
-    setBriefingId(id)
+  useOpenFromNotification((target) => {
+    if ('page' in target) return setTab(target.page)
+    setBriefingId(target.briefing)
     setTab('briefings')
   })
   const reading = briefings.briefings.find((b) => b.id === briefingId)

@@ -1,4 +1,6 @@
 // What to notify about right now. Pure (no AWS or network) so it can be tested on its own.
+import type { Order } from '../../../src/data/types'
+import { arrivalTiming, isOpenStatus, orderLabel, statusLabel } from '../../../src/lib/orders'
 import { reminderMoment, timeLabel, wallMinutes, type ReminderFields } from '../../../src/lib/taskTime'
 import { isWaiting } from '../../../src/lib/waiting'
 
@@ -30,6 +32,8 @@ export type NotifySettings = {
   reminderMinutes: number
   /** When an agent publishes a briefing. */
   briefingsEnabled: boolean
+  /** When an agent adds an order or changes its status. */
+  ordersEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: NotifySettings = {
@@ -38,6 +42,7 @@ export const DEFAULT_SETTINGS: NotifySettings = {
   remindersEnabled: true,
   reminderMinutes: 15,
   briefingsEnabled: false,
+  ordersEnabled: true,
 }
 
 /** Lead times offered in the app. The sender runs every 5 minutes, so reminders land within 5 minutes of the lead. */
@@ -56,6 +61,8 @@ export type PlanInput = {
   briefings: PlanBriefing[]
   /** Open tasks, for their reminders and follow-ups (set per task, so no setting turns them off). */
   tasks: PlanTask[]
+  /** Orders whose status changed in the last `ORDER_WINDOW` minutes (older ones are ignored anyway). */
+  orders: Order[]
 }
 
 export type Note = { key: string; title: string; body: string; url: string; tag: string }
@@ -86,6 +93,9 @@ const BRIEF_CATCH_UP = 4 * 60
 
 /** Only briefings published this recently are announced, so turning the setting on doesn't replay the week. */
 export const BRIEFING_WINDOW = 60
+
+/** Only order changes this recent are pushed, so turning the setting on (or a sender outage) doesn't replay old ones. */
+export const ORDER_WINDOW = 60
 
 /**
  * The sender runs every 5 minutes, so a task reminder goes out on the run nearest its time: up to this many minutes
@@ -222,5 +232,33 @@ export function plan(input: PlanInput): Note[] {
       tag: key,
     })
   }
+
+  // Orders an agent added or moved to a new status. The user's own changes in the app have no `statusBy`, so they
+  // aren't pushed back to them.
+  for (const o of settings.ordersEnabled ? input.orders : []) {
+    if (!o.statusBy || !o.statusAt) continue
+    const age = (now.getTime() - new Date(o.statusAt).getTime()) / 60_000
+    // Keyed by the status and its time, so going back and forth (shipped, delayed, shipped) is pushed each time.
+    const key = `order:${o.id}:${o.status}:${o.statusAt}`
+    if (Number.isNaN(age) || age < -5 || age > ORDER_WINDOW || sent.has(key)) continue
+    notes.push({ key, ...orderNote(o, date), url: `${appUrl}/?page=orders`, tag: `order:${o.id}` })
+  }
   return notes
+}
+
+/** Within this many seconds of being added, a status is the order's first: "New order", not a change. */
+const NEW_ORDER_SECONDS = 60
+
+/**
+ * The words for an order's push: "Out for delivery: Running shoes" / "Nike · Arriving today", or for one an agent just
+ * added "New order: Desk lamp" / "Shipped · Amazon · Arrives tomorrow". `today` is the app's day, `YYYY-MM-DD`.
+ */
+export function orderNote(o: Order, today: string): { title: string; body: string } {
+  const added = o.createdAt && o.statusAt && Math.abs(Date.parse(o.statusAt) - Date.parse(o.createdAt)) < NEW_ORDER_SECONDS * 1000
+  const open = isOpenStatus(o.status)
+  const parts = [added && statusLabel(o.status), o.store, open && arrivalTiming(o, today).text].filter(Boolean)
+  return {
+    title: `${added ? 'New order' : statusLabel(o.status)}: ${orderLabel(o)}`,
+    body: parts.length ? parts.join(' · ') : `Updated by ${o.statusBy}`,
+  }
 }

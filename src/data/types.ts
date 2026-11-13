@@ -125,6 +125,8 @@ export type Order = {
   source?: string
   /** When the status last changed (e.g. when it arrived). */
   statusAt?: string
+  /** The agent that last set the status; unset when the user did. Agents' changes are pushed (notify function). */
+  statusBy?: string
   createdAt?: string
   updatedAt?: string
 }
