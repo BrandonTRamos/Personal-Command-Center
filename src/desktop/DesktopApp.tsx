@@ -4,7 +4,7 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
-import { NotesIcon, ServerIcon, SettingsIcon } from '../components/Icons'
+import { NotesIcon, PackageIcon, ServerIcon, SettingsIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { SyncStatus } from '../components/SyncStatus'
 import { ThemeSelect } from '../components/ThemeSelect'
@@ -25,6 +25,7 @@ import type { TaskApi } from '../lib/useTasks'
 
 const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
 const Notes = lazy(() => import('../screens/Notes').then(m => ({ default: m.Notes })))
+const Orders = lazy(() => import('../screens/Orders').then(m => ({ default: m.Orders })))
 const AwsScreen = lazy(() => import('../screens/Aws').then((m) => ({ default: m.AwsScreen })))
 const MaintenanceSheet = lazy(() => import('../components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
@@ -120,6 +121,10 @@ export function DesktopApp({
             <NotesIcon size={20} strokeWidth={1.8} />
             Notes
           </button>
+          <button type="button" aria-current={tab === 'orders' ? 'page' : undefined} onClick={() => onTab('orders')}>
+            <PackageIcon size={20} strokeWidth={1.8} />
+            Orders
+          </button>
           <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => onTab('aws')}>
             <ServerIcon size={20} strokeWidth={1.8} />
             AWS
@@ -156,6 +161,11 @@ export function DesktopApp({
         {tab === 'aws' && (
           <Suspense fallback={<div>Loading AWS…</div>}>
             <AwsScreen desktop />
+          </Suspense>
+        )}
+        {tab === 'orders' && (
+          <Suspense fallback={<div>Loading orders…</div>}>
+            <Orders desktop />
           </Suspense>
         )}
         {tab === 'notes' && (

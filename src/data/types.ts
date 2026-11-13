@@ -99,6 +99,36 @@ export type Note = {
   updatedAt?: string
 }
 
+/** Where an order is (src/lib/orders.ts). The first four are outstanding; the rest are done. */
+export type OrderStatus = 'ordered' | 'shipped' | 'out_for_delivery' | 'delayed' | 'arrived' | 'returned' | 'cancelled'
+
+/** Something bought and not yet (or recently) delivered, on the Orders screen (More > Orders). */
+export type Order = {
+  id: string
+  /** What was ordered. */
+  item: string
+  /** Where from, e.g. "Amazon". */
+  store?: string
+  status: OrderStatus
+  /** Expected arrival, `YYYY-MM-DD`; with `etaLatest`, the start of a window. */
+  eta?: string
+  /** End of an arrival window ("Nov 18 – 20"), `YYYY-MM-DD`. */
+  etaLatest?: string
+  carrier?: string
+  tracking?: string
+  /** A tracking page; without one, a link is made from the carrier and tracking number when it's a known carrier. */
+  trackingUrl?: string
+  orderNumber?: string
+  orderUrl?: string
+  notes?: string
+  /** The agent that added it; unset when the user did. */
+  source?: string
+  /** When the status last changed (e.g. when it arrived). */
+  statusAt?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

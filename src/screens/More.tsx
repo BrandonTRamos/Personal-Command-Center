@@ -1,9 +1,9 @@
-import { ChevronRightIcon, NotesIcon, ServerIcon, WrenchIcon } from '../components/Icons'
+import { ChevronRightIcon, NotesIcon, PackageIcon, ServerIcon, WrenchIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { useInView } from '../lib/useInView'
 
 type Props = {
-  onNavigate: (page: 'notes' | 'house' | 'aws') => void
+  onNavigate: (page: 'notes' | 'orders' | 'house' | 'aws') => void
 }
 
 export function More({ onNavigate }: Props) {
@@ -15,7 +15,7 @@ export function More({ onNavigate }: Props) {
       <div className="screen stack-20">
         <header className="stack-4">
           <h1 ref={titleRef} className="title">More</h1>
-          <p className="muted-13">Notes, home care and AWS monitoring</p>
+          <p className="muted-13">Notes, orders, home care and AWS monitoring</p>
         </header>
         <nav className="card more-list" aria-label="More">
           <button type="button" className="more-link" onClick={() => onNavigate('notes')}>
@@ -23,6 +23,14 @@ export function More({ onNavigate }: Props) {
             <span className="more-link-text">
               <strong>Notes</strong>
               <span>Yours and your agents’, one card each</span>
+            </span>
+            <ChevronRightIcon size={18} />
+          </button>
+          <button type="button" className="more-link" onClick={() => onNavigate('orders')}>
+            <span className="more-icon"><PackageIcon size={22} /></span>
+            <span className="more-link-text">
+              <strong>Orders</strong>
+              <span>What’s on the way and when it arrives</span>
             </span>
             <ChevronRightIcon size={18} />
           </button>

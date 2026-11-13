@@ -1,7 +1,7 @@
 // Placeholder data, generated relative to today so every screen has content.
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
-import type { Briefing, CalendarEvent, Note, Summary, Task } from './types'
+import type { Briefing, CalendarEvent, Note, Order, Summary, Task } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -78,6 +78,36 @@ export function mockNotes(now: Date): Note[] {
       id: 'n3', createdAt: at(4 * 24 * 60), updatedAt: at(4 * 24 * 60), title: 'Gift ideas for Mom',
       text: 'Pottery class for two\nThe blue scarf from the market\nFramed photo from the lake trip',
     },
+  ]
+}
+
+export function mockOrders(now: Date): Order[] {
+  const day = (n: number) => toISODate(addDays(startOfDay(now), n))
+  const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+  return [
+    {
+      id: 'o1', item: 'Noise-cancelling headphones', store: 'Amazon', status: 'out_for_delivery', carrier: 'Amazon',
+      orderNumber: '112-4409318-7726614', orderUrl: 'https://www.amazon.com/your-orders', source: 'Inbox agent',
+      statusAt: at(90), createdAt: at(3 * 24 * 60), updatedAt: at(90),
+    },
+    {
+      id: 'o2', item: 'Running shoes', store: 'REI', status: 'shipped', eta: day(2), carrier: 'UPS', tracking: '1Z999AA10123456784',
+      source: 'Inbox agent', statusAt: at(26 * 60), createdAt: at(2 * 24 * 60), updatedAt: at(26 * 60),
+    },
+    {
+      id: 'o3', item: 'Bookshelf', store: 'Wayfair', status: 'delayed', eta: day(-2), carrier: 'FedEx', tracking: '771234567890',
+      notes: 'Freight delivery: they call to book a window.', statusAt: at(5 * 60), createdAt: at(9 * 24 * 60), updatedAt: at(5 * 60),
+    },
+    {
+      id: 'o4', item: 'Coffee beans (2 bags)', store: 'Trade', status: 'ordered', eta: day(4), etaLatest: day(6),
+      createdAt: at(4 * 60), updatedAt: at(4 * 60), statusAt: at(4 * 60),
+    },
+    { id: 'o5', item: 'Birthday card for Mom', store: 'Etsy', status: 'ordered', createdAt: at(30), updatedAt: at(30), statusAt: at(30) },
+    {
+      id: 'o6', item: 'Phone case', store: 'Apple', status: 'arrived', carrier: 'USPS', source: 'Inbox agent',
+      statusAt: at(28 * 60), createdAt: at(6 * 24 * 60), updatedAt: at(28 * 60),
+    },
+    { id: 'o7', item: 'Desk lamp', store: 'Target', status: 'returned', statusAt: at(4 * 24 * 60), createdAt: at(12 * 24 * 60), updatedAt: at(4 * 24 * 60) },
   ]
 }
 

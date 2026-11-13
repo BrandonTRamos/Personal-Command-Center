@@ -1,8 +1,26 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
-import type { Note } from '../../../src/data/types'
+import type { Note, Order } from '../../../src/data/types'
 import { checkFindings, checkNote, FINDINGS_MAX, NOTE_TEXT_MAX, NOTE_TITLE_MAX, researchQueue, researchRefusal } from '../../../src/lib/notes'
+import {
+  checkOrder,
+  doneOrders,
+  duplicateOrder,
+  isLate,
+  ORDER_CARRIER_MAX,
+  ORDER_ITEM_MAX,
+  ORDER_NOTES_MAX,
+  ORDER_NUMBER_MAX,
+  ORDER_STATUSES,
+  ORDER_STORE_MAX,
+  ORDER_TRACKING_MAX,
+  outstandingGroups,
+  statusLabel,
+  trackingHref,
+  type OrderFields,
+  type OrderInput,
+} from '../../../src/lib/orders'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
@@ -84,6 +102,12 @@ export type Store = {
   getNote(id: string): Promise<Note | null>
   /** Stores an agent's findings on a note, replacing any earlier ones. */
   postResearch(input: { id: string; findings: string; source: string }): Promise<void>
+  /** Every order on the Orders screen, outstanding and done. */
+  listOrders(): Promise<Order[]>
+  getOrder(id: string): Promise<Order | null>
+  addOrder(input: OrderFields & { source: string; statusAt: string }): Promise<{ id: string }>
+  /** Replaces the order's fields (unset ones are cleared) and returns it as saved. */
+  updateOrder(id: string, fields: OrderFields, statusAt: string | undefined): Promise<Order>
   /** Every task category in use (one spelling each). */
   taskCategories(): Promise<string[]>
   getToday(date: string): Promise<TodaySnapshot>
@@ -109,6 +133,60 @@ export const MAX_BRIEFING_BYTES = 350_000
 export const MAX_REQUEST_BYTES = 512 * 1024
 const MAX_BATCH_MESSAGES = 10
 const MAX_CONCURRENT_TOOLS = 2
+
+/** The fields add_order and update_order take. */
+const ORDER_PROPERTIES = {
+  item: { type: 'string', description: `What was ordered, short, e.g. "AirPods Pro" (max ${ORDER_ITEM_MAX} characters).` },
+  store: { type: 'string', description: `Where it was bought, e.g. "Amazon" (max ${ORDER_STORE_MAX}).` },
+  status: {
+    type: 'string',
+    enum: ORDER_STATUSES.map((s) => s.id),
+    description:
+      'ordered (placed, not shipped yet; the default), shipped (in transit), out_for_delivery (arriving today), delayed (the carrier or store says it will be late), arrived (delivered), returned, cancelled. The last three move it off the outstanding list.',
+  },
+  eta: { type: 'string', description: 'Expected arrival, YYYY-MM-DD. For a window ("arriving Nov 18 - 20") this is the first day.' },
+  eta_latest: { type: 'string', description: 'Last day of an arrival window, YYYY-MM-DD. Needs eta.' },
+  carrier: { type: 'string', description: `e.g. UPS, USPS, FedEx, DHL, Amazon (max ${ORDER_CARRIER_MAX}).` },
+  tracking_number: {
+    type: 'string',
+    description: `Max ${ORDER_TRACKING_MAX}. For UPS, USPS, FedEx and DHL the app makes the tracking link itself.`,
+  },
+  tracking_url: { type: 'string', description: 'A tracking page, https. Give it when the carrier is not UPS, USPS, FedEx or DHL.' },
+  order_number: { type: 'string', description: `The store's order number (max ${ORDER_NUMBER_MAX}).` },
+  order_url: { type: 'string', description: 'The order on the store’s site, https.' },
+  notes: { type: 'string', description: `Anything else worth knowing, plain text (max ${ORDER_NOTES_MAX}).` },
+}
+
+/** MCP argument name for each order field. */
+const ORDER_ARGS: [string, keyof OrderFields][] = [
+  ['item', 'item'], ['store', 'store'], ['status', 'status'], ['eta', 'eta'], ['eta_latest', 'etaLatest'], ['carrier', 'carrier'],
+  ['tracking_number', 'tracking'], ['tracking_url', 'trackingUrl'], ['order_number', 'orderNumber'], ['order_url', 'orderUrl'],
+  ['notes', 'notes'],
+]
+
+const ORDER_FIELDS = ORDER_ARGS.map(([, key]) => key)
+
+/** An order as agents see it. */
+function orderView(o: Order) {
+  return {
+    id: o.id,
+    item: o.item,
+    store: o.store ?? null,
+    status: o.status,
+    statusLabel: statusLabel(o.status),
+    eta: o.eta ?? null,
+    etaLatest: o.etaLatest ?? null,
+    carrier: o.carrier ?? null,
+    trackingNumber: o.tracking ?? null,
+    trackingUrl: trackingHref(o) ?? null,
+    orderNumber: o.orderNumber ?? null,
+    orderUrl: o.orderUrl ?? null,
+    notes: o.notes ?? null,
+    addedBy: o.source ?? 'user',
+    statusUpdatedAt: o.statusAt ?? null,
+    createdAt: o.createdAt ?? null,
+  }
+}
 
 const TOOLS = [
   {
@@ -225,6 +303,40 @@ const TOOLS = [
         findings: { type: 'string', description: 'What you found, as plain text with line breaks.' },
       },
       required: ['note_id', 'findings'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_orders',
+    description:
+      "List the user's outstanding orders from the Orders screen of their app (things bought and not yet delivered), soonest to arrive first, with each one's status, expected arrival (eta, or an eta..etaLatest window), carrier, tracking and order details. `late` is true when the expected day has passed. Call this before add_order so you don't add an order twice, and to find the order_id for update_order. Pass include_done for arrived, returned and cancelled orders too (most recent 50).",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        include_done: { type: 'boolean', description: 'Also list done orders (arrived, returned, cancelled) under `done`. Defaults to false.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'add_order',
+    description:
+      "Add an order to the Orders screen of the user's app, for example from an order confirmation or shipping email. Tagged with your agent name. One order per item or shipment the user would track separately. Refused when the same item from the same store (and order number) is already tracked; update that one with update_order instead.",
+    inputSchema: {
+      type: 'object',
+      properties: ORDER_PROPERTIES,
+      required: ['item'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'update_order',
+    description:
+      "Change an order on the Orders screen, e.g. when a shipping or delivery email arrives: set status (shipped, out_for_delivery, delayed, arrived …), a new eta, or tracking details. Only the fields you pass change; pass \"\" (or null) to clear one, except item and status. Get the order_id from get_orders.",
+    inputSchema: {
+      type: 'object',
+      properties: { order_id: { type: 'string', description: 'The order’s id from get_orders.' }, ...ORDER_PROPERTIES },
+      required: ['order_id'],
       additionalProperties: false,
     },
   },
@@ -448,6 +560,52 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       if (refusal) throw new ToolError(refusal)
       await store.postResearch({ id, findings: findings.findings, source: agent.name })
       return { id, source: agent.name }
+    }
+    case 'get_orders': {
+      if (args.include_done !== undefined && args.include_done !== null && typeof args.include_done !== 'boolean') {
+        throw new ToolError('include_done must be true or false')
+      }
+      const all = await store.listOrders()
+      const today = store.today()
+      const outstanding = outstandingGroups(all).flatMap((g) => g.orders)
+      return {
+        today,
+        outstanding: outstanding.map((o) => ({ ...orderView(o), late: isLate(o, today) })),
+        ...(args.include_done ? { done: doneOrders(all).slice(0, 50).map(orderView) } : {}),
+      }
+    }
+    case 'add_order': {
+      const input: OrderInput = {}
+      for (const [arg, key] of ORDER_ARGS) input[key] = args[arg]
+      const check = checkOrder(input)
+      if (!check.ok) throw new ToolError(check.error)
+      const existing = duplicateOrder(await store.listOrders(), check.fields)
+      if (existing) {
+        throw new ToolError(
+          `That order is already tracked (order_id ${existing.id}, ${statusLabel(existing.status).toLowerCase()}). Use update_order with that order_id to change it.`,
+        )
+      }
+      const { id } = await store.addOrder({ ...check.fields, source: agent.name, statusAt: new Date().toISOString() })
+      return { id, source: agent.name, status: check.fields.status }
+    }
+    case 'update_order': {
+      const id = text(args.order_id, 'order_id', 100, true)!
+      const order = await store.getOrder(id)
+      if (!order) throw new ToolError('No order with that id')
+      const merged: OrderInput = Object.fromEntries(ORDER_FIELDS.map((key) => [key, order[key]]))
+      const given = ORDER_ARGS.filter(([arg]) => arg in args)
+      if (!given.length) throw new ToolError('Nothing to change: pass at least one field')
+      for (const [arg, key] of given) {
+        const value = args[arg]
+        if ((key === 'item' || key === 'status') && (value === null || value === '')) throw new ToolError(`${arg} can't be cleared`)
+        merged[key] = value === null ? undefined : value
+      }
+      // Clearing the date clears its window too, unless a new end was given.
+      if ('eta' in args && !merged.eta && !('eta_latest' in args)) merged.etaLatest = undefined
+      const check = checkOrder(merged)
+      if (!check.ok) throw new ToolError(check.error)
+      const statusAt = check.fields.status !== order.status ? new Date().toISOString() : order.statusAt
+      return { order: orderView(await store.updateOrder(id, check.fields, statusAt)) }
     }
     case 'get_today':
       return store.getToday(date(args.date, 'date') ?? store.today())

@@ -4,7 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { Note } from '../../../src/data/types'
+import type { Note, Order } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -57,6 +57,29 @@ function toNote(n: NoteRow): Note {
     researchedAt: n.researchedAt ?? undefined,
     createdAt: n.createdAt,
     updatedAt: n.updatedAt,
+  }
+}
+
+type OrderRow = Schema['Order']['type']
+
+function toOrder(o: OrderRow): Order {
+  return {
+    id: o.id,
+    item: o.item,
+    store: o.store ?? undefined,
+    status: o.status ?? 'ordered',
+    eta: o.eta ?? undefined,
+    etaLatest: o.etaLatest ?? undefined,
+    carrier: o.carrier ?? undefined,
+    tracking: o.tracking ?? undefined,
+    trackingUrl: o.trackingUrl ?? undefined,
+    orderNumber: o.orderNumber ?? undefined,
+    orderUrl: o.orderUrl ?? undefined,
+    notes: o.notes ?? undefined,
+    source: o.source ?? undefined,
+    statusAt: o.statusAt ?? undefined,
+    createdAt: o.createdAt,
+    updatedAt: o.updatedAt,
   }
 }
 
@@ -113,6 +136,43 @@ const store: Store = {
 
   async postResearch({ id, findings, source }) {
     checked(await client.models.Note.update({ id, findings, researchSource: source, researchedAt: new Date().toISOString() }))
+  },
+
+  async listOrders() {
+    return (await listAll((nextToken) => client.models.Order.list({ limit: PAGE_SIZE, nextToken }))).map(toOrder)
+  },
+
+  async getOrder(id) {
+    const { data, errors } = await client.models.Order.get({ id })
+    if (errors) throw new Error(`Get failed: ${JSON.stringify(errors)}`)
+    return data ? toOrder(data) : null
+  },
+
+  async addOrder(input) {
+    const { id } = checked(await client.models.Order.create(input))
+    return { id }
+  },
+
+  async updateOrder(id, fields, statusAt) {
+    // Every field is written, so ones left out of `fields` are cleared (null).
+    const row = checked(
+      await client.models.Order.update({
+        id,
+        item: fields.item,
+        status: fields.status,
+        store: fields.store ?? null,
+        eta: fields.eta ?? null,
+        etaLatest: fields.etaLatest ?? null,
+        carrier: fields.carrier ?? null,
+        tracking: fields.tracking ?? null,
+        trackingUrl: fields.trackingUrl ?? null,
+        orderNumber: fields.orderNumber ?? null,
+        orderUrl: fields.orderUrl ?? null,
+        notes: fields.notes ?? null,
+        statusAt: statusAt ?? null,
+      }),
+    )
+    return toOrder(row)
   },
 
   async taskCategories() {
