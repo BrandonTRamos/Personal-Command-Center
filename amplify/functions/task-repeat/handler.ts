@@ -3,9 +3,9 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/task-repeat'
 import type { Task } from '../../../src/data/types'
-import { nextOf, occurrenceAfter } from '../../../src/lib/tasks'
 import type { Schema } from '../../data/resource'
 import { decide, taskFromImage, type Image } from './decide'
+import { createNext, undoNext, type SeriesStore } from './series'
 import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import { ensureMaintenanceNext, settleMaintenanceUndo, syncMaintenanceArchive } from '../../../src/lib/maintenanceStore'
@@ -49,33 +49,24 @@ async function occurrencesOf(id: string) {
   return items
 }
 
-async function createNext(task: Task) {
-  // Older app versions create the next occurrence themselves; adopt theirs rather than add a second.
-  let nextId = (await occurrencesOf(task.id))[0]?.id
-  if (!nextId) {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date())
-    const next = nextOf(task, task.doneAt ?? today)
-    // The series has ended (its count or end date).
-    if (!next) return
-    const res = await client.models.Task.create(occurrenceAfter(task, next))
+const series: SeriesStore = {
+  get: async id => {
+    const res = await client.models.Task.get({ id })
+    if (res.errors) throw new Error(`Get failed: ${JSON.stringify(res.errors)}`)
+    return (res.data as Task | null) ?? null
+  },
+  occurrencesOf: async id => (await occurrencesOf(id)) as Task[],
+  create: async task => {
+    const res = await client.models.Task.create(task)
     // Throwing makes the stream retry the record.
     if (!res.data) throw new Error(`Create failed: ${JSON.stringify(res.errors)}`)
-    nextId = res.data.id
-    console.log(`Next "${task.title}" on ${next.due}`)
-  }
-  await client.models.Task.update({ id: task.id, nextId })
+    return res.data.id
+  },
+  update: async (id, patch) => { await client.models.Task.update({ id, ...patch }) },
+  remove: async id => { await client.models.Task.delete({ id }) },
 }
 
-async function undoNext(task: Task) {
-  const candidates = task.nextId
-    ? [(await client.models.Task.get({ id: task.nextId })).data]
-    : await occurrencesOf(task.id)
-  for (const t of candidates) {
-    // Only if it hasn't been touched since it was made: an edited or completed occurrence stays.
-    if (t && !t.done && t.createdAt === t.updatedAt) await client.models.Task.delete({ id: t.id })
-  }
-  if (task.nextId) await client.models.Task.update({ id: task.id, nextId: null })
-}
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date())
 
 export const handler = async (event: StreamEvent) => {
   for (const record of event.Records) {
@@ -89,7 +80,7 @@ export const handler = async (event: StreamEvent) => {
       if (action?.kind === 'undo') await settleMaintenanceUndo(maintenanceStore, after.id, before.doneAt)
       continue
     }
-    if (action?.kind === 'next') await createNext(action.task)
-    if (action?.kind === 'undo') await undoNext(action.task)
+    if (action?.kind === 'next') await createNext(series, action.task, today())
+    if (action?.kind === 'undo') await undoNext(series, action.task)
   }
 }
