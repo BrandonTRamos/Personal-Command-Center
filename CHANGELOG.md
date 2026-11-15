@@ -16,6 +16,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Completed tasks are now listed with the most recently finished first, on the phone and desktop, and keep that order while searching and as older ones finish loading. Before, they showed in no particular order.
 - On the phone's Completed tab, a task finished more than six days ago now shows its date, such as "Completed Oct 5" (with the year if it was another year), instead of just a weekday that made it look like it was done this week. The desktop Completed column now adds the year too.
 - Repeat rules typed as "weekly", "daily", "monthly", "yearly", "every other week" (or day, month, year) or "every fortnight" now work, in the app and when an agent adds a task. Wording that still can't be understood now explains what to type instead of an agent getting "Internal error" or the app saying "This rule can’t be used."
+- Briefings you read offline now stay read: once you're back online they're marked read without opening them again. Deleting a briefing that can't be saved brings it back with the red "Couldn't delete" message instead of disappearing and quietly returning later, and a delete no longer leaves a briefing in the list that won't open. Offline with nothing saved, the Briefings screen says you're offline instead of "Loading…".
 
 ## 2026-11-13
 

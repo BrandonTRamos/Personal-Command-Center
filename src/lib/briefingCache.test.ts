@@ -87,6 +87,21 @@ describe('private briefing storage', () => {
     expect(storage.has('cc-briefings')).toBe(false)
   })
 
+  it('forgets reads still waiting for the server on logout', async () => {
+    storage.set('cc-briefings-reads', JSON.stringify({ private: { readAt: '2026-11-08T13:00:00Z', publishedAt: briefing.publishedAt } }))
+    await cache.clearBriefingCache()
+    expect(storage.has('cc-briefings-reads')).toBe(false)
+    expect(storage.get('cc-theme')).toBe('dark')
+  })
+
+  it('keeps reads waiting for the server across restarts within a session', () => {
+    const reads = { private: { readAt: '2026-11-08T13:00:00Z', publishedAt: briefing.publishedAt } }
+    cache.writePendingReads(reads, cache.briefingSession())
+    expect(cache.readPendingReads()).toEqual(reads)
+    cache.writePendingReads({}, cache.briefingSession())
+    expect(storage.has('cc-briefings-reads')).toBe(false)
+  })
+
   it('keeps saved content readable when a network fetch would fail', async () => {
     saved.set('/__briefings/private?v=2026-11-08T12%3A00%3A00Z', new Response('<p>Offline copy</p>'))
     expect(await cache.loadBriefingPage(briefing, async () => { throw new Error('Network error') })).toBe('<p>Offline copy</p>')
