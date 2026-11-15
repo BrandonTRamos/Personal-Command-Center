@@ -1,25 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import { enableDevice, ensureRegistered, markSeen, pushStatus, readPushState, type Subscription } from './pushRegistration'
 
-/** A browser that may hold a push subscription, and a server table of registered devices. */
-function world({ subscribed = true, rows = [] as string[] } = {}) {
+/**
+ * A browser that may hold one push subscription (subscribing again returns it, as pushManager.subscribe does), and a
+ * server table of registered devices.
+ */
+function world({ subscribed = true, registered = false } = {}) {
   const state = {
-    subscribed,
-    rows: rows.map((endpoint, i) => ({ id: `device-${i}`, endpoint })),
+    sub: null as Subscription | null,
+    made: 0,
+    rows: [] as { id: string; endpoint: string }[],
     seen: [] as string[],
     saveFails: false,
     lookupFails: false,
+    subscribeFails: false,
     current: true,
+    /** Runs while the browser is making a new subscription. */
+    duringSubscribe: () => {},
   }
-  const sub: Subscription = {
-    endpoint: 'https://push.example/device',
-    keys: { p256dh: 'p', auth: 'a' },
-    unsubscribe: async () => { state.subscribed = false; return true },
+  const newSub = (): Subscription => {
+    const sub: Subscription = {
+      endpoint: `https://push.example/${state.made++}`,
+      keys: { p256dh: 'p', auth: 'a' },
+      unsubscribe: async () => {
+        if (state.sub !== sub) return false
+        state.sub = null
+        return true
+      },
+    }
+    return sub
   }
+  if (subscribed) state.sub = newSub()
+  if (registered && state.sub) state.rows.push({ id: 'device-0', endpoint: state.sub.endpoint })
   const deps = {
     isCurrent: () => state.current,
-    getSubscription: async () => (state.subscribed ? sub : null),
-    subscribe: async () => { state.subscribed = true; return sub },
+    getSubscription: async () => state.sub,
+    subscribe: async () => {
+      if (state.sub) return state.sub
+      if (state.subscribeFails) throw new Error('Push service error')
+      state.duringSubscribe()
+      state.sub = newSub()
+      return state.sub
+    },
     findDevice: async (endpoint: string) => {
       if (state.lookupFails) throw new Error('Network error')
       // The server answers from the table as it was when asked; the answer arrives a moment later.
@@ -33,13 +55,14 @@ function world({ subscribed = true, rows = [] as string[] } = {}) {
       state.rows.push({ id, endpoint: s.endpoint })
       return id
     },
-    touch: async (id: string) => {
+    recordSeen: async (id: string) => {
       if (!state.rows.some((row) => row.id === id)) return false
       state.seen.push(id)
       return true
     },
   }
-  return { state, deps, sub }
+  const registeredEndpoints = () => state.rows.map((row) => row.endpoint)
+  return { state, deps, registeredEndpoints }
 }
 
 describe('pushStatus', () => {
@@ -70,37 +93,50 @@ describe('pushStatus', () => {
 
 describe('enableDevice', () => {
   it('subscribes and registers the device', async () => {
-    const { state, deps } = world({ subscribed: false })
+    const { state, deps, registeredEndpoints } = world({ subscribed: false })
     expect(await enableDevice(deps)).toEqual({ state: 'on', deviceId: 'device-0' })
-    expect(state.subscribed).toBe(true)
-    expect(state.rows).toHaveLength(1)
+    expect(registeredEndpoints()).toEqual([state.sub!.endpoint])
   })
 
-  it('reuses an existing registration instead of adding a second', async () => {
-    const { state, deps, sub } = world({ rows: ['https://push.example/device'] })
+  it('keeps a registered subscription instead of adding a second row', async () => {
+    const { deps, registeredEndpoints } = world({ registered: true })
     expect(await enableDevice(deps)).toEqual({ state: 'on', deviceId: 'device-0' })
-    expect(state.rows.map((row) => row.endpoint)).toEqual([sub.endpoint])
+    expect(registeredEndpoints()).toEqual(['https://push.example/0'])
+  })
+
+  it('replaces a leftover subscription the server does not know, since its address may be dead', async () => {
+    const { state, deps, registeredEndpoints } = world()
+    expect(await enableDevice(deps)).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(state.sub!.endpoint).toBe('https://push.example/1')
+    expect(registeredEndpoints()).toEqual(['https://push.example/1'])
   })
 
   it('removes the browser subscription and says so when saving the device fails', async () => {
     const { state, deps } = world({ subscribed: false })
     state.saveFails = true
     await expect(enableDevice(deps)).rejects.toThrow(/Couldn.t turn notifications on/)
-    expect(state.subscribed).toBe(false)
+    expect(state.sub).toBeNull()
   })
 
   it('removes the browser subscription when the server cannot be reached at all', async () => {
     const { state, deps } = world({ subscribed: false })
     state.lookupFails = true
     await expect(enableDevice(deps)).rejects.toThrow(/Couldn.t turn notifications on/)
-    expect(state.subscribed).toBe(false)
+    expect(state.sub).toBeNull()
+  })
+
+  it('says so when the browser cannot subscribe', async () => {
+    const { state, deps } = world({ subscribed: false })
+    state.subscribeFails = true
+    await expect(enableDevice(deps)).rejects.toThrow(/Couldn.t turn notifications on/)
+    expect(state.sub).toBeNull()
   })
 
   it('backs out when the user signs out partway', async () => {
-    const { state, deps, sub } = world({ subscribed: false })
-    deps.subscribe = async () => { state.subscribed = true; state.current = false; return sub }
+    const { state, deps } = world({ subscribed: false })
+    state.duringSubscribe = () => { state.current = false }
     expect(await enableDevice(deps)).toEqual({ state: 'off', deviceId: null })
-    expect(state.subscribed).toBe(false)
+    expect(state.sub).toBeNull()
     expect(state.rows).toHaveLength(0)
   })
 })
@@ -108,10 +144,16 @@ describe('enableDevice', () => {
 describe('readPushState', () => {
   const env = { available: true, permission: 'granted' as NotificationPermission }
 
-  it('registers a subscribed device the server has lost, without asking anything', async () => {
-    const { state, deps } = world()
+  it('is on for a registered device', async () => {
+    const { deps } = world({ registered: true })
     expect(await readPushState(deps, env)).toEqual({ state: 'on', deviceId: 'device-0' })
-    expect(state.rows).toHaveLength(1)
+  })
+
+  it('registers a fresh subscription for a device the server dropped, without asking anything', async () => {
+    const { state, deps, registeredEndpoints } = world()
+    expect(await readPushState(deps, env)).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(registeredEndpoints()).toEqual([state.sub!.endpoint])
+    expect(state.sub!.endpoint).not.toBe('https://push.example/0')
   })
 
   it('says off when that registration cannot be saved', async () => {
@@ -120,10 +162,18 @@ describe('readPushState', () => {
     expect(await readPushState(deps, env)).toEqual({ state: 'off', deviceId: null })
   })
 
-  it('says on when the server cannot be asked', async () => {
+  it('says off when the browser will not make a fresh subscription', async () => {
+    const { state, deps } = world()
+    state.subscribeFails = true
+    expect(await readPushState(deps, env)).toEqual({ state: 'off', deviceId: null })
+    expect(state.sub).toBeNull()
+  })
+
+  it('says on when the server cannot be asked, and changes nothing', async () => {
     const { state, deps } = world()
     state.lookupFails = true
     expect(await readPushState(deps, env)).toEqual({ state: 'on', deviceId: null })
+    expect(state.sub!.endpoint).toBe('https://push.example/0')
   })
 
   it('says off without a subscription and touches nothing', async () => {
@@ -135,24 +185,32 @@ describe('readPushState', () => {
 
 describe('markSeen', () => {
   it('records the visit on the known device', async () => {
-    const { state, deps } = world({ rows: ['https://push.example/device'] })
+    const { state, deps } = world({ registered: true })
     expect(await markSeen(deps, 'device-0')).toBe('device-0')
     expect(state.seen).toEqual(['device-0'])
   })
 
-  it('registers the device again when the server dropped it', async () => {
-    const { state, deps } = world({ rows: ['https://push.example/other'] })
+  it('looks the device up when it has not been yet', async () => {
+    const { state, deps } = world({ registered: true })
+    expect(await markSeen(deps, null)).toBe('device-0')
+    expect(state.seen).toEqual(['device-0'])
+  })
+
+  it('registers the device again, on a fresh subscription, when the server dropped it', async () => {
+    const { state, deps, registeredEndpoints } = world()
     // The cached row (device-9) is gone and no row matches this subscription.
     const id = await markSeen(deps, 'device-9')
-    expect(id).toBe('device-1')
-    expect(state.rows.map((row) => row.endpoint)).toEqual(['https://push.example/other', 'https://push.example/device'])
-    expect(state.seen).toEqual(['device-1'])
+    expect(id).toBe('device-0')
+    expect(registeredEndpoints()).toEqual(['https://push.example/1'])
+    expect(state.sub!.endpoint).toBe('https://push.example/1')
+    expect(state.seen).toEqual(['device-0'])
   })
 
   it('does nothing without a browser subscription (notifications are off)', async () => {
     const { state, deps } = world({ subscribed: false })
     expect(await markSeen(deps, null)).toBeNull()
     expect(state.rows).toHaveLength(0)
+    expect(state.sub).toBeNull()
   })
 
   it('does not register after sign-out', async () => {
@@ -161,12 +219,21 @@ describe('markSeen', () => {
     expect(await markSeen(deps, null)).toBeNull()
     expect(state.rows).toHaveLength(0)
   })
+
+  it('leaves no subscription behind when the user turns notifications off during a re-registration', async () => {
+    const { state, deps } = world()
+    // Turning off bumps the session and unsubscribes while the browser is still making the fresh subscription.
+    state.duringSubscribe = () => { state.current = false }
+    expect(await markSeen(deps, null)).toBeNull()
+    expect(state.sub).toBeNull()
+    expect(state.rows).toHaveLength(0)
+  })
 })
 
 describe('ensureRegistered', () => {
   it('never registers the same device twice when two checks overlap', async () => {
-    const { state, deps, sub } = world()
-    await Promise.all([ensureRegistered(deps, sub), ensureRegistered(deps, sub)])
-    expect(state.rows).toHaveLength(1)
+    const { deps, registeredEndpoints } = world()
+    await Promise.all([ensureRegistered(deps, { renew: true }), ensureRegistered(deps, { renew: true })])
+    expect(registeredEndpoints()).toHaveLength(1)
   })
 })

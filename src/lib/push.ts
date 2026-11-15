@@ -1,5 +1,6 @@
 import { VAPID_PUBLIC_KEY } from '../../amplify/functions/notify/vapid-public-key'
 import { backendConfigured, client } from './backend'
+import { PAGE_SIZE } from './pageSize'
 import { cleanupPushDevice } from './pushCleanup'
 import { enableDevice, markSeen, readPushState, type PushState, type Subscription } from './pushRegistration'
 
@@ -47,17 +48,22 @@ function toSubscription(sub: PushSubscription): Subscription {
 let deviceId: string | null = null
 let pushGeneration = 0
 
-/** The browser and the data client, for the rules in pushRegistration.ts. */
-function registrationDeps() {
-  const session = pushGeneration
+/** The browser and the data client, for the rules in pushRegistration.ts. Work for `session` stops once it changes. */
+function registrationDeps(session = pushGeneration) {
   return {
     isCurrent: () => session === pushGeneration,
     getSubscription: async () => {
       const sub = await currentSubscription()
       return sub ? toSubscription(sub) : null
     },
+    subscribe: async () => {
+      const registration = await navigator.serviceWorker.ready
+      return toSubscription(
+        await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }),
+      )
+    },
     findDevice: async (endpoint: string) => {
-      const res = await client!.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } } })
+      const res = await client!.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } }, limit: PAGE_SIZE })
       if (res.errors?.length) throw new Error(`Could not look up this device: ${JSON.stringify(res.errors)}`)
       return res.data[0]?.id ?? null
     },
@@ -71,7 +77,7 @@ function registrationDeps() {
       if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
       return res.data.id
     },
-    touch: async (id: string) => {
+    recordSeen: async (id: string) => {
       const res = await client!.models.PushDevice.update({ id, seenAt: new Date().toISOString() })
       return Boolean(res.data)
     },
@@ -81,35 +87,23 @@ function registrationDeps() {
 /** On only when this device is subscribed and registered; a lost registration is restored here (no prompt). */
 export async function pushState(): Promise<PushState> {
   const available = pushAvailable()
-  const result = await readPushState(registrationDeps(), {
-    available,
-    permission: available ? Notification.permission : 'default',
-  })
-  if (result.deviceId) deviceId = result.deviceId
+  const deps = registrationDeps()
+  const result = await readPushState(deps, { available, permission: available ? Notification.permission : 'default' })
+  if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
   return result.state
 }
 
 /**
- * Asks for permission (must run from a tap), subscribes this device and saves it for the notify function. If saving
- * fails the subscription is removed again and the error's message is the one to show (ENABLE_FAILED).
+ * Asks for permission (must run from a tap), subscribes this device and saves it for the notify function. If that
+ * fails the subscription is removed again and it throws; the toggle then shows ENABLE_FAILED.
  */
 export async function enablePush(): Promise<PushState> {
   const session = pushGeneration
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
-  if (session !== pushGeneration) return 'off'
-  const registration = await navigator.serviceWorker.ready
-  if (session !== pushGeneration) return 'off'
-  const result = await enableDevice({
-    ...registrationDeps(),
-    isCurrent: () => session === pushGeneration,
-    subscribe: async () =>
-      toSubscription(
-        (await registration.pushManager.getSubscription()) ??
-          (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) })),
-      ),
-  })
-  if (result.deviceId) deviceId = result.deviceId
+  const deps = registrationDeps(session)
+  const result = await enableDevice(deps)
+  if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
   return result.state
 }
 

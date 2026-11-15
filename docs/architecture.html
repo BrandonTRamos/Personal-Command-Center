@@ -611,7 +611,7 @@ const FEATURES = [
       'The browser subscribes with the VAPID public key and the push service returns an endpoint.',
       'The app saves it as a PushDevice row; choices go in NotificationSettings.',
       'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
-      'A subscribed device whose row is gone (notify deletes one when a push is rejected) is registered again by itself while the app is open.',
+      'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh subscription and is registered again by itself while the app is open, with no prompt.',
     ],
     files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts'],
   },

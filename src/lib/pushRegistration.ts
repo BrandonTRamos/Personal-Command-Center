@@ -16,8 +16,11 @@ export type Subscription = {
 }
 
 export type RegistrationDeps = {
-  /** False once the user signed out (or turned notifications off) after this work started. */
+  /** False once the user signed out or turned notifications off after this work started. */
   isCurrent: () => boolean
+  getSubscription: () => Promise<Subscription | null>
+  /** pushManager.subscribe: returns the current subscription, or makes one (permission is already granted). */
+  subscribe: () => Promise<Subscription>
   /** The PushDevice row for this endpoint, or null. Throws when the server can't be asked. */
   findDevice: (endpoint: string) => Promise<string | null>
   /** Saves a PushDevice row and returns its id. Throws when it can't be saved. */
@@ -52,39 +55,58 @@ export function pushStatus({
 let queue: Promise<unknown> = Promise.resolve()
 
 /**
- * The PushDevice row for this subscription, saved if missing. One at a time, so the toggle and the app-open check
- * can't both find nothing and save two rows (which would send every notification twice). Null after sign-out.
+ * The PushDevice row for this device's subscription, saved if missing. With `renew`, a subscription the server doesn't
+ * know is swapped for a fresh one first: notify deletes a row when the push service says its address is dead, so
+ * saving that address again would look on while nothing arrives. Runs one at a time, reading the subscription afresh,
+ * so the toggle and the app-open check can't save two rows (every notification twice). Null when there's no
+ * subscription or the user signed out / turned notifications off meanwhile; throws when the browser or server fails.
  */
-export function ensureRegistered(deps: RegistrationDeps, sub: Subscription): Promise<string | null> {
+export function ensureRegistered(deps: RegistrationDeps, { renew }: { renew: boolean }): Promise<string | null> {
   const work = async () => {
     if (!deps.isCurrent()) return null
+    let sub = await deps.getSubscription()
+    if (!sub) return null
     const id = await deps.findDevice(sub.endpoint)
     if (!deps.isCurrent()) return null
-    return id ?? (await deps.createDevice(sub))
+    if (id) return id
+    if (renew) {
+      await sub.unsubscribe()
+      sub = await deps.subscribe()
+      if (!deps.isCurrent()) {
+        // Turned off or signed out while subscribing: don't leave a subscription it would no longer clean up.
+        await sub.unsubscribe().catch(() => false)
+        return null
+      }
+    }
+    return deps.createDevice(sub)
   }
   const run = queue.then(work, work)
   queue = run.catch(() => undefined)
   return run
 }
 
+async function dropSubscription(deps: RegistrationDeps): Promise<void> {
+  const sub = await deps.getSubscription().catch(() => null)
+  await sub?.unsubscribe().catch(() => false)
+}
+
 /**
- * Turning on after the permission prompt: subscribe, then register. If registering fails the subscription is removed
- * again, so the toggle never reads "on" for a device the server doesn't know, and the error says what happened.
+ * Turning on after the permission prompt: subscribe, then register. If either fails the subscription is removed, so
+ * the toggle never reads "on" for a device the server doesn't know, and the error carries ENABLE_FAILED to show.
  */
-export async function enableDevice(deps: RegistrationDeps & { subscribe: () => Promise<Subscription> }): Promise<Registration> {
-  const sub = await deps.subscribe().catch((err: unknown) => {
-    throw new Error(ENABLE_FAILED, { cause: err })
-  })
-  const backOut = () => sub.unsubscribe().catch(() => false)
+export async function enableDevice(deps: RegistrationDeps): Promise<Registration> {
   let deviceId: string | null
   try {
-    deviceId = await ensureRegistered(deps, sub)
+    // A subscription left from before (no row, or the server dropped it) is replaced rather than trusted.
+    const leftover = await deps.getSubscription()
+    if (!leftover) await deps.subscribe()
+    deviceId = await ensureRegistered(deps, { renew: Boolean(leftover) })
   } catch (err) {
-    await backOut()
+    await dropSubscription(deps)
     throw new Error(ENABLE_FAILED, { cause: err })
   }
   if (!deviceId || !deps.isCurrent()) {
-    await backOut()
+    await dropSubscription(deps)
     return { state: 'off', deviceId: null }
   }
   return { state: 'on', deviceId }
@@ -92,21 +114,24 @@ export async function enableDevice(deps: RegistrationDeps & { subscribe: () => P
 
 /** What the toggle shows. A subscribed device the server lost is registered again here, without asking anything. */
 export async function readPushState(
-  deps: RegistrationDeps & { getSubscription: () => Promise<Subscription | null> },
+  deps: RegistrationDeps,
   env: { available: boolean; permission: NotificationPermission },
 ): Promise<Registration> {
   const sub = env.available ? await deps.getSubscription() : null
   let registered: boolean | null = null
   let deviceId: string | null = null
   if (sub && env.permission === 'granted') {
-    // undefined: the server couldn't be asked.
-    const found = await deps.findDevice(sub.endpoint).catch(() => undefined)
-    registered = found === undefined ? null : found !== null
-    deviceId = found ?? null
+    try {
+      deviceId = await deps.findDevice(sub.endpoint)
+      registered = deviceId !== null
+    } catch {
+      // Couldn't ask (offline): registered stays unknown.
+    }
   }
   const status = pushStatus({ ...env, subscribed: Boolean(sub), registered })
   if (status !== 'register') return { state: status, deviceId }
-  deviceId = await ensureRegistered(deps, sub!).catch(() => null)
+  // Keeps the subscription if this fails, so the app-open update can try again; the toggle says off until then.
+  deviceId = await ensureRegistered(deps, { renew: true }).catch(() => null)
   return deviceId ? { state: 'on', deviceId } : { state: 'off', deviceId: null }
 }
 
@@ -116,16 +141,13 @@ export async function readPushState(
  */
 export async function markSeen(
   deps: RegistrationDeps & {
-    getSubscription: () => Promise<Subscription | null>
-    /** Sets seenAt; false when the row no longer exists. */
-    touch: (id: string) => Promise<boolean>
+    /** Sets the row's seenAt; false when the row no longer exists. */
+    recordSeen: (id: string) => Promise<boolean>
   },
   cachedId: string | null,
 ): Promise<string | null> {
-  if (cachedId && (await deps.touch(cachedId))) return cachedId
-  const sub = await deps.getSubscription()
-  if (!sub) return null
-  const id = await ensureRegistered(deps, sub)
+  if (cachedId && (await deps.recordSeen(cachedId))) return cachedId
+  const id = await ensureRegistered(deps, { renew: true })
   if (!id) return null
-  return (await deps.touch(id)) ? id : null
+  return (await deps.recordSeen(id)) ? id : null
 }
