@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { snoozedLabel, snoozeOptions, taskFromSummary } from './briefActions'
+import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { briefDayFilter, onBriefDay, showingNow } from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
@@ -76,5 +76,41 @@ describe('make it a task', () => {
     const long = taskFromSummary({ id: 's', date: 'd', source: 'Grokbot', text: 'x'.repeat(300) }, '2026-10-22')
     expect(long.title).toHaveLength(200)
     expect(long.description).toBe('x'.repeat(300))
+  })
+})
+
+describe('undo', () => {
+  const at = '2026-10-22T15:00:00.000Z' // 11 AM in New York
+  const fresh = { id: 's', date: '2026-10-22', source: 'Grokbot', text: 'Reply to Mike' }
+  // Written yesterday, snoozed until 8 AM today, so it's on today's brief.
+  const carried = { ...fresh, date: '2026-10-21', snoozedUntil: '2026-10-22T12:00:00.000Z' }
+  const inAnHour = '2026-10-22T16:00:00.000Z'
+  const onToday = (item: { date: string; snoozedUntil?: string; completedAt?: string }) =>
+    onBriefDay(item, '2026-10-22', ny) && showingNow(item, at)
+
+  it('puts back the earlier snooze of an item carried over from another day', () => {
+    expect(onToday(carried)).toBe(true)
+    const cleared = { kind: 'snooze' as const, item: carried, until: inAnHour }
+    expect(undoFields(cleared)).toEqual({ snoozedUntil: '2026-10-22T12:00:00.000Z' })
+    expect(undoneItem(cleared)).toEqual(carried)
+    expect(onToday(undoneItem(cleared))).toBe(true)
+  })
+
+  it('clears the snooze of an item that had none', () => {
+    const cleared = { kind: 'snooze' as const, item: fresh, until: inAnHour }
+    expect(undoFields(cleared)).toEqual({ snoozedUntil: null })
+    expect(undoneItem(cleared).snoozedUntil).toBeUndefined()
+    expect(onToday(undoneItem(cleared))).toBe(true)
+  })
+
+  it('reopens a checked-off item or one made into a task', () => {
+    for (const cleared of [
+      { kind: 'done' as const, item: carried },
+      { kind: 'task' as const, item: carried, taskId: 't' },
+    ]) {
+      expect(undoFields(cleared)).toEqual({ completedAt: null, taskId: null })
+      expect(undoneItem(cleared)).toEqual({ ...carried, completedAt: undefined, taskId: undefined })
+      expect(onToday(undoneItem(cleared))).toBe(true)
+    }
   })
 })

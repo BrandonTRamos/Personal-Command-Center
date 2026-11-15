@@ -63,13 +63,18 @@ describe('decide', () => {
     expect(decide(before, after)).toEqual({ kind: 'undo', task: after })
   })
 
+  it('passes on a completion that still records a next occurrence, for createNext to check it exists', () => {
+    const after = task({ ...repeating, done: true, nextId: 'n1' })
+    expect(decide(task({ ...repeating, done: false, nextId: 'n1' }), after)).toEqual({ kind: 'next', task: after })
+    // Maintenance keeps its own path: a recorded successor is left to it.
+    expect(decide(task({ done: false, maintenanceId: 'root', nextId: 'n1' }), task({ done: true, maintenanceId: 'root', nextId: 'n1' }))).toBeNull()
+  })
+
   it('ignores one-off tasks, other edits, and its own writes', () => {
     expect(decide(task({ done: false }), task({ done: true }))).toBeNull() // not repeating
     expect(decide(task({ ...repeating, done: false }), task({ ...repeating, done: false, title: 'Meds' }))).toBeNull()
     // Recording nextId on the completed task.
     expect(decide(task({ ...repeating, done: true }), task({ ...repeating, done: true, nextId: 'n1' }))).toBeNull()
-    // Already has its next one (e.g. replayed by the stream).
-    expect(decide(task({ ...repeating, done: false }), task({ ...repeating, done: true, nextId: 'n1' }))).toBeNull()
     // Inserts and deletes have only one image.
     expect(decide(null, task({ ...repeating, done: true }))).toBeNull()
   })
