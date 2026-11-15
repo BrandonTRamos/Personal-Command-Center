@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { disablePush, enablePush, pushState, pushUnavailableReason, type PushState } from '../lib/push'
+import { ENABLE_FAILED } from '../lib/pushRegistration'
 import { BellIcon } from './Icons'
 
 const LABEL: Record<Exclude<PushState, 'unavailable'>, string> = {
@@ -24,6 +25,7 @@ export function NotifyToggle({
 }) {
   const [state, setState] = useState<PushState>('unavailable')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     void pushState().then(setState)
@@ -35,27 +37,40 @@ export function NotifyToggle({
 
   const toggle = async () => {
     setBusy(true)
+    setError(null)
     try {
       setState(on ? await disablePush() : await enablePush())
     } catch (err) {
       console.error('Notification setting failed', err)
+      if (!on) {
+        // enablePush removed the half-made subscription, so this device is off.
+        setState('off')
+        setError(ENABLE_FAILED)
+      }
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <button
-      type="button"
-      className={`notify-toggle ${labelled ? 'labelled' : ''} ${className ?? ''}`}
-      aria-pressed={on}
-      aria-label={labelled ? undefined : LABEL[state]}
-      title={LABEL[state]}
-      disabled={busy || state === 'blocked'}
-      onClick={() => void toggle()}
-    >
-      <BellIcon size={18} />
-      {labelled && <span>{LABEL[state]}</span>}
-    </button>
+    <span className="notify-control">
+      <button
+        type="button"
+        className={`notify-toggle ${labelled ? 'labelled' : ''} ${className ?? ''}`}
+        aria-pressed={on}
+        aria-label={labelled ? undefined : LABEL[state]}
+        title={LABEL[state]}
+        disabled={busy || state === 'blocked'}
+        onClick={() => void toggle()}
+      >
+        <BellIcon size={18} />
+        {labelled && <span>{LABEL[state]}</span>}
+      </button>
+      {error && (
+        <span className="notify-error" role="alert">
+          {error}
+        </span>
+      )}
+    </span>
   )
 }

@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- Notifications in Settings now only say "on" when this device will actually get them. If turning them on fails (for example on a poor connection), you see a short message and the switch stays off. If the server forgets this device, the app quietly signs it up again the next time it's open.
+
 ## 2026-11-13
 
 ### Fixed

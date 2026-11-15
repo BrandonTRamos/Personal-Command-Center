@@ -610,8 +610,10 @@ const FEATURES = [
     flow: [
       'The browser subscribes with the VAPID public key and the push service returns an endpoint.',
       'The app saves it as a PushDevice row; choices go in NotificationSettings.',
+      'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
+      'A subscribed device whose row is gone (notify deletes one when a push is rejected) is registered again by itself while the app is open.',
     ],
-    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts'],
+    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts'],
   },
   {
     id: 'morning-push', area: 'Notifications', name: 'Morning brief & event reminders',
@@ -647,7 +649,7 @@ const FEATURES = [
     what: 'How many things agents added since the app was last open on that device.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
     flow: [
-      'Opening the app clears the badge and records seenAt on its PushDevice row.',
+      'Opening the app clears the badge and records seenAt on its PushDevice row (registering the device again if the row is gone).',
       'Each push carries that device\'s count, since a closed app\'s badge only changes when a notification arrives.',
     ],
     files: ['src/lib/badge.ts', 'amplify/functions/notify/plan.ts'],

@@ -1704,6 +1704,22 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .notify-toggle:disabled { opacity: 0.55; cursor: default; }
 
+.notify-control {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.notify-error {
+  max-width: 220px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--danger);
+  text-align: right;
+}
+
 /* ---------- Links inside text ---------- */
 
 .inline-link {
