@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
 import {
   addedLabel,
+  replacementAfterDelete,
+  deleteTaskMessage,
   cleanCategory,
   doneLabel,
   dueLabel,
@@ -297,5 +299,36 @@ describe('oneDayLater', () => {
     expect(oneDayLater(task({}), now)).toEqual({ label: 'Tomorrow', due: '2026-10-23' })
     expect(oneDayLater(task({ due: '2026-10-23' }), now)).toEqual({ label: 'Next day', due: '2026-10-24' })
     expect(oneDayLater(task({ due: '2026-10-31' }), now)).toEqual({ label: 'Next day', due: '2026-11-01' })
+  })
+})
+
+describe('replacementAfterDelete', () => {
+  const plants: Task = {
+    id: 'w2', title: 'Water plants', due: '2026-11-14', done: false, repeat: 'FREQ=WEEKLY;BYDAY=SA', repeatFrom: 'due', repeatOf: 'w1',
+  }
+  it('is the next future occurrence, in the deleted one’s place in the series', () => {
+    expect(replacementAfterDelete(plants, '2026-11-15')).toMatchObject({ title: 'Water plants', due: '2026-11-21', done: false, repeatOf: 'w1' })
+    expect(replacementAfterDelete({ ...plants, repeatOf: undefined }, '2026-11-15')?.repeatOf).toBeUndefined()
+  })
+  it('is nothing for a completed, one-off or maintenance task, or an ended series', () => {
+    expect(replacementAfterDelete({ ...plants, done: true }, '2026-11-15')).toBeNull()
+    expect(replacementAfterDelete({ ...plants, repeat: undefined }, '2026-11-15')).toBeNull()
+    expect(replacementAfterDelete({ ...plants, maintenanceId: 'w1' }, '2026-11-15')).toBeNull()
+    expect(replacementAfterDelete({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, '2026-11-15')).toBeNull()
+  })
+})
+
+describe('deleteTaskMessage', () => {
+  const now = new Date(2026, 10, 15, 10, 0) // Sun, Nov 15
+  const plants: Task = { id: 'w1', title: 'Water plants', due: '2026-11-14', done: false, repeat: 'FREQ=WEEKLY;BYDAY=SA', repeatFrom: 'due' }
+  it('says a repeating task carries on, when, and how to stop it instead', () => {
+    expect(deleteTaskMessage(plants, now)).toBe(
+      '“Water plants” will be removed, and the next one will come up on Sat, Nov 21. To stop it repeating, set Repeat to Never instead.',
+    )
+  })
+  it('says a one-off task, or the last of a series, is gone for good', () => {
+    const gone = '“Water plants” will be permanently removed. This can\'t be undone.'
+    expect(deleteTaskMessage({ ...plants, repeat: undefined }, now)).toBe(gone)
+    expect(deleteTaskMessage({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, now)).toBe(gone)
   })
 })

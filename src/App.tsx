@@ -14,7 +14,7 @@ import { useBadgeSeen } from './lib/badge'
 import { useNow } from './lib/now'
 import { useIsDesktop } from './lib/useIsDesktop'
 import { useSummaries } from './lib/useSummaries'
-import { taskCategories } from './lib/tasks'
+import { deleteTaskMessage, taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
 import { maintenanceGroups, regularTasks, clearableCompletedTasks } from './lib/maintenance'
 import { Briefings } from './screens/Briefings'
@@ -199,7 +199,7 @@ function App() {
       {deleteTask && (
         <ConfirmDeleteSheet
           title="Delete this task?"
-          message={`“${deleteTask.title}” will be permanently removed. This can't be undone.`}
+          message={deleteTaskMessage(deleteTask, new Date())}
           onConfirm={() => {
             remove(deleteTask.id)
             setDeleteId(null)

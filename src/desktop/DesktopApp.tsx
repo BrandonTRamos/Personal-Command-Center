@@ -11,7 +11,7 @@ import { ThemeSelect } from '../components/ThemeSelect'
 import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { TABS, type Page } from '../components/tabs'
-import { taskCategories } from '../lib/tasks'
+import { deleteTaskMessage, taskCategories } from '../lib/tasks'
 import type { CalendarEvent, NewTask, Task, TaskPatch, Waiting } from '../data/types'
 import type { SyncState } from '../lib/events'
 import type { BriefingsApi } from '../lib/useBriefings'
@@ -219,7 +219,7 @@ export function DesktopApp({
         <ConfirmDeleteSheet
           title={deleteTask.maintenanceId ? 'Archive this maintenance item?' : 'Delete this task?'}
           confirmLabel={deleteTask.maintenanceId ? 'Archive' : 'Delete'}
-          message={deleteTask.maintenanceId ? `Tracking “${deleteTask.title}” will stop. Its service history is kept.` : `“${deleteTask.title}” will be permanently removed. This can't be undone.`}
+          message={deleteTask.maintenanceId ? `Tracking “${deleteTask.title}” will stop. Its service history is kept.` : deleteTaskMessage(deleteTask, new Date())}
           onConfirm={() => {
             onRemove(deleteTask.id)
             setDeleteId(null)

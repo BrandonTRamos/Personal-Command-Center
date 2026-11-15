@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Changed
+- Deleting a repeating task no longer ends it: the one you delete goes, and the next one comes up on its usual schedule (deleting this week's "Water plants" brings up next week's). The delete confirmation says when the next one is due. To stop a task repeating, set its Repeat to Never instead.
+
 ### Fixed
 - If the server ever fails to make the next copy of a repeating task when you complete it (for example during a brief AWS outage), it is now made automatically within a day, so the series doesn't quietly stop. Series that have really ended and tasks you've unchecked are left alone.
 - A repeating task no longer stops repeating when you complete it and tap Undo straight away. Completing it again now brings up the next one as usual, and tasks that had already stopped this way start repeating again the next time you complete them.

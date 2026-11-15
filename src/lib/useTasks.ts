@@ -10,7 +10,7 @@ import { PAGE_SIZE } from './pageSize'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { orderUpdates } from './reorder'
-import { matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
+import { matchCategory, nextOf, occurrenceAfter, replacementAfterDelete, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
 import { maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
@@ -205,7 +205,14 @@ function useLocalTasks(): TaskApi {
 
   const remove = useCallback((id: string) => {
     if (taskRef.current.find(t => t.id === id)?.maintenanceId) { void maintenance.archive(id, true); return }
-    setTasks((prev) => prev.filter((t) => t.id !== id))
+    setTasks((prev) => {
+      const task = prev.find((t) => t.id === id)
+      // As task-repeat does on the server: a deleted open repeating task makes way for the next one.
+      const next = task && replacementAfterDelete(task, today())
+      const now = new Date().toISOString()
+      const kept = prev.filter((t) => t.id !== id)
+      return next ? [...kept, { ...next, id: crypto.randomUUID(), createdAt: now, updatedAt: now }] : kept
+    })
   }, [maintenance])
 
   const removeMany = useCallback((ids: string[]) => {
