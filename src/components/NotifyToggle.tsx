@@ -30,8 +30,8 @@ export function NotifyToggle({
 
   useEffect(() => {
     void pushState().then(setState)
-    // While Settings is open, the app-open update can confirm this device (also after "Unable to verify"), register it
-    // again, or find it can't.
+    // While Settings is open, the app-open update can confirm this device, register it again, find it can't, or fail
+    // to reach the server (Unable to verify, until a later check succeeds).
     return onPushStateChange((next) => {
       setState(next)
       if (next === 'on') setError(null)

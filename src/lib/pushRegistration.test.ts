@@ -36,7 +36,7 @@ function world({ subscribed = true, registered = false } = {}) {
   if (registered && state.sub) state.rows.push({ id: 'device-0', endpoint: state.sub.endpoint })
   const deps = {
     isCurrent: () => state.current,
-    confirmed: (to: string) => { state.told.push(to) },
+    checked: (to: string) => { state.told.push(to) },
     getSubscription: async () => state.sub,
     subscribe: async () => {
       if (state.sub) return state.sub
@@ -59,6 +59,7 @@ function world({ subscribed = true, registered = false } = {}) {
       return id
     },
     recordSeen: async (id: string) => {
+      if (state.lookupFails) throw new Error('Network error')
       if (!state.rows.some((row) => row.id === id)) return false
       state.seen.push(id)
       return true
@@ -231,11 +232,25 @@ describe('markSeen', () => {
     expect(state.told).toEqual(['on', 'on'])
   })
 
-  it('confirms nothing when the server cannot be reached', async () => {
+  it('tells an open toggle it cannot verify when the server cannot be reached, keeping the subscription', async () => {
     const { state, deps } = world({ registered: true })
     state.lookupFails = true
     await expect(markSeen(deps, null)).rejects.toThrow()
-    expect(state.told).toEqual([])
+    expect(state.told).toEqual(['unverified'])
+    expect(state.sub!.endpoint).toBe('https://push.example/0')
+    expect(state.rows).toHaveLength(1)
+  })
+
+  it('goes from on to unable to verify and back as the connection drops and returns', async () => {
+    const { state, deps } = world({ registered: true })
+    const id = await markSeen(deps, null)
+    state.lookupFails = true
+    // The known row can't be reached either.
+    await expect(markSeen(deps, id)).rejects.toThrow()
+    state.lookupFails = false
+    expect(await markSeen(deps, id)).toBe('device-0')
+    expect(state.told).toEqual(['on', 'unverified', 'on'])
+    expect(state.rows).toHaveLength(1)
     expect(state.sub!.endpoint).toBe('https://push.example/0')
   })
 

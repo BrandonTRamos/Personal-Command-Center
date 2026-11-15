@@ -29,10 +29,10 @@ export type RegistrationDeps = {
   /** Saves a PushDevice row and returns its id. Throws when it can't be saved. */
   createDevice: (sub: Subscription) => Promise<string>
   /**
-   * Tells an open Settings toggle what the server just confirmed: on (the row was found or saved by the app-open
-   * update, including a repair) or off (re-registering left no subscription).
+   * Tells an open Settings toggle what the app-open update found: on (the row was found or saved, including a
+   * repair), off (re-registering left no subscription) or unverified (the server couldn't be reached).
    */
-  confirmed: (state: 'on' | 'off') => void
+  checked: (state: 'on' | 'off' | 'unverified') => void
 }
 
 export type Registration = { state: PushState; deviceId: string | null }
@@ -79,13 +79,7 @@ export function ensureRegistered(deps: RegistrationDeps, { renew }: { renew: boo
     if (id) return id
     if (renew) {
       await sub.unsubscribe()
-      try {
-        sub = await deps.subscribe()
-      } catch (err) {
-        // The old subscription is gone and no new one was made: this device is off now.
-        if (deps.isCurrent()) deps.confirmed('off')
-        throw err
-      }
+      sub = await deps.subscribe()
       if (!deps.isCurrent()) {
         // Turned off or signed out while subscribing: don't leave a subscription it would no longer clean up.
         await sub.unsubscribe().catch(() => false)
@@ -150,8 +144,9 @@ export async function readPushState(
 }
 
 /**
- * The app-open update (icon badge): records the visit on this device's row, confirming on to an open toggle. If the
- * row is gone but the browser is still subscribed, registers the device again. Returns the row id to remember, or null.
+ * The app-open update (icon badge): records the visit on this device's row and tells an open toggle what it found. If
+ * the row is gone but the browser is still subscribed, registers the device again. Returns the row id to remember, or
+ * null; throws (after telling the toggle) when the browser or server fails.
  */
 export async function markSeen(
   deps: RegistrationDeps & {
@@ -162,11 +157,21 @@ export async function markSeen(
 ): Promise<string | null> {
   const seen = async (id: string) => {
     if (!(await deps.recordSeen(id))) return false
-    if (deps.isCurrent()) deps.confirmed('on')
+    if (deps.isCurrent()) deps.checked('on')
     return true
   }
-  if (cachedId && (await seen(cachedId))) return cachedId
-  const id = await ensureRegistered(deps, { renew: true })
-  if (!id) return null
-  return (await seen(id)) ? id : null
+  try {
+    if (cachedId && (await seen(cachedId))) return cachedId
+    const id = await ensureRegistered(deps, { renew: true })
+    if (!id) return null
+    return (await seen(id)) ? id : null
+  } catch (err) {
+    if (deps.isCurrent()) {
+      // No subscription left (re-subscribing failed): off. Otherwise the server couldn't be reached or couldn't save
+      // the row; the subscription stays as it is and the next check tries again.
+      const sub = await deps.getSubscription().catch(() => undefined)
+      deps.checked(sub === null ? 'off' : 'unverified')
+    }
+    throw err
+  }
 }

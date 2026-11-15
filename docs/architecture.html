@@ -612,7 +612,7 @@ const FEATURES = [
       'The app saves it as a PushDevice row; choices go in NotificationSettings.',
       'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
       'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh subscription and is registered again by itself while the app is open, with no prompt.',
-      'Offline, Settings says "Unable to verify notifications" instead of on or off; the open toggle updates once the app-open check reaches the server.',
+      'Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
     ],
     files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts'],
   },

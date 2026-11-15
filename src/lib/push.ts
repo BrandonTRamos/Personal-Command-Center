@@ -50,7 +50,7 @@ let pushGeneration = 0
 
 const listeners = new Set<(state: PushState) => void>()
 
-/** Lets an open toggle follow what the app-open update confirms, e.g. registering this device again once online. */
+/** Lets an open toggle follow what the app-open update finds: on, off, or unable to verify while offline. */
 export function onPushStateChange(listener: (state: PushState) => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
@@ -85,7 +85,7 @@ function registrationDeps(session = pushGeneration) {
       if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
       return res.data.id
     },
-    confirmed: (state: PushState) => {
+    checked: (state: PushState) => {
       for (const listener of listeners) listener(state)
     },
     recordSeen: async (id: string) => {
