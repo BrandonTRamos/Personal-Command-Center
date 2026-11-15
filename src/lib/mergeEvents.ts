@@ -1,7 +1,8 @@
 // Shows the same event from several calendars (e.g. a work invite copied onto the family calendar) as one.
 // Display only: the calendars and the stored events are untouched. Pure so it can be tested.
-import type { CalendarEvent, CalendarName, EventCopy } from '../data/types'
-import { carriedOver, timeRange } from './events'
+import type { CalendarEvent, CalendarName, EventCopy, EventSpan } from '../data/types'
+import { fromISODate } from './dates'
+import { carriedOver, spanPart, timeRange } from './events'
 
 /**
  * Whose copy gives a merged event its title, place and notes: Work, then Personal, then the shared Family one, then
@@ -61,12 +62,22 @@ export function similarTitles(a: string, b: string): boolean {
 
 const rank = (c: CalendarName) => CALENDAR_PRIORITY.indexOf(c)
 
+/** The minute an event running past midnight started, as on its first day (seconds don't count). */
+const startMinute = (span: EventSpan) => Math.floor(Date.parse(span.startsAt) / 60_000)
+
+/** A copy's whole time: its span when it runs past midnight, else its minutes on its day. */
+function spanOf(e: CalendarEvent): EventSpan {
+  if (e.span) return e.span
+  const at = (minutes: number) => new Date(fromISODate(e.date).setMinutes(minutes)).toISOString()
+  return { startsAt: at(e.start), endsAt: at(e.end) }
+}
+
 /** Events merge automatically when they're on different calendars, start together and have similar titles. */
 function autoMatch(a: CalendarEvent, b: CalendarEvent): boolean {
   if (a.allDay !== b.allDay) return false
   // The later days' parts of events past midnight all start at 0, so compare when they really started.
   if (carriedOver(a) || carriedOver(b)) {
-    if (!carriedOver(a) || !carriedOver(b) || Date.parse(a.span!.startsAt) !== Date.parse(b.span!.startsAt)) return false
+    if (!carriedOver(a) || !carriedOver(b) || startMinute(a.span!) !== startMinute(b.span!)) return false
   } else if (!a.allDay && a.start !== b.start) return false
   return similarTitles(a.title, b.title)
 }
@@ -85,14 +96,21 @@ function combine(members: CalendarEvent[]): CalendarEvent {
   const end = Math.max(...sorted.map((e) => e.end))
   const first = <K extends 'where' | 'description' | 'meetingUrl' | 'link'>(k: K) => sorted.find((e) => e[k])?.[k]
   const copies: EventCopy[] = sorted.map((e) => ({ id: e.id, calendar: e.calendar, title: e.title, time: e.time }))
-  // A day's part of an event running past midnight keeps its own label ("Until 2:00 AM") and the whole span.
-  const spanning = top.span ? top : sorted.find((e) => e.span)
+  // When a copy runs past midnight, the merged event spans the earliest start to the latest end of them all, and that
+  // day's part and label ("Until 11:00 AM") come from that whole span.
+  let span: EventSpan | undefined
+  if (sorted.some((e) => e.span)) {
+    const spans = sorted.map(spanOf)
+    const earliest = spans.reduce((a, b) => (Date.parse(b.startsAt) < Date.parse(a.startsAt) ? b : a))
+    const latest = spans.reduce((a, b) => (Date.parse(b.endsAt) > Date.parse(a.endsAt) ? b : a))
+    span = { startsAt: earliest.startsAt, endsAt: latest.endsAt }
+  }
   return {
     ...top,
     start,
     end,
-    time: top.allDay ? top.time : spanning ? spanning.time : timeRange(start, end),
-    span: spanning?.span,
+    time: top.allDay ? top.time : timeRange(start, end),
+    ...(span ? { ...spanPart(span, top.date), span } : { span: undefined }),
     where: top.where || first('where') || '',
     description: top.description ?? first('description'),
     meetingUrl: first('meetingUrl'),

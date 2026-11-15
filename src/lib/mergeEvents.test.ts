@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, CalendarName } from '../data/types'
+import { upNext } from './daySummary'
 import { toCalendarEvents } from './events'
 import { mergeCandidates, mergeEvents, pairKey, sameTitle, separateRules, seriesKey, similarTitles } from './mergeEvents'
 
@@ -148,6 +149,31 @@ describe('events that run past midnight', () => {
     const midnight = { id: 'fam:m', calendar: 'Family', title: 'Launch night cleanup', allDay: false, startsAt: at(15, 0), endsAt: at(15, 1) }
     const mixed = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), midnight])
     expect(mergeEvents(mixed, [])).toHaveLength(3)
+  })
+
+  it('give a merged part the whole merged time: earliest start to latest end', () => {
+    const work = { ...rec('outlook:LATE', 'Work', 'Launch night'), location: 'HQ', endsAt: at(15, 10) }
+    const family = { ...rec('fam:launch', 'Family', 'Launch night party'), location: 'Home', endsAt: at(15, 11) }
+    const merged = mergeEvents(toCalendarEvents([work, family]), [])
+    expect(merged.map((e) => [e.date, e.start, e.end, e.time, e.title, e.where])).toEqual([
+      ['2026-11-14', 1320, 1440, '10:00 PM – Sun 11:00 AM', 'Launch night', 'HQ'],
+      ['2026-11-15', 0, 660, 'Until 11:00 AM', 'Launch night', 'HQ'],
+    ])
+    expect(merged.every((e) => e.span?.startsAt === at(14, 22) && e.span?.endsAt === at(15, 11))).toBe(true)
+    expect(upNext(merged, '2026-11-15', new Date(2026, 10, 15, 9))).toMatchObject({ now: true, minutes: 120 })
+    // A one-day copy merged with a copy running past midnight.
+    const short = { ...rec('outlook:S', 'Work', 'Launch night'), endsAt: at(14, 23) }
+    const day1 = mergeEvents(toCalendarEvents([short, family]), []).filter((e) => e.date === '2026-11-14')
+    expect(day1.map((e) => [e.end, e.time, e.span?.endsAt, e.copies?.length])).toEqual([[1440, '10:00 PM – Sun 11:00 AM', at(15, 11), 2]])
+  })
+
+  it('merge every part when the copies start in the same minute', () => {
+    const late = new Date(2026, 10, 14, 22, 0, 30).toISOString()
+    const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), { ...rec('fam:launch', 'Family', 'Launch night'), startsAt: late }])
+    expect(mergeEvents(parts, []).map((e) => [e.date, e.copies?.length])).toEqual([
+      ['2026-11-14', 2],
+      ['2026-11-15', 2],
+    ])
   })
 
   it('apply a "Same as…" choice to every part', () => {

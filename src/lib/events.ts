@@ -56,6 +56,20 @@ function partLabel(index: number, lastDayIndex: number, start: number, endsAt: D
   return index === lastDayIndex ? `Until ${end}` : `Until ${weekdayShort(endsAt)} ${end}`
 }
 
+/** One day's part of an event that runs past midnight: its minutes on `date` and the label for that day. */
+export function spanPart(span: EventSpan, date: string): { start: number; end: number; time: string } {
+  const startsAt = new Date(span.startsAt)
+  const endsAt = new Date(span.endsAt)
+  const index = dayDiff(startsAt, fromISODate(date))
+  // An end at exactly midnight belongs to the day before.
+  const lastDayIndex = dayDiff(startsAt, new Date(endsAt.getTime() - 1))
+  return {
+    start: index === 0 ? minutesOfDay(startsAt) : 0,
+    end: index === lastDayIndex ? minutesOfDay(endsAt) || 1440 : 1440,
+    time: partLabel(index, lastDayIndex, minutesOfDay(startsAt), endsAt),
+  }
+}
+
 /** The whole time of an event that runs past midnight, for its details: "Sun, Oct 18, 3:00 PM – Tue, Oct 20, 11:00 AM". */
 export function spanLabel(span: EventSpan): string {
   const a = new Date(span.startsAt)
@@ -128,18 +142,7 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
     const span: EventSpan = { startsAt: r.startsAt, endsAt: r.endsAt }
     for (let i = 0; i < days; i++) {
       const day = toISODate(addDays(startsAt, i))
-      const partStart = i === 0 ? start : 0
-      const partEnd = i === lastDayIndex ? minutesOfDay(endsAt) || 1440 : 1440
-      out.push({
-        ...base,
-        id: `${r.id}#${day}`,
-        date: day,
-        allDay: false,
-        start: partStart,
-        end: partEnd,
-        time: partLabel(i, lastDayIndex, start, endsAt),
-        span,
-      })
+      out.push({ ...base, id: `${r.id}#${day}`, date: day, allDay: false, ...spanPart(span, day), span })
     }
   }
   return out

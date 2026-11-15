@@ -26,16 +26,12 @@ export function listTime(e: CalendarEvent): string {
   return carriedOver(e) ? `Until ${clockLabel(e.end).replace(' ', '\u00a0')}` : clockLabel(e.start)
 }
 
-/**
- * Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. The rest of an event from an
- * earlier day only widens them enough to show its last hour, not back to midnight (`blockStyle` cuts it at the top).
- */
+/** Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. */
 export function hourRange(events: CalendarEvent[], from: number, to: number): [number, number] {
   let first = from
   let last = to
   for (const e of events) {
-    const top = carriedOver(e) ? Math.max(0, Math.ceil(e.end / 60) - 1) * 60 : e.start
-    first = Math.min(first, Math.floor(top / 60))
+    first = Math.min(first, Math.floor(e.start / 60))
     last = Math.max(last, Math.ceil(e.end / 60) - 1)
   }
   return [first, last]
@@ -98,10 +94,9 @@ export function blockStyle(
   minHeight: number,
 ): CSSProperties {
   const total = (lastHour - firstHour + 1) * 60
-  const start = Math.max(e.start, firstHour * 60)
   return {
-    top: `${((start - firstHour * 60) / total) * 100}%`,
-    height: `calc(${((e.end - start) / total) * 100}% - 2px)`,
+    top: `${((e.start - firstHour * 60) / total) * 100}%`,
+    height: `calc(${((e.end - e.start) / total) * 100}% - 2px)`,
     minHeight,
     left: `calc(${slot.col} * 100% / ${slot.cols} + ${padLeft}px)`,
     width: `calc(100% / ${slot.cols} - ${padLeft + padRight}px)`,
