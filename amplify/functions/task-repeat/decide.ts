@@ -52,7 +52,9 @@ export type Action = { kind: 'next'; task: Task } | { kind: 'undo'; task: Task }
  */
 export function decide(before: Task | null, after: Task | null): Action {
   if (!before || !after || (!after.repeat && !after.maintenanceId)) return null
-  if (!before.done && after.done && (!after.nextId || !after.maintenanceId)) return { kind: 'next', task: after }
+  // Maintenance keeps its own rule: a completion that already records its successor needs nothing.
+  const completed = !before.done && after.done && !(after.maintenanceId && after.nextId)
+  if (completed) return { kind: 'next', task: after }
   if (before.done && !after.done) return { kind: 'undo', task: after }
   return null
 }
