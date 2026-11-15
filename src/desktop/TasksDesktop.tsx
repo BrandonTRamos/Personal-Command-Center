@@ -28,6 +28,7 @@ import {
   matchesSearch,
   oneDayLater,
   priorityOf,
+  sortCompleted,
   sortTasks,
   taskCategories,
   taskNotes,
@@ -112,7 +113,7 @@ export function TasksDesktop({
   )
   const groups = (
     showDone
-      ? [{ name: 'Done', items: pool }]
+      ? [{ name: 'Done', items: sortCompleted(pool) }]
       : showWaiting
         ? waitingGroups(pool, today)
         : GROUP_ORDER.map((name) => ({ name, items: sortTasks(pool.filter((t) => groupOf(t, now) === name)) }))

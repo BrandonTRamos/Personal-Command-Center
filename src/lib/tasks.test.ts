@@ -12,6 +12,7 @@ import {
   matchesSearch,
   nextOf,
   occurrenceAfter,
+  sortCompleted,
   sortTasks,
   taskCategories,
   taskMeta,
@@ -89,6 +90,58 @@ describe('labels', () => {
     expect(addedLabel(task({ createdAt: new Date(2026, 9, 21, 9, 3).toISOString() }), now)).toBe('Yesterday, 9:03 AM')
     expect(addedLabel(task({ createdAt: new Date(2025, 11, 30, 16, 40).toISOString() }), now)).toBe('Dec 30, 2025, 4:40 PM')
     expect(addedLabel(task({}), now)).toBe('')
+  })
+})
+
+describe('sortCompleted', () => {
+  const ids = (list: Task[]) => list.map((t) => t.id)
+
+  it('puts the latest completion day first, whatever order the rows arrive in', () => {
+    const list = [
+      task({ id: 'month', done: true, doneAt: '2026-09-20' }),
+      task({ id: 'today', done: true, doneAt: '2026-10-22' }),
+      task({ id: 'week', done: true, doneAt: '2026-10-15' }),
+    ]
+    expect(ids(sortCompleted(list))).toEqual(['today', 'week', 'month'])
+  })
+
+  it('orders tasks finished on the same day by when they last changed, newest first', () => {
+    const list = [
+      task({ id: 'morning', done: true, doneAt: '2026-10-22', updatedAt: '2026-10-22T13:00:00.000Z' }),
+      task({ id: 'evening', done: true, doneAt: '2026-10-22', updatedAt: '2026-10-22T23:30:00.000Z' }),
+      task({ id: 'noon', done: true, doneAt: '2026-10-22', updatedAt: '2026-10-22T16:00:00.000Z' }),
+    ]
+    expect(ids(sortCompleted(list))).toEqual(['evening', 'noon', 'morning'])
+  })
+
+  it('puts tasks with no completion day last', () => {
+    const list = [
+      task({ id: 'unknown', done: true, updatedAt: '2026-10-22T23:59:00.000Z' }),
+      task({ id: 'old', done: true, doneAt: '2026-01-02' }),
+      task({ id: 'recent', done: true, doneAt: '2026-10-21' }),
+    ]
+    expect(ids(sortCompleted(list))).toEqual(['recent', 'old', 'unknown'])
+  })
+
+  it('gives the same order however the rows arrive, so it is stable across launches and late loads', () => {
+    const list = [
+      task({ id: 'a', done: true, doneAt: '2026-10-20' }),
+      task({ id: 'b', done: true, doneAt: '2026-10-20' }),
+      task({ id: 'c', done: true, doneAt: '2026-10-22', updatedAt: '2026-10-22T12:00:00.000Z' }),
+      task({ id: 'd', done: true }),
+      task({ id: 'e', done: true }),
+    ]
+    const first = ids(sortCompleted(list))
+    expect(ids(sortCompleted([...list].reverse()))).toEqual(first)
+    // An older completion loading later slots in by date, not at the bottom.
+    const late = task({ id: 'late', done: true, doneAt: '2026-10-21' })
+    expect(ids(sortCompleted([...list, late]))).toEqual(['c', 'late', ...first.slice(1)])
+  })
+
+  it('does not change the list it is given', () => {
+    const list = [task({ id: 'x', done: true, doneAt: '2026-10-01' }), task({ id: 'y', done: true, doneAt: '2026-10-02' })]
+    sortCompleted(list)
+    expect(ids(list)).toEqual(['x', 'y'])
   })
 })
 
