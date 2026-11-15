@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- Settings > Notifications no longer shows the default choices (brief at 7:30, new-briefing alerts off) when your saved ones fail to load on a poor connection, and no longer gets stuck on "Loading…". It says it couldn't load them and offers Try again, and saving no longer fails because settings already exist.
+
 ## 2026-11-13
 
 ### Fixed

@@ -610,8 +610,9 @@ const FEATURES = [
     flow: [
       'The browser subscribes with the VAPID public key and the push service returns an endpoint.',
       'The app saves it as a PushDevice row; choices go in NotificationSettings.',
+      'Loading those choices: saved values, the defaults only when the server confirms there is no row, or "Couldn\'t load" with Try again (loadOutcome). Saving updates or creates, switching to the other if the row appeared or vanished meanwhile.',
     ],
-    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts'],
+    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts'],
   },
   {
     id: 'morning-push', area: 'Notifications', name: 'Morning brief & event reminders',
