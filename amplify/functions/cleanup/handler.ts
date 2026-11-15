@@ -5,6 +5,9 @@ import { env } from '$amplify/env/cleanup'
 import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { expiredRepeat } from './tasks'
+import { repairSeries } from '../task-repeat/repair'
+import { dataSeriesStore } from '../task-repeat/store'
+import type { Task } from '../../../src/data/types'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -27,6 +30,21 @@ async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nex
 export const handler = async () => {
   const now = Date.now()
   const timeZone = process.env.APP_TIMEZONE ?? 'America/New_York'
+
+  // Safety net for repeating tasks, first so a failing tidy-up step can't skip it: a completion whose next occurrence
+  // the task-repeat function couldn't make (its stream retries ran out) gets it now. repairSeries picks which ones.
+  const repaired = { created: 0, adopted: 0, failed: 0 }
+  try {
+    const done = await listAll((nextToken) =>
+      client.models.Task.list({ filter: { done: { eq: true }, repeat: { attributeExists: true } }, limit: PAGE_SIZE, nextToken }),
+    )
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
+    Object.assign(repaired, await repairSeries(dataSeriesStore(client), done as Task[], today))
+  } catch (error) {
+    // Couldn't even list the tasks: tomorrow's run tries again (every completion is checked, whatever its age).
+    repaired.failed++
+    console.error('Repairing repeating series failed', error)
+  }
   const keepBrief = Number(process.env.KEEP_BRIEF_DAYS ?? 90)
   const keepLog = Number(process.env.KEEP_NOTIFICATION_LOG_DAYS ?? 14)
   const keepBriefings = Number(process.env.KEEP_BRIEFING_DAYS ?? 3)
@@ -63,14 +81,17 @@ export const handler = async () => {
   const oldRepeats = oldDone.filter((t) => expiredRepeat(t, repeatCutoff))
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
+
   console.log(
     `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records, ` +
-      `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks`,
+      `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks; ` +
+      `repaired ${repaired.created + repaired.adopted} repeating series (${repaired.failed} failed)`,
   )
   return {
     briefItems: oldBrief.length,
     notificationLogs: oldLogs.length,
     briefings: oldBriefings.length,
     completedRepeats: oldRepeats.length,
+    repairedSeries: repaired,
   }
 }

@@ -39,7 +39,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 }
 
 function NotificationSection() {
-  const { settings, save } = useNotificationSettings()
+  const { settings, failed, retry, save } = useNotificationSettings()
   const [draft, setDraft] = useState<NotifySettings | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const current = draft ?? settings
@@ -75,7 +75,14 @@ function NotificationSection() {
         <NotifyToggle labelled explainUnavailable />
       </div>
 
-      {current === null ? (
+      {failed ? (
+        <div className="settings-row" role="alert">
+          <div className="settings-hint">Couldn't load your notification settings.</div>
+          <button type="button" className="btn" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      ) : current === null ? (
         <p className="settings-hint">Loading…</p>
       ) : (
         <>

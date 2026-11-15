@@ -12,9 +12,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] A completed repeating task with no next occurrence gets one without user action, within a day at most
-- [ ] Series that have really ended (count used up, end date passed) are left alone
-- [ ] A task completed and then unchecked is left alone
-- [ ] Running the repair twice never creates a second next occurrence
-- [ ] Home maintenance items keep their own retry path, unchanged
-- [ ] The PR says what infrastructure, if any, was added and what it costs (the repo's rule for infrastructure changes); a fix that needs none is preferred
+- [x] A completed repeating task with no next occurrence gets one without user action, within a day at most
+- [x] Series that have really ended (count used up, end date passed) are left alone
+- [x] A task completed and then unchecked is left alone
+- [x] Running the repair twice never creates a second next occurrence
+- [x] Home maintenance items keep their own retry path, unchanged
+- [x] Deleting the current occurrence of a repeating task keeps the series going: it disappears and the next one after it appears automatically, for the first occurrence and later ones (Brandon's decision, 2026-11-15). Deleted completed occurrences in the middle of a series and an Undo's own removal of a next occurrence add nothing
+- [x] The PR says what infrastructure, if any, was added and what it costs (the repo's rule for infrastructure changes); a fix that needs none is preferred

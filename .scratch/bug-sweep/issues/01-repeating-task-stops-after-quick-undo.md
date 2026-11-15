@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] A test reproduces the sequence first: complete, undo before the next occurrence is recorded, complete again; it fails before the fix
-- [ ] After a quick Undo the task is open with no `nextId`, and no orphan next occurrence is left behind
-- [ ] Completing a task whose `nextId` points at a task that no longer exists creates a new next occurrence
-- [ ] A normal complete, a normal Undo, and adopting an occurrence an older app version made still behave as before
-- [ ] Home maintenance occurrences (their own path) are unchanged
+- [x] A test reproduces the sequence first: complete, undo before the next occurrence is recorded, complete again; it fails before the fix
+- [x] After a quick Undo the task is open with no `nextId`, and no orphan next occurrence is left behind
+- [x] Completing a task whose `nextId` points at a task that no longer exists creates a new next occurrence
+- [x] A normal complete, a normal Undo, and adopting an occurrence an older app version made still behave as before
+- [x] Home maintenance occurrences (their own path) are unchanged

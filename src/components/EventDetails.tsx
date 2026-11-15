@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS, eventColors, mergedAttr } from '../lib/calendars'
 import { fromISODate, longDayTitle } from '../lib/dates'
+import { spanLabel } from '../lib/events'
 import { sameTitle } from '../lib/mergeEvents'
 import { ClockIcon, PinIcon } from './Icons'
 import { Linkify } from './Linkify'
@@ -20,7 +21,8 @@ export function EventDetails({ event, showTitle = true }: { event: CalendarEvent
       )}
       <div className="detail-row">
         <ClockIcon size={16} />
-        {longDayTitle(fromISODate(event.date))} · {event.time}
+        {/* An event running past midnight shows its whole time, whichever day's part was opened. */}
+        {event.span ? spanLabel(event.span) : `${longDayTitle(fromISODate(event.date))} · ${event.time}`}
       </div>
       {event.where && (
         <div className="detail-row">

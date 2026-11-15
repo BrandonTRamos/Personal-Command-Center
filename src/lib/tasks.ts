@@ -80,24 +80,33 @@ export function dueLabelShort(task: Task, now: Date): string {
   return diff < 0 || diff > 6 ? monthDay(due) : weekdayShort(due)
 }
 
-/** Completed column in the desktop task list, where the header already says "Completed": "Today", "Yesterday", "Mon". */
-export function doneLabel(task: Task, now: Date): string {
-  if (!task.doneAt) return '—'
-  const done = fromISODate(task.doneAt)
+/**
+ * The day a task was completed: "Today", "Yesterday", the weekday up to six days back ("Mon"), then the date ("Oct 5",
+ * "Dec 30, 2025" when it isn't this year). Phone and desktop share it so they switch to the date at the same point.
+ */
+function doneDay(doneAt: string, now: Date, words = { today: 'Today', yesterday: 'Yesterday' }): string {
+  const done = fromISODate(doneAt)
   const diff = dayDiff(now, done)
-  if (diff === 0) return 'Today'
-  if (diff === -1) return 'Yesterday'
-  return diff >= -6 ? weekdayShort(done) : monthDay(done)
+  if (diff === 0) return words.today
+  if (diff === -1) return words.yesterday
+  if (diff < 0 && diff >= -6) return weekdayShort(done)
+  return datedLabel(done, now)
+}
+
+/** "Oct 5", or "Dec 30, 2025" when it isn't this year. */
+const datedLabel = (d: Date, now: Date) =>
+  d.getFullYear() === now.getFullYear() ? monthDay(d) : `${monthDay(d)}, ${d.getFullYear()}`
+
+/** Completed column in the desktop task list, where the header already says "Completed": "Today", "Mon", "Oct 5". */
+export function doneLabel(task: Task, now: Date): string {
+  return task.doneAt ? doneDay(task.doneAt, now) : '—'
 }
 
 /** Secondary line under a task title. */
 export function taskMeta(task: Task, now: Date): string {
   if (task.done) {
     if (!task.doneAt) return 'Completed'
-    const diff = dayDiff(now, fromISODate(task.doneAt))
-    if (diff === 0) return 'Completed today'
-    if (diff === -1) return 'Completed yesterday'
-    return `Completed ${weekdayShort(fromISODate(task.doneAt))}`
+    return `Completed ${doneDay(task.doneAt, now, { today: 'today', yesterday: 'yesterday' })}`
   }
   if (isWaiting(task)) {
     const due = task.due && fromISODate(task.due)
@@ -119,6 +128,21 @@ export const PRIORITIES: { value: Priority; label: string }[] = [
 export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
 
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
+
+/**
+ * Completed tasks as the Completed tab shows them (phone and desktop): latest completion day first, then the most
+ * recently changed (completion is stored as a day only), with tasks that have no completion day last. The id breaks
+ * any remaining tie, so the order doesn't depend on the order rows arrive in.
+ */
+export function sortCompleted(tasks: Task[]): Task[] {
+  return [...tasks].sort(
+    (a, b) =>
+      Number(!a.doneAt) - Number(!b.doneAt) ||
+      (b.doneAt ?? '').localeCompare(a.doneAt ?? '') ||
+      (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') ||
+      a.id.localeCompare(b.id),
+  )
+}
 
 /**
  * Tasks the user arranged by dragging come first, in that order (`sortOrder`). The rest follow: highest priority
@@ -148,8 +172,7 @@ export function addedLabel(task: Task, now: Date): string {
   const time = fTime.format(added)
   if (diff === 0) return `Today, ${time}`
   if (diff === -1) return `Yesterday, ${time}`
-  const date = monthDay(added)
-  return `${added.getFullYear() === now.getFullYear() ? date : `${date}, ${added.getFullYear()}`}, ${time}`
+  return `${datedLabel(added, now)}, ${time}`
 }
 
 /**
@@ -165,6 +188,30 @@ export function nextOf(task: Task, today: string): { due: string; repeat: string
     // An unreadable rule (edited by hand in the database): treat it as a one-off rather than failing the tick.
     return null
   }
+}
+
+/** Deleting the open occurrence of an ordinary repeating task doesn't end the series (Repeat: Never does that). */
+export const continuesWhenDeleted = (task: Task) => !task.done && !!task.repeat && !task.maintenanceId
+
+/**
+ * What deleting a task leaves: for the open occurrence of an ordinary repeating task, that same row as the next
+ * occurrence (the date Skip would give, open and not waiting, as a new occurrence starts). It's one write, so there's
+ * never a moment with the occurrence gone and its replacement not made yet, and the series links (`repeatOf`, the
+ * completed one's `nextId`) stay as they are. Null when the task is simply removed: a completed, one-off or
+ * maintenance task, or the last of a series whose count or end date is used up.
+ */
+export function afterDelete(task: Task, today: string): (Task & { due: string; repeat: string }) | null {
+  const next = continuesWhenDeleted(task) ? nextOf(task, today) : null
+  return next && { ...task, ...next, waitingSince: undefined, waitingOn: undefined, followUp: undefined }
+}
+
+/** The confirmation before deleting a task: a repeating one carries on, so it says when and how to stop it instead. */
+export function deleteTaskMessage(task: Task, now: Date): string {
+  const next = afterDelete(task, toISODate(now))
+  if (!next) return `“${task.title}” will be permanently removed. This can't be undone.`
+  const due = fromISODate(next.due)
+  return `“${task.title}” will be removed, and the next one will come up on ${weekdayShort(due)}, ${monthDay(due)}. ` +
+    'To stop it repeating, set Repeat to Never instead.'
 }
 
 /** The new task created when a repeating one is completed: same title, notes, details and schedule. */

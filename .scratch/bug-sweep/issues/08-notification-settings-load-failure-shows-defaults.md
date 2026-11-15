@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] A failed load shows a short message and a Try again action, not defaults and not an endless wait
-- [ ] Defaults are used only when the server confirms no settings are saved
-- [ ] Saving works whether or not settings already exist, including after an earlier failed load
-- [ ] The rule for "defaults, saved values or failed" is in a pure, tested function
-- [ ] Demo mode is unchanged
+- [x] A failed load shows a short message and a Try again action, not defaults and not an endless wait
+- [x] Defaults are used only when the server confirms no settings are saved
+- [x] Saving works whether or not settings already exist, including after an earlier failed load
+- [x] The rule for "defaults, saved values or failed" is in a pure, tested function
+- [x] Demo mode is unchanged
