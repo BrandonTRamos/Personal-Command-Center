@@ -4,8 +4,11 @@
  * when a push is rejected). No DOM or AWS imports: push.ts passes in the browser and the data client.
  */
 
-/** unavailable: not set up, no backend, or the browser can't (on iPhone, push needs the home-screen app). */
-export type PushState = 'unavailable' | 'blocked' | 'off' | 'on'
+/**
+ * unavailable: not set up, no backend, or the browser can't (on iPhone, push needs the home-screen app).
+ * unverified: subscribed, but the server couldn't be asked (offline), so neither on nor off is confirmed.
+ */
+export type PushState = 'unavailable' | 'blocked' | 'off' | 'on' | 'unverified'
 /** register: subscribed in the browser, but the server has no row for it, so nothing would arrive. */
 export type PushStatus = PushState | 'register'
 
@@ -25,6 +28,11 @@ export type RegistrationDeps = {
   findDevice: (endpoint: string) => Promise<string | null>
   /** Saves a PushDevice row and returns its id. Throws when it can't be saved. */
   createDevice: (sub: Subscription) => Promise<string>
+  /**
+   * Tells an open Settings toggle what the server just confirmed: on (the row was found or saved by the app-open
+   * update, including a repair) or off (re-registering left no subscription).
+   */
+  confirmed: (state: 'on' | 'off') => void
 }
 
 export type Registration = { state: PushState; deviceId: string | null }
@@ -47,9 +55,9 @@ export function pushStatus({
   if (!available) return 'unavailable'
   if (permission === 'denied') return 'blocked'
   if (!subscribed || permission !== 'granted') return 'off'
-  // Can't tell (offline): trust the subscription; the app-open check registers it again if it's missing.
-  if (registered === false) return 'register'
-  return 'on'
+  // Can't tell (offline): say so rather than claim on or off; the subscription is kept as it is.
+  if (registered === null) return 'unverified'
+  return registered ? 'on' : 'register'
 }
 
 let queue: Promise<unknown> = Promise.resolve()
@@ -71,7 +79,13 @@ export function ensureRegistered(deps: RegistrationDeps, { renew }: { renew: boo
     if (id) return id
     if (renew) {
       await sub.unsubscribe()
-      sub = await deps.subscribe()
+      try {
+        sub = await deps.subscribe()
+      } catch (err) {
+        // The old subscription is gone and no new one was made: this device is off now.
+        if (deps.isCurrent()) deps.confirmed('off')
+        throw err
+      }
       if (!deps.isCurrent()) {
         // Turned off or signed out while subscribing: don't leave a subscription it would no longer clean up.
         await sub.unsubscribe().catch(() => false)
@@ -136,8 +150,8 @@ export async function readPushState(
 }
 
 /**
- * The app-open update (icon badge): records the visit on this device's row. If the row is gone but the browser is
- * still subscribed, registers the device again. Returns the row id to remember, or null.
+ * The app-open update (icon badge): records the visit on this device's row, confirming on to an open toggle. If the
+ * row is gone but the browser is still subscribed, registers the device again. Returns the row id to remember, or null.
  */
 export async function markSeen(
   deps: RegistrationDeps & {
@@ -146,8 +160,13 @@ export async function markSeen(
   },
   cachedId: string | null,
 ): Promise<string | null> {
-  if (cachedId && (await deps.recordSeen(cachedId))) return cachedId
+  const seen = async (id: string) => {
+    if (!(await deps.recordSeen(id))) return false
+    if (deps.isCurrent()) deps.confirmed('on')
+    return true
+  }
+  if (cachedId && (await seen(cachedId))) return cachedId
   const id = await ensureRegistered(deps, { renew: true })
   if (!id) return null
-  return (await deps.recordSeen(id)) ? id : null
+  return (await seen(id)) ? id : null
 }

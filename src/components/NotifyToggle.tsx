@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { disablePush, enablePush, pushState, pushUnavailableReason, type PushState } from '../lib/push'
+import { disablePush, enablePush, onPushStateChange, pushState, pushUnavailableReason, type PushState } from '../lib/push'
 import { ENABLE_FAILED } from '../lib/pushRegistration'
 import { BellIcon } from './Icons'
 
@@ -7,6 +7,7 @@ const LABEL: Record<Exclude<PushState, 'unavailable'>, string> = {
   on: 'Notifications on',
   off: 'Notifications off',
   blocked: 'Notifications blocked in settings',
+  unverified: 'Unable to verify notifications',
 }
 
 /**
@@ -29,6 +30,12 @@ export function NotifyToggle({
 
   useEffect(() => {
     void pushState().then(setState)
+    // While Settings is open, the app-open update can confirm this device (also after "Unable to verify"), register it
+    // again, or find it can't.
+    return onPushStateChange((next) => {
+      setState(next)
+      if (next === 'on') setError(null)
+    })
   }, [])
 
   if (state === 'unavailable')
@@ -39,10 +46,12 @@ export function NotifyToggle({
     setBusy(true)
     setError(null)
     try {
-      setState(on ? await disablePush() : await enablePush())
+      // Unverified: tapping checks with the server again; it never turns anything on or off.
+      if (state === 'unverified') setState(await pushState())
+      else setState(on ? await disablePush() : await enablePush())
     } catch (err) {
       console.error('Notification setting failed', err)
-      if (!on) {
+      if (state === 'off') {
         // enablePush removed the half-made subscription, so this device is off.
         setState('off')
         setError(ENABLE_FAILED)
@@ -57,9 +66,9 @@ export function NotifyToggle({
       <button
         type="button"
         className={`notify-toggle ${labelled ? 'labelled' : ''} ${className ?? ''}`}
-        aria-pressed={on}
+        aria-pressed={state === 'unverified' ? 'mixed' : on}
         aria-label={labelled ? undefined : LABEL[state]}
-        title={LABEL[state]}
+        title={state === 'unverified' ? `${LABEL[state]}. Tap to check again.` : LABEL[state]}
         disabled={busy || state === 'blocked'}
         onClick={() => void toggle()}
       >

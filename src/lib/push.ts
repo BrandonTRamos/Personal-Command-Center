@@ -48,6 +48,14 @@ function toSubscription(sub: PushSubscription): Subscription {
 let deviceId: string | null = null
 let pushGeneration = 0
 
+const listeners = new Set<(state: PushState) => void>()
+
+/** Lets an open toggle follow what the app-open update confirms, e.g. registering this device again once online. */
+export function onPushStateChange(listener: (state: PushState) => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
 /** The browser and the data client, for the rules in pushRegistration.ts. Work for `session` stops once it changes. */
 function registrationDeps(session = pushGeneration) {
   return {
@@ -76,6 +84,9 @@ function registrationDeps(session = pushGeneration) {
       })
       if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
       return res.data.id
+    },
+    confirmed: (state: PushState) => {
+      for (const listener of listeners) listener(state)
     },
     recordSeen: async (id: string) => {
       const res = await client!.models.PushDevice.update({ id, seenAt: new Date().toISOString() })

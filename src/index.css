@@ -1704,6 +1704,9 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .notify-toggle:disabled { opacity: 0.55; cursor: default; }
 
+/* Unable to verify (offline): neither the on nor the off look. */
+.notify-toggle[aria-pressed='mixed'] { border-style: dashed; }
+
 .notify-control {
   display: inline-flex;
   flex-direction: column;

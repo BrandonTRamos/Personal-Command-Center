@@ -10,7 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
 ### Fixed
-- Notifications in Settings now only say "on" when this device will actually get them. If turning them on fails (for example on a poor connection), you see a short message and the switch stays off. If the server stops sending to this device (for example because its push address expired), the app quietly signs it up again with a new address the next time it's open.
+- Notifications in Settings now only say "on" when this device will actually get them. If turning them on fails (for example on a poor connection), you see a short message and the switch stays off. If the server stops sending to this device (for example because its push address expired), the app quietly signs it up again with a new address the next time it's open, and Settings updates to match. When you're offline and the app can't check, Settings says "Unable to verify notifications" (tap it to check again) instead of guessing on or off.
 
 ## 2026-11-13
 

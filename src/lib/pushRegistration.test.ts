@@ -15,6 +15,8 @@ function world({ subscribed = true, registered = false } = {}) {
     lookupFails: false,
     subscribeFails: false,
     current: true,
+    /** What open Settings toggles were told. */
+    told: [] as string[],
     /** Runs while the browser is making a new subscription. */
     duringSubscribe: () => {},
   }
@@ -34,6 +36,7 @@ function world({ subscribed = true, registered = false } = {}) {
   if (registered && state.sub) state.rows.push({ id: 'device-0', endpoint: state.sub.endpoint })
   const deps = {
     isCurrent: () => state.current,
+    confirmed: (to: string) => { state.told.push(to) },
     getSubscription: async () => state.sub,
     subscribe: async () => {
       if (state.sub) return state.sub
@@ -76,8 +79,8 @@ describe('pushStatus', () => {
     expect(pushStatus({ ...base, registered: false })).toBe('register')
   })
 
-  it('trusts the subscription when the server could not be asked', () => {
-    expect(pushStatus({ ...base, registered: null })).toBe('on')
+  it('is unverified, not on or off, when the server could not be asked', () => {
+    expect(pushStatus({ ...base, registered: null })).toBe('unverified')
   })
 
   it('is off with no subscription, or without permission to show notifications', () => {
@@ -169,11 +172,12 @@ describe('readPushState', () => {
     expect(state.sub).toBeNull()
   })
 
-  it('says on when the server cannot be asked, and changes nothing', async () => {
+  it('says it cannot verify when the server cannot be asked, and keeps the subscription', async () => {
     const { state, deps } = world()
     state.lookupFails = true
-    expect(await readPushState(deps, env)).toEqual({ state: 'on', deviceId: null })
+    expect(await readPushState(deps, env)).toEqual({ state: 'unverified', deviceId: null })
     expect(state.sub!.endpoint).toBe('https://push.example/0')
+    expect(state.rows).toHaveLength(0)
   })
 
   it('says off without a subscription and touches nothing', async () => {
@@ -204,6 +208,35 @@ describe('markSeen', () => {
     expect(registeredEndpoints()).toEqual(['https://push.example/1'])
     expect(state.sub!.endpoint).toBe('https://push.example/1')
     expect(state.seen).toEqual(['device-0'])
+  })
+
+  it('tells an open Settings toggle when it repaired the registration', async () => {
+    const { state, deps } = world()
+    await markSeen(deps, null)
+    expect(state.told).toEqual(['on'])
+  })
+
+  it('tells an open Settings toggle when the device ended up with no subscription', async () => {
+    const { state, deps } = world()
+    state.subscribeFails = true
+    await expect(markSeen(deps, null)).rejects.toThrow()
+    expect(state.sub).toBeNull()
+    expect(state.told).toEqual(['off'])
+  })
+
+  it('confirms on to an open Settings toggle whenever the server has the device', async () => {
+    const { state, deps } = world({ registered: true })
+    await markSeen(deps, null)
+    await markSeen(deps, 'device-0')
+    expect(state.told).toEqual(['on', 'on'])
+  })
+
+  it('confirms nothing when the server cannot be reached', async () => {
+    const { state, deps } = world({ registered: true })
+    state.lookupFails = true
+    await expect(markSeen(deps, null)).rejects.toThrow()
+    expect(state.told).toEqual([])
+    expect(state.sub!.endpoint).toBe('https://push.example/0')
   })
 
   it('does nothing without a browser subscription (notifications are off)', async () => {
