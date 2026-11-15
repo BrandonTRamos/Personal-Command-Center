@@ -190,6 +190,30 @@ export function nextOf(task: Task, today: string): { due: string; repeat: string
   }
 }
 
+/** Deleting the open occurrence of an ordinary repeating task doesn't end the series (Repeat: Never does that). */
+export const continuesWhenDeleted = (task: Task) => !task.done && !!task.repeat && !task.maintenanceId
+
+/**
+ * What deleting a task leaves: for the open occurrence of an ordinary repeating task, that same row as the next
+ * occurrence (the date Skip would give, open and not waiting, as a new occurrence starts). It's one write, so there's
+ * never a moment with the occurrence gone and its replacement not made yet, and the series links (`repeatOf`, the
+ * completed one's `nextId`) stay as they are. Null when the task is simply removed: a completed, one-off or
+ * maintenance task, or the last of a series whose count or end date is used up.
+ */
+export function afterDelete(task: Task, today: string): (Task & { due: string; repeat: string }) | null {
+  const next = continuesWhenDeleted(task) ? nextOf(task, today) : null
+  return next && { ...task, ...next, waitingSince: undefined, waitingOn: undefined, followUp: undefined }
+}
+
+/** The confirmation before deleting a task: a repeating one carries on, so it says when and how to stop it instead. */
+export function deleteTaskMessage(task: Task, now: Date): string {
+  const next = afterDelete(task, toISODate(now))
+  if (!next) return `“${task.title}” will be permanently removed. This can't be undone.`
+  const due = fromISODate(next.due)
+  return `“${task.title}” will be removed, and the next one will come up on ${weekdayShort(due)}, ${monthDay(due)}. ` +
+    'To stop it repeating, set Repeat to Never instead.'
+}
+
 /** The new task created when a repeating one is completed: same title, notes, details and schedule. */
 export function occurrenceAfter(task: Task, next: { due: string; repeat: string }) {
   return {

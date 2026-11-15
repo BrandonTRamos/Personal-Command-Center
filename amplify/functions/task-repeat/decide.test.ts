@@ -75,7 +75,12 @@ describe('decide', () => {
     expect(decide(task({ ...repeating, done: false }), task({ ...repeating, done: false, title: 'Meds' }))).toBeNull()
     // Recording nextId on the completed task.
     expect(decide(task({ ...repeating, done: true }), task({ ...repeating, done: true, nextId: 'n1' }))).toBeNull()
-    // Inserts and deletes have only one image.
+    // Inserts have only the new image.
     expect(decide(null, task({ ...repeating, done: true }))).toBeNull()
+  })
+
+  it('ignores deletions: deleting an open repeating task moves it to its next date instead (afterDelete)', () => {
+    expect(decide(task({ ...repeating, done: false }), null)).toBeNull()
+    expect(decide(task({ ...repeating, done: true }), null)).toBeNull()
   })
 })

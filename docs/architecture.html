@@ -258,8 +258,8 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained.',
-    files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts'],
+    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
+    files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
     id: 'calendarSync', name: 'calendar-sync', sub: 'Lambda · every 10 min', group: 'compute', col: 3, row: 3,
@@ -551,15 +551,17 @@ const FEATURES = [
   {
     id: 'repeat', area: 'Tasks', name: 'Repeating tasks',
     what: 'Daily / weekly / monthly / custom schedules; completing one creates the next.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync'],
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'The app (or an agent) only flips done on the Task.',
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
       'Unchecking removes that next occurrence again if it hasn\'t been edited, reading the task fresh so an Undo saved before the next one was recorded still clears the link.',
       'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
+      'Deleting the open occurrence doesn\'t end the series (Repeat: Never does): the app turns it into the next occurrence in one write (the date Skip would give, open again), so nothing can fail halfway. Deleting a completed occurrence just removes it.',
+      'If the stream gives up on a completion (three failed retries), the next daily cleanup run makes the missing next occurrence for any completion that never recorded one. Each next occurrence has a fixed id per task, so the stream and the repair can never both make one. Ended series, unchecked tasks, series whose recorded next one was deleted, maintenance and completions from before Oct 23, 2026 are left alone.',
       'Rules typed in English (picker or an agent\'s add_task) go through parseRule, which also accepts "weekly", "every other week" and "every fortnight", and answers unreadable text with a readable message.',
     ],
-    files: ['src/lib/repeat.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'src/components/RepeatField.tsx'],
+    files: ['src/lib/repeat.ts', 'src/lib/tasks.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/repair.ts', 'src/components/RepeatField.tsx'],
   },
   {
     id: 'categories-notes', area: 'Tasks', name: 'Categories & notes',
@@ -777,7 +779,7 @@ const FEATURES = [
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',
     what: 'Old brief items, notification records and finished repeat occurrences are cleared out daily.',
     edges: ['scheduler>cleanup', 'cleanup>appsync', 'appsync>dynamodb'],
-    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.'],
+    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).'],
     files: ['amplify/functions/cleanup/handler.ts'],
   },
 ]

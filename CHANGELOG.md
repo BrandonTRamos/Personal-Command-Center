@@ -9,7 +9,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Changed
+- Deleting a repeating task no longer ends it: the one you delete goes, and the next one comes up on its usual schedule (deleting this week's "Water plants" brings up next week's). The delete confirmation says when the next one is due. To stop a task repeating, set its Repeat to Never instead.
+
 ### Fixed
+- If the server ever fails to make the next copy of a repeating task when you complete it (for example during a brief AWS outage), it is now made automatically within a day, so the series doesn't quietly stop. Series that have really ended and tasks you've unchecked are left alone.
 - Settings > Notifications no longer shows the default choices (brief at 7:30, new-briefing alerts off) when your saved ones fail to load on a poor connection, and no longer gets stuck on "Loading…". It says it couldn't load them and offers Try again, and saving no longer fails because settings already exist.
 - Events that run past midnight now show on every day they cover, not just the day they start. A trip from Sunday 3 PM to Tuesday 11 AM fills Monday and shows "Until 11:00 AM" on Tuesday; on Today it's what's on now all through Monday (unless a meeting is on), counting down to when the trip ends. A late event from 10 PM to 2 AM shows as on now after midnight, counting down to when it really ends. Its details show the whole time, from start to finish.
 - A repeating task no longer stops repeating when you complete it and tap Undo straight away. Completing it again now brings up the next one as usual, and tasks that had already stopped this way start repeating again the next time you complete them.

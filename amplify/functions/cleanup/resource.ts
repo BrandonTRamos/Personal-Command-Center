@@ -2,7 +2,8 @@ import { defineFunction } from '@aws-amplify/backend'
 
 /**
  * Daily tidy-up so tables don't grow forever: old brief items, briefings, notification records and completed
- * occurrences of repeating tasks.
+ * occurrences of repeating tasks. Also makes any next occurrence of a repeating task that task-repeat failed to make
+ * (task-repeat/repair.ts).
  * (Past calendar events need no cleanup: the calendar sync already drops anything older than two weeks.)
  */
 export const cleanup = defineFunction({
