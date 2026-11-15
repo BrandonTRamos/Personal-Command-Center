@@ -83,12 +83,14 @@ function checkSupported(p: Parts) {
   }
 }
 
-const EVERY: Record<string, string> = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year', annually: 'year' }
+/** "Weekly" and the like, as the unit rrule's English parser wants after "every". */
+const WORD_UNITS: Record<string, string> = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year', annually: 'year' }
+const WORD_UNIT_START = new RegExp(`^(${Object.keys(WORD_UNITS).join('|')})\\b`, 'i')
 
 /** Common wording rrule's English parser doesn't know ("weekly", "every other week", "every fortnight"), in words it does. */
-function commonWording(text: string): string {
+function toRruleWording(text: string): string {
   return text
-    .replace(/^(daily|weekly|monthly|yearly|annually)\b/i, (_, word: string) => `every ${EVERY[word.toLowerCase()]}`)
+    .replace(WORD_UNIT_START, (_, word: string) => `every ${WORD_UNITS[word.toLowerCase()]}`)
     .replace(/^(every\s+fortnight|fortnightly)\b/i, 'every 2 weeks')
     .replace(/^every\s+other\s+(day|week|month|year)s?\b/i, (_, unit: string) => `every 2 ${unit.toLowerCase()}s`)
 }
@@ -96,7 +98,7 @@ function commonWording(text: string): string {
 /** rrule's English parser returns null for some text it can't read and throws its own errors for the rest. */
 function fromEnglish(text: string): Parts | null {
   try {
-    return RRule.parseText(commonWording(text))
+    return RRule.parseText(toRruleWording(text))
   } catch {
     return null
   }
