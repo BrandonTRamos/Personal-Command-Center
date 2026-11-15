@@ -5,7 +5,7 @@ import { env } from '$amplify/env/cleanup'
 import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { expiredRepeat } from './tasks'
-import { repairSeries, REPAIR_WINDOW_DAYS } from '../task-repeat/repair'
+import { repairSeries } from '../task-repeat/repair'
 import { dataSeriesStore } from '../task-repeat/store'
 import type { Task } from '../../../src/data/types'
 
@@ -35,14 +35,13 @@ export const handler = async () => {
   // the task-repeat function couldn't make (its stream retries ran out) gets it now. repairSeries picks which ones.
   const repaired = { created: 0, adopted: 0, failed: 0 }
   try {
-    const repairFrom = new Date(now - REPAIR_WINDOW_DAYS * DAY_MS).toISOString()
-    const recentDone = await listAll((nextToken) =>
-      client.models.Task.list({ filter: { done: { eq: true }, updatedAt: { ge: repairFrom } }, limit: PAGE_SIZE, nextToken }),
+    const done = await listAll((nextToken) =>
+      client.models.Task.list({ filter: { done: { eq: true }, repeat: { attributeExists: true } }, limit: PAGE_SIZE, nextToken }),
     )
     const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
-    Object.assign(repaired, await repairSeries(dataSeriesStore(client), recentDone as Task[], new Date(now), today))
+    Object.assign(repaired, await repairSeries(dataSeriesStore(client), done as Task[], today))
   } catch (error) {
-    // Couldn't even list the tasks: tomorrow's run tries again (a week of completions is checked).
+    // Couldn't even list the tasks: tomorrow's run tries again (every completion is checked, whatever its age).
     repaired.failed++
     console.error('Repairing repeating series failed', error)
   }

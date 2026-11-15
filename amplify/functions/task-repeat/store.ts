@@ -28,7 +28,8 @@ export function dataSeriesStore(client: Client): SeriesStore {
     },
     create: async task => {
       const res = await client.models.Task.create(task)
-      // Throwing makes the stream retry the record (and the daily repair count it as failed).
+      // Also refused when the id is taken (createNext then adopts that one). Throwing makes the stream retry the
+      // record and the daily repair count it as failed.
       if (!res.data) throw new Error(`Create failed: ${JSON.stringify(res.errors)}`)
       return res.data.id
     },

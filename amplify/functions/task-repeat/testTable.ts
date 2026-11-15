@@ -16,7 +16,9 @@ export function table(...tasks: Task[]) {
     occurrencesOf: async id => [...rows.values()].filter(t => t.repeatOf === id),
     create: async fields => {
       const at = stamp()
-      const id = `next-${++ids}`
+      const id = (fields as { id?: string }).id ?? `next-${++ids}`
+      // Like AppSync's create, which refuses an id that's already taken.
+      if (rows.has(id)) throw new Error(`Create failed: ${id} already exists`)
       rows.set(id, { ...fields, id, done: false, createdAt: at, updatedAt: at } as Task)
       return id
     },

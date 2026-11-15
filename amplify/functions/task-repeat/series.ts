@@ -1,5 +1,6 @@
 // Making and taking back a repeating task's next occurrence. The data calls come in through `SeriesStore`, so the
 // whole sequence (including stream records that arrive with stale images) is tested on its own (series.test.ts).
+import { createHash } from 'node:crypto'
 import type { Task } from '../../../src/data/types'
 import { nextOf, occurrenceAfter } from '../../../src/lib/tasks'
 
@@ -7,10 +8,20 @@ export type SeriesStore = {
   get: (id: string) => Promise<Task | null>
   /** Every task whose `repeatOf` is this id. */
   occurrencesOf: (id: string) => Promise<Task[]>
-  /** Returns the new task's id. Throws when it fails, so the stream retries the record. */
-  create: (task: ReturnType<typeof occurrenceAfter>) => Promise<string>
+  /** Creates the task under its given id. Throws when it fails (including when the id is already taken), so the
+   * stream retries the record. */
+  create: (task: ReturnType<typeof occurrenceAfter> & { id: string }) => Promise<string>
   update: (id: string, patch: { nextId: string | null }) => Promise<void>
   remove: (id: string) => Promise<void>
+}
+
+/**
+ * The id a task's next occurrence is always created under. The stream handler and the daily repair can both make it
+ * at the same moment; with one id, the second create is refused and adopts the first. Fixed width, so it doesn't
+ * grow along a series.
+ */
+export function nextOccurrenceId(taskId: string) {
+  return `next-${createHash('sha256').update(`next:${taskId}`).digest('hex').slice(0, 32)}`
 }
 
 /** What `createNext` did: the next one was already recorded, an unrecorded one was adopted, one was made, or the
@@ -29,9 +40,15 @@ export async function createNext(store: SeriesStore, task: Task, today: string):
     const next = nextOf(task, task.doneAt ?? today)
     // The series has ended (its count or end date).
     if (!next) return 'ended'
-    nextId = await store.create(occurrenceAfter(task, next))
-    outcome = 'created'
-    console.log(`Next "${task.title}" on ${next.due}`)
+    nextId = nextOccurrenceId(task.id)
+    try {
+      await store.create({ ...occurrenceAfter(task, next), id: nextId })
+      outcome = 'created'
+      console.log(`Next "${task.title}" on ${next.due}`)
+    } catch (error) {
+      // Made a moment ago by the other caller (the stream or the repair): use theirs.
+      if ((await store.get(nextId))?.repeatOf !== task.id) throw error
+    }
   }
   await store.update(task.id, { nextId })
   return outcome

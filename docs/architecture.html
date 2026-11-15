@@ -258,7 +258,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Also the safety net for repeating tasks: a completion from the last week whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
+    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
@@ -555,7 +555,7 @@ const FEATURES = [
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
       'Unchecking removes that next occurrence again if it hasn\'t been edited, reading the task fresh so an Undo saved before the next one was recorded still clears the link.',
       'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
-      'If the stream gives up on a completion (three failed retries), the daily cleanup run makes the missing next occurrence: completions from the last week (older than 15 minutes) that never recorded one. Ended series, unchecked tasks, series whose next one was deleted and maintenance are left alone.',
+      'If the stream gives up on a completion (three failed retries), the next daily cleanup run makes the missing next occurrence for any completion that never recorded one. Each next occurrence has a fixed id per task, so the stream and the repair can never both make one. Ended series, unchecked tasks, series whose recorded next one was deleted, maintenance and completions from before Oct 23, 2026 are left alone.',
     ],
     files: ['src/lib/repeat.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/repair.ts', 'src/components/RepeatField.tsx'],
   },
