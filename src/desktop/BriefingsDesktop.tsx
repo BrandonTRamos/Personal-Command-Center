@@ -4,7 +4,6 @@ import { TrashIcon } from '../components/Icons'
 import { briefingMeta, groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
 import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
-import { emptyBriefingsText } from '../lib/briefingSync'
 import type { BriefingsApi } from '../lib/useBriefings'
 
 type Props = {
@@ -18,7 +17,7 @@ type Props = {
 /** The kept briefings on the left (newest few, then the rest by category), the selected one on the right. */
 export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props) {
   const now = useNow()
-  const { briefings, ready, unavailable } = api
+  const { briefings, emptyText } = api
   const unread = briefings.filter((b) => !b.readAt).length
   const selected = briefings.find((b) => b.id === selectedId) ?? briefings[0]
   const { latest, tabs } = splitBriefings(briefings)
@@ -37,7 +36,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
       </header>
 
       {briefings.length === 0 ? (
-        <div className="empty">{emptyBriefingsText({ ready, failed: unavailable, online: navigator.onLine })}</div>
+        <div className="empty">{emptyText}</div>
       ) : (
         <div className="dt-briefings">
           <nav className="card bf-side" aria-label="Briefings">

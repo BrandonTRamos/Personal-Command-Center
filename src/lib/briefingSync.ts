@@ -11,8 +11,12 @@ import { newestFirst } from './briefings'
 export type PendingRead = { readAt: string; publishedAt: string }
 
 type Read = PendingRead & {
-  /** waiting: to send (the caller skips ones already in flight); failed: wait for the next server list; sent: wait for it to show. */
-  status: 'waiting' | 'failed' | 'sent'
+  /**
+   * held: wait for the next server list (after a failed send, or saved from an earlier start, when the briefing may
+   * have been republished since); waiting: send now (the caller skips ones already in flight); sent: wait for the
+   * server list to show it.
+   */
+  status: 'held' | 'waiting' | 'sent'
 }
 
 export type BriefingSync = {
@@ -27,7 +31,7 @@ export type BriefingSync = {
 export const briefingSync = (base: Briefing[], reads: Record<string, PendingRead> = {}): BriefingSync => ({
   base,
   reads: Object.fromEntries(
-    Object.entries(reads).map(([id, r]) => [id, { readAt: r.readAt, publishedAt: r.publishedAt, status: 'waiting' as const }]),
+    Object.entries(reads).map(([id, r]) => [id, { readAt: r.readAt, publishedAt: r.publishedAt, status: 'held' as const }]),
   ),
   deleting: [],
 })
@@ -37,16 +41,22 @@ const pendingRead = (s: BriefingSync, b: Briefing) => {
   return r && r.publishedAt === b.publishedAt ? r : undefined
 }
 
-/** The list to show, newest first: deletes hidden, pending reads applied. */
-export function shownBriefings(s: BriefingSync): Briefing[] {
-  return s.base
-    .filter((b) => !s.deleting.includes(b.id))
+const withReads = (s: BriefingSync): Briefing[] =>
+  s.base
     .map((b) => {
       const r = b.readAt ? undefined : pendingRead(s, b)
       return r ? { ...b, readAt: r.readAt } : b
     })
     .sort(newestFirst)
-}
+
+/** The list to show, newest first: deletes hidden, pending reads applied. */
+export const shownBriefings = (s: BriefingSync): Briefing[] => withReads(s).filter((b) => !s.deleting.includes(b.id))
+
+/**
+ * The list (and pages) to keep on the device: like the shown list, but a briefing stays until the server has deleted
+ * it, so one whose delete fails (or is cut off by the app closing) still opens offline.
+ */
+export const briefingsToSave = withReads
 
 /** The user opened `b`. */
 export function readLocally(s: BriefingSync, b: Briefing, readAt: string): BriefingSync {
@@ -69,9 +79,10 @@ const setStatus = (s: BriefingSync, ids: string[], status: Read['status'], from?
   return { ...s, reads }
 }
 
-export const readSaved = (s: BriefingSync, id: string) => setStatus(s, [id], 'sent')
+/** The server recorded read `id`. */
+export const readRecorded = (s: BriefingSync, id: string) => setStatus(s, [id], 'sent')
 /** Not sent again until the next server list, so being offline doesn't start a retry loop. */
-export const readFailed = (s: BriefingSync, id: string) => setStatus(s, [id], 'failed', 'waiting')
+export const readFailed = (s: BriefingSync, id: string) => setStatus(s, [id], 'held', 'waiting')
 
 /** Pending reads to keep on the device. */
 export const readsToSave = (s: BriefingSync): Record<string, PendingRead> =>
@@ -85,7 +96,7 @@ export function received(s: BriefingSync, server: Briefing[]): BriefingSync {
     const b = byId.get(id)
     // Gone, republished since, or recorded: nothing left to do.
     if (!b || b.publishedAt !== r.publishedAt || b.readAt) continue
-    reads[id] = r.status === 'failed' ? { ...r, status: 'waiting' } : r
+    reads[id] = r.status === 'held' ? { ...r, status: 'waiting' } : r
   }
   // A delete stays hidden until the server's list no longer has it.
   return { base: server, reads, deleting: s.deleting.filter((id) => byId.has(id)) }

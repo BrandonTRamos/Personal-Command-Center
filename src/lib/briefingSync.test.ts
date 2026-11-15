@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Briefing } from '../data/types'
 import {
   briefingSync,
+  briefingsToSave,
   deleteFailed,
   deleteSaved,
   deleteStarted,
   emptyBriefingsText,
   readFailed,
   readLocally,
-  readSaved,
+  readRecorded,
   readsToSave,
   readsToSend,
   received,
@@ -40,7 +41,7 @@ describe('reading a briefing', () => {
 
   it('stops sending once saved and forgets the read once the server shows it', () => {
     let s = readLocally(briefingSync([older]), older, READ)
-    s = readSaved(s, 'a')
+    s = readRecorded(s, 'a')
     expect(readsToSend(s)).toEqual([])
     expect(shownBriefings(s)[0].readAt).toBe(READ) // the live list may not have caught up yet
     s = received(s, [{ ...older, readAt: READ }])
@@ -54,10 +55,18 @@ describe('reading a briefing', () => {
     expect(readsToSend(s)).toEqual([])
   })
 
-  it('keeps reads made before the app was closed and sends them on the next start', () => {
-    const s = briefingSync([older], { a: { readAt: READ, publishedAt: older.publishedAt } })
+  it('keeps reads made before the app was closed and sends them once the server list arrives', () => {
+    let s = briefingSync([older], { a: { readAt: READ, publishedAt: older.publishedAt } })
     expect(shownBriefings(s)[0].readAt).toBe(READ)
+    s = received(s, [older])
     expect(readsToSend(s)).toEqual([{ id: 'a', readAt: READ }])
+  })
+
+  it('does not send a saved read before the server list shows the briefing was not republished meanwhile', () => {
+    let s = briefingSync([older], { a: { readAt: READ, publishedAt: older.publishedAt } })
+    expect(readsToSend(s)).toEqual([])
+    s = received(s, [{ ...older, publishedAt: '2026-11-15T12:00:00Z' }])
+    expect(readsToSend(s)).toEqual([])
   })
 
   it('saves pending reads for the device without their sending state', () => {
@@ -101,6 +110,13 @@ describe('deleting a briefing', () => {
   it('keeps it hidden while the delete is on its way, whatever list arrives', () => {
     const s = received(deleteStarted(briefingSync([older, newer]), 'a'), [older, newer])
     expect(shownBriefings(s).map((b) => b.id)).toEqual(['b'])
+  })
+
+  it('keeps it in the device copy (with its page) until the server has deleted it', () => {
+    let s = deleteStarted(readLocally(briefingSync([older, newer]), older, READ), 'a')
+    expect(briefingsToSave(s).map((b) => [b.id, b.readAt])).toEqual([['b', undefined], ['a', READ]])
+    s = deleteSaved(s, 'a')
+    expect(briefingsToSave(s).map((b) => b.id)).toEqual(['b'])
   })
 
   it('forgets a pending read for a deleted briefing', () => {
