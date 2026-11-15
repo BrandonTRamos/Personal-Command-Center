@@ -16,7 +16,7 @@ import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
-import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
+import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortCompleted, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
@@ -107,7 +107,7 @@ export function Tasks({
   const found = (list: Task[]) => list.filter((t) => matchesSearch(t, query, now))
   const groups =
     filter === 'done'
-      ? [{ name: 'Done', items: found(tasks.filter((t) => t.done)) }]
+      ? [{ name: 'Done', items: sortCompleted(found(tasks.filter((t) => t.done))) }]
       : filter === 'waiting'
         ? waitingGroups(found(waiting), today)
         : GROUP_ORDER.map((name) => ({

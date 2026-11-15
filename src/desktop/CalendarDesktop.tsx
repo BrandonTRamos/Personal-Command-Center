@@ -5,7 +5,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, mergedAttr } from '../lib/calendars'
 import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
-import { fromOutlook } from '../lib/events'
+import { carriedOver, fromOutlook } from '../lib/events'
 import { useNow } from '../lib/now'
 import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
 
@@ -159,7 +159,7 @@ export function CalendarDesktop({ events }: Props) {
                           onClick={() => setPicked(e.id)}
                         >
                           <span className="ev-title">{e.title}</span>
-                          <span className="ev-meta">{clockLabel(e.start)}</span>
+                          <span className="ev-meta">{carriedOver(e) ? e.time : clockLabel(e.start)}</span>
                         </button>
                       )
                     })}

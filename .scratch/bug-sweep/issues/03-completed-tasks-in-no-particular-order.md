@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] One shared ordering rule, with tests: latest completion day first, then most recently changed, with tasks that have no completion day last
-- [ ] The phone Completed tab uses it
-- [ ] The desktop Completed list uses it
-- [ ] Search on the Completed tab keeps the same order
-- [ ] Upcoming and Waiting orders are unchanged
+- [x] One shared ordering rule, with tests: latest completion day first, then most recently changed, with tasks that have no completion day last
+- [x] The phone Completed tab uses it
+- [x] The desktop Completed list uses it
+- [x] Search on the Completed tab keeps the same order
+- [x] Upcoming and Waiting orders are unchanged

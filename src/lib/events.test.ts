@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, fromOutlook, lastRunOf, syncLabel, syncNowLabel, timeRange, toCalendarEvents, toSyncState } from './events'
+import { ago, carriedOver, fromOutlook, lastRunOf, spanLabel, syncLabel, syncNowLabel, timeRange, toCalendarEvents, toSyncState } from './events'
 
 const rec = (o: object) => ({ id: 'x', calendar: 'Work', title: 'T', allDay: false, startsAt: '', endsAt: '', ...o })
 /** Local time on Oct 20, 2026 (or another day). */
@@ -15,13 +15,52 @@ describe('timeRange', () => {
 })
 
 describe('toCalendarEvents', () => {
-  it('maps timed events, giving zero-length ones 30 minutes and cutting at midnight', () => {
+  it('maps timed events, giving zero-length ones 30 minutes', () => {
     let [e] = toCalendarEvents([rec({ startsAt: local(14), endsAt: local(14, 45) })])
     expect([e.date, e.start, e.end, e.time, e.allDay]).toEqual(['2026-10-20', 840, 885, '2:00 – 2:45 PM', false])
     ;[e] = toCalendarEvents([rec({ startsAt: local(17, 30), endsAt: local(17, 30) })])
     expect([e.start, e.end, e.time]).toEqual([1050, 1080, '5:30 PM'])
-    ;[e] = toCalendarEvents([rec({ startsAt: local(23), endsAt: local(1, 0, 21) })])
-    expect([e.date, e.start, e.end]).toEqual(['2026-10-20', 1380, 1440])
+  })
+
+  it('shows an overnight event on both days it covers', () => {
+    const parts = toCalendarEvents([rec({ id: 'late', startsAt: local(22), endsAt: local(2, 0, 21) })])
+    expect(parts.map((e) => [e.date, e.start, e.end, e.time])).toEqual([
+      ['2026-10-20', 1320, 1440, '10:00 PM – Wed 2:00 AM'],
+      ['2026-10-21', 0, 120, 'Until 2:00 AM'],
+    ])
+    expect(new Set(parts.map((e) => e.id)).size).toBe(2)
+    expect(parts.every((e) => e.span?.startsAt === local(22) && e.span?.endsAt === local(2, 0, 21))).toBe(true)
+  })
+
+  it('spreads a three-day timed event across every day it covers', () => {
+    const parts = toCalendarEvents([rec({ id: 'trip', startsAt: local(15, 0, 18), endsAt: local(11, 0, 20) })])
+    expect(parts.map((e) => [e.date, e.start, e.end, e.time])).toEqual([
+      ['2026-10-18', 900, 1440, '3:00 PM – Tue 11:00 AM'],
+      ['2026-10-19', 0, 1440, 'Until Tue 11:00 AM'],
+      ['2026-10-20', 0, 660, 'Until 11:00 AM'],
+    ])
+  })
+
+  it('adds no empty part when an event ends exactly at midnight', () => {
+    const parts = toCalendarEvents([rec({ startsAt: local(23), endsAt: local(0, 0, 21) })])
+    expect(parts.map((e) => [e.date, e.start, e.end, e.time, e.span])).toEqual([['2026-10-20', 1380, 1440, '11:00 PM – 12:00 AM', undefined]])
+    expect(parts[0].id).toBe('x')
+    const two = toCalendarEvents([rec({ startsAt: local(20, 0, 18), endsAt: local(0, 0, 20) })])
+    expect(two.map((e) => [e.date, e.start, e.end, e.time])).toEqual([
+      ['2026-10-18', 1200, 1440, '8:00 PM – Tue 12:00 AM'],
+      ['2026-10-19', 0, 1440, 'Until 12:00 AM'],
+    ])
+  })
+
+  it('gives the details the whole time and marks the parts carried over from an earlier day', () => {
+    const parts = toCalendarEvents([rec({ startsAt: local(15, 0, 18), endsAt: local(11, 0, 20) })])
+    expect(spanLabel(parts[1].span!)).toBe('Sun, Oct 18, 3:00 PM – Tue, Oct 20, 11:00 AM')
+    expect(parts.map(carriedOver)).toEqual([false, true, true])
+    expect(carriedOver(toCalendarEvents([rec({ startsAt: local(14), endsAt: local(15) })])[0])).toBe(false)
+  })
+
+  it('caps very long timed events', () => {
+    expect(toCalendarEvents([rec({ startsAt: local(9), endsAt: new Date(2030, 0, 1).toISOString() })])).toHaveLength(31)
   })
 
   it('expands all-day events per day (end exclusive)', () => {
