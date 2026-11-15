@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] If saving the device fails while turning on, the user sees a short message and the toggle ends up off, with no browser subscription left behind
-- [ ] A device with a browser subscription but no registration on the server is registered again while the app is open, without the user doing anything
-- [ ] Turning off, sign-out cleanup and the icon badge still behave as before
-- [ ] The rule for "on, off, or needs registering again" is in a pure, tested function
-- [ ] Nothing here asks for notification permission without a tap
+- [x] If saving the device fails while turning on, the user sees a short message and the toggle ends up off, with no browser subscription left behind
+- [x] A device with a browser subscription but no registration on the server is registered again while the app is open, without the user doing anything
+- [x] Turning off, sign-out cleanup and the icon badge still behave as before
+- [x] The rule for "on, off, or needs registering again" is in a pure, tested function
+- [x] Nothing here asks for notification permission without a tap

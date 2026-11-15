@@ -1,9 +1,10 @@
 import { VAPID_PUBLIC_KEY } from '../../amplify/functions/notify/vapid-public-key'
 import { backendConfigured, client } from './backend'
+import { PAGE_SIZE } from './pageSize'
 import { cleanupPushDevice } from './pushCleanup'
+import { enableDevice, markSeen, readPushState, type PushState, type Subscription } from './pushRegistration'
 
-/** unavailable: not set up, no backend, or the browser can't (on iPhone, push needs the home-screen app). */
-export type PushState = 'unavailable' | 'blocked' | 'off' | 'on'
+export type { PushState } from './pushRegistration'
 
 export function pushAvailable(): boolean {
   return (
@@ -39,64 +40,93 @@ async function currentSubscription() {
   return (await registration?.pushManager.getSubscription()) ?? null
 }
 
-export async function pushState(): Promise<PushState> {
-  if (!pushAvailable()) return 'unavailable'
-  if (Notification.permission === 'denied') return 'blocked'
-  return (await currentSubscription()) ? 'on' : 'off'
-}
-
-/** Asks for permission (must run from a tap), subscribes this device and saves it for the notify function. */
-export async function enablePush(): Promise<PushState> {
-  const session = pushGeneration
-  const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
-  if (session !== pushGeneration) return 'off'
-  const registration = await navigator.serviceWorker.ready
-  if (session !== pushGeneration) return 'off'
-  const sub =
-    (await registration.pushManager.getSubscription()) ??
-    (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }))
-  const stillCurrent = async () => {
-    if (session === pushGeneration) return true
-    await sub.unsubscribe().catch(() => false)
-    return false
-  }
-  if (!(await stillCurrent())) return 'off'
-  const keys = sub.toJSON().keys ?? {}
-  const existing = await client!.models.PushDevice.list({ filter: { endpoint: { eq: sub.endpoint } } })
-  if (!(await stillCurrent())) return 'off'
-  if (existing.data.length === 0) {
-    const res = await client!.models.PushDevice.create({
-      endpoint: sub.endpoint,
-      p256dh: keys.p256dh ?? '',
-      auth: keys.auth ?? '',
-      userAgent: navigator.userAgent.slice(0, 200),
-    })
-    if (res.errors) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
-  }
-  if (!(await stillCurrent())) return 'off'
-  return 'on'
+function toSubscription(sub: PushSubscription): Subscription {
+  return { endpoint: sub.endpoint, keys: sub.toJSON().keys ?? {}, unsubscribe: () => sub.unsubscribe() }
 }
 
 /** This device's PushDevice id, looked up once. */
 let deviceId: string | null = null
 let pushGeneration = 0
 
-/** Records that the app is open on this device now, so its icon badge only counts what arrives after this. */
+const listeners = new Set<(state: PushState) => void>()
+
+/** Lets an open toggle follow what the app-open update finds: on, off, or unable to verify while offline. */
+export function onPushStateChange(listener: (state: PushState) => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** The browser and the data client, for the rules in pushRegistration.ts. Work for `session` stops once it changes. */
+function registrationDeps(session = pushGeneration) {
+  return {
+    isCurrent: () => session === pushGeneration,
+    getSubscription: async () => {
+      const sub = await currentSubscription()
+      return sub ? toSubscription(sub) : null
+    },
+    subscribe: async () => {
+      const registration = await navigator.serviceWorker.ready
+      return toSubscription(
+        await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }),
+      )
+    },
+    findDevice: async (endpoint: string) => {
+      const res = await client!.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } }, limit: PAGE_SIZE })
+      if (res.errors?.length) throw new Error(`Could not look up this device: ${JSON.stringify(res.errors)}`)
+      return res.data[0]?.id ?? null
+    },
+    createDevice: async (sub: Subscription) => {
+      const res = await client!.models.PushDevice.create({
+        endpoint: sub.endpoint,
+        p256dh: sub.keys.p256dh ?? '',
+        auth: sub.keys.auth ?? '',
+        userAgent: navigator.userAgent.slice(0, 200),
+      })
+      if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
+      return res.data.id
+    },
+    checked: (state: PushState) => {
+      for (const listener of listeners) listener(state)
+    },
+    recordSeen: async (id: string) => {
+      const res = await client!.models.PushDevice.update({ id, seenAt: new Date().toISOString() })
+      return Boolean(res.data)
+    },
+  }
+}
+
+/** On only when this device is subscribed and registered; a lost registration is restored here (no prompt). */
+export async function pushState(): Promise<PushState> {
+  const available = pushAvailable()
+  const deps = registrationDeps()
+  const result = await readPushState(deps, { available, permission: available ? Notification.permission : 'default' })
+  if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
+  return result.state
+}
+
+/**
+ * Asks for permission (must run from a tap), subscribes this device and saves it for the notify function. If that
+ * fails the subscription is removed again and it throws; the toggle then shows ENABLE_FAILED.
+ */
+export async function enablePush(): Promise<PushState> {
+  const session = pushGeneration
+  const permission = await Notification.requestPermission()
+  if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
+  const deps = registrationDeps(session)
+  const result = await enableDevice(deps)
+  if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
+  return result.state
+}
+
+/**
+ * Records that the app is open on this device now, so its icon badge only counts what arrives after this. If the
+ * server dropped this device's registration while the browser is still subscribed, registers it again.
+ */
 export async function markDeviceSeen(): Promise<void> {
   if (!pushAvailable() || Notification.permission !== 'granted') return
-  const session = pushGeneration
-  if (!deviceId) {
-    const sub = await currentSubscription()
-    if (!sub) return
-    const { data } = await client!.models.PushDevice.list({ filter: { endpoint: { eq: sub.endpoint } } })
-    if (session !== pushGeneration) return
-    deviceId = data[0]?.id ?? null
-    if (!deviceId) return
-  }
-  const res = await client!.models.PushDevice.update({ id: deviceId, seenAt: new Date().toISOString() })
-  // The row is gone (notifications turned off, or the browser dropped the subscription): look it up again next time.
-  if (!res.data) deviceId = null
+  const deps = registrationDeps()
+  const id = await markSeen(deps, deviceId)
+  if (deps.isCurrent()) deviceId = id
 }
 
 async function cleanupDevice(remote: boolean): Promise<void> {
