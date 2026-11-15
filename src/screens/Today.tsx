@@ -25,8 +25,8 @@ import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
-import { countdown, dayHeadline, isOutOfOffice, upNext } from '../lib/daySummary'
-import { clockLabel, hourLabel } from '../lib/timeline'
+import { countdown, dayHeadline, firstToStart, isOutOfOffice, upNext } from '../lib/daySummary'
+import { clockLabel, hourLabel, listTime } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
 
 import { TaskDueTag } from '../components/TaskDueTag'
@@ -105,7 +105,7 @@ export function Today({
   // Birthdays and holidays are listed but don't make the day busy.
   const stats = { events: todayEvents.filter((e) => !isBackground(e)).length, due: todayTasks.length - overdue, overdue }
   const next = upNext(allEvents, todayKey, now)
-  const tomorrowFirst = next ? null : eventsOn(allEvents, addDays(now, 1), now).find((e) => !e.allDay)
+  const tomorrowFirst = next ? null : firstToStart(eventsOn(allEvents, addDays(now, 1), now))
 
   const completeTask = (t: Task) => {
     onToggle(t.id)
@@ -249,7 +249,7 @@ export function Today({
                   style={eventColors(e) as CSSProperties}
                   onClick={() => setOpenEvent(e)}
                 >
-                  <span className="sched-time">{e.allDay ? 'All day' : clockLabel(e.start)}</span>
+                  <span className="sched-time">{listTime(e)}</span>
                   <span className="sched-bar" aria-hidden="true" />
                   <span className="sched-text">
                     <span className="sched-title">{e.title}</span>

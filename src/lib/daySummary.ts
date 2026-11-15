@@ -1,6 +1,7 @@
 // The top of Today: a one-line read on the day, and what's on the calendar next. Pure (no DOM).
 
 import type { CalendarEvent } from '../data/types'
+import { carriedOver } from './events'
 
 export type DayStats = {
   /** Events still to come (today) or on the day. */
@@ -38,16 +39,24 @@ export type UpNext = { event: CalendarEvent; now: boolean; minutes: number }
 
 /**
  * The event happening now (the latest-started one, if several overlap), else the next one to start today. `minutes`
- * is how long until it starts, or until it ends when it's on now. All-day events don't count.
+ * is how long until it starts, or until it ends when it's on now (its real end, for an event running past midnight).
+ * All-day events don't count.
  */
 export function upNext(events: CalendarEvent[], today: string, now: Date): UpNext | null {
   const at = now.getHours() * 60 + now.getMinutes()
+  // The middle day of a multi-day timed event (a trip) is on now all day, unless something later-started is on.
   const timed = events.filter((e) => e.date === today && !e.allDay).sort((a, b) => a.start - b.start)
   const current = timed.filter((e) => e.start <= at && e.end > at).pop()
-  if (current) return { event: current, now: true, minutes: current.end - at }
+  // An event running past midnight ends at its real end, not at midnight.
+  const endsIn = (e: CalendarEvent) =>
+    e.span ? Math.max(1, Math.round((new Date(e.span.endsAt).getTime() - now.getTime()) / 60_000)) : e.end - at
+  if (current) return { event: current, now: true, minutes: endsIn(current) }
   const next = timed.find((e) => e.start > at)
   return next ? { event: next, now: false, minutes: next.start - at } : null
 }
+
+/** The first event to start on a day ("Tomorrow starts with …"): not all-day, and not the rest of an earlier one. */
+export const firstToStart = (dayEvents: CalendarEvent[]) => dayEvents.find((e) => !e.allDay && !carriedOver(e))
 
 // "OOO", "OOF", "PTO", "Out of office", "Out of the office", "Out-of-office", as words anywhere in the title.
 const OUT_OF_OFFICE = /\b(?:ooo|oof|pto)\b|\bout[\s-]+of[\s-]+(?:the[\s-]+)?office\b/i

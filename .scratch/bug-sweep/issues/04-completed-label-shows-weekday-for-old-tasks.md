@@ -12,7 +12,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests cover today, yesterday, within the last week, and older than a week
-- [ ] Older than a week shows the month and day, with the year when it isn't this year
-- [ ] Phone and desktop agree on where the weekday gives way to the date
-- [ ] Open and waiting tasks' lines are unchanged
+- [x] Tests cover today, yesterday, within the last week, and older than a week
+- [x] Older than a week shows the month and day, with the year when it isn't this year
+- [x] Phone and desktop agree on where the weekday gives way to the date
+- [x] Open and waiting tasks' lines are unchanged
