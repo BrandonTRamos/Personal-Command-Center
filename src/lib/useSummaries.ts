@@ -106,8 +106,7 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
 
   const undo = useCallback(() => {
     if (!cleared) return
-    const { id, completedAt, taskId, snoozedUntil } = undoneItem(cleared)
-    patch(id, cleared.kind === 'snooze' ? { snoozedUntil } : { completedAt, taskId })
+    patch(cleared.item.id, undoneItem(cleared))
     if (cleared.kind === 'task') tasks.remove(cleared.taskId)
     forget()
   }, [cleared, forget, patch, tasks])
