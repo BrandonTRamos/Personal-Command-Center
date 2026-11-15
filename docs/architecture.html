@@ -379,6 +379,7 @@ const FEATURES = [
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
       'Snooze sets snoozedUntil; briefDay.ts decides which day\'s brief shows it, shared by the app, get_today and notify.',
+      'Undo puts the item back as it was (undoFields/undoneItem): undoing a snooze restores any earlier snoozedUntil, so an item carried over from another day stays on today\'s brief.',
     ],
     files: ['src/lib/briefActions.ts', 'src/lib/briefDay.ts'],
   },
