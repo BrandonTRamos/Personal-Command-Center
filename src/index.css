@@ -319,6 +319,8 @@ h2 {
 
 .order-group-head { display: flex; align-items: center; gap: 7px; }
 .order-list { display: flex; flex-direction: column; gap: 10px; }
+.order-list > .swipe { border-radius: var(--radius); --swipe-later: #b3261e; }
+.order-swipe-content { border-radius: var(--radius); }
 .order-card { display: flex; flex-direction: column; padding: 14px 16px 4px 20px; box-shadow: inset 4px 0 0 var(--order-color); }
 .order-card:has(.row-open:active) { background: var(--press); }
 .order-card .row-open { gap: 5px; min-height: 0; padding-bottom: 10px; color: var(--text); }
