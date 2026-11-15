@@ -121,10 +121,6 @@ export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
 
 /**
- * Tasks the user arranged by dragging come first, in that order (`sortOrder`). The rest follow: highest priority
- * first, then earliest due (timed ones first on a day, by time), then oldest. Returns a new array.
- */
-/**
  * Completed tasks as the Completed tab shows them (phone and desktop): latest completion day first, then the most
  * recently changed (completion is stored as a day only), with tasks that have no completion day last. The id breaks
  * any remaining tie, so the order doesn't depend on the order rows arrive in.
@@ -139,6 +135,10 @@ export function sortCompleted(tasks: Task[]): Task[] {
   )
 }
 
+/**
+ * Tasks the user arranged by dragging come first, in that order (`sortOrder`). The rest follow: highest priority
+ * first, then earliest due (timed ones first on a day, by time), then oldest. Returns a new array.
+ */
 export function sortTasks(tasks: Task[]): Task[] {
   const placed = (t: Task) => t.sortOrder !== undefined && t.sortOrder !== null
   return [...tasks].sort(
