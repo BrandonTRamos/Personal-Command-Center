@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- Completed tasks are now listed with the most recently finished first, on the phone and desktop, and keep that order while searching and as older ones finish loading. Before, they showed in no particular order.
+
 ## 2026-11-13
 
 ### Fixed
