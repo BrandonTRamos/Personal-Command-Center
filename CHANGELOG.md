@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- On the computer, Quick add on Tasks no longer keeps yesterday's date when the page is left open overnight: unless you picked a date yourself, it moves on to the new day, so new tasks aren't added as overdue.
+
 ## 2026-11-13
 
 ### Fixed
