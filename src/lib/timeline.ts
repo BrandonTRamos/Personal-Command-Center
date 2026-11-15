@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
+import { carriedOver } from './events'
 
 /** "9 AM", "12 PM", "6 PM" */
 export function hourLabel(h: number): string {
@@ -13,6 +14,16 @@ export function clockLabel(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/**
+ * The short time beside an event in a list (Today's Schedule, the "Same as…" picker): its start, or for the rest of an
+ * event from an earlier day "Until 2 AM", or "All day" when it covers the whole day.
+ */
+export function listTime(e: CalendarEvent): string {
+  if (e.allDay || (carriedOver(e) && e.end >= 1440)) return 'All day'
+  // A no-break space keeps "2 AM" together when the narrow time column wraps.
+  return carriedOver(e) ? `Until ${clockLabel(e.end).replace(' ', '\u00a0')}` : clockLabel(e.start)
 }
 
 /** Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. */
@@ -104,7 +115,8 @@ export function nowPercent(now: Date, firstHour: number, lastHour: number): numb
  * event, if that's earlier), half an hour before the first timed event on other days, else 8 AM.
  */
 export function scrollTarget(events: CalendarEvent[], isToday: boolean, now: Date): number {
-  const timed = events.filter((e) => !e.allDay).map((e) => e.start)
+  // The rest of an event from an earlier day starts at midnight only because the day does, so it doesn't count.
+  const timed = events.filter((e) => !e.allDay && !carriedOver(e)).map((e) => e.start)
   const first = timed.length ? Math.min(...timed) : null
   if (isToday) {
     const nowMinutes = now.getHours() * 60 + now.getMinutes()

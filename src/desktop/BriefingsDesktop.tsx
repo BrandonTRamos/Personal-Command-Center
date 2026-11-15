@@ -17,7 +17,7 @@ type Props = {
 /** The kept briefings on the left (newest few, then the rest by category), the selected one on the right. */
 export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props) {
   const now = useNow()
-  const { briefings, ready } = api
+  const { briefings, emptyText } = api
   const unread = briefings.filter((b) => !b.readAt).length
   const selected = briefings.find((b) => b.id === selectedId) ?? briefings[0]
   const { latest, tabs } = splitBriefings(briefings)
@@ -36,7 +36,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
       </header>
 
       {briefings.length === 0 ? (
-        <div className="empty">{ready ? 'No briefings yet. Agents publish them here.' : 'Loading…'}</div>
+        <div className="empty">{emptyText}</div>
       ) : (
         <div className="dt-briefings">
           <nav className="card bf-side" aria-label="Briefings">

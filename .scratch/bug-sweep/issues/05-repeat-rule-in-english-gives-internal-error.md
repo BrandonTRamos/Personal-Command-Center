@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests first: "weekly", "every other week" and "every fortnight" through the rule parser and through `add_task`; they fail before the fix
-- [ ] No English phrase makes `add_task` answer "Internal error"; unreadable ones get the readable repeat message
-- [ ] "weekly", "daily", "monthly", "yearly" and "every other week/day/month" are accepted and saved as the matching rule
-- [ ] The app's repeat picker shows the same readable message for unreadable text
-- [ ] Rules that work today ("every 2 weeks on Monday", RRULE text) still produce the same stored rule
+- [x] Tests first: "weekly", "every other week" and "every fortnight" through the rule parser and through `add_task`; they fail before the fix
+- [x] No English phrase makes `add_task` answer "Internal error"; unreadable ones get the readable repeat message
+- [x] "weekly", "daily", "monthly", "yearly" and "every other week/day/month" are accepted and saved as the matching rule
+- [x] The app's repeat picker shows the same readable message for unreadable text
+- [x] Rules that work today ("every 2 weeks on Monday", RRULE text) still produce the same stored rule

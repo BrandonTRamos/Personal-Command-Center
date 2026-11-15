@@ -379,6 +379,7 @@ const FEATURES = [
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
       'Snooze sets snoozedUntil; briefDay.ts decides which day\'s brief shows it, shared by the app, get_today and notify.',
+      'Undo puts the item back as it was (undoFields/undoneItem): undoing a snooze restores any earlier snoozedUntil, so an item carried over from another day stays on today\'s brief.',
     ],
     files: ['src/lib/briefActions.ts', 'src/lib/briefDay.ts'],
   },
@@ -444,9 +445,10 @@ const FEATURES = [
       'It writes Event rows and the last sync time or error to CalendarSync, which the status line shows.',
       'It also reads the work Outlook calendar\'s published .ics feed (secret OUTLOOK_ICS_URL), expands repeating meetings and maps them to Work. Ids start with "outlook:" so each source only replaces its own events.',
       'Sync now calls the syncCalendars mutation, which starts calendar-sync in the background; the button spins until CalendarSync shows a newer run. Only one sync runs at a time.',
+      'The app turns each Event row into per-day entries (events.ts): all-day events on each of their days, and a timed event that runs past midnight on every day it covers ("10:00 PM – Wed 2:00 AM", then "Until 2:00 AM"), up to 31 days. The parts share one series and carry the whole span, so details, merging and Up next treat them as one event (a trip\'s middle day is on now all day, counting down to its real end).',
       'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx'],
   },
   {
     id: 'merge-events', area: 'Calendar', name: 'Same event, several calendars',
@@ -511,7 +513,7 @@ const FEATURES = [
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
     what: 'Overdue / Today / Tomorrow / This week … groups, and a search box matching every word. On the phone each row is the title, a quiet details line and the due date in a chip on the right; tapping it opens the task.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
-    flow: ['Grouping, sorting and search all happen in the app over the live Task list.'],
+    flow: ['Grouping, sorting and search all happen in the app over the live Task list.', 'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).'],
     files: ['src/lib/tasks.ts', 'src/screens/Tasks.tsx', 'src/desktop/TasksDesktop.tsx'],
   },
   {
@@ -557,6 +559,7 @@ const FEATURES = [
       'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
       'Deleting the open occurrence doesn\'t end the series (Repeat: Never does): the app turns it into the next occurrence in one write (the date Skip would give, open again), so nothing can fail halfway. Deleting a completed occurrence just removes it.',
       'If the stream gives up on a completion (three failed retries), the next daily cleanup run makes the missing next occurrence for any completion that never recorded one. Each next occurrence has a fixed id per task, so the stream and the repair can never both make one. Ended series, unchecked tasks, series whose recorded next one was deleted, maintenance and completions from before Oct 23, 2026 are left alone.',
+      'Rules typed in English (picker or an agent\'s add_task) go through parseRule, which also accepts "weekly", "every other week" and "every fortnight", and answers unreadable text with a readable message.',
     ],
     files: ['src/lib/repeat.ts', 'src/lib/tasks.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/repair.ts', 'src/components/RepeatField.tsx'],
   },
@@ -594,8 +597,9 @@ const FEATURES = [
       'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (fetched only when opened).',
       'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access.',
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
+      'Opening one marks it read at once; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
     ],
-    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts'],
+    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts'],
   },
   {
     id: 'briefing-expiry', area: 'Briefings', name: 'Briefings kept 3 days',
@@ -613,8 +617,12 @@ const FEATURES = [
     flow: [
       'The browser subscribes with the VAPID public key and the push service returns an endpoint.',
       'The app saves it as a PushDevice row; choices go in NotificationSettings.',
+      'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
+      'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh subscription and is registered again by itself while the app is open, with no prompt.',
+      'Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
+      'Loading those choices: saved values, the defaults only when the server confirms there is no row, or "Couldn\'t load" with Try again (loadOutcome). Saving updates or creates, switching to the other if the row appeared or vanished meanwhile.',
     ],
-    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts'],
+    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts'],
   },
   {
     id: 'morning-push', area: 'Notifications', name: 'Morning brief & event reminders',
@@ -650,7 +658,7 @@ const FEATURES = [
     what: 'How many things agents added since the app was last open on that device.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
     flow: [
-      'Opening the app clears the badge and records seenAt on its PushDevice row.',
+      'Opening the app clears the badge and records seenAt on its PushDevice row (registering the device again if the row is gone).',
       'Each push carries that device\'s count, since a closed app\'s badge only changes when a notification arrives.',
     ],
     files: ['src/lib/badge.ts', 'amplify/functions/notify/plan.ts'],

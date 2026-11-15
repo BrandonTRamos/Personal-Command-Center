@@ -1,7 +1,9 @@
 import type { Briefing } from '../data/types'
+import type { PendingRead } from './briefingSync'
 
 const CACHE = 'cc-briefings'
 const LIST_KEY = 'cc-briefings'
+const READS_KEY = 'cc-briefings-reads'
 const pageUrl = (b: Briefing) => `/__briefings/${encodeURIComponent(b.id)}?v=${encodeURIComponent(b.publishedAt)}`
 const canCache = () => typeof caches !== 'undefined'
 const pages = new Map<string, Promise<string>>()
@@ -31,6 +33,7 @@ export function clearBriefingCache(): Promise<void> {
   pages.clear()
   try {
     localStorage.removeItem(LIST_KEY)
+    localStorage.removeItem(READS_KEY)
   } catch {
     // Storage may be unavailable; the in-memory session is still invalidated.
   }
@@ -59,6 +62,27 @@ export function writeBriefingList(list: Briefing[], session: number) {
     localStorage.setItem(LIST_KEY, JSON.stringify(list))
   } catch {
     // The list just won't show offline.
+  }
+}
+
+/** Reads made on this device that the server hasn't recorded yet (sent again on the next start). */
+export function readPendingReads(): Record<string, PendingRead> {
+  if (!active) return {}
+  try {
+    const saved = JSON.parse(localStorage.getItem(READS_KEY) ?? '{}') as Record<string, PendingRead>
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}
+  } catch {
+    return {}
+  }
+}
+
+export function writePendingReads(reads: Record<string, PendingRead>, session: number) {
+  if (!isBriefingSession(session)) return
+  try {
+    if (Object.keys(reads).length) localStorage.setItem(READS_KEY, JSON.stringify(reads))
+    else localStorage.removeItem(READS_KEY)
+  } catch {
+    // They'll still be sent while the app stays open.
   }
 }
 

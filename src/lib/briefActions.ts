@@ -1,6 +1,29 @@
 // What can be done with a brief item besides checking it off: turn it into a task, or snooze it.
 import type { NewTask, Summary } from '../data/types'
 
+/** What was just taken off the brief, kept for a few seconds so it can be undone. */
+export type Cleared =
+  | { kind: 'done'; item: Summary }
+  | { kind: 'task'; item: Summary; taskId: string }
+  | { kind: 'snooze'; item: Summary; until: string }
+
+/**
+ * The fields Undo writes back to the server. `null` clears a field (undefined would leave it untouched). Undoing a
+ * snooze restores the item's earlier snooze time, if it had one: an item from an earlier day is only on today's brief
+ * because that snooze ended today.
+ */
+export function undoFields(cleared: Cleared): { snoozedUntil: string | null } | { completedAt: null; taskId: null } {
+  return cleared.kind === 'snooze'
+    ? { snoozedUntil: cleared.item.snoozedUntil ?? null }
+    : { completedAt: null, taskId: null }
+}
+
+/** The item as it shows once Undo is applied (the optimistic copy, and demo mode): as it was before it was cleared. */
+export function undoneItem(cleared: Cleared): Summary {
+  const { item } = cleared
+  return cleared.kind === 'snooze' ? { ...item } : { ...item, completedAt: undefined, taskId: undefined }
+}
+
 const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 
 export function snoozeOptions(now: Date): { label: string; until: Date }[] {

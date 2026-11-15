@@ -83,6 +83,27 @@ function checkSupported(p: Parts) {
   }
 }
 
+/** "Weekly" and the like, as the unit rrule's English parser wants after "every". */
+const WORD_UNITS: Record<string, string> = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year', annually: 'year' }
+const WORD_UNIT_START = new RegExp(`^(${Object.keys(WORD_UNITS).join('|')})\\b`, 'i')
+
+/** Common wording rrule's English parser doesn't know ("weekly", "every other week", "every fortnight"), in words it does. */
+function toRruleWording(text: string): string {
+  return text
+    .replace(WORD_UNIT_START, (_, word: string) => `every ${WORD_UNITS[word.toLowerCase()]}`)
+    .replace(/^(every\s+fortnight|fortnightly)\b/i, 'every 2 weeks')
+    .replace(/^every\s+other\s+(day|week|month|year)s?\b/i, (_, unit: string) => `every 2 ${unit.toLowerCase()}s`)
+}
+
+/** rrule's English parser returns null for some text it can't read and throws its own errors for the rest. */
+function fromEnglish(text: string): Parts | null {
+  try {
+    return RRule.parseText(toRruleWording(text))
+  } catch {
+    return null
+  }
+}
+
 /**
  * Turns what the user or an agent typed into a stored rule: either the rule format ("FREQ=MONTHLY;BYDAY=-1FR") or
  * English ("every 2 weeks on Monday and Thursday"). Throws RepeatError with a readable message.
@@ -90,7 +111,7 @@ function checkSupported(p: Parts) {
 export function parseRule(input: string): string {
   const text = input.trim()
   if (!text) throw new RepeatError('Enter a rule.')
-  const p = /FREQ=/i.test(text) ? parts(text) : RRule.parseText(text)
+  const p = /FREQ=/i.test(text) ? parts(text) : fromEnglish(text)
   if (!p || p.freq === undefined) {
     throw new RepeatError(`Couldn't understand “${text}”. Try “every 2 weeks on Monday” or FREQ=MONTHLY;BYDAY=-1FR.`)
   }
