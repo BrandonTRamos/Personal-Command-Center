@@ -55,12 +55,14 @@ describe('day summary', () => {
     expect(upNext([trip], '2026-11-09', new Date(2026, 10, 9, 23))).toMatchObject({ now: true, minutes: 180 })
   })
 
-  it('leaves the whole-day middle of a multi-day event out of Up next, so the day’s meetings show', () => {
+  it('shows the middle day of a multi-day trip as on now all day, until a meeting is on', () => {
     const span = { startsAt: new Date(2026, 10, 9, 15).toISOString(), endsAt: new Date(2026, 10, 11, 11).toISOString() }
     const middle = event({ id: 'trip', start: 0, end: 1440, span })
     const meeting = event({ id: 'call', start: 15 * 60, end: 16 * 60 })
-    expect(upNext([middle, meeting], '2026-11-10', afternoon)).toMatchObject({ event: { id: 'call' }, now: false })
-    expect(upNext([middle], '2026-11-10', afternoon)).toBeNull()
+    // 1:40 PM Tuesday to 11 AM Wednesday.
+    expect(upNext([middle, meeting], '2026-11-10', afternoon)).toMatchObject({ event: { id: 'trip' }, now: true, minutes: 21 * 60 + 20 })
+    expect(upNext([middle, meeting], '2026-11-10', new Date(2026, 10, 10, 15, 30))).toMatchObject({ event: { id: 'call' }, now: true, minutes: 30 })
+    expect(upNext([middle], '2026-11-10', new Date(2026, 10, 10, 7))).toMatchObject({ event: { id: 'trip' }, now: true })
   })
 
   it('names the first event to start on a day, skipping the rest of an earlier one', () => {

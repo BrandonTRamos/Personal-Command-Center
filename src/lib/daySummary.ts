@@ -40,14 +40,12 @@ export type UpNext = { event: CalendarEvent; now: boolean; minutes: number }
 /**
  * The event happening now (the latest-started one, if several overlap), else the next one to start today. `minutes`
  * is how long until it starts, or until it ends when it's on now (its real end, for an event running past midnight).
- * All-day events, and the whole-day middle of a multi-day event, don't count.
+ * All-day events don't count.
  */
 export function upNext(events: CalendarEvent[], today: string, now: Date): UpNext | null {
   const at = now.getHours() * 60 + now.getMinutes()
-  // The whole-day middle of a multi-day event counts like an all-day one, so the day's own events still show.
-  const timed = events
-    .filter((e) => e.date === today && !e.allDay && !(carriedOver(e) && e.end >= 1440))
-    .sort((a, b) => a.start - b.start)
+  // The middle day of a multi-day timed event (a trip) is on now all day, unless something later-started is on.
+  const timed = events.filter((e) => e.date === today && !e.allDay).sort((a, b) => a.start - b.start)
   const current = timed.filter((e) => e.start <= at && e.end > at).pop()
   // An event running past midnight ends at its real end, not at midnight.
   const endsIn = (e: CalendarEvent) =>
