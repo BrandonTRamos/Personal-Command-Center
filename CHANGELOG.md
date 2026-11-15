@@ -10,6 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
 ### Fixed
+- Events that run past midnight now show on every day they cover, not just the day they start. A trip from Sunday 3 PM to Tuesday 11 AM fills Monday and shows "Until 11:00 AM" on Tuesday; on Today it's what's on now all through Monday (unless a meeting is on), counting down to when the trip ends. A late event from 10 PM to 2 AM shows as on now after midnight, counting down to when it really ends. Its details show the whole time, from start to finish.
 - A repeating task no longer stops repeating when you complete it and tap Undo straight away. Completing it again now brings up the next one as usual, and tasks that had already stopped this way start repeating again the next time you complete them.
 - Undoing a snooze on a brief item that had already come back from an earlier snooze (for example, one you snoozed yesterday until this morning) now keeps it on today's brief. Before, Undo made it disappear for good, and agents stopped seeing it under today.
 - Completed tasks are now listed with the most recently finished first, on the phone and desktop, and keep that order while searching and as older ones finish loading. Before, they showed in no particular order.

@@ -216,7 +216,15 @@ export type CalendarEvent = {
    * whose title is shown first. `calendar` is that first copy's.
    */
   copies?: EventCopy[]
+  /**
+   * Set on each day's part of a timed event that runs past midnight (`toCalendarEvents`): the whole event's start and
+   * end (ISO). `start`/`end` are that day's part.
+   */
+  span?: EventSpan
 }
+
+/** The whole time of a timed event that runs past midnight: its start and end, ISO datetimes. */
+export type EventSpan = { startsAt: string; endsAt: string }
 
 /** One calendar's copy of a merged event. */
 export type EventCopy = { id: string; calendar: CalendarName; title: string; time: string }

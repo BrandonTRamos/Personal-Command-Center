@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { eventColors } from '../lib/calendars'
 import { mergeCandidates, separateRules, seriesKey } from '../lib/mergeEvents'
-import { clockLabel } from '../lib/timeline'
+import { listTime } from '../lib/timeline'
 import { saveEventLinks } from '../lib/useEventLinks'
 
 type Props = {
@@ -39,7 +39,7 @@ export function EventMerge({ event, events, onDone }: Props) {
         <div className="detail-label">Same event as</div>
         {candidates.slice(0, 8).map((c) => (
           <button key={c.id} type="button" className="merge-pick" style={eventColors(c) as CSSProperties} onClick={() => merge(c)}>
-            <span className="merge-pick-time">{c.allDay ? 'All day' : clockLabel(c.start)}</span>
+            <span className="merge-pick-time">{listTime(c)}</span>
             <span className="merge-pick-title">{c.title}</span>
           </button>
         ))}
