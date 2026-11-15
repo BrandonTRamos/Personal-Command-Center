@@ -274,7 +274,7 @@ const COMPONENTS = [
   {
     id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
     desc: 'Runs on the Task table\'s stream. When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), whichever device or agent made the change. Maintenance uses deterministic successors and projects root archive state; concurrent completion and Undo use conditional writes.',
-    files: ['amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/handler.ts'],
+    files: ['amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/handler.ts'],
   },
   {
     id: 'keysTable', name: 'Agent keys table', sub: 'DynamoDB · hashes only', group: 'storage', col: 0, row: 3,
@@ -379,6 +379,7 @@ const FEATURES = [
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
       'Snooze sets snoozedUntil; briefDay.ts decides which day\'s brief shows it, shared by the app, get_today and notify.',
+      'Undo puts the item back as it was (undoFields/undoneItem): undoing a snooze restores any earlier snoozedUntil, so an item carried over from another day stays on today\'s brief.',
     ],
     files: ['src/lib/briefActions.ts', 'src/lib/briefDay.ts'],
   },
@@ -553,9 +554,10 @@ const FEATURES = [
     flow: [
       'The app (or an agent) only flips done on the Task.',
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
-      'Unchecking removes that next occurrence again if it hasn\'t been edited.',
+      'Unchecking removes that next occurrence again if it hasn\'t been edited, reading the task fresh so an Undo saved before the next one was recorded still clears the link.',
+      'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
     ],
-    files: ['src/lib/repeat.ts', 'amplify/functions/task-repeat/decide.ts', 'src/components/RepeatField.tsx'],
+    files: ['src/lib/repeat.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'src/components/RepeatField.tsx'],
   },
   {
     id: 'categories-notes', area: 'Tasks', name: 'Categories & notes',
