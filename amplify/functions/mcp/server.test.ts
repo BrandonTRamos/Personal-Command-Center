@@ -492,7 +492,18 @@ describe('add_task', () => {
   })
 
   it.each([
+    ['weekly', 'FREQ=WEEKLY;BYDAY=TH'],
+    ['every other week', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH'],
+    ['every fortnight', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TH'],
+  ])('takes the common wording %j', async (repeat, rule) => {
+    const t = (await tool('add_task', { title: 'Water', repeat, due: '2026-10-22' })).stored // a Thursday
+    expect(t?.repeat).toBe(rule)
+  })
+
+  it.each([
     [{ repeat: 'whenever' }, /repeat: Couldn't understand/],
+    [{ repeat: 'every quarter' }, /repeat: Couldn't understand “every quarter”/],
+    [{ repeat: 'every 2nd tuesday' }, /repeat: Couldn't understand/],
     [{ repeat: 'FREQ=HOURLY' }, /daily, weekly, monthly or yearly/],
     [{ repeat: 'every day', repeat_from: 'later' }, /repeat_from must be/],
     [{ repeat_from: 'done' }, /needs repeat/],

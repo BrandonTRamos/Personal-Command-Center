@@ -96,6 +96,40 @@ describe('parseRule', () => {
   it.each(['', 'blah blah', 'FREQ=HOURLY', 'FREQ=DAILY;BYHOUR=9', 'FREQ=NOPE'])('rejects %j', (bad) => {
     expect(() => parseRule(bad)).toThrow(RepeatError)
   })
+
+  it.each([
+    ['daily', 'FREQ=DAILY'],
+    ['weekly', 'FREQ=WEEKLY'],
+    ['Monthly', 'FREQ=MONTHLY'],
+    ['yearly', 'FREQ=YEARLY'],
+    ['annually', 'FREQ=YEARLY'],
+    ['weekly on monday', 'FREQ=WEEKLY;BYDAY=MO'],
+    ['every other day', 'FREQ=DAILY;INTERVAL=2'],
+    ['every other week', 'FREQ=WEEKLY;INTERVAL=2'],
+    ['every other month', 'FREQ=MONTHLY;INTERVAL=2'],
+    ['every other year', 'FREQ=YEARLY;INTERVAL=2'],
+    ['every other week on monday', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO'],
+    ['every fortnight', 'FREQ=WEEKLY;INTERVAL=2'],
+    ['fortnightly', 'FREQ=WEEKLY;INTERVAL=2'],
+  ])('accepts common wording %j', (text, rule) => {
+    expect(parseRule(text)).toBe(rule)
+  })
+
+  it('still reads rules that already worked the same way', () => {
+    expect(parseRule('every 2 weeks on Monday')).toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO')
+    expect(parseRule('every week')).toBe('FREQ=WEEKLY')
+    expect(parseRule('every month on the 15th')).toBe('FREQ=MONTHLY;BYMONTHDAY=15')
+    expect(parseRule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO')).toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO')
+  })
+
+  // The parser throws its own errors for some phrases ("Unexpected end", "Unknown symbol"); they must read like ours.
+  it.each(['every', 'every other', 'on monday', 'every 2nd tuesday', 'every quarter', 'every week until', 'hourly'])(
+    'gives the readable message for %j',
+    (bad) => {
+      expect(() => parseRule(bad)).toThrow(RepeatError)
+      expect(() => parseRule(bad)).toThrow(/Couldn't understand|daily, weekly, monthly or yearly/)
+    },
+  )
 })
 
 describe('pinRule', () => {
@@ -188,6 +222,10 @@ describe('editor state', () => {
     expect(checkRepeat({ ...st, choice: 'custom', typed: 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30' }, due)).toEqual({
       ok: false,
       error: 'This rule never happens (or has already ended).',
+    })
+    expect(checkRepeat({ ...st, choice: 'custom', typed: 'every quarter' }, due)).toEqual({
+      ok: false,
+      error: 'Couldn\'t understand “every quarter”. Try “every 2 weeks on Monday” or FREQ=MONTHLY;BYDAY=-1FR.',
     })
   })
 

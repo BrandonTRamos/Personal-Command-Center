@@ -556,6 +556,7 @@ const FEATURES = [
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
       'Unchecking removes that next occurrence again if it hasn\'t been edited, reading the task fresh so an Undo saved before the next one was recorded still clears the link.',
       'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
+      'Rules typed in English (picker or an agent\'s add_task) go through parseRule, which also accepts "weekly", "every other week" and "every fortnight", and answers unreadable text with a readable message.',
     ],
     files: ['src/lib/repeat.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'src/components/RepeatField.tsx'],
   },
