@@ -5,6 +5,9 @@ import { env } from '$amplify/env/cleanup'
 import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { expiredRepeat } from './tasks'
+import { repairSeries, REPAIR_WINDOW_DAYS } from '../task-repeat/repair'
+import { dataSeriesStore } from '../task-repeat/store'
+import type { Task } from '../../../src/data/types'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -63,14 +66,25 @@ export const handler = async () => {
   const oldRepeats = oldDone.filter((t) => expiredRepeat(t, repeatCutoff))
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
+  // Safety net for repeating tasks: a completion whose next occurrence the task-repeat function couldn't make
+  // (its stream retries ran out) gets it now. repairSeries picks which ones.
+  const repairFrom = new Date(now - REPAIR_WINDOW_DAYS * DAY_MS).toISOString()
+  const recentDone = await listAll((nextToken) =>
+    client.models.Task.list({ filter: { done: { eq: true }, updatedAt: { ge: repairFrom } }, limit: PAGE_SIZE, nextToken }),
+  )
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
+  const repaired = await repairSeries(dataSeriesStore(client), recentDone as Task[], new Date(now), today)
+
   console.log(
     `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records, ` +
-      `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks`,
+      `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks; ` +
+      `repaired ${repaired.created + repaired.adopted} repeating series (${repaired.failed} failed)`,
   )
   return {
     briefItems: oldBrief.length,
     notificationLogs: oldLogs.length,
     briefings: oldBriefings.length,
     completedRepeats: oldRepeats.length,
+    repairedSeries: repaired,
   }
 }

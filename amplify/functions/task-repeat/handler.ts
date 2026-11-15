@@ -5,7 +5,8 @@ import { env } from '$amplify/env/task-repeat'
 import type { Task } from '../../../src/data/types'
 import type { Schema } from '../../data/resource'
 import { decide, taskFromImage, type Image } from './decide'
-import { createNext, undoNext, type SeriesStore } from './series'
+import { createNext, undoNext } from './series'
+import { dataSeriesStore } from './store'
 import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import { ensureMaintenanceNext, settleMaintenanceUndo, syncMaintenanceArchive } from '../../../src/lib/maintenanceStore'
@@ -37,34 +38,7 @@ const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
 
 type StreamEvent = { Records: { eventName?: string; dynamodb?: { OldImage?: Image; NewImage?: Image } }[] }
 
-async function occurrencesOf(id: string) {
-  const items = []
-  let nextToken: string | undefined
-  do {
-    const res = await client.models.Task.list({ filter: { repeatOf: { eq: id } }, limit: PAGE_SIZE, nextToken })
-    if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
-    items.push(...res.data)
-    nextToken = res.nextToken ?? undefined
-  } while (nextToken)
-  return items
-}
-
-const series: SeriesStore = {
-  get: async id => {
-    const res = await client.models.Task.get({ id })
-    if (res.errors) throw new Error(`Get failed: ${JSON.stringify(res.errors)}`)
-    return (res.data as Task | null) ?? null
-  },
-  occurrencesOf: async id => (await occurrencesOf(id)) as Task[],
-  create: async task => {
-    const res = await client.models.Task.create(task)
-    // Throwing makes the stream retry the record.
-    if (!res.data) throw new Error(`Create failed: ${JSON.stringify(res.errors)}`)
-    return res.data.id
-  },
-  update: async (id, patch) => { await client.models.Task.update({ id, ...patch }) },
-  remove: async id => { await client.models.Task.delete({ id }) },
-}
+const series = dataSeriesStore(client)
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date())
 

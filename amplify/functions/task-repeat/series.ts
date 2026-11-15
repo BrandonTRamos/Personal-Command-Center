@@ -13,20 +13,28 @@ export type SeriesStore = {
   remove: (id: string) => Promise<void>
 }
 
+/** What `createNext` did: the next one was already recorded, an unrecorded one was adopted, one was made, or the
+ * series has ended. */
+export type NextOutcome = 'exists' | 'adopted' | 'created' | 'ended'
+
 /** `today` is the app's day (YYYY-MM-DD), used when the completion has no `doneAt`. */
-export async function createNext(store: SeriesStore, task: Task, today: string) {
+export async function createNext(store: SeriesStore, task: Task, today: string): Promise<NextOutcome> {
   // Already has its next one. A recorded one that has since been deleted doesn't count, or the series would end.
-  if (task.nextId && (await store.get(task.nextId))) return
-  // Older app versions create the next occurrence themselves; adopt theirs rather than add a second.
+  if (task.nextId && (await store.get(task.nextId))) return 'exists'
+  // Older app versions create the next occurrence themselves (and a failed run can make one without recording it);
+  // adopt it rather than add a second.
   let nextId = (await store.occurrencesOf(task.id))[0]?.id
+  let outcome: NextOutcome = 'adopted'
   if (!nextId) {
     const next = nextOf(task, task.doneAt ?? today)
     // The series has ended (its count or end date).
-    if (!next) return
+    if (!next) return 'ended'
     nextId = await store.create(occurrenceAfter(task, next))
+    outcome = 'created'
     console.log(`Next "${task.title}" on ${next.due}`)
   }
   await store.update(task.id, { nextId })
+  return outcome
 }
 
 export async function undoNext(store: SeriesStore, task: Task) {
