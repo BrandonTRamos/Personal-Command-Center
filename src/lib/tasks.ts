@@ -84,14 +84,18 @@ export function dueLabelShort(task: Task, now: Date): string {
  * The day a task was completed: "Today", "Yesterday", the weekday up to six days back ("Mon"), then the date ("Oct 5",
  * "Dec 30, 2025" when it isn't this year). Phone and desktop share it so they switch to the date at the same point.
  */
-function doneDay(doneAt: string, now: Date): string {
+function doneDay(doneAt: string, now: Date, words = { today: 'Today', yesterday: 'Yesterday' }): string {
   const done = fromISODate(doneAt)
   const diff = dayDiff(now, done)
-  if (diff === 0) return 'Today'
-  if (diff === -1) return 'Yesterday'
+  if (diff === 0) return words.today
+  if (diff === -1) return words.yesterday
   if (diff < 0 && diff >= -6) return weekdayShort(done)
-  return done.getFullYear() === now.getFullYear() ? monthDay(done) : `${monthDay(done)}, ${done.getFullYear()}`
+  return datedLabel(done, now)
 }
+
+/** "Oct 5", or "Dec 30, 2025" when it isn't this year. */
+const datedLabel = (d: Date, now: Date) =>
+  d.getFullYear() === now.getFullYear() ? monthDay(d) : `${monthDay(d)}, ${d.getFullYear()}`
 
 /** Completed column in the desktop task list, where the header already says "Completed": "Today", "Mon", "Oct 5". */
 export function doneLabel(task: Task, now: Date): string {
@@ -102,8 +106,7 @@ export function doneLabel(task: Task, now: Date): string {
 export function taskMeta(task: Task, now: Date): string {
   if (task.done) {
     if (!task.doneAt) return 'Completed'
-    const day = doneDay(task.doneAt, now)
-    return `Completed ${day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day}`
+    return `Completed ${doneDay(task.doneAt, now, { today: 'today', yesterday: 'yesterday' })}`
   }
   if (isWaiting(task)) {
     const due = task.due && fromISODate(task.due)
@@ -169,8 +172,7 @@ export function addedLabel(task: Task, now: Date): string {
   const time = fTime.format(added)
   if (diff === 0) return `Today, ${time}`
   if (diff === -1) return `Yesterday, ${time}`
-  const date = monthDay(added)
-  return `${added.getFullYear() === now.getFullYear() ? date : `${date}, ${added.getFullYear()}`}, ${time}`
+  return `${datedLabel(added, now)}, ${time}`
 }
 
 /**

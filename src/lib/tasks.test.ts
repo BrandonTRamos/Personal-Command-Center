@@ -93,6 +93,13 @@ describe('labels', () => {
     expect(line('2025-12-30')).toBe('Completed Dec 30, 2025')
   })
 
+  it('keeps the weekday across New Year and gives the date for a completion day still to come', () => {
+    const jan2 = new Date(2027, 0, 2, 10, 0)
+    expect(taskMeta(task({ done: true, doneAt: '2026-12-30' }), jan2)).toBe('Completed Wed')
+    expect(taskMeta(task({ done: true, doneAt: '2026-12-26' }), jan2)).toBe('Completed Dec 26, 2026')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-24' }), now)).toBe('Oct 24')
+  })
+
   it('picks the line under the title', () => {
     expect(taskMeta(task({ done: true, doneAt: '2026-10-22' }), now)).toBe('Completed today')
     expect(taskMeta(task({ note: '3 emails', due: '2026-10-22' }), now)).toBe('3 emails')
