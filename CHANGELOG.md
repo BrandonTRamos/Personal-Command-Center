@@ -12,6 +12,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - A repeating task no longer stops repeating when you complete it and tap Undo straight away. Completing it again now brings up the next one as usual, and tasks that had already stopped this way start repeating again the next time you complete them.
 - Undoing a snooze on a brief item that had already come back from an earlier snooze (for example, one you snoozed yesterday until this morning) now keeps it on today's brief. Before, Undo made it disappear for good, and agents stopped seeing it under today.
+- Completed tasks are now listed with the most recently finished first, on the phone and desktop, and keep that order while searching and as older ones finish loading. Before, they showed in no particular order.
 
 ## 2026-11-13
 
