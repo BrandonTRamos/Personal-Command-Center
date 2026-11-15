@@ -554,6 +554,7 @@ const FEATURES = [
       'The app (or an agent) only flips done on the Task.',
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
       'Unchecking removes that next occurrence again if it hasn\'t been edited.',
+      'Rules typed in English (picker or an agent\'s add_task) go through parseRule, which also accepts "weekly", "every other week" and "every fortnight", and answers unreadable text with a readable message.',
     ],
     files: ['src/lib/repeat.ts', 'amplify/functions/task-repeat/decide.ts', 'src/components/RepeatField.tsx'],
   },
