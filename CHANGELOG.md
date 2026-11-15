@@ -13,6 +13,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - A repeating task no longer stops repeating when you complete it and tap Undo straight away. Completing it again now brings up the next one as usual, and tasks that had already stopped this way start repeating again the next time you complete them.
 - Undoing a snooze on a brief item that had already come back from an earlier snooze (for example, one you snoozed yesterday until this morning) now keeps it on today's brief. Before, Undo made it disappear for good, and agents stopped seeing it under today.
 - Completed tasks are now listed with the most recently finished first, on the phone and desktop, and keep that order while searching and as older ones finish loading. Before, they showed in no particular order.
+- On the phone's Completed tab, a task finished more than six days ago now shows its date, such as "Completed Oct 5" (with the year if it was another year), instead of just a weekday that made it look like it was done this week. The desktop Completed column now adds the year too.
 - Repeat rules typed as "weekly", "daily", "monthly", "yearly", "every other week" (or day, month, year) or "every fortnight" now work, in the app and when an agent adds a task. Wording that still can't be understood now explains what to type instead of an agent getting "Internal error" or the app saying "This rule can’t be used."
 
 ## 2026-11-13
