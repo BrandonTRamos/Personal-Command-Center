@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- A repeating task no longer stops repeating when you complete it and tap Undo straight away. Completing it again now brings up the next one as usual, and tasks that had already stopped this way start repeating again the next time you complete them.
+
 ## 2026-11-13
 
 ### Fixed

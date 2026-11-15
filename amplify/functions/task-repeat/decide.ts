@@ -47,11 +47,14 @@ export type Action = { kind: 'next'; task: Task } | { kind: 'undo'; task: Task }
 
 /**
  * A repeating task just completed gets its next occurrence ("next"); one just unchecked has that occurrence taken
- * back ("undo"). Anything else, including this function's own writes, needs nothing.
+ * back ("undo"). Anything else, including this function's own writes, needs nothing. A completed repeating task
+ * that still records a next occurrence is passed on too: `createNext` checks that occurrence still exists.
  */
 export function decide(before: Task | null, after: Task | null): Action {
   if (!before || !after || (!after.repeat && !after.maintenanceId)) return null
-  if (!before.done && after.done && !after.nextId) return { kind: 'next', task: after }
+  // Maintenance keeps its own rule: a completion that already records its successor needs nothing.
+  const completed = !before.done && after.done && !(after.maintenanceId && after.nextId)
+  if (completed) return { kind: 'next', task: after }
   if (before.done && !after.done) return { kind: 'undo', task: after }
   return null
 }
