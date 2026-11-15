@@ -80,24 +80,30 @@ export function dueLabelShort(task: Task, now: Date): string {
   return diff < 0 || diff > 6 ? monthDay(due) : weekdayShort(due)
 }
 
-/** Completed column in the desktop task list, where the header already says "Completed": "Today", "Yesterday", "Mon". */
-export function doneLabel(task: Task, now: Date): string {
-  if (!task.doneAt) return '—'
-  const done = fromISODate(task.doneAt)
+/**
+ * The day a task was completed: "Today", "Yesterday", the weekday up to six days back ("Mon"), then the date ("Oct 5",
+ * "Dec 30, 2025" when it isn't this year). Phone and desktop share it so they switch to the date at the same point.
+ */
+function doneDay(doneAt: string, now: Date): string {
+  const done = fromISODate(doneAt)
   const diff = dayDiff(now, done)
   if (diff === 0) return 'Today'
   if (diff === -1) return 'Yesterday'
-  return diff >= -6 ? weekdayShort(done) : monthDay(done)
+  if (diff < 0 && diff >= -6) return weekdayShort(done)
+  return done.getFullYear() === now.getFullYear() ? monthDay(done) : `${monthDay(done)}, ${done.getFullYear()}`
+}
+
+/** Completed column in the desktop task list, where the header already says "Completed": "Today", "Mon", "Oct 5". */
+export function doneLabel(task: Task, now: Date): string {
+  return task.doneAt ? doneDay(task.doneAt, now) : '—'
 }
 
 /** Secondary line under a task title. */
 export function taskMeta(task: Task, now: Date): string {
   if (task.done) {
     if (!task.doneAt) return 'Completed'
-    const diff = dayDiff(now, fromISODate(task.doneAt))
-    if (diff === 0) return 'Completed today'
-    if (diff === -1) return 'Completed yesterday'
-    return `Completed ${weekdayShort(fromISODate(task.doneAt))}`
+    const day = doneDay(task.doneAt, now)
+    return `Completed ${day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day}`
   }
   if (isWaiting(task)) {
     const due = task.due && fromISODate(task.due)

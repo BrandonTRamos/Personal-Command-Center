@@ -74,7 +74,23 @@ describe('labels', () => {
     expect(doneLabel(task({ done: true, doneAt: '2026-10-22' }), now)).toBe('Today')
     expect(doneLabel(task({ done: true, doneAt: '2026-10-21' }), now)).toBe('Yesterday')
     expect(doneLabel(task({ done: true, doneAt: '2026-10-19' }), now)).toBe('Mon')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-16' }), now)).toBe('Fri')
+    expect(doneLabel(task({ done: true, doneAt: '2026-10-15' }), now)).toBe('Oct 15')
     expect(doneLabel(task({ done: true, doneAt: '2026-10-01' }), now)).toBe('Oct 1')
+    expect(doneLabel(task({ done: true, doneAt: '2025-12-30' }), now)).toBe('Dec 30, 2025')
+  })
+
+  it('words the completed line under the title, switching to the date where the desktop column does', () => {
+    const line = (doneAt?: string) => taskMeta(task({ done: true, doneAt }), now)
+    expect(line()).toBe('Completed')
+    expect(line('2026-10-22')).toBe('Completed today')
+    expect(line('2026-10-21')).toBe('Completed yesterday')
+    expect(line('2026-10-19')).toBe('Completed Mon')
+    expect(line('2026-10-16')).toBe('Completed Fri')
+    // A week or more ago the weekday would read as this week, so it gives the date.
+    expect(line('2026-10-15')).toBe('Completed Oct 15')
+    expect(line('2026-10-05')).toBe('Completed Oct 5')
+    expect(line('2025-12-30')).toBe('Completed Dec 30, 2025')
   })
 
   it('picks the line under the title', () => {

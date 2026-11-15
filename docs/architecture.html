@@ -512,7 +512,7 @@ const FEATURES = [
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
     what: 'Overdue / Today / Tomorrow / This week … groups, and a search box matching every word. On the phone each row is the title, a quiet details line and the due date in a chip on the right; tapping it opens the task.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
-    flow: ['Grouping, sorting and search all happen in the app over the live Task list.', 'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date.'],
+    flow: ['Grouping, sorting and search all happen in the app over the live Task list.', 'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).'],
     files: ['src/lib/tasks.ts', 'src/screens/Tasks.tsx', 'src/desktop/TasksDesktop.tsx'],
   },
   {
