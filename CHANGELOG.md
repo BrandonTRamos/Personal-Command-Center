@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- Undoing a snooze on a brief item that had already come back from an earlier snooze (for example, one you snoozed yesterday until this morning) now keeps it on today's brief. Before, Undo made it disappear for good, and agents stopped seeing it under today.
+
 ## 2026-11-13
 
 ### Fixed

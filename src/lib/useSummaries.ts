@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { mockSummaries } from '../data/mock'
 import type { NewTask, Summary } from '../data/types'
-import { taskFromSummary } from './briefActions'
+import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from './briefDay'
@@ -10,12 +10,6 @@ import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { useSavedCopy } from './useSavedCopy'
-
-/** What was just taken off the brief, kept for a few seconds so it can be undone. */
-export type Cleared =
-  | { kind: 'done'; item: Summary }
-  | { kind: 'task'; item: Summary; taskId: string }
-  | { kind: 'snooze'; item: Summary; until: string }
 
 export type Brief = {
   /** Items showing now: today's and any snoozed into today, not checked off or still snoozed. Oldest first. */
@@ -112,8 +106,8 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
 
   const undo = useCallback(() => {
     if (!cleared) return
-    if (cleared.kind === 'snooze') patch(cleared.item.id, { snoozedUntil: undefined })
-    else patch(cleared.item.id, { completedAt: undefined, taskId: undefined })
+    const { id, completedAt, taskId, snoozedUntil } = undoneItem(cleared)
+    patch(id, cleared.kind === 'snooze' ? { snoozedUntil } : { completedAt, taskId })
     if (cleared.kind === 'task') tasks.remove(cleared.taskId)
     forget()
   }, [cleared, forget, patch, tasks])
@@ -207,17 +201,10 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
 
   const undo = useCallback(() => {
     if (!cleared) return
-    // `null` clears a field; undefined would leave it untouched.
     const { item } = cleared
     const id = item.id
-    if (cleared.kind === 'snooze')
-      void write(id, { ...item, snoozedUntil: undefined }, `undo snoozing “${item.text}”`, () =>
-        client!.models.Summary.update({ id, snoozedUntil: null }),
-      )
-    else
-      void write(id, { ...item, completedAt: undefined, taskId: undefined }, `put “${item.text}” back`, () =>
-        client!.models.Summary.update({ id, completedAt: null, taskId: null }),
-      )
+    const wording = cleared.kind === 'snooze' ? `undo snoozing “${item.text}”` : `put “${item.text}” back`
+    void write(id, undoneItem(cleared), wording, () => client!.models.Summary.update({ id, ...undoFields(cleared) }))
     if (cleared.kind === 'task') tasks.remove(cleared.taskId)
     forget()
   }, [cleared, forget, tasks, write])
