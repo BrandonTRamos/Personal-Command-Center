@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] A test covers the case first: an item from an earlier day, snoozed into today, snoozed again, then Undo; it fails before the fix
-- [ ] After Undo the item is on today's brief with its earlier snooze time restored
-- [ ] Undo of a first snooze (an item with no earlier snooze) still clears the snooze
-- [ ] Demo mode behaves the same as the live app
-- [ ] Undo for "checked off" and "Make it a task" is unchanged
+- [x] A test covers the case first: an item from an earlier day, snoozed into today, snoozed again, then Undo; it fails before the fix
+- [x] After Undo the item is on today's brief with its earlier snooze time restored
+- [x] Undo of a first snooze (an item with no earlier snooze) still clears the snooze
+- [x] Demo mode behaves the same as the live app
+- [x] Undo for "checked off" and "Make it a task" is unchanged
