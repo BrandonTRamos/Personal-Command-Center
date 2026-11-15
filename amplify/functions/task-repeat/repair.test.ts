@@ -60,6 +60,16 @@ describe('repairing series whose next occurrence was never made', () => {
     expect(occurrencesOf(t.rows, 't1')).toEqual([])
   })
 
+  it('leaves a task alone that was unchecked after the list was read', async () => {
+    const t = table(meds)
+    t.toggle('t1')
+    const listed = [...t.rows.values()]
+    t.toggle('t1')
+    await repairSeries(t.store, listed, NEXT_DAY, '2026-11-16')
+    expect(occurrencesOf(t.rows, 't1')).toEqual([])
+    expect(t.rows.get('t1')?.nextId).toBeUndefined()
+  })
+
   it('leaves a series alone once its next occurrence was deleted (that is how a series is stopped)', async () => {
     const t = table(meds)
     t.toggle('t1')
@@ -75,11 +85,13 @@ describe('repairing series whose next occurrence was never made', () => {
     expect(occurrencesOf(t.rows, 't1')).toEqual([])
   })
 
-  it('waits an hour after a completion, while the stream may still be handling it', async () => {
+  it('waits a quarter of an hour after a completion, while the stream may still be handling it', async () => {
     const t = table(meds)
     t.toggle('t1')
-    await repairSeries(t.store, [...t.rows.values()], new Date('2026-11-15T12:30:00.000Z'), TODAY)
+    await repairSeries(t.store, [...t.rows.values()], new Date('2026-11-15T12:10:00.000Z'), TODAY)
     expect(occurrencesOf(t.rows, 't1')).toEqual([])
+    await repairSeries(t.store, [...t.rows.values()], new Date('2026-11-15T12:20:00.000Z'), TODAY)
+    expect(occurrencesOf(t.rows, 't1')).toHaveLength(1)
   })
 
   it('leaves completions older than a week alone', async () => {

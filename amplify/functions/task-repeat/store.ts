@@ -28,11 +28,16 @@ export function dataSeriesStore(client: Client): SeriesStore {
     },
     create: async task => {
       const res = await client.models.Task.create(task)
-      // Throwing makes the stream retry the record.
+      // Throwing makes the stream retry the record (and the daily repair count it as failed).
       if (!res.data) throw new Error(`Create failed: ${JSON.stringify(res.errors)}`)
       return res.data.id
     },
-    update: async (id, patch) => { await client.models.Task.update({ id, ...patch }) },
+    update: async (id, patch) => {
+      const res = await client.models.Task.update({ id, ...patch })
+      // A nextId that silently failed to save would look like a series never repaired, so a deleted next
+      // occurrence could come back. Throw instead, so it's retried.
+      if (res.errors) throw new Error(`Update failed: ${JSON.stringify(res.errors)}`)
+    },
     remove: async id => { await client.models.Task.delete({ id }) },
   }
 }

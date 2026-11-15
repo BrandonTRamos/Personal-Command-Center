@@ -30,6 +30,22 @@ async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nex
 export const handler = async () => {
   const now = Date.now()
   const timeZone = process.env.APP_TIMEZONE ?? 'America/New_York'
+
+  // Safety net for repeating tasks, first so a failing tidy-up step can't skip it: a completion whose next occurrence
+  // the task-repeat function couldn't make (its stream retries ran out) gets it now. repairSeries picks which ones.
+  const repaired = { created: 0, adopted: 0, failed: 0 }
+  try {
+    const repairFrom = new Date(now - REPAIR_WINDOW_DAYS * DAY_MS).toISOString()
+    const recentDone = await listAll((nextToken) =>
+      client.models.Task.list({ filter: { done: { eq: true }, updatedAt: { ge: repairFrom } }, limit: PAGE_SIZE, nextToken }),
+    )
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
+    Object.assign(repaired, await repairSeries(dataSeriesStore(client), recentDone as Task[], new Date(now), today))
+  } catch (error) {
+    // Couldn't even list the tasks: tomorrow's run tries again (a week of completions is checked).
+    repaired.failed++
+    console.error('Repairing repeating series failed', error)
+  }
   const keepBrief = Number(process.env.KEEP_BRIEF_DAYS ?? 90)
   const keepLog = Number(process.env.KEEP_NOTIFICATION_LOG_DAYS ?? 14)
   const keepBriefings = Number(process.env.KEEP_BRIEFING_DAYS ?? 3)
@@ -66,14 +82,6 @@ export const handler = async () => {
   const oldRepeats = oldDone.filter((t) => expiredRepeat(t, repeatCutoff))
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
-  // Safety net for repeating tasks: a completion whose next occurrence the task-repeat function couldn't make
-  // (its stream retries ran out) gets it now. repairSeries picks which ones.
-  const repairFrom = new Date(now - REPAIR_WINDOW_DAYS * DAY_MS).toISOString()
-  const recentDone = await listAll((nextToken) =>
-    client.models.Task.list({ filter: { done: { eq: true }, updatedAt: { ge: repairFrom } }, limit: PAGE_SIZE, nextToken }),
-  )
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
-  const repaired = await repairSeries(dataSeriesStore(client), recentDone as Task[], new Date(now), today)
 
   console.log(
     `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records, ` +

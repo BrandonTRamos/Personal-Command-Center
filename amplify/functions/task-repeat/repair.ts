@@ -6,22 +6,24 @@
 import type { Task } from '../../../src/data/types'
 import { createNext, type SeriesStore } from './series'
 
-const HOUR_MS = 3_600_000
-/** A completion this recent may still be in the stream's hands; the next daily run picks it up if not. */
-export const REPAIR_SETTLE_MS = HOUR_MS
+const MINUTE_MS = 60_000
+/** A task changed this recently may still be in the stream's hands (its retries take a few minutes at most); the next
+ * daily run picks it up if not. Short, so a repair lands within about a day of the completion. */
+const SETTLE_MS = 15 * MINUTE_MS
 /** How far back completions are checked. A few missed daily runs still get caught, while very old completions (from
  * before the server made next occurrences) are left as they are. */
 export const REPAIR_WINDOW_DAYS = 7
 
 /**
- * A completed ordinary repeating task that never recorded a next occurrence, completed between a week and an hour
- * ago. One whose recorded next occurrence was deleted is left alone: deleting the open occurrence is how a series is
- * stopped. Home maintenance has its own retry path (`maintenanceError` and Retry in House).
+ * A completed ordinary repeating task that never recorded a next occurrence, last changed (usually: completed)
+ * between a week and a quarter of an hour ago. One whose recorded next occurrence was deleted is left alone: deleting
+ * the open occurrence is how a series is stopped. Home maintenance has its own retry path (`maintenanceError` and
+ * Retry in House).
  */
 export function needsRepair(task: Task, now: Date) {
   if (!task.done || !task.repeat || task.maintenanceId || task.nextId || !task.updatedAt) return false
   const at = Date.parse(task.updatedAt)
-  return at <= now.getTime() - REPAIR_SETTLE_MS && at >= now.getTime() - REPAIR_WINDOW_DAYS * 24 * HOUR_MS
+  return at <= now.getTime() - SETTLE_MS && at >= now.getTime() - REPAIR_WINDOW_DAYS * 24 * 60 * MINUTE_MS
 }
 
 /**
@@ -34,7 +36,10 @@ export async function repairSeries(store: SeriesStore, tasks: Task[], now: Date,
   for (const task of tasks) {
     if (!needsRepair(task, now)) continue
     try {
-      const outcome = await createNext(store, task, today)
+      // Read it again: it may have been unchecked (or repaired by the stream) since the list was made.
+      const current = await store.get(task.id)
+      if (!current || !needsRepair(current, now)) continue
+      const outcome = await createNext(store, current, today)
       if (outcome === 'created') result.created++
       if (outcome === 'adopted') result.adopted++
     } catch (error) {
