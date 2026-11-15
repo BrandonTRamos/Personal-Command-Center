@@ -144,8 +144,9 @@ export async function readPushState(
 }
 
 /**
- * The app-open update (icon badge): records the visit on this device's row and tells an open toggle what it found. If
- * the row is gone but the browser is still subscribed, registers the device again. Returns the row id to remember, or
+ * The app-open update (icon badge): records the visit on this device's row and tells an open toggle what it found
+ * (off when the browser has no subscription, whatever row remains). If the row is gone but the browser is still
+ * subscribed, registers the device again. Returns the row id to remember, or
  * null; throws (after telling the toggle) when the browser or server fails.
  */
 export async function markSeen(
@@ -161,6 +162,11 @@ export async function markSeen(
     return true
   }
   try {
+    // Never confirm on from the cached row alone: without a browser subscription nothing can arrive.
+    if (!(await deps.getSubscription())) {
+      if (deps.isCurrent()) deps.checked('off')
+      return null
+    }
     if (cachedId && (await seen(cachedId))) return cachedId
     const id = await ensureRegistered(deps, { renew: true })
     if (!id) return null

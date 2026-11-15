@@ -254,6 +254,15 @@ describe('markSeen', () => {
     expect(state.sub!.endpoint).toBe('https://push.example/0')
   })
 
+  it('never confirms on from a cached row once the browser subscription is gone', async () => {
+    const { state, deps } = world({ registered: true })
+    // The browser dropped its subscription; the server row (and the app's cached id) are still there.
+    state.sub = null
+    expect(await markSeen(deps, 'device-0')).toBeNull()
+    expect(state.told).toEqual(['off'])
+    expect(state.seen).toEqual([])
+  })
+
   it('does nothing without a browser subscription (notifications are off)', async () => {
     const { state, deps } = world({ subscribed: false })
     expect(await markSeen(deps, null)).toBeNull()
