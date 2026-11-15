@@ -17,7 +17,7 @@ export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${
 
 /**
  * The series an event belongs to, so a choice made on one occurrence of a repeating event covers them all.
- * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days). Google repeats are `<calendar>:<base>_<start>`;
+ * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days, and each day of a timed event past midnight). Google repeats are `<calendar>:<base>_<start>`;
  * Outlook's are `outlook:<UID>:<original start>`. A one-off event is its own series.
  */
 export function seriesKey(eventId: string): string {
@@ -82,11 +82,14 @@ function combine(members: CalendarEvent[]): CalendarEvent {
   const end = Math.max(...sorted.map((e) => e.end))
   const first = <K extends 'where' | 'description' | 'meetingUrl' | 'link'>(k: K) => sorted.find((e) => e[k])?.[k]
   const copies: EventCopy[] = sorted.map((e) => ({ id: e.id, calendar: e.calendar, title: e.title, time: e.time }))
+  // A day's part of an event running past midnight keeps its own label ("Until 2:00 AM") and the whole span.
+  const spanning = top.span ? top : sorted.find((e) => e.span)
   return {
     ...top,
     start,
     end,
-    time: top.allDay ? top.time : timeRange(start, end),
+    time: top.allDay ? top.time : spanning ? spanning.time : timeRange(start, end),
+    span: spanning?.span,
     where: top.where || first('where') || '',
     description: top.description ?? first('description'),
     meetingUrl: first('meetingUrl'),

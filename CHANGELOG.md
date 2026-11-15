@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- Events that run past midnight now show on every day they cover, not just the day they start. A trip from Sunday 3 PM to Tuesday 11 AM fills Monday and shows "Until 11:00 AM" on Tuesday, and a late event from 10 PM to 2 AM shows as on now after midnight, counting down to when it really ends. Its details show the whole time, from start to finish.
+
 ## 2026-11-13
 
 ### Fixed

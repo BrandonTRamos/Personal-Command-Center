@@ -1,6 +1,7 @@
 // Placeholder data, generated relative to today so every screen has content.
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
+import { toCalendarEvents } from '../lib/events'
 import type { Briefing, CalendarEvent, Note, Order, Summary, Task } from './types'
 
 export function mockTasks(now: Date): Task[] {
@@ -115,6 +116,7 @@ export function mockOrders(now: Date): Order[] {
 export function mockEvents(now: Date): CalendarEvent[] {
   const monday = addDays(startOfDay(now), -((now.getDay() + 6) % 7))
   const at = (offset: number) => toISODate(addDays(monday, offset))
+  const atTime = (offset: number, hour: number) => new Date(addDays(monday, offset).setHours(hour)).toISOString()
   const standup = (offset: number): CalendarEvent => ({
     id: `outlook:standup-${offset}`, date: at(offset), time: '9:30 – 9:45 AM', start: 570, end: 585,
     title: 'Standup', where: 'Zoom', calendar: 'Work', allDay: false,
@@ -142,6 +144,11 @@ export function mockEvents(now: Date): CalendarEvent[] {
     { id: 'en.usa#holiday@group.v.calendar.google.com:veterans', date: at(2), time: 'All day', start: 0, end: 0, title: 'Veterans Day', where: '', calendar: 'Holidays', allDay: true, description: 'Public holiday' },
     { id: 'e-sat-1p', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Personal', allDay: false },
     { id: 'e-sat-1', date: at(5), time: '10:00 – 11:30 AM', start: 600, end: 690, title: 'Farmers market', where: 'Town square', calendar: 'Family', allDay: false },
+    // Timed events that run past midnight show on every day they cover (src/lib/events.ts).
+    ...toCalendarEvents([
+      { id: 'outlook:migration', calendar: 'Work', title: 'Server migration', location: 'Remote', allDay: false, startsAt: atTime(3, 22), endsAt: atTime(4, 2) },
+      { id: 'e-trip', calendar: 'Personal', title: 'Camping trip', location: 'Lake George', allDay: false, startsAt: atTime(4, 15), endsAt: atTime(6, 11) },
+    ]),
   ]
 }
 

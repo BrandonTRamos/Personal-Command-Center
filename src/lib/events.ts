@@ -1,5 +1,5 @@
 import type { CalendarEvent, CalendarName } from '../data/types'
-import { addDays, fromISODate, toISODate } from './dates'
+import { addDays, dayDiff, fromISODate, headerDate, toISODate, weekdayShort } from './dates'
 
 /** An Event row as stored by the calendar-sync function. */
 export type EventRecord = {
@@ -37,13 +37,40 @@ export function timeRange(start: number, end: number): string {
 
 const minutesOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes()
 
-/** The longest all-day event we'll spread across days, so a bad record can't flood the calendar. */
-const MAX_ALL_DAY_SPAN = 31
+/** "2:00 PM" */
+function clockText(minutes: number) {
+  const c = clock(minutes)
+  return `${c.h12}:${c.mm} ${c.meridiem}`
+}
+
+/** The longest event we'll spread across days, so a bad record can't flood the calendar. */
+const MAX_SPAN_DAYS = 31
 
 /**
- * Turns stored events into per-day calendar events in the viewer's timezone.
- * A multi-day all-day event appears on each of its days. A timed event appears on the day it starts,
- * clipped to midnight if it runs past it.
+ * Each day's part of a timed event that runs past midnight: "10:00 PM – Wed 2:00 AM" on its first day, "Until Wed
+ * 2:00 AM" on the days in between, "Until 2:00 AM" on its last day.
+ */
+function partLabel(index: number, last: number, start: number, endsAt: Date): string {
+  const end = clockText(minutesOfDay(endsAt))
+  if (index === 0) return `${clockText(start)} – ${weekdayShort(endsAt)} ${end}`
+  return index === last ? `Until ${end}` : `Until ${weekdayShort(endsAt)} ${end}`
+}
+
+/** The whole time of an event that runs past midnight, for its details: "Sun, Oct 18, 3:00 PM – Tue, Oct 20, 11:00 AM". */
+export function spanLabel(span: { startsAt: string; endsAt: string }): string {
+  const a = new Date(span.startsAt)
+  const b = new Date(span.endsAt)
+  return `${headerDate(a)}, ${clockText(minutesOfDay(a))} – ${headerDate(b)}, ${clockText(minutesOfDay(b))}`
+}
+
+/** A part of an event that began on an earlier day (it starts at midnight only because the day does). */
+export const carriedOver = (e: CalendarEvent) => Boolean(e.span) && toISODate(new Date(e.span!.startsAt)) < e.date
+
+/**
+ * Turns stored events into per-day calendar events in the viewer's timezone. A multi-day all-day event appears on each
+ * of its days. A timed event that runs past midnight appears on each day it covers, from its start to midnight, then
+ * the whole of any day in between, then midnight to its end; one ending exactly at midnight adds nothing to the next
+ * day. Those parts carry the whole `span` and ids `<stored id>#<date>`, so they stay one event and one series.
  */
 export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
   const out: CalendarEvent[] = []
@@ -62,7 +89,7 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
       const first = fromISODate(r.startsAt)
       const days = Math.min(
         Math.max(Math.round((fromISODate(r.endsAt).getTime() - first.getTime()) / 86_400_000), 1),
-        MAX_ALL_DAY_SPAN,
+        MAX_SPAN_DAYS,
       )
       for (let i = 0; i < days; i++) {
         const date = toISODate(addDays(first, i))
@@ -76,18 +103,43 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
     if (Number.isNaN(startsAt.getTime())) continue
     const date = toISODate(startsAt)
     const start = minutesOfDay(startsAt)
-    const sameDay = !Number.isNaN(endsAt.getTime()) && toISODate(endsAt) === date
-    const end = sameDay ? minutesOfDay(endsAt) : Number.isNaN(endsAt.getTime()) ? start : 1440
-    out.push({
-      ...base,
-      id: r.id,
-      date,
-      allDay: false,
-      start,
-      // Zero-length events get a nominal half hour so they have a visible block.
-      end: end > start ? end : start + 30,
-      time: timeRange(start, end),
-    })
+    const valid = !Number.isNaN(endsAt.getTime()) && endsAt > startsAt
+    // The last day the event covers: an end at exactly midnight belongs to the day before.
+    const lastDay = valid ? new Date(endsAt.getTime() - 1) : startsAt
+    const days = Math.min(dayDiff(startsAt, lastDay) + 1, MAX_SPAN_DAYS)
+
+    if (days === 1) {
+      const end = !valid ? start : toISODate(endsAt) === date ? minutesOfDay(endsAt) : 1440
+      out.push({
+        ...base,
+        id: r.id,
+        date,
+        allDay: false,
+        start,
+        // Zero-length events get a nominal half hour so they have a visible block.
+        end: end > start ? end : start + 30,
+        time: timeRange(start, end),
+      })
+      continue
+    }
+
+    const span = { startsAt: r.startsAt, endsAt: r.endsAt }
+    const last = dayDiff(startsAt, lastDay)
+    for (let i = 0; i < days; i++) {
+      const day = toISODate(addDays(startsAt, i))
+      const partStart = i === 0 ? start : 0
+      const partEnd = i === last ? minutesOfDay(endsAt) || 1440 : 1440
+      out.push({
+        ...base,
+        id: `${r.id}#${day}`,
+        date: day,
+        allDay: false,
+        start: partStart,
+        end: partEnd,
+        time: partLabel(i, last, start, endsAt),
+        span,
+      })
+    }
   }
   return out
 }

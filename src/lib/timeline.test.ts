@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { clockLabel, hourLabel, layoutDay, nowPercent, scrollTarget } from './timeline'
+import { blockStyle, clockLabel, hourLabel, hourRange, layoutDay, nowPercent, scrollTarget } from './timeline'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -45,5 +45,21 @@ describe('timeline', () => {
     expect(scrollTarget([event({ start: 18 * 60 })], true, now)).toBe(13 * 60)
     expect(scrollTarget(events, false, now)).toBe(9 * 60 + 30)
     expect(scrollTarget([], false, now)).toBe(8 * 60)
+    // The rest of yesterday's late event doesn't drag the view to midnight.
+    const span = { startsAt: new Date(2026, 10, 6, 20).toISOString(), endsAt: new Date(2026, 10, 8, 11).toISOString() }
+    const carried = event({ start: 0, end: 1440, span })
+    expect(scrollTarget([carried, event({ start: 10 * 60 })], false, now)).toBe(9 * 60 + 30)
+    expect(scrollTarget([carried], false, now)).toBe(8 * 60)
+  })
+
+  it('keeps the rest of an earlier day’s event from stretching the week grid back to midnight', () => {
+    const span = { startsAt: new Date(2026, 10, 6, 20).toISOString(), endsAt: new Date(2026, 10, 7, 11).toISOString() }
+    const carried = event({ start: 0, end: 11 * 60, span })
+    expect(hourRange([carried, event({ start: 9 * 60, end: 10 * 60 })], 8, 18)).toEqual([8, 18])
+    // Drawn from the grid's first hour to its real end.
+    expect(blockStyle(carried, 8, 18, undefined, 0, 0, 0)).toMatchObject({ top: '0%', height: `calc(${(180 / 660) * 100}% - 2px)` })
+    expect(hourRange([event({ start: 6 * 60, end: 7 * 60 })], 8, 18)).toEqual([6, 18])
+    // One ending before the grid's first hour widens it just enough to show its last hour.
+    expect(hourRange([event({ start: 0, end: 2 * 60, span })], 8, 18)).toEqual([1, 18])
   })
 })

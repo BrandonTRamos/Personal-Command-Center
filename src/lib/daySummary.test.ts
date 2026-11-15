@@ -47,6 +47,14 @@ describe('day summary', () => {
     expect(upNext(events, '2026-11-10', new Date(2026, 10, 10, 17))).toBeNull()
   })
 
+  it('treats the after-midnight part of a late event as on now, counting down to its real end', () => {
+    const span = { startsAt: new Date(2026, 10, 9, 22).toISOString(), endsAt: new Date(2026, 10, 10, 2).toISOString() }
+    const late = event({ id: 'late', start: 0, end: 120, span })
+    expect(upNext([late], '2026-11-10', new Date(2026, 10, 10, 1, 15))).toMatchObject({ event: { id: 'late' }, now: true, minutes: 45 })
+    const trip = event({ id: 'trip', date: '2026-11-09', start: 22 * 60, end: 1440, span })
+    expect(upNext([trip], '2026-11-09', new Date(2026, 10, 9, 23))).toMatchObject({ now: true, minutes: 180 })
+  })
+
   it('spots out-of-office blocks on the work calendar', () => {
     const ooo = (title: string, o: Partial<CalendarEvent> = {}) => isOutOfOffice(event({ title, ...o }))
     const yes = ['OOO', 'ooo', 'Brandon - OOO', 'OOO: vacation', 'OOF', 'PTO', 'Out of office', 'Out of the Office', 'out-of-office']

@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
+import { carriedOver } from './events'
 
 /** "9 AM", "12 PM", "6 PM" */
 export function hourLabel(h: number): string {
@@ -15,12 +16,16 @@ export function clockLabel(minutes: number): string {
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-/** Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. */
+/**
+ * Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. The rest of an event from an
+ * earlier day only widens them enough to show its last hour, not back to midnight (`blockStyle` cuts it at the top).
+ */
 export function hourRange(events: CalendarEvent[], from: number, to: number): [number, number] {
   let first = from
   let last = to
   for (const e of events) {
-    first = Math.min(first, Math.floor(e.start / 60))
+    const top = carriedOver(e) ? Math.max(0, Math.ceil(e.end / 60) - 1) * 60 : e.start
+    first = Math.min(first, Math.floor(top / 60))
     last = Math.max(last, Math.ceil(e.end / 60) - 1)
   }
   return [first, last]
@@ -83,9 +88,10 @@ export function blockStyle(
   minHeight: number,
 ): CSSProperties {
   const total = (lastHour - firstHour + 1) * 60
+  const start = Math.max(e.start, firstHour * 60)
   return {
-    top: `${((e.start - firstHour * 60) / total) * 100}%`,
-    height: `calc(${((e.end - e.start) / total) * 100}% - 2px)`,
+    top: `${((start - firstHour * 60) / total) * 100}%`,
+    height: `calc(${((e.end - start) / total) * 100}% - 2px)`,
     minHeight,
     left: `calc(${slot.col} * 100% / ${slot.cols} + ${padLeft}px)`,
     width: `calc(100% / ${slot.cols} - ${padLeft + padRight}px)`,
@@ -104,7 +110,8 @@ export function nowPercent(now: Date, firstHour: number, lastHour: number): numb
  * event, if that's earlier), half an hour before the first timed event on other days, else 8 AM.
  */
 export function scrollTarget(events: CalendarEvent[], isToday: boolean, now: Date): number {
-  const timed = events.filter((e) => !e.allDay).map((e) => e.start)
+  // The rest of an event from an earlier day starts at midnight only because the day does, so it doesn't count.
+  const timed = events.filter((e) => !e.allDay && !carriedOver(e)).map((e) => e.start)
   const first = timed.length ? Math.min(...timed) : null
   if (isToday) {
     const nowMinutes = now.getHours() * 60 + now.getMinutes()
