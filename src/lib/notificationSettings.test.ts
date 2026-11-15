@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../amplify/functions/notify/plan'
-import { alreadyExists, loadOutcome, notFound, saveOrder } from './notificationSettings'
+import { existenceChanged, loadOutcome, saveOrder } from './notificationSettings'
 
 const row = {
   briefEnabled: false,
@@ -37,9 +37,8 @@ describe('loadOutcome', () => {
     expect(loadOutcome({ data: row, errors: [{ message: 'Partial' }] })).toEqual({ kind: 'failed' })
   })
 
-  it('fails when the request threw or returned nothing usable', () => {
-    expect(loadOutcome(new Error('offline'))).toEqual({ kind: 'failed' })
-    expect(loadOutcome(undefined)).toEqual({ kind: 'failed' })
+  it('fails when the response has no data field at all', () => {
+    expect(loadOutcome({})).toEqual({ kind: 'failed' })
   })
 })
 
@@ -56,14 +55,15 @@ describe('saveOrder', () => {
 describe('save fallbacks', () => {
   const conditional = [{ errorType: 'DynamoDB:ConditionalCheckFailedException', message: 'The conditional request failed' }]
 
-  it('recognises a create refused because the row already exists', () => {
-    expect(alreadyExists(conditional)).toBe(true)
-    expect(alreadyExists([{ message: 'Network error' }])).toBe(false)
-    expect(alreadyExists(undefined)).toBe(false)
+  it('falls back when the write was refused because the row appeared or vanished', () => {
+    expect(existenceChanged(conditional)).toBe(true)
+    expect(existenceChanged([{ message: 'The conditional request failed' }])).toBe(true)
   })
 
-  it('recognises an update refused because the row is missing', () => {
-    expect(notFound(conditional)).toBe(true)
-    expect(notFound([{ message: 'Unauthorized' }])).toBe(false)
+  it('does not fall back on other errors or success', () => {
+    expect(existenceChanged([{ message: 'Network error' }])).toBe(false)
+    expect(existenceChanged([{ message: 'Unauthorized', errorType: 'Unauthorized' }])).toBe(false)
+    expect(existenceChanged(undefined)).toBe(false)
+    expect(existenceChanged([])).toBe(false)
   })
 })

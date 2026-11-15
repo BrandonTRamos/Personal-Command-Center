@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_SETTINGS, type NotifySettings } from '../../amplify/functions/notify/plan'
 import { backendConfigured, client } from './backend'
-import { alreadyExists, loadOutcome, notFound, saveOrder, type LoadOutcome } from './notificationSettings'
+import { existenceChanged, loadOutcome, saveOrder, type LoadOutcome, type Write } from './notificationSettings'
 
 export type NotificationSettingsApi = {
   /** Null while loading or after a failed load. */
@@ -29,7 +29,7 @@ function useBackendSettings(): NotificationSettingsApi {
       (res) => live && setOutcome(loadOutcome(res)),
       (err: unknown) => {
         console.error('Could not load notification settings', err)
-        if (live) setOutcome(loadOutcome(err))
+        if (live) setOutcome({ kind: 'failed' })
       },
     )
     return () => {
@@ -45,11 +45,12 @@ function useBackendSettings(): NotificationSettingsApi {
   const save = async (next: NotifySettings) => {
     if (!outcome || outcome.kind === 'failed') throw new Error('Settings not loaded')
     const row = { id: ID, ...next }
-    const write = (op: 'update' | 'create') =>
+    const write = (op: Write) =>
       op === 'update' ? client!.models.NotificationSettings.update(row) : client!.models.NotificationSettings.create(row)
     const [first, fallback] = saveOrder(outcome.kind)
     let res = await write(first)
-    if (first === 'create' ? alreadyExists(res.errors) : notFound(res.errors)) res = await write(fallback)
+    // The row appeared (another device) or vanished since loading: try the other write.
+    if (existenceChanged(res.errors)) res = await write(fallback)
     if (res.errors?.length) throw new Error(res.errors[0].message)
     setOutcome({ kind: 'saved', settings: next })
   }

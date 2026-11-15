@@ -18,11 +18,9 @@ export type LoadOutcome =
   | { kind: 'none'; settings: NotifySettings }
   | { kind: 'failed' }
 
-/** `result` is the model `get` response, or whatever the request threw. */
-export function loadOutcome(result: unknown): LoadOutcome {
-  if (!result || typeof result !== 'object' || result instanceof Error || !('data' in result)) return { kind: 'failed' }
-  const { data, errors } = result as GetResult
-  if (errors?.length) return { kind: 'failed' }
+/** `result` is the model `get` response. A request that throws is a failure; the hook doesn't call this for it. */
+export function loadOutcome({ data, errors }: GetResult): LoadOutcome {
+  if (errors?.length || data === undefined) return { kind: 'failed' }
   if (!data) return { kind: 'none', settings: DEFAULT_SETTINGS }
   return {
     kind: 'saved',
@@ -37,7 +35,7 @@ export function loadOutcome(result: unknown): LoadOutcome {
   }
 }
 
-type Write = 'update' | 'create'
+export type Write = 'update' | 'create'
 
 /**
  * Which write to try first, and the one to fall back to if the first is refused
@@ -47,11 +45,9 @@ export function saveOrder(kind: 'saved' | 'none'): [Write, Write] {
   return kind === 'saved' ? ['update', 'create'] : ['create', 'update']
 }
 
-/** DynamoDB's condition check: a create on an existing id, or an update on a missing one. */
-const conditionFailed = (errors: GraphQLError[] | undefined) =>
+/**
+ * Whether a write was refused by DynamoDB's condition check (a create on an existing id, or an
+ * update on a missing one), so the other write from `saveOrder` should be tried.
+ */
+export const existenceChanged = (errors: GraphQLError[] | undefined) =>
   Boolean(errors?.some((e) => /ConditionalCheckFailed/i.test(e.errorType ?? '') || /conditional request failed/i.test(e.message ?? '')))
-
-/** A create refused because the row already exists. */
-export const alreadyExists = conditionFailed
-/** An update refused because the row doesn't exist. */
-export const notFound = conditionFailed
