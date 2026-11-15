@@ -501,6 +501,7 @@ const FEATURES = [
     flow: [
       'An agent calls add_order (key needs the add_order permission); the endpoint checks it with checkOrder, refuses one already tracked (duplicateOrder) and writes an Order row with source set to the agent.',
       'update_order reads the Order, merges only the fields given (empty clears), re-checks it and writes it back, stamping statusAt when the status changes. get_orders lists outstanding orders soonest first, flagging late ones.',
+      'On the phone, Done cards swipe left to reveal Delete and open the existing confirmation sheet; Cancel keeps the order. Outstanding and desktop cards have no swipe action.',
       'The Orders screen lists Order rows over a live query, saved on the device for a quick start, with changes shown at once (useOptimisticList). Mark arrived writes only status and statusAt.',
     ],
     files: ['src/screens/Orders.tsx', 'src/components/OrderSheet.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],

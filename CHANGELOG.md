@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-15
+
+### Added
+- Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
+
 ## 2026-11-13
 
 ### Fixed

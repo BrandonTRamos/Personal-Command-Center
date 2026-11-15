@@ -5,6 +5,7 @@ import { ArrowUpRightIcon, CheckSquareIcon, ChevronLeftIcon, ClockIcon, PlusIcon
 import { RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { OrderSheet } from '../components/OrderSheet'
+import { SwipeRow } from '../components/SwipeRow'
 import { toISODate } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { useNow } from '../lib/now'
@@ -175,7 +176,13 @@ export function Orders({ desktop = false, onBack }: Props) {
 
         {view === 'done' &&
           (done.length > 0 ? (
-            <div className="order-list">{done.map(card)}</div>
+            <div className="order-list">
+              {done.map((order) => desktop ? card(order) : (
+                <SwipeRow key={order.id} className="order-swipe-content" left={{ label: 'Delete', onSwipe: () => setDeleteId(order.id) }}>
+                  {card(order)}
+                </SwipeRow>
+              ))}
+            </div>
           ) : (
             api.ready && <div className="empty">Orders you mark arrived, returned or cancelled show here.</div>
           ))}
