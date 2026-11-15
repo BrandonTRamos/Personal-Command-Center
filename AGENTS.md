@@ -209,3 +209,19 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Make changes on branches and submit PRs; do not push directly to `main`.
 - Never ask for or display secrets: refresh tokens, VAPID private key, GitHub tokens, agent keys
 - Before saying a change is done: `npm test`, `npm run lint`, `npm run build`, and look at UI changes in a browser (demo mode works without a backend)
+
+## Agent skills
+
+Configuration for the Matt Pocock engineering skills (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `domain-modeling` and the rest).
+
+### Issue tracker
+
+Issues and specs are markdown files under `.scratch/<feature>/`, committed to git. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), written on each issue file's `Status:` line. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` and `docs/adr/` at the repo root, created when first needed. See `docs/agents/domain.md`.
