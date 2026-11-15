@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Swipe left on a Done order on the phone to delete it, with confirmation before it is removed.
 
+### Fixed
+- Briefings you read offline now stay read: once you're back online they're marked read without opening them again. Deleting a briefing that can't be saved brings it back with the red "Couldn't delete" message instead of disappearing and quietly returning later, and a delete no longer leaves a briefing in the list that won't open. Offline with nothing saved, the Briefings screen says you're offline instead of "Loading…".
+
 ## 2026-11-13
 
 ### Fixed

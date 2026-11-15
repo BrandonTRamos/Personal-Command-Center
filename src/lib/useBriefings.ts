@@ -1,17 +1,42 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { mockBriefingHtml, mockBriefings } from '../data/mock'
 import type { Briefing } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { newestFirst } from './briefings'
-import { briefingSession, isBriefingSession, loadBriefingPage, pruneBriefingCache, readBriefingList, writeBriefingList } from './briefingCache'
+import {
+  briefingSession,
+  isBriefingSession,
+  loadBriefingPage,
+  pruneBriefingCache,
+  readBriefingList,
+  readPendingReads,
+  writeBriefingList,
+  writePendingReads,
+} from './briefingCache'
+import {
+  briefingSync,
+  deleteFailed,
+  deleteSaved,
+  deleteStarted,
+  readFailed,
+  readLocally,
+  readSaved,
+  readsToSave,
+  readsToSend,
+  received,
+  shownBriefings,
+} from './briefingSync'
+import { reportSaveError } from './saveErrors'
 
 export type BriefingsApi = {
   /** Newest first. */
   briefings: Briefing[]
   /** False until the list has loaded from the backend (it may show a saved copy before then). */
   ready: boolean
+  /** True while the list can't load (offline, or the live query failed); the empty screen says so. */
+  unavailable: boolean
   /** The briefing's HTML. Saved on the device, so briefings opened or prefetched once also work offline. */
   load: (briefing: Briefing) => Promise<string>
   markRead: (id: string) => void
@@ -29,7 +54,7 @@ function useLocalBriefings(): BriefingsApi {
   )
   const remove = useCallback((id: string) => setItems((prev) => prev.filter((b) => b.id !== id)), [])
   const briefings = useMemo(() => [...items].sort(newestFirst), [items])
-  return { briefings, ready: true, load, markRead, remove }
+  return { briefings, ready: true, unavailable: false, load, markRead, remove }
 }
 
 async function fetchHtml(id: string): Promise<string> {
@@ -40,10 +65,13 @@ async function fetchHtml(id: string): Promise<string> {
 }
 
 function useBackendBriefings(): BriefingsApi {
-  const [items, setItems] = useState<Briefing[]>(readBriefingList)
   const [session] = useState(briefingSession)
+  const [state, setState] = useState(() => briefingSync(readBriefingList(), readPendingReads()))
   const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
   const resumed = useResumeCount()
+  const briefings = useMemo(() => shownBriefings(state), [state])
+  const sending = useRef(new Set<string>())
 
   useEffect(() => {
     let stopped = false
@@ -61,11 +89,14 @@ function useBackendBriefings(): BriefingsApi {
             category: b.category ?? undefined,
           }))
           .sort(newestFirst)
-        setItems(list)
+        setState((s) => received(s, list))
         setReady(true)
-        writeBriefingList(list, session)
+        setFailed(false)
       },
-      error: (err) => console.error('Briefing subscription failed', err),
+      error: (err) => {
+        console.error('Briefing subscription failed', err)
+        if (!stopped) setFailed(true)
+      },
     })
     return () => {
       stopped = true
@@ -73,38 +104,81 @@ function useBackendBriefings(): BriefingsApi {
     }
   }, [resumed, session])
 
+  // The device's copy follows what's shown (reads and deletes included), so reopening offline shows them too.
+  useEffect(() => {
+    writeBriefingList(briefings, session)
+    writePendingReads(readsToSave(state), session)
+  }, [briefings, state, session])
+
+  // Reads go out at once, and again after each server list until it shows them (one made offline included).
+  useEffect(() => {
+    if (!isBriefingSession(session)) return
+    for (const { id, readAt } of readsToSend(state)) {
+      if (sending.current.has(id)) continue
+      sending.current.add(id)
+      void client!.models.Briefing.update({ id, readAt })
+        .then(({ data, errors }) => {
+          if (errors?.length || !data) throw new Error(errors?.[0]?.message ?? 'Nothing was saved')
+          setState((s) => readSaved(s, id))
+        })
+        .catch((err: unknown) => {
+          console.error('Marking a briefing read failed', err)
+          setState((s) => readFailed(s, id))
+        })
+        .finally(() => sending.current.delete(id))
+    }
+  }, [state, session])
+
   // Save every page in the background so the kept briefings can be read offline (about 50 KB each).
   useEffect(() => {
     if (!ready) return
     let stopped = false
     void (async () => {
-      for (const b of items) {
+      for (const b of briefings) {
         if (stopped || !isBriefingSession(session)) return
         await loadBriefingPage(b, fetchHtml, session).catch(() => undefined)
       }
-      if (!stopped) await pruneBriefingCache(items, session)
+      if (!stopped) await pruneBriefingCache(briefings, session)
     })()
     return () => {
       stopped = true
     }
-  }, [items, ready, session])
+  }, [briefings, ready, session])
 
   const load = useCallback((b: Briefing) => loadBriefingPage(b, fetchHtml, session), [session])
 
   const markRead = useCallback((id: string) => {
     if (!isBriefingSession(session)) return
     const readAt = new Date().toISOString()
-    setItems((prev) => prev.map((b) => (b.id === id ? { ...b, readAt } : b)))
-    void client!.models.Briefing.update({ id, readAt })
+    setState((s) => {
+      const b = s.base.find((x) => x.id === id)
+      return b ? readLocally(s, b, readAt) : s
+    })
   }, [session])
 
   const remove = useCallback((id: string) => {
     if (!isBriefingSession(session)) return
-    setItems((prev) => prev.filter((b) => b.id !== id))
-    void client!.models.BriefingBody.delete({ id }).then(() => client!.models.Briefing.delete({ id }))
-  }, [session])
+    const briefing = briefings.find((b) => b.id === id)
+    if (!briefing) return
+    setState((s) => deleteStarted(s, id))
+    void (async () => {
+      try {
+        // The list row goes first: if it can't be deleted the briefing keeps its page. A page left behind when the
+        // second call fails is never shown and the daily cleanup removes it.
+        const { errors } = await client!.models.Briefing.delete({ id })
+        if (errors?.length) throw new Error(errors[0].message)
+      } catch (err) {
+        console.error('Deleting a briefing failed', err)
+        setState((s) => deleteFailed(s, id))
+        reportSaveError(`delete “${briefing.title}”`, err)
+        return
+      }
+      setState((s) => deleteSaved(s, id))
+      await client!.models.BriefingBody.delete({ id }).catch((err: unknown) => console.error('Deleting a briefing page failed', err))
+    })()
+  }, [briefings, session])
 
-  return { briefings: items, ready, load, markRead, remove }
+  return { briefings, ready, unavailable: failed || !navigator.onLine, load, markRead, remove }
 }
 
 /** HTML briefings published by agents, newest first. Demo briefings without a backend. */

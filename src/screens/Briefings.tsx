@@ -4,6 +4,7 @@ import { groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
 import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import { useInView } from '../lib/useInView'
+import { emptyBriefingsText } from '../lib/briefingSync'
 import type { BriefingsApi } from '../lib/useBriefings'
 
 type Props = {
@@ -15,7 +16,7 @@ type Props = {
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  const { briefings, ready } = api
+  const { briefings, ready, unavailable } = api
   const unread = briefings.filter((b) => !b.readAt).length
   const { latest, tabs } = splitBriefings(briefings)
   const [tab, setTab] = useBriefingTab(tabs)
@@ -62,7 +63,7 @@ export function Briefings({ api, onOpen }: Props) {
       )}
 
       {briefings.length === 0 && (
-        <div className="empty">{ready ? 'No briefings yet. Agents publish them here.' : 'Loading…'}</div>
+        <div className="empty">{emptyBriefingsText({ ready, failed: unavailable, online: navigator.onLine })}</div>
       )}
     </div>
   )
