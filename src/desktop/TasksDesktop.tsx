@@ -16,6 +16,7 @@ import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import type { NewTask, Priority, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
+import { chooseDue, initialDue, quickAddDue } from '../lib/quickAdd'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { reminderLabel, type Reminder } from '../lib/taskTime'
 import {
@@ -82,15 +83,17 @@ export function TasksDesktop({
   // The task whose waiting form (stopwatch button) is open.
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
   const waitingTask = tasks.find((t) => t.id === waitingFor)
-  // `YYYY-MM-DD`, or '' for no date.
-  const [due, setDue] = useState(() => toISODate(now))
+  const today = toISODate(now)
+  // Follows today (so a tab left open overnight moves on) until a date is picked. `YYYY-MM-DD`, or '' for no date.
+  const [dueChoice, setDueChoice] = useState(initialDue)
+  const due = quickAddDue(dueChoice, today)
+  const setDue = (value: string) => setDueChoice(chooseDue(value))
   const [time, setTime] = useState('')
   const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
-  const [repeat, setRepeat] = useState(() => stateFor(null, null, toISODate(now)))
-  const repeatCheck = checkRepeat(repeat, due || toISODate(now))
+  const [repeat, setRepeat] = useState(() => stateFor(null, null, today))
+  const repeatCheck = checkRepeat(repeat, due || today)
   const showDone = filter === 'done'
   const showWaiting = filter === 'waiting'
-  const today = toISODate(now)
 
   // Waiting tasks have their own tab; Upcoming is what you can act on.
   const open = tasks.filter((t) => !t.done && !isWaiting(t))
@@ -157,7 +160,7 @@ export function TasksDesktop({
     setCategory('')
     setTime('')
     setReminder({ kind: 'none' })
-    setRepeat(stateFor(null, null, toISODate(now)))
+    setRepeat(stateFor(null, null, today))
   }
 
   return (
