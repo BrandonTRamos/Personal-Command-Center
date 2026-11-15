@@ -1,4 +1,4 @@
-import type { CalendarEvent, CalendarName } from '../data/types'
+import type { CalendarEvent, CalendarName, EventSpan } from '../data/types'
 import { addDays, dayDiff, fromISODate, headerDate, toISODate, weekdayShort } from './dates'
 
 /** An Event row as stored by the calendar-sync function. */
@@ -26,22 +26,22 @@ function clock(minutes: number) {
   return { h12: h % 12 || 12, mm: pad(minutes % 60), meridiem: h < 12 ? 'AM' : 'PM' }
 }
 
-/** "2:00 – 2:45 PM", "11:00 AM – 12:00 PM", or just "5:30 PM" for an event with no length. */
-export function timeRange(start: number, end: number): string {
-  const a = clock(start)
-  if (end <= start) return `${a.h12}:${a.mm} ${a.meridiem}`
-  const b = clock(end)
-  const left = `${a.h12}:${a.mm}${a.meridiem === b.meridiem ? '' : ` ${a.meridiem}`}`
-  return `${left} – ${b.h12}:${b.mm} ${b.meridiem}`
-}
-
-const minutesOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes()
-
 /** "2:00 PM" */
 function clockText(minutes: number) {
   const c = clock(minutes)
   return `${c.h12}:${c.mm} ${c.meridiem}`
 }
+
+/** "2:00 – 2:45 PM", "11:00 AM – 12:00 PM", or just "5:30 PM" for an event with no length. */
+export function timeRange(start: number, end: number): string {
+  if (end <= start) return clockText(start)
+  const a = clock(start)
+  const b = clock(end)
+  const left = a.meridiem === b.meridiem ? `${a.h12}:${a.mm}` : clockText(start)
+  return `${left} – ${clockText(end)}`
+}
+
+const minutesOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes()
 
 /** The longest event we'll spread across days, so a bad record can't flood the calendar. */
 const MAX_SPAN_DAYS = 31
@@ -50,14 +50,14 @@ const MAX_SPAN_DAYS = 31
  * Each day's part of a timed event that runs past midnight: "10:00 PM – Wed 2:00 AM" on its first day, "Until Wed
  * 2:00 AM" on the days in between, "Until 2:00 AM" on its last day.
  */
-function partLabel(index: number, last: number, start: number, endsAt: Date): string {
+function partLabel(index: number, lastDayIndex: number, start: number, endsAt: Date): string {
   const end = clockText(minutesOfDay(endsAt))
   if (index === 0) return `${clockText(start)} – ${weekdayShort(endsAt)} ${end}`
-  return index === last ? `Until ${end}` : `Until ${weekdayShort(endsAt)} ${end}`
+  return index === lastDayIndex ? `Until ${end}` : `Until ${weekdayShort(endsAt)} ${end}`
 }
 
 /** The whole time of an event that runs past midnight, for its details: "Sun, Oct 18, 3:00 PM – Tue, Oct 20, 11:00 AM". */
-export function spanLabel(span: { startsAt: string; endsAt: string }): string {
+export function spanLabel(span: EventSpan): string {
   const a = new Date(span.startsAt)
   const b = new Date(span.endsAt)
   return `${headerDate(a)}, ${clockText(minutesOfDay(a))} – ${headerDate(b)}, ${clockText(minutesOfDay(b))}`
@@ -106,7 +106,9 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
     const valid = !Number.isNaN(endsAt.getTime()) && endsAt > startsAt
     // The last day the event covers: an end at exactly midnight belongs to the day before.
     const lastDay = valid ? new Date(endsAt.getTime() - 1) : startsAt
-    const days = Math.min(dayDiff(startsAt, lastDay) + 1, MAX_SPAN_DAYS)
+    // Index of the event's real last day; past the cap it's never reached, so the last part shown says "Until <day> …".
+    const lastDayIndex = dayDiff(startsAt, lastDay)
+    const days = Math.min(lastDayIndex + 1, MAX_SPAN_DAYS)
 
     if (days === 1) {
       const end = !valid ? start : toISODate(endsAt) === date ? minutesOfDay(endsAt) : 1440
@@ -123,12 +125,11 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
       continue
     }
 
-    const span = { startsAt: r.startsAt, endsAt: r.endsAt }
-    const last = dayDiff(startsAt, lastDay)
+    const span: EventSpan = { startsAt: r.startsAt, endsAt: r.endsAt }
     for (let i = 0; i < days; i++) {
       const day = toISODate(addDays(startsAt, i))
       const partStart = i === 0 ? start : 0
-      const partEnd = i === last ? minutesOfDay(endsAt) || 1440 : 1440
+      const partEnd = i === lastDayIndex ? minutesOfDay(endsAt) || 1440 : 1440
       out.push({
         ...base,
         id: `${r.id}#${day}`,
@@ -136,7 +137,7 @@ export function toCalendarEvents(records: EventRecord[]): CalendarEvent[] {
         allDay: false,
         start: partStart,
         end: partEnd,
-        time: partLabel(i, last, start, endsAt),
+        time: partLabel(i, lastDayIndex, start, endsAt),
         span,
       })
     }

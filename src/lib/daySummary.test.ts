@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { countdown, dayHeadline, isOutOfOffice, partOfDay, upNext } from './daySummary'
+import { countdown, dayHeadline, firstToStart, isOutOfOffice, partOfDay, upNext } from './daySummary'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -53,6 +53,21 @@ describe('day summary', () => {
     expect(upNext([late], '2026-11-10', new Date(2026, 10, 10, 1, 15))).toMatchObject({ event: { id: 'late' }, now: true, minutes: 45 })
     const trip = event({ id: 'trip', date: '2026-11-09', start: 22 * 60, end: 1440, span })
     expect(upNext([trip], '2026-11-09', new Date(2026, 10, 9, 23))).toMatchObject({ now: true, minutes: 180 })
+  })
+
+  it('leaves the whole-day middle of a multi-day event out of Up next, so the day’s meetings show', () => {
+    const span = { startsAt: new Date(2026, 10, 9, 15).toISOString(), endsAt: new Date(2026, 10, 11, 11).toISOString() }
+    const middle = event({ id: 'trip', start: 0, end: 1440, span })
+    const meeting = event({ id: 'call', start: 15 * 60, end: 16 * 60 })
+    expect(upNext([middle, meeting], '2026-11-10', afternoon)).toMatchObject({ event: { id: 'call' }, now: false })
+    expect(upNext([middle], '2026-11-10', afternoon)).toBeNull()
+  })
+
+  it('names the first event to start on a day, skipping the rest of an earlier one', () => {
+    const span = { startsAt: new Date(2026, 10, 9, 22).toISOString(), endsAt: new Date(2026, 10, 10, 2).toISOString() }
+    const events = [event({ id: 'allday', allDay: true }), event({ id: 'late', start: 0, end: 120, span }), event({ id: 'call', start: 600, end: 660 })]
+    expect(firstToStart(events)?.id).toBe('call')
+    expect(firstToStart(events.slice(0, 2))).toBeUndefined()
   })
 
   it('spots out-of-office blocks on the work calendar', () => {

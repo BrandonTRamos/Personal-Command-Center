@@ -10,7 +10,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep (it touches how stored events become calendar days, not tasks, briefings or the server functions). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-human
+**Status:** ready-for-agent
 
 - [x] Tests first: an overnight event (10 PM to 2 AM) and a three-day timed event; they fail before the fix
 - [x] Each covered day gets its part of the event, with a time label that makes sense for that day

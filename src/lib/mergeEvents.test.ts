@@ -140,6 +140,16 @@ describe('events that run past midnight', () => {
     expect(merged.every((e) => e.span?.startsAt === at(14, 22))).toBe(true)
   })
 
+  it('only merge later days’ parts automatically when the events really start together', () => {
+    const other = { ...rec('fam:launch', 'Family', 'Launch night'), startsAt: at(14, 21) }
+    const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), other])
+    expect(mergeEvents(parts, []).map((e) => e.date).sort()).toEqual(['2026-11-14', '2026-11-14', '2026-11-15', '2026-11-15'])
+    // Nor with a different event that happens to start at midnight.
+    const midnight = { id: 'fam:m', calendar: 'Family', title: 'Launch night cleanup', allDay: false, startsAt: at(15, 0), endsAt: at(15, 1) }
+    const mixed = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), midnight])
+    expect(mergeEvents(mixed, [])).toHaveLength(3)
+  })
+
   it('apply a "Same as…" choice to every part', () => {
     const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), rec('fam:other', 'Family', 'Something else')])
     expect(mergeEvents(parts, [])).toHaveLength(4)
@@ -147,4 +157,3 @@ describe('events that run past midnight', () => {
     expect(merged.map((e) => e.date)).toEqual(['2026-11-14', '2026-11-15'])
   })
 })
-

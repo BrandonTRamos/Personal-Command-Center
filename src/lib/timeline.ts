@@ -17,6 +17,16 @@ export function clockLabel(minutes: number): string {
 }
 
 /**
+ * The short time beside an event in a list (Today's Schedule, the "Same as…" picker): its start, or for the rest of an
+ * event from an earlier day "Until 2 AM", or "All day" when it covers the whole day.
+ */
+export function listTime(e: CalendarEvent): string {
+  if (e.allDay || (carriedOver(e) && e.end >= 1440)) return 'All day'
+  // A no-break space keeps "2 AM" together when the narrow time column wraps.
+  return carriedOver(e) ? `Until ${clockLabel(e.end).replace(' ', '\u00a0')}` : clockLabel(e.start)
+}
+
+/**
  * Inclusive first and last hour rows: at least `from`..`to`, widened to fit every event. The rest of an event from an
  * earlier day only widens them enough to show its last hour, not back to midnight (`blockStyle` cuts it at the top).
  */

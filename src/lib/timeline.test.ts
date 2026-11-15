@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { blockStyle, clockLabel, hourLabel, hourRange, layoutDay, nowPercent, scrollTarget } from './timeline'
+import { blockStyle, clockLabel, hourLabel, hourRange, layoutDay, listTime, nowPercent, scrollTarget } from './timeline'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -61,5 +61,14 @@ describe('timeline', () => {
     expect(hourRange([event({ start: 6 * 60, end: 7 * 60 })], 8, 18)).toEqual([6, 18])
     // One ending before the grid's first hour widens it just enough to show its last hour.
     expect(hourRange([event({ start: 0, end: 2 * 60, span })], 8, 18)).toEqual([1, 18])
+  })
+
+  it('gives list rows a short time that makes sense for each day of an event past midnight', () => {
+    const span = { startsAt: new Date(2026, 10, 5, 22).toISOString(), endsAt: new Date(2026, 10, 7, 2).toISOString() }
+    expect(listTime(event({ start: 9 * 60 + 30, end: 10 * 60 }))).toBe('9:30 AM')
+    expect(listTime(event({ allDay: true }))).toBe('All day')
+    expect(listTime(event({ date: '2026-11-05', start: 22 * 60, end: 1440, span }))).toBe('10 PM')
+    expect(listTime(event({ date: '2026-11-06', start: 0, end: 1440, span }))).toBe('All day')
+    expect(listTime(event({ date: '2026-11-07', start: 0, end: 120, span }))).toBe('Until 2\u00a0AM')
   })
 })

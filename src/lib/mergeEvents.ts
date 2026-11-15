@@ -1,7 +1,7 @@
 // Shows the same event from several calendars (e.g. a work invite copied onto the family calendar) as one.
 // Display only: the calendars and the stored events are untouched. Pure so it can be tested.
 import type { CalendarEvent, CalendarName, EventCopy } from '../data/types'
-import { timeRange } from './events'
+import { carriedOver, timeRange } from './events'
 
 /**
  * Whose copy gives a merged event its title, place and notes: Work, then Personal, then the shared Family one, then
@@ -64,7 +64,10 @@ const rank = (c: CalendarName) => CALENDAR_PRIORITY.indexOf(c)
 /** Events merge automatically when they're on different calendars, start together and have similar titles. */
 function autoMatch(a: CalendarEvent, b: CalendarEvent): boolean {
   if (a.allDay !== b.allDay) return false
-  if (!a.allDay && a.start !== b.start) return false
+  // The later days' parts of events past midnight all start at 0, so compare when they really started.
+  if (carriedOver(a) || carriedOver(b)) {
+    if (!carriedOver(a) || !carriedOver(b) || Date.parse(a.span!.startsAt) !== Date.parse(b.span!.startsAt)) return false
+  } else if (!a.allDay && a.start !== b.start) return false
   return similarTitles(a.title, b.title)
 }
 
