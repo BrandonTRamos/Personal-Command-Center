@@ -12,8 +12,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] With the date untouched, a task added after midnight is due on the new day
-- [ ] A date the user picked on purpose is kept
-- [ ] The repeat picker's suggestions follow the same date
-- [ ] The rule for "follow today or keep the picked date" is in a pure, tested function
-- [ ] The phone's add-task sheet is unchanged
+- [x] With the date untouched, a task added after midnight is due on the new day
+- [x] A date the user picked on purpose is kept
+- [x] The repeat picker's suggestions follow the same date
+- [x] The rule for "follow today or keep the picked date" is in a pure, tested function
+- [x] The phone's add-task sheet is unchanged
