@@ -5,7 +5,7 @@ import { env } from '$amplify/env/task-repeat'
 import type { Task } from '../../../src/data/types'
 import type { Schema } from '../../data/resource'
 import { decide, taskFromImage, type Image } from './decide'
-import { continueAfterDelete, createNext, undoNext } from './series'
+import { createNext, undoNext } from './series'
 import { dataSeriesStore } from './store'
 import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
@@ -56,6 +56,5 @@ export const handler = async (event: StreamEvent) => {
     }
     if (action?.kind === 'next') await createNext(series, action.task, today())
     if (action?.kind === 'undo') await undoNext(series, action.task)
-    if (action?.kind === 'deleted') await continueAfterDelete(series, action.task, today())
   }
 }

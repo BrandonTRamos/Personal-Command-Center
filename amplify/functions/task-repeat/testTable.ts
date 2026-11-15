@@ -1,7 +1,8 @@
 // The Task table in memory, for the series and repair tests. No AWS imports.
 import type { Task } from '../../../src/data/types'
 import { decide } from './decide'
-import { continueAfterDelete, createNext, undoNext, type SeriesStore } from './series'
+import { createNext, undoNext, type SeriesStore } from './series'
+import { afterDelete } from '../../../src/lib/tasks'
 
 export const TODAY = '2026-11-15'
 
@@ -52,7 +53,17 @@ export function table(...tasks: Task[]) {
     const action = decide(before, after)
     if (action?.kind === 'next') await createNext(store, action.task, TODAY)
     if (action?.kind === 'undo') await undoNext(store, action.task)
-    if (action?.kind === 'deleted') await continueAfterDelete(store, action.task, TODAY)
   }
-  return { rows, store, toggle, del, handle, removals }
+  /**
+   * What the app does when you delete a task (useTasks `remove`): an open repeating one becomes its next occurrence in
+   * one write; anything else is removed (and the server sees the stream record). `failWrites` makes the app's write
+   * fail (an outage): nothing changes.
+   */
+  const appDelete = async (id: string, { failWrites = false } = {}) => {
+    if (failWrites) return
+    const moved = afterDelete(rows.get(id)!, TODAY)
+    if (moved) rows.set(id, { ...moved, updatedAt: stamp() })
+    else await handle(del(id))
+  }
+  return { rows, store, toggle, del, handle, removals, appDelete }
 }

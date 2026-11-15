@@ -2,7 +2,7 @@
 // whole sequence (including stream records that arrive with stale images) is tested on its own (series.test.ts).
 import { createHash } from 'node:crypto'
 import type { Task } from '../../../src/data/types'
-import { nextOf, occurrenceAfter, replacementAfterDelete } from '../../../src/lib/tasks'
+import { nextOf, occurrenceAfter } from '../../../src/lib/tasks'
 
 export type SeriesStore = {
   get: (id: string) => Promise<Task | null>
@@ -10,7 +10,7 @@ export type SeriesStore = {
   occurrencesOf: (id: string) => Promise<Task[]>
   /** Creates the task under its given id. Throws when it fails (including when the id is already taken), so the
    * stream retries the record. */
-  create: (task: Omit<ReturnType<typeof occurrenceAfter>, 'repeatOf'> & { id: string; repeatOf?: string }) => Promise<string>
+  create: (task: ReturnType<typeof occurrenceAfter> & { id: string }) => Promise<string>
   update: (id: string, patch: { nextId: string | null }) => Promise<void>
   remove: (id: string) => Promise<void>
 }
@@ -73,34 +73,4 @@ export async function undoNext(store: SeriesStore, task: Task) {
     }
   }
   if (current && (current.nextId || task.nextId || removed)) await store.update(task.id, { nextId: null })
-}
-
-
-/**
- * After an open occurrence was deleted (`task`, its last saved state): the next one after it is made, so the series
- * carries on, and the completed occurrence before it (if any) records it as its next. Left alone when:
- * - the occurrence exists again (re-made under the same id by a later completion), or
- * - the completed one before it no longer points at it, or isn't completed: then an Undo took it back, not you.
- * Safe to run again: the replacement has a fixed id per deleted occurrence.
- */
-export async function continueAfterDelete(store: SeriesStore, task: Task, today: string): Promise<NextOutcome> {
-  if (await store.get(task.id)) return 'exists'
-  const id = nextOccurrenceId(task.id)
-  const before = task.repeatOf ? await store.get(task.repeatOf) : null
-  if (before && !(before.done && (before.nextId === task.id || before.nextId === id))) return 'exists'
-  let outcome: NextOutcome = 'exists'
-  if (!(await store.get(id))) {
-    const next = replacementAfterDelete(task, today)
-    if (!next) return 'ended'
-    try {
-      await store.create({ ...next, id })
-      outcome = 'created'
-      console.log(`"${task.title}" deleted; next on ${next.due}`)
-    } catch (error) {
-      // Made a moment ago by a retry of this record: fine.
-      if (!(await store.get(id))) throw error
-    }
-  }
-  if (before && before.nextId !== id) await store.update(before.id, { nextId: id })
-  return outcome
 }

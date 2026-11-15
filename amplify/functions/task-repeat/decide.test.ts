@@ -79,14 +79,8 @@ describe('decide', () => {
     expect(decide(null, task({ ...repeating, done: true }))).toBeNull()
   })
 
-  it('carries a series on when its open occurrence is deleted', () => {
-    const open = task({ ...repeating, done: false })
-    expect(decide(open, null)).toEqual({ kind: 'deleted', task: open })
-  })
-
-  it('ignores deleted completed occurrences, one-off tasks and maintenance', () => {
+  it('ignores deletions: deleting an open repeating task moves it to its next date instead (afterDelete)', () => {
+    expect(decide(task({ ...repeating, done: false }), null)).toBeNull()
     expect(decide(task({ ...repeating, done: true }), null)).toBeNull()
-    expect(decide(task({ done: false }), null)).toBeNull()
-    expect(decide(task({ ...repeating, done: false, maintenanceId: 'root' }), null)).toBeNull()
   })
 })

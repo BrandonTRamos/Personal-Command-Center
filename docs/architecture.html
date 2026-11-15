@@ -272,8 +272,8 @@ const COMPONENTS = [
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
-    id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task changes', group: 'compute', col: 5, row: 3,
-    desc: 'Runs on the Task table\'s stream (edits and deletions). When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), and when its open occurrence is deleted it creates the one after it, whichever device or agent made the change. Maintenance uses deterministic successors and projects root archive state; concurrent completion and Undo use conditional writes.',
+    id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
+    desc: 'Runs on the Task table\'s stream. When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), whichever device or agent made the change. Maintenance uses deterministic successors and projects root archive state; concurrent completion and Undo use conditional writes.',
     files: ['amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/handler.ts'],
   },
   {
@@ -555,7 +555,7 @@ const FEATURES = [
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
       'Unchecking removes that next occurrence again if it hasn\'t been edited, reading the task fresh so an Undo saved before the next one was recorded still clears the link.',
       'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
-      'Deleting the open occurrence doesn\'t end the series (Repeat: Never does): the stream also passes deletions, and task-repeat makes the next one after it, on the date Skip would give. An Undo\'s own removal of an untouched next occurrence, deleted completed occurrences and maintenance are told apart and left alone.',
+      'Deleting the open occurrence doesn\'t end the series (Repeat: Never does): the app turns it into the next occurrence in one write (the date Skip would give, open again), so nothing can fail halfway. Deleting a completed occurrence just removes it.',
       'If the stream gives up on a completion (three failed retries), the next daily cleanup run makes the missing next occurrence for any completion that never recorded one. Each next occurrence has a fixed id per task, so the stream and the repair can never both make one. Ended series, unchecked tasks, series whose recorded next one was deleted, maintenance and completions from before Oct 23, 2026 are left alone.',
     ],
     files: ['src/lib/repeat.ts', 'src/lib/tasks.ts', 'amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/repair.ts', 'src/components/RepeatField.tsx'],

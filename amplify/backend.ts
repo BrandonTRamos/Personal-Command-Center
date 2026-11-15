@@ -67,9 +67,8 @@ backend.calendarSync.resources.cfnResources.cfnFunction.reservedConcurrentExecut
 
 backend.addOutput({ custom: { mcpUrl: mcpUrl.url, agentKeysTable: agentKeys.tableName } })
 
-// Repeating tasks: every edit and deletion of a Task row reaches the task-repeat function through the table's stream,
-// which creates the next occurrence when one is completed or its open occurrence is deleted (whichever app version or
-// agent made the change).
+// Repeating tasks: every change to a Task row reaches the task-repeat function through the table's stream, which
+// creates the next occurrence when one is completed (whichever app version or agent completed it).
 const taskTable = backend.data.resources.tables['Task']
 const streamAccess = new Policy(Stack.of(taskTable), 'TaskRepeatStreamAccess', {
   statements: [
@@ -85,8 +84,8 @@ const taskStream = new EventSourceMapping(Stack.of(taskTable), 'TaskRepeatStream
   target: backend.taskRepeat.resources.lambda,
   eventSourceArn: taskTable.tableStreamArn,
   startingPosition: StartingPosition.LATEST,
-  // Edits complete or uncheck a task; deleting an open repeating one carries its series on. New rows need nothing.
-  filters: [FilterCriteria.filter({ eventName: FilterRule.or('MODIFY', 'REMOVE') })],
+  // Only edits can complete or uncheck a task.
+  filters: [FilterCriteria.filter({ eventName: FilterRule.isEqual('MODIFY') })],
   retryAttempts: 3,
 })
 taskStream.node.addDependency(streamAccess)

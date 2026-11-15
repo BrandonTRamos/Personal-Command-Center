@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
 import {
   addedLabel,
-  replacementAfterDelete,
+  afterDelete,
   deleteTaskMessage,
   cleanCategory,
   doneLabel,
@@ -302,19 +302,23 @@ describe('oneDayLater', () => {
   })
 })
 
-describe('replacementAfterDelete', () => {
+describe('afterDelete', () => {
   const plants: Task = {
     id: 'w2', title: 'Water plants', due: '2026-11-14', done: false, repeat: 'FREQ=WEEKLY;BYDAY=SA', repeatFrom: 'due', repeatOf: 'w1',
+    waitingSince: '2026-11-10', waitingOn: 'Sam', followUp: '2026-11-13',
   }
-  it('is the next future occurrence, in the deleted one’s place in the series', () => {
-    expect(replacementAfterDelete(plants, '2026-11-15')).toMatchObject({ title: 'Water plants', due: '2026-11-21', done: false, repeatOf: 'w1' })
-    expect(replacementAfterDelete({ ...plants, repeatOf: undefined }, '2026-11-15')?.repeatOf).toBeUndefined()
+  it('is the same row as the next occurrence: next date, open, still in its series', () => {
+    expect(afterDelete(plants, '2026-11-15')).toMatchObject({
+      id: 'w2', title: 'Water plants', due: '2026-11-21', done: false, repeatOf: 'w1',
+      waitingSince: undefined, waitingOn: undefined, followUp: undefined,
+    })
+    expect(afterDelete({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=3' }, '2026-11-15')?.repeat).toBe('FREQ=WEEKLY;COUNT=2')
   })
-  it('is nothing for a completed, one-off or maintenance task, or an ended series', () => {
-    expect(replacementAfterDelete({ ...plants, done: true }, '2026-11-15')).toBeNull()
-    expect(replacementAfterDelete({ ...plants, repeat: undefined }, '2026-11-15')).toBeNull()
-    expect(replacementAfterDelete({ ...plants, maintenanceId: 'w1' }, '2026-11-15')).toBeNull()
-    expect(replacementAfterDelete({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, '2026-11-15')).toBeNull()
+  it('is nothing (removed) for a completed, one-off or maintenance task, or an ended series', () => {
+    expect(afterDelete({ ...plants, done: true }, '2026-11-15')).toBeNull()
+    expect(afterDelete({ ...plants, repeat: undefined }, '2026-11-15')).toBeNull()
+    expect(afterDelete({ ...plants, maintenanceId: 'w1' }, '2026-11-15')).toBeNull()
+    expect(afterDelete({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, '2026-11-15')).toBeNull()
   })
 })
 

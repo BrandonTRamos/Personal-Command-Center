@@ -2,7 +2,6 @@
 // it's tested on its own (decide.test.ts).
 import type { Priority, Task } from '../../../src/data/types'
 import type { RepeatFrom } from '../../../src/lib/repeat'
-import { continuesWhenDeleted } from '../../../src/lib/tasks'
 
 /** A stream image's attributes. Task rows only hold strings, booleans and nulls. */
 export type Image = Record<string, { S?: string; BOOL?: boolean; NULL?: boolean; N?: string }>
@@ -44,17 +43,14 @@ export function taskFromImage(image: Image | undefined): Task | null {
   }
 }
 
-export type Action = { kind: 'next'; task: Task } | { kind: 'undo'; task: Task } | { kind: 'deleted'; task: Task } | null
+export type Action = { kind: 'next'; task: Task } | { kind: 'undo'; task: Task } | null
 
 /**
  * A repeating task just completed gets its next occurrence ("next"); one just unchecked has that occurrence taken
- * back ("undo"); an open occurrence just deleted is replaced by the one after it ("deleted"; `continueAfterDelete`
- * tells your deletion from an Undo's). Anything else, including this function's own writes, needs nothing. A
- * completed repeating task that still records a next occurrence is passed on too: `createNext` checks that occurrence
- * still exists.
+ * back ("undo"). Anything else, including this function's own writes, needs nothing. A completed repeating task
+ * that still records a next occurrence is passed on too: `createNext` checks that occurrence still exists.
  */
 export function decide(before: Task | null, after: Task | null): Action {
-  if (before && !after) return continuesWhenDeleted(before) ? { kind: 'deleted', task: before } : null
   if (!before || !after || (!after.repeat && !after.maintenanceId)) return null
   // Maintenance keeps its own rule: a completion that already records its successor needs nothing.
   const completed = !before.done && after.done && !(after.maintenanceId && after.nextId)
