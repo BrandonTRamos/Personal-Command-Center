@@ -65,7 +65,12 @@ const CSP =
 // "#section" would then open a blank tab, so they scroll instead.
 const HASH_LINKS = `document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&(document.getElementById(id)||document.getElementsByName(id)[0]);el?el.scrollIntoView({behavior:'smooth'}):window.scrollTo({top:0,behavior:'smooth'})})`
 
-const INJECT = `<meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><script>${HASH_LINKS}</script>`
+// iPhones enlarge a page's text when turned to landscape and, inside a frame, leave it enlarged after turning back.
+// Keeping text at the size the page set stops both. It comes before the page's own styles, so a page can still
+// choose otherwise.
+const TEXT_SIZE = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'
+
+const INJECT = `<meta http-equiv="Content-Security-Policy" content="${CSP}"><base target="_blank"><style>${TEXT_SIZE}</style><script>${HASH_LINKS}</script>`
 
 /** The browser parses this trusted head before any agent HTML, including comments, templates and early scripts. */
 export function prepareBriefing(html: string): string {
