@@ -599,7 +599,7 @@ const FEATURES = [
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (fetched only when opened).',
-      'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access.',
+      'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access. The same trusted head keeps text at the page\'s own size when an iPhone is turned (text-size-adjust), so it isn\'t left enlarged after landscape.',
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
       'Opening one marks it read at once; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
     ],

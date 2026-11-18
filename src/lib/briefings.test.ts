@@ -23,6 +23,14 @@ describe('prepareBriefing', () => {
     expect(out.indexOf('<base')).toBeLessThan(out.indexOf('<title>'))
   })
 
+  it('keeps text the same size when an iPhone is turned, unless the page says otherwise', () => {
+    const page = '<html><head><style>html{-webkit-text-size-adjust:none}</style></head><body>Hi</body></html>'
+    const out = prepareBriefing(page)
+    const rule = out.indexOf('<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}</style>')
+    expect(rule).toBeGreaterThan(out.indexOf('<meta http-equiv="Content-Security-Policy"'))
+    expect(rule).toBeLessThan(out.indexOf(page))
+  })
+
   it('is not fooled by <header>', () => {
     const out = prepareBriefing('<html><body><header>Top</header></body></html>')
     expect(out.startsWith('<!doctype html><html><head><meta')).toBe(true)

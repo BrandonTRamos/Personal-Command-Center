@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-18
+
+### Fixed
+- Turning the phone sideways while reading a briefing and then back upright no longer leaves the text enlarged. Text now stays the size the page set, both ways round.
+
 ## 2026-11-15
 
 ### Added
