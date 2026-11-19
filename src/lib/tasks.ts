@@ -1,6 +1,6 @@
 import type { Priority, Task } from '../data/types'
 import { addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
-import { nextOccurrence, ruleLabel } from './repeat'
+import { nextOccurrence, ruleLabel, type NextOccurrenceOptions } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
 import { followUpLabel, isWaiting, waitingLabel } from './waiting'
 
@@ -179,10 +179,10 @@ export function addedLabel(task: Task, now: Date): string {
  * The next occurrence of a repeating task once this one is completed (or skipped) on `today`: its due date and the
  * rule to carry on. Null for a one-off task or when the series has ended.
  */
-export function nextOf(task: Task, today: string): { due: string; repeat: string } | null {
+export function nextOf(task: Task, today: string, options?: NextOccurrenceOptions): { due: string; repeat: string } | null {
   if (!task.repeat) return null
   try {
-    const next = nextOccurrence(task.repeat, task.repeatFrom ?? 'due', task.due, today)
+    const next = nextOccurrence(task.repeat, task.repeatFrom ?? 'due', task.due, today, options)
     return next && { due: next.due, repeat: next.rule }
   } catch {
     // An unreadable rule (edited by hand in the database): treat it as a one-off rather than failing the tick.

@@ -168,18 +168,21 @@ function addMonthsClamped(date: Date, months: number): Date {
   return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), day))
 }
 
+export type NextOccurrenceOptions = { keepMissedDailyDates?: boolean }
+
 /**
  * The occurrence after the current one, when it's completed (or skipped) on `today`. Null once the series is over
  * (its end date passed, or its count ran out). Also returns the rule to carry over, since a count counts down.
  *
- * Fixed schedule: the first date after both the current due date and today, so finishing late doesn't leave a
- * backlog of missed occurrences. From completion: counted from today.
+ * Fixed schedules usually advance past both the due date and today. Completing an active daily task can keep
+ * missed dates by advancing from the due date. Completion-based schedules count from today.
  */
 export function nextOccurrence(
   rule: string,
   from: RepeatFrom,
   due: string | null,
   today: string,
+  { keepMissedDailyDates = false }: NextOccurrenceOptions = {},
 ): { due: string; rule: string } | null {
   const p = parts(rule)
   const count = p.count ?? null
@@ -198,7 +201,9 @@ export function nextOccurrence(
     }
   } else {
     const anchor = due ?? today
-    next = new RRule({ ...base, dtstart: utc(anchor) }).after(utc(anchor > today ? anchor : today), false)
+    const keepMissed = keepMissedDailyDates && p.freq === Frequency.DAILY && (!p.until || today < isoOf(p.until))
+    const after = keepMissed || anchor > today ? anchor : today
+    next = new RRule({ ...base, dtstart: utc(anchor) }).after(utc(after), false)
   }
   if (!next) return null
   return { due: isoOf(next), rule: count === null ? rule : toRule({ ...p, count: count - 1 }) }

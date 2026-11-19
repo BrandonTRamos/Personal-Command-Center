@@ -42,7 +42,7 @@ describe('repairing series whose next occurrence was never made', () => {
   it('leaves series that have really ended alone', async () => {
     const t = table(
       { ...meds, id: 'count', repeat: 'FREQ=DAILY;COUNT=1' },
-      { ...meds, id: 'until', repeat: 'FREQ=DAILY;UNTIL=20261115T235959Z' },
+      { ...meds, id: 'until', due: '2026-11-12', repeat: 'FREQ=DAILY;UNTIL=20261114T235959Z' },
     )
     t.toggle('count')
     t.toggle('until')
