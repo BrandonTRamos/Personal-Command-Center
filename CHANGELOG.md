@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-19
+
+### Fixed
+- Completing an overdue daily task on a fixed schedule brings up the next scheduled day. Finish yesterday’s task today and today’s task appears.
+
 ## 2026-11-18
 
 ### Fixed

@@ -37,7 +37,7 @@ export async function createNext(store: SeriesStore, task: Task, today: string):
   let nextId = (await store.occurrencesOf(task.id))[0]?.id
   let outcome: NextOutcome = 'adopted'
   if (!nextId) {
-    const next = nextOf(task, task.doneAt ?? today)
+    const next = nextOf(task, task.doneAt ?? today, { keepMissedDailyDates: true })
     // The series has ended (its count or end date).
     if (!next) return 'ended'
     nextId = nextOccurrenceId(task.id)

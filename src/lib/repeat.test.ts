@@ -42,7 +42,7 @@ describe('presets', () => {
 })
 
 describe('nextOccurrence on a fixed schedule', () => {
-  it('is the next date after the due date and today, without a backlog', () => {
+  it('advances past the due date and today when missed dates are skipped', () => {
     expect(next('FREQ=DAILY', 'due', '2026-10-22', '2026-10-22')).toEqual({ due: '2026-10-23', rule: 'FREQ=DAILY' })
     expect(next('FREQ=DAILY', 'due', '2026-10-19', '2026-10-22')?.due).toBe('2026-10-23') // 3 days late
     expect(next('FREQ=WEEKLY;BYDAY=TH', 'due', '2026-10-29', '2026-10-22')?.due).toBe('2026-11-05') // done early

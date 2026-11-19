@@ -184,7 +184,7 @@ function useLocalTasks(): TaskApi {
           .filter((t) => t.id !== spawned?.id)
           .map((t) => (t.id === id ? { ...t, done: false, doneAt: undefined } : t))
       }
-      const next = nextOf(task, today())
+      const next = nextOf(task, today(), { keepMissedDailyDates: true })
       const now = new Date().toISOString()
       const done = prev.map((t) => (t.id === id ? { ...t, done: true, doneAt: today() } : t))
       if (!next) return done

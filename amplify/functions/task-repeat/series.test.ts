@@ -17,6 +17,21 @@ describe('repeating task series', () => {
     expect(t.rows.get('t1')).toMatchObject({ done: true, nextId: next.id })
   })
 
+  it.each([
+    ['2026-11-14', '2026-11-15'],
+    ['2026-11-12', '2026-11-13'],
+  ])('completing an overdue daily task due %s schedules the next day, %s', async (due, nextDue) => {
+    const t = table({ ...meds, due })
+    await t.handle(t.toggle('t1'))
+    expect(occurrences(t.rows)).toMatchObject([{ due: nextDue, done: false }])
+  })
+
+  it('a daily task set to repeat after completion counts from the day it was completed', async () => {
+    const t = table({ ...meds, due: '2026-11-14', repeatFrom: 'done' })
+    await t.handle(t.toggle('t1'))
+    expect(occurrences(t.rows)).toMatchObject([{ due: '2026-11-16', done: false }])
+  })
+
   it('a normal Undo takes the next occurrence back', async () => {
     const t = table(meds)
     await t.handle(t.toggle('t1'))
