@@ -51,6 +51,9 @@ type Props = {
   onBriefing: (id: string | null) => void
   unreadBriefings: boolean
   brief: Brief
+  /** A note to open on Notes (from a notification), and what to call once it's open. */
+  noteId?: string | null
+  onNoteOpened?: () => void
 }
 
 export function DesktopApp({
@@ -73,6 +76,8 @@ export function DesktopApp({
   onBriefing,
   unreadBriefings,
   brief,
+  noteId,
+  onNoteOpened,
 }: Props) {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   // The add-task sheet, with the due date to start from (today when not given).
@@ -170,7 +175,7 @@ export function DesktopApp({
         )}
         {tab === 'notes' && (
           <Suspense fallback={<div>Loading notes…</div>}>
-            <Notes tasks={taskApi} categories={categories} desktop />
+            <Notes tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
           </Suspense>
         )}
         {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}

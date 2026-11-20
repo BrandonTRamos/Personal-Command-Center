@@ -4,6 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-20
+
+### Added
+- Ask an agent a follow-up question about research on a note. Once findings are in, type a question in the box under them and tap Ask. The question shows as "Waiting for an answer" until an agent replies, and the answer appears under it. The card shows the latest question; the note shows them all. Make it a task copies the questions and answers into the task's notes.
+- A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
+
 ## 2026-11-19
 
 ### Fixed

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { NewTask, Note } from '../data/types'
+import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
+import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
 import { NoteSheet } from '../components/NoteSheet'
 import { toISODate } from '../lib/dates'
-import { findingsMeta, noteLabel, noteMeta, researchState, taskFromNote } from '../lib/notes'
+import { canAskFollowUp, findingsMeta, followUpsOf, noteLabel, noteMeta, researchState, taskFromNote } from '../lib/notes'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNotes } from '../lib/useNotes'
@@ -23,20 +24,30 @@ type Props = {
   desktop?: boolean
   /** Phone: back to More. */
   onBack?: () => void
+  /** A note to open (from a "Research ready" notification); `onOpened` is called once it's open. */
+  openNoteId?: string | null
+  onOpened?: () => void
 }
 
 const UNDO_MS = 8000
 
 /** More > Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
-export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
+export function Notes({ tasks, categories, desktop = false, onBack, openNoteId, onOpened }: Props) {
   const api = useNotes()
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The sheet: a new note (null id) or the one being edited.
-  const [editing, setEditing] = useState<{ id: string | null } | null>(null)
+  const [chosen, setChosen] = useState<{ id: string | null } | null>(null)
+  // Opened from a notification: that note's sheet, once the note has loaded, until it's closed.
+  const notified = openNoteId && api.notes.some((n) => n.id === openNoteId) ? { id: openNoteId } : null
+  const editing = chosen ?? notified
+  const setEditing = (next: { id: string | null } | null) => {
+    setChosen(next)
+    if (notified) onOpened?.()
+  }
   const [deleteId, setDeleteId] = useState<string | null>(null)
   // The note being made into a task, as it stood (with any edits from the sheet).
-  const [making, setMaking] = useState<Note | null>(null)
+  const [making, setMaking] = useState<{ note: Note; followUps: NoteFollowUp[] } | null>(null)
   // The note just moved to Tasks, for Undo.
   const [moved, setMoved] = useState<{ note: Note; taskId: string } | null>(null)
   const editNote = editing?.id ? api.notes.find((n) => n.id === editing.id) : undefined
@@ -48,16 +59,17 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
     return () => window.clearTimeout(timer)
   }, [moved])
 
-  const makeTask = (note: Note) => {
+  // The task carries the note's follow-ups too, unless they're being removed with the findings.
+  const makeTask = (note: Note, dropFollowUps = false) => {
     setEditing(null)
-    setMaking(note)
+    setMaking({ note, followUps: dropFollowUps ? [] : followUpsOf(note.id, api.followUps) })
   }
 
   const addTask = (task: NewTask) => {
     if (!making) return
     const { id, saved } = tasks.add(task)
-    api.moveToTask(making.id, id, saved)
-    setMoved({ note: making, taskId: id })
+    api.moveToTask(making.note.id, id, saved)
+    setMoved({ note: making.note, taskId: id })
   }
 
   const undoMove = () => {
@@ -111,8 +123,9 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
                   <p className="note-text">
                     <Linkify text={note.text} />
                   </p>
-                  <NoteResearch note={note} now={now} />
+                  <NoteResearch note={note} followUps={followUpsOf(note.id, api.followUps)} now={now} />
                 </RowOpen>
+                {canAskFollowUp(note) && <AskFollowUp note={note} onAsk={(question) => api.ask(note.id, question)} />}
                 <footer className="note-foot">
                   <span className="note-meta">
                     {note.source && <SparkIcon size={13} />}
@@ -146,6 +159,8 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
           note={editNote}
           onSave={(fields) => (editNote ? api.update(editNote.id, fields) : api.add(fields))}
           onClose={() => setEditing(null)}
+          followUps={editNote ? followUpsOf(editNote.id, api.followUps) : undefined}
+          onAsk={editNote ? (question) => api.ask(editNote.id, question) : undefined}
           onMakeTask={
             editNote
               ? (edit) => {
@@ -157,7 +172,7 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
                     edit.removeFindings
                   if (changed) api.update(editNote.id, edit)
                   const { removeFindings, ...fields } = edit
-                  makeTask({ ...editNote, ...fields, ...(removeFindings ? { findings: undefined } : {}) })
+                  makeTask({ ...editNote, ...fields, ...(removeFindings ? { findings: undefined } : {}) }, removeFindings)
                 }
               : undefined
           }
@@ -173,7 +188,7 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
       )}
       {making && (
         <AddTaskSheet
-          start={taskFromNote(making, toISODate(now))}
+          start={taskFromNote(making.note, toISODate(now), making.followUps)}
           categories={categories}
           onAdd={addTask}
           onClose={() => setMaking(null)}
@@ -194,8 +209,11 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
   )
 }
 
-/** Under a note's text: "Research requested" while an agent hasn't answered, then its findings (first lines). */
-function NoteResearch({ note, now }: { note: Note; now: Date }) {
+/**
+ * Under a note's text: "Research requested" while an agent hasn't answered, then its findings (first lines) and the
+ * latest follow-up question (all of them are in the sheet).
+ */
+function NoteResearch({ note, followUps, now }: { note: Note; followUps: NoteFollowUp[]; now: Date }) {
   const state = researchState(note)
   if (state === 'none') return null
   if (state === 'requested') {
@@ -206,15 +224,24 @@ function NoteResearch({ note, now }: { note: Note; now: Date }) {
       </span>
     )
   }
+  const earlier = followUps.length - 1
   return (
-    <div className="note-findings">
-      <span className="note-findings-who">
-        <SearchIcon size={13} />
-        {findingsMeta(note, now)}
-      </span>
-      <p className="note-findings-text clamped">
-        <Linkify text={note.findings!} />
-      </p>
-    </div>
+    <>
+      <div className="note-findings">
+        <span className="note-findings-who">
+          <SearchIcon size={13} />
+          {findingsMeta(note, now)}
+        </span>
+        <p className="note-findings-text clamped">
+          <Linkify text={note.findings!} />
+        </p>
+      </div>
+      {earlier > 0 && (
+        <span className="note-follow-ups-more">
+          {earlier} earlier {earlier === 1 ? 'question' : 'questions'}
+        </span>
+      )}
+      <FollowUpThread followUps={followUps.slice(-1)} now={now} clamped />
+    </>
   )
 }

@@ -2,7 +2,7 @@
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
-import type { Briefing, CalendarEvent, Note, Order, Summary, Task } from './types'
+import type { Briefing, CalendarEvent, Note, NoteFollowUp, Order, Summary, Task } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -78,6 +78,18 @@ export function mockNotes(now: Date): Note[] {
     {
       id: 'n3', createdAt: at(4 * 24 * 60), updatedAt: at(4 * 24 * 60), title: 'Gift ideas for Mom',
       text: 'Pottery class for two\nThe blue scarf from the market\nFramed photo from the lake trip',
+    },
+  ]
+}
+
+/** A follow-up on the winter tires note, answered. */
+export function mockFollowUps(now: Date): NoteFollowUp[] {
+  const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
+  return [
+    {
+      id: 'f1', noteId: 'n5', question: 'Would all-weather tires like the CrossClimate 2 cover both?', createdAt: at(40), updatedAt: at(20),
+      answer: 'Mostly, yes. All-weather tires carry the snowflake rating, so they grip far better than all-seasons in cold and light snow, and you keep them on all year (no second set of rims).\n\n- About 10% shorter tread life than all-seasons\n- Still behind dedicated winter tires on ice\n\nhttps://www.tirerack.com/tires/tiretech',
+      answeredBy: 'Research agent', answeredAt: at(20),
     },
   ]
 }

@@ -99,6 +99,21 @@ export type Note = {
   updatedAt?: string
 }
 
+/** A question the user asked about a note's research findings, and the agent's answer once it comes (src/lib/notes.ts). */
+export type NoteFollowUp = {
+  id: string
+  noteId: string
+  question: string
+  /** Unset while waiting for an agent (MCP get_research_requests / post_research with follow_up_id). */
+  answer?: string
+  answeredBy?: string
+  /** ISO datetime the answer was posted. */
+  answeredAt?: string
+  /** When it was asked. */
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** Where an order is (src/lib/orders.ts). The first four are outstanding; the rest are done. */
 export type OrderStatus = 'ordered' | 'shipped' | 'out_for_delivery' | 'delayed' | 'arrived' | 'returned' | 'cancelled'
 

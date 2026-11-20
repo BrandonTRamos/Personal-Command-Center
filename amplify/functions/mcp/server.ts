@@ -1,8 +1,19 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
-import type { Note, Order } from '../../../src/data/types'
-import { checkFindings, checkNote, FINDINGS_MAX, NOTE_TEXT_MAX, NOTE_TITLE_MAX, researchQueue, researchRefusal } from '../../../src/lib/notes'
+import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
+import {
+  checkFindings,
+  checkNote,
+  FINDINGS_MAX,
+  followUpQueue,
+  followUpRefusal,
+  followUpsOf,
+  NOTE_TEXT_MAX,
+  NOTE_TITLE_MAX,
+  researchQueue,
+  researchRefusal,
+} from '../../../src/lib/notes'
 import {
   checkOrder,
   doneOrders,
@@ -102,6 +113,11 @@ export type Store = {
   getNote(id: string): Promise<Note | null>
   /** Stores an agent's findings on a note, replacing any earlier ones. */
   postResearch(input: { id: string; findings: string; source: string }): Promise<void>
+  /** Every follow-up question the user asked about findings, answered or not. */
+  followUps(): Promise<NoteFollowUp[]>
+  getFollowUp(id: string): Promise<NoteFollowUp | null>
+  /** Stores an agent's answer to a follow-up question, replacing any earlier one. */
+  answerFollowUp(input: { id: string; answer: string; source: string }): Promise<void>
   /** Every order on the Orders screen, outstanding and done. */
   listOrders(): Promise<Order[]>
   getOrder(id: string): Promise<Order | null>
@@ -291,18 +307,22 @@ const TOOLS = [
   {
     name: 'get_research_requests',
     description:
-      "List the notes the user wants researched: they switched Research on for these notes on the Notes screen of their app. Oldest first. Look into each one (what the note asks or is about), then post what you found with post_research. A note leaves this list once it has findings.",
+      "List the research the user is waiting for, oldest first. `notes`: notes they switched Research on for on the Notes screen of their app; look into each one (what the note asks or is about), then post what you found with post_research. A note leaves this list once it has findings. `followUps`: questions the user asked about findings already posted; each comes with its note, the findings and earlier questions and answers. Answer each with post_research, passing its note_id and follow_up_id, and the answer as `findings`. A question leaves this list once it's answered.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'post_research',
     description:
-      `Post your research findings on a note from get_research_requests. They show under the note in the user's app, tagged with your agent name, and replace any earlier findings on it. Write plain text, not Markdown: lead with the answer, keep it short and scannable, use line breaks and "- " bullets, and put source links (full https URLs) on their own lines; they become tappable. Max ${FINDINGS_MAX} characters.`,
+      `Post your research findings on a note from get_research_requests. They show under the note in the user's app, tagged with your agent name, and replace any earlier findings on it. With follow_up_id, \`findings\` is instead your answer to that follow-up question: it shows under the question and leaves the findings as they are. Write plain text, not Markdown: lead with the answer, keep it short and scannable, use line breaks and "- " bullets, and put source links (full https URLs) on their own lines; they become tappable. The user gets a notification. Max ${FINDINGS_MAX} characters.`,
     inputSchema: {
       type: 'object',
       properties: {
         note_id: { type: 'string', description: 'The note\'s id from get_research_requests.' },
-        findings: { type: 'string', description: 'What you found, as plain text with line breaks.' },
+        findings: { type: 'string', description: 'What you found (or your answer to the follow-up question), as plain text with line breaks.' },
+        follow_up_id: {
+          type: 'string',
+          description: 'To answer a follow-up question from get_research_requests `followUps`: its id. Leave out when posting findings.',
+        },
       },
       required: ['note_id', 'findings'],
       additionalProperties: false,
@@ -549,15 +569,42 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       return { id, source: agent.name }
     }
     case 'get_research_requests': {
-      const notes = researchQueue(await store.researchNotes())
+      const [notes, followUps] = await Promise.all([store.researchNotes(), store.followUps()])
+      // Follow-ups can be on notes whose Research switch is now off, so their notes are looked up one by one.
+      const asked = [...new Set(followUps.filter((f) => !f.answer).map((f) => f.noteId))]
+      const askedNotes = (await Promise.all(asked.map((id) => store.getNote(id)))).filter((n): n is Note => n !== null)
       return {
-        notes: notes.map((n) => ({ id: n.id, title: n.title ?? null, text: n.text, addedBy: n.source ?? 'user', createdAt: n.createdAt ?? null })),
+        notes: researchQueue(notes).map((n) => ({
+          id: n.id,
+          title: n.title ?? null,
+          text: n.text,
+          addedBy: n.source ?? 'user',
+          createdAt: n.createdAt ?? null,
+        })),
+        followUps: followUpQueue(askedNotes, followUps).map(({ followUp, note }) => ({
+          id: followUp.id,
+          noteId: note.id,
+          question: followUp.question,
+          askedAt: followUp.createdAt ?? null,
+          note: { title: note.title ?? null, text: note.text, findings: note.findings ?? null, findingsBy: note.researchSource ?? null },
+          earlier: followUpsOf(note.id, followUps)
+            .filter((f) => f.answer && (f.createdAt ?? '') <= (followUp.createdAt ?? ''))
+            .map((f) => ({ question: f.question, answer: f.answer!, answeredBy: f.answeredBy ?? null })),
+        })),
       }
     }
     case 'post_research': {
       const id = text(args.note_id, 'note_id', 100, true)!
+      const followUpId = text(args.follow_up_id, 'follow_up_id', 100, false)
       const findings = checkFindings(args.findings)
       if (!findings.ok) throw new ToolError(findings.error)
+      if (followUpId) {
+        const [followUp, note] = await Promise.all([store.getFollowUp(followUpId), store.getNote(id)])
+        const refusal = followUpRefusal(followUp, note, id)
+        if (refusal) throw new ToolError(refusal)
+        await store.answerFollowUp({ id: followUpId, answer: findings.findings, source: agent.name })
+        return { id, followUpId, source: agent.name }
+      }
       const refusal = researchRefusal(await store.getNote(id))
       if (refusal) throw new ToolError(refusal)
       await store.postResearch({ id, findings: findings.findings, source: agent.name })

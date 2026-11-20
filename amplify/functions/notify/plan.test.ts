@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from '../../../src/data/types'
-import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanInput } from './plan'
+import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanAnswer, type PlanFindings, type PlanInput } from './plan'
 
 const tz = 'America/New_York'
 const at = (iso: string) => new Date(iso)
@@ -260,5 +260,58 @@ describe('order updates', () => {
       title: 'Cancelled: Running shoes',
       body: 'Updated by Inbox agent',
     })
+  })
+})
+
+describe('research and follow-up answers', () => {
+  const findings = (over: Partial<PlanFindings> = {}): PlanFindings => ({
+    id: 'n1',
+    title: 'Whole-house humidifier',
+    text: 'Aprilaire 600 vs 700?',
+    findings: '\nThe 700 is fan-powered and fits up to 4,200 sq ft.\nMore detail.',
+    researchSource: 'Research agent',
+    researchedAt: '2026-10-21T15:50:00Z',
+    ...over,
+  })
+  const answer = (over: Partial<PlanAnswer> = {}): PlanAnswer => ({
+    id: 'f1',
+    note: { id: 'n1', text: 'Aprilaire 600 vs 700?' },
+    answer: 'Yes, the 600 is quieter.',
+    answeredBy: 'Research agent',
+    answeredAt: '2026-10-21T15:55:00Z',
+    ...over,
+  })
+  const notes = (research: PlanInput['research'], extra: Partial<PlanInput> = {}) =>
+    plan(base(noon, { brief: { count: 0 }, tasksDueToday: 0, research, ...extra }))
+
+  it('pushes findings and answers posted in the last hour, opening the note', () => {
+    expect(notes({ findings: [findings()], answers: [answer()] })).toEqual([
+      {
+        key: 'research:n1:2026-10-21T15:50:00Z',
+        title: 'Research ready: Whole-house humidifier',
+        body: 'Research agent: The 700 is fan-powered and fits up to 4,200 sq ft.',
+        url: 'https://app/?note=n1',
+        tag: 'note:n1',
+      },
+      {
+        key: 'answer:f1:2026-10-21T15:55:00Z',
+        title: 'Answer ready: Aprilaire 600 vs 700?',
+        body: 'Research agent: Yes, the 600 is quieter.',
+        url: 'https://app/?note=n1',
+        tag: 'note:n1',
+      },
+    ])
+  })
+
+  it('skips old, already sent, task and switched-off ones', () => {
+    expect(notes({ findings: [findings({ researchedAt: '2026-10-21T14:30:00Z' })], answers: [] })).toHaveLength(0)
+    expect(notes({ findings: [findings({ taskId: 't1' })], answers: [answer({ note: { id: 'n1', text: 'x', taskId: 't1' } })] })).toHaveLength(0)
+    expect(notes({ findings: [findings()], answers: [] }, { sent: new Set(['research:n1:2026-10-21T15:50:00Z']) })).toHaveLength(0)
+    expect(notes({ findings: [findings()], answers: [answer()] }, { settings: { ...DEFAULT_SETTINGS, researchEnabled: false } })).toHaveLength(0)
+  })
+
+  it('shortens a long first line', () => {
+    const [note] = notes({ findings: [], answers: [answer({ answer: 'x'.repeat(200), answeredBy: undefined })] })
+    expect(note.body).toBe(`An agent: ${'x'.repeat(119)}…`)
   })
 })

@@ -9,6 +9,7 @@ const row = {
   reminderMinutes: 30,
   briefingsEnabled: true,
   ordersEnabled: false,
+  researchEnabled: false,
 }
 
 describe('loadOutcome', () => {
@@ -17,10 +18,15 @@ describe('loadOutcome', () => {
   })
 
   it('fills fields older rows lack with the defaults', () => {
-    const old = { ...row, briefingsEnabled: null, ordersEnabled: undefined }
+    const old = { ...row, briefingsEnabled: null, ordersEnabled: undefined, researchEnabled: null }
     expect(loadOutcome({ data: old })).toEqual({
       kind: 'saved',
-      settings: { ...row, briefingsEnabled: DEFAULT_SETTINGS.briefingsEnabled, ordersEnabled: DEFAULT_SETTINGS.ordersEnabled },
+      settings: {
+        ...row,
+        briefingsEnabled: DEFAULT_SETTINGS.briefingsEnabled,
+        ordersEnabled: DEFAULT_SETTINGS.ordersEnabled,
+        researchEnabled: DEFAULT_SETTINGS.researchEnabled,
+      },
     })
   })
 

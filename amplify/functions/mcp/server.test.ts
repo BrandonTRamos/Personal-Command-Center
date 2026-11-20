@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { Note, Order } from '../../../src/data/types'
+import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
+let followUps: NoteFollowUp[] = []
 let orders: Order[] = []
 
 const store: Store = {
@@ -32,6 +33,15 @@ const store: Store = {
   },
   async postResearch(input) {
     calls.push(['research', input])
+  },
+  async followUps() {
+    return followUps
+  },
+  async getFollowUp(id) {
+    return followUps.find((f) => f.id === id) ?? null
+  },
+  async answerFollowUp(input) {
+    calls.push(['answer', input])
   },
   async listOrders() {
     return orders
@@ -78,6 +88,7 @@ async function tool(name: string, args: Record<string, unknown>) {
 beforeEach(() => {
   calls = []
   notes = []
+  followUps = []
   orders = []
 })
 
@@ -381,7 +392,65 @@ describe('research', () => {
         { id: 'a', title: 'Tires', text: 'Winter tires worth it?', addedBy: 'Inbox agent', createdAt: '2026-11-10T10:00:00Z' },
         { id: 'b', title: null, text: 'Best heat pump for a cold climate?', addedBy: 'user', createdAt: '2026-11-12T10:00:00Z' },
       ],
+      followUps: [],
     })
+  })
+
+  it('lists unanswered follow-up questions, oldest first, with the note, findings and earlier answers', async () => {
+    notes = [
+      // Research switched off after the findings came back: questions about them still count.
+      { id: 'tires', title: 'Tires', text: 'Winter tires?', findings: 'All-seasons are fine.', researchSource: 'Researcher' },
+      { id: 'pump', text: 'Heat pump?', research: true, findings: 'Yes.' },
+      { id: 'task', text: 'x', research: true, findings: 'y', taskId: 't1' },
+    ]
+    followUps = [
+      { id: 'f3', noteId: 'tires', question: 'What about studded ones?', createdAt: '2026-11-12T10:00:00Z' },
+      { id: 'f1', noteId: 'tires', question: 'All-weather?', answer: 'Mostly.', answeredBy: 'Researcher', createdAt: '2026-11-10T10:00:00Z' },
+      { id: 'f2', noteId: 'pump', question: 'Rebates?', createdAt: '2026-11-11T10:00:00Z' },
+      { id: 'f4', noteId: 'task', question: 'Gone?', createdAt: '2026-11-09T10:00:00Z' },
+      { id: 'f5', noteId: 'deleted', question: 'Gone too?', createdAt: '2026-11-09T10:00:00Z' },
+    ]
+    const { result } = await tool('get_research_requests', {})
+    expect(result.followUps).toEqual([
+      {
+        id: 'f2', noteId: 'pump', question: 'Rebates?', askedAt: '2026-11-11T10:00:00Z',
+        note: { title: null, text: 'Heat pump?', findings: 'Yes.', findingsBy: null },
+        earlier: [],
+      },
+      {
+        id: 'f3', noteId: 'tires', question: 'What about studded ones?', askedAt: '2026-11-12T10:00:00Z',
+        note: { title: 'Tires', text: 'Winter tires?', findings: 'All-seasons are fine.', findingsBy: 'Researcher' },
+        earlier: [{ question: 'All-weather?', answer: 'Mostly.', answeredBy: 'Researcher' }],
+      },
+    ])
+  })
+
+  it('answers a follow-up question without touching the findings', async () => {
+    notes = [{ id: 'a', text: 'Winter tires?', findings: 'Fine.' }]
+    followUps = [{ id: 'f1', noteId: 'a', question: 'Studded?' }]
+    const { result, stored } = await tool('post_research', { note_id: 'a', follow_up_id: 'f1', findings: '  Not needed.  ' })
+    expect(stored).toEqual({ id: 'f1', answer: 'Not needed.', source: 'Grokbot' })
+    expect(result).toEqual({ id: 'a', followUpId: 'f1', source: 'Grokbot' })
+    expect(calls).toHaveLength(0)
+  })
+
+  it.each([
+    [{ note_id: 'a', follow_up_id: 'missing', findings: 'x' }, /No follow-up question/],
+    [{ note_id: 'b', follow_up_id: 'f1', findings: 'x' }, /about another note \(note_id a\)/],
+    [{ note_id: 'task', follow_up_id: 'f2', findings: 'x' }, /made into a task/],
+    [{ note_id: 'a', follow_up_id: 'f1' }, /findings is required/],
+  ])('refuses the answer %j', async (args, message) => {
+    notes = [
+      { id: 'a', text: 'x', findings: 'y' },
+      { id: 'b', text: 'x', findings: 'y' },
+      { id: 'task', text: 'x', findings: 'y', taskId: 't1' },
+    ]
+    followUps = [
+      { id: 'f1', noteId: 'a', question: 'q' },
+      { id: 'f2', noteId: 'task', question: 'q' },
+    ]
+    expect((await tool('post_research', args)).error).toMatch(message)
+    expect(calls).toHaveLength(0)
   })
 
   it('posts trimmed findings tagged with the agent', async () => {
