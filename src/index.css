@@ -261,6 +261,44 @@ h2 {
 
 .tab:active { transform: scale(0.95); }
 
+/* The bar leaves room on its right for the round search button (like the search tab in iOS 26). */
+.tabbar { right: calc(16px + var(--tabbar-h) + 8px); }
+
+.tabbar-search {
+  position: absolute;
+  right: 16px;
+  bottom: var(--tabbar-gap);
+  z-index: 4;
+  width: var(--tabbar-h);
+  height: var(--tabbar-h);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--bar-border);
+  border-radius: 50%;
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 10px 30px var(--shadow), 0 1px 3px var(--shadow);
+  color: var(--text);
+  transition: transform 120ms ease;
+}
+
+.tabbar-search:active { transform: scale(0.92); }
+
+/* Takes focus during the tap that opens search so iOS raises the keyboard, then hands it to the search box. */
+.keyboard-proxy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* avoids iOS zoom-on-focus */
+  pointer-events: none;
+}
+
 /* More groups the phone's secondary destinations. */
 .more-list { overflow: hidden; }
 
@@ -2995,3 +3033,109 @@ button.event-chip { border-left: 4px solid var(--c); }
 .merge-pick-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .detail-label { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); }
 .btn.merge-btn { flex: none; min-height: 44px; padding: 0 16px; font-size: 14px; }
+
+/* ---------- Global search ---------- */
+
+/* A tall sheet on the phone, a palette near the top on desktop (desktop.css). The sheet itself scrolls (so a swipe
+   down from the top closes it) with the search box pinned above the results. */
+.sheet.search-sheet {
+  height: 92dvh;
+  gap: 0;
+  padding-top: 0;
+  /* Room for the keyboard (set from the visual viewport), so the last results can scroll above it. */
+  padding-bottom: calc(var(--sheet-bottom) + var(--keyboard, 0px));
+  background: var(--bg);
+}
+
+.app .sheet.search-sheet { padding-top: 0; }
+.app .sheet.search-sheet::before { z-index: 2; }
+
+.search-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 calc(-1 * var(--sheet-x));
+  padding: 20px var(--sheet-x) 12px;
+  background: var(--bg);
+}
+
+.app .search-head { padding-top: 26px; }
+
+.search-box { flex: 1; min-width: 0; }
+.search-cancel { margin-right: -8px; }
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 6px;
+}
+
+.search-section { display: flex; flex-direction: column; gap: 8px; }
+
+.search-section-title {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.search-list { display: flex; flex-direction: column; overflow: hidden; }
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 14px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.search-row + .search-row { border-top: 1px solid var(--divider); }
+
+.search-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--text-2);
+}
+
+.search-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.search-row-text strong,
+.search-row-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-row-text strong { font-size: 15px; font-weight: 700; }
+.search-row-text span { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.search-row-text span[data-late] { color: var(--danger); }
+.search-row[data-done] strong { font-weight: 600; color: var(--text-2); }
+
+.search-more { align-self: flex-start; min-height: 36px; }
+
+.search-empty,
+.search-hint {
+  padding: 8px 12px 24px;
+  font-size: 14px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.search-empty { padding-top: 32px; }

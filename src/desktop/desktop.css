@@ -879,3 +879,49 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 }
 
 .bf-view .reader-name { font-size: 17px; white-space: normal; }
+
+/* ---------- Global search ---------- */
+
+/* Search in the sidebar, styled as a field with its shortcut. */
+.dt-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  margin: 0 0 16px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.dt-search:hover { border-color: var(--text-2); color: var(--text-2); }
+
+.dt-search kbd {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+/* A command palette near the top of the window rather than a centred dialog. */
+.dt-app .search-backdrop { align-items: flex-start; padding-top: 10vh; }
+
+.dt-app .sheet.search-sheet {
+  max-width: 640px;
+  height: auto;
+  max-height: 76vh;
+  padding-top: 0;
+}
+
+.dt-app .search-row[data-active='true'] { background: var(--chip); }
+.dt-app .search-row[data-active='true'] .search-icon { background: var(--card); }

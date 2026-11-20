@@ -496,6 +496,18 @@ const FEATURES = [
     ],
     files: ['src/screens/Notes.tsx', 'src/components/NoteSheet.tsx', 'src/components/NoteFollowUps.tsx', 'src/lib/notes.ts', 'src/lib/useNotes.ts', 'amplify/functions/mcp/server.ts'],
   },
+  // Search
+  {
+    id: 'global-search', area: 'Search', name: 'Global search',
+    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages, opened from any tab: the round search button beside the phone\'s tab bar, or Search in the desktop sidebar (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The sheet searches what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
+      'searchAll needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next one) and one per house job, and puts sections that match by title first.',
+      'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
+    ],
+    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/components/TabBar.tsx', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/desktop/DesktopApp.tsx'],
+  },
   // Orders
   {
     id: 'orders', area: 'Orders', name: 'Orders on the way',

@@ -278,8 +278,8 @@ export function matchCategory(raw: string | null | undefined, existing: string[]
   return existing.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name
 }
 
-/** Everything a task can be found by in the search box, lower-cased. */
-function searchText(task: Task, now: Date): string {
+/** Everything a task can be found by in the search box (and global search), lower-cased. */
+export function searchText(task: Task, now: Date): string {
   let repeat = ''
   try {
     repeat = task.repeat ? ruleLabel(task.repeat, task.repeatFrom) : ''
