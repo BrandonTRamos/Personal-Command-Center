@@ -1,5 +1,6 @@
 // What to notify about right now. Pure (no AWS or network) so it can be tested on its own.
 import type { Order } from '../../../src/data/types'
+import { noteLabel } from '../../../src/lib/notes'
 import { arrivalTiming, isOpenStatus, orderLabel, statusLabel } from '../../../src/lib/orders'
 import { reminderMoment, timeLabel, wallMinutes, type ReminderFields } from '../../../src/lib/taskTime'
 import { isWaiting } from '../../../src/lib/waiting'
@@ -34,6 +35,8 @@ export type NotifySettings = {
   briefingsEnabled: boolean
   /** When an agent adds an order or changes its status. */
   ordersEnabled: boolean
+  /** When an agent posts research findings on a note or answers a follow-up question. */
+  researchEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: NotifySettings = {
@@ -43,6 +46,7 @@ export const DEFAULT_SETTINGS: NotifySettings = {
   reminderMinutes: 15,
   briefingsEnabled: false,
   ordersEnabled: true,
+  researchEnabled: true,
 }
 
 /** Lead times offered in the app. The sender runs every 5 minutes, so reminders land within 5 minutes of the lead. */
@@ -63,6 +67,20 @@ export type PlanInput = {
   tasks: PlanTask[]
   /** Orders whose status changed in the last `ORDER_WINDOW` minutes (older ones are ignored anyway). */
   orders: Order[]
+  /** Notes whose findings were posted, and follow-up questions answered, in the last `RESEARCH_WINDOW` minutes. */
+  research?: { findings: PlanFindings[]; answers: PlanAnswer[] }
+}
+
+/** A note with findings an agent posted (MCP post_research). */
+export type PlanFindings = { id: string; title?: string; text: string; taskId?: string; findings: string; researchSource?: string; researchedAt: string }
+
+/** An agent's answer to a follow-up question, with the note it's about. */
+export type PlanAnswer = {
+  id: string
+  note: { id: string; title?: string; text: string; taskId?: string }
+  answer: string
+  answeredBy?: string
+  answeredAt: string
 }
 
 export type Note = { key: string; title: string; body: string; url: string; tag: string }
@@ -96,6 +114,9 @@ export const BRIEFING_WINDOW = 60
 
 /** Only order changes this recent are pushed, so turning the setting on (or a sender outage) doesn't replay old ones. */
 export const ORDER_WINDOW = 60
+
+/** Likewise for research findings and follow-up answers. */
+export const RESEARCH_WINDOW = 60
 
 /**
  * The sender runs every 5 minutes, so a task reminder goes out on the run nearest its time: up to this many minutes
@@ -243,7 +264,43 @@ export function plan(input: PlanInput): Note[] {
     if (Number.isNaN(age) || age < -5 || age > ORDER_WINDOW || sent.has(key)) continue
     notes.push({ key, ...orderNote(o, date), url: `${appUrl}/?page=orders`, tag: `order:${o.id}` })
   }
+
+  // Research findings and follow-up answers. Only agents post them, and a note made into a task has left the screen.
+  const fresh = (iso: string) => {
+    const age = (now.getTime() - new Date(iso).getTime()) / 60_000
+    return !Number.isNaN(age) && age >= -5 && age <= RESEARCH_WINDOW
+  }
+  const research = settings.researchEnabled ? input.research : undefined
+  for (const n of research?.findings ?? []) {
+    // Keyed by when they were posted, so findings posted again (after the user removed them) are pushed again.
+    const key = `research:${n.id}:${n.researchedAt}`
+    if (n.taskId || !fresh(n.researchedAt) || sent.has(key)) continue
+    notes.push({
+      key,
+      title: `Research ready: ${noteLabel(n)}`,
+      body: `${n.researchSource || 'An agent'}: ${firstLine(n.findings)}`,
+      url: `${appUrl}/?note=${encodeURIComponent(n.id)}`,
+      tag: `note:${n.id}`,
+    })
+  }
+  for (const a of research?.answers ?? []) {
+    const key = `answer:${a.id}:${a.answeredAt}`
+    if (a.note.taskId || !fresh(a.answeredAt) || sent.has(key)) continue
+    notes.push({
+      key,
+      title: `Answer ready: ${noteLabel(a.note)}`,
+      body: `${a.answeredBy || 'An agent'}: ${firstLine(a.answer)}`,
+      url: `${appUrl}/?note=${encodeURIComponent(a.note.id)}`,
+      tag: `note:${a.note.id}`,
+    })
+  }
   return notes
+}
+
+/** The first non-empty line of an agent's text, shortened for a notification. */
+function firstLine(text: string): string {
+  const line = text.split('\n').find((l) => l.trim())?.trim() ?? ''
+  return line.length > 120 ? `${line.slice(0, 119)}…` : line
 }
 
 /** Within this many seconds of being added, a status is the order's first: "New order", not a change. */

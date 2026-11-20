@@ -4,7 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { Note, Order } from '../../../src/data/types'
+import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -57,6 +57,21 @@ function toNote(n: NoteRow): Note {
     researchedAt: n.researchedAt ?? undefined,
     createdAt: n.createdAt,
     updatedAt: n.updatedAt,
+  }
+}
+
+type FollowUpRow = Schema['NoteFollowUp']['type']
+
+function toFollowUp(f: FollowUpRow): NoteFollowUp {
+  return {
+    id: f.id,
+    noteId: f.noteId,
+    question: f.question,
+    answer: f.answer ?? undefined,
+    answeredBy: f.answeredBy ?? undefined,
+    answeredAt: f.answeredAt ?? undefined,
+    createdAt: f.createdAt,
+    updatedAt: f.updatedAt,
   }
 }
 
@@ -137,6 +152,21 @@ const store: Store = {
 
   async postResearch({ id, findings, source }) {
     checked(await client.models.Note.update({ id, findings, researchSource: source, researchedAt: new Date().toISOString() }))
+  },
+
+  async followUps() {
+    const rows = await listAll((nextToken) => client.models.NoteFollowUp.list({ limit: PAGE_SIZE, nextToken }))
+    return rows.map(toFollowUp)
+  },
+
+  async getFollowUp(id) {
+    const { data, errors } = await client.models.NoteFollowUp.get({ id })
+    if (errors) throw new Error(`Get failed: ${JSON.stringify(errors)}`)
+    return data ? toFollowUp(data) : null
+  },
+
+  async answerFollowUp({ id, answer, source }) {
+    checked(await client.models.NoteFollowUp.update({ id, answer, answeredBy: source, answeredAt: new Date().toISOString() }))
   },
 
   async listOrders() {

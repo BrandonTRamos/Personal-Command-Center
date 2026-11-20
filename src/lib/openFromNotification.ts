@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 
 // A notification's URL says what to open (amplify/functions/notify/plan.ts): `/?briefing=<id>` for a new briefing,
-// `/?page=orders` for an order update. If the app is already open, the service worker posts that URL to it instead of
+// `/?page=orders` for an order update, `/?note=<id>` for research findings or a follow-up answer. If the app is already open, the service worker posts that URL to it instead of
 // reloading (public/push-sw.js).
 
-export type NotificationTarget = { briefing: string } | { page: 'orders' }
+export type NotificationTarget = { briefing: string } | { page: 'orders' } | { note: string }
 
 export function targetIn(url: string): NotificationTarget | null {
   let params: URLSearchParams
@@ -15,12 +15,20 @@ export function targetIn(url: string): NotificationTarget | null {
   }
   const briefing = params.get('briefing')
   if (briefing) return { briefing }
+  const note = params.get('note')
+  if (note) return { note }
   if (params.get('page') === 'orders') return { page: 'orders' }
   return null
 }
 
 /** What the app was opened for, if a notification opened it. */
 export const targetFromUrl = () => targetIn(location.href)
+
+/** The note the app was opened for, if any. */
+export const noteFromUrl = () => {
+  const target = targetFromUrl()
+  return target && 'note' in target ? target.note : null
+}
 
 /** The briefing the app was opened for, if any. */
 export const briefingFromUrl = () => {

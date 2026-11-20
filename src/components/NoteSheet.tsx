@@ -1,11 +1,12 @@
 import { useState, type SubmitEvent } from 'react'
-import type { Note } from '../data/types'
-import { checkNote, findingsMeta, noteMeta, NOTE_TEXT_MAX, NOTE_TITLE_MAX } from '../lib/notes'
+import type { Note, NoteFollowUp } from '../data/types'
+import { canAskFollowUp, checkNote, findingsMeta, noteMeta, NOTE_TEXT_MAX, NOTE_TITLE_MAX } from '../lib/notes'
 import { useNow } from '../lib/now'
 import type { NoteEdit } from '../lib/useNotes'
 import { useSheet } from '../lib/useSheet'
 import { CheckSquareIcon, SearchIcon } from './Icons'
 import { Linkify } from './Linkify'
+import { AskFollowUp, FollowUpThread } from './NoteFollowUps'
 
 type Props = {
   /** The note being edited; none for a new one. */
@@ -15,10 +16,14 @@ type Props = {
   /** Existing notes only: the note as it stands in the sheet, to make into a task. */
   onMakeTask?: (edit: NoteEdit) => void
   onDelete?: () => void
+  /** Existing notes: the follow-up questions about its findings, oldest first. */
+  followUps?: NoteFollowUp[]
+  /** Asks the agents a follow-up question (saved at once, not on Save). */
+  onAsk?: (question: string) => void
 }
 
-/** Writes a new note, or edits one (with Research, its findings, Make it a task and Delete). */
-export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete }: Props) {
+/** Writes a new note, or edits one (with Research, its findings and follow-ups, Make it a task and Delete). */
+export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followUps = [], onAsk }: Props) {
   const sheetRef = useSheet(onClose)
   const now = useNow()
   const [title, setTitle] = useState(note?.title ?? '')
@@ -106,9 +111,14 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete }: Props
             </p>
           </section>
         )}
+        {findings && note && (
+          <FollowUpThread followUps={followUps} now={now} />
+        )}
+        {findings && note && onAsk && canAskFollowUp(note) && <AskFollowUp note={note} onAsk={onAsk} />}
         {removeFindings && (
           <p className="muted-13 note-findings-removed">
-            {research ? 'Findings will be removed when you save, and an agent will research this again.' : 'Findings will be removed when you save.'}{' '}
+            {followUps.length ? 'Findings and follow-up questions' : 'Findings'} will be removed when you save
+            {research ? ', and an agent will research this again.' : '.'}{' '}
             <button type="button" className="link-btn" onClick={() => setRemoveFindings(false)}>
               Undo
             </button>
