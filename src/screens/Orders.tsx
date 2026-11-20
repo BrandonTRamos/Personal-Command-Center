@@ -28,12 +28,14 @@ type Props = {
   desktop?: boolean
   /** Phone: back to More. */
   onBack?: () => void
+  /** An order picked in search: opened once the list has loaded (a new object opens it again). */
+  open?: { id: string } | null
 }
 
 const UNDO_MS = 8000
 
 /** More > Orders: what's on the way, grouped and coloured by status, with when each should arrive. */
-export function Orders({ desktop = false, onBack }: Props) {
+export function Orders({ desktop = false, onBack, open }: Props) {
   const api = useOrders()
   const now = useNow()
   const today = toISODate(now)
@@ -46,6 +48,17 @@ export function Orders({ desktop = false, onBack }: Props) {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   // The order just marked arrived, as it was, for Undo.
   const [arrived, setArrived] = useState<Order | null>(null)
+  // The order picked in search, opened once on the view that lists it (On the way / Done).
+  const [opened, setOpened] = useState<object | null>(null)
+  if (open && open !== opened && api.ready) {
+    setOpened(open)
+    const order = api.orders.find((o) => o.id === open.id)
+    if (order) {
+      setFilter(null)
+      setView(isOpenStatus(order.status) ? 'open' : 'done')
+      setEditing({ id: order.id })
+    }
+  }
   const editOrder = editing?.id ? api.orders.find((o) => o.id === editing.id) : undefined
   const deleteOrder = api.orders.find((o) => o.id === deleteId)
 
@@ -54,6 +67,7 @@ export function Orders({ desktop = false, onBack }: Props) {
   const shown = filter ? groups.filter((g) => g.status === filter) : groups
   const count = (status: OrderStatus) => groups.find((g) => g.status === status)?.orders.length ?? 0
   const openCount = groups.reduce((n, g) => n + g.orders.length, 0)
+
 
   useEffect(() => {
     if (!arrived) return

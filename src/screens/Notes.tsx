@@ -23,12 +23,14 @@ type Props = {
   desktop?: boolean
   /** Phone: back to More. */
   onBack?: () => void
+  /** A note picked in search: opened once the list has loaded (a new object opens it again). */
+  open?: { id: string } | null
 }
 
 const UNDO_MS = 8000
 
 /** More > Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
-export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
+export function Notes({ tasks, categories, desktop = false, onBack, open }: Props) {
   const api = useNotes()
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
@@ -39,8 +41,15 @@ export function Notes({ tasks, categories, desktop = false, onBack }: Props) {
   const [making, setMaking] = useState<Note | null>(null)
   // The note just moved to Tasks, for Undo.
   const [moved, setMoved] = useState<{ note: Note; taskId: string } | null>(null)
+  // The note picked in search, opened once (it may have been deleted since).
+  const [opened, setOpened] = useState<object | null>(null)
+  if (open && open !== opened && api.ready) {
+    setOpened(open)
+    if (api.notes.some((n) => n.id === open.id)) setEditing({ id: open.id })
+  }
   const editNote = editing?.id ? api.notes.find((n) => n.id === editing.id) : undefined
   const deleteNote = api.notes.find((n) => n.id === deleteId)
+
 
   useEffect(() => {
     if (!moved) return

@@ -1,10 +1,13 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { AddTaskSheet } from './components/AddTaskSheet'
 import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
+import { EventSheet } from './components/EventSheet'
+import { SettingsSheet } from './components/SettingsSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { TabBar } from './components/TabBar'
 import type { MobileTab, Page } from './components/tabs'
+import type { CalendarEvent } from './data/types'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
@@ -13,6 +16,8 @@ import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useBadgeSeen } from './lib/badge'
 import { useNow } from './lib/now'
 import { useIsDesktop } from './lib/useIsDesktop'
+import type { SearchTarget } from './lib/search'
+import { useSearchShortcut } from './lib/useSearchShortcut'
 import { useSummaries } from './lib/useSummaries'
 import { deleteTaskMessage, taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
@@ -28,6 +33,7 @@ const House = lazy(() => import('./screens/House').then(m => ({ default: m.House
 const Notes = lazy(() => import('./screens/Notes').then(m => ({ default: m.Notes })))
 const Orders = lazy(() => import('./screens/Orders').then(m => ({ default: m.Orders })))
 const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.AwsScreen })))
+const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ default: m.SearchSheet })))
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
@@ -46,6 +52,14 @@ function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
+  // Global search, and what it opens: an event's sheet, Settings, or a note or order on its own screen.
+  const [searching, setSearching] = useState(false)
+  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [focus, setFocus] = useState<{ kind: 'note' | 'order'; id: string } | null>(null)
+  // iOS only raises the keyboard for a field focused during the tap itself; the search sheet loads a moment later, so
+  // this hidden field takes focus in the tap and hands it to the sheet's search box (the keyboard stays up).
+  const keyboardRef = useRef<HTMLInputElement>(null)
   const taskApi = useTasks()
   const { tasks: allTasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder } = taskApi
   const tasks = useMemo(() => regularTasks(allTasks), [allTasks])
@@ -69,7 +83,26 @@ function App() {
   const openAdd = (due?: string) => setAdding({ due })
   const goTo = (next: Page | 'more', day?: string) => {
     setTab(next)
+    setFocus(null)
     setCalendarDay(day)
+  }
+  const openSearch = () => {
+    keyboardRef.current?.focus({ preventScroll: true })
+    setSearching(true)
+  }
+  // Desktop has its own (DesktopApp).
+  useSearchShortcut(() => !desktop && setSearching(true))
+  const pickSearch = (target: SearchTarget) => {
+    if (target.kind === 'page') {
+      if (target.page === 'settings') setSettingsOpen(true)
+      else goTo(target.page)
+    } else if (target.kind === 'task') setOpenId(target.id)
+    else if (target.kind === 'event') setOpenEvent(target.event)
+    else if (target.kind === 'briefing') setBriefingId(target.id)
+    else {
+      goTo(target.kind === 'note' ? 'notes' : 'orders')
+      setFocus({ kind: target.kind, id: target.id })
+    }
   }
   const openTask = allTasks.find((t) => t.id === openId)
   const openMaintenance = openTask?.maintenanceId ? maintenanceGroups(allTasks).find(g => g.id === openTask.maintenanceId) : undefined
@@ -141,17 +174,23 @@ function App() {
         {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
         {page === 'notes' && (
           <Suspense fallback={<div className="screen">Loading notes…</div>}>
-            <Notes tasks={briefTasks} categories={categories} onBack={() => goTo('more')} />
+            <Notes
+              tasks={briefTasks}
+              categories={categories}
+              onBack={() => goTo('more')}
+              open={focus?.kind === 'note' ? focus : null}
+            />
           </Suspense>
         )}
         {page === 'orders' && (
           <Suspense fallback={<div className="screen">Loading orders…</div>}>
-            <Orders onBack={() => goTo('more')} />
+            <Orders onBack={() => goTo('more')} open={focus?.kind === 'order' ? focus : null} />
           </Suspense>
         )}
         {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} onBack={() => goTo('more')} /></Suspense>}
       </main>
-      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} />
+      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
+      <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
       <UpdateBanner />
       <SaveErrorToast />
       {page === 'aws' && (
@@ -159,6 +198,19 @@ function App() {
           <AwsScreen onClose={() => goTo('more')} />
         </Suspense>
       )}
+      {searching && (
+        <Suspense fallback={null}>
+          <SearchSheet
+            tasks={allTasks}
+            events={events}
+            briefings={briefings.briefings}
+            onPick={pickSearch}
+            onClose={() => setSearching(false)}
+          />
+        </Suspense>
+      )}
+      {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
       {reading && (
         <BriefingReader
           briefing={reading}

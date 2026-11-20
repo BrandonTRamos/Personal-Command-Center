@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-20
+
+### Added
+- Search everything from any screen. On the phone, tap the round search button beside the tab bar; on a computer, click Search in the sidebar or press ⌘K (Ctrl+K on Windows) or /. One box finds tasks, events, notes, orders, house jobs, briefings and the app's pages, with the best matches first. Tap a result to open it.
+
 ## 2026-11-19
 
 ### Fixed

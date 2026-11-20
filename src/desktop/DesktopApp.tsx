@@ -4,7 +4,8 @@ import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
-import { NotesIcon, PackageIcon, ServerIcon, SettingsIcon } from '../components/Icons'
+import { EventSheet } from '../components/EventSheet'
+import { NotesIcon, PackageIcon, SearchIcon, ServerIcon, SettingsIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { SyncStatus } from '../components/SyncStatus'
 import { ThemeSelect } from '../components/ThemeSelect'
@@ -22,11 +23,15 @@ import { TasksDesktop } from './TasksDesktop'
 import { TodayDesktop } from './TodayDesktop'
 import { maintenanceGroups, clearableCompletedTasks } from '../lib/maintenance'
 import type { TaskApi } from '../lib/useTasks'
+import type { SearchTarget } from '../lib/search'
+import { isApple } from '../lib/platform'
+import { useSearchShortcut } from '../lib/useSearchShortcut'
 
 const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
 const Notes = lazy(() => import('../screens/Notes').then(m => ({ default: m.Notes })))
 const Orders = lazy(() => import('../screens/Orders').then(m => ({ default: m.Orders })))
 const AwsScreen = lazy(() => import('../screens/Aws').then((m) => ({ default: m.AwsScreen })))
+const SearchSheet = lazy(() => import('../components/SearchSheet').then(m => ({ default: m.SearchSheet })))
 const MaintenanceSheet = lazy(() => import('../components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 type Props = {
@@ -87,9 +92,31 @@ export function DesktopApp({
   const doneIds = clearableCompletedTasks(tasks).map((t) => t.id)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   const deleteBriefing = briefings.briefings.find((b) => b.id === deleteBriefingId)
+  // A note or order picked in search, for its screen to open; any other navigation forgets it.
+  const [focus, setFocus] = useState<{ kind: 'note' | 'order'; id: string } | null>(null)
+  const go = (page: Page) => {
+    setFocus(null)
+    onTab(page)
+  }
   const openBriefing = (id: string) => {
     onBriefing(id)
-    onTab('briefings')
+    go('briefings')
+  }
+  // Global search (sidebar button, ⌘K / Ctrl+K or /), and the event it opens.
+  const [searching, setSearching] = useState(false)
+  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
+  useSearchShortcut(() => setSearching(true))
+  const pickSearch = (target: SearchTarget) => {
+    if (target.kind === 'page') {
+      if (target.page === 'settings') setSettingsOpen(true)
+      else go(target.page)
+    } else if (target.kind === 'task') setOpenId(target.id)
+    else if (target.kind === 'event') setOpenEvent(target.event)
+    else if (target.kind === 'briefing') openBriefing(target.id)
+    else {
+      go(target.kind === 'note' ? 'notes' : 'orders')
+      setFocus({ kind: target.kind, id: target.id })
+    }
   }
 
   return (
@@ -99,6 +126,11 @@ export function DesktopApp({
           <Logo size={34} className="dt-logo" />
           <span className="dt-brand-name">Command Center</span>
         </div>
+        <button type="button" className="dt-search" onClick={() => setSearching(true)}>
+          <SearchIcon size={18} />
+          Search
+          <kbd aria-label={isApple() ? 'Command K' : 'Control K'}>{isApple() ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
         <ThemeSelect className="dt-theme" />
         <button type="button" className="dt-settings" onClick={() => setSettingsOpen(true)}>
           <SettingsIcon size={18} />
@@ -106,7 +138,7 @@ export function DesktopApp({
         </button>
         <nav className="dt-nav" aria-label="Main">
           {TABS.map(({ id, label, Icon }) => (
-            <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => onTab(id)}>
+            <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => go(id)}>
               <Icon size={20} strokeWidth={1.8} />
               {label}
               {id === 'briefings' && unreadBriefings && (
@@ -117,15 +149,15 @@ export function DesktopApp({
               )}
             </button>
           ))}
-          <button type="button" aria-current={tab === 'notes' ? 'page' : undefined} onClick={() => onTab('notes')}>
+          <button type="button" aria-current={tab === 'notes' ? 'page' : undefined} onClick={() => go('notes')}>
             <NotesIcon size={20} strokeWidth={1.8} />
             Notes
           </button>
-          <button type="button" aria-current={tab === 'orders' ? 'page' : undefined} onClick={() => onTab('orders')}>
+          <button type="button" aria-current={tab === 'orders' ? 'page' : undefined} onClick={() => go('orders')}>
             <PackageIcon size={20} strokeWidth={1.8} />
             Orders
           </button>
-          <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => onTab('aws')}>
+          <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => go('aws')}>
             <ServerIcon size={20} strokeWidth={1.8} />
             AWS
           </button>
@@ -147,7 +179,7 @@ export function DesktopApp({
             tasks={tasks}
             events={events}
             onToggle={onToggle}
-            onNavigate={onTab}
+            onNavigate={go}
             onAdd={(due) => setAdding({ due })}
             onOpen={setOpenId}
             briefings={briefings.briefings}
@@ -165,12 +197,17 @@ export function DesktopApp({
         )}
         {tab === 'orders' && (
           <Suspense fallback={<div>Loading orders…</div>}>
-            <Orders desktop />
+            <Orders desktop open={focus?.kind === 'order' ? focus : null} />
           </Suspense>
         )}
         {tab === 'notes' && (
           <Suspense fallback={<div>Loading notes…</div>}>
-            <Notes tasks={taskApi} categories={categories} desktop />
+            <Notes
+              tasks={taskApi}
+              categories={categories}
+              desktop
+              open={focus?.kind === 'note' ? focus : null}
+            />
           </Suspense>
         )}
         {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}
@@ -194,6 +231,18 @@ export function DesktopApp({
       </main>
       <UpdateBanner />
       <SaveErrorToast />
+      {searching && (
+        <Suspense fallback={null}>
+          <SearchSheet
+            tasks={taskApi.tasks}
+            events={events}
+            briefings={briefings.briefings}
+            onPick={pickSearch}
+            onClose={() => setSearching(false)}
+          />
+        </Suspense>
+      )}
+      {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
 
       {adding && (
