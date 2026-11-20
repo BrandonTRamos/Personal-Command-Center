@@ -8,6 +8,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Added
 - Search everything from any screen. On the phone, tap the round search button beside the tab bar; on a computer, click Search in the sidebar or press ⌘K (Ctrl+K on Windows) or /. One box finds tasks, events, notes, orders, house jobs, briefings and the app's pages, with the best matches first. Tap a result to open it.
+- Ask an agent a follow-up question about research on a note. Once findings are in, type a question in the box under them and tap Ask. The question shows as "Waiting for an answer" until an agent replies, and the answer appears under it. The card shows the latest question; the note shows them all. Make it a task copies the questions and answers into the task's notes.
+- A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
 
 ## 2026-11-19
 

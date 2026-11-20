@@ -530,6 +530,17 @@ textarea.note-field { min-height: 180px; }
 .note-findings-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-findings-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .note-findings-removed .link-btn { display: inline; min-height: 0; padding: 0; font-size: 13px; }
+/* Follow-up questions about the findings: each question, then the agent's answer (or Waiting), and the Ask box. */
+.note-follow-ups { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.note-follow-up { display: flex; flex-direction: column; gap: 6px; }
+.note-question { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.note-question-who { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.note-question-text { font-size: 14px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-follow-ups-more { font-size: 12px; font-weight: 600; color: var(--text-2); padding: 0 2px; }
+.note-ask { display: flex; gap: 8px; }
+.note-ask .field { flex: 1; min-width: 0; }
+.note-ask .btn { flex: none; padding: 0 18px; }
+.note-card .note-ask { padding-bottom: 4px; }
 
 /* Compact title: a slim frosted bar with the screen's name, faded in once the large title scrolls away (iOS style).
    Positioned against .main, so it stays put while the screen scrolls under it. */

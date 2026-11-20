@@ -7,7 +7,7 @@ import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
 import { isWaiting } from '../../../src/lib/waiting'
-import { badgeCount, DEFAULT_SETTINGS, localNow, ORDER_WINDOW, plan } from './plan'
+import { badgeCount, DEFAULT_SETTINGS, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -38,7 +38,8 @@ export const handler = async () => {
   const now = new Date()
   const { date } = localNow(now, TIMEZONE)
   const orderSince = new Date(now.getTime() - ORDER_WINDOW * 60_000).toISOString()
-  const [stored, logs, summaries, allTasks, events, briefings, orders] = await Promise.all([
+  const researchSince = new Date(now.getTime() - RESEARCH_WINDOW * 60_000).toISOString()
+  const [stored, logs, summaries, allTasks, events, briefings, orders, researched, answered] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ limit: PAGE_SIZE, nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
@@ -55,7 +56,26 @@ export const handler = async () => {
     listAll((nextToken) => client.models.Briefing.list({ limit: PAGE_SIZE, nextToken })),
     // Only orders whose status changed recently can be pushed.
     listAll((nextToken) => client.models.Order.list({ filter: { statusAt: { gt: orderSince } }, limit: PAGE_SIZE, nextToken })),
+    // Likewise research findings and follow-up answers posted recently.
+    listAll((nextToken) => client.models.Note.list({ filter: { researchedAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.NoteFollowUp.list({ filter: { answeredAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
   ])
+  // The notes answered questions are about (usually none or one).
+  const answers = (
+    await Promise.all(
+      answered.map(async (f): Promise<PlanAnswer | null> => {
+        const { data: note } = await client.models.Note.get({ id: f.noteId })
+        if (!note || !f.answer || !f.answeredAt) return null
+        return {
+          id: f.id,
+          note: { id: note.id, title: note.title ?? undefined, text: note.text, taskId: note.taskId ?? undefined },
+          answer: f.answer,
+          answeredBy: f.answeredBy ?? undefined,
+          answeredAt: f.answeredAt,
+        }
+      }),
+    )
+  ).filter((a): a is PlanAnswer => a !== null)
   const tasks = allTasks.filter(t => !t.maintenanceArchived)
   // What the brief shows right now: today's items and ones snoozed into today, minus checked-off and still-snoozed.
   const localDate = (iso: string) => localNow(new Date(iso), TIMEZONE).date
@@ -74,6 +94,7 @@ export const handler = async () => {
           reminderMinutes: stored.data.reminderMinutes,
           briefingsEnabled: stored.data.briefingsEnabled ?? DEFAULT_SETTINGS.briefingsEnabled,
           ordersEnabled: stored.data.ordersEnabled ?? DEFAULT_SETTINGS.ordersEnabled,
+          researchEnabled: stored.data.researchEnabled ?? DEFAULT_SETTINGS.researchEnabled,
         }
       : DEFAULT_SETTINGS,
     appUrl: APP_URL,
@@ -94,6 +115,24 @@ export const handler = async () => {
       statusBy: o.statusBy ?? undefined,
       createdAt: o.createdAt,
     })),
+    research: {
+      findings: researched.flatMap((n) =>
+        n.findings && n.researchedAt
+          ? [
+              {
+                id: n.id,
+                title: n.title ?? undefined,
+                text: n.text,
+                taskId: n.taskId ?? undefined,
+                findings: n.findings,
+                researchSource: n.researchSource ?? undefined,
+                researchedAt: n.researchedAt,
+              },
+            ]
+          : [],
+      ),
+      answers,
+    },
   })
 
   // Each device's icon badge counts what's new since the app was last open there. A closed app's badge only changes

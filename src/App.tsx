@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { AddTaskSheet } from './components/AddTaskSheet'
 import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
@@ -10,7 +10,7 @@ import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
-import { briefingFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
+import { briefingFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useBadgeSeen } from './lib/badge'
@@ -37,11 +37,13 @@ const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ d
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
-  // Opened from a notification: start on that briefing, or on Orders for an order update.
+  // Opened from a notification: start on that briefing, on Orders for an order update, or on that note's research.
   const [page, setTab] = useState<Page | 'more'>(() => {
     const target = targetFromUrl()
-    return !target ? 'today' : 'briefing' in target ? 'briefings' : target.page
+    return !target ? 'today' : 'briefing' in target ? 'briefings' : 'note' in target ? 'notes' : target.page
   })
+  const [noteId, setNoteId] = useState<string | null>(noteFromUrl)
+  const noteOpened = useCallback(() => setNoteId(null), [])
   const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
@@ -52,11 +54,11 @@ function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
-  // Global search, and what it opens: an event's sheet, Settings, or a note or order on its own screen.
+  // Global search, and what it opens: an event's sheet, Settings, or an order on its screen (a note goes through noteId).
   const [searching, setSearching] = useState(false)
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [focus, setFocus] = useState<{ kind: 'note' | 'order'; id: string } | null>(null)
+  const [orderFocus, setOrderFocus] = useState<{ id: string } | null>(null)
   // iOS only raises the keyboard for a field focused during the tap itself; the search sheet loads a moment later, so
   // this hidden field takes focus in the tap and hands it to the sheet's search box (the keyboard stays up).
   const keyboardRef = useRef<HTMLInputElement>(null)
@@ -69,6 +71,10 @@ function App() {
   const briefings = useBriefings()
   useOpenFromNotification((target) => {
     if ('page' in target) return setTab(target.page)
+    if ('note' in target) {
+      setNoteId(target.note)
+      return setTab('notes')
+    }
     setBriefingId(target.briefing)
     setTab('briefings')
   })
@@ -83,7 +89,7 @@ function App() {
   const openAdd = (due?: string) => setAdding({ due })
   const goTo = (next: Page | 'more', day?: string) => {
     setTab(next)
-    setFocus(null)
+    setOrderFocus(null)
     setCalendarDay(day)
   }
   const openSearch = () => {
@@ -99,9 +105,12 @@ function App() {
     } else if (target.kind === 'task') setOpenId(target.id)
     else if (target.kind === 'event') setOpenEvent(target.event)
     else if (target.kind === 'briefing') setBriefingId(target.id)
-    else {
-      goTo(target.kind === 'note' ? 'notes' : 'orders')
-      setFocus({ kind: target.kind, id: target.id })
+    else if (target.kind === 'note') {
+      goTo('notes')
+      setNoteId(target.id)
+    } else {
+      goTo('orders')
+      setOrderFocus({ id: target.id })
     }
   }
   const openTask = allTasks.find((t) => t.id === openId)
@@ -132,6 +141,9 @@ function App() {
           onBriefing={setBriefingId}
           unreadBriefings={unreadBriefings}
           brief={brief}
+          noteId={noteId}
+          onNoteOpened={noteOpened}
+          onOpenNote={setNoteId}
         />
       </Suspense>
     )
@@ -174,17 +186,12 @@ function App() {
         {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
         {page === 'notes' && (
           <Suspense fallback={<div className="screen">Loading notes…</div>}>
-            <Notes
-              tasks={briefTasks}
-              categories={categories}
-              onBack={() => goTo('more')}
-              open={focus?.kind === 'note' ? focus : null}
-            />
+            <Notes tasks={briefTasks} categories={categories} onBack={() => goTo('more')} openNoteId={noteId} onOpened={noteOpened} />
           </Suspense>
         )}
         {page === 'orders' && (
           <Suspense fallback={<div className="screen">Loading orders…</div>}>
-            <Orders onBack={() => goTo('more')} open={focus?.kind === 'order' ? focus : null} />
+            <Orders onBack={() => goTo('more')} open={orderFocus} />
           </Suspense>
         )}
         {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} onBack={() => goTo('more')} /></Suspense>}

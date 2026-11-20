@@ -56,6 +56,11 @@ type Props = {
   onBriefing: (id: string | null) => void
   unreadBriefings: boolean
   brief: Brief
+  /** A note to open on Notes (from a notification), and what to call once it's open. */
+  noteId?: string | null
+  onNoteOpened?: () => void
+  /** Opens a note on Notes (picked in search), through `noteId`. */
+  onOpenNote: (id: string) => void
 }
 
 export function DesktopApp({
@@ -78,6 +83,9 @@ export function DesktopApp({
   onBriefing,
   unreadBriefings,
   brief,
+  noteId,
+  onNoteOpened,
+  onOpenNote,
 }: Props) {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   // The add-task sheet, with the due date to start from (today when not given).
@@ -92,10 +100,10 @@ export function DesktopApp({
   const doneIds = clearableCompletedTasks(tasks).map((t) => t.id)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   const deleteBriefing = briefings.briefings.find((b) => b.id === deleteBriefingId)
-  // A note or order picked in search, for its screen to open; any other navigation forgets it.
-  const [focus, setFocus] = useState<{ kind: 'note' | 'order'; id: string } | null>(null)
+  // An order picked in search, for Orders to open; any other navigation forgets it. (A note goes through noteId.)
+  const [orderFocus, setOrderFocus] = useState<{ id: string } | null>(null)
   const go = (page: Page) => {
-    setFocus(null)
+    setOrderFocus(null)
     onTab(page)
   }
   const openBriefing = (id: string) => {
@@ -113,9 +121,12 @@ export function DesktopApp({
     } else if (target.kind === 'task') setOpenId(target.id)
     else if (target.kind === 'event') setOpenEvent(target.event)
     else if (target.kind === 'briefing') openBriefing(target.id)
-    else {
-      go(target.kind === 'note' ? 'notes' : 'orders')
-      setFocus({ kind: target.kind, id: target.id })
+    else if (target.kind === 'note') {
+      go('notes')
+      onOpenNote(target.id)
+    } else {
+      go('orders')
+      setOrderFocus({ id: target.id })
     }
   }
 
@@ -197,17 +208,12 @@ export function DesktopApp({
         )}
         {tab === 'orders' && (
           <Suspense fallback={<div>Loading orders…</div>}>
-            <Orders desktop open={focus?.kind === 'order' ? focus : null} />
+            <Orders desktop open={orderFocus} />
           </Suspense>
         )}
         {tab === 'notes' && (
           <Suspense fallback={<div>Loading notes…</div>}>
-            <Notes
-              tasks={taskApi}
-              categories={categories}
-              desktop
-              open={focus?.kind === 'note' ? focus : null}
-            />
+            <Notes tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
           </Suspense>
         )}
         {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}

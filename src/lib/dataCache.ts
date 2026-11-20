@@ -2,9 +2,9 @@
 // a cold start can show them straight away while the live queries load. Like briefingCache, saved copies belong to the
 // signed-in session: signing out (or losing the session) deletes them and stops late writes from putting them back.
 
-export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'orders'
+export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders'
 
-const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'orders']
+const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders']
 /** Bump when a saved shape changes, so an older copy is ignored rather than misread. */
 const VERSION = 1
 /** Live updates can come in bursts; save the latest list once things settle. */

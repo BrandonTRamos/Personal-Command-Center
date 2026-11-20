@@ -106,6 +106,24 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()]),
 
   /**
+   * A question the user asked about a note's research findings ("Ask a follow-up"). Agents find unanswered ones with
+   * MCP get_research_requests and answer with post_research (`follow_up_id`). A row of its own, not a list on the
+   * Note, so a question asked while an agent is answering another can't overwrite it. Rules in src/lib/notes.ts.
+   * Deleted with its note (or its findings).
+   */
+  NoteFollowUp: a
+    .model({
+      noteId: a.id().required(),
+      question: a.string().required(),
+      /** The agent's answer; unset while it's waiting for one. */
+      answer: a.string(),
+      /** The agent that answered. */
+      answeredBy: a.string(),
+      answeredAt: a.datetime(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
+  /**
    * Something bought and not yet (or recently) delivered, on the Orders screen (More > Orders). Added and updated by
    * the user or by agents (MCP add_order, update_order, get_orders). Rules for its fields are in src/lib/orders.ts.
    * Kept until the user deletes it.
@@ -218,6 +236,8 @@ const schema = a.schema({
       briefingsEnabled: a.boolean(),
       /** Notify when an agent adds an order or changes its status. Null on older rows, which means on. */
       ordersEnabled: a.boolean(),
+      /** Notify when an agent posts research findings or answers a follow-up question. Null on older rows, which means on. */
+      researchEnabled: a.boolean(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

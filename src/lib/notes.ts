@@ -1,11 +1,13 @@
 // Notes (More > Notes): rules shared by the app and the MCP add_note tool. No DOM or AWS imports.
-import type { NewTask, Note } from '../data/types'
+import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { dayLabel } from './briefings'
 
 export const NOTE_TITLE_MAX = 200
 export const NOTE_TEXT_MAX = 5000
 /** Research findings an agent posts (MCP post_research); well under AppSync's 240 KB message cap. */
 export const FINDINGS_MAX = 20000
+/** A follow-up question about a note's findings ("Ask a follow-up"). */
+export const QUESTION_MAX = 1000
 /** Task titles are capped at 200 characters (add_task); a longer first line is cut with an ellipsis. */
 const TASK_TITLE_MAX = 200
 
@@ -83,19 +85,89 @@ export function checkFindings(value: unknown): { ok: true; findings: string } | 
   return { ok: true, findings }
 }
 
+/** A follow-up question, trimmed, or why it can't be asked. */
+export function checkQuestion(value: string): { ok: true; question: string } | { ok: false; error: string } {
+  const question = value.trim()
+  if (!question) return { ok: false, error: 'Type a question first' }
+  if (question.length > QUESTION_MAX) return { ok: false, error: `Questions can be at most ${QUESTION_MAX} characters` }
+  return { ok: true, question }
+}
+
+/** Follow-up questions can be asked once an agent has posted findings, while the note is on the Notes screen. */
+export function canAskFollowUp(note: Pick<Note, 'findings' | 'taskId'>): boolean {
+  return Boolean(note.findings) && !note.taskId
+}
+
+/** A note's follow-up questions, in the order they were asked. */
+export function followUpsOf(noteId: string, followUps: NoteFollowUp[]): NoteFollowUp[] {
+  return followUps.filter((f) => f.noteId === noteId).sort(askedOrder)
+}
+
+const askedOrder = (a: NoteFollowUp, b: NoteFollowUp) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id)
+
+/**
+ * The questions agents should answer (MCP get_research_requests): unanswered, on notes still on the Notes screen with
+ * findings, oldest first, each with its note.
+ */
+export function followUpQueue(notes: Note[], followUps: NoteFollowUp[]): { followUp: NoteFollowUp; note: Note }[] {
+  const byId = new Map(notes.map((n) => [n.id, n]))
+  return followUps
+    .filter((f) => !f.answer)
+    .sort(askedOrder)
+    .flatMap((followUp) => {
+      const note = byId.get(followUp.noteId)
+      return note && canAskFollowUp(note) ? [{ followUp, note }] : []
+    })
+}
+
+/** Why an agent can't answer this follow-up question on note `noteId` (null = it can). Answering again replaces the answer. */
+export function followUpRefusal(followUp: NoteFollowUp | null, note: Pick<Note, 'taskId'> | null, noteId: string): string | null {
+  if (!followUp) return 'No follow-up question with that id'
+  if (followUp.noteId !== noteId) return `That follow-up question is about another note (note_id ${followUp.noteId})`
+  if (!note) return 'No note with that id'
+  if (note.taskId) return 'That note was made into a task and is no longer on the Notes screen'
+  return null
+}
+
+/** "You · Today, 10:14 AM": when a follow-up was asked. */
+export function askedMeta(followUp: NoteFollowUp, now: Date): string {
+  return whoWhen('You', followUp.createdAt, now)
+}
+
+/** "Research agent · Today, 10:20 AM": who answered a follow-up and when. */
+export function answerMeta(followUp: NoteFollowUp, now: Date): string {
+  return whoWhen(followUp.answeredBy || 'Agent', followUp.answeredAt, now)
+}
+
+/** The ask box's label, naming the agent that researched it: "Ask Research agent a follow-up". */
+export function askLabel(note: Pick<Note, 'researchSource'>): string {
+  return `Ask ${note.researchSource || 'the agent'} a follow-up`
+}
+
+/** Follow-ups as text for a task's notes: "Q: …" then "A (agent): …", or "(no answer yet)". */
+function followUpText(followUps: NoteFollowUp[]): string {
+  if (!followUps.length) return ''
+  const items = followUps.map((f) =>
+    f.answer ? `Q: ${f.question}\nA (${f.answeredBy || 'agent'}): ${f.answer}` : `Q: ${f.question}\n(no answer yet)`,
+  )
+  return `Follow-ups:\n${items.join('\n\n')}`
+}
+
 /**
  * The task a note becomes ("Make it a task"), as the add-task sheet's starting values: the title (else the text's
  * first line) as the task's title, and the whole text as its notes unless the title already says it all, followed by
  * any research findings (the note leaves the screen, so they'd be lost otherwise). Due today; an agent's note keeps
- * the agent as the task's source.
+ * the agent as the task's source. Follow-up questions and answers (`followUps`, the note's own) come after the findings.
  */
-export function taskFromNote(note: Note, today: string): NewTask {
+export function taskFromNote(note: Note, today: string, followUps: NoteFollowUp[] = []): NewTask {
   const firstLine = note.text.split('\n').find((line) => line.trim())?.trim() ?? ''
   const heading = note.title?.trim() || firstLine
   const title = heading.length > TASK_TITLE_MAX ? `${heading.slice(0, TASK_TITLE_MAX - 1)}…` : heading
   const sameAsTitle = !note.title?.trim() && note.text.trim() === title
   const findings = note.findings?.trim() ? `Research (${note.researchSource || 'agent'}):\n${note.findings.trim()}` : ''
-  const description = [sameAsTitle ? '' : note.text.trim(), findings].filter(Boolean).join('\n\n')
+  const description = [sameAsTitle ? '' : note.text.trim(), findings, findings ? followUpText(followUps) : '']
+    .filter(Boolean)
+    .join('\n\n')
   return {
     title,
     due: today,

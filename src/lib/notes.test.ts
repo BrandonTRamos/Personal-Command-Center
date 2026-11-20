@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Note } from '../data/types'
+import type { Note, NoteFollowUp } from '../data/types'
 import {
-  checkFindings, checkNote, findingsMeta, noteLabel, noteMeta, researchQueue, researchRefusal, researchState, shownNotes, taskFromNote,
+  answerMeta, askedMeta, askLabel, canAskFollowUp, checkFindings, checkNote, checkQuestion, findingsMeta, followUpQueue,
+  followUpRefusal, followUpsOf, noteLabel, noteMeta, researchQueue, researchRefusal, researchState, shownNotes, taskFromNote,
 } from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
@@ -69,6 +70,17 @@ describe('taskFromNote', () => {
     expect(taskFromNote(note({ text: 'Heat pumps', findings: 'Yes.' }), '2026-11-12').description).toBe('Research (agent):\nYes.')
   })
 
+  it('adds follow-up questions and answers after the findings', () => {
+    const researched = note({ text: 'Tires', findings: 'Fine.', researchSource: 'Researcher' })
+    const asked: NoteFollowUp[] = [
+      { id: 'f1', noteId: 'n', question: 'Studded?', answer: 'No.', answeredBy: 'Researcher' },
+      { id: 'f2', noteId: 'n', question: 'Rims?' },
+    ]
+    expect(taskFromNote(researched, '2026-11-12', asked).description).toBe(
+      'Research (Researcher):\nFine.\n\nFollow-ups:\nQ: Studded?\nA (Researcher): No.\n\nQ: Rims?\n(no answer yet)',
+    )
+  })
+
   it('cuts a long title to fit a task', () => {
     const task = taskFromNote(note({ text: 'y'.repeat(300) }), '2026-11-12')
     expect(task.title).toHaveLength(200)
@@ -116,5 +128,61 @@ describe('research', () => {
     const now = new Date('2026-11-12T15:00:00-05:00')
     expect(findingsMeta(note({ researchSource: 'Researcher', researchedAt: '2026-11-12T10:02:00-05:00' }), now)).toBe('Researcher · Today, 10:02 AM')
     expect(findingsMeta(note({}), now)).toBe('Agent')
+  })
+})
+
+describe('follow-up questions', () => {
+  const ask = (over: Partial<NoteFollowUp>): NoteFollowUp => ({ id: 'f', noteId: 'n', question: 'q', ...over })
+
+  it('checks the question', () => {
+    expect(checkQuestion('  Is the 600 loud?  ')).toEqual({ ok: true, question: 'Is the 600 loud?' })
+    expect(checkQuestion('   ')).toMatchObject({ ok: false })
+    expect(checkQuestion('x'.repeat(1001))).toMatchObject({ ok: false })
+    expect(checkQuestion('x'.repeat(1000))).toMatchObject({ ok: true })
+  })
+
+  it('can be asked once there are findings, while the note is on the screen', () => {
+    expect(canAskFollowUp(note({ findings: 'x' }))).toBe(true)
+    expect(canAskFollowUp(note({ research: true }))).toBe(false)
+    expect(canAskFollowUp(note({ findings: 'x', taskId: 't1' }))).toBe(false)
+  })
+
+  it("lists a note's follow-ups in the order they were asked", () => {
+    const list = [
+      ask({ id: 'b', createdAt: '2026-11-12T10:00:00Z' }),
+      ask({ id: 'other', noteId: 'm', createdAt: '2026-11-01T10:00:00Z' }),
+      ask({ id: 'a', createdAt: '2026-11-11T10:00:00Z' }),
+    ]
+    expect(followUpsOf('n', list).map((f) => f.id)).toEqual(['a', 'b'])
+  })
+
+  it('queues unanswered questions on notes still showing findings, oldest first', () => {
+    const notes = [note({ id: 'n', findings: 'x' }), note({ id: 'task', findings: 'x', taskId: 't1' }), note({ id: 'none' })]
+    const list = [
+      ask({ id: 'late', createdAt: '2026-11-12T10:00:00Z' }),
+      ask({ id: 'early', createdAt: '2026-11-10T10:00:00Z' }),
+      ask({ id: 'answered', answer: 'yes', createdAt: '2026-11-09T10:00:00Z' }),
+      ask({ id: 'task', noteId: 'task' }),
+      ask({ id: 'none', noteId: 'none' }),
+      ask({ id: 'deleted', noteId: 'gone' }),
+    ]
+    expect(followUpQueue(notes, list).map(({ followUp }) => followUp.id)).toEqual(['early', 'late'])
+  })
+
+  it('only takes answers for a question on that note, still on the screen', () => {
+    expect(followUpRefusal(ask({}), note({}), 'n')).toBeNull()
+    expect(followUpRefusal(null, note({}), 'n')).toMatch(/No follow-up/)
+    expect(followUpRefusal(ask({ noteId: 'm' }), note({}), 'n')).toMatch(/another note \(note_id m\)/)
+    expect(followUpRefusal(ask({}), null, 'n')).toMatch(/No note/)
+    expect(followUpRefusal(ask({}), note({ taskId: 't1' }), 'n')).toMatch(/made into a task/)
+  })
+
+  it('says who asked and answered, and whom the box asks', () => {
+    const now = new Date('2026-11-12T15:00:00-05:00')
+    const f = ask({ createdAt: '2026-11-12T10:14:00-05:00', answeredBy: 'Researcher', answeredAt: '2026-11-12T10:20:00-05:00' })
+    expect(askedMeta(f, now)).toBe('You · Today, 10:14 AM')
+    expect(answerMeta(f, now)).toBe('Researcher · Today, 10:20 AM')
+    expect(askLabel({ researchSource: 'Researcher' })).toBe('Ask Researcher a follow-up')
+    expect(askLabel({})).toBe('Ask the agent a follow-up')
   })
 })
