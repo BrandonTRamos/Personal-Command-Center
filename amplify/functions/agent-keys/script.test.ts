@@ -28,7 +28,7 @@ describe('terminal key setup', () => {
       expect(() => readFileSync(capture)).toThrow()
       execFileSync('bash', [script, 'Compatible', outputs], { env, stdio: 'pipe' })
       const defaults: string[] = JSON.parse(readFileSync(capture, 'utf8'))
-      expect(JSON.parse(defaults[defaults.indexOf('--item') + 1]).scopes).toEqual({ SS: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_today', 'publish_briefing'] })
+      expect(JSON.parse(defaults[defaults.indexOf('--item') + 1]).scopes).toEqual({ SS: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'get_today', 'publish_briefing'] })
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

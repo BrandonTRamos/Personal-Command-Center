@@ -36,6 +36,8 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
+import { createHouse, updateHouse, listHouse, houseAction, HouseError } from './house'
+import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
@@ -101,6 +103,7 @@ type TaskView = {
 }
 
 export type Store = {
+  maintenance: MaintenanceStore
   /** Resolves a bearer token to the agent it was issued to, or null. */
   authenticate(token: string): Promise<Agent | null>
   /** Today's date in the app's timezone, `YYYY-MM-DD`. */
@@ -363,6 +366,34 @@ const TOOLS = [
     },
   },
   {
+    name: 'get_house',
+    description: 'Read all House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'add_house',
+    description: 'Create a House maintenance job. Read get_house first to avoid duplicates. Frequency controls the units for interval; seasonal jobs use an anchor date.',
+    inputSchema: { type: 'object', properties: {
+      title: { type: 'string' }, area: { type: 'string' }, who: { type: 'string', description: 'DIY or Pro guidance' },
+      frequency: { type: 'string', enum: ['Monthly', 'Every 3 months', 'Yearly', 'Every few years', 'Spring', 'Fall'] },
+      description: { type: 'string', description: 'Instructions' }, notes: { type: 'string' }, due: { type: ['string', 'null'] },
+      last_done: { type: ['string', 'null'] }, interval: { type: ['integer', 'null'], description: 'Months for monthly jobs; years otherwise' }, anchor: { type: ['string', 'null'] },
+    }, required: ['title', 'area', 'who', 'frequency'], additionalProperties: false },
+  },
+  {
+    name: 'update_house',
+    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists.',
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' },
+      due: { type: ['string', 'null'] }, last_done: { type: ['string', 'null'] }, interval: { type: ['integer', 'null'] }, anchor: { type: ['string', 'null'] },
+    }, required: ['id'], additionalProperties: false },
+  },
+  {
+    name: 'house_action',
+    description: 'Complete a maintenance job using its exact current occurrence ID, undo a completion, archive, restore, or retry its next occurrence. Undo requires the exact completion ID. Completion dates cannot be in the future.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { type: 'string', enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }, completed_on: { type: 'string', description: 'Completion date YYYY-MM-DD; defaults to today' } }, required: ['id', 'action'], additionalProperties: false },
+  },
+  {
     name: 'get_today',
     description:
       "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
@@ -529,6 +560,23 @@ function repeat(
 
 async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
+    case 'get_house': {
+      if (Object.keys(args).length) throw new ToolError('get_house takes no arguments')
+      return { jobs: await listHouse(store.maintenance) }
+    }
+    case 'add_house': return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
+    case 'update_house': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      return { job: await updateHouse(store.maintenance, id, fields, store.today()) }
+    }
+    case 'house_action': {
+      for (const key of Object.keys(args)) if (!['id', 'action', 'completed_on'].includes(key)) throw new ToolError(`Unknown field: ${key}`)
+      const id = text(args.id, 'id', 200, true)!
+      const action = text(args.action, 'action', 30, true)!
+      if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
+      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today()) }
+    }
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()
@@ -731,8 +779,8 @@ async function handleMessage(store: Store, agent: Agent, msg: JsonRpcRequest): P
         })
       } catch (err) {
         // Tool failures are reported inside the result so the agent can read and correct them.
-        const message = err instanceof ToolError ? err.message : 'Internal error'
-        if (!(err instanceof ToolError)) console.error('Tool call failed', name, err)
+        const message = err instanceof ToolError || err instanceof HouseError ? err.message : 'Internal error'
+        if (!(err instanceof ToolError) && !(err instanceof HouseError)) console.error('Tool call failed', name, err)
         return rpcResult(msg.id, { content: [{ type: 'text', text: message }], isError: true })
       }
     }

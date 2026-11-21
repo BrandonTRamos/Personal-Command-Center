@@ -1,0 +1,88 @@
+import type { Task } from '../../../src/data/types'
+import { maintenanceGroups, maintenanceInterval, maintenanceSchedule } from '../../../src/lib/maintenance'
+import { firstOnOrAfter } from '../../../src/lib/repeat'
+import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
+
+export class HouseError extends Error {}
+type Input = Record<string, unknown>
+const frequencies = ['Monthly', 'Every 3 months', 'Yearly', 'Every few years', 'Spring', 'Fall']
+const string = (value: unknown, name: string, required = false, max = 5000) => {
+  if (value == null && !required) return ''
+  if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new HouseError(`${name} must be ${required ? 'a nonempty string' : 'a string'} of at most ${max} characters`)
+  return value.trim()
+}
+const date = (value: unknown, name: string): string | null => {
+  if (value == null || value === '') return null
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value + 'T12:00:00Z').toISOString().slice(0, 10) !== value) throw new HouseError(`${name} must be a valid YYYY-MM-DD date`)
+  return value
+}
+const interval = (value: unknown) => {
+  if (value == null) return null
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 999) throw new HouseError('interval must be a whole number from 1 to 999')
+  return value
+}
+const validateKeys = (args: Input, keys: string[]) => { for (const key of Object.keys(args)) if (!keys.includes(key)) throw new HouseError(`Unknown field: ${key}`) }
+const checkedSchedule = (task: Task, patch: Parameters<typeof maintenanceSchedule>[1], today: string) => {
+  try { return maintenanceSchedule(task, patch, today) } catch (error) { throw new HouseError((error as Error).message) }
+}
+export async function listHouse(store: MaintenanceStore) { return maintenanceGroups(await store.list()) }
+export async function createHouse(store: MaintenanceStore, input: Input, today: string, source: string) {
+  validateKeys(input, ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done'])
+  const title = string(input.title, 'title', true, 200)
+  const area = string(input.area, 'area', true, 200)
+  const who = string(input.who, 'who', true, 200)
+  const frequency = string(input.frequency, 'frequency', true, 100)
+  if (!frequencies.includes(frequency)) throw new HouseError(`frequency must be one of: ${frequencies.join(', ')}`)
+  const id = crypto.randomUUID()
+  const base: Task = { id, maintenanceId: id, title, maintenanceArea: area, maintenanceWho: who, maintenanceFrequency: frequency, description: string(input.description, 'description'), notes: string(input.notes, 'notes'), maintenanceArchived: false, done: false, due: null, category: 'Home', priority: 'normal', source }
+  const schedule = checkedSchedule(base, { due: date(input.due, 'due'), lastDone: date(input.last_done, 'last_done'), ...(input.interval === undefined ? {} : { interval: interval(input.interval) }), anchor: date(input.anchor, 'anchor') }, today)
+  const task = await store.create({ ...base, ...schedule })
+  if (input.last_done) {
+    try { await saveMaintenance(store, task.id, { title, description: base.description!, notes: base.notes!, due: schedule.due, lastDone: date(input.last_done, 'last_done'), ...(input.interval === undefined ? {} : { interval: interval(input.interval) }), anchor: date(input.anchor, 'anchor') }, today) }
+    catch { throw new HouseError(`House job ${task.id} was created, but recording last_done failed. Read get_house before retrying.`) }
+  }
+  return task
+}
+export async function updateHouse(store: MaintenanceStore, id: string, input: Input, today: string) {
+  validateKeys(input, ['title', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done'])
+  const groups = await listHouse(store)
+  const group = groups.find(g => g.id === id || g.current?.id === id)
+  if (!group?.current) throw new HouseError('Current maintenance item not found.')
+  if (group.archived) throw new HouseError('Restore this item before editing.')
+  const task = group.current
+  if (input.last_done && group.history.length) throw new HouseError('Last done can only be recorded when there is no service history. Use complete to record work.')
+  const seasonal = ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '')
+  const patch = {
+    title: input.title === undefined ? task.title : string(input.title, 'title', true, 200),
+    description: input.description === undefined ? task.description ?? '' : string(input.description, 'description'),
+    notes: input.notes === undefined ? task.notes ?? '' : string(input.notes, 'notes'),
+    due: input.due === undefined ? task.due : date(input.due, 'due'),
+    lastDone: date(input.last_done, 'last_done'),
+    interval: input.interval === undefined ? (seasonal ? undefined : maintenanceInterval(task) ?? null) : interval(input.interval),
+    anchor: input.anchor === undefined ? (seasonal && task.repeat ? firstOnOrAfter(task.repeat, today) : null) : date(input.anchor, 'anchor'),
+  }
+  checkedSchedule(task, patch, today)
+  await saveMaintenance(store, task.id, patch, today)
+  return (await listHouse(store)).find(g => g.id === group.id)!
+}
+export async function houseAction(store: MaintenanceStore, id: string, action: string, completedOn: string | undefined, today: string) {
+  const group = (await listHouse(store)).find(g => g.id === id || g.current?.id === id || g.history.some(t => t.id === id))
+  if (!group) throw new HouseError('Maintenance item not found.')
+  if (action === 'archive' || action === 'restore') await archiveMaintenance(store, group.id, action === 'archive')
+  else if (action === 'complete') {
+    if (!group.current || group.current.id !== id) throw new HouseError('Provide the current occurrence ID from get_house. If scheduling is pending, retry it first.')
+    if (group.archived) throw new HouseError('Restore this item before recording work.')
+    const completed = date(completedOn ?? today, 'completed_on')!
+    if (completed > today) throw new HouseError('Completion cannot be in the future.')
+    await completeMaintenance(store, group.current.id, completed, today)
+  } else if (action === 'undo') {
+    const history = group.history.find(t => t.id === id)
+    if (!history) throw new HouseError('Provide the completed occurrence ID to undo.')
+    try { await undoMaintenance(store, id) } catch (error) { throw new HouseError((error as Error).message) }
+  } else if (action === 'retry') {
+    const history = group.history.find(t => t.id === id) ?? (group.pending ? group.history[0] : undefined)
+    if (!history) throw new HouseError('Provide the completed occurrence ID to retry.')
+    await ensureMaintenanceNext(store, history.id)
+  } else throw new HouseError('action must be complete, undo, archive, restore, or retry')
+  return (await listHouse(store)).find(g => g.id === group.id)!
+}
