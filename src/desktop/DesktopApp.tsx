@@ -63,6 +63,9 @@ type Props = {
   /** A note to open on Notes (from a notification), and what to call once it's open. */
   noteId?: string | null
   onNoteOpened?: () => void
+  /** A House Job to open (from a booked push), and what to call once it's open. */
+  houseJobId?: string | null
+  onHouseOpened?: () => void
   /** Opens a note on Notes (picked in search), through `noteId`. */
   onOpenNote: (id: string) => void
   /** The notes, shared with Today's research pill. */
@@ -96,6 +99,8 @@ export function DesktopApp({
   brief,
   noteId,
   onNoteOpened,
+  houseJobId,
+  onHouseOpened,
   onOpenNote,
   notes,
   research,
@@ -236,7 +241,7 @@ export function DesktopApp({
             <Notes api={notes} tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
           </Suspense>
         )}
-        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} homeFacts={homeFacts} vendors={vendors} desktop /></Suspense>}
+        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} homeFacts={homeFacts} vendors={vendors} desktop openJobId={houseJobId} onOpened={onHouseOpened} /></Suspense>}
         {tab === 'tasks' && (
           <TasksDesktop
             tasks={tasks}

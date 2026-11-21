@@ -66,6 +66,18 @@ export function maintenanceGroups(tasks: Task[]): MaintenanceGroup[] {
   }).sort((a, b) => (a.current ?? a.root).title.localeCompare((b.current ?? b.root).title))
 }
 
+/** What a Job's details open on: its current occurrence, else its latest entry. */
+export const maintenanceOpenTask = (group: MaintenanceGroup) => group.current ?? group.history[0] ?? group.root
+
+/**
+ * The occurrence to open for a Job named by its id or any of its occurrence ids (a booked push's `/?house=<id>`),
+ * or null when no Job has it (yet: the list may still be loading).
+ */
+export function maintenanceOpenTarget(groups: MaintenanceGroup[], id: string): string | null {
+  const group = groups.find(g => g.id === id || g.root.id === id || g.current?.id === id || g.history.some(t => t.id === id))
+  return group ? maintenanceOpenTask(group).id : null
+}
+
 /** Retained history and undated maintenance (unless waiting on someone) belong in House, not ordinary task lists. */
 export function regularTasks(tasks: Task[]): Task[] {
   // A waiting Job shows like any waiting task (Tasks' Waiting tab, Today on its follow-up day), even before it has a date.

@@ -10,7 +10,7 @@ import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
-import { briefingFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
+import { briefingFromUrl, houseFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useBadgeSeen } from './lib/badge'
@@ -43,13 +43,16 @@ const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ d
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
-  // Opened from a notification: start on that briefing, on Orders for an order update, or on that note's research.
+  // Opened from a notification: start on that briefing, on Orders for an order update, on that note's research, or on
+  // House with a booked Job's details.
   const [page, setTab] = useState<Page | 'more'>(() => {
     const target = targetFromUrl()
-    return !target ? 'today' : 'briefing' in target ? 'briefings' : 'note' in target ? 'notes' : target.page
+    return !target ? 'today' : 'briefing' in target ? 'briefings' : 'note' in target ? 'notes' : 'house' in target ? 'house' : target.page
   })
   const [noteId, setNoteId] = useState<string | null>(noteFromUrl)
   const noteOpened = useCallback(() => setNoteId(null), [])
+  const [houseJobId, setHouseJobId] = useState<string | null>(houseFromUrl)
+  const houseOpened = useCallback(() => setHouseJobId(null), [])
   const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
@@ -91,6 +94,11 @@ function App() {
       setNoteId(target.note)
       return setTab('notes')
     }
+    if ('house' in target) {
+      setHouseJobId(target.house)
+      setOpenId(null)
+      return setTab('house')
+    }
     setBriefingId(target.briefing)
     setTab('briefings')
   })
@@ -113,8 +121,13 @@ function App() {
   }
   useBadgeSeen()
   const openAdd = (due?: string) => setAdding({ due })
-  const goTo = (next: Page | 'more', day?: string) => {
+  // Any other navigation forgets a Job a booked push asked House to open.
+  const changeTab = (next: Page | 'more') => {
     setTab(next)
+    setHouseJobId(null)
+  }
+  const goTo = (next: Page | 'more', day?: string) => {
+    changeTab(next)
     setOrderFocus(null)
     setCalendarDay(day)
   }
@@ -156,7 +169,7 @@ function App() {
       <Suspense fallback={null}>
         <DesktopApp
           tab={page === 'more' ? 'today' : page}
-          onTab={setTab}
+          onTab={changeTab}
           tasks={tasks}
           taskApi={taskApi}
           events={events}
@@ -176,6 +189,8 @@ function App() {
           brief={brief}
           noteId={noteId}
           onNoteOpened={noteOpened}
+          houseJobId={houseJobId}
+          onHouseOpened={houseOpened}
           onOpenNote={setNoteId}
           notes={notesApi}
           research={research}
@@ -234,7 +249,7 @@ function App() {
             <Orders onBack={() => goTo('more')} open={orderFocus} />
           </Suspense>
         )}
-        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} /></Suspense>}
+        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />

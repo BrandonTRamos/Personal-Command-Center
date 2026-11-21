@@ -268,7 +268,7 @@ const COMPONENTS = [
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
-    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice.',
+    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings; it reads Vendor names for bookings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice.',
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
@@ -752,6 +752,17 @@ const FEATURES = [
       'Tapping opens /?page=orders; a newer update to the same order replaces the earlier notification (tag order:<id>).',
     ],
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'amplify/functions/mcp/server.ts'],
+  },
+  {
+    id: 'booking-push', area: 'Notifications', name: 'House bookings',
+    what: 'A push when an agent marks a House job Booked ("Booked: Clean the gutters" · "Lawn Doctor · Tue, Nov 24, 9:00 AM"), opening that job in House. Your own bookings in the app, To book and cleared bookings aren\'t pushed. On by default; Settings > Notifications > Bookings.',
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    flow: [
+      'book_house (state booked) writes the appointment as the open occurrence\'s due date and time, with bookingBy = the agent and bookingAt; any booking change in the app clears bookingBy.',
+      'notify reads the open Tasks it already lists and the Vendor table, and pushes each Booked maintenance occurrence with a bookingBy and a bookingAt in the last hour, once per booking change (NotificationLog key booked:<occurrence id>:<bookingAt>). The wording (bookingNote) names the Vendor when there is one and the year only when it isn\'t the app\'s.',
+      'Tapping opens /?house=<Job id>: House with that job\'s details once it has loaded, from a cold launch or with the app open (tag booked:<Job id>, so a rebooking replaces the earlier notification).',
+    ],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/screens/House.tsx', 'src/lib/maintenance.ts', 'src/components/SettingsSheet.tsx'],
   },
   {
     id: 'research-push', area: 'Notifications', name: 'Research and answers',

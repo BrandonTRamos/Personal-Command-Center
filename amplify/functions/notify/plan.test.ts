@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Order } from '../../../src/data/types'
 import { maintenanceSeed } from '../../../src/lib/maintenance'
 import { checkWaiting } from '../../../src/lib/waiting'
+import { bookingPatch } from '../../../src/lib/booking'
 import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanAnswer, type PlanFindings, type PlanInput } from './plan'
 
 const tz = 'America/New_York'
@@ -330,5 +331,64 @@ describe('research and follow-up answers', () => {
   it('shortens a long first line', () => {
     const [note] = notes({ findings: [], answers: [answer({ answer: 'x'.repeat(200), answeredBy: undefined })] })
     expect(note.body).toBe(`An agent: ${'x'.repeat(119)}…`)
+  })
+})
+
+describe('House bookings', () => {
+  // Noon in New York on Fri, Nov 20, 2026.
+  const now = at('2026-11-20T17:00:00Z')
+  const vendors = [{ id: 'v1', name: 'Lawn Doctor', createdAt: '2026-11-01T12:00:00Z', updatedAt: '2026-11-01T12:00:00Z' }]
+  const [job] = maintenanceSeed('2026-10-01')
+  const booked = (by: string | undefined, when = at('2026-11-20T16:50:00Z'), change: Partial<{ date: string; time: string; vendorId: string | null }> = {}) => ({
+    ...job,
+    ...bookingPatch(job, { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v1', ...change }, { today: '2026-11-20', now: when, by, vendors }),
+  })
+  const notes = (tasks: PlanInput['tasks'], extra: Partial<PlanInput> = {}) =>
+    plan(base(now, { brief: { count: 0 }, tasksDueToday: 0, tasks, vendors, ...extra })).filter((n) => n.key.startsWith('booked:'))
+
+  it('pushes an agent’s booking with the Job, the Vendor and the appointment, opening that Job in House', () => {
+    expect(notes([booked('House agent')])).toEqual([
+      {
+        key: `booked:${job.id}:2026-11-20T16:50:00.000Z`,
+        title: `Booked: ${job.title}`,
+        body: 'Lawn Doctor · Tue, Nov 24, 9:00 AM',
+        url: `https://app/?house=${job.maintenanceId}`,
+        tag: `booked:${job.maintenanceId}`,
+      },
+    ])
+  })
+
+  it('pushes each booking once, and a rebooking to a new time again, replacing the earlier notification', () => {
+    const first = notes([booked('House agent')])
+    expect(notes([booked('House agent')], { sent: new Set(first.map((n) => n.key)) })).toHaveLength(0)
+    const rebooked = notes([booked('House agent', at('2026-11-20T16:58:00Z'), { time: '13:30' })], { sent: new Set(first.map((n) => n.key)) })
+    expect(rebooked.map((n) => [n.body, n.tag])).toEqual([['Lawn Doctor · Tue, Nov 24, 1:30 PM', first[0].tag]])
+  })
+
+  it('sends nothing for Brandon’s own booking, To book, a cleared booking or one older than an hour', () => {
+    expect(notes([booked(undefined)])).toHaveLength(0)
+    const toBook = { ...job, ...bookingPatch(job, { state: 'to_book', vendorId: 'v1' }, { today: '2026-11-20', now: at('2026-11-20T16:50:00Z'), by: 'House agent', vendors }) }
+    expect(notes([toBook])).toHaveLength(0)
+    expect(notes([{ ...booked('House agent'), ...bookingPatch(job, { state: 'clear' }, { today: '2026-11-20', now, by: 'House agent', vendors }) }])).toHaveLength(0)
+    expect(notes([booked('House agent', at('2026-11-20T15:59:00Z'))])).toHaveLength(0)
+    expect(notes([booked('House agent', at('2026-11-20T16:01:00Z'))])).toHaveLength(1)
+  })
+
+  it('sends nothing with the Bookings switch off', () => {
+    expect(notes([booked('House agent')], { settings: { ...DEFAULT_SETTINGS, bookingsEnabled: false } })).toHaveLength(0)
+    expect(DEFAULT_SETTINGS.bookingsEnabled).toBe(true)
+  })
+
+  it('names the appointment alone with no Vendor, and the year when it isn’t this year', () => {
+    expect(notes([booked('House agent', undefined, { vendorId: null })]).map((n) => n.body)).toEqual(['Tue, Nov 24, 9:00 AM'])
+    expect(notes([booked('House agent', undefined, { date: '2027-01-05', time: '08:05' })]).map((n) => n.body)).toEqual(['Lawn Doctor · Tue, Jan 5, 2027, 8:05 AM'])
+  })
+
+  it('words the day in the app’s timezone, not the server’s UTC', () => {
+    // 9:30 PM on Dec 31 in New York is already 2027 in UTC: a Jan 2 appointment is next year's, so it names the year.
+    const late = at('2027-01-01T02:30:00Z')
+    const newYear = booked('House agent', at('2027-01-01T02:20:00Z'), { date: '2027-01-02', time: '10:00' })
+    expect(plan(base(late, { brief: { count: 0 }, tasksDueToday: 0, tasks: [newYear], vendors })).filter((n) => n.key.startsWith('booked:')).map((n) => n.body))
+      .toEqual(['Lawn Doctor · Sat, Jan 2, 2027, 10:00 AM'])
   })
 })
