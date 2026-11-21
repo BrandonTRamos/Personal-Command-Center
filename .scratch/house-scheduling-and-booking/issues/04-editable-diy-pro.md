@@ -10,10 +10,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] The job sheet has a DIY / Pro control that saves with the Job's other fields
-- [ ] `update_house` accepts `who` as DIY or Pro and refuses any other value
-- [ ] After a change, the next Occurrence created on completion carries the new label
-- [ ] Completed Occurrences made before the change still show the old label in History
-- [ ] An archived Job's label can't be changed until it is restored, as with its other fields
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] The job sheet has a DIY / Pro control that saves with the Job's other fields
+- [x] `update_house` accepts `who` as DIY or Pro and refuses any other value
+- [x] After a change, the next Occurrence created on completion carries the new label
+- [x] Completed Occurrences made before the change still show the old label in History
+- [x] An archived Job's label can't be changed until it is restored, as with its other fields
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
