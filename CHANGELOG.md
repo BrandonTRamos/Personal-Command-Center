@@ -7,6 +7,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-20
 
 ### Added
+- House jobs now show where they stand in their details: Overdue (in red, with how many days), Due today, Due soon (within the next two weeks), Later, or Needs scheduling when there's no date yet.
+- Agents see the same status on every House job, with how many days until it's due or how late it is, and can ask for just the jobs that need attention in the next few days (overdue, coming due, or needing a date). Your current agent key already allows this.
+- Change who usually does a House job. Open the job and pick DIY or Pro, then save. The change carries on to every time the job comes up after this; jobs you've already done keep the label they had, and History now shows it. Two imported jobs that said "DIY or Pro" and "DIY check; Pro if problems" keep that wording until you pick one. Agents can change it too, with the key they already have.
 - Postpone a House job from its details: 1 week, 2 weeks or Pick a date. It moves the due date later without marking the job done, so nothing goes into its service history, and the schedule after it stays the same (a spring or fall job still comes back on its usual date). Agents can do the same with a new permission; existing keys need replacing to get it.
 - A "Research ready" pill on Today (under the headline) when an agent has finished research on one of your notes or answered a follow-up question you haven't looked at yet. Tap it to open the note. Once you've opened it the pill goes away, on all your devices, and comes back if there's something new. With several, it says "3 research updates" and opens Notes, where those notes are marked New.
 - A Delete revoked keys button under Settings > Agent keys clears revoked keys out of the list, after you confirm. Keys that still work are never touched.
@@ -14,6 +17,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Search everything from any screen. On the phone, tap the round search button beside the tab bar; on a computer, click Search in the sidebar or press ⌘K (Ctrl+K on Windows) or /. One box finds tasks, events, notes, orders, house jobs, briefings and the app's pages, with the best matches first. Tap a result to open it.
 - Ask an agent a follow-up question about research on a note. Once findings are in, type a question in the box under them and tap Ask. The question shows as "Waiting for an answer" until an agent replies, and the answer appears under it. The card shows the latest question; the note shows them all. Make it a task copies the questions and answers into the task's notes.
 - A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
+
+### Behind the scenes
+- The automated House screen check finds House under More on the phone again, and now checks the new status in the details.
 
 ## 2026-11-19
 

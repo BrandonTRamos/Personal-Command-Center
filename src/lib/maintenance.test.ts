@@ -3,7 +3,7 @@ import type { Task } from '../data/types'
 import {
   maintenanceSeed, maintenanceGroups, regularTasks, maintenanceSchedule,
   maintenanceSuccessor, maintenanceSections, clearableCompletedTasks,
-  maintenanceHistory,
+  maintenanceHistory, maintenanceStatus, maintenanceDueWithin, maintenanceStatusLabel,
 } from './maintenance'
 
 const today = '2026-11-08'
@@ -94,5 +94,58 @@ describe('maintenance scheduling', () => {
     expect(a).toMatchObject({ due: '2026-12-08', done: false, repeatOf: t.id, maintenanceId: t.maintenanceId, maintenanceWho: 'DIY' })
     const unknown = { ...t, repeat: undefined, maintenanceFrequency: 'Every few years' }
     expect(maintenanceSuccessor(unknown, today)).toMatchObject({ due: null, done: false, maintenanceId: t.maintenanceId })
+  })
+})
+
+describe('maintenance status', () => {
+  const on = '2026-11-20'
+  const status = (due: string | null) => maintenanceStatus(maintenanceGroups([job({ due })])[0], on)
+
+  it('reads one status from the open occurrence’s due date', () => {
+    expect(status('2026-11-19')).toEqual({ status: 'overdue', daysUntilDue: null, daysOverdue: 1 })
+    expect(status(on)).toEqual({ status: 'due_today', daysUntilDue: 0, daysOverdue: null })
+    expect(status('2026-11-21')).toEqual({ status: 'due_soon', daysUntilDue: 1, daysOverdue: null })
+    expect(status('2026-12-04')).toEqual({ status: 'due_soon', daysUntilDue: 14, daysOverdue: null })
+    expect(status('2026-12-05')).toEqual({ status: 'later', daysUntilDue: 15, daysOverdue: null })
+    expect(status(null)).toEqual({ status: 'needs_scheduling', daysUntilDue: null, daysOverdue: null })
+  })
+
+  it('counts whole days across a daylight-saving change and a new year', () => {
+    expect(maintenanceStatus(maintenanceGroups([job({ due: '2027-01-02' })])[0], '2026-12-31').daysUntilDue).toBe(2)
+    expect(maintenanceStatus(maintenanceGroups([job({ due: '2026-10-30' })])[0], '2026-11-02').daysOverdue).toBe(3)
+  })
+
+  it('labels each status for the job details', () => {
+    expect(['2026-11-17', '2026-11-19', on, '2026-11-21', '2026-12-04', '2026-12-05', null].map(due => maintenanceStatusLabel(status(due))))
+      .toEqual(['Overdue · 3 days', 'Overdue · 1 day', 'Due today', 'Due soon · tomorrow', 'Due soon · in 14 days', 'Later · in 15 days', 'Needs scheduling'])
+  })
+
+  it('has no due-date status while the next occurrence waits on a retry', () => {
+    const done = job({ done: true, doneAt: '2026-11-01' })
+    expect(maintenanceStatus(maintenanceGroups([done])[0], on)).toEqual({ status: null, daysUntilDue: null, daysOverdue: null })
+  })
+})
+
+describe('maintenance due within', () => {
+  const on = '2026-11-20'
+  const seed = maintenanceSeed()
+  const rows = [
+    { ...seed[0], due: '2026-11-10' },
+    { ...seed[1], due: on },
+    { ...seed[2], due: '2026-11-27' },
+    { ...seed[3], due: '2026-12-04' },
+    { ...seed[4], due: '2026-12-05' },
+    { ...seed[5], due: null },
+    { ...seed[6], due: '2026-11-01', maintenanceArchived: true },
+    { ...seed[7], due: null, maintenanceArchived: true },
+    { ...seed[8], done: true, doneAt: '2026-11-01' },
+  ]
+  const ids = (days: number) => maintenanceDueWithin(maintenanceGroups(rows), on, days).map(g => g.id).sort()
+
+  it('keeps overdue, due today, due within the days, needs scheduling and pending retries, never archived or later', () => {
+    expect(ids(14)).toEqual([0, 1, 2, 3, 5, 8].map(i => seed[i].id).sort())
+    expect(ids(7)).toEqual([0, 1, 2, 5, 8].map(i => seed[i].id).sort())
+    expect(ids(0)).toEqual([0, 1, 5, 8].map(i => seed[i].id).sort())
+    expect(ids(365)).toEqual([0, 1, 2, 3, 4, 5, 8].map(i => seed[i].id).sort())
   })
 })

@@ -36,7 +36,8 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
-import { createHouse, updateHouse, listHouse, houseAction, postponeHouse, HouseError } from './house'
+import { createHouse, updateHouse, readHouse, houseAction, postponeHouse, HouseError } from './house'
+import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
@@ -367,8 +368,10 @@ const TOOLS = [
   },
   {
     name: 'get_house',
-    description: 'Read all House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included.`,
+    inputSchema: { type: 'object', properties: {
+      within_days: { type: 'integer', minimum: 0, maximum: 365, description: 'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.' },
+    }, additionalProperties: false },
   },
   {
     name: 'add_house',
@@ -382,9 +385,9 @@ const TOOLS = [
   },
   {
     name: 'update_house',
-    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists.',
+    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists. who (DIY or Pro) changes who usually does the job: the current occurrence and the ones after it, never completed history.',
     inputSchema: { type: 'object', properties: {
-      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' },
+      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' }, who: { type: 'string', enum: ['DIY', 'Pro'] },
       due: { type: ['string', 'null'] }, last_done: { type: ['string', 'null'] }, interval: { type: ['integer', 'null'] }, anchor: { type: ['string', 'null'] },
     }, required: ['id'], additionalProperties: false },
   },
@@ -568,10 +571,7 @@ function repeat(
 
 async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
-    case 'get_house': {
-      if (Object.keys(args).length) throw new ToolError('get_house takes no arguments')
-      return { jobs: await listHouse(store.maintenance) }
-    }
+    case 'get_house': return readHouse(store.maintenance, args, store.today())
     case 'add_house': return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
     case 'update_house': {
       const id = text(args.id, 'id', 200, true)!

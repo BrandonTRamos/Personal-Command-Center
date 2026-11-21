@@ -51,6 +51,7 @@
 .maintenance-details h2 { font-size:23px; font-weight:800; line-height:1.4; letter-spacing:-.7px; margin:10px 0 15px; overflow-wrap:anywhere; }
 .maintenance-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px; }
 .maintenance-tags .tag { white-space:normal; }
+.maintenance-tags .maintenance-status[data-status=overdue] { color:var(--danger); background:var(--danger-bg); }
 .maintenance-facts { margin:0; }
 .maintenance-facts > div { display:flex; justify-content:space-between; gap:14px; border-bottom:1px solid var(--divider); padding:13px 0; font-size:12px; }
 .maintenance-facts dt { color:var(--text-2); }
@@ -66,6 +67,7 @@
 .maintenance-interval { display:flex; align-items:center; gap:10px; }
 .maintenance-interval .field { width:76px; flex-shrink:0; }
 .maintenance-interval > span { font-size:12px; color:var(--text-2); font-weight:400; }
+.maintenance-who button { text-transform:none; letter-spacing:normal; }
 .maintenance-edit { margin:22px 0 16px; border-top:1px solid var(--divider); border-bottom:1px solid var(--divider); padding:15px 0; }
 .maintenance-edit summary { color:var(--text-2); font-size:12px; font-weight:600; cursor:pointer; }
 .maintenance-edit textarea { resize:vertical; }

@@ -476,13 +476,15 @@ const FEATURES = [
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
       'Postpone (1 week, 2 weeks, Pick a date, or postpone_house with days or a date) moves the open occurrence later in one version-checked write. The anchor and repeat rule are untouched; nothing is added to service history.',
+      'Every job has one status from its due date and today: overdue, due today, Due soon (1 to 14 days, DUE_SOON_DAYS), later, or Needs scheduling (no date). The details show it; get_house returns it with the days until due or overdue, and within_days narrows the read to what needs attention.',
       'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
       'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
       'Intervals run from actual completion; seasonal jobs retain their annual anchor. Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
+      'The DIY / Pro label (maintenanceWho) is changed on the open occurrence (job sheet, or update_house who) and carried to the next by the successor; completed occurrences keep theirs. Two imported mixed labels ("DIY or Pro", "DIY check; Pro if problems") show as-is until DIY or Pro is picked.',
     ],
-    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'amplify/functions/mcp/house.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts'],
+    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts'],
   },
   // Notes
   {
