@@ -1,6 +1,6 @@
 import type { Task } from '../data/types'
 import {
-  maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor,
+  maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice,
   type MaintenancePatch,
 } from './maintenance'
 
@@ -159,15 +159,19 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
   const task = await required(store, id)
   if (task.done) throw new Error('Completed entries are retained history. Edit the current occurrence instead.')
   if (!(patch.title.trim())) throw new Error('Enter a title.')
+  if (patch.who !== undefined && !maintenanceWhoChoice(patch.who)) throw new Error('Choose DIY or Pro.')
+  const root = task.id === task.maintenanceId ? task : await required(store, task.maintenanceId!)
+  if (root.maintenanceArchived) throw new Error('Restore this item before editing.')
   const schedule = maintenanceSchedule(task, patch, today)
+  const who = patch.who ?? task.maintenanceWho
   // Never overwrite a completion or an edit saved since this form's read.
   await store.update(id, {
     title: patch.title.trim(), description: patch.description.trim(), notes: patch.notes.trim(),
-    ...schedule, maintenanceError: undefined,
+    ...schedule, maintenanceWho: who, maintenanceError: undefined,
   }, version(task))
   if (patch.lastDone) {
     await createOnce(store, {
-      ...task, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
+      ...task, maintenanceWho: who, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
       done: true, doneAt: patch.lastDone, nextId: undefined, repeatOf: undefined,
       createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
     })

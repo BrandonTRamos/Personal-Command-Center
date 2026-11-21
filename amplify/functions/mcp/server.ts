@@ -385,9 +385,9 @@ const TOOLS = [
   },
   {
     name: 'update_house',
-    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists.',
+    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists. who (DIY or Pro) changes who usually does the job: the current occurrence and the ones after it, never completed history.',
     inputSchema: { type: 'object', properties: {
-      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' },
+      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' }, who: { type: 'string', enum: ['DIY', 'Pro'] },
       due: { type: ['string', 'null'] }, last_done: { type: ['string', 'null'] }, interval: { type: ['integer', 'null'] }, anchor: { type: ['string', 'null'] },
     }, required: ['id'], additionalProperties: false },
   },

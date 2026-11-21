@@ -48,6 +48,25 @@ describe('House MCP operations', () => {
     expect((await listHouse(store))[0].current?.repeat).toContain('BYMONTH=4')
     await expect(updateHouse(store, task.id, { last_done: '2026-05-01' }, '2026-10-20')).rejects.toThrow(/history/)
   })
+  it('changes who usually does a job with who, carried to the next occurrence while history keeps its label', async () => {
+    const store = memory()
+    const task = await createHouse(store, { title: 'Gutters', area: 'Gutters', who: 'DIY or Pro', frequency: 'Yearly', due: '2026-10-20' }, '2026-10-20', 'Agent')
+    await houseAction(store, task.id, 'complete', '2026-10-20', '2026-10-20')
+    const current = (await listHouse(store))[0].current!
+    const updated = await updateHouse(store, current.id, { who: 'Pro' }, '2026-10-20')
+    expect(updated.current).toMatchObject({ id: current.id, maintenanceWho: 'Pro', due: current.due })
+    expect(updated.history[0].maintenanceWho).toBe('DIY or Pro')
+    await houseAction(store, current.id, 'complete', '2026-10-20', '2026-10-20')
+    expect((await listHouse(store))[0].current?.maintenanceWho).toBe('Pro')
+  })
+  it('refuses a who other than DIY or Pro, and on an archived job', async () => {
+    const store = memory()
+    const task = await createHouse(store, { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Yearly' }, '2026-10-20', 'Agent')
+    for (const who of ['pro', 'Both', '', null, 1]) await expect(updateHouse(store, task.id, { who }, '2026-10-20')).rejects.toThrow(/who must be DIY or Pro/)
+    await houseAction(store, task.id, 'archive', undefined, '2026-10-20')
+    await expect(updateHouse(store, task.id, { who: 'DIY' }, '2026-10-20')).rejects.toThrow(/Restore/)
+    expect((await listHouse(store))[0].current?.maintenanceWho).toBe('Pro')
+  })
 
   describe('reading jobs with a status', () => {
     const on = '2026-11-20'

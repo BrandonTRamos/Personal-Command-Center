@@ -1,5 +1,5 @@
 import type { Task } from '../../../src/data/types'
-import { maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, type MaintenanceGroup } from '../../../src/lib/maintenance'
+import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, type MaintenanceGroup } from '../../../src/lib/maintenance'
 import { firstOnOrAfter } from '../../../src/lib/repeat'
 import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 
@@ -20,6 +20,11 @@ const interval = (value: unknown) => {
   if (value == null) return null
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 999) throw new HouseError('interval must be a whole number from 1 to 999')
   return value
+}
+const who = (value: unknown) => {
+  const choice = typeof value === 'string' ? maintenanceWhoChoice(value) : null
+  if (!choice) throw new HouseError(`who must be ${MAINTENANCE_WHO.join(' or ')}`)
+  return choice
 }
 const validateKeys = (args: Input, keys: string[]) => { for (const key of Object.keys(args)) if (!keys.includes(key)) throw new HouseError(`Unknown field: ${key}`) }
 const checkedSchedule = (task: Task, patch: Parameters<typeof maintenanceSchedule>[1], today: string) => {
@@ -56,7 +61,7 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
   return task
 }
 export async function updateHouse(store: MaintenanceStore, id: string, input: Input, today: string) {
-  validateKeys(input, ['title', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done'])
+  validateKeys(input, ['title', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done', 'who'])
   const groups = await listHouse(store)
   const group = groups.find(g => g.id === id || g.current?.id === id)
   if (!group?.current) throw new HouseError('Current maintenance item not found.')
@@ -72,6 +77,7 @@ export async function updateHouse(store: MaintenanceStore, id: string, input: In
     lastDone: date(input.last_done, 'last_done'),
     interval: input.interval === undefined ? (seasonal ? undefined : maintenanceInterval(task) ?? null) : interval(input.interval),
     anchor: input.anchor === undefined ? (seasonal && task.repeat ? firstOnOrAfter(task.repeat, today) : null) : date(input.anchor, 'anchor'),
+    ...(input.who === undefined ? {} : { who: who(input.who) }),
   }
   checkedSchedule(task, patch, today)
   await saveMaintenance(store, task.id, patch, today)

@@ -2,7 +2,7 @@ import { useId, useState, type SubmitEvent } from 'react'
 import type { Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
-import { maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, type MaintenanceGroup } from '../lib/maintenance'
+import { MAINTENANCE_WHO, maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, maintenanceWhoChoice, type MaintenanceGroup } from '../lib/maintenance'
 import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon } from './Icons'
@@ -27,10 +27,12 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
   const [interval, setInterval] = useState(() => String(maintenanceInterval(task) ?? ''))
   const [anchor, setAnchor] = useState(() => task.repeat && ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '') ? firstOnOrAfter(task.repeat, today) ?? '' : '')
   const [completedOn, setCompletedOn] = useState(today)
+  // Null while a mixed imported label ("DIY or Pro") is unpicked: saving then leaves it as it is.
+  const [who, setWho] = useState(() => maintenanceWhoChoice(task.maintenanceWho))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const seasonal = ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '')
-  const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null }
+  const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null, ...(who ? { who } : {}) }
   let schedule: ReturnType<typeof maintenanceSchedule> | undefined
   let validation = ''
   try { schedule = maintenanceSchedule(task, input, today) } catch (error) { validation = (error as Error).message }
@@ -87,6 +89,8 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
         {group.pending && <button type="button" className="btn" disabled={busy} onClick={() => void api.maintenance.retry(task.id)}>Retry next occurrence</button>}
       </> : <form onSubmit={save}>
         <fieldset disabled={busy || group.archived}>
+          <div className="field-label">Who usually does it<div className="segmented maintenance-who" role="group" aria-label="DIY or Pro">{MAINTENANCE_WHO.map(choice => <button key={choice} type="button" aria-pressed={who === choice} onClick={() => setWho(choice)}>{choice}</button>)}</div></div>
+          {!who && task.maintenanceWho && <p className="maintenance-help">Imported as “{task.maintenanceWho}”. Pick DIY or Pro to change it.</p>}
           <label className="field-label" htmlFor={`${fieldId}-due`}>Next due<input id={`${fieldId}-due`} className="field" type="date" value={due} onChange={e => setDue(e.target.value)} /></label>
           {!group.history.length && <label className="field-label">Last done (optional)<input className="field" type="date" max={today} value={lastDone} onChange={e => setLastDone(e.target.value)} /><span className="maintenance-help">Use a real date. Leave Next due blank to calculate it from this completion.</span></label>}
           {seasonal ? <label className="field-label">Annual {task.maintenanceFrequency?.toLowerCase()} anchor<input className="field" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /><span className="maintenance-help">{task.maintenanceFrequency === 'Spring' ? 'March–May' : 'September–November'}. Deferring this job keeps its annual month and day.</span></label> : <label className="field-label">Repeat every<div className="maintenance-interval"><input className="field" type="number" min="1" max="999" step="1" value={interval} onChange={e => setInterval(e.target.value)} aria-label="Repeat interval" /><span>{['Monthly', 'Every 3 months'].includes(task.maintenanceFrequency ?? '') ? 'months after completion' : 'years after completion'}</span></div>{!interval && <span className="maintenance-help">Choose an exact interval to enable automatic scheduling.</span>}</label>}
@@ -103,7 +107,7 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
       </form>}
       <p className="maintenance-message" role="status">{message}</p>
       <h3>Service history</h3>
-      {group.history.length ? <ol className="maintenance-history-small">{group.history.map(t => <li key={t.id}><strong>{maintenanceDate(t.doneAt)}</strong><span>{t.title}</span></li>)}</ol> : <p className="maintenance-help">No completions recorded yet.</p>}
+      {group.history.length ? <ol className="maintenance-history-small">{group.history.map(t => <li key={t.id}><strong>{maintenanceDate(t.doneAt)}</strong><span>{t.title}{t.maintenanceWho && ` · ${t.maintenanceWho}`}</span></li>)}</ol> : <p className="maintenance-help">No completions recorded yet.</p>}
       <button type="button" className="btn ghost maintenance-archive" disabled={busy} onClick={archive}>{group.archived ? 'Restore item' : 'Archive item'}</button>
       <p className="maintenance-help">Archiving stops tracking this job and keeps its history.</p>
     </section>
