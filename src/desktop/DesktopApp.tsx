@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import type { NewResearch } from '../lib/notes'
 import type { NotesApi } from '../lib/useNotes'
+import type { HomeFactsApi } from '../lib/useHomeFacts'
 import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -66,6 +67,8 @@ type Props = {
   /** The notes, shared with Today's research pill. */
   notes: NotesApi
   research: NewResearch[]
+  /** House's Home facts (shared with the job sheet opened from Today or Tasks). */
+  homeFacts: HomeFactsApi
 }
 
 export function DesktopApp({
@@ -93,6 +96,7 @@ export function DesktopApp({
   onOpenNote,
   notes,
   research,
+  homeFacts,
 }: Props) {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   // The add-task sheet, with the due date to start from (today when not given).
@@ -228,7 +232,7 @@ export function DesktopApp({
             <Notes api={notes} tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
           </Suspense>
         )}
-        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}
+        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} homeFacts={homeFacts} desktop /></Suspense>}
         {tab === 'tasks' && (
           <TasksDesktop
             tasks={tasks}
@@ -266,7 +270,7 @@ export function DesktopApp({
       {adding && (
         <AddTaskSheet due={adding.due} onAdd={onAdd} categories={categories} onClose={() => setAdding(null)} />
       )}
-      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
+      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFacts.facts} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
       {openTask && !openMaintenance && (
         <TaskDetailSheet
           key={openTask.id}

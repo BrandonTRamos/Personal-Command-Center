@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -482,6 +482,18 @@ const FEATURES = [
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
     ],
     files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts'],
+  },
+  {
+    id: 'home-profile', area: 'House', name: 'Home profile (Home facts)',
+    what: 'House > Home lists Home facts grouped by Job area ("Furnace filter size: 16×25×1" under Heating & cooling). Add, edit and remove them (removal asks first); a fact an agent added shows its name. Each job\'s details list the facts for its area. Phone: More > House > Home; desktop: House > Home.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The app keeps a live list of HomeFact rows (useHomeFacts, started in App so a job opened from Today or Tasks has them too), saved on the device for a quick and offline start.',
+      'The sheet checks a fact with checkHomeFact: label, value and area required and length-capped, the area spelled like an existing Job area when only the case differs, and a second fact with the same label and area refused.',
+      'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message.',
+      'MaintenanceDetails lists factsForArea for the job\'s area, on the phone sheet and the desktop panel.',
+    ],
+    files: ['src/lib/homeFacts.ts', 'src/lib/useHomeFacts.ts', 'src/components/HomeFactSheet.tsx', 'src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'amplify/data/resource.ts'],
   },
   // Notes
   {

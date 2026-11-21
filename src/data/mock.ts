@@ -2,7 +2,7 @@
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
-import type { Briefing, CalendarEvent, Note, NoteFollowUp, Order, Summary, Task } from './types'
+import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -91,6 +91,17 @@ export function mockFollowUps(now: Date): NoteFollowUp[] {
       answer: 'Mostly, yes. All-weather tires carry the snowflake rating, so they grip far better than all-seasons in cold and light snow, and you keep them on all year (no second set of rims).\n\n- About 10% shorter tread life than all-seasons\n- Still behind dedicated winter tires on ice\n\nhttps://www.tirerack.com/tires/tiretech',
       answeredBy: 'Research agent', answeredAt: at(20),
     },
+  ]
+}
+
+/** Demo Home profile: facts under the imported Jobs' areas, one added by an agent. */
+export function mockHomeFacts(now: Date): HomeFact[] {
+  const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString()
+  return [
+    { id: 'hf1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling', createdAt: at(30), updatedAt: at(30) },
+    { id: 'hf2', label: 'Furnace model', value: 'Carrier 59SC5, installed 2018', area: 'Heating & cooling', source: 'House agent', createdAt: at(12), updatedAt: at(12) },
+    { id: 'hf3', label: 'Water heater', value: 'Rheem 50 gal gas, installed 2019', area: 'Plumbing / water heater', createdAt: at(20), updatedAt: at(20) },
+    { id: 'hf4', label: 'Wood-burning fireplace', value: 'Yes', area: 'Fireplace / chimney', createdAt: at(20), updatedAt: at(20) },
   ]
 }
 

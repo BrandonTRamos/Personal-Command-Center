@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Task } from '../data/types'
+import type { HomeFact, Task } from '../data/types'
 import type { TaskApi } from '../lib/useTasks'
+import type { HomeFactsApi } from '../lib/useHomeFacts'
+import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
@@ -10,12 +12,15 @@ import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { MaintenanceDetails } from '../components/MaintenanceDetails'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
+import { HomeFactSheet } from '../components/HomeFactSheet'
+import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import '../house.css'
 
-type View = 'upcoming' | 'checklist' | 'history'
+type View = 'upcoming' | 'checklist' | 'history' | 'home'
+const VIEWS: [View, string][] = [['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History'], ['home', 'Home']]
 type Filter = 'active' | 'needs' | 'archived'
 
-export function House({ api, desktop = false, onBack }: { api: TaskApi; desktop?: boolean; onBack?: () => void }) {
+export function House({ api, homeFacts, desktop = false, onBack }: { api: TaskApi; homeFacts: HomeFactsApi; desktop?: boolean; onBack?: () => void }) {
   const now = useNow()
   const today = toISODate(now)
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
@@ -28,6 +33,11 @@ export function House({ api, desktop = false, onBack }: { api: TaskApi; desktop?
   const [importError, setImportError] = useState(false)
   const [justDone, setJustDone] = useState<Task | null>(null)
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
+  // The Home view's fact sheet: 'new' to add one, else the fact being edited; and the fact waiting on Remove's confirmation.
+  const [editingFact, setEditingFact] = useState<HomeFact | 'new' | null>(null)
+  const [removingFact, setRemovingFact] = useState<HomeFact | null>(null)
+  const areas = useMemo(() => jobAreas(api.tasks), [api.tasks])
+  const factGroups = useMemo(() => homeFactGroups(homeFacts.facts), [homeFacts.facts])
   const missing = maintenanceSeed().filter(t => !api.tasks.some(existing => existing.maintenanceId === t.id)).length
   const active = groups.filter(g => !g.archived)
   const openTask = api.tasks.find(t => t.id === openId)
@@ -56,7 +66,7 @@ export function House({ api, desktop = false, onBack }: { api: TaskApi; desktop?
   const dueCount = sections.today.length + sections.overdue.length
   const checklist = filter === 'archived' ? groups.filter(g => g.archived) : filter === 'needs' ? sections.needsScheduling : active
   const onComplete = (task: Task) => { setJustDone(task); setOpenId(null) }
-  const detailProps = selected && selectedGroup ? { task: selected, group: selectedGroup, api, onComplete, onCurrent: setOpenId } : null
+  const detailProps = selected && selectedGroup ? { task: selected, group: selectedGroup, api, homeFacts: homeFacts.facts, onComplete, onCurrent: setOpenId } : null
 
   return <>
     {!desktop && <NavTitle title="Home care" shown={!titleInView} />}
@@ -65,7 +75,7 @@ export function House({ api, desktop = false, onBack }: { api: TaskApi; desktop?
       <header className="house-header"><div><div className="house-eyebrow"><span />Your home</div><h1 ref={titleRef}>Home care</h1><p>A little upkeep. Fewer surprises.</p></div>{groups.length > 0 && <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={() => { setView('checklist'); setFilter('needs') }}><PlusIcon size={22} /></button>}</header>
       <div className="house-layout"><div className="house-feed">
         {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: 27 jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import 27 maintenance items'}</button><small>Dates start blank. Schedule each job when you’re ready.</small></section> : <>
-          <div className="segmented house-tabs" role="group" aria-label="Maintenance view">{(['upcoming', 'checklist', 'history'] as const).map(id => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{id === 'upcoming' ? 'Upcoming' : id === 'checklist' ? 'Checklist' : 'History'}</button>)}</div>
+          <div className="segmented house-tabs" role="group" aria-label="Maintenance view">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
           {missing > 0 && <div className="house-partial" role="status"><span>{27 - missing} of 27 imported.</span><button type="button" className="btn ghost" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import remaining items'}</button></div>}
           {view === 'upcoming' && <>
             <section className="house-hero"><div className="house-eyebrow">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div><h2>{dueCount ? `${dueCount} ${dueCount === 1 ? 'thing needs' : 'things need'} you` : sections.needsScheduling.length ? 'Start with a first date.' : sections.coming.length ? 'Your next jobs are lined up.' : 'Your home, on your schedule.'}</h2><p>{dueCount ? `${sections.today.length} due today${sections.overdue.length ? ` · ${sections.overdue.length} overdue` : ''}. Also in Today and Tasks.` : sections.needsScheduling.length ? `${sections.needsScheduling.length} ${sections.needsScheduling.length === 1 ? 'job needs' : 'jobs need'} scheduling.` : `${active.length} active maintenance ${active.length === 1 ? 'item' : 'items'}.`}</p></section>
@@ -79,11 +89,24 @@ export function House({ api, desktop = false, onBack }: { api: TaskApi; desktop?
             {!checklist.length && <p className="house-empty">{filter === 'archived' ? 'No archived items.' : filter === 'needs' ? 'Every active item has a date.' : 'No active items. Restore jobs from Archived.'}</p>}
           </>}
           {view === 'history' && <section className="house-group"><h2>Service history<span>{history.length}</span></h2><p className="maintenance-help">Kept permanently, including archived jobs.</p>{history.length ? <div className="house-list">{history.map(task => <button key={task.id} type="button" className="house-row" onClick={() => setOpenId(task.id)}><span className="house-history-check" aria-hidden="true">✓</span><span className="house-row-body"><strong>{task.title}</strong><span>{maintenanceDate(task.doneAt)} · {task.maintenanceArea}</span></span><ChevronRightIcon size={17} /></button>)}</div> : <p className="house-empty">No work recorded yet. Mark a job done to start its service history.</p>}</section>}
+          {view === 'home' && <div className="house-home">
+            <section className="house-group house-profile"><h2>Home profile<button type="button" className="btn ghost house-home-add" onClick={() => setEditingFact('new')}><PlusIcon size={16} />Add fact</button></h2>
+              <p className="maintenance-help">Facts your jobs depend on, filed by area. Each job shows the facts for its area.</p>
+              {factGroups.length ? factGroups.map(g => <section key={g.area} className="house-fact-group" aria-label={g.area}><h3>{g.area}<span>{g.facts.length}</span></h3><div className="house-list">{g.facts.map(f => <button key={f.id} type="button" className="house-row house-fact" onClick={() => setEditingFact(f)}><span className="house-row-body"><span className="house-fact-label">{f.label}</span><strong>{f.value}</strong>{f.source && <small>Added by {f.source}</small>}</span><ChevronRightIcon size={17} /></button>)}</div></section>)
+                : <p className="house-empty">{homeFacts.ready ? 'No home facts yet. Add things like the furnace filter size or the water heater’s age.' : 'Loading home facts…'}</p>}
+            </section>
+            {/* The Vendor list goes here, under the facts. */}
+          </div>}
         </>}
         {importError && <p className="maintenance-validation" role="alert">Some items could not be imported. Retry to add missing items; saved work is kept.</p>}
         <TaskDoneUndo task={justDone} onUndo={() => { if (justDone) void api.maintenance.undo(justDone.id).then(ok => { if (ok) setJustDone(null) }) }} />
       </div>{desktop && detailProps && <aside className="house-detail-panel"><MaintenanceDetails key={selected!.id} {...detailProps} /></aside>}</div>
     </div>
+    {editingFact && <HomeFactSheet key={editingFact === 'new' ? 'new' : editingFact.id} fact={editingFact === 'new' ? undefined : editingFact} facts={homeFacts.facts} areas={areas}
+      onSave={fields => editingFact === 'new' ? homeFacts.add(fields) : homeFacts.update(editingFact.id, fields)} onClose={() => setEditingFact(null)}
+      onDelete={editingFact === 'new' ? undefined : () => { setRemovingFact(editingFact); setEditingFact(null) }} />}
+    {removingFact && <ConfirmDeleteSheet title="Remove this home fact?" confirmLabel="Remove" message={`“${removingFact.label}” will be removed from ${removingFact.area}.`}
+      onConfirm={() => { homeFacts.remove(removingFact.id); setRemovingFact(null) }} onClose={() => setRemovingFact(null)} />}
     {!desktop && openTask && detailProps && <MaintenanceSheet key={openTask.id} {...detailProps} onClose={() => setOpenId(null)} />}
   </>
 }

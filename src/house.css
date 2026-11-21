@@ -80,6 +80,15 @@
 .maintenance-archive { margin-top:24px; min-height:44px; }
 .maintenance-notice { margin-top:16px; background:var(--chip); padding:13px; border-radius:12px; font-size:12px; line-height:1.8; }
 .maintenance-notice .btn { display:block; margin-top:10px; }
+.house-profile > h2 { margin-bottom:4px; }
+.house-home-add { flex:0 0 auto; width:auto; display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:8px 12px; min-height:40px; }
+.house-fact-group { margin-top:16px; }
+.house-fact-group > h3 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:12px; font-weight:750; color:var(--text-2); }
+.house-fact-group > h3 > span { color:var(--text-muted); font-weight:500; }
+.house-fact .house-fact-label { font-size:11px; color:var(--text-2); }
+.house-fact strong { white-space:pre-wrap; }
+.maintenance-home-facts dd { white-space:pre-wrap; overflow-wrap:anywhere; max-width:60%; }
+.home-fact-error { color:var(--danger); font-weight:600; }
 .house-detail-panel { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); align-self:start; min-width:0; position:sticky; top:0; }
 .house-desktop .house-header h1 { font-size:36px; }
 .house-desktop .house-layout { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:28px; align-items:start; }

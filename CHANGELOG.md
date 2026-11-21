@@ -7,12 +7,16 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-20
 
 ### Added
+- A Home view in House for facts about your home, like the furnace filter size or the water heater's age, grouped by area (Heating & cooling, Plumbing…). Add, edit and remove them; removing asks first. A fact an agent added says which agent. Each job's details show the facts for its area, so the filter size is right there when you change the filter. They show straight away when you open the app, even offline.
 - A "Research ready" pill on Today (under the headline) when an agent has finished research on one of your notes or answered a follow-up question you haven't looked at yet. Tap it to open the note. Once you've opened it the pill goes away, on all your devices, and comes back if there's something new. With several, it says "3 research updates" and opens Notes, where those notes are marked New.
 - A Delete revoked keys button under Settings > Agent keys clears revoked keys out of the list, after you confirm. Keys that still work are never touched.
 - Agents can read, create and manage House maintenance jobs, including schedules, completions and service history, when their key has the new House permissions. Existing keys need to be replaced to grant those permissions.
 - Search everything from any screen. On the phone, tap the round search button beside the tab bar; on a computer, click Search in the sidebar or press ⌘K (Ctrl+K on Windows) or /. One box finds tasks, events, notes, orders, house jobs, briefings and the app's pages, with the best matches first. Tap a result to open it.
 - Ask an agent a follow-up question about research on a note. Once findings are in, type a question in the box under them and tap Ask. The question shows as "Waiting for an answer" until an agent replies, and the answer appears under it. The card shows the latest question; the note shows them all. Make it a task copies the questions and answers into the task's notes.
 - A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
+
+### Behind the scenes
+- A new small table holds Home facts (cost: effectively nothing). Saved copies on your devices are refreshed once after this update.
 
 ## 2026-11-19
 
