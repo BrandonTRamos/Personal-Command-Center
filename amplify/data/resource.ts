@@ -162,7 +162,7 @@ const schema = a.schema({
 
   /**
    * One labelled fact in the Home profile (House > Home), filed under a Job area: "Furnace filter size: 16×25×1"
-   * under Heating & cooling. Added and edited by the user (and, later, by agents). Rules in src/lib/homeFacts.ts.
+   * under Heating & cooling. Added and edited by the user and by agents (save_home_fact). Rules in src/lib/homeFacts.ts.
    * Kept until the user removes it.
    */
   HomeFact: a

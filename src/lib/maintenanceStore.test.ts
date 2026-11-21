@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
-import { maintenanceGroups, maintenanceSeed, maintenanceSuccessor } from './maintenance'
+import { maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor } from './maintenance'
 import {
-  importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
+  fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance, type MaintenanceStore,
 } from './maintenanceStore'
 
@@ -45,7 +45,7 @@ function memory(initial: Task[] = []) {
   return { store, rows, fail: (id: string) => { failId = id }, onRemove: (hook: () => Promise<void>) => { beforeRemove = hook }, onUpdate: (hook: (id: string, patch: Partial<Task>) => Promise<void>) => { beforeUpdate = hook } }
 }
 const today = '2026-11-08'
-const root = () => maintenanceSeed()[0]
+const root = () => maintenanceSeed(today)[0]
 
 describe('maintenance persistence', () => {
   it('retains standalone last-done history and refuses to reopen or repeat it', async () => {
@@ -113,16 +113,16 @@ describe('maintenance persistence', () => {
   })
   it('imports concurrently once, retries missing rows, and never resets saved work', async () => {
     const { store } = memory()
-    await Promise.all([importMaintenance(store), importMaintenance(store)])
+    await Promise.all([importMaintenance(store, today), importMaintenance(store, today)])
     expect(await store.list()).toHaveLength(27)
     await store.update(root().id, { due: '2026-11-20', notes: 'My own notes' })
-    await importMaintenance(store)
+    await importMaintenance(store, today)
     expect(await store.get(root().id)).toMatchObject({ due: '2026-11-20', notes: 'My own notes' })
     const partial = memory()
-    partial.fail(maintenanceSeed()[3].id)
-    await expect(importMaintenance(partial.store)).rejects.toThrow('Offline')
+    partial.fail(maintenanceSeed(today)[3].id)
+    await expect(importMaintenance(partial.store, today)).rejects.toThrow('Offline')
     partial.fail('')
-    await importMaintenance(partial.store)
+    await importMaintenance(partial.store, today)
     expect(await partial.store.list()).toHaveLength(27)
   })
 
@@ -137,7 +137,7 @@ describe('maintenance persistence', () => {
   })
 
   it('keeps an unconfigured multi-year job open without inventing a next date', async () => {
-    const task = maintenanceSeed().find(t => t.maintenanceFrequency === 'Every few years')!
+    const task = maintenanceSeed(today).find(t => t.maintenanceFrequency === 'Every few years')!
     const { store } = memory([task])
     await completeMaintenance(store, task.id, today, today)
     expect(maintenanceGroups(await store.list())[0].current).toMatchObject({ due: null, repeat: undefined })
@@ -225,6 +225,72 @@ describe('maintenance persistence', () => {
   })
 })
 
+describe('default seasonal anchors', () => {
+  const day = '2026-11-20'
+  // The checklist as it was imported before default anchors: every date blank.
+  const undatedImport = () => maintenanceSeed(day).map(t => ({ ...t, due: null, repeat: t.maintenanceFrequency === 'Spring' || t.maintenanceFrequency === 'Fall' ? undefined : t.repeat }))
+  const seasonal = (t: Task) => t.maintenanceFrequency === 'Spring' || t.maintenanceFrequency === 'Fall'
+
+  it('schedules imported seasonal jobs on their next default anchor, once', async () => {
+    const m = memory(undatedImport())
+    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 10, failed: 0 })
+    const rows = await m.store.list()
+    expect(rows.filter(t => t.maintenanceFrequency === 'Spring').map(t => [t.due, t.repeat])).toEqual(Array(5).fill(['2027-04-01', 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=1']))
+    expect(rows.filter(t => t.maintenanceFrequency === 'Fall').map(t => [t.due, t.repeat])).toEqual(Array(5).fill(['2027-10-01', 'FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=1']))
+    expect(rows.filter(t => !seasonal(t)).every(t => t.due === null && t.updatedAt === undefined)).toBe(true)
+    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 0, failed: 0 })
+    expect(await m.store.list()).toEqual(rows)
+  })
+
+  it('leaves seasonal jobs with a chosen anchor or due date, completed ones and archived ones exactly as they were', async () => {
+    const [a, b, c, d] = undatedImport().filter(seasonal)
+    const kept = [
+      { ...a, repeat: 'FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=15', repeatFrom: 'due' as const },
+      { ...b, due: '2026-12-01' },
+      { ...c, done: true, doneAt: '2026-10-01' },
+      { ...d, maintenanceArchived: true },
+    ]
+    const m = memory(kept)
+    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 0, failed: 0 })
+    expect(await m.store.list()).toEqual(kept)
+  })
+
+  it('never overwrites an edit saved between its read and its write, and keeps going past a failed row', async () => {
+    const [a, b, c] = undatedImport().filter(seasonal)
+    const m = memory()
+    for (const t of [a, b, c]) await m.store.create(t)
+    m.onUpdate(async id => { await m.store.update(id, { due: '2027-05-10' }) })
+    m.fail(c.id)
+    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 1, failed: 1 })
+    expect(await m.store.get(a.id)).toMatchObject({ due: '2027-05-10', repeat: undefined })
+    expect((await m.store.get(b.id))?.due).toMatch(/^2027-(04|10)-01$/)
+    expect((await m.store.get(c.id))?.due).toBeNull()
+  })
+
+  it('runs with the import, so earlier undated rows are scheduled when the checklist is imported again', async () => {
+    const m = memory(undatedImport().slice(0, 20))
+    await importMaintenance(m.store, day)
+    const sections = maintenanceSections(await m.store.list(), day)
+    expect([sections.overdue.length, sections.coming.length, sections.needsScheduling.length]).toEqual([0, 10, 17])
+  })
+
+  it('brings a seasonal job saved with its due date cleared back to its next anchor', async () => {
+    const spring = undatedImport().find(t => t.maintenanceFrequency === 'Spring')!
+    const m = memory([{ ...spring, repeat: 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=1', repeatFrom: 'due', due: '2026-12-15' }])
+    await saveMaintenance(m.store, spring.id, { title: spring.title, description: '', notes: '', due: null }, day)
+    expect((await m.store.get(spring.id))?.due).toBe('2027-04-01')
+    expect(maintenanceSections(await m.store.list(), day).needsScheduling).toHaveLength(0)
+  })
+
+  it('schedules the next occurrence of a default-anchored job on the same anchor the following year', async () => {
+    const fall = undatedImport().find(t => t.maintenanceFrequency === 'Fall')!
+    const m = memory([fall])
+    await fillDefaultAnchors(m.store, day)
+    await completeMaintenance(m.store, fall.id, day, day)
+    expect(maintenanceGroups(await m.store.list())[0].current?.due).toBe('2028-10-01')
+  })
+})
+
 describe('postponing a job', () => {
   const scheduled = async (due: string, task = root()) => {
     const m = memory([task])
@@ -265,7 +331,7 @@ describe('postponing a job', () => {
     expect((await m.store.get(root().id))?.due).toBe('2027-11-20')
   })
   it('keeps a seasonal anchor: once completed, the next occurrence falls on the anchor date', async () => {
-    const spring = maintenanceSeed().find(t => t.maintenanceFrequency === 'Spring')!
+    const spring = maintenanceSeed(today).find(t => t.maintenanceFrequency === 'Spring')!
     const m = memory([spring])
     await saveMaintenance(m.store, spring.id, { title: spring.title, description: '', notes: '', due: '2027-04-15', anchor: '2027-04-15' }, today)
     const repeat = (await m.store.get(spring.id))?.repeat

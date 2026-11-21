@@ -37,6 +37,8 @@ import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
 import { createHouse, updateHouse, readHouse, houseAction, postponeHouse, HouseError } from './house'
+import { readHomeProfile, saveHomeFact, type HomeFactStore } from './homeProfile'
+import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
 import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
@@ -105,6 +107,8 @@ type TaskView = {
 
 export type Store = {
   maintenance: MaintenanceStore
+  /** The Home profile's facts (House > Home). */
+  homeFacts: HomeFactStore
   /** Resolves a bearer token to the agent it was issued to, or null. */
   authenticate(token: string): Promise<Agent | null>
   /** Today's date in the app's timezone, `YYYY-MM-DD`. */
@@ -405,6 +409,22 @@ const TOOLS = [
     }, required: ['id'], additionalProperties: false },
   },
   {
+    name: 'get_home_profile',
+    description: "Read the user's Home profile: facts about their house (furnace filter size, water heater model and install year, whether there's a fireplace …), grouped by area (the same areas as House jobs). Each fact has its id, label, value, area and addedBy (the agent that added it, or \"user\"). Read this before guessing any equipment detail, size or model, and use the ids here to edit or remove a fact with save_home_fact.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'save_home_fact',
+    description: "Save a fact about the user's house to their Home profile (shown in House > Home, tagged with your agent name). Whenever the user states one (\"the furnace filter is 16x25x1\", \"we have a gas fireplace\"), save it so no one has to guess later. Read get_home_profile first. Without id: adds a fact (label, value and area all required). With id: edits that fact; only the fields you pass change. With id and remove: true: removes it. A fact with the same label in the same area (ignoring case) is refused with the existing fact's id: edit that one instead of adding a second.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'A fact id from get_home_profile, to edit or remove that fact. Leave out to add one.' },
+      label: { type: 'string', description: `What the fact is about, e.g. "Furnace filter size" (max ${HOME_FACT_LABEL_MAX} characters).` },
+      value: { type: 'string', description: `The fact, e.g. "16×25×1"; "Yes" or "No" for yes/no facts (max ${HOME_FACT_VALUE_MAX}).` },
+      area: { type: 'string', description: `Where it's filed (max ${HOME_FACT_AREA_MAX}): a House job area from get_house when one fits, e.g. "Heating & cooling". An area that differs from an existing one only by case takes the existing spelling.` },
+      remove: { type: 'boolean', enum: [true], description: 'true with id (and nothing else) removes the fact.' },
+    }, additionalProperties: false },
+  },
+  {
     name: 'get_today',
     description:
       "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
@@ -591,6 +611,8 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields)
       return { job, booking_cleared: bookingCleared }
     }
+    case 'get_home_profile': return readHomeProfile(store.homeFacts, args)
+    case 'save_home_fact': return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()

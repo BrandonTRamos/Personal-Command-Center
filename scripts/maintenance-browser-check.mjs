@@ -18,6 +18,9 @@ const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByR
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
 const alarm = 'Test smoke and carbon monoxide alarms'
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+// Seasonal jobs first come due on the next April 1 / October 1 on or after today.
+const nextAnchor = monthDay => `${today.slice(5) <= monthDay ? today.slice(0, 4) : Number(today.slice(0, 4)) + 1}-${monthDay}`
+const shortDate = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const plusDays = days => new Date(Date.parse(today + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
 const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
 const closeSheet = async () => page.getByRole('dialog', { name: 'Maintenance details' }).waitFor({ state: 'hidden' })
@@ -74,9 +77,13 @@ try {
   await page.goto(base)
   await openHouse()
   await page.getByRole('button', { name: 'Import 27 maintenance items', exact: true }).click()
-  await page.locator('.house-setup').filter({ hasText: '27' }).waitFor()
+  await page.locator('.house-setup').filter({ hasText: '17' }).waitFor()
   assert.match(await page.locator('.house-hero').innerText(), /first date/)
-  assert.equal(await page.locator('.house-row').count(), 0)
+  const rows = await page.locator('.house-row').allInnerTexts()
+  assert.equal(rows.length, 10, 'The 10 Spring and Fall jobs are scheduled on import')
+  assert.equal(rows.filter(text => text.includes('Spring') && text.includes(`Due ${shortDate(nextAnchor('04-01'))}`)).length, 5)
+  assert.equal(rows.filter(text => text.includes('Fall') && text.includes(`Due ${shortDate(nextAnchor('10-01'))}`)).length, 5)
+  assert.equal(await page.locator('.house-group h2').filter({ hasText: 'Overdue' }).count(), 0)
   const tops = await page.locator('.house-tabs button').evaluateAll(items => items.map(el => el.getBoundingClientRect().top))
   assert.equal(new Set(tops).size, 1, 'Phone view tabs must fit on one row')
   await noOverflow()
@@ -157,8 +164,17 @@ try {
   await vendorItem('Ace Gutters').waitFor({ state: 'detached' })
   await tab('Upcoming').click()
 
+  // Clearing a seasonal job's due date brings it back to its anchor instead of Needs scheduling.
+  const seasonal = (await page.locator('.house-row').filter({ hasText: 'Spring' }).first().locator('strong').innerText()).trim()
+  await row(seasonal).click()
+  assert.equal(await page.getByLabel('Annual spring anchor', { exact: false }).inputValue(), nextAnchor('04-01'))
+  await page.getByLabel('Next due', { exact: true }).fill('')
+  await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
+  await closeSheet()
+  assert.match(await row(seasonal).innerText(), new RegExp(`Due ${shortDate(nextAnchor('04-01'))}`))
+
   await page.locator('.house-setup').click()
-  assert.equal(await page.locator('.house-row').count(), 27)
+  assert.equal(await page.locator('.house-row').count(), 17)
   await row(alarm).click()
   await page.getByLabel('Next due', { exact: true }).fill(today)
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
@@ -299,7 +315,7 @@ try {
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 3, 'Both phone and desktop completions plus recorded last done must remain in history; the undone completion must not')
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, blank dates, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

@@ -1,6 +1,6 @@
 # House maintenance for agents
 
-The MCP connector exposes `get_house`, `add_house`, `update_house`, `house_action` and `postpone_house`. Each is a separate agent-key permission. Existing scoped keys do not gain new permissions automatically: create a replacement under Settings > Agent keys with the permissions needed, configure the connector with that key, verify it, then revoke the old key. New keys include the House permissions by default.
+The MCP connector exposes `get_house`, `add_house`, `update_house`, `house_action` and `postpone_house`, and for the Home profile `get_home_profile` and `save_home_fact`. Each is a separate agent-key permission. Existing scoped keys do not gain new permissions automatically: create a replacement under Settings > Agent keys with the permissions needed, configure the connector with that key, verify it, then revoke the old key. New keys include the House permissions by default.
 
 - `get_house` returns maintenance families, their current occurrence, retained history, archive state and any pending recurrence. Each job carries a `status` from its current occurrence's due date and today in the user's timezone:
   - `overdue`: due before today; `daysOverdue` says by how many days.
@@ -17,4 +17,16 @@ The MCP connector exposes `get_house`, `add_house`, `update_house`, `house_actio
 - `house_action` completes a job using its **current occurrence ID**, undoes a completion using its **completed occurrence ID**, archives or restores a family, or retries a pending successor. Completion accepts a past or current date, defaults to today and schedules a successor. Undo is refused if the successor has been changed. Archive retains history; restore resumes tracking.
 - `postpone_house` moves a job's current occurrence to a later due date without recording it as done. Give `id` (the job ID or its current occurrence ID) and exactly one of `days` (whole number 1 to 365, counted from the current due date) or `date` (`YYYY-MM-DD`, after the current due date). The anchor and repeat rule are unchanged, so the occurrence after it is scheduled as before. A job with no due date is refused (set one with `update_house` `due`), and so is an archived job (restore it with `house_action` first). Returns `{ job, booking_cleared }`; `booking_cleared` says whether a booking was cleared. Keys made before this tool existed don't have its permission.
 
-Dates are `YYYY-MM-DD`. Intervals are months for Monthly and Every 3 months, years for yearly and multi-year jobs. Spring and Fall use an anchor date in the relevant season. All writes use the same conditional maintenance operations as the app; some actions require multiple writes, so read the job after an error to check what was saved.
+## Home profile
+
+Facts about the house that jobs depend on (furnace filter size, water heater model and install year, whether there's a fireplace), each filed under an area. They show in the app under House > Home and in a job's details for its area. Read the profile before guessing any equipment detail, and save a fact whenever the user states one.
+
+- `get_home_profile` takes no arguments and returns `{ areas: [{ area, facts: [{ id, label, value, area, addedBy }] }] }`: areas and labels alphabetical, `addedBy` the agent that added the fact or `"user"`.
+- `save_home_fact` does one of three things:
+  - add: no `id`; `label` (max 200 characters), `value` (max 1000) and `area` (max 200) all required. The fact is tagged with the agent's name, which the app shows as "Added by …".
+  - edit: `id` plus any of `label`, `value`, `area`. Only the given fields change; who added it stays. A field can't be cleared.
+  - remove: `id` and `remove: true`, nothing else. Returns `{ removed: { id, label, area } }`.
+  Add and edit return `{ fact }`. Values are trimmed; an area that differs from a job's area or another fact's area only by case takes that spelling (a new area is fine, but use a job area from `get_house` when one fits). A second fact with the same label and area (ignoring case) is refused with the existing fact's id, e.g. `Heating & cooling already has “Furnace filter size” (id …). Use save_home_fact with id … to change it.` Unknown arguments, an unknown `id` and missing or over-long fields are refused with a message saying which.
+- Keys made before these tools existed don't have their permissions.
+
+Dates are `YYYY-MM-DD`. Intervals are months for Monthly and Every 3 months, years for yearly and multi-year jobs. Spring and Fall use an anchor date in the relevant season. When none is given, a Spring job gets April 1 and a Fall job October 1, and a seasonal job with no due date (new, or saved with `due` set to null) comes due on the next anchor date on or after today, so the default never makes a job overdue. A due date or anchor you supply is always kept. Other jobs with no dates stay in Needs scheduling (`due: null`), and Every few years jobs still need an `interval`. All writes use the same conditional maintenance operations as the app; some actions require multiple writes, so read the job after an error to check what was saved.

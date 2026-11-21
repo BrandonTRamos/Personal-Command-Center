@@ -8,12 +8,30 @@ import { expiredRepeat } from './tasks'
 import { repairSeries } from '../task-repeat/repair'
 import { dataSeriesStore } from '../task-repeat/store'
 import type { Task } from '../../../src/data/types'
+import type { GraphQLQuery } from 'aws-amplify/api'
+import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
+import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
+import { fillDefaultAnchors } from '../../../src/lib/maintenanceStore'
+import { taskUpdateFields } from '../../../src/lib/taskRecord'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
 const client = generateClient<Schema>({ authMode: 'iam' })
 
 const DAY_MS = 86_400_000
+
+// Version-checked writes go through a conditional mutation, as in the MCP function, so an edit made meanwhile wins.
+const maintenance = maintenanceDataStore({
+  get: id => client.models.Task.get({ id }),
+  list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
+  create: task => { const { createdAt, updatedAt, ...fields } = task; void createdAt; void updatedAt; return client.models.Task.create(fields) },
+  update: (id, patch, expected) => expected
+    ? maintenanceMutation((query, variables) => client.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables, authMode: 'iam' }), 'update', id, patch, expected)
+    : client.models.Task.update({ ...taskUpdateFields(patch), id }),
+  remove: (id, expected) => expected
+    ? maintenanceMutation((query, variables) => client.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables, authMode: 'iam' }), 'delete', id, {}, expected)
+    : client.models.Task.delete({ id }),
+})
 
 async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>) {
   const items: T[] = []
@@ -44,6 +62,16 @@ export const handler = async () => {
     // Couldn't even list the tasks: tomorrow's run tries again (every completion is checked, whatever its age).
     repaired.failed++
     console.error('Repairing repeating series failed', error)
+  }
+  // Seasonal House Jobs with no Anchor and no due date get the default one (April 1 / October 1), so agents see the
+  // dates even if the app isn't opened. Its own try: a failure here mustn't stop the rest of the cleanup.
+  const anchors = { scheduled: 0, failed: 0 }
+  try {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
+    Object.assign(anchors, await fillDefaultAnchors(maintenance, today))
+  } catch (error) {
+    anchors.failed++
+    console.error('Filling in default seasonal anchors failed', error)
   }
   const keepBrief = Number(process.env.KEEP_BRIEF_DAYS ?? 90)
   const keepLog = Number(process.env.KEEP_NOTIFICATION_LOG_DAYS ?? 14)
@@ -81,11 +109,11 @@ export const handler = async () => {
   const oldRepeats = oldDone.filter((t) => expiredRepeat(t, repeatCutoff))
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
-
   console.log(
     `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records, ` +
       `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks; ` +
-      `repaired ${repaired.created + repaired.adopted} repeating series (${repaired.failed} failed)`,
+      `repaired ${repaired.created + repaired.adopted} repeating series (${repaired.failed} failed); ` +
+      `scheduled ${anchors.scheduled} seasonal house jobs (${anchors.failed} failed)`,
   )
   return {
     briefItems: oldBrief.length,
@@ -93,5 +121,6 @@ export const handler = async () => {
     briefings: oldBriefings.length,
     completedRepeats: oldRepeats.length,
     repairedSeries: repaired,
+    seasonalAnchors: anchors,
   }
 }

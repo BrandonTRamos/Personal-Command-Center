@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import type { TaskApi } from '../lib/useTasks'
 import type { HomeFactsApi } from '../lib/useHomeFacts'
@@ -6,7 +6,7 @@ import type { VendorsApi } from '../lib/useVendors'
 import { emailHref, phoneHref, sortVendors } from '../lib/vendors'
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
-import { maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from '../lib/maintenance'
+import { maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
@@ -45,11 +45,22 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
   const [editingVendor, setEditingVendor] = useState<Vendor | 'new' | null>(null)
   const [removingVendor, setRemovingVendor] = useState<Vendor | null>(null)
   const vendorList = useMemo(() => sortVendors(vendors.vendors), [vendors.vendors])
-  const missing = maintenanceSeed().filter(t => !api.tasks.some(existing => existing.maintenanceId === t.id)).length
+  const missing = maintenanceSeed(today).filter(t => !api.tasks.some(existing => existing.maintenanceId === t.id)).length
   const active = groups.filter(g => !g.archived)
   const openTask = api.tasks.find(t => t.id === openId)
   const selected = openTask ?? (desktop ? (sections.overdue[0] ?? sections.today[0] ?? sections.coming[0] ?? sections.needsScheduling[0])?.current : undefined)
   const selectedGroup = selected && groups.find(g => g.id === selected.maintenanceId)
+
+  // Seasonal Jobs imported before default Anchors existed get theirs when House loads (cleanup does it nightly too).
+  // Once per set of rows, so a failed write isn't retried in a loop.
+  const unanchored = api.tasks.filter(needsDefaultAnchor).map(t => t.id).sort().join()
+  const triedAnchors = useRef('')
+  const { fillAnchors } = api.maintenance
+  useEffect(() => {
+    if (!unanchored || triedAnchors.current === unanchored) return
+    triedAnchors.current = unanchored
+    void fillAnchors()
+  }, [unanchored, fillAnchors])
 
   useEffect(() => {
     if (!justDone) return
@@ -81,7 +92,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
       {!desktop && onBack && <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}><ChevronLeftIcon size={20} />More</button>}
       <header className="house-header"><div><div className="house-eyebrow"><span />Your home</div><h1 ref={titleRef}>Home care</h1><p>A little upkeep. Fewer surprises.</p></div>{groups.length > 0 && <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={() => { setView('checklist'); setFilter('needs') }}><PlusIcon size={22} /></button>}</header>
       <div className="house-layout"><div className="house-feed">
-        {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: 27 jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import 27 maintenance items'}</button><small>Dates start blank. Schedule each job when you’re ready.</small></section> : <>
+        {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: 27 jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import 27 maintenance items'}</button><small>Spring and fall jobs start on April 1 and October 1. Schedule the rest when you’re ready.</small></section> : <>
           <div className="segmented house-tabs" role="group" aria-label="Maintenance view">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
           {missing > 0 && <div className="house-partial" role="status"><span>{27 - missing} of 27 imported.</span><button type="button" className="btn ghost" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import remaining items'}</button></div>}
           {view === 'upcoming' && <>
