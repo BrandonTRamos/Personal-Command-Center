@@ -31,7 +31,7 @@ export function MaintenanceWaiting({ task, disabled, onWait }: Props) {
   }
 
   return (
-    <section className="maintenance-booking maintenance-waiting" aria-label="Waiting on">
+    <section className="maintenance-waiting" aria-label="Waiting on">
       <h3>Waiting on</h3>
       {waiting && <p className="maintenance-waiting-line"><strong>{waitingLabel(task, now)}</strong>{task.followUp && <span>{followUpLabel(task.followUp, now)}</span>}</p>}
       {booked ? <p className="maintenance-help">Booked, so it isn’t waiting on anyone. Clear the booking first to wait on a reply.</p> : <>
@@ -43,7 +43,7 @@ export function MaintenanceWaiting({ task, disabled, onWait }: Props) {
             <button type="button" disabled={disabled} aria-pressed={waiting || editing} onClick={() => setEditing(true)}>Waiting on someone</button>
           </div>
         </div>
-        {editing && <div className="maintenance-booking-form">
+        {editing && <div className="maintenance-waiting-form">
           <WaitingFields id={`maintenance-waiting-${task.id}`} task={task} now={now} on={on} onOn={setOn} followUp={followUp} onFollowUp={setFollowUp} autoFocus={!waiting} />
           <button type="button" className="btn maintenance-save" disabled={disabled} onClick={() => void save()}>{waiting ? 'Save' : 'Move to Waiting'}</button>
         </div>}

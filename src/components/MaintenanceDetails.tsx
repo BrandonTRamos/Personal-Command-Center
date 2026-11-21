@@ -14,9 +14,9 @@ import { MaintenanceBooking } from './MaintenanceBooking'
 import { MaintenanceWaiting } from './MaintenanceWaiting'
 import { isWaiting, waitingLabel } from '../lib/waiting'
 import { ConfirmDeleteSheet } from './ConfirmDeleteSheet'
-import { appointmentLabel, isBooked, rebookWarning, type BookingChange } from '../lib/booking'
+import { appointmentLabel, bookingSavedMessage, isBooked, rebookWarning, type BookingChange } from '../lib/booking'
 import { ServiceDetailsFields } from './ServiceDetailsFields'
-import { defaultServiceWho, formatServiceCost, serviceByLabel, serviceForm, serviceFormDetails, serviceSummary, type ServiceForm } from '../lib/serviceDetails'
+import { defaultServiceWho, serviceByLabel, serviceCostLabel, serviceForm, serviceFormDetails, serviceSummary, type ServiceForm } from '../lib/serviceDetails'
 
 export type MaintenanceDetailsProps = {
   task: Task
@@ -75,7 +75,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   const isCurrent = !task.done && !group.archived && group.current?.id === task.id
   const statusLabel = isCurrent ? maintenanceStatusLabel(status) : ''
   // A Booked occurrence's date is the appointment: moving it any other way clears the booking, so ask first.
-  const [confirming, setConfirming] = useState<{ action: string; run: () => void } | null>(null)
+  const [confirming, setConfirming] = useState<{ action: string; run: () => void; cancel?: () => void } | null>(null)
   const booked = isBooked(task)
   const movesBooking = booked && !!schedule && schedule.due !== task.due
   const unlessBooked = (moves: boolean, action: string, run: () => void) => moves ? setConfirming({ action, run }) : run()
@@ -106,13 +106,20 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     else setMessage('Could not finish recording this work. Check the error message and retry.')
   }
 
-  const postpone = async (by: PostponeBy, newDue: string) => unlessBooked(booked, 'Postpone', () => void postponeNow(by, newDue))
+  // Resolves once it's postponed (true), or failed or the booking question was cancelled (false), so the date picker
+  // stays open until then.
+  const postpone = (by: PostponeBy, newDue: string) => new Promise<boolean>(resolve => {
+    const run = () => void postponeNow(by, newDue).then(resolve)
+    if (booked) setConfirming({ action: 'Postpone', run, cancel: () => resolve(false) })
+    else run()
+  })
   const postponeNow = async (by: PostponeBy, newDue: string) => {
     setBusy(true); setMessage('')
     const ok = await api.maintenance.postpone(task.id, by)
     setBusy(false)
     if (ok) { setDue(newDue); setMessage(`Postponed to ${maintenanceDate(newDue)}.`) }
     else setMessage('Could not postpone. Check the error message and try again.')
+    return ok
   }
 
   const book = async (change: BookingChange) => {
@@ -121,7 +128,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     setBusy(false)
     if (!ok) { setMessage('Could not save the booking. Check the error message and try again.'); return }
     if (change.state === 'booked') setDue(change.date)
-    setMessage(change.state === 'clear' ? 'Booking cleared.' : change.state === 'to_book' ? 'Marked to book.' : `Booked for ${appointmentLabel({ due: change.date, dueTime: change.time }, today)}.`)
+    setMessage(bookingSavedMessage(change, today))
   }
 
   const wait = async (waiting: Waiting | null) => {
@@ -154,7 +161,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
       <div className="maintenance-detail-kicker"><span>{task.maintenanceArea}</span>{onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close maintenance details"><CloseIcon /></button>}</div>
       <h2>{task.title}</h2>
       <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}{isCurrent && task.bookingState && <span className="tag maintenance-booking-tag" data-booking={task.bookingState}>{booked ? `Booked · ${appointmentLabel(task, today)}` : 'To book'}</span>}{isCurrent && isWaiting(task) && <span className="tag maintenance-waiting-tag">{waitingLabel(task, now)}</span>}</div>
-      <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div>{task.done ? <><div><dt>Done by</dt><dd>{serviceByLabel(task)}</dd></div><div><dt>Cost</dt><dd>{task.serviceCost === undefined || task.serviceCost === null ? 'Not recorded' : formatServiceCost(task.serviceCost)}</dd></div></> : <div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div>}</dl>
+      <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div>{task.done ? <><div><dt>Done by</dt><dd>{serviceByLabel(task)}</dd></div><div><dt>Cost</dt><dd>{serviceCostLabel(task)}</dd></div></> : <div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div>}</dl>
       {task.done && task.serviceNotes && <><h3>Visit notes</h3><p className="maintenance-instructions">{task.serviceNotes}</p></>}
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
       {task.notes && <><h3>Notes</h3><p className="maintenance-instructions">{task.notes}</p></>}
@@ -210,7 +217,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
       <button type="button" className="btn ghost maintenance-archive" disabled={busy} onClick={archive}>{group.archived ? 'Restore item' : 'Archive item'}</button>
       <p className="maintenance-help">Archiving stops tracking this job and keeps its history.</p>
       {confirming && createPortal(<ConfirmDeleteSheet title="Clear the booking?" confirmLabel={confirming.action} message={rebookWarning(task, vendors, today)}
-        onConfirm={() => { const { run } = confirming; setConfirming(null); run() }} onClose={() => setConfirming(null)} />, document.body)}
+        onConfirm={() => { const { run } = confirming; setConfirming(null); run() }} onClose={() => { confirming.cancel?.(); setConfirming(null) }} />, document.body)}
     </section>
   )
 }

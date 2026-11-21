@@ -2,7 +2,7 @@
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
-import type { BookingChange } from '../lib/booking'
+import type { JobBooking } from '../lib/maintenanceStore'
 import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task, Vendor } from './types'
 
 export function mockTasks(now: Date): Task[] {
@@ -110,7 +110,7 @@ export function mockHomeFacts(now: Date): HomeFact[] {
  * Demo bookings, applied to the House checklist once it's imported: the AC service To book by the agent with Pine State,
  * and the chimney check Booked with Chimney Sweeps three days from now at 9 AM.
  */
-export function mockBookings(now: Date): { jobId: string; change: BookingChange; by?: string }[] {
+export function mockBookings(now: Date): JobBooking[] {
   return [
     { jobId: 'home-maintenance-v1-row-9', change: { state: 'to_book', booker: 'agent', vendorId: 'v2' }, by: 'House agent' },
     { jobId: 'home-maintenance-v1-row-18', change: { state: 'booked', date: toISODate(addDays(startOfDay(now), 3)), time: '09:00', booker: 'brandon', vendorId: 'v3' } },

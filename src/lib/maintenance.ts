@@ -1,9 +1,10 @@
 import seed from '../data/maintenance.json'
 import type { Task, Vendor } from '../data/types'
 import { NO_BOOKING, UNBOOKED } from './booking'
+import { isISODate } from './dates'
 import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
-import { isWaiting } from './waiting'
+import { isWaiting, NOT_WAITING } from './waiting'
 
 export type MaintenanceGroup = {
   id: string
@@ -151,8 +152,6 @@ export function maintenanceDueWithin(groups: MaintenanceGroup[], today: string, 
   })
 }
 
-const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s
-
 export function maintenanceInterval(task: Task): number | undefined {
   const specified = task.repeat?.match(/(?:^|;)INTERVAL=(\d+)/)?.[1]
   if (specified) return Number(specified)
@@ -161,7 +160,7 @@ export function maintenanceInterval(task: Task): number | undefined {
 }
 
 export function maintenanceSchedule(task: Task, input: MaintenanceInput, today: string): { due: string | null; repeat?: string; repeatFrom: RepeatFrom } {
-  for (const date of [input.due, input.lastDone, input.anchor]) if (date && !validDate(date)) throw new Error('Enter a valid date.')
+  for (const date of [input.due, input.lastDone, input.anchor]) if (date && !isISODate(date)) throw new Error('Enter a valid date.')
   if (input.lastDone && input.lastDone > today) throw new Error('Last done cannot be in the future.')
   const frequency = task.maintenanceFrequency
   let repeat: string | undefined
@@ -205,7 +204,7 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     // Each visit is booked separately; a Booked one's time was the appointment's, so it goes too.
     ...(task.bookingState === 'booked' ? UNBOOKED : NO_BOOKING),
     // The next one starts open, not waiting (the no-rule branch copies everything; `occurrenceAfter` already drops it).
-    waitingSince: undefined, waitingOn: undefined, followUp: undefined,
+    ...NOT_WAITING,
   }
 }
 
@@ -228,7 +227,6 @@ export function jobsUsingVendor(groups: MaintenanceGroup[], vendorId: string): M
 
 export type PostponeBy = { days: number } | { date: string }
 export const POSTPONE_MAX_DAYS = 365
-const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date
 const plusDays = (date: string, days: number) => new Date(Date.parse(date + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
 
 /** Postpone's new due date for an open, dated occurrence: 1 to 365 days on, or a picked date after the current one. */
@@ -237,7 +235,7 @@ export function postponedDue(task: Task, by: PostponeBy) {
   if (!task.due) throw new Error('This job has no due date to postpone. Set one by editing the job.')
   if ('days' in by) {
     if (!Number.isInteger(by.days) || by.days < 1 || by.days > POSTPONE_MAX_DAYS) throw new Error(`Postpone by 1 to ${POSTPONE_MAX_DAYS} days.`)
-  } else if (!isDate(by.date)) throw new Error('Enter a valid date.')
+  } else if (!isISODate(by.date)) throw new Error('Enter a valid date.')
   const due = 'days' in by ? plusDays(task.due, by.days) : by.date
   if (due <= task.due) throw new Error(`Pick a date later than ${maintenanceDate(task.due)}.`)
   return due

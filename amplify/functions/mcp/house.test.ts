@@ -83,16 +83,18 @@ describe('House MCP operations', () => {
   it('postpones by days or to a later date, leaving the job open', async () => {
     const store = memory()
     const job = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' }, '2026-11-20', 'Agent')
-    expect(await postponeHouse(store, job.id, { days: 7 })).toMatchObject({ job: { current: { due: '2026-11-27', done: false }, history: [] }, bookingCleared: false })
-    expect(await postponeHouse(store, job.id, { date: '2026-12-15' })).toMatchObject({ job: { current: { due: '2026-12-15' } } })
-    await expect(postponeHouse(store, job.id, { date: '2026-12-15' })).rejects.toThrow(/later than/)
+    expect(await postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])).toMatchObject({ job: { current: { due: '2026-11-27', done: false }, history: [] }, bookingCleared: false })
+    // The job comes back as every House tool returns it.
+    expect((await postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])).job).toMatchObject({ status: 'due_soon', daysUntilDue: 14, usualVendor: null, booking: null, waiting: null })
+    expect(await postponeHouse(store, job.id, { date: '2026-12-15' }, '2026-11-20', [])).toMatchObject({ job: { current: { due: '2026-12-15' } } })
+    await expect(postponeHouse(store, job.id, { date: '2026-12-14' }, '2026-11-20', [])).rejects.toThrow(/later than/)
   })
 
   it('postponing a Booked job clears the booking and its time and says so', async () => {
     const store = memory()
     const job = await createHouse(store, { title: 'Chimney sweep', area: 'Fireplace', who: 'Pro', frequency: 'Yearly', due: '2026-11-20' }, '2026-11-20', 'Agent')
     await bookMaintenance(store, job.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, '2026-11-20')
-    const { job: after, bookingCleared } = await postponeHouse(store, job.id, { days: 7 })
+    const { job: after, bookingCleared } = await postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])
     expect(bookingCleared).toBe(true)
     expect(after.current).toMatchObject({ due: '2026-12-01' })
     expect([after.current?.bookingState, after.current?.dueTime]).toEqual([undefined, undefined])
@@ -101,21 +103,21 @@ describe('House MCP operations', () => {
   it('takes days or a date, not both and not neither', async () => {
     const store = memory()
     const job = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' }, '2026-11-20', 'Agent')
-    await expect(postponeHouse(store, job.id, {})).rejects.toThrow(/days or date/)
-    await expect(postponeHouse(store, job.id, { days: 7, date: '2026-12-01' })).rejects.toThrow(/days or date/)
-    await expect(postponeHouse(store, job.id, { days: 400 })).rejects.toThrow(/1 to 365/)
-    await expect(postponeHouse(store, job.id, { date: '2026-13-01' })).rejects.toThrow(/YYYY-MM-DD/)
-    await expect(postponeHouse(store, job.id, { weeks: 1 })).rejects.toThrow(/Unknown field: weeks/)
+    await expect(postponeHouse(store, job.id, {}, '2026-11-20', [])).rejects.toThrow(/days or date/)
+    await expect(postponeHouse(store, job.id, { days: 7, date: '2026-12-01' }, '2026-11-20', [])).rejects.toThrow(/days or date/)
+    await expect(postponeHouse(store, job.id, { days: 400 }, '2026-11-20', [])).rejects.toThrow(/1 to 365/)
+    await expect(postponeHouse(store, job.id, { date: '2026-13-01' }, '2026-11-20', [])).rejects.toThrow(/YYYY-MM-DD/)
+    await expect(postponeHouse(store, job.id, { weeks: 1 }, '2026-11-20', [])).rejects.toThrow(/Unknown field: weeks/)
     expect((await listHouse(store))[0].current?.due).toBe('2026-11-20')
   })
 
   it('refuses a job with no due date or an archived job, saying what to do', async () => {
     const store = memory()
     const job = await createHouse(store, { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Every few years' }, '2026-11-20', 'Agent')
-    await expect(postponeHouse(store, job.id, { days: 7 })).rejects.toThrow(/no due date.*update_house/)
+    await expect(postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])).rejects.toThrow(/no due date.*update_house/)
     await updateHouse(store, job.id, { due: '2026-12-01' }, '2026-11-20', [])
     await houseAction(store, job.id, 'archive', undefined, '2026-11-20', [])
-    await expect(postponeHouse(store, job.id, { days: 7 })).rejects.toThrow(/restore/)
+    await expect(postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])).rejects.toThrow(/restore/)
   })
 
   describe('reading jobs with a status', () => {
@@ -283,6 +285,25 @@ describe('House MCP operations', () => {
       expect(result.booking).toMatchObject({ state: 'booked', booker: 'user', vendor: { name: 'Lawn Doctor' }, appointment: { date: '2026-11-24', time: '09:00' }, changedBy: 'Inbox agent' })
     })
 
+    it('a booker left out is the agent, even when the user was arranging it', async () => {
+      const { store, task } = await job()
+      await bookHouse(store, task.id, { state: 'to_book', booker: 'user' }, on, vendors, 'Inbox agent', now)
+      const result = await bookHouse(store, task.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, on, vendors, 'Inbox agent', now)
+      expect(result.booking).toMatchObject({ state: 'booked', booker: 'agent' })
+    })
+
+    it('history entries carry no booking or waiting of their own, even after a job with a booking and waiting is completed', async () => {
+      const { store, task } = await job()
+      await bookHouse(store, task.id, { state: 'to_book', vendor_id: 'v1', waiting_on: 'Lawn Doctor' }, on, vendors, 'Inbox agent', now)
+      await houseAction(store, task.id, 'complete', on, on, vendors)
+      const [entry] = (await readHouse(store, {}, on, vendors)).jobs[0].history as unknown as Record<string, unknown>[]
+      for (const field of ['bookingState', 'booker', 'bookingVendorId', 'bookingBy', 'bookingAt', 'waitingSince', 'waitingOn', 'followUp']) expect(entry).not.toHaveProperty(field)
+      expect(entry).toMatchObject({ id: task.id, done: true })
+      // The row itself keeps them, so an Undo brings the booking back.
+      await houseAction(store, task.id, 'undo', undefined, on, vendors)
+      expect((await readHouse(store, {}, on, vendors)).jobs[0].booking).toMatchObject({ state: 'to_book', vendor: { id: 'v1' } })
+    })
+
     it('refuses booked without a date or time, with a past date, on an archived job or with an unknown Vendor', async () => {
       const { store, task } = await job()
       const book = (input: Record<string, unknown>) => bookHouse(store, task.id, { state: 'booked', ...input }, on, vendors, 'Inbox agent', now)
@@ -343,7 +364,8 @@ describe('House MCP operations', () => {
       await bookHouse(store, task.id, { state: 'booked', date: on, time: '09:00', vendor_id: 'v1' }, on, vendors, 'Inbox agent', now)
       await houseAction(store, task.id, 'complete', on, on, vendors)
       const [read] = (await readHouse(store, {}, on, vendors)).jobs
-      expect(read.history[0]).toMatchObject({ id: task.id, bookingState: 'booked' })
+      expect(read.history[0]).toMatchObject({ id: task.id, service: { doneBy: 'Lawn Doctor', vendorId: 'v1' } })
+      expect(read.history[0]).not.toHaveProperty('bookingState')
       expect([read.booking, read.waiting]).toEqual([null, null])
     })
   })

@@ -48,6 +48,7 @@ async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nex
 export const handler = async () => {
   const now = Date.now()
   const timeZone = process.env.APP_TIMEZONE ?? 'America/New_York'
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
 
   // Safety net for repeating tasks, first so a failing tidy-up step can't skip it: a completion whose next occurrence
   // the task-repeat function couldn't make (its stream retries ran out) gets it now. repairSeries picks which ones.
@@ -56,7 +57,6 @@ export const handler = async () => {
     const done = await listAll((nextToken) =>
       client.models.Task.list({ filter: { done: { eq: true }, repeat: { attributeExists: true } }, limit: PAGE_SIZE, nextToken }),
     )
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
     Object.assign(repaired, await repairSeries(dataSeriesStore(client), done as Task[], today))
   } catch (error) {
     // Couldn't even list the tasks: tomorrow's run tries again (every completion is checked, whatever its age).
@@ -67,7 +67,6 @@ export const handler = async () => {
   // dates even if the app isn't opened. Its own try: a failure here mustn't stop the rest of the cleanup.
   const anchors = { scheduled: 0, failed: 0 }
   try {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
     Object.assign(anchors, await fillDefaultAnchors(maintenance, today))
   } catch (error) {
     anchors.failed++

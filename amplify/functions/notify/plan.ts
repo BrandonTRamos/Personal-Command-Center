@@ -270,14 +270,19 @@ export function plan(input: PlanInput): Note[] {
     })
   }
 
+  // Whether something an agent did at `iso` is recent enough to push: within `window` minutes (a little clock skew allowed).
+  const fresh = (iso: string, window: number) => {
+    const age = (now.getTime() - new Date(iso).getTime()) / 60_000
+    return !Number.isNaN(age) && age >= -5 && age <= window
+  }
+
   // Orders an agent added or moved to a new status. The user's own changes in the app have no `statusBy`, so they
   // aren't pushed back to them.
   for (const o of settings.ordersEnabled ? input.orders : []) {
     if (!o.statusBy || !o.statusAt) continue
-    const age = (now.getTime() - new Date(o.statusAt).getTime()) / 60_000
     // Keyed by the status and its time, so going back and forth (shipped, delayed, shipped) is pushed each time.
     const key = `order:${o.id}:${o.status}:${o.statusAt}`
-    if (Number.isNaN(age) || age < -5 || age > ORDER_WINDOW || sent.has(key)) continue
+    if (!fresh(o.statusAt, ORDER_WINDOW) || sent.has(key)) continue
     notes.push({ key, ...orderNote(o, date), url: `${appUrl}/?page=orders`, tag: `order:${o.id}` })
   }
 
@@ -285,10 +290,9 @@ export function plan(input: PlanInput): Note[] {
   // to him; To book, waiting and Postpone (which clears the booking) aren't Booked.
   for (const t of settings.bookingsEnabled ? input.tasks : []) {
     if (!t.maintenanceId || !isBooked({ done: !!t.done, bookingState: t.bookingState ?? undefined }) || !t.bookingBy || !t.bookingAt || !t.due) continue
-    const age = (now.getTime() - new Date(t.bookingAt).getTime()) / 60_000
     // Every booking change stamps `bookingAt`, so a rebooking is pushed again.
     const key = `booked:${t.id}:${t.bookingAt}`
-    if (Number.isNaN(age) || age < -5 || age > BOOKING_WINDOW || sent.has(key)) continue
+    if (!fresh(t.bookingAt, BOOKING_WINDOW) || sent.has(key)) continue
     const vendor = t.bookingVendorId ? input.vendors?.find((v) => v.id === t.bookingVendorId)?.name : undefined
     notes.push({
       key,
@@ -300,15 +304,11 @@ export function plan(input: PlanInput): Note[] {
   }
 
   // Research findings and follow-up answers. Only agents post them, and a note made into a task has left the screen.
-  const fresh = (iso: string) => {
-    const age = (now.getTime() - new Date(iso).getTime()) / 60_000
-    return !Number.isNaN(age) && age >= -5 && age <= RESEARCH_WINDOW
-  }
   const research = settings.researchEnabled ? input.research : undefined
   for (const n of research?.findings ?? []) {
     // Keyed by when they were posted, so findings posted again (after the user removed them) are pushed again.
     const key = `research:${n.id}:${n.researchedAt}`
-    if (n.taskId || !fresh(n.researchedAt) || sent.has(key)) continue
+    if (n.taskId || !fresh(n.researchedAt, RESEARCH_WINDOW) || sent.has(key)) continue
     notes.push({
       key,
       title: `Research ready: ${noteLabel(n)}`,
@@ -319,7 +319,7 @@ export function plan(input: PlanInput): Note[] {
   }
   for (const a of research?.answers ?? []) {
     const key = `answer:${a.id}:${a.answeredAt}`
-    if (a.note.taskId || !fresh(a.answeredAt) || sent.has(key)) continue
+    if (a.note.taskId || !fresh(a.answeredAt, RESEARCH_WINDOW) || sent.has(key)) continue
     notes.push({
       key,
       title: `Answer ready: ${noteLabel(a.note)}`,

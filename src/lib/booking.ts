@@ -1,6 +1,7 @@
 // Booking a Vendor for a House Job (docs/adr/0001-house-booking-reuses-due-date-and-waiting.md). Pure, shared by the
 // app and the agent tools: To book, Booked (the appointment is the open Occurrence's due date and time) or none.
 import type { Task, Vendor } from '../data/types'
+import { isISODate } from './dates'
 import { cleanTime, timeLabel } from './taskTime'
 
 export const BOOKING_STATES = ['to_book', 'booked'] as const
@@ -9,8 +10,8 @@ export const BOOKERS = ['brandon', 'agent'] as const
 export type Booker = typeof BOOKERS[number]
 
 /**
- * A booking change. `booker` left out keeps the current one, else Brandon for an app change and the agent for an
- * agent's; `vendorId` left out keeps the booked Vendor, else the usual one; null = no Vendor.
+ * A booking change. `booker` left out is the agent for an agent's change, and for an app change keeps the current one,
+ * else Brandon; `vendorId` left out keeps the booked Vendor, else the usual one; null = no Vendor.
  */
 export type BookingChange =
   | { state: 'to_book'; booker?: Booker; vendorId?: string | null }
@@ -32,19 +33,17 @@ export const UNBOOKED: Partial<Task> = { ...NO_BOOKING, dueTime: undefined, remi
 export const isBooked = (task: Pick<Task, 'done' | 'bookingState'>) => !task.done && task.bookingState === 'booked'
 export const isToBook = (task: Pick<Task, 'done' | 'bookingState'>) => !task.done && task.bookingState === 'to_book'
 
-const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date
-
 /** The fields a change writes to the open Occurrence `task`. Throws a plain message for a bad change. */
 export function bookingPatch(task: Task, change: BookingChange, { today, now, by, vendors }: BookingContext): Partial<Task> {
   if (change.state === 'clear') return UNBOOKED
   const vendorId = change.vendorId === undefined ? task.bookingVendorId ?? task.usualVendorId : change.vendorId ?? undefined
   if (vendorId && !vendors.some(v => v.id === vendorId)) throw new Error('That vendor isn’t in your list. Pick another, or add them under Home.')
   const fields: Partial<Task> = {
-    bookingState: change.state, booker: change.booker ?? task.booker ?? (by ? 'agent' : 'brandon'),
+    bookingState: change.state, booker: change.booker ?? (by ? 'agent' : task.booker ?? 'brandon'),
     bookingVendorId: vendorId, bookingBy: by || undefined, bookingAt: now.toISOString(),
   }
   if (change.state === 'to_book') return fields
-  if (typeof change.date !== 'string' || !isDate(change.date)) throw new Error('Enter the appointment date.')
+  if (typeof change.date !== 'string' || !isISODate(change.date)) throw new Error('Enter the appointment date.')
   if (change.date < today) throw new Error('The appointment can’t be in the past.')
   const time = cleanTime(change.time)
   if (!time) throw new Error('Enter the appointment time.')
@@ -61,6 +60,13 @@ export function appointmentLabel(task: Pick<Task, 'due' | 'dueTime'>, today: str
   if (!task.due) return ''
   const date = new Date(`${task.due}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(task.due.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
   return [date, task.dueTime && timeLabel(task.dueTime)].filter(Boolean).join(' · ')
+}
+
+/** What the job details say once a booking change is saved: "Booking cleared.", "Marked to book." or "Booked for Tue, Nov 24 · 9 AM.". */
+export function bookingSavedMessage(change: BookingChange, today: string): string {
+  if (change.state === 'clear') return 'Booking cleared.'
+  if (change.state === 'to_book') return 'Marked to book.'
+  return `Booked for ${appointmentLabel({ due: change.date, dueTime: change.time }, today)}.`
 }
 
 export const bookerLabel = (booker: Booker | undefined) => booker === 'agent' ? 'Agent' : 'You'

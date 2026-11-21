@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkServiceDetails, defaultServiceWho, parseServiceCost, serviceForm, serviceFormDetails, serviceSummary } from './serviceDetails'
+import { checkServiceDetails, defaultServiceWho, parseServiceCost, serviceForm, serviceFormDetails, serviceSummary, serviceCostLabel } from './serviceDetails'
 
 const vendors = [{ id: 'v1', name: 'Acme Heating' }]
 
@@ -75,5 +75,13 @@ describe('the service details form', () => {
     expect(() => serviceFormDetails({ ...form, cost: '-1' })).toThrow(/negative/)
     expect(() => serviceFormDetails({ ...form, who: 'other', name: ' ' })).toThrow('Enter who did it, or choose You.')
     expect(() => serviceFormDetails({ ...form, notes: 'x'.repeat(5001) })).toThrow('Visit notes can be at most 5000 characters.')
+  })
+})
+
+describe('the cost shown on a completed entry', () => {
+  it('is the amount, or Not recorded', () => {
+    expect(serviceCostLabel({ serviceCost: 85.5 })).toBe('$85.50')
+    expect(serviceCostLabel({ serviceCost: 0 })).toBe('$0.00')
+    expect(serviceCostLabel({})).toBe('Not recorded')
   })
 })

@@ -319,8 +319,18 @@ try {
   await openHouse()
   await row(chimney).click()
   assert.equal(await serviceWho().inputValue(), 'vendor:v3', 'Completing a Booked job defaults to the booked vendor')
-  await page.getByRole('group', { name: 'Postpone', exact: true }).getByRole('button', { name: '1 week', exact: true }).click()
+  // Pick a date on a Booked job: the picker stays open (with the picked date) until the question is answered.
+  const postponeGroup = page.getByRole('group', { name: 'Postpone', exact: true })
+  await postponeGroup.getByRole('button', { name: 'Pick a date', exact: true }).click()
+  await postponeGroup.getByLabel('New due date', { exact: true }).fill(plusDays(20))
+  await postponeGroup.getByRole('button', { name: 'Postpone', exact: true }).click()
   let confirmBooking = page.getByRole('alertdialog', { name: 'Clear the booking?' })
+  await confirmBooking.waitFor()
+  assert.equal(await postponeGroup.getByLabel('New due date', { exact: true }).inputValue(), plusDays(20), 'The date picker waits for the booking question')
+  await confirmBooking.getByRole('button', { name: 'Cancel', exact: true }).click()
+  assert.equal(await postponeGroup.getByLabel('New due date', { exact: true }).inputValue(), plusDays(20), 'Cancel keeps the picked date')
+  await postponeGroup.getByRole('button', { name: 'Pick a date', exact: true }).click()
+  await page.getByRole('group', { name: 'Postpone', exact: true }).getByRole('button', { name: '1 week', exact: true }).click()
   assert.match(await confirmBooking.innerText(), /is booked for .* with Chimney Sweeps of Maine/)
   await confirmBooking.getByRole('button', { name: 'Cancel', exact: true }).click()
   assert.match(await booking().innerText(), /Status\s+Booked/, 'Cancelling keeps the booking')
@@ -558,7 +568,7 @@ try {
   await cold.screenshot({ path: `${output}/390-push-cold.png` })
   await cold.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), booking (demo To book and Booked jobs, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), booking (demo To book and Booked jobs, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

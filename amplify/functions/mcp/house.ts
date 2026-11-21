@@ -30,7 +30,8 @@ const who = (value: unknown) => {
   if (!choice) throw new HouseError(`who must be ${MAINTENANCE_WHO.join(' or ')}`)
   return choice
 }
-const validateKeys = (args: Input, keys: string[]) => { for (const key of Object.keys(args)) if (!keys.includes(key)) throw new HouseError(`Unknown field: ${key}`) }
+/** Refuses any argument not in `keys` (shared by the House and Home profile tools). */
+export const validateKeys = (args: Input, keys: string[]) => { for (const key of Object.keys(args)) if (!keys.includes(key)) throw new HouseError(`Unknown field: ${key}`) }
 const checkedSchedule = (task: Task, patch: Parameters<typeof maintenanceSchedule>[1], today: string) => {
   try { return maintenanceSchedule(task, patch, today) } catch (error) { throw new HouseError((error as Error).message) }
 }
@@ -56,8 +57,9 @@ const waitingView = (task: Task | undefined) => task && isWaiting(task) ? { on: 
 /**
  * A Service history entry as agents see it: the completed row plus `service`, its Service details. `doneBy` is the name
  * stored at the time ("user" = Brandon did it, the default), `vendorId` the Vendor picked then (it may since be removed).
+ * The row's booking and waiting fields are left out: they were the open Occurrence's (kept for Undo), not live.
  */
-const historyEntry = (task: Task) => ({
+const historyEntry = ({ bookingState: _state, booker: _booker, bookingVendorId: _vendor, bookingBy: _by, bookingAt: _at, waitingSince: _since, waitingOn: _on, followUp: _followUp, ...task }: Task) => ({
   ...task,
   service: { doneBy: task.serviceBy || 'user', vendorId: task.serviceVendorId ?? null, cost: task.serviceCost ?? null, visitNotes: task.serviceNotes ?? null },
 })
@@ -184,7 +186,7 @@ export async function recordHouseService(store: MaintenanceStore, id: string, in
   const job = houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
   return { job, entry: job.history.find(t => t.id === id)! }
 }
-export async function postponeHouse(store: MaintenanceStore, id: string, input: Input) {
+export async function postponeHouse(store: MaintenanceStore, id: string, input: Input, today: string, vendors: Vendor[]) {
   validateKeys(input, ['days', 'date'])
   if ((input.days == null) === (input.date == null)) throw new HouseError('Provide either days or date, not both.')
   if (input.days != null && (typeof input.days !== 'number' || !Number.isInteger(input.days) || input.days < 1 || input.days > POSTPONE_MAX_DAYS)) throw new HouseError(`days must be a whole number from 1 to ${POSTPONE_MAX_DAYS}`)
@@ -197,7 +199,7 @@ export async function postponeHouse(store: MaintenanceStore, id: string, input: 
   let result
   try { result = await postponeMaintenance(store, group.current.id, by) }
   catch { throw new HouseError('Postponing failed: the job may have changed. Read get_house before retrying.') }
-  return { job: (await listHouse(store)).find(g => g.id === group.id)!, bookingCleared: result.bookingCleared }
+  return { job: houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors), bookingCleared: result.bookingCleared }
 }
 
 /** `book_house` arguments per state. */
