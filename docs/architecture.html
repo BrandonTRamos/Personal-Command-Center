@@ -471,17 +471,18 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
-      'Scoped MCP tools read and create House jobs, edit schedules and details, and record, undo, archive, restore or retry work through the same maintenance operations.',
+      'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
+      'Postpone (1 week, 2 weeks, Pick a date, or postpone_house with days or a date) moves the open occurrence later in one version-checked write. The anchor and repeat rule are untouched; nothing is added to service history.',
       'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
       'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
       'Intervals run from actual completion; seasonal jobs retain their annual anchor. Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
     ],
-    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts'],
+    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'amplify/functions/mcp/house.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts'],
   },
   // Notes
   {

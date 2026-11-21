@@ -194,7 +194,7 @@ function NotificationSection() {
 const MCP_URL = new URL('/mcp', mcpUrl ?? 'https://example.lambda-url.us-east-1.on.aws/').href
 const SCOPE_LABELS: Record<ToolScope, string> = {
   add_summary: 'Add brief items', add_task: 'Add tasks', add_note: 'Add notes', get_research_requests: 'Read notes to research',
-  get_house: 'Read house maintenance', add_house: 'Add house maintenance', update_house: 'Edit house maintenance', house_action: 'Complete or archive house maintenance',
+  get_house: 'Read house maintenance', add_house: 'Add house maintenance', update_house: 'Edit house maintenance', house_action: 'Complete or archive house maintenance', postpone_house: 'Postpone house maintenance',
   post_research: 'Post research findings', get_orders: 'Read orders', add_order: 'Add orders', update_order: 'Update orders',
   get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
 }

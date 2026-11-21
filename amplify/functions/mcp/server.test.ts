@@ -205,7 +205,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -649,5 +649,24 @@ describe('House tools', () => {
     expect(added.result).toMatchObject({ job: { title: 'Filter', maintenanceArea: 'HVAC' } })
     expect((await tool('get_house', {})).result).toMatchObject({ jobs: [{ current: { title: 'Filter' } }] })
     expect((await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Daily' })).error).toMatch(/frequency/)
+  })
+  it('postpones a job by days or to a date and says whether a booking was cleared', async () => {
+    const added = await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' })
+    const id = (added.result as { job: { id: string } }).job.id
+    expect((await tool('postpone_house', { id, days: 14 })).result).toMatchObject({ job: { current: { due: '2026-12-04' } }, booking_cleared: false })
+    expect((await tool('postpone_house', { id, date: '2026-12-04' })).error).toMatch(/later than/)
+    expect((await tool('postpone_house', { id, days: 1, date: '2026-12-31' })).error).toMatch(/days or date/)
+    expect((await tool('postpone_house', { id })).error).toMatch(/days or date/)
+    expect((await tool('postpone_house', { days: 1 })).error).toMatch(/id/)
+  })
+
+  it('refuses postpone_house for a key without that permission', async () => {
+    const limited: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_house', 'update_house'] }) }
+    const res = await handleRequest(limited, {
+      method: 'POST',
+      headers: { authorization: 'Bearer good' },
+      body: JSON.stringify(rpc('tools/call', { name: 'postpone_house', arguments: { id: 'x', days: 7 } })),
+    })
+    expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
   })
 })

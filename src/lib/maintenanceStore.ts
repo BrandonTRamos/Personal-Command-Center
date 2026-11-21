@@ -1,7 +1,7 @@
 import type { Task } from '../data/types'
 import {
   maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor,
-  type MaintenancePatch,
+  postponedDue, type MaintenancePatch, type PostponeBy,
 } from './maintenance'
 
 /** All writes must throw on provider errors. The app adapter adds optimistic state and error feedback. */
@@ -91,8 +91,10 @@ export async function ensureMaintenanceNext(store: MaintenanceStore, id: string)
   }
 }
 
+const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date
+
 function validateCompletion(date: string, today: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) !== date)
+  if (!isDate(date))
     throw new Error('Enter a valid completion date.')
   if (date > today) throw new Error('Completion cannot be in the future.')
 }
@@ -181,6 +183,7 @@ export type MaintenanceActions = {
   undo: (id: string) => Promise<boolean>
   archive: (id: string, archived: boolean) => Promise<boolean>
   retry: (id: string) => Promise<boolean>
+  postpone: (id: string, by: PostponeBy) => Promise<boolean>
 }
 
 export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void): MaintenanceActions {
@@ -194,5 +197,22 @@ export function maintenanceActions(store: MaintenanceStore, today: () => string,
     undo: id => run('undo maintenance', () => undoMaintenance(store, id)),
     archive: (id, archived) => run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
     retry: id => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),
+    postpone: (id, by) => run('postpone maintenance', async () => { await postponeMaintenance(store, id, by) }),
   }
+}
+
+export type PostponeResult = { due: string; bookingCleared: boolean }
+
+/**
+ * Moves the open occurrence's due date later. The Anchor and repeat rule are untouched, so the next occurrence is worked out as before.
+ * Booking (when it exists) is cleared here too, and reported in `bookingCleared`, so the app and agents get the same rule.
+ */
+export async function postponeMaintenance(store: MaintenanceStore, id: string, by: PostponeBy): Promise<PostponeResult> {
+  const task = await required(store, id)
+  const root = await required(store, task.maintenanceId!)
+  if (root.maintenanceArchived) throw new Error('Restore this item before postponing it.')
+  const due = postponedDue(task, by)
+  // Version-checked: a completion or edit saved since this read is never overwritten. Moving to another day clears its place in the list.
+  await store.update(id, { due, sortOrder: undefined }, version(task))
+  return { due, bookingCleared: false }
 }

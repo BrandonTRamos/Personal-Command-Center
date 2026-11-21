@@ -36,7 +36,7 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
-import { createHouse, updateHouse, listHouse, houseAction, HouseError } from './house'
+import { createHouse, updateHouse, listHouse, houseAction, postponeHouse, HouseError } from './house'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
@@ -394,6 +394,14 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { type: 'string', enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }, completed_on: { type: 'string', description: 'Completion date YYYY-MM-DD; defaults to today' } }, required: ['id', 'action'], additionalProperties: false },
   },
   {
+    name: 'postpone_house',
+    description: "Postpone a House job: move its current occurrence's due date later without recording it as done. Give either days (1 to 365, counted from the current due date) or a date after the current due date. The anchor and repeat rule are unchanged, so the occurrence after it is scheduled as before. A job with no due date (set one with update_house) and an archived job are refused. `booking_cleared` says whether a booking was cleared.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'The job ID or its current occurrence ID from get_house' },
+      days: { type: 'integer', minimum: 1, maximum: 365 }, date: { type: 'string', description: 'New due date YYYY-MM-DD' },
+    }, required: ['id'], additionalProperties: false },
+  },
+  {
     name: 'get_today',
     description:
       "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
@@ -576,6 +584,12 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       const action = text(args.action, 'action', 30, true)!
       if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
       return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today()) }
+    }
+    case 'postpone_house': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields)
+      return { job, booking_cleared: bookingCleared }
     }
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
