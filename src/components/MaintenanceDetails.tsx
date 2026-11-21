@@ -2,7 +2,7 @@ import { useId, useState, type SubmitEvent } from 'react'
 import type { Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
-import { maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceSuccessor, type MaintenanceGroup } from '../lib/maintenance'
+import { maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, type MaintenanceGroup } from '../lib/maintenance'
 import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon } from './Icons'
@@ -39,6 +39,8 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
   const successor = api.tasks.find(t => t.repeatOf === task.id && !t.done)
   const canUndo = !successor || successor.updatedAt === successor.createdAt
   const historyOnly = maintenanceHistoryOnly(task)
+  const status = maintenanceStatus(group, today)
+  const statusLabel = !task.done && !group.archived && group.current?.id === task.id ? maintenanceStatusLabel(status) : ''
 
   const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -72,7 +74,7 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
     <section className="maintenance-details">
       <div className="maintenance-detail-kicker"><span>{task.maintenanceArea}</span>{onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close maintenance details"><CloseIcon /></button>}</div>
       <h2>{task.title}</h2>
-      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}</div>
+      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}</div>
       <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div><div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div></dl>
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
       {task.notes && <><h3>Notes</h3><p className="maintenance-instructions">{task.notes}</p></>}

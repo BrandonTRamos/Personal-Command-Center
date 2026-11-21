@@ -80,6 +80,48 @@ export function maintenanceSections(tasks: Task[], today: string) {
   }
 }
 
+/** Due soon always means the next 14 days (not today), in the app and for agents alike. */
+export const DUE_SOON_DAYS = 14
+
+export type MaintenanceStatus = 'overdue' | 'due_today' | 'due_soon' | 'later' | 'needs_scheduling'
+export type MaintenanceStatusInfo = { status: MaintenanceStatus | null; daysUntilDue: number | null; daysOverdue: number | null }
+
+const dayNumber = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) / 86_400_000
+
+/** One status from the open occurrence's due date alone; none while the next occurrence waits on a retry. */
+export function maintenanceStatus(group: MaintenanceGroup, today: string): MaintenanceStatusInfo {
+  const due = group.current?.due
+  if (!group.current) return { status: null, daysUntilDue: null, daysOverdue: null }
+  if (!due) return { status: 'needs_scheduling', daysUntilDue: null, daysOverdue: null }
+  const days = dayNumber(due) - dayNumber(today)
+  if (days < 0) return { status: 'overdue', daysUntilDue: null, daysOverdue: -days }
+  return { status: days === 0 ? 'due_today' : days <= DUE_SOON_DAYS ? 'due_soon' : 'later', daysUntilDue: days, daysOverdue: null }
+}
+
+const inDays = (days: number) => days === 1 ? 'tomorrow' : `in ${days} days`
+
+/** "Overdue · 3 days", "Due today", "Due soon · tomorrow", "Later · in 40 days", "Needs scheduling"; '' with no open occurrence. */
+export function maintenanceStatusLabel({ status, daysUntilDue, daysOverdue }: MaintenanceStatusInfo): string {
+  switch (status) {
+    case 'overdue': return `Overdue · ${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'}`
+    case 'due_today': return 'Due today'
+    case 'due_soon': return `Due soon · ${inDays(daysUntilDue!)}`
+    case 'later': return `Later · ${inDays(daysUntilDue!)}`
+    case 'needs_scheduling': return 'Needs scheduling'
+    default: return ''
+  }
+}
+
+/** What needs attention in the next `days` days: overdue, due by then, needing a date, or waiting on a retry. Archived jobs never. */
+export function maintenanceDueWithin(groups: MaintenanceGroup[], today: string, days: number): MaintenanceGroup[] {
+  return groups.filter(group => {
+    if (group.archived) return false
+    if (group.pending) return true
+    const { status, daysUntilDue } = maintenanceStatus(group, today)
+    return status === 'overdue' || status === 'needs_scheduling' || (daysUntilDue !== null && daysUntilDue <= days)
+  })
+}
+
 const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s
 
 export function maintenanceInterval(task: Task): number | undefined {
