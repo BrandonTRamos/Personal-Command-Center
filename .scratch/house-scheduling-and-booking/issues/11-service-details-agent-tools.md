@@ -14,7 +14,7 @@ Same rules and defaults as the app.
 
 **Parallel:** Safe alongside 12.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Completing with details through `house_action` records them on the completed Occurrence in one write; without them, the app's defaults apply
 - [x] A Vendor id stores that Vendor's name on the entry; an unknown Vendor id is refused
@@ -24,3 +24,7 @@ Same rules and defaults as the app.
 - [x] `record_house_service` is a new key permission: listed in Settings for new keys, refused for a key without it
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

@@ -14,7 +14,7 @@ Rules: cost in dollars from 0 to 1,000,000 with up to two decimal places; visit 
 
 **Parallel:** Safe alongside 09.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Completing a Job from its sheet can record who did it, the cost and visit notes in the same save as the completion
 - [x] Who did it defaults to the usual Vendor for a Pro Job and to Brandon for a DIY Job, and accepts a typed name
@@ -26,3 +26,7 @@ Rules: cost in dollars from 0 to 1,000,000 with up to two decimal places; visit 
 - [x] Undoing a completion still works, and the House browser check covers editing Service details on a history entry
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

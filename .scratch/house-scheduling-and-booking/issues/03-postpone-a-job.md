@@ -10,7 +10,7 @@ Agents get a new `postpone_house` tool (its own key permission): a Job, plus eit
 
 **Parallel:** Safe alongside 01, 02 and 04 (same small-conflict note as 01).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] From the job sheet, 1 week and 2 weeks move the due date by 7 and 14 days, and Pick a date moves it to the chosen later date
 - [x] A postponed Job is not added to Service history and shows on Today and Tasks on its new date
@@ -22,3 +22,7 @@ Agents get a new `postpone_house` tool (its own key permission): a Job, plus eit
 - [x] The House browser check covers Postpone in demo mode
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

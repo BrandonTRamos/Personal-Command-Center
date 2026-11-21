@@ -8,7 +8,7 @@
 
 **Parallel:** Safe alongside 01, 02 and 03 (same small-conflict note as 01).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The job sheet has a DIY / Pro control that saves with the Job's other fields
 - [x] `update_house` accepts `who` as DIY or Pro and refuses any other value
@@ -17,3 +17,7 @@
 - [x] An archived Job's label can't be changed until it is restored, as with its other fields
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

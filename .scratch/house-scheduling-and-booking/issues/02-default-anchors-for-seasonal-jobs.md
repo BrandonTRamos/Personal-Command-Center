@@ -12,7 +12,7 @@ Jobs that aren't seasonal are untouched: a never-done one stays in Needs schedul
 
 **Parallel:** Safe alongside 01, 03 and 04 (same small-conflict note as 01).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] On November 20, 2026 a never-done Spring Job gets due April 1, 2027 and a Fall Job gets due October 1, 2027; neither shows as overdue
 - [x] On the Anchor day itself the first due date is that day; the day after, it is next year's
@@ -24,3 +24,7 @@ Jobs that aren't seasonal are untouched: a never-done one stays in Needs schedul
 - [x] The fill-in runs from both the app's House load and the nightly cleanup, and a failure in it does not stop the rest of the cleanup
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

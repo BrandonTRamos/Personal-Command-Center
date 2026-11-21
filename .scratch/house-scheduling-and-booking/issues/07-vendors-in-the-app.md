@@ -12,7 +12,7 @@ Vendors are a new kind of record with a live list, changes shown at once, and a 
 
 **Parallel:** Safe alongside 06. Adds a new table, so say so in the PR with the cost (effectively zero).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The Home view shows the Vendor list under the facts, with add, edit and remove
 - [x] Tapping a phone number starts a call and tapping an email starts a message
@@ -23,3 +23,7 @@ Vendors are a new kind of record with a live list, changes shown at once, and a 
 - [x] `docs/architecture.svg` shows the new table
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

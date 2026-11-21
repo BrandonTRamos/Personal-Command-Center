@@ -20,7 +20,7 @@ The booking also records who last changed it and when; a change made in the app 
 
 **Parallel:** Safe alongside 09 and 11.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A DIY Job and a Pro Job can each be marked To book with a Booker and a Vendor
 - [x] Marking Booked sets the due date and time to the appointment, with or without To book first; a past date or a missing time is refused
@@ -33,3 +33,7 @@ The booking also records who last changed it and when; a change made in the app 
 - [x] Demo mode shows a To book Job and a Booked Job, and the House browser check covers marking To book then Booked
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

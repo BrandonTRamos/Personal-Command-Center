@@ -10,7 +10,7 @@ The status goes by the due date alone. The 14-day window is one named constant, 
 
 **Parallel:** Safe alongside 02, 03 and 04. All four touch the House scheduling rules and the House tools, so expect small merge conflicts; keep both sides.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A Job due yesterday is overdue, due today is due today, due in 1 day and in 14 days is Due soon, due in 15 days is later, and one with no due date is Needs scheduling, each covered by a test
 - [x] `get_house` with no arguments returns every Job, archived ones included, each with a status and its days until due or days overdue
@@ -20,3 +20,7 @@ The status goes by the due date alone. The 14-day window is one named constant, 
 - [x] The tool's description tells the agent what each status means, and that Needs scheduling means ask Brandon for a date
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

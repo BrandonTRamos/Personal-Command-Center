@@ -10,7 +10,7 @@ Settings > Notifications gets a Bookings switch, on by default. Nothing is sent 
 
 **Parallel:** Safe alongside 11.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A Job an agent marks Booked produces one push with the Job, the Vendor and the appointment, worded with the app's day and timezone
 - [x] The same booking is never pushed twice; rebooking to a new time pushes again and replaces the earlier notification
@@ -20,3 +20,7 @@ Settings > Notifications gets a Bookings switch, on by default. Nothing is sent 
 - [x] A Booked Job with no Vendor still sends, with the appointment alone
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

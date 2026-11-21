@@ -13,7 +13,7 @@ The tools use the same rules as the app. A duplicate (same label and area) is re
 
 **Parallel:** Safe alongside 07 and 08.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `get_home_profile` returns every fact with its id, label, value, area and who added it, grouped by area
 - [x] `save_home_fact` adds, edits and removes, and a fact it adds shows in the app's Home view with the agent's name
@@ -22,3 +22,7 @@ The tools use the same rules as the app. A duplicate (same label and area) is re
 - [x] The tool descriptions tell the agent to read the profile before guessing an equipment detail, and to save a fact when Brandon states one
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

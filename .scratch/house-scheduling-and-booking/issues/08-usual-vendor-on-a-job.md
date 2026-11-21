@@ -10,7 +10,7 @@ The link lives on the Job's open Occurrence and carries to the ones after it. On
 
 **Parallel:** Safe alongside 06.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The job sheet has a usual Vendor picker listing the Vendors and none
 - [x] A Job's details show its usual Vendor's name, a tap-to-call number and a tap-to-email address
@@ -20,3 +20,7 @@ The link lives on the Job's open Occurrence and carries to the ones after it. On
 - [x] The usual Vendor can't be changed on an archived Job until it is restored
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

@@ -10,7 +10,7 @@ A waiting House Job behaves like any waiting task: it leaves Today and Tasks, co
 
 **Parallel:** Not alongside 12 (same job sheet).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The House job sheet can put a Job into waiting, with who and a follow-up day, and back to open
 - [x] House rows and Job details show who the Job is waiting on and for how long
@@ -20,3 +20,7 @@ A waiting House Job behaves like any waiting task: it leaves Today and Tasks, co
 - [x] After a waiting Job is completed, its next Occurrence is open
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.
