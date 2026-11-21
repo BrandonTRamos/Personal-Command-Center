@@ -151,6 +151,21 @@ export type Order = {
   updatedAt?: string
 }
 
+/** One labelled fact in the Home profile (House > Home), filed under a Job area. Rules: src/lib/homeFacts.ts. */
+export type HomeFact = {
+  id: string
+  /** What the fact is about, e.g. "Furnace filter size". */
+  label: string
+  /** The fact itself, e.g. "16×25×1". Yes/no facts are "Yes" or "No". */
+  value: string
+  /** The Job area it's filed under, e.g. "Heating & cooling" (spelled like an existing area when it differs only by case). */
+  area: string
+  /** The agent that added it; unset when Brandon did. */
+  source?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

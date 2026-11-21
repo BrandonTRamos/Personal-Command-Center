@@ -1,5 +1,6 @@
 import { useId, useState, type SubmitEvent } from 'react'
-import type { Task } from '../data/types'
+import type { HomeFact, Task } from '../data/types'
+import { factsForArea } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
 import { MAINTENANCE_WHO, maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, maintenanceWhoChoice, type MaintenanceGroup, type PostponeBy } from '../lib/maintenance'
@@ -12,12 +13,14 @@ export type MaintenanceDetailsProps = {
   task: Task
   group: MaintenanceGroup
   api: TaskApi
+  /** Every Home fact; the ones filed under this Job's area are listed. */
+  homeFacts?: HomeFact[]
   onClose?: () => void
   onComplete?: (task: Task) => void
   onCurrent?: (id: string) => void
 }
 
-export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCurrent }: MaintenanceDetailsProps) {
+export function MaintenanceDetails({ task, group, api, homeFacts = [], onClose, onComplete, onCurrent }: MaintenanceDetailsProps) {
   const fieldId = useId()
   const today = toISODate(useNow())
   const [title, setTitle] = useState(task.title)
@@ -31,6 +34,7 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
   // Null while a mixed imported label ("DIY or Pro") is unpicked: saving then leaves it as it is.
   const [who, setWho] = useState(() => maintenanceWhoChoice(task.maintenanceWho))
   const [busy, setBusy] = useState(false)
+  const areaFacts = factsForArea(homeFacts, task.maintenanceArea)
   const [message, setMessage] = useState('')
   const seasonal = ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '')
   const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null, ...(who ? { who } : {}) }
@@ -89,6 +93,7 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
       <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div><div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div></dl>
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
       {task.notes && <><h3>Notes</h3><p className="maintenance-instructions">{task.notes}</p></>}
+      {areaFacts.length > 0 && <><h3>Home facts</h3><dl className="maintenance-facts maintenance-home-facts" aria-label="Home facts">{areaFacts.map(f => <div key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></>}
       {task.maintenanceError && <div className="maintenance-notice" role="alert">{task.maintenanceError}<button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); await api.maintenance.retry(task.id); setBusy(false) }}>Retry next occurrence</button></div>}
       {task.done ? <>
         <p className="maintenance-help">This completion is kept in your service history.</p>

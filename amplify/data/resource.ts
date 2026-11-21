@@ -160,6 +160,24 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * One labelled fact in the Home profile (House > Home), filed under a Job area: "Furnace filter size: 16×25×1"
+   * under Heating & cooling. Added and edited by the user (and, later, by agents). Rules in src/lib/homeFacts.ts.
+   * Kept until the user removes it.
+   */
+  HomeFact: a
+    .model({
+      /** What the fact is about, e.g. "Furnace filter size". */
+      label: a.string().required(),
+      /** The fact, e.g. "16×25×1"; yes/no facts are "Yes" or "No". */
+      value: a.string().required(),
+      /** The Job area it's filed under, spelled like an existing area when it differs only by case. */
+      area: a.string().required(),
+      /** The agent that added it; unset when the user did. */
+      source: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

@@ -16,14 +16,14 @@ Home facts are a new kind of record with a live list, changes shown at once, and
 
 **Status:** ready-for-agent
 
-- [ ] House shows four views on the phone and on desktop, and Home lists facts grouped by area
-- [ ] A fact can be added, edited and removed; removal asks first; each change shows at once and is undone with the red message if saving fails
-- [ ] A missing label, value or area, an over-long one, and a duplicate label within an area are each refused with a plain message
-- [ ] Typing an area that differs from an existing Job area only by case saves the existing spelling
-- [ ] A Job's details list the facts filed under its area, and nothing when there are none
-- [ ] Facts show at once on a cold start and offline from the saved copy; the saved-copy version is bumped
-- [ ] Signing out clears the saved facts with the other saved data
-- [ ] Demo mode shows sample facts, and the House browser check covers adding and removing one in both themes at phone and desktop widths
-- [ ] `docs/architecture.svg` shows the new table
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] House shows four views on the phone and on desktop, and Home lists facts grouped by area
+- [x] A fact can be added, edited and removed; removal asks first; each change shows at once and is undone with the red message if saving fails
+- [x] A missing label, value or area, an over-long one, and a duplicate label within an area are each refused with a plain message
+- [x] Typing an area that differs from an existing Job area only by case saves the existing spelling
+- [x] A Job's details list the facts filed under its area, and nothing when there are none
+- [x] Facts show at once on a cold start and offline from the saved copy; the saved-copy version is bumped
+- [x] Signing out clears the saved facts with the other saved data
+- [x] Demo mode shows sample facts, and the House browser check covers adding and removing one in both themes at phone and desktop widths
+- [x] `docs/architecture.svg` shows the new table
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode

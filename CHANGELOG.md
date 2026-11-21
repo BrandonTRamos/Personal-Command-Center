@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-20
 
 ### Added
+- A Home view in House for facts about your home, like the furnace filter size or the water heater's age, grouped by area (Heating & cooling, Plumbing…). Add, edit and remove them; removing asks first. A fact an agent added says which agent. Each job's details show the facts for its area, so the filter size is right there when you change the filter. They show straight away when you open the app, even offline.
 - House jobs now show where they stand in their details: Overdue (in red, with how many days), Due today, Due soon (within the next two weeks), Later, or Needs scheduling when there's no date yet.
 - Agents see the same status on every House job, with how many days until it's due or how late it is, and can ask for just the jobs that need attention in the next few days (overdue, coming due, or needing a date). Your current agent key already allows this.
 - Change who usually does a House job. Open the job and pick DIY or Pro, then save. The change carries on to every time the job comes up after this; jobs you've already done keep the label they had, and History now shows it. Two imported jobs that said "DIY or Pro" and "DIY check; Pro if problems" keep that wording until you pick one. Agents can change it too, with the key they already have.
@@ -19,6 +20,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
 
 ### Behind the scenes
+- A new small table holds Home facts (cost: effectively nothing). Saved copies on your devices are refreshed once after this update.
 - The automated House screen check finds House under More on the phone again, and now checks the new status in the details.
 
 ## 2026-11-19
