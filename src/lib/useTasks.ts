@@ -191,6 +191,7 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
     retry: id => maintenanceActions(store, today, reportMaintenanceError).retry(id),
     postpone: (id, by) => maintenanceActions(store, today, reportMaintenanceError).postpone(id, by),
     book: (id, change) => maintenanceActions(store, today, reportMaintenanceError, vendors).book(id, change),
+    wait: (id, waiting) => maintenanceActions(store, today, reportMaintenanceError).wait(id, waiting),
     removeVendor: (vendorId, deleteVendor) => maintenanceActions(store, today, reportMaintenanceError).removeVendor(vendorId, deleteVendor),
   }), [store, vendors])
 

@@ -1,6 +1,6 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
-import type { HomeFact, Task, Vendor } from '../data/types'
+import type { HomeFact, Task, Vendor, Waiting } from '../data/types'
 import { factsForArea } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
@@ -11,6 +11,8 @@ import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon, MailIcon, PhoneIcon } from './Icons'
 import { MaintenancePostpone } from './MaintenancePostpone'
 import { MaintenanceBooking } from './MaintenanceBooking'
+import { MaintenanceWaiting } from './MaintenanceWaiting'
+import { isWaiting, waitingLabel } from '../lib/waiting'
 import { ConfirmDeleteSheet } from './ConfirmDeleteSheet'
 import { appointmentLabel, isBooked, rebookWarning, type BookingChange } from '../lib/booking'
 import { ServiceDetailsFields } from './ServiceDetailsFields'
@@ -31,7 +33,8 @@ export type MaintenanceDetailsProps = {
 
 export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors = [], onClose, onComplete, onCurrent }: MaintenanceDetailsProps) {
   const fieldId = useId()
-  const today = toISODate(useNow())
+  const now = useNow()
+  const today = toISODate(now)
   const [title, setTitle] = useState(task.title)
   const [description, setDescription] = useState(task.description ?? '')
   const [notes, setNotes] = useState(task.notes ?? '')
@@ -121,6 +124,13 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     setMessage(change.state === 'clear' ? 'Booking cleared.' : change.state === 'to_book' ? 'Marked to book.' : `Booked for ${appointmentLabel({ due: change.date, dueTime: change.time }, today)}.`)
   }
 
+  const wait = async (waiting: Waiting | null) => {
+    setBusy(true); setMessage('')
+    const ok = await api.maintenance.wait(task.id, waiting)
+    setBusy(false)
+    setMessage(!ok ? 'Could not save the waiting. Check the error message and try again.' : waiting ? 'Moved to Waiting.' : 'Back to open.')
+  }
+
   const saveService = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!serviceDetails) return
@@ -143,7 +153,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     <section className="maintenance-details">
       <div className="maintenance-detail-kicker"><span>{task.maintenanceArea}</span>{onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close maintenance details"><CloseIcon /></button>}</div>
       <h2>{task.title}</h2>
-      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}{isCurrent && task.bookingState && <span className="tag maintenance-booking-tag" data-booking={task.bookingState}>{booked ? `Booked · ${appointmentLabel(task, today)}` : 'To book'}</span>}</div>
+      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}{isCurrent && task.bookingState && <span className="tag maintenance-booking-tag" data-booking={task.bookingState}>{booked ? `Booked · ${appointmentLabel(task, today)}` : 'To book'}</span>}{isCurrent && isWaiting(task) && <span className="tag maintenance-waiting-tag">{waitingLabel(task, now)}</span>}</div>
       <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div>{task.done ? <><div><dt>Done by</dt><dd>{serviceByLabel(task)}</dd></div><div><dt>Cost</dt><dd>{task.serviceCost === undefined || task.serviceCost === null ? 'Not recorded' : formatServiceCost(task.serviceCost)}</dd></div></> : <div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div>}</dl>
       {task.done && task.serviceNotes && <><h3>Visit notes</h3><p className="maintenance-instructions">{task.serviceNotes}</p></>}
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
@@ -153,6 +163,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
       {areaFacts.length > 0 && <><h3>Home facts</h3><dl className="maintenance-facts maintenance-home-facts" aria-label="Home facts">{areaFacts.map(f => <div key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></>}
       {task.maintenanceError && <div className="maintenance-notice" role="alert">{task.maintenanceError}<button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); await api.maintenance.retry(task.id); setBusy(false) }}>Retry next occurrence</button></div>}
       {isCurrent && <MaintenanceBooking key={`${task.bookingState}-${task.bookingAt}`} task={task} vendors={vendors} today={today} disabled={busy} onBook={book} />}
+      {isCurrent && <MaintenanceWaiting key={`${task.waitingSince}-${task.waitingOn}-${task.followUp}`} task={task} disabled={busy} onWait={wait} />}
       {task.done ? <>
         <p className="maintenance-help">This completion is kept in your service history.</p>
         <div className="maintenance-actions">{group.current && <button type="button" className="btn" onClick={() => onCurrent?.(group.current!.id)}>Current item</button>}

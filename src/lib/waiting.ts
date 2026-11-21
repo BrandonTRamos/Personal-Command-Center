@@ -90,3 +90,19 @@ export function waitingGroups<T extends WaitingFields>(tasks: T[], today: string
     { name: 'Waiting', items: waiting.filter((t) => !followUpOn(t, today, true)).sort(since) },
   ]
 }
+
+const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date
+
+/**
+ * `waitingFields` as a write (cleared fields undefined), refusing a follow-up day that isn't a real `YYYY-MM-DD` date.
+ * For writes that check their input (House Jobs, agents).
+ */
+export function checkWaiting(
+  waiting: { on?: string | null; followUp?: string | null } | null,
+  current: { waitingSince?: string | null },
+  now: Date,
+): { waitingSince?: string; waitingOn?: string; followUp?: string } {
+  if (waiting?.followUp && !isDate(waiting.followUp)) throw new Error('Enter a valid follow-up date.')
+  const w = waitingFields(waiting, current, now.toISOString())
+  return { waitingSince: w.waitingSince ?? undefined, waitingOn: w.waitingOn ?? undefined, followUp: w.followUp ?? undefined }
+}
