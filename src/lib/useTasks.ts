@@ -15,7 +15,7 @@ import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
 import { movedFields } from './booking'
 import { applyBookings, maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
-import { maintenanceDataStore } from './maintenanceDataStore'
+import { maintenanceDataStore, type TaskPersistence } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
 import { maintenanceMutation } from './maintenanceMutation'
@@ -272,7 +272,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
   const vendors = useVendorList(vendorList)
   const { saved, accept } = useSavedCopy<Task>('tasks', undefined, savedWindow)
   const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
-  const store = useMemo(() => maintenanceDataStore({
+  const provider = useMemo<TaskPersistence>(() => ({
     get: id => client!.models.Task.get({ id }),
     list: nextToken => client!.models.Task.list({ limit: PAGE_SIZE, nextToken }),
     create: task => {
@@ -286,8 +286,15 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
     remove: (id, expected) => expected
       ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'delete', id, {}, expected)
       : client!.models.Task.delete({ id }),
-  }, () => tasks, write), [tasks, write])
-  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError, vendors), [store, vendors])
+  }), [])
+  const store = useMemo(() => maintenanceDataStore(provider, () => tasks, write), [provider, tasks, write])
+  // The default-Anchor fill-in writes in the background: no instant row and no red message per row (a row
+  // changed elsewhere first just counts as not needing it); the live list shows the dates as they land.
+  const quietStore = useMemo(() => maintenanceDataStore(provider), [provider])
+  const maintenance = useMemo(() => ({
+    ...maintenanceActions(store, today, reportMaintenanceError, vendors),
+    fillAnchors: maintenanceActions(quietStore, today, reportMaintenanceError).fillAnchors,
+  }), [store, quietStore, vendors])
   const resumed = useResumeCount()
 
   // The live list: open tasks, recent completions and maintenance rows (taskFeed.ts), not every task ever completed.

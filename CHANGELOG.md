@@ -31,6 +31,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
 
 ### Fixed
+- Opening House the first time after the update no longer flashes a string of red "Couldn't save" messages while it fills in the spring and fall dates. The dates were saving fine; the app was trying each one several times at once. A save refused because something changed elsewhere now says so in plain words.
 - When an agent books a House job without saying who's arranging it, the job now shows the agent as arranging it, even if you had been.
 - Postponing a booked House job with Pick a date keeps the date picker open until you answer "Clear the booking?", so Cancel leaves your picked date in place.
 - Agents no longer see an old booking or waiting note on a House job's past visits, and recording when a job was last done no longer copies the current booking, waiting or visit details onto that entry.

@@ -3,7 +3,7 @@ import type { Task } from '../data/types'
 import {
   maintenanceSeed, maintenanceGroups, regularTasks, maintenanceSchedule,
   maintenanceSuccessor, maintenanceSections, clearableCompletedTasks,
-  maintenanceHistory, maintenanceStatus, maintenanceDueWithin, maintenanceStatusLabel, maintenanceOpenTarget,
+  maintenanceHistory, maintenanceStatus, maintenanceDueWithin, maintenanceStatusLabel, maintenanceOpenTarget, anchorFillDue,
 } from './maintenance'
 import { tasksOn } from './dayView'
 import { isOverdue } from './tasks'
@@ -222,5 +222,24 @@ describe('a House job waiting on someone', () => {
     expect(regularTasks([job({ due: null })])).toEqual([])
     // An archived one stays in House only.
     expect(regularTasks([{ ...undated, maintenanceArchived: true }])).toEqual([])
+  })
+})
+
+describe('when House fills in default Anchors', () => {
+  it('fills rows it has not tried yet', () => {
+    expect(anchorFillDue(['a', 'b'], new Set(), false)).toBe(true)
+  })
+  it('waits while a fill is running, so two fills never write the same rows', () => {
+    expect(anchorFillDue(['b', 'c'], new Set(['a', 'b', 'c']), true)).toBe(false)
+    expect(anchorFillDue(['d'], new Set(['a']), true)).toBe(false)
+  })
+  it('does not start again as the rows it already tried get their dates', () => {
+    expect(anchorFillDue(['c'], new Set(['a', 'b', 'c']), false)).toBe(false)
+  })
+  it('does nothing with no rows to fill', () => {
+    expect(anchorFillDue([], new Set(), false)).toBe(false)
+  })
+  it('fills a row that appears later', () => {
+    expect(anchorFillDue(['c', 'd'], new Set(['a', 'b', 'c']), false)).toBe(true)
   })
 })
