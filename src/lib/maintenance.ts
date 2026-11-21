@@ -185,6 +185,8 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     notes: task.notes, maintenanceError: undefined,
     // The usual Vendor carries on; `occurrenceAfter` (shared with ordinary tasks) doesn't know it.
     usualVendorId: task.usualVendorId,
+    // Service details belong to the visit that was done, never the next one (the no-rule branch copies everything).
+    serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: undefined,
   }
 }
 

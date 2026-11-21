@@ -9,6 +9,8 @@ import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon, MailIcon, PhoneIcon } from './Icons'
 import { MaintenancePostpone } from './MaintenancePostpone'
+import { ServiceDetailsFields } from './ServiceDetailsFields'
+import { defaultServiceWho, formatServiceCost, serviceByLabel, serviceForm, serviceFormDetails, serviceSummary, type ServiceForm } from '../lib/serviceDetails'
 
 export type MaintenanceDetailsProps = {
   task: Task
@@ -39,6 +41,15 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   // The usual Vendor picked in the form; undefined until changed, so a list still loading never clears the link.
   const [vendorChoice, setVendorChoice] = useState<string>()
   const usualVendor = usualVendorOf(group, vendors)
+  // Service details: on an open occurrence, what Mark done records (who did it follows the DIY / Pro and usual Vendor
+  // picked above until it's changed, and waits for a Vendor list still loading); on a completed entry, its saved ones.
+  const [serviceDraft, setServiceDraft] = useState<ServiceForm | null>(null)
+  const savedService = task.done ? serviceForm(task, vendors)
+    : serviceForm(task, vendors, defaultServiceWho({ ...task, maintenanceWho: who ?? task.maintenanceWho, usualVendorId: vendorChoice ?? task.usualVendorId }, vendors))
+  const service = serviceDraft ?? savedService
+  let serviceDetails: ReturnType<typeof serviceFormDetails> | undefined
+  let serviceProblem = ''
+  try { serviceDetails = serviceFormDetails(service, task.done ? savedService : undefined) } catch (error) { serviceProblem = (error as Error).message }
   const [busy, setBusy] = useState(false)
   const areaFacts = factsForArea(homeFacts, task.maintenanceArea)
   const [message, setMessage] = useState('')
@@ -67,10 +78,10 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   }
 
   const complete = async () => {
-    if (validation || !title.trim()) return
+    if (validation || serviceProblem || !title.trim()) return
     setBusy(true); setMessage('')
     const saved = await api.maintenance.save(task.id, input)
-    const ok = saved && await api.maintenance.complete(task.id, completedOn)
+    const ok = saved && await api.maintenance.complete(task.id, completedOn, serviceDetails)
     setBusy(false)
     if (ok) { onComplete?.(task); onClose?.() }
     else setMessage('Could not finish recording this work. Check the error message and retry.')
@@ -82,6 +93,16 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     setBusy(false)
     if (ok) { setDue(newDue); setMessage(`Postponed to ${maintenanceDate(newDue)}.`) }
     else setMessage('Could not postpone. Check the error message and try again.')
+  }
+
+  const saveService = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!serviceDetails) return
+    setBusy(true); setMessage('')
+    const ok = await api.maintenance.recordService(task.id, serviceDetails)
+    setBusy(false)
+    if (ok) { setServiceDraft(null); setMessage('Service details saved.') }
+    else setMessage('Could not save the service details. Check the error message and try again.')
   }
 
   const archive = async () => {
@@ -97,7 +118,8 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
       <div className="maintenance-detail-kicker"><span>{task.maintenanceArea}</span>{onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close maintenance details"><CloseIcon /></button>}</div>
       <h2>{task.title}</h2>
       <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}</div>
-      <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div><div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div></dl>
+      <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div>{task.done ? <><div><dt>Done by</dt><dd>{serviceByLabel(task)}</dd></div><div><dt>Cost</dt><dd>{task.serviceCost === undefined || task.serviceCost === null ? 'Not recorded' : formatServiceCost(task.serviceCost)}</dd></div></> : <div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div>}</dl>
+      {task.done && task.serviceNotes && <><h3>Visit notes</h3><p className="maintenance-instructions">{task.serviceNotes}</p></>}
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
       {task.notes && <><h3>Notes</h3><p className="maintenance-instructions">{task.notes}</p></>}
       {usualVendor && <><h3>Usual vendor</h3><div className="maintenance-vendor"><strong>{usualVendor.name}</strong>{usualVendor.services && <span>{usualVendor.services}</span>}
@@ -110,6 +132,15 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
           {!historyOnly && <button type="button" className="btn ghost" disabled={busy || !canUndo} onClick={async () => { setBusy(true); const ok = await api.maintenance.undo(task.id); setBusy(false); if (ok) onClose?.() }}>Undo completion</button>}</div>
         {historyOnly ? <p className="maintenance-help">This recorded last-done date is retained history. Use Current item to change the schedule.</p> : !canUndo && <p className="maintenance-help">The next occurrence has changed, so this completion cannot be undone.</p>}
         {group.pending && <button type="button" className="btn" disabled={busy} onClick={() => void api.maintenance.retry(task.id)}>Retry next occurrence</button>}
+        <form className="maintenance-service-edit" onSubmit={saveService} aria-label="Service details">
+          <h3>Service details</h3>
+          <p className="maintenance-help">Who did it, what it cost and notes on the visit. Add or change them any time; the date and the job stay as recorded.</p>
+          <fieldset disabled={busy}>
+            <ServiceDetailsFields value={service} onChange={setServiceDraft} vendors={vendors} />
+            {serviceProblem && <p className="maintenance-validation" role="alert">{serviceProblem}</p>}
+            <button type="submit" className="btn maintenance-save" disabled={busy || !serviceDraft || !!serviceProblem}>{busy ? 'Saving…' : 'Save service details'}</button>
+          </fieldset>
+        </form>
       </> : <form onSubmit={save}>
         <fieldset disabled={busy || group.archived}>
           <div className="field-label">Who usually does it<div className="segmented maintenance-who" role="group" aria-label="DIY or Pro">{MAINTENANCE_WHO.map(choice => <button key={choice} type="button" aria-pressed={who === choice} onClick={() => setWho(choice)}>{choice}</button>)}</div></div>
@@ -129,12 +160,15 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
           {schedule?.due && <p className="maintenance-help">Next due: {maintenanceDate(schedule.due)}</p>}
           <button type="submit" className="btn maintenance-save" disabled={busy || !!validation || !title.trim()}>{busy ? 'Saving…' : 'Save schedule'}</button>
           {task.due && !group.archived && <MaintenancePostpone task={task} disabled={busy} onPostpone={postpone} />}
-          <div className="maintenance-complete"><label className="field-label">Completed on<input className="field" type="date" max={today} value={completedOn} onChange={e => setCompletedOn(e.target.value)} /></label><p className="maintenance-help">Next after completion: {nextAfterDone ? maintenanceDate(nextAfterDone) : 'Needs scheduling'}</p><button type="button" className="btn maintenance-done" disabled={busy || !!validation || !completedOn || completedOn > today || !title.trim()} onClick={complete}>Mark done</button></div>
+          <div className="maintenance-complete"><label className="field-label">Completed on<input className="field" type="date" max={today} value={completedOn} onChange={e => setCompletedOn(e.target.value)} /></label>
+            <ServiceDetailsFields value={service} onChange={setServiceDraft} vendors={vendors} />
+            {serviceProblem && <p className="maintenance-validation" role="alert">{serviceProblem}</p>}
+            <p className="maintenance-help">Next after completion: {nextAfterDone ? maintenanceDate(nextAfterDone) : 'Needs scheduling'}</p><button type="button" className="btn maintenance-done" disabled={busy || !!validation || !!serviceProblem || !completedOn || completedOn > today || !title.trim()} onClick={complete}>Mark done</button></div>
         </fieldset>
       </form>}
       <p className="maintenance-message" role="status">{message}</p>
       <h3>Service history</h3>
-      {group.history.length ? <ol className="maintenance-history-small">{group.history.map(t => <li key={t.id}><strong>{maintenanceDate(t.doneAt)}</strong><span>{t.title}{t.maintenanceWho && ` · ${t.maintenanceWho}`}</span></li>)}</ol> : <p className="maintenance-help">No completions recorded yet.</p>}
+      {group.history.length ? <ol className="maintenance-history-small">{group.history.map(t => <li key={t.id} data-current={t.id === task.id || undefined}><button type="button" onClick={() => onCurrent?.(t.id)} disabled={!onCurrent || t.id === task.id}><strong>{maintenanceDate(t.doneAt)}</strong><span>{t.title}{t.maintenanceWho && ` · ${t.maintenanceWho}`}</span><small>{serviceSummary(t)}</small></button></li>)}</ol> : <p className="maintenance-help">No completions recorded yet.</p>}
       <button type="button" className="btn ghost maintenance-archive" disabled={busy} onClick={archive}>{group.archived ? 'Restore item' : 'Archive item'}</button>
       <p className="maintenance-help">Archiving stops tracking this job and keeps its history.</p>
     </section>

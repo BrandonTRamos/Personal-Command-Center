@@ -10,6 +10,7 @@ The MCP connector exposes `get_house`, `add_house`, `update_house`, `house_actio
   - `needs_scheduling`: no due date yet. This is not overdue: ask Brandon for a date rather than reminding him to do the job.
   - `null` with `pending: true`: the job was completed and its next occurrence is waiting on a `retry`.
 
+  A completed occurrence may carry Service details recorded in the app: `serviceBy` (who did it, the name as it was then; unset = Brandon), `serviceVendorId` (when a Vendor was picked; the Vendor may since have been removed), `serviceCost` (dollars, up to 2 decimal places) and `serviceNotes` (notes on the visit). The next occurrence never inherits them. `house_action` doesn't take them yet, and its completion of a Pro job leaves who did it unset.
   An occurrence may carry `usualVendorId`, the id of the Vendor the job usually uses (Brandon picks it in the app). It carries on to the next occurrence and is cleared when that Vendor is removed; `update_house` leaves it unchanged.
 
   `daysUntilDue` is set for dated jobs not overdue, `daysOverdue` for overdue ones; the other is `null`. The status goes by the due date alone. `update_house` and `house_action` return the job with the same fields.

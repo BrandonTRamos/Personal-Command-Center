@@ -60,6 +60,14 @@ const schema = a.schema({
        */
       usualVendorId: a.string(),
       /**
+       * Service details, on a completed Occurrence only (src/lib/serviceDetails.ts): who did it as the name at the
+       * time (unset = Brandon) plus the Vendor's id when one was picked, the cost in dollars, and notes on the visit.
+       */
+      serviceBy: a.string(),
+      serviceVendorId: a.string(),
+      serviceCost: a.float(),
+      serviceNotes: a.string(),
+      /**
        * Set while the task is waiting on someone else (src/lib/waiting.ts): when it started. Cleared when it goes back
        * to open; kept when it's completed, so unchecking it returns it to waiting.
        */
