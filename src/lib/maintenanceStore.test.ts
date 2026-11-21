@@ -4,7 +4,7 @@ import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSee
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -557,3 +557,114 @@ describe('service details', () => {
     expect(await completed(m.store, monthly.id)).toMatchObject({ serviceBy: undefined, serviceCost: 35 })
   })
 })
+
+describe('booking a job', () => {
+  const seed = maintenanceSeed(today)
+  const diy = seed.find(t => t.maintenanceFrequency === 'Monthly' && t.maintenanceWho === 'DIY')!
+  const pro = seed.find(t => t.maintenanceWho === 'Pro')!
+  const vendors: Vendor[] = [{ id: 'v1', name: 'Acme Heating' }, { id: 'v2', name: 'Lawn Doctor' }]
+  const now = new Date('2026-11-08T14:00:00Z')
+  const current = async (store: MaintenanceStore, id: string) => maintenanceGroups(await store.list()).find(g => g.id === id)!.current!
+
+  it('marks a DIY job and a Pro job To book with a Booker and a Vendor, leaving the due date alone', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }, { ...pro, due: '2026-11-03', usualVendorId: 'v1' }])
+    await bookMaintenance(m.store, diy.id, { state: 'to_book', booker: 'agent', vendorId: 'v2' }, today, { vendors, now })
+    await bookMaintenance(m.store, pro.id, { state: 'to_book', booker: 'brandon' }, today, { vendors, now })
+    expect(await current(m.store, diy.id)).toMatchObject({ bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v2', due: '2026-11-20', maintenanceWho: 'DIY', bookingAt: now.toISOString(), bookingBy: undefined })
+    // The Vendor defaults to the usual one.
+    expect(await current(m.store, pro.id)).toMatchObject({ bookingState: 'to_book', booker: 'brandon', bookingVendorId: 'v1', due: '2026-11-03' })
+  })
+  it('marks Booked with or without To book first: the appointment becomes the due date and time, with no reminder', async () => {
+    const m = memory([{ ...diy, due: '2026-11-01', remindBefore: 30 }, { ...pro, due: '2026-12-01', usualVendorId: 'v1' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v2' }, today, { vendors, now })
+    expect(await current(m.store, diy.id)).toMatchObject({ bookingState: 'booked', booker: 'brandon', bookingVendorId: 'v2', due: '2026-11-24', dueTime: '09:00', remindBefore: undefined, remindAt: undefined })
+    await bookMaintenance(m.store, pro.id, { state: 'to_book', booker: 'agent' }, today, { vendors, now })
+    await bookMaintenance(m.store, pro.id, { state: 'booked', date: today, time: '16:30' }, today, { vendors, now })
+    // The Booker and Vendor chosen at To book carry on.
+    expect(await current(m.store, pro.id)).toMatchObject({ bookingState: 'booked', booker: 'agent', bookingVendorId: 'v1', due: today, dueTime: '16:30' })
+  })
+  it('refuses a past appointment, a missing time and an unknown Vendor, writing nothing', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await expect(bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-07', time: '09:00' }, today, { vendors, now })).rejects.toThrow(/past/)
+    await expect(bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '' }, today, { vendors, now })).rejects.toThrow(/time/)
+    await expect(bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '25:00' }, today, { vendors, now })).rejects.toThrow(/time/)
+    await expect(bookMaintenance(m.store, diy.id, { state: 'to_book', vendorId: 'gone' }, today, { vendors, now })).rejects.toThrow(/vendor/i)
+    const task = await current(m.store, diy.id)
+    expect([task.bookingState, task.due, task.dueTime]).toEqual([undefined, '2026-11-20', undefined])
+  })
+  it('ends any waiting on a reply when Booked', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20', waitingSince: '2026-11-01T12:00:00Z', waitingOn: 'Lawn Doctor', followUp: '2026-11-10' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
+    expect(await current(m.store, diy.id)).toMatchObject({ waitingSince: undefined, waitingOn: undefined, followUp: undefined })
+  })
+  it('records an agent as who last changed it, and an app change clears that', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'to_book' }, today, { vendors, now, by: 'House agent' })
+    expect(await current(m.store, diy.id)).toMatchObject({ booker: 'agent', bookingBy: 'House agent', bookingAt: now.toISOString() })
+    const later = new Date('2026-11-08T15:00:00Z')
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now: later })
+    expect(await current(m.store, diy.id)).toMatchObject({ booker: 'agent', bookingBy: undefined, bookingAt: later.toISOString() })
+  })
+  it('clears a booking: the booking and the time go, the date stays', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v2' }, today, { vendors, now })
+    await bookMaintenance(m.store, diy.id, { state: 'clear' }, today, { vendors, now })
+    const task = await current(m.store, diy.id)
+    expect(task.due).toBe('2026-11-24')
+    expect([task.bookingState, task.booker, task.bookingVendorId, task.bookingBy, task.bookingAt, task.dueTime]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined])
+  })
+  it('refuses to book an archived job', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await archiveMaintenance(m.store, diy.id, true)
+    await expect(bookMaintenance(m.store, diy.id, { state: 'to_book' }, today, { vendors, now })).rejects.toThrow(/Restore/)
+  })
+  it('postponing a Booked job clears the booking and its time and says so; To book stays', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }, { ...pro, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v2' }, today, { vendors, now })
+    await bookMaintenance(m.store, pro.id, { state: 'to_book', vendorId: 'v1' }, today, { vendors, now })
+    expect(await postponeMaintenance(m.store, diy.id, { days: 7 })).toEqual({ due: '2026-12-01', bookingCleared: true })
+    expect(await postponeMaintenance(m.store, pro.id, { days: 7 })).toEqual({ due: '2026-11-27', bookingCleared: false })
+    const booked = await current(m.store, diy.id)
+    expect([booked.due, booked.dueTime, booked.bookingState, booked.bookingVendorId]).toEqual(['2026-12-01', undefined, undefined, undefined])
+    expect(await current(m.store, pro.id)).toMatchObject({ bookingState: 'to_book', bookingVendorId: 'v1' })
+  })
+  it('changing a Booked job\'s date in the job sheet clears the booking; saving it unchanged keeps it', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
+    const form = { title: diy.title, description: diy.description ?? '', notes: diy.notes ?? '' }
+    await saveMaintenance(m.store, diy.id, { ...form, due: '2026-11-24' }, today)
+    expect(await current(m.store, diy.id)).toMatchObject({ bookingState: 'booked', dueTime: '09:00' })
+    await saveMaintenance(m.store, diy.id, { ...form, due: '2026-11-26' }, today)
+    const task = await current(m.store, diy.id)
+    expect([task.due, task.dueTime, task.bookingState]).toEqual(['2026-11-26', undefined, undefined])
+  })
+  it('completing a Booked job ends the booking, defaults who did it to the booked Vendor, and the next occurrence starts unbooked', async () => {
+    const fewYears = seed.find(t => t.maintenanceFrequency === 'Every few years')!
+    // A DIY job booked with a Vendor; a Pro job whose usual Vendor differs from the booked one; one with no repeat rule.
+    const m = memory([{ ...diy, due: '2026-11-20' }, { ...pro, due: '2026-11-20', usualVendorId: 'v1' }, { ...fewYears, due: '2026-11-20' }])
+    for (const id of [diy.id, pro.id, fewYears.id]) await bookMaintenance(m.store, id, { state: 'booked', date: today, time: '09:00', vendorId: 'v2' }, today, { vendors, now })
+    for (const id of [diy.id, pro.id, fewYears.id]) await completeMaintenance(m.store, id, today, today, { vendors })
+    for (const id of [diy.id, pro.id, fewYears.id]) {
+      const group = maintenanceGroups(await m.store.list()).find(g => g.id === id)!
+      expect(group.history[0]).toMatchObject({ done: true, serviceBy: 'Lawn Doctor', serviceVendorId: 'v2' })
+      const next = group.current!
+      expect([next.bookingState, next.booker, next.bookingVendorId, next.bookingBy, next.bookingAt, next.dueTime]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined])
+    }
+    // The usual Vendor still carries on.
+    expect((await current(m.store, pro.id)).usualVendorId).toBe('v1')
+  })
+  it('a To book Vendor is not the who-did-it default', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'to_book', vendorId: 'v2' }, today, { vendors, now })
+    await completeMaintenance(m.store, diy.id, today, today, { vendors })
+    expect(maintenanceGroups(await m.store.list())[0].history[0].serviceBy).toBeUndefined()
+  })
+  it('removing a Vendor clears it from a booking but leaves the booking state', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v2' }, today, { vendors, now })
+    await removeVendor(m.store, 'v2', async () => {})
+    const task = await current(m.store, diy.id)
+    expect([task.bookingState, task.bookingVendorId, task.due, task.dueTime]).toEqual(['booked', undefined, '2026-11-24', '09:00'])
+  })
+})
+

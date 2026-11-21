@@ -1,4 +1,5 @@
 import type { Task, Vendor } from '../data/types'
+import { bookingPatch, isBooked, UNBOOKED, type BookingChange } from './booking'
 import { checkServiceDetails, defaultServiceWho, NO_SERVICE_DETAILS, type ServiceDetails } from './serviceDetails'
 import {
   maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice, needsDefaultAnchor,
@@ -197,10 +198,12 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
   if (root.maintenanceArchived) throw new Error('Restore this item before editing.')
   const schedule = maintenanceSchedule(task, patch, today)
   const who = patch.who ?? task.maintenanceWho
+  // A Booked occurrence's date is the appointment: moving it here clears the booking and its time.
+  const unbooked = isBooked(task) && schedule.due !== task.due ? UNBOOKED : {}
   // Never overwrite a completion or an edit saved since this form's read.
   await store.update(id, {
     title: patch.title.trim(), description: patch.description.trim(), notes: patch.notes.trim(),
-    ...schedule, maintenanceWho: who, maintenanceError: undefined,
+    ...schedule, ...unbooked, maintenanceWho: who, maintenanceError: undefined,
     ...(patch.usualVendorId === undefined ? {} : { usualVendorId: patch.usualVendorId ?? undefined }),
   }, version(task))
   if (patch.lastDone) {
@@ -239,9 +242,25 @@ export async function setUsualVendor(store: MaintenanceStore, id: string, vendor
   return group.current.id
 }
 
+/** Who is booking: `by` = the agent's name (left out for Brandon in the app); `vendors` to check the Vendor; `now` for when. */
+export type BookingOptions = { by?: string; vendors?: Vendor[]; now?: Date }
+
 /**
- * Clears every open Occurrence's links to a Vendor that is gone (usual Vendor, and booking Vendor once it exists).
- * Completed Occurrences keep theirs, so history never changes. Each write is version-checked: an edit saved since the
+ * Marks a Job's open Occurrence To book or Booked, or clears its booking (`bookingPatch` in booking.ts); `id` is the Job's
+ * or any of its Occurrences'. Booked sets the due date and time to the appointment. Refused on an archived Job.
+ * Version-checked, so an edit or completion saved since the read wins. Returns the updated open Occurrence.
+ */
+export async function bookMaintenance(store: MaintenanceStore, id: string, change: BookingChange, today: string, { by, vendors = [], now = new Date() }: BookingOptions = {}) {
+  const task = await required(store, id)
+  const [group] = maintenanceGroups((await store.list()).filter(t => t.maintenanceId === task.maintenanceId))
+  if (group.archived) throw new Error('Restore this item before booking it.')
+  if (!group.current) throw new Error('This job is waiting for its next occurrence. Retry it first.')
+  return store.update(group.current.id, bookingPatch(group.current, change, { today, now, by, vendors }), version(group.current))
+}
+
+/**
+ * Clears every open Occurrence's links to a Vendor that is gone (usual Vendor and booking Vendor; a booking keeps its
+ * state). Completed Occurrences keep theirs, so history never changes. Each write is version-checked: an edit saved since the
  * read is re-read and the link still cleared. One failed row doesn't stop the rest.
  */
 export async function clearVendorLinks(store: MaintenanceStore, vendorId: string) {
@@ -289,6 +308,8 @@ export type MaintenanceActions = {
   archive: (id: string, archived: boolean) => Promise<boolean>
   retry: (id: string) => Promise<boolean>
   postpone: (id: string, by: PostponeBy) => Promise<boolean>
+  /** To book, Booked or clear (Brandon's change, so who last changed it is cleared). */
+  book: (id: string, change: BookingChange) => Promise<boolean>
   /** Removes the Vendor with `deleteVendor`, then clears it from its Jobs. */
   removeVendor: (vendorId: string, deleteVendor: (id: string) => Promise<boolean>) => Promise<boolean>
 }
@@ -311,6 +332,7 @@ export function maintenanceActions(store: MaintenanceStore, today: () => string,
     archive: (id, archived) => run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
     retry: id => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),
     postpone: (id, by) => run('postpone maintenance', async () => { await postponeMaintenance(store, id, by) }),
+    book: (id, change) => run(change.state === 'clear' ? 'clear the booking' : 'save the booking', async () => { await bookMaintenance(store, id, change, today(), { vendors: vendors() }) }),
     removeVendor: (vendorId, deleteVendor) => run('clear the vendor from its jobs', async () => {
       const result = await removeVendor(store, vendorId, deleteVendor)
       // The Vendor is gone either way; a job still holding its id shows no usual vendor.
@@ -323,7 +345,7 @@ export type PostponeResult = { due: string; bookingCleared: boolean }
 
 /**
  * Moves the open occurrence's due date later. The Anchor and repeat rule are untouched, so the next occurrence is worked out as before.
- * Booking (when it exists) is cleared here too, and reported in `bookingCleared`, so the app and agents get the same rule.
+ * A Booked occurrence's booking and due time are cleared in the same write, and reported in `bookingCleared`, so the app and agents get the same rule.
  */
 export async function postponeMaintenance(store: MaintenanceStore, id: string, by: PostponeBy): Promise<PostponeResult> {
   const task = await required(store, id)
@@ -331,6 +353,8 @@ export async function postponeMaintenance(store: MaintenanceStore, id: string, b
   if (root.maintenanceArchived) throw new Error('Restore this item before postponing it.')
   const due = postponedDue(task, by)
   // Version-checked: a completion or edit saved since this read is never overwritten. Moving to another day clears its place in the list.
-  await store.update(id, { due, sortOrder: undefined }, version(task))
-  return { due, bookingCleared: false }
+  // On a Booked occurrence the date was the appointment, so the booking and its time go with it.
+  const bookingCleared = isBooked(task)
+  await store.update(id, { due, sortOrder: undefined, ...(bookingCleared ? UNBOOKED : {}) }, version(task))
+  return { due, bookingCleared }
 }

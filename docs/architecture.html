@@ -531,12 +531,24 @@ const FEATURES = [
     what: 'Each completed House occurrence can record who did it (you, a Vendor, or a typed name for a one-off hire), what it cost and notes on the visit. Fill them in when you mark a job done from its details, or later from History or the job\'s Service history (a quick swipe completion and recorded last-done dates too). History and the details show who did each visit and what it cost.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'Mark done sends the details with the completion: completeMaintenance checks them (checkServiceDetails) and writes serviceBy, serviceVendorId, serviceCost and serviceNotes in the same version-checked write as done. Who did it left out (a swipe on Today) defaults to the usual Vendor for a Pro job, else Brandon (defaultServiceWho).',
+      'Mark done sends the details with the completion: completeMaintenance checks them (checkServiceDetails) and writes serviceBy, serviceVendorId, serviceCost and serviceNotes in the same version-checked write as done. Who did it left out (a swipe on Today) defaults to the booked Vendor when Booked, else the usual Vendor for a Pro job, else Brandon (defaultServiceWho).',
       'A Vendor\'s name is stored as text at the time, so removing the Vendor later never changes history.',
       'Editing later goes through recordMaintenanceService: completed entries only, only the given fields, version-checked; the open occurrence and the due date are never touched.',
       'maintenanceSuccessor clears all four fields, so the next occurrence starts with none.',
     ],
     files: ['src/lib/serviceDetails.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/ServiceDetailsFields.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'house-booking', area: 'House', name: 'Booking a Vendor for a job',
+    what: 'Any House job, DIY or Pro, can be marked To book (with a Booker, you or the agent, and a Vendor, defaulting to the usual one) and then Booked with an appointment date and time, which becomes the job\'s due date and time, so it isn\'t overdue while booked and shows on Today that day. Clear booking keeps the date. House rows and the job\'s details show To book or Booked with the Vendor, the Booker and the appointment. Demo mode has one of each.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
+    flow: [
+      'bookingPatch (booking.ts) checks the change and bookMaintenance writes bookingState, booker, bookingVendorId, bookingBy (the agent, unset for an app change) and bookingAt on the open occurrence, version-checked; Booked also sets due and dueTime and ends any Waiting on. Archived jobs are refused.',
+      'Any other change to a Booked occurrence\'s date clears the booking and the time in the same write: Postpone (and postpone_house, whose booking_cleared says so), a new Next due in the job sheet, and Next day / the Later button. The app asks first for each.',
+      'Completing a Booked occurrence defaults who did it to the booked Vendor; maintenanceSuccessor (in the app or task-repeat) starts the next occurrence with no booking and no time.',
+      'Removing a Vendor clears it from bookings (clearVendorLinks) and leaves their state.',
+    ],
+    files: ['src/lib/booking.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/lib/serviceDetails.ts', 'src/components/MaintenanceBooking.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'src/App.tsx', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts', 'amplify/data/resource.ts'],
   },
   // Notes
   {

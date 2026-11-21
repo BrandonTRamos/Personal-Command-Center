@@ -127,3 +127,13 @@
 .house-desktop .house-import { max-width:570px; }
 @media(max-width:1199px) { .house-desktop .house-layout { grid-template-columns:minmax(0,1fr); } .house-desktop .house-detail-panel { position:static; } }
 @media(max-width:359px) { .house-row { padding:15px 12px; } .maintenance-details { padding:20px; } .house .house-header h1 { font-size:28px; } }
+/* Booking: To book and Booked on House rows, the details' tag and the booking controls. */
+.house-row small.house-booking { color:var(--link); font-weight:700; }
+.maintenance-details .maintenance-booking-tag { color:var(--link); }
+.maintenance-booking { border-top:1px solid var(--border); margin-top:22px; padding-top:3px; }
+.maintenance-booking-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.maintenance-booking-actions .btn { flex:1 1 auto; min-height:44px; padding-inline:10px; white-space:nowrap; }
+.maintenance-booking-when { display:flex; gap:8px; }
+.maintenance-booking-when .field-label { flex:1 1 0; min-width:0; }
+.maintenance-booking input[type=time] { min-height:44px; }
+.maintenance-booking .maintenance-facts .tag { margin:0; }

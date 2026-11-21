@@ -22,14 +22,14 @@ The booking also records who last changed it and when; a change made in the app 
 
 **Status:** ready-for-agent
 
-- [ ] A DIY Job and a Pro Job can each be marked To book with a Booker and a Vendor
-- [ ] Marking Booked sets the due date and time to the appointment, with or without To book first; a past date or a missing time is refused
-- [ ] A Booked Job whose old due date has passed is not overdue, and shows on Today on the appointment day with its time
-- [ ] Clearing a booking removes the booking and the time and keeps the date
-- [ ] Postponing, or changing the date of, a Booked Job warns and then clears the booking; the Next day swipe and Later button ask first
-- [ ] Completing a Booked Job ends the booking, defaults who did it to the booked Vendor, and the next Occurrence has no booking
-- [ ] `postpone_house` on a Booked Job clears the booking and says so in its result
-- [ ] House rows and Job details show the booking state, Vendor, Booker and appointment; an archived Job offers no booking
-- [ ] Demo mode shows a To book Job and a Booked Job, and the House browser check covers marking To book then Booked
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] A DIY Job and a Pro Job can each be marked To book with a Booker and a Vendor
+- [x] Marking Booked sets the due date and time to the appointment, with or without To book first; a past date or a missing time is refused
+- [x] A Booked Job whose old due date has passed is not overdue, and shows on Today on the appointment day with its time
+- [x] Clearing a booking removes the booking and the time and keeps the date
+- [x] Postponing, or changing the date of, a Booked Job warns and then clears the booking; the Next day swipe and Later button ask first
+- [x] Completing a Booked Job ends the booking, defaults who did it to the booked Vendor, and the next Occurrence has no booking
+- [x] `postpone_house` on a Booked Job clears the booking and says so in its result
+- [x] House rows and Job details show the booking state, Vendor, Booker and appointment; an archived Job offers no booking
+- [x] Demo mode shows a To book Job and a Booked Job, and the House browser check covers marking To book then Booked
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode

@@ -1,6 +1,7 @@
 // Service details on a completed House Occurrence: who did it, what it cost and notes on the visit. Pure, shared by
 // the app and the agent tools, like the notes and orders rules.
 import type { Task, Vendor } from '../data/types'
+import { bookingVendorOf, isBooked } from './booking'
 import { maintenanceWhoChoice } from './maintenance'
 
 export const SERVICE_COST_MAX = 1_000_000
@@ -66,10 +67,12 @@ export function checkServiceDetails(details: ServiceDetails, vendors: Vendor[]):
 }
 
 /**
- * Who did it when nobody says: the Job's usual Vendor when the Job is Pro (a mixed imported label doesn't count),
- * else Brandon (null). `task` is the open Occurrence being completed. The booked Vendor will come first once booking exists.
+ * Who did it when nobody says: the booked Vendor when the Occurrence is Booked, else the Job's usual Vendor when the
+ * Job is Pro (a mixed imported label doesn't count), else Brandon (null). `task` is the open Occurrence being completed.
  */
 export function defaultServiceWho(task: Task, vendors: Vendor[]): ServiceWho | null {
+  const booked = isBooked(task) ? bookingVendorOf(task, vendors) : undefined
+  if (booked) return { vendorId: booked.id }
   const usual = task.usualVendorId ? vendors.find(v => v.id === task.usualVendorId) : undefined
   return usual && maintenanceWhoChoice(task.maintenanceWho) === 'Pro' ? { vendorId: usual.id } : null
 }
