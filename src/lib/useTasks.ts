@@ -165,6 +165,7 @@ function useLocalTasks(): TaskApi {
   }, [])
   const maintenance = useMemo<MaintenanceActions>(() => ({
     import: () => maintenanceActions(store, today, reportMaintenanceError).import(),
+    fillAnchors: () => maintenanceActions(store, today, reportMaintenanceError).fillAnchors(),
     save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
     complete: (id, date) => maintenanceActions(store, today, reportMaintenanceError).complete(id, date),
     undo: id => maintenanceActions(store, today, reportMaintenanceError).undo(id),

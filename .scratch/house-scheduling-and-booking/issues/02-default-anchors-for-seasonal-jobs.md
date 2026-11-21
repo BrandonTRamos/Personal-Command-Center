@@ -14,13 +14,13 @@ Jobs that aren't seasonal are untouched: a never-done one stays in Needs schedul
 
 **Status:** ready-for-agent
 
-- [ ] On November 20, 2026 a never-done Spring Job gets due April 1, 2027 and a Fall Job gets due October 1, 2027; neither shows as overdue
-- [ ] On the Anchor day itself the first due date is that day; the day after, it is next year's
-- [ ] The fill-in schedules imported seasonal Jobs that have no Anchor and no due date, and running it again changes nothing
-- [ ] A seasonal Job that already has an Anchor or a due date is left exactly as it was
-- [ ] A seasonal Job saved with the due date cleared comes due on its next Anchor date and does not go to Needs scheduling
-- [ ] Completing a default-anchored Job schedules the next one on the same Anchor date the following year
-- [ ] Monthly, quarterly, yearly and every-few-years Jobs with no dates stay in Needs scheduling
-- [ ] The fill-in runs from both the app's House load and the nightly cleanup, and a failure in it does not stop the rest of the cleanup
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] On November 20, 2026 a never-done Spring Job gets due April 1, 2027 and a Fall Job gets due October 1, 2027; neither shows as overdue
+- [x] On the Anchor day itself the first due date is that day; the day after, it is next year's
+- [x] The fill-in schedules imported seasonal Jobs that have no Anchor and no due date, and running it again changes nothing
+- [x] A seasonal Job that already has an Anchor or a due date is left exactly as it was
+- [x] A seasonal Job saved with the due date cleared comes due on its next Anchor date and does not go to Needs scheduling
+- [x] Completing a default-anchored Job schedules the next one on the same Anchor date the following year
+- [x] Monthly, quarterly, yearly and every-few-years Jobs with no dates stay in Needs scheduling
+- [x] The fill-in runs from both the app's House load and the nightly cleanup, and a failure in it does not stop the rest of the cleanup
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
