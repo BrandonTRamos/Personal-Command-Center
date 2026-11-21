@@ -16,11 +16,11 @@ Same rules and defaults as the app.
 
 **Status:** ready-for-agent
 
-- [ ] Completing with details through `house_action` records them on the completed Occurrence in one write; without them, the app's defaults apply
-- [ ] A Vendor id stores that Vendor's name on the entry; an unknown Vendor id is refused
-- [ ] `record_house_service` changes only the supplied fields on a completed Occurrence, and refuses an open Occurrence or an unknown id
-- [ ] Details are accepted only with `complete`; passing them with undo, archive, restore or retry is refused
-- [ ] `get_house` shows who did it, the cost and the visit notes on each history entry
-- [ ] `record_house_service` is a new key permission: listed in Settings for new keys, refused for a key without it
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] Completing with details through `house_action` records them on the completed Occurrence in one write; without them, the app's defaults apply
+- [x] A Vendor id stores that Vendor's name on the entry; an unknown Vendor id is refused
+- [x] `record_house_service` changes only the supplied fields on a completed Occurrence, and refuses an open Occurrence or an unknown id
+- [x] Details are accepted only with `complete`; passing them with undo, archive, restore or retry is refused
+- [x] `get_house` shows who did it, the cost and the visit notes on each history entry
+- [x] `record_house_service` is a new key permission: listed in Settings for new keys, refused for a key without it
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
