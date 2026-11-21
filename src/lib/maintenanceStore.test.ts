@@ -4,7 +4,7 @@ import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSee
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -668,3 +668,54 @@ describe('booking a job', () => {
   })
 })
 
+
+describe('waiting on someone for a job', () => {
+  const seed = maintenanceSeed(today)
+  const diy = seed.find(t => t.maintenanceFrequency === 'Monthly' && t.maintenanceWho === 'DIY')!
+  const fewYears = seed.find(t => t.maintenanceFrequency === 'Every few years')!
+  const vendors: Vendor[] = [{ id: 'v2', name: 'Lawn Doctor' }]
+  const now = new Date('2026-11-08T14:00:00Z')
+  const current = async (store: MaintenanceStore, id: string) => maintenanceGroups(await store.list()).find(g => g.id === id)!.current!
+
+  it('puts the open occurrence in waiting with who and a follow-up day, keeping its start when changed, and back to open', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await setMaintenanceWaiting(m.store, diy.id, { on: '  Lawn   Doctor ', followUp: '2026-11-12' }, { now })
+    expect(await current(m.store, diy.id)).toMatchObject({ waitingSince: now.toISOString(), waitingOn: 'Lawn Doctor', followUp: '2026-11-12', due: '2026-11-20' })
+    await setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now: new Date('2026-11-09T14:00:00Z') })
+    expect(await current(m.store, diy.id)).toMatchObject({ waitingSince: now.toISOString(), followUp: undefined })
+    await setMaintenanceWaiting(m.store, diy.id, null, { now })
+    expect(await current(m.store, diy.id)).toMatchObject({ waitingSince: undefined, waitingOn: undefined, followUp: undefined, due: '2026-11-20' })
+  })
+  it('works from any occurrence id, and on a job with no due date', async () => {
+    const m = memory([{ ...fewYears }])
+    await setMaintenanceWaiting(m.store, fewYears.id, { on: 'Roofer', followUp: null }, { now })
+    expect(await current(m.store, fewYears.id)).toMatchObject({ waitingOn: 'Roofer', due: null })
+  })
+  it('refuses an archived job, a Booked one and a bad follow-up day, writing nothing', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }, { ...fewYears, due: '2026-11-20' }])
+    await archiveMaintenance(m.store, fewYears.id, true)
+    await expect(setMaintenanceWaiting(m.store, fewYears.id, { on: 'Roofer', followUp: null }, { now })).rejects.toThrow(/Restore/)
+    await expect(setMaintenanceWaiting(m.store, diy.id, { on: 'Roofer', followUp: '2026-13-40' }, { now })).rejects.toThrow(/follow-up/i)
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
+    await expect(setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now })).rejects.toThrow(/booked/i)
+    expect((await current(m.store, diy.id)).waitingSince).toBeUndefined()
+  })
+  it('marking a waiting job Booked ends the waiting', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: '2026-11-12' }, { now })
+    await bookMaintenance(m.store, diy.id, { state: 'to_book', vendorId: 'v2' }, today, { vendors, now })
+    expect((await current(m.store, diy.id)).waitingOn).toBe('Lawn Doctor')
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
+    expect(await current(m.store, diy.id)).toMatchObject({ bookingState: 'booked', waitingSince: undefined, waitingOn: undefined, followUp: undefined })
+  })
+  it('completing a waiting job keeps the waiting on the completed entry, and the next occurrence starts open (with and without a repeat rule)', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }, { ...fewYears, due: '2026-11-20' }])
+    for (const id of [diy.id, fewYears.id]) {
+      await setMaintenanceWaiting(m.store, id, { on: 'Lawn Doctor', followUp: '2026-11-12' }, { now })
+      await completeMaintenance(m.store, id, today, today)
+      const group = maintenanceGroups(await m.store.list()).find(g => g.id === id)!
+      expect(group.history[0]).toMatchObject({ waitingOn: 'Lawn Doctor' })
+      expect(group.current).toMatchObject({ done: false, waitingSince: undefined, waitingOn: undefined, followUp: undefined })
+    }
+  })
+})

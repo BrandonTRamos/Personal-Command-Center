@@ -12,11 +12,11 @@ A waiting House Job behaves like any waiting task: it leaves Today and Tasks, co
 
 **Status:** ready-for-agent
 
-- [ ] The House job sheet can put a Job into waiting, with who and a follow-up day, and back to open
-- [ ] House rows and Job details show who the Job is waiting on and for how long
-- [ ] A waiting House Job is off Today and Tasks until its follow-up day, then shows there tagged Follow up, and the follow-up push goes out
-- [ ] A waiting Job still appears in House's Upcoming view under its due date
-- [ ] Marking a waiting Job Booked clears the Waiting on state
-- [ ] After a waiting Job is completed, its next Occurrence is open
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] The House job sheet can put a Job into waiting, with who and a follow-up day, and back to open
+- [x] House rows and Job details show who the Job is waiting on and for how long
+- [x] A waiting House Job is off Today and Tasks until its follow-up day, then shows there tagged Follow up, and the follow-up push goes out
+- [x] A waiting Job still appears in House's Upcoming view under its due date
+- [x] Marking a waiting Job Booked clears the Waiting on state
+- [x] After a waiting Job is completed, its next Occurrence is open
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode

@@ -551,6 +551,18 @@ const FEATURES = [
     ],
     files: ['src/lib/booking.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/lib/serviceDetails.ts', 'src/components/MaintenanceBooking.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'src/App.tsx', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts', 'amplify/data/resource.ts'],
   },
+  {
+    id: 'house-waiting', area: 'House', name: 'Waiting on someone, for a job',
+    what: 'A House job can wait on someone (a Vendor\'s reply, a quote), with who and an optional follow-up day, from its details, using the same fields as the task sheet. House rows and the details say "Waiting on Lawn Doctor · 3 days". Like any waiting task it leaves Today and Tasks for the Waiting tab, comes back on Today on its follow-up day with a push, and stays in House. Marking it Booked ends the waiting; its next occurrence starts open.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'scheduler>notify', 'notify>webpush', 'webpush>pwa'],
+    flow: [
+      'setMaintenanceWaiting writes waitingSince, waitingOn and followUp (checkWaiting in waiting.ts) on the job\'s open occurrence, version-checked; archived, pending and Booked jobs are refused.',
+      'regularTasks keeps a waiting open occurrence in Today and Tasks (even with no due date), where the ordinary waiting rules apply: off Upcoming, on the Waiting tab, back on Today on its follow-up day.',
+      'notify sends the follow-up push at the morning brief time, as for any waiting task.',
+      'bookingPatch clears the waiting when the job is Booked; maintenanceSuccessor starts the next occurrence open.',
+    ],
+    files: ['src/lib/waiting.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/MaintenanceWaiting.tsx', 'src/components/WaitingSheet.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'src/lib/useTasks.ts', 'amplify/functions/notify/plan.ts'],
+  },
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',

@@ -3,6 +3,7 @@ import type { Task, Vendor } from '../data/types'
 import { NO_BOOKING, UNBOOKED } from './booking'
 import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
+import { isWaiting } from './waiting'
 
 export type MaintenanceGroup = {
   id: string
@@ -65,9 +66,10 @@ export function maintenanceGroups(tasks: Task[]): MaintenanceGroup[] {
   }).sort((a, b) => (a.current ?? a.root).title.localeCompare((b.current ?? b.root).title))
 }
 
-/** Retained history and undated maintenance belong in House, not ordinary task lists. */
+/** Retained history and undated maintenance (unless waiting on someone) belong in House, not ordinary task lists. */
 export function regularTasks(tasks: Task[]): Task[] {
-  const visible = new Set(maintenanceGroups(tasks).filter(g => !g.archived && g.current?.due).map(g => g.current!.id))
+  // A waiting Job shows like any waiting task (Tasks' Waiting tab, Today on its follow-up day), even before it has a date.
+  const visible = new Set(maintenanceGroups(tasks).filter(g => !g.archived && g.current && (g.current.due || isWaiting(g.current))).map(g => g.current!.id))
   return tasks.filter(t => !t.maintenanceId || visible.has(t.id))
 }
 
@@ -190,6 +192,8 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: undefined,
     // Each visit is booked separately; a Booked one's time was the appointment's, so it goes too.
     ...(task.bookingState === 'booked' ? UNBOOKED : NO_BOOKING),
+    // The next one starts open, not waiting (the no-rule branch copies everything; `occurrenceAfter` already drops it).
+    waitingSince: undefined, waitingOn: undefined, followUp: undefined,
   }
 }
 

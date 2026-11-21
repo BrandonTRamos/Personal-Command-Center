@@ -129,6 +129,11 @@
 @media(max-width:359px) { .house-row { padding:15px 12px; } .maintenance-details { padding:20px; } .house .house-header h1 { font-size:28px; } }
 /* Booking: To book and Booked on House rows, the details' tag and the booking controls. */
 .house-row small.house-booking { color:var(--link); font-weight:700; }
+.house-row small.house-waiting { color:var(--link); font-weight:700; }
+.maintenance-details .maintenance-waiting-tag { color:var(--link); }
+.maintenance-waiting-line { display:flex; flex-wrap:wrap; gap:4px 10px; margin:8px 0; }
+.maintenance-waiting-line span { color:var(--text-2); }
+.maintenance-waiting > .btn { margin-top:8px; min-height:44px; }
 .maintenance-details .maintenance-booking-tag { color:var(--link); }
 .maintenance-booking { border-top:1px solid var(--border); margin-top:22px; padding-top:3px; }
 .maintenance-booking-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }

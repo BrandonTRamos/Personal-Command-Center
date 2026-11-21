@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from '../../../src/data/types'
+import { maintenanceSeed } from '../../../src/lib/maintenance'
+import { checkWaiting } from '../../../src/lib/waiting'
 import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanAnswer, type PlanFindings, type PlanInput } from './plan'
 
 const tz = 'America/New_York'
@@ -207,6 +209,21 @@ describe('waiting tasks', () => {
     expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingSince: null, dueTime: null })])).toEqual([])
     expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingOn: null, waitingSince: '2026-10-21T10:00:00Z' })])).toEqual([
       ['followup:w1:2026-10-21', 'Follow up: Fence quote', 'Waiting since today'],
+    ])
+  })
+})
+
+describe('a House job waiting on someone', () => {
+  it('gets the same follow-up push as any waiting task, due date or not', () => {
+    const [dated, undated] = maintenanceSeed('2026-10-01')
+    const waiting = (job: typeof dated, due: string | null) =>
+      ({ ...job, due, ...checkWaiting({ on: 'Lawn Doctor', followUp: '2026-10-21' }, {}, new Date('2026-10-18T14:00:00Z')) })
+    const notes = plan(base(at('2026-10-21T11:31:00Z'), { tasks: [waiting(dated, '2026-10-15'), waiting(undated, null)] }))
+      .filter((n) => n.key.startsWith('followup:'))
+      .map((n) => [n.title, n.body])
+    expect(notes).toEqual([
+      [`Follow up: ${dated.title}`, 'Waiting on Lawn Doctor for 3 days'],
+      [`Follow up: ${undated.title}`, 'Waiting on Lawn Doctor for 3 days'],
     ])
   })
 })

@@ -1,5 +1,6 @@
-import type { Task, Vendor } from '../data/types'
+import type { Task, Vendor, Waiting } from '../data/types'
 import { bookingPatch, isBooked, UNBOOKED, type BookingChange } from './booking'
+import { checkWaiting } from './waiting'
 import { checkServiceDetails, defaultServiceWho, NO_SERVICE_DETAILS, type ServiceDetails } from './serviceDetails'
 import {
   maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice, needsDefaultAnchor,
@@ -258,6 +259,24 @@ export async function bookMaintenance(store: MaintenanceStore, id: string, chang
   return store.update(group.current.id, bookingPatch(group.current, change, { today, now, by, vendors }), version(group.current))
 }
 
+/** When the waiting starts (`now`); for tests and agents. */
+export type WaitingOptions = { now?: Date }
+
+/**
+ * Puts a Job's open Occurrence in Waiting on (who, optional follow-up day), changes it, or with null puts it back to
+ * open; `id` is the Job's or any of its Occurrences'. The same rules as any waiting task (`waitingFields`): staying in
+ * waiting keeps its start. Refused on an archived Job, one waiting on a retry, and a Booked one (its appointment is
+ * already arranged; Booked ends the waiting). Version-checked. Returns the updated open Occurrence.
+ */
+export async function setMaintenanceWaiting(store: MaintenanceStore, id: string, waiting: Waiting | null, { now = new Date() }: WaitingOptions = {}) {
+  const task = await required(store, id)
+  const [group] = maintenanceGroups((await store.list()).filter(t => t.maintenanceId === task.maintenanceId))
+  if (group.archived) throw new Error('Restore this item before editing.')
+  if (!group.current) throw new Error('This job is waiting for its next occurrence. Retry it first.')
+  if (waiting && isBooked(group.current)) throw new Error('This job is booked. Clear the booking before waiting on someone.')
+  return store.update(group.current.id, checkWaiting(waiting, group.current, now), version(group.current))
+}
+
 /**
  * Clears every open Occurrence's links to a Vendor that is gone (usual Vendor and booking Vendor; a booking keeps its
  * state). Completed Occurrences keep theirs, so history never changes. Each write is version-checked: an edit saved since the
@@ -310,6 +329,8 @@ export type MaintenanceActions = {
   postpone: (id: string, by: PostponeBy) => Promise<boolean>
   /** To book, Booked or clear (Brandon's change, so who last changed it is cleared). */
   book: (id: string, change: BookingChange) => Promise<boolean>
+  /** Waiting on someone (who, optional follow-up day), or back to open with null. */
+  wait: (id: string, waiting: Waiting | null) => Promise<boolean>
   /** Removes the Vendor with `deleteVendor`, then clears it from its Jobs. */
   removeVendor: (vendorId: string, deleteVendor: (id: string) => Promise<boolean>) => Promise<boolean>
 }
@@ -333,6 +354,7 @@ export function maintenanceActions(store: MaintenanceStore, today: () => string,
     retry: id => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),
     postpone: (id, by) => run('postpone maintenance', async () => { await postponeMaintenance(store, id, by) }),
     book: (id, change) => run(change.state === 'clear' ? 'clear the booking' : 'save the booking', async () => { await bookMaintenance(store, id, change, today(), { vendors: vendors() }) }),
+    wait: (id, waiting) => run(waiting ? 'save the waiting' : 'move it back to open', async () => { await setMaintenanceWaiting(store, id, waiting) }),
     removeVendor: (vendorId, deleteVendor) => run('clear the vendor from its jobs', async () => {
       const result = await removeVendor(store, vendorId, deleteVendor)
       // The Vendor is gone either way; a job still holding its id shows no usual vendor.

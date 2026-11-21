@@ -5,6 +5,9 @@ import {
   maintenanceSuccessor, maintenanceSections, clearableCompletedTasks,
   maintenanceHistory, maintenanceStatus, maintenanceDueWithin, maintenanceStatusLabel,
 } from './maintenance'
+import { tasksOn } from './dayView'
+import { isOverdue } from './tasks'
+import { waitingGroups, waitingLabel } from './waiting'
 
 const today = '2026-11-08'
 const job = (patch: Partial<Task> = {}): Task => ({ ...maintenanceSeed(today)[0], ...patch })
@@ -181,5 +184,32 @@ describe('maintenance due within', () => {
     expect(ids(7)).toEqual([0, 1, 2, 5, 8].map(i => seed[i].id).sort())
     expect(ids(0)).toEqual([0, 1, 5, 8].map(i => seed[i].id).sort())
     expect(ids(365)).toEqual([0, 1, 2, 3, 4, 5, 8].map(i => seed[i].id).sort())
+  })
+})
+
+describe('a House job waiting on someone', () => {
+  // Today is Fri, Nov 20, 2026; the job is due Nov 18 (overdue) and waits on Lawn Doctor until Mon, Nov 23.
+  const now = new Date('2026-11-20T10:00:00')
+  const waiting = job({ due: '2026-11-18', waitingSince: '2026-11-17T15:00:00Z', waitingOn: 'Lawn Doctor', followUp: '2026-11-23' })
+  const onToday = (tasks: Task[], day: Date) => tasksOn(regularTasks(tasks), day, now).map(t => t.id)
+
+  it('is off Today and Tasks\' Upcoming, never overdue, and back on Today on its follow-up day tagged Follow up', () => {
+    expect(regularTasks([waiting]).map(t => t.id)).toEqual([waiting.id])
+    expect(onToday([waiting], now)).toEqual([])
+    expect(isOverdue(waiting, now)).toBe(false)
+    const followUpDay = new Date('2026-11-23T08:00:00')
+    expect(tasksOn(regularTasks([waiting]), followUpDay, followUpDay).map(t => t.id)).toEqual([waiting.id])
+    expect(waitingGroups(regularTasks([waiting]), '2026-11-23')[0].items.map(t => t.id)).toEqual([waiting.id])
+  })
+  it('still shows in House Upcoming under its due date, with its waiting line', () => {
+    expect(maintenanceSections([waiting], '2026-11-20').overdue.map(g => g.current?.id)).toEqual([waiting.id])
+    expect(waitingLabel(waiting, now)).toBe('Waiting on Lawn Doctor · 3 days')
+  })
+  it('with no due date it is on the Waiting tab and comes back on its follow-up day too', () => {
+    const undated = job({ due: null, waitingSince: '2026-11-17T15:00:00Z', waitingOn: 'Roofer', followUp: '2026-11-20' })
+    expect(onToday([undated], now)).toEqual([undated.id])
+    expect(regularTasks([job({ due: null })])).toEqual([])
+    // An archived one stays in House only.
+    expect(regularTasks([{ ...undated, maintenanceArchived: true }])).toEqual([])
   })
 })
