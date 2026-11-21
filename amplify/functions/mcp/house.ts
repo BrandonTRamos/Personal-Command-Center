@@ -1,5 +1,5 @@
-import type { Task } from '../../../src/data/types'
-import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, postponedDue, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
+import type { Task, Vendor } from '../../../src/data/types'
+import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, postponedDue, usualVendorOf, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
 import { firstOnOrAfter } from '../../../src/lib/repeat'
 import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 
@@ -31,17 +31,22 @@ const checkedSchedule = (task: Task, patch: Parameters<typeof maintenanceSchedul
   try { return maintenanceSchedule(task, patch, today) } catch (error) { throw new HouseError((error as Error).message) }
 }
 export async function listHouse(store: MaintenanceStore) { return maintenanceGroups(await store.list()) }
-/** A job as agents see it: the family plus its status and days until due or overdue. */
-const houseJob = (group: MaintenanceGroup, today: string) => ({ ...group, ...maintenanceStatus(group, today) })
+/** The Job's usual Vendor as agents see it (null when none, or when that Vendor was removed). */
+function usualVendor(group: MaintenanceGroup, vendors: Vendor[]) {
+  const vendor = usualVendorOf(group, vendors)
+  return vendor ? { id: vendor.id, name: vendor.name, phone: vendor.phone ?? null } : null
+}
+/** A job as agents see it: the family plus its status, days until due or overdue, and its usual Vendor. */
+const houseJob = (group: MaintenanceGroup, today: string, vendors: Vendor[]) => ({ ...group, ...maintenanceStatus(group, today), usualVendor: usualVendor(group, vendors) })
 const withinDays = (value: unknown) => {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 365) throw new HouseError('within_days must be a whole number from 0 to 365')
   return value
 }
-export async function readHouse(store: MaintenanceStore, input: Input, today: string) {
+export async function readHouse(store: MaintenanceStore, input: Input, today: string, vendors: Vendor[]) {
   validateKeys(input, ['within_days'])
   const groups = await listHouse(store)
   const shown = input.within_days === undefined ? groups : maintenanceDueWithin(groups, today, withinDays(input.within_days))
-  return { jobs: shown.map(group => houseJob(group, today)) }
+  return { jobs: shown.map(group => houseJob(group, today, vendors)) }
 }
 export async function createHouse(store: MaintenanceStore, input: Input, today: string, source: string) {
   validateKeys(input, ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done'])
@@ -60,7 +65,7 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
   }
   return task
 }
-export async function updateHouse(store: MaintenanceStore, id: string, input: Input, today: string) {
+export async function updateHouse(store: MaintenanceStore, id: string, input: Input, today: string, vendors: Vendor[]) {
   validateKeys(input, ['title', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done', 'who'])
   const groups = await listHouse(store)
   const group = groups.find(g => g.id === id || g.current?.id === id)
@@ -81,9 +86,9 @@ export async function updateHouse(store: MaintenanceStore, id: string, input: In
   }
   checkedSchedule(task, patch, today)
   await saveMaintenance(store, task.id, patch, today)
-  return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today)
+  return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
 }
-export async function houseAction(store: MaintenanceStore, id: string, action: string, completedOn: string | undefined, today: string) {
+export async function houseAction(store: MaintenanceStore, id: string, action: string, completedOn: string | undefined, today: string, vendors: Vendor[]) {
   const group = (await listHouse(store)).find(g => g.id === id || g.current?.id === id || g.history.some(t => t.id === id))
   if (!group) throw new HouseError('Maintenance item not found.')
   if (action === 'archive' || action === 'restore') await archiveMaintenance(store, group.id, action === 'archive')
@@ -102,7 +107,7 @@ export async function houseAction(store: MaintenanceStore, id: string, action: s
     if (!history) throw new HouseError('Provide the completed occurrence ID to retry.')
     await ensureMaintenanceNext(store, history.id)
   } else throw new HouseError('action must be complete, undo, archive, restore, or retry')
-  return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today)
+  return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
 }
 export async function postponeHouse(store: MaintenanceStore, id: string, input: Input) {
   validateKeys(input, ['days', 'date'])

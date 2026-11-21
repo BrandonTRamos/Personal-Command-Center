@@ -4,7 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { HomeFact, Note, NoteFollowUp, Order, Task } from '../../../src/data/types'
+import type { HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -17,7 +17,7 @@ import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import type { GraphQLQuery } from 'aws-amplify/api'
 import { createKeyAuthenticator } from './access'
-import type { HomeFactStore } from './homeProfile'
+import type { HomeFactStore, VendorStore } from './homeProfile'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -134,6 +134,38 @@ const homeFacts: HomeFactStore = {
   },
 }
 
+type VendorRow = Schema['Vendor']['type']
+
+function toVendor(v: VendorRow): Vendor {
+  return {
+    id: v.id,
+    name: v.name,
+    phone: v.phone ?? undefined,
+    email: v.email ?? undefined,
+    services: v.services ?? undefined,
+    notes: v.notes ?? undefined,
+    source: v.source ?? undefined,
+    createdAt: v.createdAt,
+    updatedAt: v.updatedAt,
+  }
+}
+
+const vendors: VendorStore = {
+  async list() {
+    return (await listAll((nextToken) => client.models.Vendor.list({ limit: PAGE_SIZE, nextToken }))).map(toVendor)
+  },
+  async create(input) {
+    return toVendor(checked(await client.models.Vendor.create(input)))
+  },
+  async update(id, { name, phone, email, services, notes }) {
+    // A field left out was cleared: write null so it goes, as the app does.
+    return toVendor(checked(await client.models.Vendor.update({ id, name, phone: phone ?? null, email: email ?? null, services: services ?? null, notes: notes ?? null })))
+  },
+  async remove(id) {
+    checked(await client.models.Vendor.delete({ id }))
+  },
+}
+
 const maintenance = maintenanceDataStore({
   get: id => client.models.Task.get({ id }),
   list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
@@ -149,6 +181,7 @@ const maintenance = maintenanceDataStore({
 const store: Store = {
   maintenance,
   homeFacts,
+  vendors,
   authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {

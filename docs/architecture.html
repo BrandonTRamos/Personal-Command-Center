@@ -502,27 +502,29 @@ const FEATURES = [
   },
   {
     id: 'house-vendors', area: 'House', name: 'Vendors',
-    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Phone: More > House > Home; desktop: House > Home.',
-    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Agents read them with get_home_profile and add, edit or remove them with save_vendor. Phone: More > House > Home; desktop: House > Home.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'The app keeps a live list of Vendor rows (useVendors, started in App), saved on the device for a quick and offline start.',
       'The sheet checks a Vendor with checkVendor: name required (up to 200) and unique ignoring case, the other fields optional and length-capped, the phone a phone number and the email an address.',
       'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message. Cleared fields are written as null.',
       'Call and email links come from phoneHref (digits, a leading +, an extension after a pause) and emailHref.',
+      'Agents (save_vendor is its own key permission): get_home_profile returns every Vendor by name with its id, addedBy and the jobs that use it; save_vendor adds one (tagged with the agent), edits one by id (only the given fields; "" or null clears one) or removes one by id, through the same checkVendor rules. A duplicate name is refused with the existing Vendor\'s id. The app\'s live list picks up the agent\'s writes.',
     ],
-    files: ['src/lib/vendors.ts', 'src/lib/useVendors.ts', 'src/components/VendorSheet.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
+    files: ['src/lib/vendors.ts', 'src/lib/useVendors.ts', 'src/components/VendorSheet.tsx', 'src/screens/House.tsx', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
   },
   {
     id: 'house-usual-vendor', area: 'House', name: 'A job\'s usual Vendor',
-    what: 'A House job can name the Vendor it usually uses, picked in the job sheet (or None). Its details show that Vendor with a number to tap and an address to email, and each Vendor in House > Home lists the jobs that use it. It carries on to the job\'s next occurrence. Removing a Vendor says how many jobs use it and leaves them with none.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync'],
+    what: 'A House job can name the Vendor it usually uses, picked in the job sheet (or None). Its details show that Vendor with a number to tap and an address to email, and each Vendor in House > Home lists the jobs that use it. It carries on to the job\'s next occurrence. Removing a Vendor says how many jobs use it and leaves them with none. Agents see each job\'s usual Vendor in get_house and set or clear it with save_vendor.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'The pick is saved as usualVendorId on the job\'s open Task occurrence through the version-checked maintenance save (refused while the job is archived).',
       'Completing the job makes the next occurrence (in the app or task-repeat) with maintenanceSuccessor, which copies usualVendorId.',
       'The details resolve the id against the live Vendor list (usualVendorOf); jobsUsingVendor lists a Vendor\'s jobs from their open occurrences.',
-      'Removing a Vendor deletes it first, then clearVendorLinks clears it from every open occurrence that names it (completed ones keep theirs). Agent tools reuse removeVendor and setUsualVendor.',
+      'Removing a Vendor deletes it first, then clearVendorLinks clears it from every open occurrence that names it (completed ones keep theirs). save_vendor remove does the same through removeVendor.',
+      'Agents: get_house gives each job usualVendor (id, name, phone; null when none or removed), with keys that already have get_house. save_vendor usual_for / clear_usual_for checks every listed job first (unknown, archived or pending ones are refused and named), then sets or clears it with the version-checked setUsualVendor.',
     ],
-    files: ['src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/vendors.ts', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
+    files: ['src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/vendors.ts', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/functions/mcp/house.ts', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
   },
   // Notes
   {

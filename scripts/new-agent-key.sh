@@ -11,7 +11,7 @@ set -euo pipefail
 
 agent=${1:?usage: scripts/new-agent-key.sh <agent-name> [outputs-file] [comma-separated-tools]}
 outputs=${2:-amplify_outputs.json}
-scopes=${3-add_summary,add_task,add_note,get_research_requests,post_research,get_orders,add_order,update_order,get_house,add_house,update_house,house_action,postpone_house,get_home_profile,save_home_fact,get_today,publish_briefing}
+scopes=${3-add_summary,add_task,add_note,get_research_requests,post_research,get_orders,add_order,update_order,get_house,add_house,update_house,house_action,postpone_house,get_home_profile,save_home_fact,save_vendor,get_today,publish_briefing}
 
 if [[ ! "$agent" =~ ^[A-Za-z0-9][A-Za-z0-9._\ -]{0,39}$ ]]; then
   echo "Agent name must be 1-40 characters: letters, numbers, spaces, . _ -" >&2
@@ -34,7 +34,7 @@ key="ccm_$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
 hash=$(printf %s "$key" | sha256sum | cut -d' ' -f1)
 item=$(node - "$hash" "$agent" "$scopes" <<'NODE'
 const [hash, agent, rawScopes] = process.argv.slice(2)
-const allowed = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'get_today', 'publish_briefing']
+const allowed = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'get_today', 'publish_briefing']
 const scopes = rawScopes.split(',')
 if (!scopes.length || scopes.some(scope => !allowed.includes(scope)) || new Set(scopes).size !== scopes.length) {
   console.error('Choose valid tool permissions without duplicates: ' + allowed.join(', '))
