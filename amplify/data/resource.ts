@@ -312,6 +312,13 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(agentKeys)),
 
+  /** Deletes the records of all revoked keys and returns how many were deleted. Active keys are never touched. */
+  deleteRevokedAgentKeys: a
+    .mutation()
+    .returns(a.integer())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(agentKeys)),
+
   /**
    * Runs the calendar sync now (the Sync now button). Returns at once (the function runs in the background); the
    * CalendarSync rows show when it has finished.

@@ -51,8 +51,9 @@ const mcpLambda = backend.mcp.resources.lambda
 agentKeys.grant(mcpLambda, 'dynamodb:GetItem', 'dynamodb:UpdateItem')
 backend.mcp.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
-// Lists and revokes keys for Settings > Agent keys (signed-in user only, through the data API).
-agentKeys.grant(backend.agentKeysFn.resources.lambda, 'dynamodb:Scan', 'dynamodb:PutItem', 'dynamodb:UpdateItem')
+// Makes, lists, revokes and deletes revoked keys for Settings > Agent keys (signed-in user only, through the data API).
+// DeleteItem is conditional on revokedAt in the handler, so only revoked keys are removed.
+agentKeys.grant(backend.agentKeysFn.resources.lambda, 'dynamodb:Scan', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem')
 backend.agentKeysFn.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Public URL; requests are authenticated by the bearer key inside the function.

@@ -1,4 +1,6 @@
 import {
+  ConditionalCheckFailedException,
+  DeleteItemCommand,
   DynamoDBClient,
   PutItemCommand,
   ScanCommand,
@@ -37,7 +39,7 @@ const toKey = (item: Record<string, AttributeValue>): AgentKey => {
   }
 }
 
-async function list(): Promise<AgentKey[]> {
+async function scanAll(): Promise<Record<string, AttributeValue>[]> {
   const items: Record<string, AttributeValue>[] = []
   let start: Record<string, AttributeValue> | undefined
   do {
@@ -45,6 +47,11 @@ async function list(): Promise<AgentKey[]> {
     items.push(...(page.Items ?? []))
     start = page.LastEvaluatedKey
   } while (start)
+  return items
+}
+
+async function list(): Promise<AgentKey[]> {
+  const items = await scanAll()
   // Active keys first, newest first within each group.
   return items
     .map(toKey)
@@ -81,6 +88,32 @@ async function revoke(id: string): Promise<AgentKey> {
   return toKey(res.Attributes!)
 }
 
+/**
+ * Removes every revoked key's record (Settings > Agent keys > Delete revoked keys) and returns how many went. Each
+ * delete is conditional on the row still being revoked, so an active key can never be removed this way. A deleted
+ * key stays refused: MCP rejects any key without a record.
+ */
+async function deleteRevoked(): Promise<number> {
+  const revoked = (await scanAll()).filter((item) => item.revokedAt !== undefined && item.keyHash?.S)
+  let deleted = 0
+  for (const item of revoked) {
+    try {
+      await dynamo.send(
+        new DeleteItemCommand({
+          TableName: TABLE,
+          Key: { keyHash: { S: item.keyHash.S! } },
+          ConditionExpression: 'attribute_exists(revokedAt)',
+        }),
+      )
+      deleted++
+    } catch (err) {
+      // Already gone (another device deleted it first): nothing to do.
+      if (!(err instanceof ConditionalCheckFailedException)) throw err
+    }
+  }
+  return deleted
+}
+
 export const handler = async (event: ResolverEvent) => {
   if (!TABLE) throw new Error('AGENT_KEYS_TABLE is not set')
   const operation = event.fieldName ?? event.info?.fieldName
@@ -99,6 +132,8 @@ export const handler = async (event: ResolverEvent) => {
     case 'revokeAgentKey':
       if (!event.arguments.id) throw new Error('id is required')
       return revoke(event.arguments.id)
+    case 'deleteRevokedAgentKeys':
+      return deleteRevoked()
     default:
       throw new Error(`Unknown operation ${operation}`)
   }

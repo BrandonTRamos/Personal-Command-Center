@@ -316,9 +316,11 @@ function NewKeyForm({
 }
 
 function AgentKeySection() {
-  const { keys, error, create, revoke } = useAgentKeys()
+  const { keys, error, create, revoke, deleteRevoked } = useAgentKeys()
   const [confirming, setConfirming] = useState<string | null>(null)
   const [revoking, setRevoking] = useState(false)
+  const [clearing, setClearing] = useState<'confirm' | 'busy' | null>(null)
+  const revokedCount = keys?.filter((k) => k.revokedAt).length ?? 0
   const [adding, setAdding] = useState(false)
   const [made, setMade] = useState<NewKey | null>(null)
   const now = useNow()
@@ -331,6 +333,15 @@ function AgentKeySection() {
     } finally {
       setRevoking(false)
       setConfirming(null)
+    }
+  }
+
+  const onDeleteRevoked = async () => {
+    setClearing('busy')
+    try {
+      await deleteRevoked()
+    } finally {
+      setClearing(null)
     }
   }
 
@@ -408,6 +419,27 @@ function AgentKeySection() {
           ))}
         </ul>
       )}
+      {revokedCount > 0 &&
+        (clearing ? (
+          <div className="key-clear">
+            <p className="settings-hint">
+              Delete {revokedCount === 1 ? '1 revoked key' : `${revokedCount} revoked keys`}? Revoked keys already
+              don't work; this just removes them from the list.
+            </p>
+            <div className="key-actions">
+              <button type="button" className="btn" disabled={clearing === 'busy'} onClick={() => setClearing(null)}>
+                Cancel
+              </button>
+              <button type="button" className="btn danger" disabled={clearing === 'busy'} onClick={() => void onDeleteRevoked()}>
+                {clearing === 'busy' ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="btn danger-outline key-add" onClick={() => setClearing('confirm')}>
+            Delete revoked keys ({revokedCount})
+          </button>
+        ))}
     </section>
   )
 }
