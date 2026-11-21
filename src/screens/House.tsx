@@ -3,10 +3,10 @@ import type { HomeFact, Task, Vendor } from '../data/types'
 import type { TaskApi } from '../lib/useTasks'
 import type { HomeFactsApi } from '../lib/useHomeFacts'
 import type { VendorsApi } from '../lib/useVendors'
-import { emailHref, phoneHref, sortVendors } from '../lib/vendors'
+import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/vendors'
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
-import { maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
+import { jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
@@ -45,6 +45,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
   const [editingVendor, setEditingVendor] = useState<Vendor | 'new' | null>(null)
   const [removingVendor, setRemovingVendor] = useState<Vendor | null>(null)
   const vendorList = useMemo(() => sortVendors(vendors.vendors), [vendors.vendors])
+  const vendorJobs = (vendor: Vendor) => jobsUsingVendor(groups, vendor.id)
   const missing = maintenanceSeed(today).filter(t => !api.tasks.some(existing => existing.maintenanceId === t.id)).length
   const active = groups.filter(g => !g.archived)
   const openTask = api.tasks.find(t => t.id === openId)
@@ -84,7 +85,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
   const dueCount = sections.today.length + sections.overdue.length
   const checklist = filter === 'archived' ? groups.filter(g => g.archived) : filter === 'needs' ? sections.needsScheduling : active
   const onComplete = (task: Task) => { setJustDone(task); setOpenId(null) }
-  const detailProps = selected && selectedGroup ? { task: selected, group: selectedGroup, api, homeFacts: homeFacts.facts, onComplete, onCurrent: setOpenId } : null
+  const detailProps = selected && selectedGroup ? { task: selected, group: selectedGroup, api, homeFacts: homeFacts.facts, vendors: vendors.vendors, onComplete, onCurrent: setOpenId } : null
 
   return <>
     {!desktop && <NavTitle title="Home care" shown={!titleInView} />}
@@ -118,6 +119,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
               {vendorList.length ? <div className="house-list" aria-label="Vendors">{vendorList.map(v => <div key={v.id} className="house-vendor">
                 <button type="button" className="house-row" aria-label={v.name} onClick={() => setEditingVendor(v)}><span className="house-row-body"><strong>{v.name}</strong>{v.services && <span>{v.services}</span>}{v.notes && <span className="house-vendor-notes">{v.notes}</span>}{v.source && <small>Added by {v.source}</small>}</span><ChevronRightIcon size={17} /></button>
                 {(v.phone || v.email) && <div className="house-vendor-contact">{v.phone && <a href={phoneHref(v.phone)} aria-label={`Call ${v.name}, ${v.phone}`}><PhoneIcon size={15} />{v.phone}</a>}{v.email && <a href={emailHref(v.email)} aria-label={`Email ${v.name}, ${v.email}`}><MailIcon size={15} /><span>{v.email}</span></a>}</div>}
+                {vendorJobs(v).length > 0 && <div className="house-vendor-jobs" role="group" aria-label={`Jobs that use ${v.name}`}><span>Usual vendor for</span>{vendorJobs(v).map(g => <button key={g.id} type="button" onClick={() => openGroup(g)}>{(g.current ?? g.root).title}{g.archived && ' · Archived'}</button>)}</div>}
               </div>)}</div>
                 : <p className="house-empty">{vendors.ready ? 'No vendors yet. Add the companies you call for lawn care, heating or the chimney.' : 'Loading vendors…'}</p>}
             </section>
@@ -135,8 +137,8 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
     {editingVendor && <VendorSheet key={editingVendor === 'new' ? 'new' : editingVendor.id} vendor={editingVendor === 'new' ? undefined : editingVendor} vendors={vendors.vendors}
       onSave={fields => editingVendor === 'new' ? vendors.add(fields) : vendors.update(editingVendor.id, fields)} onClose={() => setEditingVendor(null)}
       onDelete={editingVendor === 'new' ? undefined : () => { setRemovingVendor(editingVendor); setEditingVendor(null) }} />}
-    {removingVendor && <ConfirmDeleteSheet title="Remove this vendor?" confirmLabel="Remove" message={`“${removingVendor.name}” will be removed from your Vendors.`}
-      onConfirm={() => { vendors.remove(removingVendor.id); setRemovingVendor(null) }} onClose={() => setRemovingVendor(null)} />}
+    {removingVendor && <ConfirmDeleteSheet title="Remove this vendor?" confirmLabel="Remove" message={vendorRemovalMessage(removingVendor, vendorJobs(removingVendor).length)}
+      onConfirm={() => { void api.maintenance.removeVendor(removingVendor.id, vendors.remove); setRemovingVendor(null) }} onClose={() => setRemovingVendor(null)} />}
     {!desktop && openTask && detailProps && <MaintenanceSheet key={openTask.id} {...detailProps} onClose={() => setOpenId(null)} />}
   </>
 }

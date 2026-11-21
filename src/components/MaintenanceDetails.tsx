@@ -1,12 +1,13 @@
 import { useId, useState, type SubmitEvent } from 'react'
-import type { HomeFact, Task } from '../data/types'
+import type { HomeFact, Task, Vendor } from '../data/types'
 import { factsForArea } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
-import { MAINTENANCE_WHO, maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, maintenanceWhoChoice, type MaintenanceGroup, type PostponeBy } from '../lib/maintenance'
+import { emailHref, phoneHref, sortVendors } from '../lib/vendors'
+import { MAINTENANCE_WHO, maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, maintenanceWhoChoice, usualVendorOf, type MaintenanceGroup, type PostponeBy } from '../lib/maintenance'
 import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
-import { CloseIcon } from './Icons'
+import { CloseIcon, MailIcon, PhoneIcon } from './Icons'
 import { MaintenancePostpone } from './MaintenancePostpone'
 
 export type MaintenanceDetailsProps = {
@@ -15,12 +16,14 @@ export type MaintenanceDetailsProps = {
   api: TaskApi
   /** Every Home fact; the ones filed under this Job's area are listed. */
   homeFacts?: HomeFact[]
+  /** Every Vendor: the usual Vendor picker lists them, and the Job's usual one is shown with its number. */
+  vendors?: Vendor[]
   onClose?: () => void
   onComplete?: (task: Task) => void
   onCurrent?: (id: string) => void
 }
 
-export function MaintenanceDetails({ task, group, api, homeFacts = [], onClose, onComplete, onCurrent }: MaintenanceDetailsProps) {
+export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors = [], onClose, onComplete, onCurrent }: MaintenanceDetailsProps) {
   const fieldId = useId()
   const today = toISODate(useNow())
   const [title, setTitle] = useState(task.title)
@@ -33,11 +36,15 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], onClose, 
   const [completedOn, setCompletedOn] = useState(today)
   // Null while a mixed imported label ("DIY or Pro") is unpicked: saving then leaves it as it is.
   const [who, setWho] = useState(() => maintenanceWhoChoice(task.maintenanceWho))
+  // The usual Vendor picked in the form; undefined until changed, so a list still loading never clears the link.
+  const [vendorChoice, setVendorChoice] = useState<string>()
+  const usualVendor = usualVendorOf(group, vendors)
   const [busy, setBusy] = useState(false)
   const areaFacts = factsForArea(homeFacts, task.maintenanceArea)
   const [message, setMessage] = useState('')
   const seasonal = ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '')
-  const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null, ...(who ? { who } : {}) }
+  const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null, ...(who ? { who } : {}),
+    ...(vendorChoice !== undefined && vendorChoice !== (task.usualVendorId ?? '') ? { usualVendorId: vendorChoice || null } : {}) }
   let schedule: ReturnType<typeof maintenanceSchedule> | undefined
   let validation = ''
   try { schedule = maintenanceSchedule(task, input, today) } catch (error) { validation = (error as Error).message }
@@ -93,6 +100,8 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], onClose, 
       <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div><div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div></dl>
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
       {task.notes && <><h3>Notes</h3><p className="maintenance-instructions">{task.notes}</p></>}
+      {usualVendor && <><h3>Usual vendor</h3><div className="maintenance-vendor"><strong>{usualVendor.name}</strong>{usualVendor.services && <span>{usualVendor.services}</span>}
+        {(usualVendor.phone || usualVendor.email) && <div className="house-vendor-contact">{usualVendor.phone && <a href={phoneHref(usualVendor.phone)} aria-label={`Call ${usualVendor.name}, ${usualVendor.phone}`}><PhoneIcon size={15} />{usualVendor.phone}</a>}{usualVendor.email && <a href={emailHref(usualVendor.email)} aria-label={`Email ${usualVendor.name}, ${usualVendor.email}`}><MailIcon size={15} /><span>{usualVendor.email}</span></a>}</div>}</div></>}
       {areaFacts.length > 0 && <><h3>Home facts</h3><dl className="maintenance-facts maintenance-home-facts" aria-label="Home facts">{areaFacts.map(f => <div key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></>}
       {task.maintenanceError && <div className="maintenance-notice" role="alert">{task.maintenanceError}<button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); await api.maintenance.retry(task.id); setBusy(false) }}>Retry next occurrence</button></div>}
       {task.done ? <>
@@ -105,6 +114,9 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], onClose, 
         <fieldset disabled={busy || group.archived}>
           <div className="field-label">Who usually does it<div className="segmented maintenance-who" role="group" aria-label="DIY or Pro">{MAINTENANCE_WHO.map(choice => <button key={choice} type="button" aria-pressed={who === choice} onClick={() => setWho(choice)}>{choice}</button>)}</div></div>
           {!who && task.maintenanceWho && <p className="maintenance-help">Imported as “{task.maintenanceWho}”. Pick DIY or Pro to change it.</p>}
+          <label className="field-label" htmlFor={`${fieldId}-vendor`}>Usual vendor<select id={`${fieldId}-vendor`} className="field" value={vendorChoice ?? usualVendor?.id ?? ''} onChange={e => setVendorChoice(e.target.value)}>
+            <option value="">None</option>{sortVendors(vendors).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+            {!vendors.length && <span className="maintenance-help">Add the companies you hire under Home, then pick one here.</span>}</label>
           <label className="field-label" htmlFor={`${fieldId}-due`}>Next due<input id={`${fieldId}-due`} className="field" type="date" value={due} onChange={e => setDue(e.target.value)} /></label>
           {!group.history.length && <label className="field-label">Last done (optional)<input className="field" type="date" max={today} value={lastDone} onChange={e => setLastDone(e.target.value)} /><span className="maintenance-help">Use a real date. Leave Next due blank to calculate it from this completion.</span></label>}
           {seasonal ? <label className="field-label">Annual {task.maintenanceFrequency?.toLowerCase()} anchor<input className="field" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /><span className="maintenance-help">{task.maintenanceFrequency === 'Spring' ? 'March–May' : 'September–November'}. Deferring this job keeps its annual month and day.</span></label> : <label className="field-label">Repeat every<div className="maintenance-interval"><input className="field" type="number" min="1" max="999" step="1" value={interval} onChange={e => setInterval(e.target.value)} aria-label="Repeat interval" /><span>{['Monthly', 'Every 3 months'].includes(task.maintenanceFrequency ?? '') ? 'months after completion' : 'years after completion'}</span></div>{!interval && <span className="maintenance-help">Choose an exact interval to enable automatic scheduling.</span>}</label>}

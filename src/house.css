@@ -107,6 +107,12 @@
 .house-vendor-contact a { display:inline-flex; align-items:center; gap:6px; min-height:44px; max-width:100%; padding:0 12px; border-radius:999px; background:var(--chip); color:var(--link); font-size:12px; font-weight:650; text-decoration:none; }
 .house-vendor-contact a > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .house-vendor-contact svg { flex-shrink:0; }
+.house-vendor-jobs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 16px 14px; margin-top:-6px; }
+.house-vendor-jobs > span { width:100%; color:var(--text-2); font-size:12px; font-weight:650; }
+.house-vendor-jobs button { min-height:44px; max-width:100%; padding:0 12px; border:0; border-radius:999px; background:var(--chip); color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit; font-size:12px; font-weight:650; }
+.maintenance-vendor { display:grid; gap:2px; margin-bottom:8px; }
+.maintenance-vendor > span { color:var(--text-2); font-size:13px; }
+.maintenance-vendor .house-vendor-contact { padding:8px 0 0; margin-top:0; }
 .house-detail-panel { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); align-self:start; min-width:0; position:sticky; top:0; }
 .house-desktop .house-header h1 { font-size:36px; }
 .house-desktop .house-layout { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:28px; align-items:start; }

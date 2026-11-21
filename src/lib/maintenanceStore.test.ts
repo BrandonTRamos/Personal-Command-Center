@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
-import { maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor } from './maintenance'
+import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor } from './maintenance'
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
-  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance, type MaintenanceStore,
+  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
+  setUsualVendor, clearVendorLinks, removeVendor, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -339,5 +340,107 @@ describe('postponing a job', () => {
     expect(await m.store.get(spring.id)).toMatchObject({ due: '2027-04-29', repeat })
     await completeMaintenance(m.store, spring.id, '2027-04-29', '2027-04-29')
     expect(maintenanceGroups(await m.store.list())[0].current?.due).toBe('2028-04-15')
+  })
+})
+
+describe('a job\'s usual vendor', () => {
+  const seed = maintenanceSeed(today)
+  const monthly = seed.find(t => t.maintenanceFrequency === 'Monthly')!
+  const fewYears = seed.find(t => t.maintenanceFrequency === 'Every few years')!
+  const save = (store: MaintenanceStore, task: Task, usualVendorId: string | null | undefined, due: string | null = '2026-11-20') =>
+    saveMaintenance(store, task.id, { title: task.title, description: '', notes: '', due, ...(usualVendorId === undefined ? {} : { usualVendorId }) }, today)
+
+  it('is saved with the job sheet, cleared with none, and left alone when not given', async () => {
+    const { store } = memory([monthly])
+    await save(store, monthly, 'v1')
+    expect((await store.get(monthly.id))?.usualVendorId).toBe('v1')
+    await save(store, monthly, undefined)
+    expect((await store.get(monthly.id))?.usualVendorId).toBe('v1')
+    await save(store, monthly, null)
+    expect((await store.get(monthly.id))?.usualVendorId).toBeUndefined()
+  })
+
+  it('carries to the next occurrence, with a repeat rule and without one', async () => {
+    const { store } = memory([monthly, fewYears])
+    await save(store, monthly, 'v1')
+    await save(store, fewYears, 'v2', null)
+    await completeMaintenance(store, monthly.id, today, today)
+    await completeMaintenance(store, fewYears.id, today, today)
+    const groups = maintenanceGroups(await store.list())
+    const next = (id: string) => groups.find(g => g.id === id)!.current!
+    expect(next(monthly.id)).toMatchObject({ repeatOf: monthly.id, usualVendorId: 'v1', done: false })
+    expect(next(fewYears.id)).toMatchObject({ repeatOf: fewYears.id, usualVendorId: 'v2', due: null })
+  })
+
+  it('can be set or cleared by job id or occurrence id, one vendor per job', async () => {
+    const { store } = memory([monthly])
+    await save(store, monthly, 'v1')
+    await completeMaintenance(store, monthly.id, today, today)
+    await setUsualVendor(store, monthly.id, 'v2')
+    const group = maintenanceGroups(await store.list())[0]
+    expect(group.current?.usualVendorId).toBe('v2')
+    expect(group.history[0].usualVendorId).toBe('v1')
+    await setUsualVendor(store, group.current!.id, null)
+    expect((await store.get(group.current!.id))?.usualVendorId).toBeUndefined()
+  })
+
+  it('can\'t be changed on an archived job until it is restored', async () => {
+    const { store } = memory([monthly])
+    await save(store, monthly, 'v1')
+    await archiveMaintenance(store, monthly.id, true)
+    await expect(save(store, monthly, 'v2')).rejects.toThrow(/Restore/)
+    await expect(setUsualVendor(store, monthly.id, 'v2')).rejects.toThrow(/Restore/)
+    expect((await store.get(monthly.id))?.usualVendorId).toBe('v1')
+    await archiveMaintenance(store, monthly.id, false)
+    await setUsualVendor(store, monthly.id, 'v2')
+    expect((await store.get(monthly.id))?.usualVendorId).toBe('v2')
+  })
+
+  it('lists the jobs that use a vendor, from their open occurrences', async () => {
+    const { store } = memory([monthly, fewYears])
+    await save(store, monthly, 'v1')
+    await save(store, fewYears, 'v2', null)
+    await completeMaintenance(store, fewYears.id, today, today)
+    await setUsualVendor(store, fewYears.id, 'v1')
+    const groups = maintenanceGroups(await store.list())
+    expect(jobsUsingVendor(groups, 'v1').map(g => g.id).sort()).toEqual([monthly.id, fewYears.id].sort())
+    expect(jobsUsingVendor(groups, 'v2')).toEqual([])
+  })
+
+  it('removing a vendor deletes it, then leaves its jobs with no usual vendor and history as it was', async () => {
+    const { store } = memory([monthly, fewYears])
+    await save(store, monthly, 'v1')
+    await save(store, fewYears, 'v2', null)
+    await completeMaintenance(store, monthly.id, today, today)
+    await archiveMaintenance(store, fewYears.id, true)
+    await setUsualVendor(store, maintenanceGroups(await store.list()).find(g => g.id === monthly.id)!.current!.id, 'v2')
+    const deleted: string[] = []
+    const result = await removeVendor(store, 'v2', async id => { deleted.push(id) })
+    expect(deleted).toEqual(['v2'])
+    expect(result).toEqual({ cleared: 2, failed: 0 })
+    const groups = maintenanceGroups(await store.list())
+    expect(jobsUsingVendor(groups, 'v2')).toEqual([])
+    // Completed occurrences keep the link they had: history never changes.
+    expect(groups.find(g => g.id === monthly.id)!.history[0].usualVendorId).toBe('v1')
+  })
+
+  it('clears nothing when deleting the vendor fails', async () => {
+    const { store } = memory([monthly])
+    await save(store, monthly, 'v1')
+    await expect(removeVendor(store, 'v1', async () => { throw new Error('Offline') })).rejects.toThrow('Offline')
+    expect(await removeVendor(store, 'v1', async () => false)).toBeNull()
+    expect((await store.get(monthly.id))?.usualVendorId).toBe('v1')
+  })
+
+  it('clearing keeps an edit saved since its read, and keeps going past a failed row', async () => {
+    const m = memory([monthly, fewYears])
+    await save(m.store, monthly, 'v1')
+    await save(m.store, fewYears, 'v1', null)
+    // Another device changes the first job's notes while the clear is between its read and write: the vendor still goes.
+    m.onUpdate(async id => { if (id === monthly.id) m.rows.set(id, { ...m.rows.get(id)!, notes: 'Edited', updatedAt: 'edited' }) })
+    m.fail(fewYears.id)
+    expect(await clearVendorLinks(m.store, 'v1')).toEqual({ cleared: 1, failed: 1 })
+    expect(await m.store.get(monthly.id)).toMatchObject({ notes: 'Edited', usualVendorId: undefined })
+    expect((await m.store.get(fewYears.id))?.usualVendorId).toBe('v1')
   })
 })

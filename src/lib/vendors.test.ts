@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Vendor } from '../data/types'
-import { APP_VENDOR_NAMES, checkVendor, emailHref, phoneHref, sortVendors, vendorLabel } from './vendors'
+import { APP_VENDOR_NAMES, checkVendor, emailHref, phoneHref, sortVendors, vendorLabel, vendorRemovalMessage } from './vendors'
 
 const vendor = (v: Partial<Vendor>): Vendor => ({ id: v.id ?? 'v', name: 'Lawn Doctor', ...v })
 
@@ -85,5 +85,13 @@ describe('vendorLabel', () => {
   it('names a Vendor by its name, cut to 40 characters', () => {
     expect(vendorLabel(vendor({}))).toBe('Lawn Doctor')
     expect(vendorLabel(vendor({ name: 'x'.repeat(50) }))).toBe(`${'x'.repeat(39)}…`)
+  })
+})
+
+describe('vendorRemovalMessage', () => {
+  it('says how many jobs use the vendor and that they will have none', () => {
+    expect(vendorRemovalMessage(vendor({}), 0)).toBe('“Lawn Doctor” will be removed from your Vendors. No jobs use it.')
+    expect(vendorRemovalMessage(vendor({}), 1)).toBe('“Lawn Doctor” will be removed from your Vendors. 1 job uses it and will have no usual vendor.')
+    expect(vendorRemovalMessage(vendor({}), 3)).toBe('“Lawn Doctor” will be removed from your Vendors. 3 jobs use it and will have no usual vendor.')
   })
 })

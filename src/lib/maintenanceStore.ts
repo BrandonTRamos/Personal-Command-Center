@@ -1,7 +1,7 @@
 import type { Task } from '../data/types'
 import {
-  maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice, needsDefaultAnchor,
-  postponedDue, type MaintenancePatch, type PostponeBy,
+  maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice, needsDefaultAnchor,
+  postponedDue, VENDOR_LINKS, type MaintenancePatch, type PostponeBy,
 } from './maintenance'
 
 /** All writes must throw on provider errors. The app adapter adds optimistic state and error feedback. */
@@ -192,6 +192,7 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
   await store.update(id, {
     title: patch.title.trim(), description: patch.description.trim(), notes: patch.notes.trim(),
     ...schedule, maintenanceWho: who, maintenanceError: undefined,
+    ...(patch.usualVendorId === undefined ? {} : { usualVendorId: patch.usualVendorId ?? undefined }),
   }, version(task))
   if (patch.lastDone) {
     await createOnce(store, {
@@ -200,6 +201,57 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
       createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
     })
   }
+}
+
+/**
+ * Sets (or with null clears) a Job's usual Vendor on its open Occurrence; `id` is the Job's or any of its Occurrences'.
+ * Version-checked, and refused on an archived Job. Returns the open Occurrence's id. The caller checks the Vendor exists.
+ */
+export async function setUsualVendor(store: MaintenanceStore, id: string, vendorId: string | null) {
+  const task = await required(store, id)
+  const [group] = maintenanceGroups((await store.list()).filter(t => t.maintenanceId === task.maintenanceId))
+  if (group.archived) throw new Error('Restore this item before editing.')
+  if (!group.current) throw new Error('This job is waiting for its next occurrence. Retry it first.')
+  await store.update(group.current.id, { usualVendorId: vendorId ?? undefined }, version(group.current))
+  return group.current.id
+}
+
+/**
+ * Clears every open Occurrence's links to a Vendor that is gone (usual Vendor, and booking Vendor once it exists).
+ * Completed Occurrences keep theirs, so history never changes. Each write is version-checked: an edit saved since the
+ * read is re-read and the link still cleared. One failed row doesn't stop the rest.
+ */
+export async function clearVendorLinks(store: MaintenanceStore, vendorId: string) {
+  const linked = (task: Task) => VENDOR_LINKS.filter(field => task[field] === vendorId)
+  const open = (task: Task | null): task is Task => !!task?.maintenanceId && !task.done && linked(task).length > 0
+  const result = { cleared: 0, failed: 0 }
+  for (const listed of (await store.list()).filter(open)) {
+    let task: Task | null = listed
+    try {
+      for (let attempt = 0; open(task); attempt++) {
+        if (attempt === 5) throw new Error('This job changed repeatedly.')
+        try {
+          await store.update(task.id, Object.fromEntries(linked(task).map(field => [field, undefined])), version(task))
+          result.cleared++
+          break
+        } catch (error) {
+          const latest: Task | null = await store.get(task.id)
+          if (latest?.updatedAt === task.updatedAt) throw error
+          task = latest
+        }
+      }
+    } catch { result.failed++ }
+  }
+  return result
+}
+
+/**
+ * Removes a Vendor, then clears it from its Jobs (`clearVendorLinks`). `deleteVendor` throws on failure, or returns
+ * false when it has already reported one (the app's optimistic write): then nothing is cleared and the result is null.
+ */
+export async function removeVendor(store: MaintenanceStore, vendorId: string, deleteVendor: (id: string) => Promise<boolean | void>) {
+  if ((await deleteVendor(vendorId)) === false) return null
+  return clearVendorLinks(store, vendorId)
 }
 
 export type MaintenanceActions = {
@@ -211,6 +263,8 @@ export type MaintenanceActions = {
   archive: (id: string, archived: boolean) => Promise<boolean>
   retry: (id: string) => Promise<boolean>
   postpone: (id: string, by: PostponeBy) => Promise<boolean>
+  /** Removes the Vendor with `deleteVendor`, then clears it from its Jobs. */
+  removeVendor: (vendorId: string, deleteVendor: (id: string) => Promise<boolean>) => Promise<boolean>
 }
 
 export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void): MaintenanceActions {
@@ -229,6 +283,11 @@ export function maintenanceActions(store: MaintenanceStore, today: () => string,
     archive: (id, archived) => run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
     retry: id => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),
     postpone: (id, by) => run('postpone maintenance', async () => { await postponeMaintenance(store, id, by) }),
+    removeVendor: (vendorId, deleteVendor) => run('clear the vendor from its jobs', async () => {
+      const result = await removeVendor(store, vendorId, deleteVendor)
+      // The Vendor is gone either way; a job still holding its id shows no usual vendor.
+      if (result?.failed) throw new Error(`${result.failed} ${result.failed === 1 ? 'job still names' : 'jobs still name'} it`)
+    }),
   }
 }
 
