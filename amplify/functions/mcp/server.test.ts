@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
+import type { HomeFact, Note, NoteFollowUp, Order } from '../../../src/data/types'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
@@ -9,7 +9,15 @@ let followUps: NoteFollowUp[] = []
 let orders: Order[] = []
 
 const houseRows = new Map<string, import('../../../src/data/types').Task>()
+const factRows = new Map<string, HomeFact>()
+let factCount = 0
 const store: Store = {
+  homeFacts: {
+    list: async () => [...factRows.values()],
+    create: async input => { const fact = { id: `f${++factCount}`, ...input }; factRows.set(fact.id, fact); return fact },
+    update: async (id, fields) => { const next = { ...factRows.get(id)!, ...fields }; factRows.set(id, next); return next },
+    remove: async id => { factRows.delete(id) },
+  },
   maintenance: {
     get: async id => houseRows.get(id) ?? null,
     list: async () => [...houseRows.values()],
@@ -96,6 +104,8 @@ async function tool(name: string, args: Record<string, unknown>) {
 beforeEach(() => {
   calls = []
   houseRows.clear()
+  factRows.clear()
+  factCount = 0
   notes = []
   followUps = []
   orders = []
@@ -205,7 +215,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -700,5 +710,82 @@ describe('House tools', () => {
     const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action'] }) }
     const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_house', arguments: { within_days: 7 } })) })
     expect(JSON.parse(res.body).result.structuredContent).toMatchObject({ jobs: [{ status: 'due_today', daysUntilDue: 0 }] })
+  })
+})
+
+describe('Home profile tools', () => {
+  const fact = (id: string, label: string, value: string, area: string, source?: string) => factRows.set(id, { id, label, value, area, source })
+
+  it('reads every Home fact grouped by area, with who added it', async () => {
+    fact('a', 'Furnace filter size', '16×25×1', 'Heating & cooling')
+    fact('b', 'Water heater model', 'Rheem XE50', 'Plumbing', 'Grokbot')
+    fact('c', 'Air handler', 'Carrier', 'Heating & cooling')
+    expect((await tool('get_home_profile', {})).result).toEqual({ areas: [
+      { area: 'Heating & cooling', facts: [
+        { id: 'c', label: 'Air handler', value: 'Carrier', area: 'Heating & cooling', addedBy: 'user' },
+        { id: 'a', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling', addedBy: 'user' },
+      ] },
+      { area: 'Plumbing', facts: [{ id: 'b', label: 'Water heater model', value: 'Rheem XE50', area: 'Plumbing', addedBy: 'Grokbot' }] },
+    ] })
+    expect((await tool('get_home_profile', { area: 'Plumbing' })).error).toBe('Unknown field: area')
+  })
+
+  it('adds a fact tagged with the agent, in a Job area\'s spelling', async () => {
+    await tool('add_house', { title: 'Filter', area: 'Heating & cooling', who: 'DIY', frequency: 'Monthly' })
+    const added = await tool('save_home_fact', { label: ' Furnace filter size ', value: '16×25×1', area: 'heating & COOLING' })
+    expect(added.result).toEqual({ fact: { id: 'f1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling', addedBy: 'Grokbot' } })
+    expect(factRows.get('f1')).toMatchObject({ label: 'Furnace filter size', area: 'Heating & cooling', source: 'Grokbot' })
+  })
+
+  it('edits only the given fields of a fact by id, keeping who added it', async () => {
+    fact('a', 'Furnace filter size', '16×25×1', 'Heating & cooling', 'Grokbot')
+    expect((await tool('save_home_fact', { id: 'a', value: '16×25×4' })).result).toEqual({
+      fact: { id: 'a', label: 'Furnace filter size', value: '16×25×4', area: 'Heating & cooling', addedBy: 'Grokbot' },
+    })
+    expect(factRows.get('a')).toMatchObject({ value: '16×25×4', source: 'Grokbot' })
+    expect((await tool('save_home_fact', { id: 'a', label: 'furnace FILTER size' })).result).toMatchObject({ fact: { label: 'furnace FILTER size' } })
+  })
+
+  it('removes a fact by id', async () => {
+    fact('a', 'Fireplace', 'Yes', 'Fireplace & chimney')
+    expect((await tool('save_home_fact', { id: 'a', remove: true })).result).toEqual({ removed: { id: 'a', label: 'Fireplace', area: 'Fireplace & chimney' } })
+    expect(factRows.has('a')).toBe(false)
+  })
+
+  it('refuses bad or missing fields, an unknown id or argument, and a duplicate (naming the existing id)', async () => {
+    fact('a', 'Furnace filter size', '16×25×1', 'Heating & cooling')
+    fact('b', 'Fireplace', 'Yes', 'Fireplace & chimney')
+    const refused = async (args: Record<string, unknown>) => (await tool('save_home_fact', args)).error
+    expect(await refused({ label: 'Water heater model', area: 'Plumbing' })).toBe('value is required')
+    expect(await refused({ label: 'Water heater model', value: 50, area: 'Plumbing' })).toBe('value must be a string')
+    expect(await refused({ label: 'x'.repeat(201), value: 'Rheem', area: 'Plumbing' })).toBe('label must be at most 200 characters')
+    expect(await refused({ id: 'a', label: '' })).toBe('label is required')
+    expect(await refused({ id: 'a', area: null })).toBe('area is required')
+    expect(await refused({ id: 'a' })).toBe('Nothing to change: pass label, value or area, or remove: true')
+    expect(await refused({ id: 7, value: 'x' })).toBe('id must be a string')
+    expect(await refused({ id: 'zzz', value: 'x' })).toBe('No Home fact with id zzz. Read get_home_profile for the ids.')
+    expect(await refused({ id: 'zzz', remove: true })).toBe('No Home fact with id zzz. Read get_home_profile for the ids.')
+    expect(await refused({ remove: true })).toBe('remove needs the id of the fact to remove')
+    expect(await refused({ id: 'b', remove: true, value: 'No' })).toBe('remove takes only id')
+    expect(await refused({ id: 'b', remove: 'yes' })).toBe('remove must be true; leave it out to add or edit')
+    expect(await refused({ label: 'Gas', value: 'Yes', area: 'Kitchen', notes: 'x' })).toBe('Unknown field: notes')
+    const duplicate = 'Heating & cooling already has “Furnace filter size” (id a). Use save_home_fact with id a to change it.'
+    expect(await refused({ label: 'furnace filter SIZE', value: '20×25×1', area: 'heating & cooling' })).toBe(duplicate)
+    expect(await refused({ id: 'b', label: 'Furnace filter size', area: 'Heating & cooling' })).toBe(duplicate)
+    expect(factRows.size).toBe(2)
+    expect(factRows.get('b')).toMatchObject({ label: 'Fireplace', value: 'Yes' })
+  })
+
+  it('refuses both tools for a key made before they existed', async () => {
+    fact('a', 'Fireplace', 'Yes', 'Fireplace & chimney')
+    const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action', 'postpone_house'] }) }
+    const call = async (name: string, args: Record<string, unknown>) => JSON.parse((await handleRequest(older, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name, arguments: args })),
+    })).body)
+    expect((await call('get_home_profile', {})).error.message).toMatch(/does not allow/)
+    expect((await call('save_home_fact', { id: 'a', remove: true })).error.message).toMatch(/does not allow/)
+    expect(factRows.has('a')).toBe(true)
+    const listed = JSON.parse((await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/list')) })).body)
+    expect(listed.result.tools.map((t: { name: string }) => t.name)).not.toContain('get_home_profile')
   })
 })

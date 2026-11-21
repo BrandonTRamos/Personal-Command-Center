@@ -4,7 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { Note, NoteFollowUp, Order, Task } from '../../../src/data/types'
+import type { HomeFact, Note, NoteFollowUp, Order, Task } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -17,6 +17,7 @@ import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
 import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import type { GraphQLQuery } from 'aws-amplify/api'
 import { createKeyAuthenticator } from './access'
+import type { HomeFactStore } from './homeProfile'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -104,6 +105,35 @@ function toOrder(o: OrderRow): Order {
   }
 }
 
+type HomeFactRow = Schema['HomeFact']['type']
+
+function toHomeFact(f: HomeFactRow): HomeFact {
+  return {
+    id: f.id,
+    label: f.label,
+    value: f.value,
+    area: f.area,
+    source: f.source ?? undefined,
+    createdAt: f.createdAt,
+    updatedAt: f.updatedAt,
+  }
+}
+
+const homeFacts: HomeFactStore = {
+  async list() {
+    return (await listAll((nextToken) => client.models.HomeFact.list({ limit: PAGE_SIZE, nextToken }))).map(toHomeFact)
+  },
+  async create(input) {
+    return toHomeFact(checked(await client.models.HomeFact.create(input)))
+  },
+  async update(id, { label, value, area }) {
+    return toHomeFact(checked(await client.models.HomeFact.update({ id, label, value, area })))
+  },
+  async remove(id) {
+    checked(await client.models.HomeFact.delete({ id }))
+  },
+}
+
 const maintenance = maintenanceDataStore({
   get: id => client.models.Task.get({ id }),
   list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
@@ -118,6 +148,7 @@ const maintenance = maintenanceDataStore({
 
 const store: Store = {
   maintenance,
+  homeFacts,
   authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {

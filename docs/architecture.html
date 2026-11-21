@@ -489,15 +489,16 @@ const FEATURES = [
   },
   {
     id: 'home-profile', area: 'House', name: 'Home profile (Home facts)',
-    what: 'House > Home lists Home facts grouped by Job area ("Furnace filter size: 16×25×1" under Heating & cooling). Add, edit and remove them (removal asks first); a fact an agent added shows its name. Each job\'s details list the facts for its area. Phone: More > House > Home; desktop: House > Home.',
-    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    what: 'House > Home lists Home facts grouped by Job area ("Furnace filter size: 16×25×1" under Heating & cooling). Add, edit and remove them (removal asks first); a fact an agent added shows its name. Each job\'s details list the facts for its area. Agents read the profile with get_home_profile and add, edit or remove facts with save_home_fact. Phone: More > House > Home; desktop: House > Home.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'The app keeps a live list of HomeFact rows (useHomeFacts, started in App so a job opened from Today or Tasks has them too), saved on the device for a quick and offline start.',
       'The sheet checks a fact with checkHomeFact: label, value and area required and length-capped, the area spelled like an existing Job area when only the case differs, and a second fact with the same label and area refused.',
       'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message.',
       'MaintenanceDetails lists factsForArea for the job\'s area, on the phone sheet and the desktop panel.',
+      'Agents (each tool its own key permission): get_home_profile returns every fact grouped by area with its id and addedBy; save_home_fact adds one (tagged with the agent), edits one by id (only the given fields) or removes one by id, through the same checkHomeFact rules. A duplicate is refused with the existing fact\'s id.',
     ],
-    files: ['src/lib/homeFacts.ts', 'src/lib/useHomeFacts.ts', 'src/components/HomeFactSheet.tsx', 'src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'amplify/data/resource.ts'],
+    files: ['src/lib/homeFacts.ts', 'src/lib/useHomeFacts.ts', 'src/components/HomeFactSheet.tsx', 'src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
   },
   // Notes
   {
