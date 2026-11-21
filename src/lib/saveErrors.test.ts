@@ -25,4 +25,10 @@ describe('saveErrorText', () => {
     expect(detail.length).toBeLessThan(140)
     expect(detail).toContain('…')
   })
+
+  it('explains a save refused because the item changed elsewhere, without the database jargon', () => {
+    const err = new Error('The conditional request failed (Service: DynamoDb, Status Code: 400, Request ID: 1BJL8BUIBV04S4I7A9)')
+    expect(saveErrorText('save “Furnace or heat pump service”', err, true).detail)
+      .toBe('It changed somewhere else first. Your change was undone.')
+  })
 })

@@ -110,6 +110,15 @@ export const isSeasonal = (task: Pick<Task, 'maintenanceFrequency'>) => !!DEFAUL
 export const needsDefaultAnchor = (task: Task) =>
   !!task.maintenanceId && !task.done && !task.maintenanceArchived && isSeasonal(task) && !task.repeat && !task.due
 
+/**
+ * Whether House should start the default-Anchor fill-in: never while one is running (a second run would write
+ * the same rows and lose the version check), and only for rows not tried yet, so it doesn't start again each
+ * time a row it just filled drops off the list, and a row that failed isn't retried in a loop.
+ */
+export function anchorFillDue(unanchored: readonly string[], tried: ReadonlySet<string>, running: boolean) {
+  return !running && unanchored.some(id => !tried.has(id))
+}
+
 /** Due soon always means the next 14 days (not today), in the app and for agents alike. */
 export const DUE_SOON_DAYS = 14
 

@@ -9,7 +9,7 @@ import { toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
 import { bookingSummary } from '../lib/booking'
 import { followUpLabel, isWaiting, waitingLabel } from '../lib/waiting'
-import { jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
+import { anchorFillDue, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
@@ -74,14 +74,17 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack, openJo
   const selectedGroup = selected && groups.find(g => g.id === selected.maintenanceId)
 
   // Seasonal Jobs imported before default Anchors existed get theirs when House loads (cleanup does it nightly too).
-  // Once per set of rows, so a failed write isn't retried in a loop.
+  // One run at a time, each row tried once (anchorFillDue).
   const unanchored = api.tasks.filter(needsDefaultAnchor).map(t => t.id).sort().join()
-  const triedAnchors = useRef('')
+  const triedAnchors = useRef(new Set<string>())
+  const fillingAnchors = useRef(false)
   const { fillAnchors } = api.maintenance
   useEffect(() => {
-    if (!unanchored || triedAnchors.current === unanchored) return
-    triedAnchors.current = unanchored
-    void fillAnchors()
+    const ids = unanchored ? unanchored.split(',') : []
+    if (!anchorFillDue(ids, triedAnchors.current, fillingAnchors.current)) return
+    ids.forEach(id => triedAnchors.current.add(id))
+    fillingAnchors.current = true
+    void fillAnchors().finally(() => { fillingAnchors.current = false })
   }, [unanchored, fillAnchors])
 
   useEffect(() => {
