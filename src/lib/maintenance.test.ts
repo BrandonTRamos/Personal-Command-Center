@@ -3,7 +3,7 @@ import type { Task } from '../data/types'
 import {
   maintenanceSeed, maintenanceGroups, regularTasks, maintenanceSchedule,
   maintenanceSuccessor, maintenanceSections, clearableCompletedTasks,
-  maintenanceHistory, maintenanceStatus, maintenanceDueWithin, maintenanceStatusLabel,
+  maintenanceHistory, maintenanceStatus, maintenanceDueWithin, maintenanceStatusLabel, maintenanceOpenTarget,
 } from './maintenance'
 import { tasksOn } from './dayView'
 import { isOverdue } from './tasks'
@@ -54,6 +54,17 @@ describe('maintenance import and selection', () => {
     const rows = maintenanceSeed(today).slice(0, 3).map((t, i) => ({ ...t, due: ['2026-11-07', today, '2026-11-20'][i] }))
     const sections = maintenanceSections(rows, today)
     expect([sections.overdue.length, sections.today.length, sections.coming.length]).toEqual([1, 1, 1])
+  })
+})
+
+describe('opening a Job from a notification', () => {
+  it('opens its current occurrence by Job id or any occurrence id, else its latest entry; nothing for an unknown id', () => {
+    const root = job({ done: true, doneAt: '2026-10-08' })
+    const next = { ...root, id: 'next', done: false, due: today, repeatOf: root.id }
+    expect(maintenanceOpenTarget(maintenanceGroups([root, next]), root.id)).toBe('next')
+    expect(maintenanceOpenTarget(maintenanceGroups([root, next]), 'next')).toBe('next')
+    expect(maintenanceOpenTarget(maintenanceGroups([root]), root.id)).toBe(root.id)
+    expect(maintenanceOpenTarget(maintenanceGroups([root, next]), 'missing')).toBeNull()
   })
 })
 

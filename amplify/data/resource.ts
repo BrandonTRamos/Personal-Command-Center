@@ -305,6 +305,8 @@ const schema = a.schema({
       ordersEnabled: a.boolean(),
       /** Notify when an agent posts research findings or answers a follow-up question. Null on older rows, which means on. */
       researchEnabled: a.boolean(),
+      /** Notify when an agent marks a House Job Booked. Null on older rows, which means on. */
+      bookingsEnabled: a.boolean(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

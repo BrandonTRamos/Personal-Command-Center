@@ -10,6 +10,7 @@ const row = {
   briefingsEnabled: true,
   ordersEnabled: false,
   researchEnabled: false,
+  bookingsEnabled: false,
 }
 
 describe('loadOutcome', () => {
@@ -18,7 +19,7 @@ describe('loadOutcome', () => {
   })
 
   it('fills fields older rows lack with the defaults', () => {
-    const old = { ...row, briefingsEnabled: null, ordersEnabled: undefined, researchEnabled: null }
+    const old = { ...row, briefingsEnabled: null, ordersEnabled: undefined, researchEnabled: null, bookingsEnabled: null }
     expect(loadOutcome({ data: old })).toEqual({
       kind: 'saved',
       settings: {
@@ -26,6 +27,7 @@ describe('loadOutcome', () => {
         briefingsEnabled: DEFAULT_SETTINGS.briefingsEnabled,
         ordersEnabled: DEFAULT_SETTINGS.ordersEnabled,
         researchEnabled: DEFAULT_SETTINGS.researchEnabled,
+        bookingsEnabled: true,
       },
     })
   })

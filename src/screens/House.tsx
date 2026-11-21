@@ -9,7 +9,7 @@ import { toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
 import { bookingSummary } from '../lib/booking'
 import { followUpLabel, isWaiting, waitingLabel } from '../lib/waiting'
-import { jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
+import { jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
@@ -26,7 +26,18 @@ type View = 'upcoming' | 'checklist' | 'history' | 'home'
 const VIEWS: [View, string][] = [['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History'], ['home', 'Home']]
 type Filter = 'active' | 'needs' | 'archived'
 
-export function House({ api, homeFacts, vendors, desktop = false, onBack }: { api: TaskApi; homeFacts: HomeFactsApi; vendors: VendorsApi; desktop?: boolean; onBack?: () => void }) {
+type Props = {
+  api: TaskApi
+  homeFacts: HomeFactsApi
+  vendors: VendorsApi
+  desktop?: boolean
+  onBack?: () => void
+  /** A Job to open (from a booked push: its id or an occurrence's); `onOpened` is called once it's open. */
+  openJobId?: string | null
+  onOpened?: () => void
+}
+
+export function House({ api, homeFacts, vendors, desktop = false, onBack, openJobId, onOpened }: Props) {
   const now = useNow()
   const today = toISODate(now)
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
@@ -34,7 +45,14 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
   const history = useMemo(() => maintenanceHistory(api.tasks), [api.tasks])
   const [view, setView] = useState<View>('upcoming')
   const [filter, setFilter] = useState<Filter>('active')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  // Opened from a booked push: that Job's details, once it's in the list (it may still be loading), until the next pick.
+  const notified = openJobId ? maintenanceOpenTarget(groups, openJobId) : null
+  const openId = notified ?? chosenId
+  const setOpenId = (id: string | null) => {
+    setChosenId(id)
+    if (notified) onOpened?.()
+  }
   const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState(false)
   const [justDone, setJustDone] = useState<Task | null>(null)
@@ -77,7 +95,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
     const ok = await api.maintenance.import()
     setBusy(false); setImportError(!ok)
   }
-  const openGroup = (group: MaintenanceGroup) => setOpenId((group.current ?? group.history[0] ?? group.root).id)
+  const openGroup = (group: MaintenanceGroup) => setOpenId(maintenanceOpenTask(group).id)
   const row = (group: MaintenanceGroup) => {
     const task = group.current ?? group.history[0] ?? group.root
     return <button key={group.id} type="button" className="house-row" onClick={() => openGroup(group)} data-selected={selected?.id === task.id}>

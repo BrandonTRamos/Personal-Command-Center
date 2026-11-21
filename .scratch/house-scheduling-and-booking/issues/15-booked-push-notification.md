@@ -12,11 +12,11 @@ Settings > Notifications gets a Bookings switch, on by default. Nothing is sent 
 
 **Status:** ready-for-agent
 
-- [ ] A Job an agent marks Booked produces one push with the Job, the Vendor and the appointment, worded with the app's day and timezone
-- [ ] The same booking is never pushed twice; rebooking to a new time pushes again and replaces the earlier notification
-- [ ] A booking made in the app, a To book change, and a booking older than an hour send nothing
-- [ ] With the Bookings switch off nothing is sent; with no setting saved it counts as on
-- [ ] Tapping the push opens House on that Job's details, whether the app was closed or already open
-- [ ] A Booked Job with no Vendor still sends, with the appointment alone
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] A Job an agent marks Booked produces one push with the Job, the Vendor and the appointment, worded with the app's day and timezone
+- [x] The same booking is never pushed twice; rebooking to a new time pushes again and replaces the earlier notification
+- [x] A booking made in the app, a To book change, and a booking older than an hour send nothing
+- [x] With the Bookings switch off nothing is sent; with no setting saved it counts as on
+- [x] Tapping the push opens House on that Job's details, whether the app was closed or already open
+- [x] A Booked Job with no Vendor still sends, with the appointment alone
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
