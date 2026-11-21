@@ -10,7 +10,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep (it touches how stored events become calendar days, not tasks, briefings or the server functions). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests first: an overnight event (10 PM to 2 AM) and a three-day timed event; they fail before the fix
 - [x] Each covered day gets its part of the event, with a time label that makes sense for that day
@@ -18,3 +18,7 @@
 - [x] Event details, "Same as…" merge choices and automatic merging still treat the parts as one event and one series
 - [x] Push reminders still go out once, before the real start
 - [x] A bad record with an end far in the future can't flood the calendar (cap the span, as all-day events do)
+
+## Comments
+
+- 2026-11-20: Fixed in PR #42, merged to main. Every acceptance box above is ticked.

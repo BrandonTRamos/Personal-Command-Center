@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep except 10, which waits for this one (both change the task-repeat function and its decision rules). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A test reproduces the sequence first: complete, undo before the next occurrence is recorded, complete again; it fails before the fix
 - [x] After a quick Undo the task is open with no `nextId`, and no orphan next occurrence is left behind
 - [x] Completing a task whose `nextId` points at a task that no longer exists creates a new next occurrence
 - [x] A normal complete, a normal Undo, and adopting an occurrence an older app version made still behave as before
 - [x] Home maintenance occurrences (their own path) are unchanged
+
+## Comments
+
+- 2026-11-20: Fixed in PR #35, merged to main. Every acceptance box above is ticked.

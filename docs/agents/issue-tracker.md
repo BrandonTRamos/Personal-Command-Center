@@ -14,6 +14,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 
 - `.scratch/` is committed to git, not ignored. Work happens in separate worktrees, so an issue file only reaches other threads once it is merged to `main`.
 - Changes to `.scratch/` go on a branch and through a PR like any other change. A PR that touches only `.scratch/` and other `*.md` or `docs/` files is notes-only: merge it with `[skip-cd]` (see Deploy and operations in `AGENTS.md`).
+- A finished issue gets `Status: done` (in addition to the five triage labels) and a dated line under `## Comments` naming the PR that fixed it. Tick its acceptance boxes in the fixing PR.
 - `improvements.md` (the performance list, worked through with the `implement-improvements` skill) and `docs/future-improvements.md` (ideas not built yet) are not the issue tracker. Leave them as they are; don't copy their items into `.scratch/` unless asked.
 
 ## When a skill says "publish to the issue tracker"

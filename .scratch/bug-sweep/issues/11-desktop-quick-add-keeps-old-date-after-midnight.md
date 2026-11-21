@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. It shares the desktop Tasks screen with ticket 03, but a different part of it (the Quick add form, not the Completed list). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] With the date untouched, a task added after midnight is due on the new day
 - [x] A date the user picked on purpose is kept
 - [x] The repeat picker's suggestions follow the same date
 - [x] The rule for "follow today or keep the picked date" is in a pure, tested function
 - [x] The phone's add-task sheet is unchanged
+
+## Comments
+
+- 2026-11-20: Fixed in PR #38, merged to main. Every acceptance box above is ticked.
