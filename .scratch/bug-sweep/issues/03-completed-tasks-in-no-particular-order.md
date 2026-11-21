@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every ticket except 04, which changes the same Completed rows and the same task helpers; do 04 after this one. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] One shared ordering rule, with tests: latest completion day first, then most recently changed, with tasks that have no completion day last
 - [x] The phone Completed tab uses it
 - [x] The desktop Completed list uses it
 - [x] Search on the Completed tab keeps the same order
 - [x] Upcoming and Waiting orders are unchanged
+
+## Comments
+
+- 2026-11-20: Fixed in PR #40, merged to main. Every acceptance box above is ticked.

@@ -10,7 +10,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep (it only touches the briefings list and its saved copy). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A briefing opened offline is recorded as read once the app is online again, without having to reopen it
 - [x] The saved list on the device reflects reads and deletes, so reopening offline shows them
@@ -18,3 +18,7 @@
 - [x] A delete never leaves a briefing listed without its page
 - [x] With no connection and no saved briefings, the screen says so instead of "Loading…"
 - [x] The decision logic lives in a pure, tested module (hooks aren't tested in this repo)
+
+## Comments
+
+- 2026-11-20: Fixed in PR #39, merged to main. Every acceptance box above is ticked.

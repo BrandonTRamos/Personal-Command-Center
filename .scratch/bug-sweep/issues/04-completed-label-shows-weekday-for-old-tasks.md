@@ -10,9 +10,13 @@
 
 **Parallel:** Safe alongside every ticket except 03. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests cover today, yesterday, within the last week, and older than a week
 - [x] Older than a week shows the month and day, with the year when it isn't this year
 - [x] Phone and desktop agree on where the weekday gives way to the date
 - [x] Open and waiting tasks' lines are unchanged
+
+## Comments
+
+- 2026-11-20: Fixed in PR #45, merged to main. Every acceptance box above is ticked.

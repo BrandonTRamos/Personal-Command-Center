@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep (it only touches the brief's snooze and Undo). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A test covers the case first: an item from an earlier day, snoozed into today, snoozed again, then Undo; it fails before the fix
 - [x] After Undo the item is on today's brief with its earlier snooze time restored
 - [x] Undo of a first snooze (an item with no earlier snooze) still clears the snooze
 - [x] Demo mode behaves the same as the live app
 - [x] Undo for "checked off" and "Make it a task" is unchanged
+
+## Comments
+
+- 2026-11-20: Fixed in PR #36, merged to main. Every acceptance box above is ticked.

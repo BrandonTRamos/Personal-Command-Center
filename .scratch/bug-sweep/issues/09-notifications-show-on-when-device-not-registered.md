@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep, as long as changes stay in the notification toggle and the push module; ticket 08 changes the rest of the Notifications section in Settings. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] If saving the device fails while turning on, the user sees a short message and the toggle ends up off, with no browser subscription left behind
 - [x] A device with a browser subscription but no registration on the server is registered again while the app is open, without the user doing anything
 - [x] Turning off, sign-out cleanup and the icon badge still behave as before
 - [x] The rule for "on, off, or needs registering again" is in a pure, tested function
 - [x] Nothing here asks for notification permission without a tap
+
+## Comments
+
+- 2026-11-20: Fixed in PR #43, merged to main. Every acceptance box above is ticked.

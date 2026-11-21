@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep (it only touches repeat-rule parsing and the MCP tool's tests). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests first: "weekly", "every other week" and "every fortnight" through the rule parser and through `add_task`; they fail before the fix
 - [x] No English phrase makes `add_task` answer "Internal error"; unreadable ones get the readable repeat message
 - [x] "weekly", "daily", "monthly", "yearly" and "every other week/day/month" are accepted and saved as the matching rule
 - [x] The app's repeat picker shows the same readable message for unreadable text
 - [x] Rules that work today ("every 2 weeks on Monday", RRULE text) still produce the same stored rule
+
+## Comments
+
+- 2026-11-20: Fixed in PR #37, merged to main. Every acceptance box above is ticked.

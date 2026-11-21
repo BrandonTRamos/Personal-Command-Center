@@ -10,10 +10,14 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep (it only touches the notification settings loader and its section in Settings). Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A failed load shows a short message and a Try again action, not defaults and not an endless wait
 - [x] Defaults are used only when the server confirms no settings are saved
 - [x] Saving works whether or not settings already exist, including after an earlier failed load
 - [x] The rule for "defaults, saved values or failed" is in a pure, tested function
 - [x] Demo mode is unchanged
+
+## Comments
+
+- 2026-11-20: Fixed in PR #41, merged to main. Every acceptance box above is ticked.

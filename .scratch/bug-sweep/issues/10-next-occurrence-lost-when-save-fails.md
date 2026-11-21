@@ -10,7 +10,7 @@
 
 **Parallel:** Safe alongside every ticket except 01, which it waits for. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A completed repeating task with no next occurrence gets one without user action, within a day at most
 - [x] Series that have really ended (count used up, end date passed) are left alone
@@ -19,3 +19,7 @@
 - [x] Home maintenance items keep their own retry path, unchanged
 - [x] Deleting the current occurrence of a repeating task keeps the series going: it disappears and the next one after it appears automatically, for the first occurrence and later ones (Brandon's decision, 2026-11-15). Deleted completed occurrences in the middle of a series and an Undo's own removal of a next occurrence add nothing
 - [x] The PR says what infrastructure, if any, was added and what it costs (the repo's rule for infrastructure changes); a fix that needs none is preferred
+
+## Comments
+
+- 2026-11-20: Fixed in PR #44, merged to main. Every acceptance box above is ticked.
