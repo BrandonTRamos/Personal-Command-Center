@@ -2,10 +2,11 @@ import { useId, useState, type SubmitEvent } from 'react'
 import type { Task } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { firstOnOrAfter } from '../lib/repeat'
-import { MAINTENANCE_WHO, maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, maintenanceWhoChoice, type MaintenanceGroup } from '../lib/maintenance'
+import { MAINTENANCE_WHO, maintenanceDate, maintenanceHistoryOnly, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceStatusLabel, maintenanceSuccessor, maintenanceWhoChoice, type MaintenanceGroup, type PostponeBy } from '../lib/maintenance'
 import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon } from './Icons'
+import { MaintenancePostpone } from './MaintenancePostpone'
 
 export type MaintenanceDetailsProps = {
   task: Task
@@ -64,6 +65,14 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
     else setMessage('Could not finish recording this work. Check the error message and retry.')
   }
 
+  const postpone = async (by: PostponeBy, newDue: string) => {
+    setBusy(true); setMessage('')
+    const ok = await api.maintenance.postpone(task.id, by)
+    setBusy(false)
+    if (ok) { setDue(newDue); setMessage(`Postponed to ${maintenanceDate(newDue)}.`) }
+    else setMessage('Could not postpone. Check the error message and try again.')
+  }
+
   const archive = async () => {
     setBusy(true)
     const ok = await api.maintenance.archive(task.id, !group.archived)
@@ -102,6 +111,7 @@ export function MaintenanceDetails({ task, group, api, onClose, onComplete, onCu
           {validation && <p className="maintenance-validation" role="alert">{validation}</p>}
           {schedule?.due && <p className="maintenance-help">Next due: {maintenanceDate(schedule.due)}</p>}
           <button type="submit" className="btn maintenance-save" disabled={busy || !!validation || !title.trim()}>{busy ? 'Saving…' : 'Save schedule'}</button>
+          {task.due && !group.archived && <MaintenancePostpone task={task} disabled={busy} onPostpone={postpone} />}
           <div className="maintenance-complete"><label className="field-label">Completed on<input className="field" type="date" max={today} value={completedOn} onChange={e => setCompletedOn(e.target.value)} /></label><p className="maintenance-help">Next after completion: {nextAfterDone ? maintenanceDate(nextAfterDone) : 'Needs scheduling'}</p><button type="button" className="btn maintenance-done" disabled={busy || !!validation || !completedOn || completedOn > today || !title.trim()} onClick={complete}>Mark done</button></div>
         </fieldset>
       </form>}

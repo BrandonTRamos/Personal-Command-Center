@@ -1,7 +1,7 @@
 // Shared by the MCP endpoint, key management and Settings. No AWS or Node dependencies.
 export const TOOL_SCOPES = [
   'add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order',
-  'get_house', 'add_house', 'update_house', 'house_action', 'get_today', 'publish_briefing',
+  'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing',
 ] as const
 export type ToolScope = (typeof TOOL_SCOPES)[number]
 /** Every tool when legacy keys were migrated, before the notes tools existed; a migrated key holds at least these. */

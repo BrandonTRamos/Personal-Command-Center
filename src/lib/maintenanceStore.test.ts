@@ -3,7 +3,7 @@ import type { Task } from '../data/types'
 import { maintenanceGroups, maintenanceSeed, maintenanceSuccessor } from './maintenance'
 import {
   importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
-  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, type MaintenanceStore,
+  ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -222,5 +222,56 @@ describe('maintenance persistence', () => {
     await ensureMaintenanceNext(m.store, root().id)
     expect(maintenanceGroups(await m.store.list())[0].history).toHaveLength(1)
     await expect(completeMaintenance(m.store, root().id, '2027-01-01', today)).rejects.toThrow(/future/i)
+  })
+})
+
+describe('postponing a job', () => {
+  const scheduled = async (due: string, task = root()) => {
+    const m = memory([task])
+    await saveMaintenance(m.store, task.id, { title: task.title, description: task.description ?? '', notes: task.notes ?? '', due }, today)
+    return m
+  }
+
+  it('moves the open occurrence later by a number of days without recording it as done', async () => {
+    const m = await scheduled('2026-11-20')
+    await postponeMaintenance(m.store, root().id, { days: 7 })
+    const group = maintenanceGroups(await m.store.list())[0]
+    expect(group.current).toMatchObject({ id: root().id, due: '2026-11-27', done: false })
+    expect(group.history).toHaveLength(0)
+  })
+  it('moves it to a picked later date and refuses one that is not later', async () => {
+    const m = await scheduled('2026-11-20')
+    await expect(postponeMaintenance(m.store, root().id, { date: '2026-11-20' })).rejects.toThrow(/later than Nov 20, 2026/)
+    await expect(postponeMaintenance(m.store, root().id, { date: '2026-11-19' })).rejects.toThrow(/later than/)
+    await postponeMaintenance(m.store, root().id, { date: '2026-12-05' })
+    expect((await m.store.get(root().id))?.due).toBe('2026-12-05')
+  })
+  it('refuses a job with no due date, an archived job and a completed entry, saying what to do', async () => {
+    const unscheduled = memory([root()])
+    await expect(postponeMaintenance(unscheduled.store, root().id, { days: 7 })).rejects.toThrow(/no due date.*edit/i)
+    const m = await scheduled('2026-11-20')
+    await archiveMaintenance(m.store, root().id, true)
+    await expect(postponeMaintenance(m.store, root().id, { days: 7 })).rejects.toThrow(/Restore/)
+    await archiveMaintenance(m.store, root().id, false)
+    await completeMaintenance(m.store, root().id, today, today)
+    await expect(postponeMaintenance(m.store, root().id, { days: 7 })).rejects.toThrow(/completed/i)
+    expect((await m.store.get(root().id))?.due).toBe('2026-11-20')
+  })
+
+  it('accepts 1 to 365 whole days', async () => {
+    const m = await scheduled('2026-11-20')
+    for (const days of [0, 366, 1.5, -1]) await expect(postponeMaintenance(m.store, root().id, { days })).rejects.toThrow(/1 to 365/)
+    await postponeMaintenance(m.store, root().id, { days: 365 })
+    expect((await m.store.get(root().id))?.due).toBe('2027-11-20')
+  })
+  it('keeps a seasonal anchor: once completed, the next occurrence falls on the anchor date', async () => {
+    const spring = maintenanceSeed().find(t => t.maintenanceFrequency === 'Spring')!
+    const m = memory([spring])
+    await saveMaintenance(m.store, spring.id, { title: spring.title, description: '', notes: '', due: '2027-04-15', anchor: '2027-04-15' }, today)
+    const repeat = (await m.store.get(spring.id))?.repeat
+    await postponeMaintenance(m.store, spring.id, { days: 14 })
+    expect(await m.store.get(spring.id)).toMatchObject({ due: '2027-04-29', repeat })
+    await completeMaintenance(m.store, spring.id, '2027-04-29', '2027-04-29')
+    expect(maintenanceGroups(await m.store.list())[0].current?.due).toBe('2028-04-15')
   })
 })
