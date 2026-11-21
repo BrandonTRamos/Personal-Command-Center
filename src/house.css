@@ -66,6 +66,7 @@
 .maintenance-interval { display:flex; align-items:center; gap:10px; }
 .maintenance-interval .field { width:76px; flex-shrink:0; }
 .maintenance-interval > span { font-size:12px; color:var(--text-2); font-weight:400; }
+.maintenance-who button { text-transform:none; letter-spacing:normal; }
 .maintenance-edit { margin:22px 0 16px; border-top:1px solid var(--divider); border-bottom:1px solid var(--divider); padding:15px 0; }
 .maintenance-edit summary { color:var(--text-2); font-size:12px; font-weight:600; cursor:pointer; }
 .maintenance-edit textarea { resize:vertical; }

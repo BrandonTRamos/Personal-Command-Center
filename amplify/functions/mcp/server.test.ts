@@ -650,4 +650,13 @@ describe('House tools', () => {
     expect((await tool('get_house', {})).result).toMatchObject({ jobs: [{ current: { title: 'Filter' } }] })
     expect((await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Daily' })).error).toMatch(/frequency/)
   })
+  it('changes a job\'s DIY / Pro label through update_house with the existing permission', async () => {
+    const added = await tool('add_house', { title: 'Gutters', area: 'Gutters', who: 'DIY', frequency: 'Yearly' })
+    const id = (added.result as { job: { id: string } }).job.id
+    const updater: Store = { ...store, authenticate: async () => ({ name: 'Helper', scopes: ['get_house', 'update_house'] }) }
+    const response = await handleRequest(updater, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'update_house', arguments: { id, who: 'Pro' } })) })
+    expect(JSON.parse(response.body).result.isError).toBeFalsy()
+    expect(houseRows.get(id)?.maintenanceWho).toBe('Pro')
+    expect((await tool('update_house', { id, who: 'Sometimes' })).error).toMatch(/who must be DIY or Pro/)
+  })
 })

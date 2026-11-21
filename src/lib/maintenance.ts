@@ -13,7 +13,13 @@ export type MaintenanceGroup = {
 }
 
 export type MaintenanceInput = { due: string | null; lastDone?: string | null; interval?: number | null; anchor?: string | null }
-export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string }
+/** Who usually does a Job. Two imported Jobs carry a mixed label ("DIY or Pro", "DIY check; Pro if problems"), shown as-is until a choice is made. */
+export const MAINTENANCE_WHO = ['DIY', 'Pro'] as const
+export type MaintenanceWho = typeof MAINTENANCE_WHO[number]
+/** The label as a DIY / Pro choice; null for a mixed imported label nobody has picked yet (counts as neither). */
+export const maintenanceWhoChoice = (label: string | null | undefined): MaintenanceWho | null => MAINTENANCE_WHO.find(who => who === label) ?? null
+/** `who` left out keeps the Job's current label. */
+export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string; who?: MaintenanceWho }
 
 export const maintenanceDate = (date: string | null | undefined) => date
   ? new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
