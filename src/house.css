@@ -98,6 +98,15 @@
 .house-fact strong { white-space:pre-wrap; }
 .maintenance-home-facts dd { white-space:pre-wrap; overflow-wrap:anywhere; max-width:60%; }
 .home-fact-error { color:var(--danger); font-weight:600; }
+.house-vendors > h2 { margin-bottom:4px; }
+.house-vendor { border-bottom:1px solid var(--divider); }
+.house-vendor:last-child { border-bottom:0; }
+.house-vendor > .house-row { border-bottom:0; }
+.house-vendor .house-vendor-notes { white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.house-vendor-contact { display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 14px; margin-top:-6px; }
+.house-vendor-contact a { display:inline-flex; align-items:center; gap:6px; min-height:44px; max-width:100%; padding:0 12px; border-radius:999px; background:var(--chip); color:var(--link); font-size:12px; font-weight:650; text-decoration:none; }
+.house-vendor-contact a > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.house-vendor-contact svg { flex-shrink:0; }
 .house-detail-panel { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); align-self:start; min-width:0; position:sticky; top:0; }
 .house-desktop .house-header h1 { font-size:36px; }
 .house-desktop .house-layout { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:28px; align-items:start; }

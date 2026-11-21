@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import type { NewResearch } from '../lib/notes'
 import type { NotesApi } from '../lib/useNotes'
 import type { HomeFactsApi } from '../lib/useHomeFacts'
+import type { VendorsApi } from '../lib/useVendors'
 import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -69,6 +70,8 @@ type Props = {
   research: NewResearch[]
   /** House's Home facts (shared with the job sheet opened from Today or Tasks). */
   homeFacts: HomeFactsApi
+  /** House's Vendor list. */
+  vendors: VendorsApi
 }
 
 export function DesktopApp({
@@ -97,6 +100,7 @@ export function DesktopApp({
   notes,
   research,
   homeFacts,
+  vendors,
 }: Props) {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   // The add-task sheet, with the due date to start from (today when not given).
@@ -232,7 +236,7 @@ export function DesktopApp({
             <Notes api={notes} tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
           </Suspense>
         )}
-        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} homeFacts={homeFacts} desktop /></Suspense>}
+        {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} homeFacts={homeFacts} vendors={vendors} desktop /></Suspense>}
         {tab === 'tasks' && (
           <TasksDesktop
             tasks={tasks}

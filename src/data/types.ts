@@ -166,6 +166,22 @@ export type HomeFact = {
   updatedAt?: string
 }
 
+/** A company or person Brandon hires for home upkeep (House > Home). Rules: src/lib/vendors.ts. */
+export type Vendor = {
+  id: string
+  /** e.g. "Lawn Doctor"; unique ignoring case. */
+  name: string
+  phone?: string
+  email?: string
+  /** What they do, e.g. "Lawn care, aeration". */
+  services?: string
+  notes?: string
+  /** The agent that added it; unset when Brandon did. */
+  source?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string
