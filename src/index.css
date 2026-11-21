@@ -1949,6 +1949,10 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .key-actions { display: flex; gap: 8px; }
 
+/* Delete revoked keys: its confirmation replaces the button. */
+.key-clear { display: flex; flex-direction: column; gap: 8px; }
+.key-clear .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
+
 /* MCP URL and a new key: read-only text with a Copy button. */
 .copy-field { display: flex; flex-direction: column; gap: 6px; }
 

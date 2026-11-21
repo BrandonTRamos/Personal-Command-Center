@@ -24,6 +24,8 @@ export type AgentKeysApi = {
   /** Makes a key for the agent; resolves to the key, or an error to show (e.g. a name that isn't allowed). */
   create: (agent: string, scopes?: ToolScope[]) => Promise<NewKey | { error: string }>
   revoke: (id: string) => Promise<void>
+  /** Deletes every revoked key's record. */
+  deleteRevoked: () => Promise<void>
 }
 
 function useLocalKeys(): AgentKeysApi {
@@ -32,6 +34,8 @@ function useLocalKeys(): AgentKeysApi {
     return [
       { id: 'demo-a1b2c3', agent: 'Grokbot', createdAt: ago(30), lastUsedAt: ago(2), revokedAt: null,
         scopes: [...TOOL_SCOPES], expiresAt: ago(-30 * 24), rotationNeeded: true },
+      { id: 'demo-0f9e8d', agent: 'Grokbot', createdAt: ago(300), lastUsedAt: ago(100), revokedAt: ago(30),
+        ...newKeyPolicy(['add_summary', 'get_today'], Date.now()), rotationNeeded: false },
       { id: 'demo-d4e5f6', agent: 'Inbox agent', createdAt: ago(200), lastUsedAt: null, revokedAt: null,
         ...newKeyPolicy(['add_summary', 'get_today'], Date.now()), rotationNeeded: false },
     ]
@@ -60,7 +64,8 @@ function useLocalKeys(): AgentKeysApi {
     ])
     return { agent: name, key, ...policy }
   }
-  return { keys, error: null, create, revoke }
+  const deleteRevoked = async () => setKeys((prev) => prev.filter((k) => !k.revokedAt))
+  return { keys, error: null, create, revoke, deleteRevoked }
 }
 
 async function fetchKeys(): Promise<{ keys: AgentKeyInfo[] | null; error: string | null }> {
@@ -104,6 +109,16 @@ function useBackendKeys(): AgentKeysApi {
     apply(await fetchKeys())
   }
 
+  const deleteRevoked = async () => {
+    try {
+      const res = await client!.mutations.deleteRevokedAgentKeys()
+      if (res.errors?.length) return setError(res.errors[0].message)
+    } catch {
+      return setError(navigator.onLine ? "Revoked keys couldn't be deleted. Try again." : "You're offline.")
+    }
+    apply(await fetchKeys())
+  }
+
   const create = async (agent: string, scopes?: ToolScope[]) => {
     try {
       const res = await client!.mutations.createAgentKey({ agent, scopes })
@@ -118,7 +133,7 @@ function useBackendKeys(): AgentKeysApi {
     }
   }
 
-  return { keys, error, create, revoke }
+  return { keys, error, create, revoke, deleteRevoked }
 }
 
 /** MCP agent keys, for Settings > Agent keys. */

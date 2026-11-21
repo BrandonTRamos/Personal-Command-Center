@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PutItemCommand, ScanCommand } from '@aws-sdk/client-dynamodb'
+import { ConditionalCheckFailedException, DeleteItemCommand, PutItemCommand, ScanCommand } from '@aws-sdk/client-dynamodb'
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }))
 vi.mock('@aws-sdk/client-dynamodb', async (original) => ({
@@ -56,5 +56,33 @@ describe('key management', () => {
     ]))
     expect(send.mock.calls[0][0]).toBeInstanceOf(ScanCommand)
     expect(JSON.stringify(result)).not.toContain('"key":')
+  })
+
+  it('deletes only revoked keys, each conditional on still being revoked', async () => {
+    send.mockImplementation(async (command) => command instanceof ScanCommand
+      ? { Items: [
+          { keyHash: { S: 'active' }, agent: { S: 'Reader' } },
+          { keyHash: { S: 'old-1' }, agent: { S: 'Grokbot' }, revokedAt: { S: '2026-11-01T00:00:00.000Z' } },
+          { keyHash: { S: 'old-2' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
+        ] }
+      : {})
+    const { handler } = await import('./handler')
+    expect(await handler({ fieldName: 'deleteRevokedAgentKeys', arguments: {} })).toBe(2)
+    const deletes = send.mock.calls.map(([c]) => c).filter((c) => c instanceof DeleteItemCommand)
+    expect(deletes.map((c) => c.input.Key.keyHash.S)).toEqual(['old-1', 'old-2'])
+    expect(deletes.every((c) => c.input.ConditionExpression === 'attribute_exists(revokedAt)')).toBe(true)
+  })
+
+  it('skips a revoked key another device already deleted', async () => {
+    send.mockImplementation(async (command) => {
+      if (command instanceof ScanCommand) return { Items: [
+        { keyHash: { S: 'gone' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
+        { keyHash: { S: 'here' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
+      ] }
+      if (command.input.Key.keyHash.S === 'gone') throw new ConditionalCheckFailedException({ message: 'no', $metadata: {} })
+      return {}
+    })
+    const { handler } = await import('./handler')
+    expect(await handler({ fieldName: 'deleteRevokedAgentKeys', arguments: {} })).toBe(1)
   })
 })
