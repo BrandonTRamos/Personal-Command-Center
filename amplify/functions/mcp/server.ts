@@ -36,7 +36,7 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
-import { createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService, SERVICE_FIELDS, HouseError } from './house'
+import { bookHouse, createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService, SERVICE_FIELDS, HouseError } from './house'
 import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type VendorStore } from './homeProfile'
 import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
 import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
@@ -381,7 +381,7 @@ const TOOLS = [
   },
   {
     name: 'get_house',
-    description: `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service.`,
+    description: `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service. Each job also carries \`booking\` (its current occurrence's booking, null when none: \`{ state: "to_book" | "booked", booker: "agent" | "user", vendor: { id, name, phone } | null, appointment: { date, time } | null (set once booked: the due date and time), changedBy (the agent that last changed it, or "user" when the user did in the app), changedAt }\`; jobs whose booking has booker "agent" and state "to_book" are yours to book) and \`waiting\` (null, or \`{ on, since, followUp }\`: who it is waiting on, when that started and the day to follow up). Change them with book_house.`,
     inputSchema: { type: 'object', properties: {
       within_days: { type: 'integer', minimum: 0, maximum: 365, description: 'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.' },
     }, additionalProperties: false },
@@ -455,6 +455,20 @@ const TOOLS = [
     name: 'record_house_service',
     description: "Set the Service details on a completed House entry (an id from a job's history in get_house, including initial last-done entries and archived jobs): who did it (vendor_id or done_by; done_by null = the user did it themselves), cost and visit_notes. Only the fields you pass change; null clears one. Use it when an invoice or receipt arrives after the job was marked done. The open occurrence is refused: pass the details to house_action complete instead. Returns the job and the changed entry.",
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: "A completed entry's id from a job's history in get_house" }, ...SERVICE_PROPERTIES }, required: ['id'], additionalProperties: false },
+  },
+  {
+    name: 'book_house',
+    description: "Track booking a House job (its current occurrence) with a Vendor. Mark a job to_book only after the user has said yes to booking it: before that, record nothing (no \"needs approval\" state). state to_book: someone needs to arrange it; booker (\"agent\" = you are arranging it, the default; \"user\" = the user is), vendor_id (a Vendor from get_home_profile; left out keeps the booked Vendor, else the job's usual Vendor; null = none), and optionally waiting_on (who you are waiting to hear back from, e.g. the Vendor's name, max 60; null = no longer waiting) with follow_up (YYYY-MM-DD, the day to chase it; needs waiting_on), all saved in one write. state booked: the appointment is arranged; date (YYYY-MM-DD, today or later) and time (HH:MM, 24-hour, the user's timezone) are required and become the job's due date and time; booking ends any waiting; vendor_id and booker as for to_book. state clear: removes the booking and its time, keeping the date. A booker left out keeps the current one, else you. Every change records you as who last changed it (booking.changedBy). Archived jobs, unknown Vendors and past appointment dates are refused. Moving a booked job's date (postpone_house, update_house due) clears the booking. Returns the job, with `booking` and `waiting` as in get_house.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'The job ID or its current occurrence ID from get_house' },
+      state: { type: 'string', enum: ['to_book', 'booked', 'clear'] },
+      booker: { type: 'string', enum: ['agent', 'user'], description: 'Who arranges it; left out keeps the current one, else agent' },
+      vendor_id: { type: ['string', 'null'], description: 'A Vendor id from get_home_profile; null = no Vendor' },
+      date: { type: 'string', description: 'booked only: the appointment day, YYYY-MM-DD' },
+      time: { type: 'string', description: 'booked only: the appointment time, HH:MM (24-hour)' },
+      waiting_on: { type: ['string', 'null'], description: 'to_book only: who the job is waiting on (max 60); null = no longer waiting' },
+      follow_up: { type: 'string', description: 'to_book only, with waiting_on: the day to follow up, YYYY-MM-DD' },
+    }, required: ['id', 'state'], additionalProperties: false },
   },
   {
     name: 'get_today',
@@ -642,6 +656,11 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       const id = text(args.id, 'id', 200, true)!
       const { id: _id, ...fields } = args
       return recordHouseService(store.maintenance, id, fields, store.today(), await store.vendors.list())
+    }
+    case 'book_house': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      return { job: await bookHouse(store.maintenance, id, fields, store.today(), await store.vendors.list(), agent.name) }
     }
     case 'postpone_house': {
       const id = text(args.id, 'id', 200, true)!

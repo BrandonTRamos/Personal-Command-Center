@@ -225,7 +225,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -956,5 +956,51 @@ describe('Service details tools', () => {
     expect((await as(olderKey)('record_house_service', { id, cost: 5 })).error.message).toMatch(/does not allow/)
     expect(houseRows.get(id)?.serviceCost).toBe(120)
     expect((await as(olderKey)('tools/list', {})).result.tools.map((t: { name: string }) => t.name)).not.toContain('record_house_service')
+  })
+})
+
+describe('book_house', () => {
+  const as = (scopes: string[]) => async (name: string, args: Record<string, unknown>) => {
+    const limited: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: scopes as never }) }
+    return JSON.parse((await handleRequest(limited, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(name === 'tools/list' ? name : 'tools/call', { name, arguments: args })) })).body)
+  }
+  const olderKey = ['get_house', 'add_house', 'update_house', 'house_action', 'record_house_service']
+  const job = async () => ((await tool('add_house', { title: 'Service AC', area: 'HVAC', who: 'Pro', frequency: 'Yearly', due: '2026-12-01' })).result as { job: { id: string } }).job.id
+
+  it('marks a job To book with waiting on, then Booked, then clears it, recording the agent', async () => {
+    vendorRows.set('v1', { id: 'v1', name: 'Pine State', phone: '555-0100' })
+    const id = await job()
+    const toBook = (await tool('book_house', { id, state: 'to_book', vendor_id: 'v1', waiting_on: 'Pine State', follow_up: '2026-10-23' })).result as Record<string, unknown>
+    expect(toBook).toMatchObject({ job: {
+      booking: { state: 'to_book', booker: 'agent', vendor: { id: 'v1', name: 'Pine State', phone: '555-0100' }, appointment: null, changedBy: 'Grokbot' },
+      waiting: { on: 'Pine State', followUp: '2026-10-23' },
+    } })
+    expect(houseRows.get(id)).toMatchObject({ bookingState: 'to_book', booker: 'agent', bookingBy: 'Grokbot', waitingOn: 'Pine State' })
+    const booked = (await tool('book_house', { id, state: 'booked', date: '2026-10-24', time: '09:00' })).result as Record<string, unknown>
+    expect(booked).toMatchObject({ job: { booking: { state: 'booked', appointment: { date: '2026-10-24', time: '09:00' }, vendor: { id: 'v1' } }, waiting: null, current: { due: '2026-10-24', dueTime: '09:00' } } })
+    expect((await tool('book_house', { id, state: 'clear' })).result).toMatchObject({ job: { booking: null, current: { due: '2026-10-24' } } })
+  })
+
+  it('refuses bad arguments with a clear message', async () => {
+    const id = await job()
+    expect((await tool('book_house', { id, state: 'booked', time: '09:00' })).error).toMatch(/booked needs date/)
+    expect((await tool('book_house', { id, state: 'booked', date: '2026-10-01', time: '09:00' })).error).toMatch(/past/)
+    expect((await tool('book_house', { id, state: 'booked', date: '2026-10-24', time: '09:00', vendor_id: 'nope' })).error).toMatch(/No Vendor with id nope/)
+    expect((await tool('book_house', { id, state: 'to_book', follow_up: '2026-10-23' })).error).toMatch(/follow_up needs waiting_on/)
+    expect((await tool('book_house', { state: 'clear' })).error).toMatch(/id/)
+    expect((await tool('book_house', { id: 'missing', state: 'clear' })).error).toMatch(/not found/)
+  })
+
+  it('is its own key permission; get_house shows booking and waiting for an older key', async () => {
+    const id = await job()
+    expect((await as(olderKey)('book_house', { id, state: 'to_book' })).error.message).toMatch(/does not allow/)
+    expect((await as(olderKey)('tools/list', {})).result.tools.map((t: { name: string }) => t.name)).not.toContain('book_house')
+    await tool('book_house', { id, state: 'to_book', waiting_on: 'Pine State' })
+    expect((await as(olderKey)('get_house', {})).result.structuredContent.jobs[0]).toMatchObject({ booking: { state: 'to_book', booker: 'agent' }, waiting: { on: 'Pine State', followUp: null } })
+  })
+
+  it('says to mark To book only after the user has said yes', async () => {
+    const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools as { name: string; description: string }[]
+    expect(tools.find(t => t.name === 'book_house')?.description).toMatch(/only after the user has said yes/)
   })
 })

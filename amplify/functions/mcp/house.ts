@@ -1,8 +1,11 @@
-import type { Task, Vendor } from '../../../src/data/types'
+import type { Task, Vendor, Waiting } from '../../../src/data/types'
 import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, postponedDue, usualVendorOf, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
 import { firstOnOrAfter } from '../../../src/lib/repeat'
-import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, recordMaintenanceService, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
+import { archiveMaintenance, bookMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, recordMaintenanceService, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { checkServiceDetails, type ServiceDetails } from '../../../src/lib/serviceDetails'
+import { bookingVendorOf, isBooked, isToBook, type BookingChange } from '../../../src/lib/booking'
+import { cleanWaitingOn, isWaiting, WAITING_ON_MAX } from '../../../src/lib/waiting'
+import { cleanTime } from '../../../src/lib/taskTime'
 
 export class HouseError extends Error {}
 type Input = Record<string, unknown>
@@ -32,11 +35,24 @@ const checkedSchedule = (task: Task, patch: Parameters<typeof maintenanceSchedul
   try { return maintenanceSchedule(task, patch, today) } catch (error) { throw new HouseError((error as Error).message) }
 }
 export async function listHouse(store: MaintenanceStore) { return maintenanceGroups(await store.list()) }
+const vendorView = (vendor: Vendor | undefined) => vendor ? { id: vendor.id, name: vendor.name, phone: vendor.phone ?? null } : null
 /** The Job's usual Vendor as agents see it (null when none, or when that Vendor was removed). */
-function usualVendor(group: MaintenanceGroup, vendors: Vendor[]) {
-  const vendor = usualVendorOf(group, vendors)
-  return vendor ? { id: vendor.id, name: vendor.name, phone: vendor.phone ?? null } : null
+const usualVendor = (group: MaintenanceGroup, vendors: Vendor[]) => vendorView(usualVendorOf(group, vendors))
+/**
+ * The open Occurrence's booking as agents see it, null with none (completed entries never count). `booker` "user" or
+ * "agent"; `vendor` the booked Vendor (null when none or removed); `appointment` `{ date, time }` once Booked;
+ * `changedBy` the agent that last changed it, or "user" when the user did in the app.
+ */
+function bookingView(task: Task | undefined, vendors: Vendor[]) {
+  if (!task || !(isBooked(task) || isToBook(task))) return null
+  return {
+    state: task.bookingState!, booker: task.booker === 'agent' ? 'agent' : 'user', vendor: vendorView(bookingVendorOf(task, vendors)),
+    appointment: isBooked(task) ? { date: task.due ?? null, time: task.dueTime ?? null } : null,
+    changedBy: task.bookingBy || 'user', changedAt: task.bookingAt ?? null,
+  }
 }
+/** The open Occurrence's Waiting on details (`on` who, `since` when it started, `followUp` the day to chase), null when not waiting. */
+const waitingView = (task: Task | undefined) => task && isWaiting(task) ? { on: task.waitingOn ?? null, since: task.waitingSince!, followUp: task.followUp ?? null } : null
 /**
  * A Service history entry as agents see it: the completed row plus `service`, its Service details. `doneBy` is the name
  * stored at the time ("user" = Brandon did it, the default), `vendorId` the Vendor picked then (it may since be removed).
@@ -45,8 +61,11 @@ const historyEntry = (task: Task) => ({
   ...task,
   service: { doneBy: task.serviceBy || 'user', vendorId: task.serviceVendorId ?? null, cost: task.serviceCost ?? null, visitNotes: task.serviceNotes ?? null },
 })
-/** A job as agents see it: the family plus its status, days until due or overdue, its usual Vendor and each history entry's Service details. */
-const houseJob = (group: MaintenanceGroup, today: string, vendors: Vendor[]) => ({ ...group, history: group.history.map(historyEntry), ...maintenanceStatus(group, today), usualVendor: usualVendor(group, vendors) })
+/** A job as agents see it: the family plus its status, days until due or overdue, its usual Vendor, booking, Waiting on details and each history entry's Service details. */
+const houseJob = (group: MaintenanceGroup, today: string, vendors: Vendor[]) => ({
+  ...group, history: group.history.map(historyEntry), ...maintenanceStatus(group, today), usualVendor: usualVendor(group, vendors),
+  booking: bookingView(group.current, vendors), waiting: waitingView(group.current),
+})
 
 /** The Service details arguments `house_action` complete and `record_house_service` take. */
 export const SERVICE_FIELDS = ['done_by', 'vendor_id', 'cost', 'visit_notes']
@@ -179,4 +198,57 @@ export async function postponeHouse(store: MaintenanceStore, id: string, input: 
   try { result = await postponeMaintenance(store, group.current.id, by) }
   catch { throw new HouseError('Postponing failed: the job may have changed. Read get_house before retrying.') }
   return { job: (await listHouse(store)).find(g => g.id === group.id)!, bookingCleared: result.bookingCleared }
+}
+
+/** `book_house` arguments per state. */
+const BOOKING_FIELDS: Record<BookingChange['state'], string[]> = {
+  to_book: ['state', 'booker', 'vendor_id', 'waiting_on', 'follow_up'],
+  booked: ['state', 'date', 'time', 'booker', 'vendor_id'],
+  clear: ['state'],
+}
+/** Agent arguments as a booking change; `booker` "user" or "agent", `vendor_id` null = no Vendor. */
+function bookingChange(input: Input): BookingChange {
+  const state = input.state as BookingChange['state']
+  if (!Object.hasOwn(BOOKING_FIELDS, state as string)) throw new HouseError('state must be to_book, booked or clear')
+  for (const key of Object.keys(input)) if (!BOOKING_FIELDS[state].includes(key)) throw new HouseError(BOOKING_FIELDS.to_book.includes(key) || BOOKING_FIELDS.booked.includes(key) ? `${key} is not valid with state ${state}` : `Unknown field: ${key}`)
+  if (state === 'clear') return { state }
+  if (input.booker !== undefined && input.booker !== 'user' && input.booker !== 'agent') throw new HouseError('booker must be "user" or "agent"')
+  if (input.vendor_id !== undefined && input.vendor_id !== null && (typeof input.vendor_id !== 'string' || !input.vendor_id)) throw new HouseError('vendor_id must be a Vendor id from get_home_profile, or null for none')
+  const common = {
+    ...(input.booker === undefined ? {} : { booker: input.booker === 'agent' ? 'agent' as const : 'brandon' as const }),
+    ...(input.vendor_id === undefined ? {} : { vendorId: input.vendor_id as string | null }),
+  }
+  if (state === 'to_book') return { state, ...common }
+  if (input.date == null) throw new HouseError('booked needs date: the appointment day, YYYY-MM-DD')
+  if (input.time == null) throw new HouseError('booked needs time: the appointment time, HH:MM (24-hour, the user\'s timezone)')
+  const day = date(input.date, 'date')!
+  if (typeof input.time !== 'string' || !cleanTime(input.time)) throw new HouseError('time must be HH:MM (24-hour), e.g. 09:00')
+  return { state, date: day, time: input.time, ...common }
+}
+/**
+ * `book_house` To book's Waiting on: `waiting_on` a name (with an optional `follow_up` day), null = back to open, left
+ * out = unchanged. A follow-up day needs someone to wait on.
+ */
+function bookingWaiting(input: Input): Waiting | null | undefined {
+  if (input.follow_up != null && (typeof input.waiting_on !== 'string')) throw new HouseError('follow_up needs waiting_on: who the job is waiting on')
+  if (input.waiting_on === undefined) return undefined
+  if (input.waiting_on === null) return null
+  if (typeof input.waiting_on !== 'string' || !cleanWaitingOn(input.waiting_on) || input.waiting_on.trim().length > WAITING_ON_MAX) throw new HouseError(`waiting_on must be a name of at most ${WAITING_ON_MAX} characters, or null to stop waiting`)
+  return { on: input.waiting_on, followUp: date(input.follow_up, 'follow_up') }
+}
+/**
+ * `book_house`: To book (Booker, Vendor, optional waiting on someone with a follow-up day, all in one write), Booked
+ * (appointment date and time, optional Vendor and Booker) or clear, on the Job's open Occurrence, with the app's rules
+ * (`bookingPatch`). A Booker left out keeps the current one, else the agent; `agent` is recorded as who last changed it.
+ */
+export async function bookHouse(store: MaintenanceStore, id: string, input: Input, today: string, vendors: Vendor[], agent: string, now = new Date()) {
+  const change = bookingChange(input)
+  const waiting = bookingWaiting(input)
+  const group = (await listHouse(store)).find(g => g.id === id || g.current?.id === id)
+  if (!group?.current) throw new HouseError('Current maintenance item not found. If scheduling is pending, retry it first with house_action.')
+  if (group.archived) throw new HouseError('This job is archived. Use house_action restore before booking it.')
+  if (change.state !== 'clear' && change.vendorId && !vendors.some(v => v.id === change.vendorId)) throw new HouseError(`No Vendor with id ${change.vendorId}. Read get_home_profile for the ids, or add them with save_vendor.`)
+  try { await bookMaintenance(store, group.current.id, change, today, { by: agent, vendors, now, ...(waiting === undefined ? {} : { waiting }) }) }
+  catch (error) { throw new HouseError((error as Error).message) }
+  return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
 }

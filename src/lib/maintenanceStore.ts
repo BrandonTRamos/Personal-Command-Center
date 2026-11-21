@@ -243,20 +243,25 @@ export async function setUsualVendor(store: MaintenanceStore, id: string, vendor
   return group.current.id
 }
 
-/** Who is booking: `by` = the agent's name (left out for Brandon in the app); `vendors` to check the Vendor; `now` for when. */
-export type BookingOptions = { by?: string; vendors?: Vendor[]; now?: Date }
+/**
+ * Who is booking: `by` = the agent's name (left out for Brandon in the app); `vendors` to check the Vendor; `now` for when.
+ * `waiting` (To book only): also put the Job in Waiting on (`checkWaiting`), or back to open with null, in the same write.
+ */
+export type BookingOptions = { by?: string; vendors?: Vendor[]; now?: Date; waiting?: Waiting | null }
 
 /**
  * Marks a Job's open Occurrence To book or Booked, or clears its booking (`bookingPatch` in booking.ts); `id` is the Job's
  * or any of its Occurrences'. Booked sets the due date and time to the appointment. Refused on an archived Job.
  * Version-checked, so an edit or completion saved since the read wins. Returns the updated open Occurrence.
  */
-export async function bookMaintenance(store: MaintenanceStore, id: string, change: BookingChange, today: string, { by, vendors = [], now = new Date() }: BookingOptions = {}) {
+export async function bookMaintenance(store: MaintenanceStore, id: string, change: BookingChange, today: string, { by, vendors = [], now = new Date(), waiting }: BookingOptions = {}) {
+  if (waiting !== undefined && change.state !== 'to_book') throw new Error('Waiting on someone goes with To book only.')
   const task = await required(store, id)
   const [group] = maintenanceGroups((await store.list()).filter(t => t.maintenanceId === task.maintenanceId))
   if (group.archived) throw new Error('Restore this item before booking it.')
   if (!group.current) throw new Error('This job is waiting for its next occurrence. Retry it first.')
-  return store.update(group.current.id, bookingPatch(group.current, change, { today, now, by, vendors }), version(group.current))
+  const patch = bookingPatch(group.current, change, { today, now, by, vendors })
+  return store.update(group.current.id, waiting === undefined ? patch : { ...patch, ...checkWaiting(waiting, group.current, now) }, version(group.current))
 }
 
 /** When the waiting starts (`now`); for tests and agents. */
