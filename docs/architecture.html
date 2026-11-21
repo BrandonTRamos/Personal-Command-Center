@@ -512,6 +512,18 @@ const FEATURES = [
     ],
     files: ['src/lib/vendors.ts', 'src/lib/useVendors.ts', 'src/components/VendorSheet.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
   },
+  {
+    id: 'house-usual-vendor', area: 'House', name: 'A job\'s usual Vendor',
+    what: 'A House job can name the Vendor it usually uses, picked in the job sheet (or None). Its details show that Vendor with a number to tap and an address to email, and each Vendor in House > Home lists the jobs that use it. It carries on to the job\'s next occurrence. Removing a Vendor says how many jobs use it and leaves them with none.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync'],
+    flow: [
+      'The pick is saved as usualVendorId on the job\'s open Task occurrence through the version-checked maintenance save (refused while the job is archived).',
+      'Completing the job makes the next occurrence (in the app or task-repeat) with maintenanceSuccessor, which copies usualVendorId.',
+      'The details resolve the id against the live Vendor list (usualVendorOf); jobsUsingVendor lists a Vendor\'s jobs from their open occurrences.',
+      'Removing a Vendor deletes it first, then clearVendorLinks clears it from every open occurrence that names it (completed ones keep theirs). Agent tools reuse removeVendor and setUsualVendor.',
+    ],
+    files: ['src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/vendors.ts', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
+  },
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',

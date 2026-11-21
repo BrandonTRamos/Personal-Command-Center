@@ -16,7 +16,8 @@ export type VendorsApi = {
   /** Fields already checked with `checkVendor`; an optional field left out is cleared. */
   add: (fields: VendorFields) => void
   update: (id: string, fields: VendorFields) => void
-  remove: (id: string) => void
+  /** True once the server has deleted it (false: the red message is shown and the Vendor is back). */
+  remove: (id: string) => Promise<boolean>
 }
 
 /** A Vendor with the sheet's fields in place of its own: fields left out are cleared, who added it stays. */
@@ -44,7 +45,10 @@ function useLocalVendors(): VendorsApi {
       setVendors((prev) => [...prev, { id: crypto.randomUUID(), ...fields, createdAt: now, updatedAt: now }])
     }, []),
     update: useCallback((id: string, fields: VendorFields) => setVendors((prev) => prev.map((v) => (v.id === id ? withFields(v, fields) : v))), []),
-    remove: useCallback((id: string) => setVendors((prev) => prev.filter((v) => v.id !== id)), []),
+    remove: useCallback(async (id: string) => {
+      setVendors((prev) => prev.filter((v) => v.id !== id))
+      return true
+    }, []),
   }
 }
 
@@ -112,8 +116,8 @@ function useBackendVendors(): VendorsApi {
   const remove = useCallback(
     (id: string) => {
       const vendor = find(id)
-      if (!vendor) return
-      void write(id, null, `delete “${vendorLabel(vendor)}”`, () => client!.models.Vendor.delete({ id }))
+      if (!vendor) return Promise.resolve(false)
+      return write(id, null, `delete “${vendorLabel(vendor)}”`, () => client!.models.Vendor.delete({ id }))
     },
     [find, write],
   )

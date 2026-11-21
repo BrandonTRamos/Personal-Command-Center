@@ -1,5 +1,5 @@
 import seed from '../data/maintenance.json'
-import type { Task } from '../data/types'
+import type { Task, Vendor } from '../data/types'
 import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
 
@@ -18,8 +18,8 @@ export const MAINTENANCE_WHO = ['DIY', 'Pro'] as const
 export type MaintenanceWho = typeof MAINTENANCE_WHO[number]
 /** The label as a DIY / Pro choice; null for a mixed imported label nobody has picked yet (counts as neither). */
 export const maintenanceWhoChoice = (label: string | null | undefined): MaintenanceWho | null => MAINTENANCE_WHO.find(who => who === label) ?? null
-/** `who` left out keeps the Job's current label. */
-export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string; who?: MaintenanceWho }
+/** `who` left out keeps the Job's current label; `usualVendorId` left out keeps its usual Vendor, null clears it. */
+export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string; who?: MaintenanceWho; usualVendorId?: string | null }
 
 export const maintenanceDate = (date: string | null | undefined) => date
   ? new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -183,7 +183,26 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     nextId: undefined,
     done: false, doneAt: undefined, createdAt: undefined, updatedAt: undefined,
     notes: task.notes, maintenanceError: undefined,
+    // The usual Vendor carries on; `occurrenceAfter` (shared with ordinary tasks) doesn't know it.
+    usualVendorId: task.usualVendorId,
   }
+}
+
+/**
+ * The fields on an open Occurrence that point at a Vendor. Removing a Vendor clears each of them (`clearVendorLinks`);
+ * the booking Vendor joins this list when booking exists.
+ */
+export const VENDOR_LINKS = ['usualVendorId'] as const satisfies readonly (keyof Task)[]
+
+/** The Vendor a Job usually uses: its open Occurrence's link, if that Vendor is still in the list. */
+export function usualVendorOf(group: MaintenanceGroup, vendors: Vendor[]): Vendor | undefined {
+  const id = group.current?.usualVendorId
+  return id ? vendors.find(v => v.id === id) : undefined
+}
+
+/** The Jobs (archived ones too) whose open Occurrence names this Vendor as its usual one. */
+export function jobsUsingVendor(groups: MaintenanceGroup[], vendorId: string): MaintenanceGroup[] {
+  return groups.filter(g => g.current?.usualVendorId === vendorId)
 }
 
 export type PostponeBy = { days: number } | { date: string }

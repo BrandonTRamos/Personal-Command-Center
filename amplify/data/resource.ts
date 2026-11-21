@@ -55,6 +55,11 @@ const schema = a.schema({
       maintenanceArchived: a.boolean(),
       maintenanceError: a.string(),
       /**
+       * On a Job's open Occurrence: the id of the Vendor it usually uses (House > Home). Copied to the next Occurrence;
+       * cleared from open Occurrences when that Vendor is removed (`clearVendorLinks`).
+       */
+      usualVendorId: a.string(),
+      /**
        * Set while the task is waiting on someone else (src/lib/waiting.ts): when it started. Cleared when it goes back
        * to open; kept when it's completed, so unchecking it returns it to waiting.
        */

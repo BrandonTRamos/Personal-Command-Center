@@ -261,7 +261,7 @@ function App() {
         />
       )}
       {adding && <AddTaskSheet due={adding.due} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
-      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFactsApi.facts} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
+      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFactsApi.facts} vendors={vendorsApi.vendors} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
       {openTask && !openMaintenance && (
         <TaskDetailSheet
           key={openTask.id}

@@ -51,6 +51,8 @@ export type Task = {
   maintenanceArchived?: boolean
   /** Retryable recurrence reconciliation failure, displayed in House. */
   maintenanceError?: string
+  /** On a Job's open Occurrence: the Vendor it usually uses. Carried to the next Occurrence; cleared when the Vendor is removed. */
+  usualVendorId?: string
   /** ISO datetime it started waiting on someone else; unset when open (src/lib/waiting.ts). Kept once completed. */
   waitingSince?: string
   /** Who or what it's waiting on, e.g. "Mike". */

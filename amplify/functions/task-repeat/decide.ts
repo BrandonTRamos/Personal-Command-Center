@@ -40,6 +40,7 @@ export function taskFromImage(image: Image | undefined): Task | null {
     maintenanceFrequency: str(image, 'maintenanceFrequency'),
     maintenanceArchived: image.maintenanceArchived?.BOOL,
     maintenanceError: str(image, 'maintenanceError'),
+    usualVendorId: str(image, 'usualVendorId'),
   }
 }
 

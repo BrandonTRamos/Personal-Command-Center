@@ -10,6 +10,8 @@ The MCP connector exposes `get_house`, `add_house`, `update_house`, `house_actio
   - `needs_scheduling`: no due date yet. This is not overdue: ask Brandon for a date rather than reminding him to do the job.
   - `null` with `pending: true`: the job was completed and its next occurrence is waiting on a `retry`.
 
+  An occurrence may carry `usualVendorId`, the id of the Vendor the job usually uses (Brandon picks it in the app). It carries on to the next occurrence and is cleared when that Vendor is removed; `update_house` leaves it unchanged.
+
   `daysUntilDue` is set for dated jobs not overdue, `daysOverdue` for overdue ones; the other is `null`. The status goes by the due date alone. `update_house` and `house_action` return the job with the same fields.
 - `get_house` with `within_days` (a whole number from 0 to 365) returns only jobs that need attention: not archived, and overdue, due today, due within that many days, in `needs_scheduling`, or pending a retry. `within_days: 14` suits a weekly check. Without it every job is returned, archived ones included. Any other argument, or a value outside 0 to 365, is refused. Keys that already have `get_house` can use it; no new key is needed.
 - `add_house` creates a job with a title, area, who performs it and one of the app's frequency labels. Optional instructions, notes, due date, interval, seasonal anchor and last-done date follow the app's scheduling rules. Read first to avoid duplicates; if a create response is lost, read again before retrying. If recording last-done fails after creation, the error includes the new job ID.

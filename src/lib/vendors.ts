@@ -82,3 +82,10 @@ export function vendorLabel(vendor: Pick<Vendor, 'name'>): string {
   const name = vendor.name.trim()
   return name.length > 40 ? `${name.slice(0, 39)}…` : name
 }
+
+/** The confirmation before removing a Vendor: how many Jobs use it, which go back to having no usual Vendor. */
+export function vendorRemovalMessage(vendor: Pick<Vendor, 'name'>, jobs: number): string {
+  const start = `“${vendor.name.trim()}” will be removed from your Vendors.`
+  if (!jobs) return `${start} No jobs use it.`
+  return `${start} ${jobs} ${jobs === 1 ? 'job uses' : 'jobs use'} it and will have no usual vendor.`
+}

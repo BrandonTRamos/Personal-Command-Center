@@ -172,6 +172,7 @@ function useLocalTasks(): TaskApi {
     archive: (id, archived) => maintenanceActions(store, today, reportMaintenanceError).archive(id, archived),
     retry: id => maintenanceActions(store, today, reportMaintenanceError).retry(id),
     postpone: (id, by) => maintenanceActions(store, today, reportMaintenanceError).postpone(id, by),
+    removeVendor: (vendorId, deleteVendor) => maintenanceActions(store, today, reportMaintenanceError).removeVendor(vendorId, deleteVendor),
   }), [store])
 
   const toggle = useCallback((id: string) => {

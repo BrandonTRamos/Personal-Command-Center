@@ -274,7 +274,7 @@ export function DesktopApp({
       {adding && (
         <AddTaskSheet due={adding.due} onAdd={onAdd} categories={categories} onClose={() => setAdding(null)} />
       )}
-      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFacts.facts} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
+      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFacts.facts} vendors={vendors.vendors} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
       {openTask && !openMaintenance && (
         <TaskDetailSheet
           key={openTask.id}
