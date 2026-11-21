@@ -6,7 +6,7 @@ const now = Date.parse('2026-11-08T12:00:00.000Z')
 describe('key permissions and expiry', () => {
   it('creates explicit default permissions and a 90-day expiry', () => {
     expect(newKeyPolicy(undefined, now)).toEqual({
-      scopes: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing'],
+      scopes: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'get_today', 'publish_briefing'],
       expiresAt: '2027-02-06T12:00:00.000Z',
     })
     expect(newKeyPolicy(['get_today'], now).scopes).toEqual(['get_today'])
@@ -51,7 +51,7 @@ describe('key permissions and expiry', () => {
 
   it('accepts legacy keys migrated with every tool, before or after the notes tools existed, but not fewer', () => {
     const grace = { expiresAt: '2026-12-08T12:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z' }
-    const all = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing']
+    const all = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'get_today', 'publish_briefing']
     expect(keyPolicy({ ...grace, scopes: all }, now)).toMatchObject({ kind: 'active', scopes: all, rotationNeeded: true })
     expect(keyPolicy({ ...grace, scopes: ['add_summary', 'add_task', 'get_today'] }, now)).toEqual({ kind: 'invalid' })
   })
@@ -60,5 +60,11 @@ describe('key permissions and expiry', () => {
     const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
     expect(policy).toMatchObject({ kind: 'active', scopes: before })
     expect(policy.kind === 'active' && policy.scopes).not.toContain('postpone_house')
+  })
+  it('leaves keys made before the Home profile tools without them', () => {
+    const before = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing']
+    const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
+    expect(policy).toMatchObject({ kind: 'active', scopes: before })
+    expect(policy.kind === 'active' && policy.scopes).not.toContain('save_home_fact')
   })
 })

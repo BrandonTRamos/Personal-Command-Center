@@ -15,10 +15,10 @@ The tools use the same rules as the app. A duplicate (same label and area) is re
 
 **Status:** ready-for-agent
 
-- [ ] `get_home_profile` returns every fact with its id, label, value, area and who added it, grouped by area
-- [ ] `save_home_fact` adds, edits and removes, and a fact it adds shows in the app's Home view with the agent's name
-- [ ] Bad or missing fields, an unknown id, an unknown argument and a duplicate are each refused with a clear message; the duplicate message includes the existing fact's id
-- [ ] Both tools are new key permissions: listed in Settings for new keys, refused for a key without them
-- [ ] The tool descriptions tell the agent to read the profile before guessing an equipment detail, and to save a fact when Brandon states one
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] `get_home_profile` returns every fact with its id, label, value, area and who added it, grouped by area
+- [x] `save_home_fact` adds, edits and removes, and a fact it adds shows in the app's Home view with the agent's name
+- [x] Bad or missing fields, an unknown id, an unknown argument and a duplicate are each refused with a clear message; the duplicate message includes the existing fact's id
+- [x] Both tools are new key permissions: listed in Settings for new keys, refused for a key without them
+- [x] The tool descriptions tell the agent to read the profile before guessing an equipment detail, and to save a fact when Brandon states one
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
