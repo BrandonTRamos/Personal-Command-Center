@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { mockTasks } from '../data/mock'
-import type { NewTask, Task, TaskPatch, Waiting } from '../data/types'
+import type { NewTask, Task, TaskPatch, Vendor, Waiting } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
@@ -131,7 +131,15 @@ const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
 const untouchedNext = (tasks: Task[], id: string) =>
   tasks.find((t) => t.repeatOf === id && !t.done && (!t.updatedAt || t.updatedAt === t.createdAt))
 
-function useLocalTasks(): TaskApi {
+/** The current Vendor list as a stable getter, so maintenance actions use the latest list without being rebuilt. */
+function useVendorList(list: Vendor[]) {
+  const ref = useRef(list)
+  useEffect(() => { ref.current = list }, [list])
+  return useCallback(() => ref.current, [])
+}
+
+function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
+  const vendors = useVendorList(vendorList)
   const [tasks, setTasks] = useState<Task[]>(() => mockTasks(new Date()))
   const taskRef = useRef(tasks)
   useEffect(() => { taskRef.current = tasks }, [tasks])
@@ -167,13 +175,14 @@ function useLocalTasks(): TaskApi {
     import: () => maintenanceActions(store, today, reportMaintenanceError).import(),
     fillAnchors: () => maintenanceActions(store, today, reportMaintenanceError).fillAnchors(),
     save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
-    complete: (id, date) => maintenanceActions(store, today, reportMaintenanceError).complete(id, date),
+    complete: (id, date, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).complete(id, date, details),
+    recordService: (id, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).recordService(id, details),
     undo: id => maintenanceActions(store, today, reportMaintenanceError).undo(id),
     archive: (id, archived) => maintenanceActions(store, today, reportMaintenanceError).archive(id, archived),
     retry: id => maintenanceActions(store, today, reportMaintenanceError).retry(id),
     postpone: (id, by) => maintenanceActions(store, today, reportMaintenanceError).postpone(id, by),
     removeVendor: (vendorId, deleteVendor) => maintenanceActions(store, today, reportMaintenanceError).removeVendor(vendorId, deleteVendor),
-  }), [store])
+  }), [store, vendors])
 
   const toggle = useCallback((id: string) => {
     const item = taskRef.current.find(t => t.id === id)
@@ -251,7 +260,8 @@ function useLocalTasks(): TaskApi {
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
 // A cold start shows the tasks saved on this device until the live query has the complete list (useSavedCopy).
-function useBackendTasks(): TaskApi {
+function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
+  const vendors = useVendorList(vendorList)
   const { saved, accept } = useSavedCopy<Task>('tasks', undefined, savedWindow)
   const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
   const store = useMemo(() => maintenanceDataStore({
@@ -269,7 +279,7 @@ function useBackendTasks(): TaskApi {
       ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'delete', id, {}, expected)
       : client!.models.Task.delete({ id }),
   }, () => tasks, write), [tasks, write])
-  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError), [store])
+  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError, vendors), [store, vendors])
   const resumed = useResumeCount()
 
   // The live list: open tasks, recent completions and maintenance rows (taskFeed.ts), not every task ever completed.
@@ -515,4 +525,5 @@ function useBackendTasks(): TaskApi {
   }
 }
 
-export const useTasks = backendConfigured ? useBackendTasks : useLocalTasks
+/** `vendors` (House's Vendor list) names the Vendor on Service details and gives who did it its default. */
+export const useTasks: (vendors?: Vendor[]) => TaskApi = backendConfigured ? useBackendTasks : useLocalTasks

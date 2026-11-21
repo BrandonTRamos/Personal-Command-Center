@@ -53,6 +53,16 @@ export type Task = {
   maintenanceError?: string
   /** On a Job's open Occurrence: the Vendor it usually uses. Carried to the next Occurrence; cleared when the Vendor is removed. */
   usualVendorId?: string
+  /**
+   * Service details, on a completed Occurrence only (src/lib/serviceDetails.ts). Who did it, as the name at the time
+   * (unset = Brandon), so removing a Vendor never changes history; with the Vendor's id when one was picked.
+   */
+  serviceBy?: string
+  serviceVendorId?: string
+  /** What it cost, in dollars (0 to 1,000,000, cents at most). */
+  serviceCost?: number
+  /** Notes on the visit, separate from the Job's own notes. */
+  serviceNotes?: string
   /** ISO datetime it started waiting on someone else; unset when open (src/lib/waiting.ts). Kept once completed. */
   waitingSince?: string
   /** Who or what it's waiting on, e.g. "Mike". */

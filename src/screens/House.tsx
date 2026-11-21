@@ -6,6 +6,7 @@ import type { VendorsApi } from '../lib/useVendors'
 import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/vendors'
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
+import { serviceSummary } from '../lib/serviceDetails'
 import { jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
@@ -107,7 +108,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
             {list(filter === 'archived' ? 'Archived items' : filter === 'needs' ? 'Needs scheduling' : 'Your checklist', checklist)}
             {!checklist.length && <p className="house-empty">{filter === 'archived' ? 'No archived items.' : filter === 'needs' ? 'Every active item has a date.' : 'No active items. Restore jobs from Archived.'}</p>}
           </>}
-          {view === 'history' && <section className="house-group"><h2>Service history<span>{history.length}</span></h2><p className="maintenance-help">Kept permanently, including archived jobs.</p>{history.length ? <div className="house-list">{history.map(task => <button key={task.id} type="button" className="house-row" onClick={() => setOpenId(task.id)}><span className="house-history-check" aria-hidden="true">✓</span><span className="house-row-body"><strong>{task.title}</strong><span>{maintenanceDate(task.doneAt)} · {task.maintenanceArea}{task.maintenanceWho && ` · ${task.maintenanceWho}`}</span></span><ChevronRightIcon size={17} /></button>)}</div> : <p className="house-empty">No work recorded yet. Mark a job done to start its service history.</p>}</section>}
+          {view === 'history' && <section className="house-group"><h2>Service history<span>{history.length}</span></h2><p className="maintenance-help">Kept permanently, including archived jobs.</p>{history.length ? <div className="house-list">{history.map(task => <button key={task.id} type="button" className="house-row" onClick={() => setOpenId(task.id)}><span className="house-history-check" aria-hidden="true">✓</span><span className="house-row-body"><strong>{task.title}</strong><span>{maintenanceDate(task.doneAt)} · {task.maintenanceArea}{task.maintenanceWho && ` · ${task.maintenanceWho}`}</span><small className="house-service">{serviceSummary(task)}</small></span><ChevronRightIcon size={17} /></button>)}</div> : <p className="house-empty">No work recorded yet. Mark a job done to start its service history.</p>}</section>}
           {view === 'home' && <div className="house-home">
             <section className="house-group house-profile"><h2>Home profile<button type="button" className="btn ghost house-home-add" onClick={() => setEditingFact('new')}><PlusIcon size={16} />Add fact</button></h2>
               <p className="maintenance-help">Facts your jobs depend on, filed by area. Each job shows the facts for its area.</p>

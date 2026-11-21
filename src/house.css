@@ -86,6 +86,14 @@
 .maintenance-history-small { list-style:none; padding:0; margin:0; }
 .maintenance-history-small li { display:flex; flex-direction:column; gap:4px; padding:4px 0 14px 12px; border-left:2px solid var(--border); font-size:11px; }
 .maintenance-history-small span { color:var(--text-2); line-height:1.7; }
+/* Each Service history entry opens to show and edit its Service details. */
+.maintenance-history-small li { padding:0 0 6px 0; }
+.maintenance-history-small button { display:flex; flex-direction:column; gap:3px; width:100%; min-height:44px; padding:6px 8px 8px 12px; border:0; border-radius:0 10px 10px 0; background:none; color:var(--text); font:inherit; font-size:11px; text-align:left; }
+.maintenance-history-small button:not(:disabled):hover,.maintenance-history-small button:not(:disabled):active { background:var(--press); }
+.maintenance-history-small li[data-current] { border-left-color:var(--accent); }
+.maintenance-history-small button:disabled { opacity:1; cursor:default; }
+.maintenance-history-small small,.house-row small.house-service { color:var(--text-2); font-size:11px; }
+.maintenance-service-edit { border-top:1px solid var(--border); margin-top:20px; padding-top:3px; }
 .maintenance-archive { margin-top:24px; min-height:44px; }
 .maintenance-notice { margin-top:16px; background:var(--chip); padding:13px; border-radius:12px; font-size:12px; line-height:1.8; }
 .maintenance-notice .btn { display:block; margin-top:10px; }

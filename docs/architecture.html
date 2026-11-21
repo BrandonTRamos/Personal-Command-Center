@@ -526,6 +526,18 @@ const FEATURES = [
     ],
     files: ['src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/vendors.ts', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/functions/mcp/house.ts', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
   },
+  {
+    id: 'house-service-details', area: 'House', name: 'Service details on completed jobs',
+    what: 'Each completed House occurrence can record who did it (you, a Vendor, or a typed name for a one-off hire), what it cost and notes on the visit. Fill them in when you mark a job done from its details, or later from History or the job\'s Service history (a quick swipe completion and recorded last-done dates too). History and the details show who did each visit and what it cost.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'Mark done sends the details with the completion: completeMaintenance checks them (checkServiceDetails) and writes serviceBy, serviceVendorId, serviceCost and serviceNotes in the same version-checked write as done. Who did it left out (a swipe on Today) defaults to the usual Vendor for a Pro job, else Brandon (defaultServiceWho).',
+      'A Vendor\'s name is stored as text at the time, so removing the Vendor later never changes history.',
+      'Editing later goes through recordMaintenanceService: completed entries only, only the given fields, version-checked; the open occurrence and the due date are never touched.',
+      'maintenanceSuccessor clears all four fields, so the next occurrence starts with none.',
+    ],
+    files: ['src/lib/serviceDetails.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/ServiceDetailsFields.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
+  },
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',

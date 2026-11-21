@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Task } from '../data/types'
+import type { Task, Vendor } from '../data/types'
 import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor } from './maintenance'
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -442,5 +442,118 @@ describe('a job\'s usual vendor', () => {
     expect(await clearVendorLinks(m.store, 'v1')).toEqual({ cleared: 1, failed: 1 })
     expect(await m.store.get(monthly.id)).toMatchObject({ notes: 'Edited', usualVendorId: undefined })
     expect((await m.store.get(fewYears.id))?.usualVendorId).toBe('v1')
+  })
+})
+
+describe('service details', () => {
+  const seed = maintenanceSeed(today)
+  const monthly = seed.find(t => t.maintenanceFrequency === 'Monthly' && t.maintenanceWho === 'DIY')!
+  const pro = seed.find(t => t.maintenanceWho === 'Pro')!
+  const acme: Vendor = { id: 'v1', name: 'Acme Heating' }
+  const vendors = [acme, { id: 'v2', name: 'Lawn Doctor' }]
+  const completed = async (store: MaintenanceStore, id: string) => maintenanceGroups(await store.list()).find(g => g.id === id)!.history[0]
+
+  it('are recorded on the completed occurrence in the same write as the completion', async () => {
+    const m = memory([monthly])
+    const writes: Partial<Task>[] = []
+    m.onUpdate(async (_, patch) => { writes.push(patch) })
+    await completeMaintenance(m.store, monthly.id, today, today, { details: { who: { vendorId: 'v1' }, cost: 120.5, notes: 'Replaced the igniter.' }, vendors })
+    expect(writes[0]).toMatchObject({ done: true, serviceBy: 'Acme Heating', serviceVendorId: 'v1', serviceCost: 120.5, serviceNotes: 'Replaced the igniter.' })
+    expect(await completed(m.store, monthly.id)).toMatchObject({ done: true, doneAt: today, serviceBy: 'Acme Heating', serviceCost: 120.5 })
+  })
+  it('default who did it to the usual vendor for a Pro job and to Brandon for a DIY one, and accept a typed name', async () => {
+    const m = memory([{ ...pro, usualVendorId: 'v1' }, { ...monthly, usualVendorId: 'v1' }])
+    await completeMaintenance(m.store, pro.id, today, today, { vendors })
+    await completeMaintenance(m.store, monthly.id, today, today, { vendors })
+    expect(await completed(m.store, pro.id)).toMatchObject({ serviceBy: 'Acme Heating', serviceVendorId: 'v1' })
+    expect(await completed(m.store, monthly.id)).toMatchObject({ serviceBy: undefined, serviceVendorId: undefined })
+    const typed = memory([{ ...pro, usualVendorId: 'v1' }])
+    await completeMaintenance(typed.store, pro.id, today, today, { details: { who: { name: '  Joe from next door ' } }, vendors })
+    expect(await completed(typed.store, pro.id)).toMatchObject({ serviceBy: 'Joe from next door', serviceVendorId: undefined })
+  })
+
+  it('count a mixed imported label as not Pro, and a usual vendor no longer in the list as nobody', async () => {
+    const mixed = seed.find(t => t.maintenanceWho === 'DIY or Pro')!
+    const m = memory([{ ...mixed, usualVendorId: 'v1' }, { ...pro, usualVendorId: 'gone' }])
+    await completeMaintenance(m.store, mixed.id, today, today, { vendors })
+    await completeMaintenance(m.store, pro.id, today, today, { vendors })
+    expect((await completed(m.store, mixed.id)).serviceBy).toBeUndefined()
+    expect((await completed(m.store, pro.id)).serviceBy).toBeUndefined()
+  })
+  it('never pass to the next occurrence, with a repeat rule or without one', async () => {
+    const fewYears = seed.find(t => t.maintenanceFrequency === 'Every few years')!
+    const m = memory([monthly, fewYears])
+    const details = { who: { vendorId: 'v1' }, cost: 80, notes: 'Done.' }
+    await completeMaintenance(m.store, monthly.id, today, today, { details, vendors })
+    await completeMaintenance(m.store, fewYears.id, today, today, { details, vendors })
+    for (const id of [monthly.id, fewYears.id]) {
+      const next = maintenanceGroups(await m.store.list()).find(g => g.id === id)!.current!
+      expect(next.repeatOf).toBe(id)
+      expect(next).toMatchObject({ serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: undefined })
+    }
+  })
+  it('can be added and changed later on a quick completion, changing only the fields given', async () => {
+    const m = memory([monthly])
+    await completeMaintenance(m.store, monthly.id, today, today) // a swipe on Today: no details
+    const entry = await completed(m.store, monthly.id)
+    const nextBefore = maintenanceGroups(await m.store.list())[0].current!
+    await recordMaintenanceService(m.store, entry.id, { who: { vendorId: 'v2' }, cost: 45 }, vendors)
+    await recordMaintenanceService(m.store, entry.id, { notes: 'Bill came a week later.' }, vendors)
+    expect(await m.store.get(entry.id)).toMatchObject({ done: true, doneAt: today, title: entry.title, description: entry.description,
+      serviceBy: 'Lawn Doctor', serviceVendorId: 'v2', serviceCost: 45, serviceNotes: 'Bill came a week later.' })
+    await recordMaintenanceService(m.store, entry.id, { who: null, cost: null }, vendors)
+    expect(await m.store.get(entry.id)).toMatchObject({ serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: 'Bill came a week later.' })
+    // The open occurrence and when the job is next due are untouched.
+    expect(maintenanceGroups(await m.store.list())[0].current).toEqual(nextBefore)
+  })
+
+  it('can be recorded on an initial last-done entry, but never on an open occurrence', async () => {
+    const m = memory([monthly])
+    await saveMaintenance(m.store, monthly.id, { title: monthly.title, description: '', notes: '', due: null, lastDone: '2026-10-01' }, today)
+    const [group] = maintenanceGroups(await m.store.list())
+    const dueBefore = group.current!.due
+    await recordMaintenanceService(m.store, group.history[0].id, { cost: 19.99 }, vendors)
+    expect((await m.store.get(group.history[0].id))?.serviceCost).toBe(19.99)
+    await expect(recordMaintenanceService(m.store, group.current!.id, { cost: 10 }, vendors)).rejects.toThrow(/Mark the job done first/)
+    expect((await m.store.get(group.current!.id))?.due).toBe(dueBefore)
+    await expect(recordMaintenanceService(m.store, 'nope', { cost: 10 }, vendors)).rejects.toThrow(/no longer available/)
+  })
+
+  it('never overwrite a change saved since they were read', async () => {
+    const m = memory([monthly])
+    await completeMaintenance(m.store, monthly.id, today, today)
+    const entry = await completed(m.store, monthly.id)
+    m.onUpdate(async id => { m.rows.set(id, { ...m.rows.get(id)!, serviceCost: 99, updatedAt: 'elsewhere' }) })
+    await expect(recordMaintenanceService(m.store, entry.id, { notes: 'Mine' }, vendors)).rejects.toThrow()
+    const after = await m.store.get(entry.id)
+    expect(after?.serviceCost).toBe(99)
+    expect(after?.serviceNotes).toBeUndefined()
+  })
+  it('that break the rules refuse the completion and leave the job open', async () => {
+    const m = memory([monthly])
+    await expect(completeMaintenance(m.store, monthly.id, today, today, { details: { cost: -5 }, vendors })).rejects.toThrow(/negative/)
+    await expect(completeMaintenance(m.store, monthly.id, today, today, { details: { notes: 'x'.repeat(5001) }, vendors })).rejects.toThrow(/5000/)
+    expect((await m.store.get(monthly.id))?.done).toBe(false)
+    expect(await m.store.list()).toHaveLength(1)
+  })
+
+  it('keep the vendor’s name after the vendor is removed', async () => {
+    const m = memory([{ ...pro, usualVendorId: 'v1' }])
+    await completeMaintenance(m.store, pro.id, today, today, { vendors })
+    await removeVendor(m.store, 'v1', async () => {})
+    expect(await completed(m.store, pro.id)).toMatchObject({ serviceBy: 'Acme Heating' })
+    expect(maintenanceGroups(await m.store.list())[0].current?.usualVendorId).toBeUndefined()
+  })
+
+  it('don’t stop a completion being undone', async () => {
+    const m = memory([monthly])
+    await completeMaintenance(m.store, monthly.id, today, today, { details: { who: { vendorId: 'v1' }, cost: 30 }, vendors })
+    await undoMaintenance(m.store, monthly.id)
+    const [group] = maintenanceGroups(await m.store.list())
+    expect(group.history).toEqual([])
+    expect(group.current).toMatchObject({ id: monthly.id, done: false })
+    // Completing again records what's given this time.
+    await completeMaintenance(m.store, monthly.id, today, today, { details: { who: null, cost: 35 }, vendors })
+    expect(await completed(m.store, monthly.id)).toMatchObject({ serviceBy: undefined, serviceCost: 35 })
   })
 })

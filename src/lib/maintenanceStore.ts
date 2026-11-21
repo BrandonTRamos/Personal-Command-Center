@@ -1,4 +1,5 @@
-import type { Task } from '../data/types'
+import type { Task, Vendor } from '../data/types'
+import { checkServiceDetails, defaultServiceWho, NO_SERVICE_DETAILS, type ServiceDetails } from './serviceDetails'
 import {
   maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice, needsDefaultAnchor,
   postponedDue, VENDOR_LINKS, type MaintenancePatch, type PostponeBy,
@@ -121,13 +122,21 @@ function validateCompletion(date: string, today: string) {
   if (date > today) throw new Error('Completion cannot be in the future.')
 }
 
-export async function completeMaintenance(store: MaintenanceStore, id: string, date: string, today: string) {
+/**
+ * What a completion can carry: Service details (a field left out stays as it is; who did it left out takes the default,
+ * `defaultServiceWho`) and the Vendor list, for Vendor names and that default.
+ */
+export type CompletionOptions = { details?: ServiceDetails; vendors?: Vendor[] }
+
+export async function completeMaintenance(store: MaintenanceStore, id: string, date: string, today: string, { details = {}, vendors = [] }: CompletionOptions = {}) {
   validateCompletion(date, today)
   const task = await required(store, id)
   const root = await required(store, task.maintenanceId!)
   if (root.maintenanceArchived) throw new Error('Restore this item before recording work.')
   if (!task.done) {
-    try { await store.update(id, { done: true, doneAt: date, maintenanceError: undefined }, version(task)) }
+    // Checked before anything is written, so a bad cost refuses the completion rather than half-saving it.
+    const service = checkServiceDetails({ ...details, who: details.who === undefined ? defaultServiceWho(task, vendors) : details.who }, vendors)
+    try { await store.update(id, { done: true, doneAt: date, maintenanceError: undefined, ...service }, version(task)) }
     catch (error) { if (!(await required(store, id)).done) throw error }
   }
   await ensureMaintenanceNext(store, id)
@@ -199,8 +208,22 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
       ...task, maintenanceWho: who, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
       done: true, doneAt: patch.lastDone, nextId: undefined, repeatOf: undefined,
       createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
+      ...NO_SERVICE_DETAILS,
     })
   }
+}
+
+/**
+ * Adds or changes Service details on a completed Occurrence (any, including an initial last-done entry or one on an
+ * archived Job), at any time. Only those fields change, only the ones given; the entry's date, title and instructions
+ * stay fixed and the open Occurrence is never touched. Version-checked, so a change saved since the read wins.
+ */
+export async function recordMaintenanceService(store: MaintenanceStore, id: string, details: ServiceDetails, vendors: Vendor[]) {
+  const task = await required(store, id)
+  if (!task.done) throw new Error('Only completed entries have service details. Mark the job done first.')
+  const fields = checkServiceDetails(details, vendors)
+  if (!Object.keys(fields).length) return task
+  return store.update(id, fields, version(task))
 }
 
 /**
@@ -258,7 +281,10 @@ export type MaintenanceActions = {
   import: () => Promise<boolean>
   fillAnchors: () => Promise<boolean>
   save: (id: string, patch: MaintenancePatch) => Promise<boolean>
-  complete: (id: string, date?: string) => Promise<boolean>
+  /** Who did it left out of `details` takes the default (`defaultServiceWho`), so a swipe on Today records it too. */
+  complete: (id: string, date?: string, details?: ServiceDetails) => Promise<boolean>
+  /** Adds or changes Service details on a completed entry. */
+  recordService: (id: string, details: ServiceDetails) => Promise<boolean>
   undo: (id: string) => Promise<boolean>
   archive: (id: string, archived: boolean) => Promise<boolean>
   retry: (id: string) => Promise<boolean>
@@ -267,7 +293,8 @@ export type MaintenanceActions = {
   removeVendor: (vendorId: string, deleteVendor: (id: string) => Promise<boolean>) => Promise<boolean>
 }
 
-export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void): MaintenanceActions {
+/** `vendors` gives the current Vendor list, for Service details' Vendor names and who-did-it default. */
+export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void, vendors: () => Vendor[] = () => []): MaintenanceActions {
   const run = async (what: string, action: () => Promise<void>) => {
     try { await action(); return true } catch (error) { onError(what, error); return false }
   }
@@ -278,7 +305,8 @@ export function maintenanceActions(store: MaintenanceStore, today: () => string,
       if (failed) throw new Error(`${failed} seasonal ${failed === 1 ? 'job' : 'jobs'} could not be scheduled.`)
     }),
     save: (id, patch) => run('save maintenance', () => saveMaintenance(store, id, patch, today())),
-    complete: (id, date) => run('record maintenance', () => completeMaintenance(store, id, date ?? today(), today())),
+    complete: (id, date, details) => run('record maintenance', () => completeMaintenance(store, id, date ?? today(), today(), { details, vendors: vendors() })),
+    recordService: (id, details) => run('save the service details', async () => { await recordMaintenanceService(store, id, details, vendors()) }),
     undo: id => run('undo maintenance', () => undoMaintenance(store, id)),
     archive: (id, archived) => run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
     retry: id => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),

@@ -66,7 +66,9 @@ function App() {
   // iOS only raises the keyboard for a field focused during the tap itself; the search sheet loads a moment later, so
   // this hidden field takes focus in the tap and hands it to the sheet's search box (the keyboard stays up).
   const keyboardRef = useRef<HTMLInputElement>(null)
-  const taskApi = useTasks()
+  // The Vendor list (House > Home), loaded once so it's ready when House opens; completing a job names its Vendor from it.
+  const vendorsApi = useVendors()
+  const taskApi = useTasks(vendorsApi.vendors)
   const { tasks: allTasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder } = taskApi
   const tasks = useMemo(() => regularTasks(allTasks), [allTasks])
   const events = useEvents()
@@ -93,8 +95,6 @@ function App() {
   const notesApi = useNotes()
   // House's Home facts live here too, so a job opened from Today or Tasks shows the facts for its area.
   const homeFactsApi = useHomeFacts()
-  // And the Vendor list (House > Home), loaded once so it's ready when House opens.
-  const vendorsApi = useVendors()
   const research = useMemo(() => newResearch(notesApi.notes, notesApi.followUps), [notesApi.notes, notesApi.followUps])
   // One update opens that note; several open Notes, where they're marked New.
   const openResearch = () => {
