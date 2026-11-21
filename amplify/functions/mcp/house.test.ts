@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse, recordHouseService } from './house'
+import { bookHouse, createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse, recordHouseService } from './house'
 import { bookMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import type { Task, Vendor } from '../../../src/data/types'
 
@@ -255,6 +255,96 @@ describe('House MCP operations', () => {
       for (const action of ['undo', 'archive', 'restore', 'retry'])
         await expect(houseAction(store, task.id, action, undefined, on, vendors, { cost: 10 })).rejects.toThrow('cost is only valid for complete. Use record_house_service to change a completed entry\'s Service details.')
       expect((await listHouse(store))[0]).toMatchObject({ archived: false, history: [{ id: task.id, done: true }] })
+    })
+  })
+
+  describe('booking a job (book_house)', () => {
+    const on = '2026-11-20'
+    const now = new Date('2026-11-20T15:00:00Z')
+    const vendors: Vendor[] = [{ id: 'v1', name: 'Lawn Doctor', phone: '555-0100' }, { id: 'v2', name: 'Pine State' }]
+    async function job(fields: Record<string, unknown> = {}) {
+      const store = memory()
+      const task = await createHouse(store, { title: 'Service AC', area: 'HVAC', who: 'Pro', frequency: 'Yearly', due: '2026-12-01', ...fields }, on, 'Agent')
+      return { store, task }
+    }
+
+    it('marks a job To book with the agent as Booker and who last changed it, leaving its due date', async () => {
+      const { store, task } = await job()
+      const result = await bookHouse(store, task.id, { state: 'to_book', vendor_id: 'v1' }, on, vendors, 'Inbox agent', now)
+      expect(result.current).toMatchObject({ due: '2026-12-01', bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v1', bookingBy: 'Inbox agent', bookingAt: now.toISOString() })
+      expect(result.booking).toEqual({ state: 'to_book', booker: 'agent', vendor: { id: 'v1', name: 'Lawn Doctor', phone: '555-0100' }, appointment: null, changedBy: 'Inbox agent', changedAt: now.toISOString() })
+    })
+
+    it('marks a job Booked: the appointment becomes its due date and time, with a Booker the agent chose', async () => {
+      const { store, task } = await job({ due: '2026-11-10' })
+      await bookHouse(store, task.id, { state: 'to_book', vendor_id: 'v1' }, on, vendors, 'Inbox agent', now)
+      const result = await bookHouse(store, task.id, { state: 'booked', date: '2026-11-24', time: '09:00', booker: 'user' }, on, vendors, 'Inbox agent', now)
+      expect(result).toMatchObject({ status: 'due_soon', current: { due: '2026-11-24', dueTime: '09:00', bookingVendorId: 'v1' } })
+      expect(result.booking).toMatchObject({ state: 'booked', booker: 'user', vendor: { name: 'Lawn Doctor' }, appointment: { date: '2026-11-24', time: '09:00' }, changedBy: 'Inbox agent' })
+    })
+
+    it('refuses booked without a date or time, with a past date, on an archived job or with an unknown Vendor', async () => {
+      const { store, task } = await job()
+      const book = (input: Record<string, unknown>) => bookHouse(store, task.id, { state: 'booked', ...input }, on, vendors, 'Inbox agent', now)
+      await expect(book({ time: '09:00' })).rejects.toThrow('booked needs date: the appointment day, YYYY-MM-DD')
+      await expect(book({ date: '2026-11-24' })).rejects.toThrow(/booked needs time/)
+      await expect(book({ date: '2026-11-24', time: '9am' })).rejects.toThrow(/time must be HH:MM/)
+      await expect(book({ date: '2026-11-19', time: '09:00' })).rejects.toThrow('The appointment can’t be in the past.')
+      await expect(book({ date: '2026-11-24', time: '09:00', vendor_id: 'gone' })).rejects.toThrow(/No Vendor with id gone.*get_home_profile/)
+      await expect(book({ date: '2026-11-24', time: '09:00', booker: 'brandon' })).rejects.toThrow(/booker must be "user" or "agent"/)
+      await expect(book({ date: '2026-11-24', time: '09:00', waiting_on: 'Lawn Doctor' })).rejects.toThrow('waiting_on is not valid with state booked')
+      await expect(book({ date: '2026-11-24', time: '09:00', when: 'soon' })).rejects.toThrow('Unknown field: when')
+      await expect(bookHouse(store, task.id, { state: 'done' }, on, vendors, 'Inbox agent', now)).rejects.toThrow(/state must be to_book, booked or clear/)
+      await houseAction(store, task.id, 'archive', undefined, on, vendors)
+      await expect(book({ date: '2026-11-24', time: '09:00' })).rejects.toThrow(/archived.*house_action restore/)
+      expect((await listHouse(store))[0].current).toMatchObject({ due: '2026-12-01' })
+      expect((await listHouse(store))[0].current?.bookingState).toBeUndefined()
+    })
+
+    it('to_book with waiting_on puts the job in waiting with its follow-up day, in the same write', async () => {
+      const { store, task } = await job()
+      const update = store.update
+      let writes = 0
+      store.update = async (...args) => { writes++; return update(...args) }
+      const result = await bookHouse(store, task.id, { state: 'to_book', vendor_id: 'v1', waiting_on: 'Lawn Doctor', follow_up: '2026-11-23' }, on, vendors, 'Inbox agent', now)
+      expect(writes).toBe(1)
+      expect(result.waiting).toEqual({ on: 'Lawn Doctor', since: now.toISOString(), followUp: '2026-11-23' })
+      expect(result.booking).toMatchObject({ state: 'to_book', booker: 'agent' })
+      // Changing who it waits on keeps when it started; waiting_on null puts it back to open.
+      const later = new Date('2026-11-21T15:00:00Z')
+      expect((await bookHouse(store, task.id, { state: 'to_book', waiting_on: 'Pine State' }, on, vendors, 'Inbox agent', later)).waiting).toEqual({ on: 'Pine State', since: now.toISOString(), followUp: null })
+      expect((await bookHouse(store, task.id, { state: 'to_book', waiting_on: null }, on, vendors, 'Inbox agent', later)).waiting).toBeNull()
+    })
+
+    it('refuses a follow-up day without someone to wait on, or one that is not a date', async () => {
+      const { store, task } = await job()
+      await expect(bookHouse(store, task.id, { state: 'to_book', follow_up: '2026-11-23' }, on, vendors, 'Inbox agent', now)).rejects.toThrow('follow_up needs waiting_on: who the job is waiting on')
+      await expect(bookHouse(store, task.id, { state: 'to_book', waiting_on: null, follow_up: '2026-11-23' }, on, vendors, 'Inbox agent', now)).rejects.toThrow(/follow_up needs waiting_on/)
+      await expect(bookHouse(store, task.id, { state: 'to_book', waiting_on: 'Lawn Doctor', follow_up: '2026-11-31' }, on, vendors, 'Inbox agent', now)).rejects.toThrow(/follow_up must be a valid YYYY-MM-DD date/)
+      await expect(bookHouse(store, task.id, { state: 'to_book', waiting_on: '  ' }, on, vendors, 'Inbox agent', now)).rejects.toThrow(/waiting_on must be/)
+      expect((await listHouse(store))[0].current?.bookingState).toBeUndefined()
+    })
+
+    it('clear removes the booking and its time, keeping the date; a later change in the app clears who changed it', async () => {
+      const { store, task } = await job()
+      await bookHouse(store, task.id, { state: 'booked', date: '2026-11-24', time: '09:00', vendor_id: 'v2' }, on, vendors, 'Inbox agent', now)
+      await bookMaintenance(store, task.id, { state: 'booked', date: '2026-11-25', time: '10:30' }, on, { vendors })
+      const read = await readHouse(store, {}, on, vendors)
+      expect(read.jobs[0].booking).toMatchObject({ booker: 'agent', vendor: { id: 'v2' }, appointment: { date: '2026-11-25', time: '10:30' }, changedBy: 'user' })
+      const cleared = await bookHouse(store, task.id, { state: 'clear' }, on, vendors, 'Inbox agent', now)
+      expect(cleared.booking).toBeNull()
+      expect(cleared.current).toMatchObject({ due: '2026-11-25' })
+      expect(cleared.current?.dueTime).toBeUndefined()
+      await expect(bookHouse(store, task.id, { state: 'clear', vendor_id: 'v1' }, on, vendors, 'Inbox agent', now)).rejects.toThrow('vendor_id is not valid with state clear')
+    })
+
+    it('get_house shows no booking or waiting on completed entries, only on the open occurrence', async () => {
+      const { store, task } = await job({ due: on })
+      await bookHouse(store, task.id, { state: 'booked', date: on, time: '09:00', vendor_id: 'v1' }, on, vendors, 'Inbox agent', now)
+      await houseAction(store, task.id, 'complete', on, on, vendors)
+      const [read] = (await readHouse(store, {}, on, vendors)).jobs
+      expect(read.history[0]).toMatchObject({ id: task.id, bookingState: 'booked' })
+      expect([read.booking, read.waiting]).toEqual([null, null])
     })
   })
 })
