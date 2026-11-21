@@ -15,6 +15,10 @@ export function toISODate(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`
 }
 
+/** Whether `s` is a real calendar day written `YYYY-MM-DD` (not Feb 30, month 13 or another shape). */
+export const isISODate = (s: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s
+
 export function fromISODate(s: string): Date {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)

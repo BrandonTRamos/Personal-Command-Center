@@ -36,7 +36,7 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
-import { bookHouse, createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService, SERVICE_FIELDS, HouseError } from './house'
+import { bookHouse, createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService, SERVICE_FIELDS, HouseError, validateKeys } from './house'
 import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type VendorStore } from './homeProfile'
 import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
 import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
@@ -458,11 +458,11 @@ const TOOLS = [
   },
   {
     name: 'book_house',
-    description: "Track booking a House job (its current occurrence) with a Vendor. Mark a job to_book only after the user has said yes to booking it: before that, record nothing (no \"needs approval\" state). state to_book: someone needs to arrange it; booker (\"agent\" = you are arranging it, the default; \"user\" = the user is), vendor_id (a Vendor from get_home_profile; left out keeps the booked Vendor, else the job's usual Vendor; null = none), and optionally waiting_on (who you are waiting to hear back from, e.g. the Vendor's name, max 60; null = no longer waiting) with follow_up (YYYY-MM-DD, the day to chase it; needs waiting_on), all saved in one write. state booked: the appointment is arranged; date (YYYY-MM-DD, today or later) and time (HH:MM, 24-hour, the user's timezone) are required and become the job's due date and time; booking ends any waiting; vendor_id and booker as for to_book. state clear: removes the booking and its time, keeping the date. A booker left out keeps the current one, else you. Every change records you as who last changed it (booking.changedBy). Archived jobs, unknown Vendors and past appointment dates are refused. Moving a booked job's date (postpone_house, update_house due) clears the booking. Returns the job, with `booking` and `waiting` as in get_house.",
+    description: "Track booking a House job (its current occurrence) with a Vendor. Mark a job to_book only after the user has said yes to booking it: before that, record nothing (no \"needs approval\" state). state to_book: someone needs to arrange it; booker (\"agent\" = you are arranging it, the default; \"user\" = the user is), vendor_id (a Vendor from get_home_profile; left out keeps the booked Vendor, else the job's usual Vendor; null = none), and optionally waiting_on (who you are waiting to hear back from, e.g. the Vendor's name, max 60; null = no longer waiting) with follow_up (YYYY-MM-DD, the day to chase it; needs waiting_on), all saved in one write. state booked: the appointment is arranged; date (YYYY-MM-DD, today or later) and time (HH:MM, 24-hour, the user's timezone) are required and become the job's due date and time; booking ends any waiting; vendor_id and booker as for to_book. state clear: removes the booking and its time, keeping the date. A booker left out is you. Every change records you as who last changed it (booking.changedBy). Archived jobs, unknown Vendors and past appointment dates are refused. Moving a booked job's date (postpone_house, update_house due) clears the booking. Returns the job, with `booking` and `waiting` as in get_house.",
     inputSchema: { type: 'object', properties: {
       id: { type: 'string', description: 'The job ID or its current occurrence ID from get_house' },
       state: { type: 'string', enum: ['to_book', 'booked', 'clear'] },
-      booker: { type: 'string', enum: ['agent', 'user'], description: 'Who arranges it; left out keeps the current one, else agent' },
+      booker: { type: 'string', enum: ['agent', 'user'], description: 'Who arranges it; left out = agent' },
       vendor_id: { type: ['string', 'null'], description: 'A Vendor id from get_home_profile; null = no Vendor' },
       date: { type: 'string', description: 'booked only: the appointment day, YYYY-MM-DD' },
       time: { type: 'string', description: 'booked only: the appointment time, HH:MM (24-hour)' },
@@ -645,7 +645,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       return { job: await updateHouse(store.maintenance, id, fields, store.today(), await store.vendors.list()) }
     }
     case 'house_action': {
-      for (const key of Object.keys(args)) if (!['id', 'action', 'completed_on', ...SERVICE_FIELDS].includes(key)) throw new ToolError(`Unknown field: ${key}`)
+      validateKeys(args, ['id', 'action', 'completed_on', ...SERVICE_FIELDS])
       const id = text(args.id, 'id', 200, true)!
       const action = text(args.action, 'action', 30, true)!
       if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
@@ -665,7 +665,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
     case 'postpone_house': {
       const id = text(args.id, 'id', 200, true)!
       const { id: _id, ...fields } = args
-      const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields)
+      const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields, store.today(), await store.vendors.list())
       return { job, booking_cleared: bookingCleared }
     }
     case 'get_home_profile': return readHomeProfile(store.homeFacts, store.vendors, store.maintenance, args)

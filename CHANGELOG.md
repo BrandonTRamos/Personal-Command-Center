@@ -30,6 +30,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Ask an agent a follow-up question about research on a note. Once findings are in, type a question in the box under them and tap Ask. The question shows as "Waiting for an answer" until an agent replies, and the answer appears under it. The card shows the latest question; the note shows them all. Make it a task copies the questions and answers into the task's notes.
 - A notification when an agent finishes research on a note or answers your follow-up ("Research ready: Winter tires"). Tapping it opens that note. It's on by default; turn it off under Settings > Notifications > Research and answers.
 
+### Fixed
+- When an agent books a House job without saying who's arranging it, the job now shows the agent as arranging it, even if you had been.
+- Postponing a booked House job with Pick a date keeps the date picker open until you answer "Clear the booking?", so Cancel leaves your picked date in place.
+- Agents no longer see an old booking or waiting note on a House job's past visits, and recording when a job was last done no longer copies the current booking, waiting or visit details onto that entry.
+
 ### Behind the scenes
 - House jobs gained a few fields for bookings (no new table; cost: nothing).
 - A new small table holds Vendors (cost: effectively nothing).

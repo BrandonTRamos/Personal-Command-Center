@@ -4,7 +4,7 @@ import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSee
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -49,6 +49,17 @@ const today = '2026-11-08'
 const root = () => maintenanceSeed(today)[0]
 
 describe('maintenance persistence', () => {
+  it('a last-done entry records the visit alone: none of the open occurrence\'s booking, waiting or service details', async () => {
+    const open = { ...root(), bookingState: 'to_book' as const, booker: 'agent' as const, bookingVendorId: 'v1', bookingBy: 'House agent', bookingAt: '2026-11-07T15:00:00.000Z',
+      waitingSince: '2026-11-07T15:00:00.000Z', waitingOn: 'Lawn Doctor', followUp: '2026-11-10', serviceBy: 'Lawn Doctor', serviceCost: 80 }
+    const { store } = memory([open])
+    await saveMaintenance(store, open.id, { title: open.title, description: '', notes: '', due: '2026-12-01', lastDone: '2026-10-01' }, today)
+    const [entry] = maintenanceGroups(await store.list())[0].history
+    expect([entry.bookingState, entry.booker, entry.bookingVendorId, entry.bookingBy, entry.bookingAt]).toEqual([undefined, undefined, undefined, undefined, undefined])
+    expect([entry.waitingSince, entry.waitingOn, entry.followUp, entry.serviceBy, entry.serviceCost]).toEqual([undefined, undefined, undefined, undefined, undefined])
+    expect(maintenanceGroups(await store.list())[0].current).toMatchObject({ bookingState: 'to_book', waitingOn: 'Lawn Doctor' })
+  })
+
   it('retains standalone last-done history and refuses to reopen or repeat it', async () => {
     const { store } = memory([root()])
     await saveMaintenance(store, root().id, { title: root().title, description: '', notes: '', due: '2026-12-01', lastDone: '2026-10-01' }, today)
@@ -717,5 +728,25 @@ describe('waiting on someone for a job', () => {
       expect(group.history[0]).toMatchObject({ waitingOn: 'Lawn Doctor' })
       expect(group.current).toMatchObject({ done: false, waitingSince: undefined, waitingOn: undefined, followUp: undefined })
     }
+  })
+})
+
+describe('applying a list of bookings (demo mode)', () => {
+  const vendors: Vendor[] = [{ id: 'v1', name: 'Lawn Doctor' }]
+  it('books each listed Job that has no booking, leaving booked, done, missing and refused ones alone', async () => {
+    const [a, b, c, d] = maintenanceSeed(today).filter(t => !t.due).slice(0, 4).map(t => ({ ...t, due: '2026-11-20' }))
+    const { store } = memory([a, { ...b, bookingState: 'to_book' as const, booker: 'brandon' as const }, { ...c, done: true, doneAt: '2026-11-01' }, { ...d, maintenanceArchived: true }])
+    await applyBookings(store, [
+      { jobId: a.id, change: { state: 'to_book', vendorId: 'v1' }, by: 'House agent' },
+      { jobId: b.id, change: { state: 'booked', date: '2026-11-24', time: '09:00' } },
+      { jobId: c.id, change: { state: 'to_book' } },
+      { jobId: d.id, change: { state: 'to_book' } },
+      { jobId: 'missing', change: { state: 'to_book' } },
+    ], today, vendors)
+    const rows = new Map((await store.list()).map(t => [t.id, t]))
+    expect(rows.get(a.id)).toMatchObject({ bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v1', bookingBy: 'House agent' })
+    expect(rows.get(b.id)).toMatchObject({ bookingState: 'to_book', booker: 'brandon' })
+    expect(rows.get(c.id)?.bookingState).toBeUndefined()
+    expect(rows.get(d.id)?.bookingState).toBeUndefined()
   })
 })

@@ -4,7 +4,7 @@ import { defineFunction } from '@aws-amplify/backend'
  * Daily tidy-up so tables don't grow forever: old brief items, briefings, notification records and completed
  * occurrences of repeating tasks. Also makes any next occurrence of a repeating task that task-repeat failed to make
  * (task-repeat/repair.ts), and gives seasonal House Jobs with no Anchor and no due date their default one
- (fillDefaultAnchors in src/lib/maintenanceStore.ts).
+ * (fillDefaultAnchors in src/lib/maintenanceStore.ts).
  * (Past calendar events need no cleanup: the calendar sync already drops anything older than two weeks.)
  */
 export const cleanup = defineFunction({

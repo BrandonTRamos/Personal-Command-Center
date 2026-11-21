@@ -97,7 +97,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack, openJo
   }
   const openGroup = (group: MaintenanceGroup) => setOpenId(maintenanceOpenTask(group).id)
   const row = (group: MaintenanceGroup) => {
-    const task = group.current ?? group.history[0] ?? group.root
+    const task = maintenanceOpenTask(group)
     return <button key={group.id} type="button" className="house-row" onClick={() => openGroup(group)} data-selected={selected?.id === task.id}>
       <span className="house-row-body"><strong>{task.title}</strong><span>{task.maintenanceArea} · {task.maintenanceFrequency} · {task.maintenanceWho}</span><small data-overdue={!!task.due && task.due < today}>{group.archived ? 'Archived' : group.pending ? 'Scheduling next occurrence…' : task.due ? `Due ${maintenanceDate(task.due)}` : task.maintenanceFrequency === 'Every few years' && !task.repeat ? 'Needs interval & scheduling' : 'Needs scheduling'}</small>{!group.archived && group.current?.bookingState && <small className="house-booking" data-booking={group.current.bookingState}>{bookingSummary(group.current, vendors.vendors, today)}</small>}{!group.archived && group.current && isWaiting(group.current) && <small className="house-waiting">{waitingLabel(group.current, now)}{group.current.followUp && ` · ${followUpLabel(group.current.followUp, now)}`}</small>}</span><ChevronRightIcon size={17} />
     </button>

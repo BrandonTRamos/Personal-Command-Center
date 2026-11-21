@@ -6,7 +6,8 @@ type Props = {
   /** The open, dated occurrence as saved (not the form's unsaved Next due). */
   task: Task
   disabled: boolean
-  onPostpone: (by: PostponeBy, due: string) => Promise<void>
+  /** Resolves true once postponed; false (failed, or the booking question cancelled) keeps the picker open. */
+  onPostpone: (by: PostponeBy, due: string) => Promise<boolean>
 }
 
 /** Postpone: 1 week, 2 weeks or a picked later date. Moves the due date without recording the job as done. */
@@ -19,7 +20,7 @@ export function MaintenancePostpone({ task, disabled, onPostpone }: Props) {
   if (date) try { postponedDue(task, { date }) } catch (error) { pickError = (error as Error).message }
 
   const go = async (by: PostponeBy) => {
-    await onPostpone(by, postponedDue(task, by))
+    if (!await onPostpone(by, postponedDue(task, by))) return
     setPicking(false); setDate('')
   }
 

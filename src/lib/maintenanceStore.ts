@@ -1,6 +1,7 @@
 import type { Task, Vendor, Waiting } from '../data/types'
-import { bookingPatch, isBooked, UNBOOKED, type BookingChange } from './booking'
-import { checkWaiting } from './waiting'
+import { isISODate } from './dates'
+import { bookingPatch, isBooked, NO_BOOKING, UNBOOKED, type BookingChange } from './booking'
+import { checkWaiting, NOT_WAITING } from './waiting'
 import { checkServiceDetails, defaultServiceWho, NO_SERVICE_DETAILS, type ServiceDetails } from './serviceDetails'
 import {
   maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, maintenanceWhoChoice, needsDefaultAnchor,
@@ -116,10 +117,8 @@ export async function ensureMaintenanceNext(store: MaintenanceStore, id: string)
   }
 }
 
-const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date
-
 function validateCompletion(date: string, today: string) {
-  if (!isDate(date))
+  if (!isISODate(date))
     throw new Error('Enter a valid completion date.')
   if (date > today) throw new Error('Completion cannot be in the future.')
 }
@@ -212,7 +211,8 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
       ...task, maintenanceWho: who, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
       done: true, doneAt: patch.lastDone, nextId: undefined, repeatOf: undefined,
       createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
-      ...NO_SERVICE_DETAILS,
+      // A record of that past visit only: the open occurrence's booking, waiting and Service details aren't its.
+      ...NO_SERVICE_DETAILS, ...NO_BOOKING, ...NOT_WAITING,
     })
   }
 }
@@ -262,6 +262,19 @@ export async function bookMaintenance(store: MaintenanceStore, id: string, chang
   if (!group.current) throw new Error('This job is waiting for its next occurrence. Retry it first.')
   const patch = bookingPatch(group.current, change, { today, now, by, vendors })
   return store.update(group.current.id, waiting === undefined ? patch : { ...patch, ...checkWaiting(waiting, group.current, now) }, version(group.current))
+}
+
+/** A booking to apply to a Job (demo mode's sample bookings); `by` the agent making it, left out for Brandon. */
+export type JobBooking = { jobId: string; change: BookingChange; by?: string }
+/**
+ * Books each listed Job whose row is there, not done and not already booked; one that can't be booked (archived, a
+ * past date) is skipped without stopping the rest.
+ */
+export async function applyBookings(store: MaintenanceStore, bookings: JobBooking[], today: string, vendors: Vendor[], now = new Date()) {
+  for (const { jobId, change, by } of bookings) {
+    const task = await store.get(jobId)
+    if (task && !task.done && !task.bookingState) await bookMaintenance(store, jobId, change, today, { by, vendors, now }).catch(() => {})
+  }
 }
 
 /** When the waiting starts (`now`); for tests and agents. */

@@ -84,10 +84,9 @@
 .maintenance-message { font-size:12px; color:var(--text-2); line-height:1.7; margin-top:12px; }
 .maintenance-actions { display:flex; flex-wrap:wrap; gap:8px; margin:15px 0; }
 .maintenance-history-small { list-style:none; padding:0; margin:0; }
-.maintenance-history-small li { display:flex; flex-direction:column; gap:4px; padding:4px 0 14px 12px; border-left:2px solid var(--border); font-size:11px; }
+.maintenance-history-small li { display:flex; flex-direction:column; gap:4px; padding:0 0 6px 0; border-left:2px solid var(--border); font-size:11px; }
 .maintenance-history-small span { color:var(--text-2); line-height:1.7; }
 /* Each Service history entry opens to show and edit its Service details. */
-.maintenance-history-small li { padding:0 0 6px 0; }
 .maintenance-history-small button { display:flex; flex-direction:column; gap:3px; width:100%; min-height:44px; padding:6px 8px 8px 12px; border:0; border-radius:0 10px 10px 0; background:none; color:var(--text); font:inherit; font-size:11px; text-align:left; }
 .maintenance-history-small button:not(:disabled):hover,.maintenance-history-small button:not(:disabled):active { background:var(--press); }
 .maintenance-history-small li[data-current] { border-left-color:var(--accent); }
@@ -128,14 +127,13 @@
 @media(max-width:1199px) { .house-desktop .house-layout { grid-template-columns:minmax(0,1fr); } .house-desktop .house-detail-panel { position:static; } }
 @media(max-width:359px) { .house-row { padding:15px 12px; } .maintenance-details { padding:20px; } .house .house-header h1 { font-size:28px; } }
 /* Booking: To book and Booked on House rows, the details' tag and the booking controls. */
-.house-row small.house-booking { color:var(--link); font-weight:700; }
-.house-row small.house-waiting { color:var(--link); font-weight:700; }
+.house-row small.house-booking,.house-row small.house-waiting { color:var(--link); font-weight:700; }
 .maintenance-details .maintenance-waiting-tag { color:var(--link); }
 .maintenance-waiting-line { display:flex; flex-wrap:wrap; gap:4px 10px; margin:8px 0; }
 .maintenance-waiting-line span { color:var(--text-2); }
 .maintenance-waiting > .btn { margin-top:8px; min-height:44px; }
 .maintenance-details .maintenance-booking-tag { color:var(--link); }
-.maintenance-booking { border-top:1px solid var(--border); margin-top:22px; padding-top:3px; }
+.maintenance-booking,.maintenance-waiting { border-top:1px solid var(--border); margin-top:22px; padding-top:3px; }
 .maintenance-booking-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .maintenance-booking-actions .btn { flex:1 1 auto; min-height:44px; padding-inline:10px; white-space:nowrap; }
 .maintenance-booking-when { display:flex; gap:8px; }

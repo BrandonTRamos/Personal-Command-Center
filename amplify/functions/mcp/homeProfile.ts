@@ -4,7 +4,7 @@ import { checkHomeFact, homeFactGroups, jobAreas, type HomeFactFields } from '..
 import { jobsUsingVendor, maintenanceGroups, type MaintenanceGroup } from '../../../src/lib/maintenance'
 import { removeVendor, setUsualVendor, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { checkVendor, sortVendors, type VendorFields } from '../../../src/lib/vendors'
-import { HouseError } from './house'
+import { HouseError, validateKeys } from './house'
 
 export type HomeFactStore = {
   list(): Promise<HomeFact[]>
@@ -27,10 +27,6 @@ export type VendorStore = {
 /** A Home fact as agents see it: `addedBy` is the agent that added it, or "user". */
 function factView(f: HomeFact) {
   return { id: f.id, label: f.label, value: f.value, area: f.area, addedBy: f.source ?? 'user' }
-}
-
-const validateKeys = (args: Record<string, unknown>, keys: string[]) => {
-  for (const key of Object.keys(args)) if (!keys.includes(key)) throw new HouseError(`Unknown field: ${key}`)
 }
 
 /** A Vendor as agents see it: empty fields are null, `addedBy` is the agent or "user", `jobs` the Jobs that usually use it, by title. */

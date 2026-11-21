@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
-import { appointmentLabel, bookingSummary, isBooked, movedFields, rebookWarning } from './booking'
+import { appointmentLabel, bookingPatch, bookingSavedMessage, bookingSummary, isBooked, movedFields, rebookWarning } from './booking'
 
 const vendors: Vendor[] = [{ id: 'v2', name: 'Lawn Doctor' }]
 const job = (fields: Partial<Task>): Task => ({ id: 'j', title: 'Aerate lawn', due: '2026-11-24', done: false, maintenanceId: 'j', ...fields })
@@ -25,3 +25,26 @@ describe('booking wording', () => {
   })
 })
 
+
+describe('the Booker left out', () => {
+  const ctx = { today: '2026-11-20', now: new Date('2026-11-20T15:00:00Z'), vendors }
+  it('is the agent for an agent’s change, even when Brandon was arranging it', () => {
+    expect(bookingPatch(job({ bookingState: 'to_book', booker: 'brandon' }), { state: 'to_book' }, { ...ctx, by: 'House agent' }).booker).toBe('agent')
+    expect(bookingPatch(job({}), { state: 'booked', date: '2026-11-24', time: '09:00' }, { ...ctx, by: 'House agent' }).booker).toBe('agent')
+  })
+  it('keeps the current one for an app change, else Brandon', () => {
+    expect(bookingPatch(job({ bookingState: 'to_book', booker: 'agent' }), { state: 'to_book' }, ctx).booker).toBe('agent')
+    expect(bookingPatch(job({}), { state: 'to_book' }, ctx).booker).toBe('brandon')
+  })
+  it('a Booker given always wins', () => {
+    expect(bookingPatch(job({}), { state: 'to_book', booker: 'brandon' }, { ...ctx, by: 'House agent' }).booker).toBe('brandon')
+  })
+})
+
+describe('what the job details say once a booking is saved', () => {
+  it('names the change, with the appointment once Booked', () => {
+    expect(bookingSavedMessage({ state: 'clear' }, '2026-11-20')).toBe('Booking cleared.')
+    expect(bookingSavedMessage({ state: 'to_book' }, '2026-11-20')).toBe('Marked to book.')
+    expect(bookingSavedMessage({ state: 'booked', date: '2026-11-24', time: '09:00' }, '2026-11-20')).toBe('Booked for Tue, Nov 24 · 9 AM.')
+  })
+})

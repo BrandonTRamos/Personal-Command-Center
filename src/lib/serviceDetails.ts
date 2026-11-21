@@ -82,7 +82,9 @@ export const serviceByLabel = (task: Pick<Task, 'serviceBy'>) => task.serviceBy 
 
 /** "Acme Heating · $120.00", or "You" when nothing but the default is recorded. */
 export const serviceSummary = (task: Pick<Task, 'serviceBy' | 'serviceCost'>) =>
-  [serviceByLabel(task), task.serviceCost === undefined || task.serviceCost === null ? '' : formatServiceCost(task.serviceCost)].filter(Boolean).join(' · ')
+  [serviceByLabel(task), task.serviceCost == null ? '' : formatServiceCost(task.serviceCost)].filter(Boolean).join(' · ')
+/** A completed entry's cost for its details: "$85.50", or "Not recorded". */
+export const serviceCostLabel = (task: Pick<Task, 'serviceCost'>) => task.serviceCost == null ? 'Not recorded' : formatServiceCost(task.serviceCost)
 
 /**
  * The job sheet's Service details fields as typed. `who`: '' = You, `vendor:<id>` = a Vendor from the list,

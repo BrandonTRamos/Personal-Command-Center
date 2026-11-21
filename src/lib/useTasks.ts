@@ -14,7 +14,7 @@ import { afterDelete, matchCategory, nextOf, occurrenceAfter, taskCategories } f
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
 import { movedFields } from './booking'
-import { bookMaintenance, maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
+import { applyBookings, maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
 import { maintenanceDataStore } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
@@ -176,10 +176,7 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
     // Demo mode shows a Job To book and one Booked once the checklist is in (only on rows not yet booked or done).
     import: async () => {
       const ok = await maintenanceActions(store, today, reportMaintenanceError).import()
-      if (ok) for (const { jobId, change, by } of mockBookings(new Date())) {
-        const task = await store.get(jobId)
-        if (task && !task.done && !task.bookingState) await bookMaintenance(store, jobId, change, today(), { by, vendors: vendors() }).catch(() => {})
-      }
+      if (ok) await applyBookings(store, mockBookings(new Date()), today(), vendors())
       return ok
     },
     fillAnchors: () => maintenanceActions(store, today, reportMaintenanceError).fillAnchors(),
