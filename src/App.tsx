@@ -23,6 +23,7 @@ import { deleteTaskMessage, taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
 import { useNotes } from './lib/useNotes'
 import { useHomeFacts } from './lib/useHomeFacts'
+import { useVendors } from './lib/useVendors'
 import { newResearch } from './lib/notes'
 import { maintenanceGroups, regularTasks, clearableCompletedTasks } from './lib/maintenance'
 import { Briefings } from './screens/Briefings'
@@ -92,6 +93,8 @@ function App() {
   const notesApi = useNotes()
   // House's Home facts live here too, so a job opened from Today or Tasks shows the facts for its area.
   const homeFactsApi = useHomeFacts()
+  // And the Vendor list (House > Home), loaded once so it's ready when House opens.
+  const vendorsApi = useVendors()
   const research = useMemo(() => newResearch(notesApi.notes, notesApi.followUps), [notesApi.notes, notesApi.followUps])
   // One update opens that note; several open Notes, where they're marked New.
   const openResearch = () => {
@@ -160,6 +163,7 @@ function App() {
           notes={notesApi}
           research={research}
           homeFacts={homeFactsApi}
+          vendors={vendorsApi}
         />
       </Suspense>
     )
@@ -212,7 +216,7 @@ function App() {
             <Orders onBack={() => goTo('more')} open={orderFocus} />
           </Suspense>
         )}
-        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} onBack={() => goTo('more')} /></Suspense>}
+        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} /></Suspense>}
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />

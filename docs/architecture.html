@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -499,6 +499,18 @@ const FEATURES = [
       'Agents (each tool its own key permission): get_home_profile returns every fact grouped by area with its id and addedBy; save_home_fact adds one (tagged with the agent), edits one by id (only the given fields) or removes one by id, through the same checkHomeFact rules. A duplicate is refused with the existing fact\'s id.',
     ],
     files: ['src/lib/homeFacts.ts', 'src/lib/useHomeFacts.ts', 'src/components/HomeFactSheet.tsx', 'src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'house-vendors', area: 'House', name: 'Vendors',
+    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Phone: More > House > Home; desktop: House > Home.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The app keeps a live list of Vendor rows (useVendors, started in App), saved on the device for a quick and offline start.',
+      'The sheet checks a Vendor with checkVendor: name required (up to 200) and unique ignoring case, the other fields optional and length-capped, the phone a phone number and the email an address.',
+      'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message. Cleared fields are written as null.',
+      'Call and email links come from phoneHref (digits, a leading +, an extension after a pause) and emailHref.',
+    ],
+    files: ['src/lib/vendors.ts', 'src/lib/useVendors.ts', 'src/components/VendorSheet.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
   },
   // Notes
   {

@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { HomeFact, Task } from '../data/types'
+import type { HomeFact, Task, Vendor } from '../data/types'
 import type { TaskApi } from '../lib/useTasks'
 import type { HomeFactsApi } from '../lib/useHomeFacts'
+import type { VendorsApi } from '../lib/useVendors'
+import { emailHref, phoneHref, sortVendors } from '../lib/vendors'
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { MaintenanceDetails } from '../components/MaintenanceDetails'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { HomeFactSheet } from '../components/HomeFactSheet'
+import { VendorSheet } from '../components/VendorSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import '../house.css'
 
@@ -20,7 +23,7 @@ type View = 'upcoming' | 'checklist' | 'history' | 'home'
 const VIEWS: [View, string][] = [['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History'], ['home', 'Home']]
 type Filter = 'active' | 'needs' | 'archived'
 
-export function House({ api, homeFacts, desktop = false, onBack }: { api: TaskApi; homeFacts: HomeFactsApi; desktop?: boolean; onBack?: () => void }) {
+export function House({ api, homeFacts, vendors, desktop = false, onBack }: { api: TaskApi; homeFacts: HomeFactsApi; vendors: VendorsApi; desktop?: boolean; onBack?: () => void }) {
   const now = useNow()
   const today = toISODate(now)
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
@@ -38,6 +41,10 @@ export function House({ api, homeFacts, desktop = false, onBack }: { api: TaskAp
   const [removingFact, setRemovingFact] = useState<HomeFact | null>(null)
   const areas = useMemo(() => jobAreas(api.tasks), [api.tasks])
   const factGroups = useMemo(() => homeFactGroups(homeFacts.facts), [homeFacts.facts])
+  // The Vendor sheet ('new' or the Vendor being edited) and the Vendor waiting on Remove's confirmation.
+  const [editingVendor, setEditingVendor] = useState<Vendor | 'new' | null>(null)
+  const [removingVendor, setRemovingVendor] = useState<Vendor | null>(null)
+  const vendorList = useMemo(() => sortVendors(vendors.vendors), [vendors.vendors])
   const missing = maintenanceSeed(today).filter(t => !api.tasks.some(existing => existing.maintenanceId === t.id)).length
   const active = groups.filter(g => !g.archived)
   const openTask = api.tasks.find(t => t.id === openId)
@@ -106,7 +113,14 @@ export function House({ api, homeFacts, desktop = false, onBack }: { api: TaskAp
               {factGroups.length ? factGroups.map(g => <section key={g.area} className="house-fact-group" aria-label={g.area}><h3>{g.area}<span>{g.facts.length}</span></h3><div className="house-list">{g.facts.map(f => <button key={f.id} type="button" className="house-row house-fact" onClick={() => setEditingFact(f)}><span className="house-row-body"><span className="house-fact-label">{f.label}</span><strong>{f.value}</strong>{f.source && <small>Added by {f.source}</small>}</span><ChevronRightIcon size={17} /></button>)}</div></section>)
                 : <p className="house-empty">{homeFacts.ready ? 'No home facts yet. Add things like the furnace filter size or the water heater’s age.' : 'Loading home facts…'}</p>}
             </section>
-            {/* The Vendor list goes here, under the facts. */}
+            <section className="house-group house-vendors"><h2>Vendors<button type="button" className="btn ghost house-home-add" onClick={() => setEditingVendor('new')}><PlusIcon size={16} />Add vendor</button></h2>
+              <p className="maintenance-help">The companies and people you hire. Tap a number to call.</p>
+              {vendorList.length ? <div className="house-list" aria-label="Vendors">{vendorList.map(v => <div key={v.id} className="house-vendor">
+                <button type="button" className="house-row" aria-label={v.name} onClick={() => setEditingVendor(v)}><span className="house-row-body"><strong>{v.name}</strong>{v.services && <span>{v.services}</span>}{v.notes && <span className="house-vendor-notes">{v.notes}</span>}{v.source && <small>Added by {v.source}</small>}</span><ChevronRightIcon size={17} /></button>
+                {(v.phone || v.email) && <div className="house-vendor-contact">{v.phone && <a href={phoneHref(v.phone)} aria-label={`Call ${v.name}, ${v.phone}`}><PhoneIcon size={15} />{v.phone}</a>}{v.email && <a href={emailHref(v.email)} aria-label={`Email ${v.name}, ${v.email}`}><MailIcon size={15} /><span>{v.email}</span></a>}</div>}
+              </div>)}</div>
+                : <p className="house-empty">{vendors.ready ? 'No vendors yet. Add the companies you call for lawn care, heating or the chimney.' : 'Loading vendors…'}</p>}
+            </section>
           </div>}
         </>}
         {importError && <p className="maintenance-validation" role="alert">Some items could not be imported. Retry to add missing items; saved work is kept.</p>}
@@ -118,6 +132,11 @@ export function House({ api, homeFacts, desktop = false, onBack }: { api: TaskAp
       onDelete={editingFact === 'new' ? undefined : () => { setRemovingFact(editingFact); setEditingFact(null) }} />}
     {removingFact && <ConfirmDeleteSheet title="Remove this home fact?" confirmLabel="Remove" message={`“${removingFact.label}” will be removed from ${removingFact.area}.`}
       onConfirm={() => { homeFacts.remove(removingFact.id); setRemovingFact(null) }} onClose={() => setRemovingFact(null)} />}
+    {editingVendor && <VendorSheet key={editingVendor === 'new' ? 'new' : editingVendor.id} vendor={editingVendor === 'new' ? undefined : editingVendor} vendors={vendors.vendors}
+      onSave={fields => editingVendor === 'new' ? vendors.add(fields) : vendors.update(editingVendor.id, fields)} onClose={() => setEditingVendor(null)}
+      onDelete={editingVendor === 'new' ? undefined : () => { setRemovingVendor(editingVendor); setEditingVendor(null) }} />}
+    {removingVendor && <ConfirmDeleteSheet title="Remove this vendor?" confirmLabel="Remove" message={`“${removingVendor.name}” will be removed from your Vendors.`}
+      onConfirm={() => { vendors.remove(removingVendor.id); setRemovingVendor(null) }} onClose={() => setRemovingVendor(null)} />}
     {!desktop && openTask && detailProps && <MaintenanceSheet key={openTask.id} {...detailProps} onClose={() => setOpenId(null)} />}
   </>
 }

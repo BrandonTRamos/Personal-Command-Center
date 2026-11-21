@@ -14,12 +14,12 @@ Vendors are a new kind of record with a live list, changes shown at once, and a 
 
 **Status:** ready-for-agent
 
-- [ ] The Home view shows the Vendor list under the facts, with add, edit and remove
-- [ ] Tapping a phone number starts a call and tapping an email starts a message
-- [ ] A missing name, an over-long field and a duplicate name (ignoring case) are each refused with a plain message
-- [ ] Changes show at once and are undone with the red message if saving fails
-- [ ] Vendors show at once on a cold start and offline from the saved copy, and are cleared on sign-out
-- [ ] Demo mode shows sample Vendors, and the House browser check covers adding and removing one
-- [ ] `docs/architecture.svg` shows the new table
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] The Home view shows the Vendor list under the facts, with add, edit and remove
+- [x] Tapping a phone number starts a call and tapping an email starts a message
+- [x] A missing name, an over-long field and a duplicate name (ignoring case) are each refused with a plain message
+- [x] Changes show at once and are undone with the red message if saving fails
+- [x] Vendors show at once on a cold start and offline from the saved copy, and are cleared on sign-out
+- [x] Demo mode shows sample Vendors, and the House browser check covers adding and removing one
+- [x] `docs/architecture.svg` shows the new table
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode

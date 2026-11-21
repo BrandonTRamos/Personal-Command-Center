@@ -31,6 +31,29 @@ const fillFact = async (sheet, { label, value, area }) => {
   if (value !== undefined) await sheet.getByLabel(/^Value/).fill(value)
   if (area !== undefined) await sheet.getByLabel(/^Area/).fill(area)
 }
+const vendorItem = name => page.locator('.house-vendor').filter({ has: page.locator('strong').getByText(name, { exact: true }) })
+const fillVendor = async (sheet, fields) => {
+  for (const [label, value] of Object.entries(fields)) await sheet.getByLabel(new RegExp(`^${label}`)).fill(value)
+}
+// Adds a Vendor with a phone and email, checks the call and email links, then removes it (confirmed).
+const addAndRemoveVendor = async (name, shot) => {
+  await tab('Home').click()
+  await page.getByRole('button', { name: 'Add vendor', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'New vendor' })
+  await fillVendor(sheet, { Name: name, Phone: '555-010-2030 x4', Email: 'desk@gutters.example.com', 'What they do': 'Gutter cleaning' })
+  await sheet.getByRole('button', { name: 'Add vendor', exact: true }).click()
+  await sheet.waitFor({ state: 'hidden' })
+  assert.equal(await vendorItem(name).getByRole('link', { name: /^Call / }).getAttribute('href'), 'tel:5550102030,4')
+  assert.equal(await vendorItem(name).getByRole('link', { name: /^Email / }).getAttribute('href'), 'mailto:desk@gutters.example.com')
+  await noOverflow()
+  if (shot) await page.screenshot({ path: shot, fullPage: true })
+  await vendorItem(name).getByRole('button', { name, exact: true }).click()
+  await page.getByRole('dialog', { name: 'Edit vendor' }).getByRole('button', { name: 'Remove', exact: true }).click()
+  const confirm = page.getByRole('alertdialog', { name: 'Remove this vendor?' })
+  await confirm.getByRole('button', { name: 'Remove', exact: true }).click()
+  await confirm.waitFor({ state: 'hidden' })
+  await vendorItem(name).waitFor({ state: 'detached' })
+}
 // Adds a Home fact with the area typed in the wrong case, checks it's filed under the Job area's spelling, then removes it (confirmed).
 const addAndRemoveFact = async (label, shot) => {
   await tab('Home').click()
@@ -103,6 +126,42 @@ try {
   await page.getByRole('dialog', { name: 'Edit home fact' }).getByRole('button', { name: 'Remove', exact: true }).click()
   await page.getByRole('alertdialog', { name: 'Remove this home fact?' }).getByRole('button', { name: 'Remove', exact: true }).click()
   await factRow('Thermostat').waitFor({ state: 'detached' })
+
+  // Vendors under the facts: the demo's list by name, tap to call or email, add / refuse / edit / remove (confirmed).
+  assert.deepEqual(await page.locator('.house-vendor strong').allInnerTexts(), ['Chimney Sweeps of Maine', 'Lawn Doctor', 'Pine State Heating & Air'])
+  assert.equal(await vendorItem('Lawn Doctor').getByRole('link', { name: /^Call / }).getAttribute('href'), 'tel:5552014410')
+  assert.equal(await vendorItem('Lawn Doctor').getByRole('link', { name: /^Email / }).getAttribute('href'), 'mailto:service@lawndoctor.example.com')
+  assert.equal(await vendorItem('Chimney Sweeps of Maine').getByRole('link', { name: /^Call / }).getAttribute('href'), 'tel:5557721200,3')
+  assert.match(await vendorItem('Chimney Sweeps of Maine').innerText(), /Added by House agent/)
+  await page.getByRole('button', { name: 'Add vendor', exact: true }).click()
+  let vendorSheet = page.getByRole('dialog', { name: 'New vendor' })
+  await fillVendor(vendorSheet, { Phone: '(555) 444-1212' })
+  await vendorSheet.getByRole('button', { name: 'Add vendor', exact: true }).click()
+  assert.equal(await vendorSheet.getByRole('alert').innerText(), 'Name is required')
+  await fillVendor(vendorSheet, { Name: 'lawn DOCTOR' })
+  assert.equal(await vendorSheet.getByRole('alert').innerText(), 'Lawn Doctor is already in your Vendors')
+  await fillVendor(vendorSheet, { Name: 'Ace Gutters', Email: 'ace gutters.com' })
+  assert.equal(await vendorSheet.getByRole('alert').innerText(), 'Email should look like name@example.com')
+  await fillVendor(vendorSheet, { Email: 'hello@acegutters.example.com', 'What they do': 'Gutter cleaning' })
+  await vendorSheet.getByRole('button', { name: 'Add vendor', exact: true }).click()
+  await vendorSheet.waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.house-vendor strong').first().innerText(), 'Ace Gutters')
+  await vendorItem('Ace Gutters').getByRole('button', { name: 'Ace Gutters', exact: true }).click()
+  vendorSheet = page.getByRole('dialog', { name: 'Edit vendor' })
+  await fillVendor(vendorSheet, { Phone: '', Notes: 'Twice a year' })
+  await vendorSheet.getByRole('button', { name: 'Save', exact: true }).click()
+  await vendorSheet.waitFor({ state: 'hidden' })
+  assert.equal(await vendorItem('Ace Gutters').getByRole('link', { name: /^Call / }).count(), 0, 'A cleared phone number is gone')
+  assert.match(await vendorItem('Ace Gutters').innerText(), /Twice a year/)
+  await page.screenshot({ path: `${output}/phone-vendors.png`, fullPage: true })
+  await vendorItem('Ace Gutters').getByRole('button', { name: 'Ace Gutters', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Edit vendor' }).getByRole('button', { name: 'Remove', exact: true }).click()
+  await page.getByRole('alertdialog', { name: 'Remove this vendor?' }).getByRole('button', { name: 'Cancel', exact: true }).click()
+  assert.equal(await vendorItem('Ace Gutters').count(), 1, 'Cancelling the confirmation keeps the vendor')
+  await vendorItem('Ace Gutters').getByRole('button', { name: 'Ace Gutters', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Edit vendor' }).getByRole('button', { name: 'Remove', exact: true }).click()
+  await page.getByRole('alertdialog', { name: 'Remove this vendor?' }).getByRole('button', { name: 'Remove', exact: true }).click()
+  await vendorItem('Ace Gutters').waitFor({ state: 'detached' })
   await tab('Upcoming').click()
 
   // Clearing a seasonal job's due date brings it back to its anchor instead of Needs scheduling.
@@ -247,6 +306,7 @@ try {
       if (width === 390 || width === 1440) {
         await page.screenshot({ path: `${output}/${width}-${theme}.png` })
         await addAndRemoveFact(`Thermostat ${width} ${theme}`, `${output}/${width}-${theme}-home.png`)
+        await addAndRemoveVendor(`Gutter Pros ${width} ${theme}`, `${output}/${width}-${theme}-vendors.png`)
         await tab('Upcoming').click()
       }
     }
@@ -255,7 +315,7 @@ try {
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 3, 'Both phone and desktop completions plus recorded last done must remain in history; the undone completion must not')
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

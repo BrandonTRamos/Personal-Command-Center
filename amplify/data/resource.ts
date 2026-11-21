@@ -178,6 +178,24 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * A company or person the user hires for home upkeep (House > Home), e.g. Lawn Doctor. Added and edited by the user
+   * (and, later, by agents); the notify function will read it for booking pushes. Names are unique ignoring case
+   * (src/lib/vendors.ts). Kept until the user removes it.
+   */
+  Vendor: a
+    .model({
+      name: a.string().required(),
+      phone: a.string(),
+      email: a.string(),
+      /** What they do, e.g. "Lawn care, aeration". */
+      services: a.string(),
+      notes: a.string(),
+      /** The agent that added it; unset when the user did. */
+      source: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

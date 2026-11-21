@@ -2,7 +2,7 @@
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
-import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task } from './types'
+import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task, Vendor } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -102,6 +102,16 @@ export function mockHomeFacts(now: Date): HomeFact[] {
     { id: 'hf2', label: 'Furnace model', value: 'Carrier 59SC5, installed 2018', area: 'Heating & cooling', source: 'House agent', createdAt: at(12), updatedAt: at(12) },
     { id: 'hf3', label: 'Water heater', value: 'Rheem 50 gal gas, installed 2019', area: 'Plumbing / water heater', createdAt: at(20), updatedAt: at(20) },
     { id: 'hf4', label: 'Wood-burning fireplace', value: 'Yes', area: 'Fireplace / chimney', createdAt: at(20), updatedAt: at(20) },
+  ]
+}
+
+/** Demo Vendors (555 numbers and example.com addresses), one added by an agent. */
+export function mockVendors(now: Date): Vendor[] {
+  const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString()
+  return [
+    { id: 'v1', name: 'Lawn Doctor', phone: '(555) 201-4410', email: 'service@lawndoctor.example.com', services: 'Lawn care, aeration, overseeding', notes: 'Ask for Dave. Spring and fall visits.', createdAt: at(40), updatedAt: at(40) },
+    { id: 'v2', name: 'Pine State Heating & Air', phone: '(555) 318-0099', email: 'office@pinestatehvac.example.com', services: 'Furnace and AC tune-ups', createdAt: at(25), updatedAt: at(25) },
+    { id: 'v3', name: 'Chimney Sweeps of Maine', phone: '(555) 772-1200 ext. 3', services: 'Chimney sweep and inspection', source: 'House agent', createdAt: at(6), updatedAt: at(6) },
   ]
 }
 
