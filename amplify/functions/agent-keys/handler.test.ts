@@ -69,7 +69,7 @@ describe('key management', () => {
     const { handler } = await import('./handler')
     expect(await handler({ fieldName: 'deleteRevokedAgentKeys', arguments: {} })).toBe(2)
     const deletes = send.mock.calls.map(([c]) => c).filter((c) => c instanceof DeleteItemCommand)
-    expect(deletes.map((c) => c.input.Key.keyHash.S)).toEqual(['old-1', 'old-2'])
+    expect(deletes.map((c) => c.input.Key?.keyHash?.S)).toEqual(['old-1', 'old-2'])
     expect(deletes.every((c) => c.input.ConditionExpression === 'attribute_exists(revokedAt)')).toBe(true)
   })
 
