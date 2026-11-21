@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-20
 
 ### Added
+- A "Research ready" pill on Today (under the headline) when an agent has finished research on one of your notes or answered a follow-up question you haven't looked at yet. Tap it to open the note. Once you've opened it the pill goes away, on all your devices, and comes back if there's something new. With several, it says "3 research updates" and opens Notes, where those notes are marked New.
 - A Delete revoked keys button under Settings > Agent keys clears revoked keys out of the list, after you confirm. Keys that still work are never touched.
 - Agents can read, create and manage House maintenance jobs, including schedules, completions and service history, when their key has the new House permissions. Existing keys need to be replaced to grant those permissions.
 - Search everything from any screen. On the phone, tap the round search button beside the tab bar; on a computer, click Search in the sidebar or press ⌘K (Ctrl+K on Windows) or /. One box finds tasks, events, notes, orders, house jobs, briefings and the app's pages, with the best matches first. Tap a result to open it.

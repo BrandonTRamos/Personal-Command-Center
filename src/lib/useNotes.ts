@@ -38,6 +38,8 @@ export type NotesApi = {
   followUps: NoteFollowUp[]
   /** Asks the agents a follow-up question about a note's findings; an agent answers it later. */
   ask: (noteId: string, question: string) => void
+  /** Records that the user has seen a note's research up to `at` (latestResearchAt), so it leaves Today's pill. */
+  markSeen: (id: string, at: string) => void
 }
 
 function useLocalNotes(): NotesApi {
@@ -78,6 +80,7 @@ function useLocalNotes(): NotesApi {
       const now = new Date().toISOString()
       setFollowUps((prev) => [...prev, { id: crypto.randomUUID(), noteId, question, createdAt: now, updatedAt: now }])
     }, []),
+    markSeen: useCallback((id: string, at: string) => patch(id, (n) => ({ ...n, researchSeenAt: at })), [patch]),
   }
 }
 
@@ -104,6 +107,7 @@ function useBackendNotes(): NotesApi {
               findings: n.findings ?? undefined,
               researchSource: n.researchSource ?? undefined,
               researchedAt: n.researchedAt ?? undefined,
+              researchSeenAt: n.researchSeenAt ?? undefined,
               createdAt: n.createdAt,
               updatedAt: n.updatedAt,
             })),
@@ -236,8 +240,20 @@ function useBackendNotes(): NotesApi {
     [writeFollowUp],
   )
 
+  const markSeen = useCallback(
+    (id: string, at: string) => {
+      const note = find(id)
+      if (!note) return
+      // Only this field is written, so it can't overwrite findings an agent posts at the same moment.
+      void write(id, { ...note, researchSeenAt: at }, `mark “${noteLabel(note)}” as read`, () =>
+        client!.models.Note.update({ id, researchSeenAt: at }),
+      )
+    },
+    [find, write],
+  )
+
   const notes = useMemo(() => shownNotes(items), [items])
-  return { notes, ready, add, update, remove, moveToTask, restore, followUps: followUpList.items, ask }
+  return { notes, ready, add, update, remove, moveToTask, restore, followUps: followUpList.items, ask, markSeen }
 }
 
 /** The Notes screen's notes, and what can be done with them. */

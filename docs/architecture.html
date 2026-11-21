@@ -684,6 +684,17 @@ const FEATURES = [
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/screens/Notes.tsx'],
   },
   {
+    id: 'research-pill', area: 'Today', name: 'Research ready pill',
+    what: 'A pill under Today\'s headline when an agent has posted research or answered a follow-up that you haven\'t opened yet ("Research ready", "Answer ready", "3 research updates"). Tap it to open the note (several: Notes, with those notes marked New). Once you\'ve opened the note it goes away, on every device.',
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    flow: [
+      'post_research stamps researchedAt on the Note, or answeredAt on the NoteFollowUp it answers.',
+      'The app (App.tsx) lists Note and NoteFollowUp rows once (useNotes, shared by Today and Notes); newResearch picks notes whose latest researchedAt/answeredAt is newer than the note\'s researchSeenAt.',
+      'Opening the note\'s sheet writes researchSeenAt = that latest time (markSeen, only that field), so the pill and the New tag go, on every device through the live query. Newer findings or answers bring it back.',
+    ],
+    files: ['src/components/ResearchChip.tsx', 'src/lib/notes.ts', 'src/lib/useNotes.ts', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx', 'src/screens/Notes.tsx'],
+  },
+  {
     id: 'badge', area: 'Notifications', name: 'App icon badge',
     what: 'How many things agents added since the app was last open on that device.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],

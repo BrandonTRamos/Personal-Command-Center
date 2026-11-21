@@ -102,6 +102,11 @@ const schema = a.schema({
       /** The agent that posted the findings. */
       researchSource: a.string(),
       researchedAt: a.datetime(),
+      /**
+       * The newest findings or follow-up answer the user has opened the note to see (the latest researchedAt/answeredAt
+       * at the time). Newer research shows as a pill on Today until the note is opened. Set only by the app.
+       */
+      researchSeenAt: a.datetime(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

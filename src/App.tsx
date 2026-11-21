@@ -21,6 +21,8 @@ import { useSearchShortcut } from './lib/useSearchShortcut'
 import { useSummaries } from './lib/useSummaries'
 import { deleteTaskMessage, taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
+import { useNotes } from './lib/useNotes'
+import { newResearch } from './lib/notes'
 import { maintenanceGroups, regularTasks, clearableCompletedTasks } from './lib/maintenance'
 import { Briefings } from './screens/Briefings'
 import { Calendar } from './screens/Calendar'
@@ -85,6 +87,14 @@ function App() {
   const briefTasks = useMemo(() => ({ add, remove }), [add, remove])
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   const brief = useSummaries(now, briefTasks)
+  // Notes live here so Today's research pill and the Notes screen share one list.
+  const notesApi = useNotes()
+  const research = useMemo(() => newResearch(notesApi.notes, notesApi.followUps), [notesApi.notes, notesApi.followUps])
+  // One update opens that note; several open Notes, where they're marked New.
+  const openResearch = () => {
+    goTo('notes')
+    if (research.length === 1) setNoteId(research[0].note.id)
+  }
   useBadgeSeen()
   const openAdd = (due?: string) => setAdding({ due })
   const goTo = (next: Page | 'more', day?: string) => {
@@ -144,6 +154,8 @@ function App() {
           noteId={noteId}
           onNoteOpened={noteOpened}
           onOpenNote={setNoteId}
+          notes={notesApi}
+          research={research}
         />
       </Suspense>
     )
@@ -165,6 +177,8 @@ function App() {
             briefings={briefings.briefings}
             onOpenBriefing={setBriefingId}
             brief={brief}
+            research={research}
+            onOpenResearch={openResearch}
           />
         )}
         {tab === 'calendar' && <Calendar events={events} sync={sync} initialDay={calendarDay} />}
@@ -186,7 +200,7 @@ function App() {
         {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
         {page === 'notes' && (
           <Suspense fallback={<div className="screen">Loading notes…</div>}>
-            <Notes tasks={briefTasks} categories={categories} onBack={() => goTo('more')} openNoteId={noteId} onOpened={noteOpened} />
+            <Notes api={notesApi} tasks={briefTasks} categories={categories} onBack={() => goTo('more')} openNoteId={noteId} onOpened={noteOpened} />
           </Suspense>
         )}
         {page === 'orders' && (

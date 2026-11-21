@@ -176,3 +176,34 @@ export function taskFromNote(note: Note, today: string, followUps: NoteFollowUp[
     ...(note.source ? { source: note.source } : {}),
   }
 }
+
+/** The newest research on a note: the later of its findings and its follow-ups' answers (ISO), or undefined. */
+export function latestResearchAt(note: Pick<Note, 'researchedAt'>, followUps: NoteFollowUp[]): string | undefined {
+  let latest = note.researchedAt
+  for (const f of followUps) if (f.answer && f.answeredAt && (!latest || f.answeredAt > latest)) latest = f.answeredAt
+  return latest
+}
+
+/** Research the user hasn't opened yet: new findings, or an answer to a follow-up question. */
+export type NewResearch = { note: Note; kind: 'findings' | 'answer'; at: string }
+
+/**
+ * Notes on the Notes screen with findings or answers newer than the user last opened them (`researchSeenAt`), newest
+ * first. `answer` when the newest unseen thing is a follow-up answer, else `findings`. Shown as a pill on Today.
+ */
+export function newResearch(notes: Note[], followUps: NoteFollowUp[]): NewResearch[] {
+  return notes
+    .flatMap((note): NewResearch[] => {
+      if (!canAskFollowUp(note)) return []
+      const at = latestResearchAt(note, followUpsOf(note.id, followUps))
+      if (!at || (note.researchSeenAt && note.researchSeenAt >= at)) return []
+      return [{ note, kind: at === note.researchedAt ? 'findings' : 'answer', at }]
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
+}
+
+/** Today's pill: "Research ready", "Answer ready", or "3 research updates". */
+export function newResearchLabel(items: NewResearch[]): string {
+  if (items.length === 1) return items[0].kind === 'answer' ? 'Answer ready' : 'Research ready'
+  return `${items.length} research updates`
+}

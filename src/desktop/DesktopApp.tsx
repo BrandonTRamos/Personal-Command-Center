@@ -1,4 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
+import type { NewResearch } from '../lib/notes'
+import type { NotesApi } from '../lib/useNotes'
 import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -61,6 +63,9 @@ type Props = {
   onNoteOpened?: () => void
   /** Opens a note on Notes (picked in search), through `noteId`. */
   onOpenNote: (id: string) => void
+  /** The notes, shared with Today's research pill. */
+  notes: NotesApi
+  research: NewResearch[]
 }
 
 export function DesktopApp({
@@ -86,6 +91,8 @@ export function DesktopApp({
   noteId,
   onNoteOpened,
   onOpenNote,
+  notes,
+  research,
 }: Props) {
   const categories = useMemo(() => taskCategories(tasks), [tasks])
   // The add-task sheet, with the due date to start from (today when not given).
@@ -187,6 +194,11 @@ export function DesktopApp({
       <main className="dt-main">
         {tab === 'today' && (
           <TodayDesktop
+            research={research}
+            onOpenResearch={() => {
+              go('notes')
+              if (research.length === 1) onOpenNote(research[0].note.id)
+            }}
             tasks={tasks}
             events={events}
             onToggle={onToggle}
@@ -213,7 +225,7 @@ export function DesktopApp({
         )}
         {tab === 'notes' && (
           <Suspense fallback={<div>Loading notes…</div>}>
-            <Notes tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
+            <Notes api={notes} tasks={taskApi} categories={categories} desktop openNoteId={noteId} onOpened={onNoteOpened} />
           </Suspense>
         )}
         {tab === 'house' && <Suspense fallback={<div>Loading home care…</div>}><House api={taskApi} desktop /></Suspense>}
