@@ -6,7 +6,7 @@
 // a task returns it to waiting. A waiting task isn't due-able: it leaves Today and Upcoming, never counts as overdue
 // and its due-time reminder is paused, until its follow-up day, when it shows on Today again and a push goes out.
 
-import { dayDiff, fromISODate, monthDay, weekdayShort } from './dates'
+import { dayDiff, fromISODate, isISODate, monthDay, weekdayShort } from './dates'
 
 type WaitingFields = {
   done?: boolean | null
@@ -19,6 +19,8 @@ type WaitingFields = {
 export const WAITING_ON_MAX = 60
 
 /** Waiting on someone: not done, and put in waiting. */
+/** Every Waiting on field, cleared: open, not waiting. */
+export const NOT_WAITING = { waitingSince: undefined, waitingOn: undefined, followUp: undefined } as const
 export const isWaiting = (task: WaitingFields) => !task.done && !!task.waitingSince
 
 /** Typed "waiting on" text tidied up: trimmed, single spaces, at most 60 characters. Empty means unsaid. */
@@ -89,4 +91,18 @@ export function waitingGroups<T extends WaitingFields>(tasks: T[], today: string
     },
     { name: 'Waiting', items: waiting.filter((t) => !followUpOn(t, today, true)).sort(since) },
   ]
+}
+
+/**
+ * `waitingFields` as a write (cleared fields undefined), refusing a follow-up day that isn't a real `YYYY-MM-DD` date.
+ * For writes that check their input (House Jobs, agents).
+ */
+export function checkWaiting(
+  waiting: { on?: string | null; followUp?: string | null } | null,
+  current: { waitingSince?: string | null },
+  now: Date,
+): { waitingSince?: string; waitingOn?: string; followUp?: string } {
+  if (waiting?.followUp && !isISODate(waiting.followUp)) throw new Error('Enter a valid follow-up date.')
+  const w = waitingFields(waiting, current, now.toISOString())
+  return { waitingSince: w.waitingSince ?? undefined, waitingOn: w.waitingOn ?? undefined, followUp: w.followUp ?? undefined }
 }

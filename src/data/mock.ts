@@ -2,7 +2,8 @@
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
-import type { Briefing, CalendarEvent, Note, NoteFollowUp, Order, Summary, Task } from './types'
+import type { JobBooking } from '../lib/maintenanceStore'
+import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task, Vendor } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -91,6 +92,38 @@ export function mockFollowUps(now: Date): NoteFollowUp[] {
       answer: 'Mostly, yes. All-weather tires carry the snowflake rating, so they grip far better than all-seasons in cold and light snow, and you keep them on all year (no second set of rims).\n\n- About 10% shorter tread life than all-seasons\n- Still behind dedicated winter tires on ice\n\nhttps://www.tirerack.com/tires/tiretech',
       answeredBy: 'Research agent', answeredAt: at(20),
     },
+  ]
+}
+
+/** Demo Home profile: facts under the imported Jobs' areas, one added by an agent. */
+export function mockHomeFacts(now: Date): HomeFact[] {
+  const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString()
+  return [
+    { id: 'hf1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling', createdAt: at(30), updatedAt: at(30) },
+    { id: 'hf2', label: 'Furnace model', value: 'Carrier 59SC5, installed 2018', area: 'Heating & cooling', source: 'House agent', createdAt: at(12), updatedAt: at(12) },
+    { id: 'hf3', label: 'Water heater', value: 'Rheem 50 gal gas, installed 2019', area: 'Plumbing / water heater', createdAt: at(20), updatedAt: at(20) },
+    { id: 'hf4', label: 'Wood-burning fireplace', value: 'Yes', area: 'Fireplace / chimney', createdAt: at(20), updatedAt: at(20) },
+  ]
+}
+
+/**
+ * Demo bookings, applied to the House checklist once it's imported: the AC service To book by the agent with Pine State,
+ * and the chimney check Booked with Chimney Sweeps three days from now at 9 AM.
+ */
+export function mockBookings(now: Date): JobBooking[] {
+  return [
+    { jobId: 'home-maintenance-v1-row-9', change: { state: 'to_book', booker: 'agent', vendorId: 'v2' }, by: 'House agent' },
+    { jobId: 'home-maintenance-v1-row-18', change: { state: 'booked', date: toISODate(addDays(startOfDay(now), 3)), time: '09:00', booker: 'brandon', vendorId: 'v3' } },
+  ]
+}
+
+/** Demo Vendors (555 numbers and example.com addresses), one added by an agent. */
+export function mockVendors(now: Date): Vendor[] {
+  const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString()
+  return [
+    { id: 'v1', name: 'Lawn Doctor', phone: '(555) 201-4410', email: 'service@lawndoctor.example.com', services: 'Lawn care, aeration, overseeding', notes: 'Ask for Dave. Spring and fall visits.', createdAt: at(40), updatedAt: at(40) },
+    { id: 'v2', name: 'Pine State Heating & Air', phone: '(555) 318-0099', email: 'office@pinestatehvac.example.com', services: 'Furnace and AC tune-ups', createdAt: at(25), updatedAt: at(25) },
+    { id: 'v3', name: 'Chimney Sweeps of Maine', phone: '(555) 772-1200 ext. 3', services: 'Chimney sweep and inspection', source: 'House agent', createdAt: at(6), updatedAt: at(6) },
   ]
 }
 

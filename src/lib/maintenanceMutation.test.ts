@@ -11,6 +11,8 @@ it('sends server-side version and completion conditions and full subscription fi
   expect(calls[0].variables).toEqual({ input: { id: 't', done: true, doneAt: '2026-11-08' }, condition: { and: [{ done: { eq: false } }, { updatedAt: { eq: 'version-1' } }] } })
   expect(calls[0].query).toContain('ModelTaskConditionInput')
   expect(calls[0].query).toContain('maintenanceId maintenanceArea')
+  // Every Task field the app reads, or subscribers get rows without it.
+  expect(calls[0].query).toContain('usualVendorId')
   expect(result.data?.done).toBe(true)
   await maintenanceMutation(graphql, 'delete', 't', {}, { done: false, updatedAt: 'version-2' })
   expect(calls[1].query).toContain('deleteTask(input: $input, condition: $condition)')

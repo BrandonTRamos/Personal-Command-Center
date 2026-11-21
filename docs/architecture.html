@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -258,7 +258,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
+    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it. Then gives seasonal House jobs with no anchor and no due date their default anchor (fillDefaultAnchors), in its own try so a failure cannot stop the rest.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
@@ -268,7 +268,7 @@ const COMPONENTS = [
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
-    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice.',
+    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings; it reads Vendor names for bookings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice.',
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
@@ -471,17 +471,98 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
-      'Scoped MCP tools read and create House jobs, edit schedules and details, and record, undo, archive, restore or retry work through the same maintenance operations.',
-      'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
+      'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
+      'Postpone (1 week, 2 weeks, Pick a date, or postpone_house with days or a date) moves the open occurrence later in one version-checked write. The anchor and repeat rule are untouched; nothing is added to service history.',
+      'Every job has one status from its due date and today: overdue, due today, Due soon (1 to 14 days, DUE_SOON_DAYS), later, or Needs scheduling (no date). The details show it; get_house returns it with the days until due or overdue, and within_days narrows the read to what needs attention.',
+      'The app imports the frozen checklist with deterministic root IDs. Only seasonal jobs get a date; Drive is not contacted at runtime.',
+      'Spring and Fall jobs with no anchor get a default one (April 1 / October 1) and first come due on the next one on or after today, so a default is never overdue. The schedule rule applies it (app saves and add_house); fillDefaultAnchors gives it to existing open seasonal jobs with no anchor and no due date, version-checked, when House loads, with the import and in the daily cleanup.',
       'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
       'Intervals run from actual completion; seasonal jobs retain their annual anchor. Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
+      'The DIY / Pro label (maintenanceWho) is changed on the open occurrence (job sheet, or update_house who) and carried to the next by the successor; completed occurrences keep theirs. Two imported mixed labels ("DIY or Pro", "DIY check; Pro if problems") show as-is until DIY or Pro is picked.',
     ],
-    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts'],
+    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts'],
+  },
+  {
+    id: 'home-profile', area: 'House', name: 'Home profile (Home facts)',
+    what: 'House > Home lists Home facts grouped by Job area ("Furnace filter size: 16×25×1" under Heating & cooling). Add, edit and remove them (removal asks first); a fact an agent added shows its name. Each job\'s details list the facts for its area. Agents read the profile with get_home_profile and add, edit or remove facts with save_home_fact. Phone: More > House > Home; desktop: House > Home.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
+    flow: [
+      'The app keeps a live list of HomeFact rows (useHomeFacts, started in App so a job opened from Today or Tasks has them too), saved on the device for a quick and offline start.',
+      'The sheet checks a fact with checkHomeFact: label, value and area required and length-capped, the area spelled like an existing Job area when only the case differs, and a second fact with the same label and area refused.',
+      'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message.',
+      'MaintenanceDetails lists factsForArea for the job\'s area, on the phone sheet and the desktop panel.',
+      'Agents (each tool its own key permission): get_home_profile returns every fact grouped by area with its id and addedBy; save_home_fact adds one (tagged with the agent), edits one by id (only the given fields) or removes one by id, through the same checkHomeFact rules. A duplicate is refused with the existing fact\'s id.',
+    ],
+    files: ['src/lib/homeFacts.ts', 'src/lib/useHomeFacts.ts', 'src/components/HomeFactSheet.tsx', 'src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'house-vendors', area: 'House', name: 'Vendors',
+    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Agents read them with get_home_profile and add, edit or remove them with save_vendor. Phone: More > House > Home; desktop: House > Home.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
+    flow: [
+      'The app keeps a live list of Vendor rows (useVendors, started in App), saved on the device for a quick and offline start.',
+      'The sheet checks a Vendor with checkVendor: name required (up to 200) and unique ignoring case, the other fields optional and length-capped, the phone a phone number and the email an address.',
+      'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message. Cleared fields are written as null.',
+      'Call and email links come from phoneHref (digits, a leading +, an extension after a pause) and emailHref.',
+      'Agents (save_vendor is its own key permission): get_home_profile returns every Vendor by name with its id, addedBy and the jobs that use it; save_vendor adds one (tagged with the agent), edits one by id (only the given fields; "" or null clears one) or removes one by id, through the same checkVendor rules. A duplicate name is refused with the existing Vendor\'s id. The app\'s live list picks up the agent\'s writes.',
+    ],
+    files: ['src/lib/vendors.ts', 'src/lib/useVendors.ts', 'src/components/VendorSheet.tsx', 'src/screens/House.tsx', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'house-usual-vendor', area: 'House', name: 'A job\'s usual Vendor',
+    what: 'A House job can name the Vendor it usually uses, picked in the job sheet (or None). Its details show that Vendor with a number to tap and an address to email, and each Vendor in House > Home lists the jobs that use it. It carries on to the job\'s next occurrence. Removing a Vendor says how many jobs use it and leaves them with none. Agents see each job\'s usual Vendor in get_house and set or clear it with save_vendor.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
+    flow: [
+      'The pick is saved as usualVendorId on the job\'s open Task occurrence through the version-checked maintenance save (refused while the job is archived).',
+      'Completing the job makes the next occurrence (in the app or task-repeat) with maintenanceSuccessor, which copies usualVendorId.',
+      'The details resolve the id against the live Vendor list (usualVendorOf); jobsUsingVendor lists a Vendor\'s jobs from their open occurrences.',
+      'Removing a Vendor deletes it first, then clearVendorLinks clears it from every open occurrence that names it (completed ones keep theirs). save_vendor remove does the same through removeVendor.',
+      'Agents: get_house gives each job usualVendor (id, name, phone; null when none or removed), with keys that already have get_house. save_vendor usual_for / clear_usual_for checks every listed job first (unknown, archived or pending ones are refused and named), then sets or clears it with the version-checked setUsualVendor.',
+    ],
+    files: ['src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/vendors.ts', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/functions/mcp/house.ts', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'house-service-details', area: 'House', name: 'Service details on completed jobs',
+    what: 'Each completed House occurrence can record who did it (you, a Vendor, or a typed name for a one-off hire), what it cost and notes on the visit. Fill them in when you mark a job done from its details, or later from History or the job\'s Service history (a quick swipe completion and recorded last-done dates too). History and the details show who did each visit and what it cost.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
+    flow: [
+      'Mark done sends the details with the completion: completeMaintenance checks them (checkServiceDetails) and writes serviceBy, serviceVendorId, serviceCost and serviceNotes in the same version-checked write as done. Who did it left out (a swipe on Today) defaults to the booked Vendor when Booked, else the usual Vendor for a Pro job, else Brandon (defaultServiceWho).',
+      'A Vendor\'s name is stored as text at the time, so removing the Vendor later never changes history.',
+      'Editing later goes through recordMaintenanceService: completed entries only, only the given fields, version-checked; the open occurrence and the due date are never touched.',
+      'maintenanceSuccessor clears all four fields, so the next occurrence starts with none.',
+      'Agents: house_action complete takes vendor_id or done_by, cost and visit_notes (checked by the same rules, in the same write; left out, who did it takes the same default), with the existing key. record_house_service (its own key permission) changes only the given fields on a completed entry through recordMaintenanceService and refuses an open occurrence. get_house shows each history entry\'s service: doneBy, vendorId, cost, visitNotes.',
+    ],
+    files: ['src/lib/serviceDetails.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/ServiceDetailsFields.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts', 'amplify/functions/mcp/house.ts', 'amplify/functions/mcp/server.ts'],
+  },
+  {
+    id: 'house-booking', area: 'House', name: 'Booking a Vendor for a job',
+    what: 'Any House job, DIY or Pro, can be marked To book (with a Booker, you or the agent, and a Vendor, defaulting to the usual one) and then Booked with an appointment date and time, which becomes the job\'s due date and time, so it isn\'t overdue while booked and shows on Today that day. Clear booking keeps the date. House rows and the job\'s details show To book or Booked with the Vendor, the Booker and the appointment. Agents do the same with book_house once Brandon says yes, and see each job\'s booking and waiting in get_house. Demo mode has one of each.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
+    flow: [
+      'bookingPatch (booking.ts) checks the change and bookMaintenance writes bookingState, booker, bookingVendorId, bookingBy (the agent, unset for an app change) and bookingAt on the open occurrence, version-checked; Booked also sets due and dueTime and ends any Waiting on. Archived jobs are refused.',
+      'Any other change to a Booked occurrence\'s date clears the booking and the time in the same write: Postpone (and postpone_house, whose booking_cleared says so), a new Next due in the job sheet, and Next day / the Later button. The app asks first for each.',
+      'Completing a Booked occurrence defaults who did it to the booked Vendor; maintenanceSuccessor (in the app or task-repeat) starts the next occurrence with no booking and no time.',
+      'Removing a Vendor clears it from bookings (clearVendorLinks) and leaves their state.',
+      'Agents: book_house (its own key permission) marks a job to_book (Booker defaulting to the agent, a Vendor, and optionally waiting on someone with a follow-up day, merged into the same write), booked (date and time) or clear, through bookMaintenance with the agent as bookingBy; a later change in the app clears it. Its description says to mark To book only after Brandon said yes. get_house shows each job\'s booking and waiting on details, with existing keys.',
+    ],
+    files: ['src/lib/booking.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/lib/serviceDetails.ts', 'src/components/MaintenanceBooking.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'src/App.tsx', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/agent-keys/policy.ts', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'house-waiting', area: 'House', name: 'Waiting on someone, for a job',
+    what: 'A House job can wait on someone (a Vendor\'s reply, a quote), with who and an optional follow-up day, from its details, using the same fields as the task sheet. House rows and the details say "Waiting on Lawn Doctor · 3 days". Like any waiting task it leaves Today and Tasks for the Waiting tab, comes back on Today on its follow-up day with a push, and stays in House. Marking it Booked ends the waiting; its next occurrence starts open.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'scheduler>notify', 'notify>webpush', 'webpush>pwa'],
+    flow: [
+      'setMaintenanceWaiting writes waitingSince, waitingOn and followUp (checkWaiting in waiting.ts) on the job\'s open occurrence, version-checked; archived, pending and Booked jobs are refused.',
+      'regularTasks keeps a waiting open occurrence in Today and Tasks (even with no due date), where the ordinary waiting rules apply: off Upcoming, on the Waiting tab, back on Today on its follow-up day.',
+      'notify sends the follow-up push at the morning brief time, as for any waiting task.',
+      'bookingPatch clears the waiting when the job is Booked; maintenanceSuccessor starts the next occurrence open.',
+    ],
+    files: ['src/lib/waiting.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/MaintenanceWaiting.tsx', 'src/components/WaitingSheet.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'src/lib/useTasks.ts', 'amplify/functions/notify/plan.ts'],
   },
   // Notes
   {
@@ -673,6 +754,17 @@ const FEATURES = [
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'amplify/functions/mcp/server.ts'],
   },
   {
+    id: 'booking-push', area: 'Notifications', name: 'House bookings',
+    what: 'A push when an agent marks a House job Booked ("Booked: Clean the gutters" · "Lawn Doctor · Tue, Nov 24, 9:00 AM"), opening that job in House. Your own bookings in the app, To book and cleared bookings aren\'t pushed. On by default; Settings > Notifications > Bookings.',
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    flow: [
+      'book_house (state booked) writes the appointment as the open occurrence\'s due date and time, with bookingBy = the agent and bookingAt; any booking change in the app clears bookingBy.',
+      'notify reads the open Tasks it already lists and the Vendor table, and pushes each Booked maintenance occurrence with a bookingBy and a bookingAt in the last hour, once per booking change (NotificationLog key booked:<occurrence id>:<bookingAt>). The wording (bookingNote) names the Vendor when there is one and the year only when it isn\'t the app\'s.',
+      'Tapping opens /?house=<Job id>: House with that job\'s details once it has loaded, from a cold launch or with the app open (tag booked:<Job id>, so a rebooking replaces the earlier notification).',
+    ],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/screens/House.tsx', 'src/lib/maintenance.ts', 'src/components/SettingsSheet.tsx'],
+  },
+  {
     id: 'research-push', area: 'Notifications', name: 'Research and answers',
     what: 'A push when an agent posts research findings on a note ("Research ready: Winter tires") or answers a follow-up question ("Answer ready: …"), with the first line of what it wrote, opening that note. On by default; Settings > Notifications > Research and answers.',
     edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
@@ -820,8 +912,8 @@ const FEATURES = [
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',
     what: 'Old brief items, notification records and finished repeat occurrences are cleared out daily.',
     edges: ['scheduler>cleanup', 'cleanup>appsync', 'appsync>dynamodb'],
-    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).'],
-    files: ['amplify/functions/cleanup/handler.ts'],
+    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).', 'And it gives seasonal House jobs that were never scheduled their default anchor and first due date (see Home care), so agents see the dates even if the app is not opened.'],
+    files: ['amplify/functions/cleanup/handler.ts', 'src/lib/maintenanceStore.ts'],
   },
 ]
 

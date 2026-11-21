@@ -39,7 +39,7 @@ export const handler = async () => {
   const { date } = localNow(now, TIMEZONE)
   const orderSince = new Date(now.getTime() - ORDER_WINDOW * 60_000).toISOString()
   const researchSince = new Date(now.getTime() - RESEARCH_WINDOW * 60_000).toISOString()
-  const [stored, logs, summaries, allTasks, events, briefings, orders, researched, answered] = await Promise.all([
+  const [stored, logs, summaries, allTasks, events, briefings, orders, researched, answered, vendors] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ limit: PAGE_SIZE, nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
@@ -59,6 +59,8 @@ export const handler = async () => {
     // Likewise research findings and follow-up answers posted recently.
     listAll((nextToken) => client.models.Note.list({ filter: { researchedAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
     listAll((nextToken) => client.models.NoteFollowUp.list({ filter: { answeredAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
+    // House's Vendors, to name a booked Job's Vendor (a handful of rows).
+    listAll((nextToken) => client.models.Vendor.list({ limit: PAGE_SIZE, nextToken })),
   ])
   // The notes answered questions are about (usually none or one).
   const answers = (
@@ -95,6 +97,7 @@ export const handler = async () => {
           briefingsEnabled: stored.data.briefingsEnabled ?? DEFAULT_SETTINGS.briefingsEnabled,
           ordersEnabled: stored.data.ordersEnabled ?? DEFAULT_SETTINGS.ordersEnabled,
           researchEnabled: stored.data.researchEnabled ?? DEFAULT_SETTINGS.researchEnabled,
+          bookingsEnabled: stored.data.bookingsEnabled ?? DEFAULT_SETTINGS.bookingsEnabled,
         }
       : DEFAULT_SETTINGS,
     appUrl: APP_URL,
@@ -104,6 +107,7 @@ export const handler = async () => {
     events,
     briefings,
     tasks,
+    vendors: vendors.map((v) => ({ id: v.id, name: v.name })),
     orders: orders.map((o) => ({
       id: o.id,
       item: o.item,

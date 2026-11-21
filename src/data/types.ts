@@ -1,4 +1,5 @@
 // Mirrors the Amplify models in AGENTS.md (Task, Summary) so the swap is mechanical.
+import type { Booker, BookingState } from '../lib/booking'
 import type { RepeatFrom } from '../lib/repeat'
 
 export type Priority = 'low' | 'normal' | 'high'
@@ -51,6 +52,31 @@ export type Task = {
   maintenanceArchived?: boolean
   /** Retryable recurrence reconciliation failure, displayed in House. */
   maintenanceError?: string
+  /** On a Job's open Occurrence: the Vendor it usually uses. Carried to the next Occurrence; cleared when the Vendor is removed. */
+  usualVendorId?: string
+  /**
+   * Service details, on a completed Occurrence only (src/lib/serviceDetails.ts). Who did it, as the name at the time
+   * (unset = Brandon), so removing a Vendor never changes history; with the Vendor's id when one was picked.
+   */
+  serviceBy?: string
+  serviceVendorId?: string
+  /** What it cost, in dollars (0 to 1,000,000, cents at most). */
+  serviceCost?: number
+  /** Notes on the visit, separate from the Job's own notes. */
+  serviceNotes?: string
+  /**
+   * Booking, on a Job's open Occurrence (src/lib/booking.ts): To book or Booked (unset = none). Booked means the due date
+   * and due time are the appointment. Never carried to the next Occurrence.
+   */
+  bookingState?: BookingState
+  /** Who is arranging it with the Vendor. */
+  booker?: Booker
+  /** The Vendor booked (defaults to the usual one); cleared when that Vendor is removed. */
+  bookingVendorId?: string
+  /** The agent that last changed the booking; unset when Brandon did, in the app (like an Order's statusBy). */
+  bookingBy?: string
+  /** ISO datetime the booking last changed. */
+  bookingAt?: string
   /** ISO datetime it started waiting on someone else; unset when open (src/lib/waiting.ts). Kept once completed. */
   waitingSince?: string
   /** Who or what it's waiting on, e.g. "Mike". */
@@ -147,6 +173,37 @@ export type Order = {
   statusAt?: string
   /** The agent that last set the status; unset when the user did. Agents' changes are pushed (notify function). */
   statusBy?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** One labelled fact in the Home profile (House > Home), filed under a Job area. Rules: src/lib/homeFacts.ts. */
+export type HomeFact = {
+  id: string
+  /** What the fact is about, e.g. "Furnace filter size". */
+  label: string
+  /** The fact itself, e.g. "16×25×1". Yes/no facts are "Yes" or "No". */
+  value: string
+  /** The Job area it's filed under, e.g. "Heating & cooling" (spelled like an existing area when it differs only by case). */
+  area: string
+  /** The agent that added it; unset when Brandon did. */
+  source?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** A company or person Brandon hires for home upkeep (House > Home). Rules: src/lib/vendors.ts. */
+export type Vendor = {
+  id: string
+  /** e.g. "Lawn Doctor"; unique ignoring case. */
+  name: string
+  phone?: string
+  email?: string
+  /** What they do, e.g. "Lawn care, aeration". */
+  services?: string
+  notes?: string
+  /** The agent that added it; unset when Brandon did. */
+  source?: string
   createdAt?: string
   updatedAt?: string
 }

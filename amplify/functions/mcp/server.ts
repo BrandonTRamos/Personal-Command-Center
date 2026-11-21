@@ -36,7 +36,11 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
-import { createHouse, updateHouse, listHouse, houseAction, HouseError } from './house'
+import { bookHouse, createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService, SERVICE_FIELDS, HouseError, validateKeys } from './house'
+import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type VendorStore } from './homeProfile'
+import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
+import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
+import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
@@ -104,6 +108,9 @@ type TaskView = {
 
 export type Store = {
   maintenance: MaintenanceStore
+  /** The Home profile's facts (House > Home). */
+  homeFacts: HomeFactStore
+  vendors: VendorStore
   /** Resolves a bearer token to the agent it was issued to, or null. */
   authenticate(token: string): Promise<Agent | null>
   /** Today's date in the app's timezone, `YYYY-MM-DD`. */
@@ -209,6 +216,13 @@ function orderView(o: Order) {
   }
 }
 
+/** Service details arguments, shared by house_action complete and record_house_service (rules in `house.ts`). */
+const SERVICE_PROPERTIES = {
+  vendor_id: { type: 'string', description: 'Who did it: a Vendor id from get_home_profile (its name is stored). Not with done_by.' },
+  done_by: { type: ['string', 'null'], description: 'Who did it, by name (max 200), for someone not in the Vendors; null = the user did it themselves. Not with vendor_id.' },
+  cost: { type: ['number', 'null'], description: 'What it cost in dollars, 0 to 1000000 with at most 2 decimal places; null clears it' },
+  visit_notes: { type: ['string', 'null'], description: "Notes on this visit (max 5000), separate from the job's notes; null clears them" },
+}
 const TOOLS = [
   {
     name: 'add_summary',
@@ -367,8 +381,10 @@ const TOOLS = [
   },
   {
     name: 'get_house',
-    description: 'Read all House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service. Each job also carries \`booking\` (its current occurrence's booking, null when none: \`{ state: "to_book" | "booked", booker: "agent" | "user", vendor: { id, name, phone } | null, appointment: { date, time } | null (set once booked: the due date and time), changedBy (the agent that last changed it, or "user" when the user did in the app), changedAt }\`; jobs whose booking has booker "agent" and state "to_book" are yours to book) and \`waiting\` (null, or \`{ on, since, followUp }\`: who it is waiting on, when that started and the day to follow up). Change them with book_house.`,
+    inputSchema: { type: 'object', properties: {
+      within_days: { type: 'integer', minimum: 0, maximum: 365, description: 'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.' },
+    }, additionalProperties: false },
   },
   {
     name: 'add_house',
@@ -382,16 +398,77 @@ const TOOLS = [
   },
   {
     name: 'update_house',
-    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists.',
+    description: 'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists. who (DIY or Pro) changes who usually does the job: the current occurrence and the ones after it, never completed history.',
     inputSchema: { type: 'object', properties: {
-      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' },
+      id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, notes: { type: 'string' }, who: { type: 'string', enum: ['DIY', 'Pro'] },
       due: { type: ['string', 'null'] }, last_done: { type: ['string', 'null'] }, interval: { type: ['integer', 'null'] }, anchor: { type: ['string', 'null'] },
     }, required: ['id'], additionalProperties: false },
   },
   {
     name: 'house_action',
-    description: 'Complete a maintenance job using its exact current occurrence ID, undo a completion, archive, restore, or retry its next occurrence. Undo requires the exact completion ID. Completion dates cannot be in the future.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { type: 'string', enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }, completed_on: { type: 'string', description: 'Completion date YYYY-MM-DD; defaults to today' } }, required: ['id', 'action'], additionalProperties: false },
+    description: "Complete a maintenance job using its exact current occurrence ID, undo a completion, archive, restore, or retry its next occurrence. Undo requires the exact completion ID. Completion dates cannot be in the future. complete also takes the visit's Service details, saved with the completion: who did it (vendor_id for a Vendor from get_home_profile, whose name is stored; or done_by with a name; done_by null = the user did it themselves), cost and visit_notes. Who did it left out defaults as in the app: the job's usual Vendor when the job is Pro, else the user. These fields are refused with any other action; use record_house_service to change them later.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string' }, action: { type: 'string', enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }, completed_on: { type: 'string', description: 'Completion date YYYY-MM-DD; defaults to today' },
+      ...SERVICE_PROPERTIES,
+    }, required: ['id', 'action'], additionalProperties: false },
+  },
+  {
+    name: 'postpone_house',
+    description: "Postpone a House job: move its current occurrence's due date later without recording it as done. Give either days (1 to 365, counted from the current due date) or a date after the current due date. The anchor and repeat rule are unchanged, so the occurrence after it is scheduled as before. A job with no due date (set one with update_house) and an archived job are refused. `booking_cleared` says whether a booking was cleared.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'The job ID or its current occurrence ID from get_house' },
+      days: { type: 'integer', minimum: 1, maximum: 365 }, date: { type: 'string', description: 'New due date YYYY-MM-DD' },
+    }, required: ['id'], additionalProperties: false },
+  },
+  {
+    name: 'get_home_profile',
+    description: "Read the user's Home profile: facts about their house (furnace filter size, water heater model and install year, whether there's a fireplace …), grouped by area (the same areas as House jobs). Each fact has its id, label, value, area and addedBy (the agent that added it, or \"user\"). Read this before guessing any equipment detail, size or model, and use the ids here to edit or remove a fact with save_home_fact. Also returns `vendors`: the companies and people the user hires, by name, each with id, name, phone, email, services (what they do), notes, addedBy and `jobs` (the House jobs that usually use it: id, title, archived). Use those ids with save_vendor.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'save_home_fact',
+    description: "Save a fact about the user's house to their Home profile (shown in House > Home, tagged with your agent name). Whenever the user states one (\"the furnace filter is 16x25x1\", \"we have a gas fireplace\"), save it so no one has to guess later. Read get_home_profile first. Without id: adds a fact (label, value and area all required). With id: edits that fact; only the fields you pass change. With id and remove: true: removes it. A fact with the same label in the same area (ignoring case) is refused with the existing fact's id: edit that one instead of adding a second.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'A fact id from get_home_profile, to edit or remove that fact. Leave out to add one.' },
+      label: { type: 'string', description: `What the fact is about, e.g. "Furnace filter size" (max ${HOME_FACT_LABEL_MAX} characters).` },
+      value: { type: 'string', description: `The fact, e.g. "16×25×1"; "Yes" or "No" for yes/no facts (max ${HOME_FACT_VALUE_MAX}).` },
+      area: { type: 'string', description: `Where it's filed (max ${HOME_FACT_AREA_MAX}): a House job area from get_house when one fits, e.g. "Heating & cooling". An area that differs from an existing one only by case takes the existing spelling.` },
+      remove: { type: 'boolean', enum: [true], description: 'true with id (and nothing else) removes the fact.' },
+    }, additionalProperties: false },
+  },
+  {
+    name: 'save_vendor',
+    description: "Save a company or person the user hires for the house (a Vendor, shown in House > Home, tagged with your agent name) and say which House jobs usually use it. Whenever the user mentions one (\"Lawn Doctor does the lawn, 555-123-4567\"), save it. Read get_home_profile first: it lists the Vendors with their ids and jobs. Without id: adds a Vendor (name required). With id: edits it; only the fields you pass change, and \"\" or null clears an optional one. With id and remove: true: removes it and clears it from every job that used it. usual_for makes this the usual Vendor of those jobs (replacing any other); clear_usual_for takes it off those jobs. A Vendor with the same name (ignoring case) is refused with the existing Vendor's id: edit that one instead of adding a second.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'A Vendor id from get_home_profile, to edit or remove that Vendor. Leave out to add one.' },
+      name: { type: 'string', description: `The company or person, e.g. "Lawn Doctor" (max ${VENDOR_NAME_MAX} characters).` },
+      phone: { type: ['string', 'null'], description: `A phone number, e.g. "(555) 123-4567", optionally with an extension "x12" (max ${VENDOR_PHONE_MAX}).` },
+      email: { type: ['string', 'null'], description: `An email address (max ${VENDOR_EMAIL_MAX}).` },
+      services: { type: ['string', 'null'], description: `What they do, e.g. "Lawn care, aeration" (max ${VENDOR_SERVICES_MAX}).` },
+      notes: { type: ['string', 'null'], description: `Anything else worth keeping (max ${VENDOR_NOTES_MAX}).` },
+      usual_for: { type: 'array', items: { type: 'string' }, description: 'House job ids (or their current occurrence ids) from get_house to make this their usual Vendor.' },
+      clear_usual_for: { type: 'array', items: { type: 'string' }, description: 'House job ids whose usual Vendor is this one, to clear it. Jobs that use a different Vendor are left alone.' },
+      remove: { type: 'boolean', enum: [true], description: 'true with id (and nothing else) removes the Vendor.' },
+    }, additionalProperties: false },
+  },
+  {
+    name: 'record_house_service',
+    description: "Set the Service details on a completed House entry (an id from a job's history in get_house, including initial last-done entries and archived jobs): who did it (vendor_id or done_by; done_by null = the user did it themselves), cost and visit_notes. Only the fields you pass change; null clears one. Use it when an invoice or receipt arrives after the job was marked done. The open occurrence is refused: pass the details to house_action complete instead. Returns the job and the changed entry.",
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: "A completed entry's id from a job's history in get_house" }, ...SERVICE_PROPERTIES }, required: ['id'], additionalProperties: false },
+  },
+  {
+    name: 'book_house',
+    description: "Track booking a House job (its current occurrence) with a Vendor. Mark a job to_book only after the user has said yes to booking it: before that, record nothing (no \"needs approval\" state). state to_book: someone needs to arrange it; booker (\"agent\" = you are arranging it, the default; \"user\" = the user is), vendor_id (a Vendor from get_home_profile; left out keeps the booked Vendor, else the job's usual Vendor; null = none), and optionally waiting_on (who you are waiting to hear back from, e.g. the Vendor's name, max 60; null = no longer waiting) with follow_up (YYYY-MM-DD, the day to chase it; needs waiting_on), all saved in one write. state booked: the appointment is arranged; date (YYYY-MM-DD, today or later) and time (HH:MM, 24-hour, the user's timezone) are required and become the job's due date and time; booking ends any waiting; vendor_id and booker as for to_book. state clear: removes the booking and its time, keeping the date. A booker left out is you. Every change records you as who last changed it (booking.changedBy). Archived jobs, unknown Vendors and past appointment dates are refused. Moving a booked job's date (postpone_house, update_house due) clears the booking. Returns the job, with `booking` and `waiting` as in get_house.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'The job ID or its current occurrence ID from get_house' },
+      state: { type: 'string', enum: ['to_book', 'booked', 'clear'] },
+      booker: { type: 'string', enum: ['agent', 'user'], description: 'Who arranges it; left out = agent' },
+      vendor_id: { type: ['string', 'null'], description: 'A Vendor id from get_home_profile; null = no Vendor' },
+      date: { type: 'string', description: 'booked only: the appointment day, YYYY-MM-DD' },
+      time: { type: 'string', description: 'booked only: the appointment time, HH:MM (24-hour)' },
+      waiting_on: { type: ['string', 'null'], description: 'to_book only: who the job is waiting on (max 60); null = no longer waiting' },
+      follow_up: { type: 'string', description: 'to_book only, with waiting_on: the day to follow up, YYYY-MM-DD' },
+    }, required: ['id', 'state'], additionalProperties: false },
   },
   {
     name: 'get_today',
@@ -560,23 +637,40 @@ function repeat(
 
 async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
-    case 'get_house': {
-      if (Object.keys(args).length) throw new ToolError('get_house takes no arguments')
-      return { jobs: await listHouse(store.maintenance) }
-    }
+    case 'get_house': return readHouse(store.maintenance, args, store.today(), await store.vendors.list())
     case 'add_house': return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
     case 'update_house': {
       const id = text(args.id, 'id', 200, true)!
       const { id: _id, ...fields } = args
-      return { job: await updateHouse(store.maintenance, id, fields, store.today()) }
+      return { job: await updateHouse(store.maintenance, id, fields, store.today(), await store.vendors.list()) }
     }
     case 'house_action': {
-      for (const key of Object.keys(args)) if (!['id', 'action', 'completed_on'].includes(key)) throw new ToolError(`Unknown field: ${key}`)
+      validateKeys(args, ['id', 'action', 'completed_on', ...SERVICE_FIELDS])
       const id = text(args.id, 'id', 200, true)!
       const action = text(args.action, 'action', 30, true)!
       if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
-      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today()) }
+      const { id: _id, action: _action, completed_on: _on, ...service } = args
+      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today(), await store.vendors.list(), service) }
     }
+    case 'record_house_service': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      return recordHouseService(store.maintenance, id, fields, store.today(), await store.vendors.list())
+    }
+    case 'book_house': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      return { job: await bookHouse(store.maintenance, id, fields, store.today(), await store.vendors.list(), agent.name) }
+    }
+    case 'postpone_house': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields, store.today(), await store.vendors.list())
+      return { job, booking_cleared: bookingCleared }
+    }
+    case 'get_home_profile': return readHomeProfile(store.homeFacts, store.vendors, store.maintenance, args)
+    case 'save_home_fact': return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
+    case 'save_vendor': return saveVendor(store.vendors, store.maintenance, args, agent.name)
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()

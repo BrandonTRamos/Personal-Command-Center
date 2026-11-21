@@ -51,6 +51,7 @@
 .maintenance-details h2 { font-size:23px; font-weight:800; line-height:1.4; letter-spacing:-.7px; margin:10px 0 15px; overflow-wrap:anywhere; }
 .maintenance-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px; }
 .maintenance-tags .tag { white-space:normal; }
+.maintenance-tags .maintenance-status[data-status=overdue] { color:var(--danger); background:var(--danger-bg); }
 .maintenance-facts { margin:0; }
 .maintenance-facts > div { display:flex; justify-content:space-between; gap:14px; border-bottom:1px solid var(--divider); padding:13px 0; font-size:12px; }
 .maintenance-facts dt { color:var(--text-2); }
@@ -66,23 +67,76 @@
 .maintenance-interval { display:flex; align-items:center; gap:10px; }
 .maintenance-interval .field { width:76px; flex-shrink:0; }
 .maintenance-interval > span { font-size:12px; color:var(--text-2); font-weight:400; }
+.maintenance-who button { text-transform:none; letter-spacing:normal; }
 .maintenance-edit { margin:22px 0 16px; border-top:1px solid var(--divider); border-bottom:1px solid var(--divider); padding:15px 0; }
 .maintenance-edit summary { color:var(--text-2); font-size:12px; font-weight:600; cursor:pointer; }
 .maintenance-edit textarea { resize:vertical; }
 .maintenance-save,.maintenance-done { width:100%; min-height:44px; margin-top:8px; }
+.maintenance-postpone { border-top:1px solid var(--border); margin-top:25px; padding-top:3px; }
+.maintenance-postpone-options { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.maintenance-postpone-options .btn { flex:1 1 auto; white-space:nowrap; }
+.maintenance-postpone-options .btn, .maintenance-postpone-pick .btn { min-height:44px; padding-inline:8px; }
+.maintenance-postpone-pick { display:flex; align-items:flex-end; gap:8px; margin-top:8px; }
+.maintenance-postpone-pick .field-label { flex:1 1 0; min-width:0; margin:0; }
+.maintenance-postpone-pick .btn { flex:none; width:auto; padding-inline:16px; }
 .maintenance-complete { border-top:1px solid var(--border); margin-top:25px; padding-top:3px; }
 .maintenance-validation { font-size:12px; color:var(--danger); line-height:1.7; margin-top:12px; }
 .maintenance-message { font-size:12px; color:var(--text-2); line-height:1.7; margin-top:12px; }
 .maintenance-actions { display:flex; flex-wrap:wrap; gap:8px; margin:15px 0; }
 .maintenance-history-small { list-style:none; padding:0; margin:0; }
-.maintenance-history-small li { display:flex; flex-direction:column; gap:4px; padding:4px 0 14px 12px; border-left:2px solid var(--border); font-size:11px; }
+.maintenance-history-small li { display:flex; flex-direction:column; gap:4px; padding:0 0 6px 0; border-left:2px solid var(--border); font-size:11px; }
 .maintenance-history-small span { color:var(--text-2); line-height:1.7; }
+/* Each Service history entry opens to show and edit its Service details. */
+.maintenance-history-small button { display:flex; flex-direction:column; gap:3px; width:100%; min-height:44px; padding:6px 8px 8px 12px; border:0; border-radius:0 10px 10px 0; background:none; color:var(--text); font:inherit; font-size:11px; text-align:left; }
+.maintenance-history-small button:not(:disabled):hover,.maintenance-history-small button:not(:disabled):active { background:var(--press); }
+.maintenance-history-small li[data-current] { border-left-color:var(--accent); }
+.maintenance-history-small button:disabled { opacity:1; cursor:default; }
+.maintenance-history-small small,.house-row small.house-service { color:var(--text-2); font-size:11px; }
+.maintenance-service-edit { border-top:1px solid var(--border); margin-top:20px; padding-top:3px; }
 .maintenance-archive { margin-top:24px; min-height:44px; }
 .maintenance-notice { margin-top:16px; background:var(--chip); padding:13px; border-radius:12px; font-size:12px; line-height:1.8; }
 .maintenance-notice .btn { display:block; margin-top:10px; }
+.house-profile > h2 { margin-bottom:4px; }
+.house-home-add { flex:0 0 auto; width:auto; display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:8px 12px; min-height:40px; }
+.house-fact-group { margin-top:16px; }
+.house-fact-group > h3 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:12px; font-weight:750; color:var(--text-2); }
+.house-fact-group > h3 > span { color:var(--text-muted); font-weight:500; }
+.house-fact .house-fact-label { font-size:11px; color:var(--text-2); }
+.house-fact strong { white-space:pre-wrap; }
+.maintenance-home-facts dd { white-space:pre-wrap; overflow-wrap:anywhere; max-width:60%; }
+.home-fact-error { color:var(--danger); font-weight:600; }
+.house-vendors > h2 { margin-bottom:4px; }
+.house-vendor { border-bottom:1px solid var(--divider); }
+.house-vendor:last-child { border-bottom:0; }
+.house-vendor > .house-row { border-bottom:0; }
+.house-vendor .house-vendor-notes { white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.house-vendor-contact { display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 14px; margin-top:-6px; }
+.house-vendor-contact a { display:inline-flex; align-items:center; gap:6px; min-height:44px; max-width:100%; padding:0 12px; border-radius:999px; background:var(--chip); color:var(--link); font-size:12px; font-weight:650; text-decoration:none; }
+.house-vendor-contact a > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.house-vendor-contact svg { flex-shrink:0; }
+.house-vendor-jobs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 16px 14px; margin-top:-6px; }
+.house-vendor-jobs > span { width:100%; color:var(--text-2); font-size:12px; font-weight:650; }
+.house-vendor-jobs button { min-height:44px; max-width:100%; padding:0 12px; border:0; border-radius:999px; background:var(--chip); color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit; font-size:12px; font-weight:650; }
+.maintenance-vendor { display:grid; gap:2px; margin-bottom:8px; }
+.maintenance-vendor > span { color:var(--text-2); font-size:13px; }
+.maintenance-vendor .house-vendor-contact { padding:8px 0 0; margin-top:0; }
 .house-detail-panel { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); align-self:start; min-width:0; position:sticky; top:0; }
 .house-desktop .house-header h1 { font-size:36px; }
 .house-desktop .house-layout { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:28px; align-items:start; }
 .house-desktop .house-import { max-width:570px; }
 @media(max-width:1199px) { .house-desktop .house-layout { grid-template-columns:minmax(0,1fr); } .house-desktop .house-detail-panel { position:static; } }
 @media(max-width:359px) { .house-row { padding:15px 12px; } .maintenance-details { padding:20px; } .house .house-header h1 { font-size:28px; } }
+/* Booking: To book and Booked on House rows, the details' tag and the booking controls. */
+.house-row small.house-booking,.house-row small.house-waiting { color:var(--link); font-weight:700; }
+.maintenance-details .maintenance-waiting-tag { color:var(--link); }
+.maintenance-waiting-line { display:flex; flex-wrap:wrap; gap:4px 10px; margin:8px 0; }
+.maintenance-waiting-line span { color:var(--text-2); }
+.maintenance-waiting > .btn { margin-top:8px; min-height:44px; }
+.maintenance-details .maintenance-booking-tag { color:var(--link); }
+.maintenance-booking,.maintenance-waiting { border-top:1px solid var(--border); margin-top:22px; padding-top:3px; }
+.maintenance-booking-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.maintenance-booking-actions .btn { flex:1 1 auto; min-height:44px; padding-inline:10px; white-space:nowrap; }
+.maintenance-booking-when { display:flex; gap:8px; }
+.maintenance-booking-when .field-label { flex:1 1 0; min-width:0; }
+.maintenance-booking input[type=time] { min-height:44px; }
+.maintenance-booking .maintenance-facts .tag { margin:0; }

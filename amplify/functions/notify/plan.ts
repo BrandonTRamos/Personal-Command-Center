@@ -1,5 +1,6 @@
 // What to notify about right now. Pure (no AWS or network) so it can be tested on its own.
-import type { Order } from '../../../src/data/types'
+import type { Order, Task } from '../../../src/data/types'
+import { isBooked } from '../../../src/lib/booking'
 import { noteLabel } from '../../../src/lib/notes'
 import { arrivalTiming, isOpenStatus, orderLabel, statusLabel } from '../../../src/lib/orders'
 import { reminderMoment, timeLabel, wallMinutes, type ReminderFields } from '../../../src/lib/taskTime'
@@ -21,6 +22,13 @@ export type PlanTask = {
   waitingSince?: string | null
   waitingOn?: string | null
   followUp?: string | null
+  /** House Jobs: the Job, and its booking (src/lib/booking.ts) for the booked push. */
+  maintenanceId?: string | null
+  done?: boolean | null
+  bookingState?: Task['bookingState'] | null
+  bookingVendorId?: string | null
+  bookingBy?: string | null
+  bookingAt?: string | null
 } & ReminderFields
 
 /** Chosen in the app (Settings > Notifications) and stored as the NotificationSettings row "default". */
@@ -37,6 +45,8 @@ export type NotifySettings = {
   ordersEnabled: boolean
   /** When an agent posts research findings on a note or answers a follow-up question. */
   researchEnabled: boolean
+  /** When an agent marks a House Job Booked. */
+  bookingsEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: NotifySettings = {
@@ -47,6 +57,7 @@ export const DEFAULT_SETTINGS: NotifySettings = {
   briefingsEnabled: false,
   ordersEnabled: true,
   researchEnabled: true,
+  bookingsEnabled: true,
 }
 
 /** Lead times offered in the app. The sender runs every 5 minutes, so reminders land within 5 minutes of the lead. */
@@ -69,6 +80,8 @@ export type PlanInput = {
   orders: Order[]
   /** Notes whose findings were posted, and follow-up questions answered, in the last `RESEARCH_WINDOW` minutes. */
   research?: { findings: PlanFindings[]; answers: PlanAnswer[] }
+  /** House's Vendor list, to name a booking's Vendor. */
+  vendors?: { id: string; name: string }[]
 }
 
 /** A note with findings an agent posted (MCP post_research). */
@@ -117,6 +130,9 @@ export const ORDER_WINDOW = 60
 
 /** Likewise for research findings and follow-up answers. */
 export const RESEARCH_WINDOW = 60
+
+/** And for House bookings an agent made. */
+export const BOOKING_WINDOW = 60
 
 /**
  * The sender runs every 5 minutes, so a task reminder goes out on the run nearest its time: up to this many minutes
@@ -254,27 +270,45 @@ export function plan(input: PlanInput): Note[] {
     })
   }
 
+  // Whether something an agent did at `iso` is recent enough to push: within `window` minutes (a little clock skew allowed).
+  const fresh = (iso: string, window: number) => {
+    const age = (now.getTime() - new Date(iso).getTime()) / 60_000
+    return !Number.isNaN(age) && age >= -5 && age <= window
+  }
+
   // Orders an agent added or moved to a new status. The user's own changes in the app have no `statusBy`, so they
   // aren't pushed back to them.
   for (const o of settings.ordersEnabled ? input.orders : []) {
     if (!o.statusBy || !o.statusAt) continue
-    const age = (now.getTime() - new Date(o.statusAt).getTime()) / 60_000
     // Keyed by the status and its time, so going back and forth (shipped, delayed, shipped) is pushed each time.
     const key = `order:${o.id}:${o.status}:${o.statusAt}`
-    if (Number.isNaN(age) || age < -5 || age > ORDER_WINDOW || sent.has(key)) continue
+    if (!fresh(o.statusAt, ORDER_WINDOW) || sent.has(key)) continue
     notes.push({ key, ...orderNote(o, date), url: `${appUrl}/?page=orders`, tag: `order:${o.id}` })
   }
 
-  // Research findings and follow-up answers. Only agents post them, and a note made into a task has left the screen.
-  const fresh = (iso: string) => {
-    const age = (now.getTime() - new Date(iso).getTime()) / 60_000
-    return !Number.isNaN(age) && age >= -5 && age <= RESEARCH_WINDOW
+  // House Jobs an agent marked Booked. Brandon's own bookings in the app have no `bookingBy`, so they aren't pushed back
+  // to him; To book, waiting and Postpone (which clears the booking) aren't Booked.
+  for (const t of settings.bookingsEnabled ? input.tasks : []) {
+    if (!t.maintenanceId || !isBooked({ done: !!t.done, bookingState: t.bookingState ?? undefined }) || !t.bookingBy || !t.bookingAt || !t.due) continue
+    // Every booking change stamps `bookingAt`, so a rebooking is pushed again.
+    const key = `booked:${t.id}:${t.bookingAt}`
+    if (!fresh(t.bookingAt, BOOKING_WINDOW) || sent.has(key)) continue
+    const vendor = t.bookingVendorId ? input.vendors?.find((v) => v.id === t.bookingVendorId)?.name : undefined
+    notes.push({
+      key,
+      ...bookingNote({ title: t.title, due: t.due, dueTime: t.dueTime, vendor }, date),
+      url: `${appUrl}/?house=${encodeURIComponent(t.maintenanceId)}`,
+      // Per Job, so a newer booking replaces the earlier notification.
+      tag: `booked:${t.maintenanceId}`,
+    })
   }
+
+  // Research findings and follow-up answers. Only agents post them, and a note made into a task has left the screen.
   const research = settings.researchEnabled ? input.research : undefined
   for (const n of research?.findings ?? []) {
     // Keyed by when they were posted, so findings posted again (after the user removed them) are pushed again.
     const key = `research:${n.id}:${n.researchedAt}`
-    if (n.taskId || !fresh(n.researchedAt) || sent.has(key)) continue
+    if (n.taskId || !fresh(n.researchedAt, RESEARCH_WINDOW) || sent.has(key)) continue
     notes.push({
       key,
       title: `Research ready: ${noteLabel(n)}`,
@@ -285,7 +319,7 @@ export function plan(input: PlanInput): Note[] {
   }
   for (const a of research?.answers ?? []) {
     const key = `answer:${a.id}:${a.answeredAt}`
-    if (a.note.taskId || !fresh(a.answeredAt) || sent.has(key)) continue
+    if (a.note.taskId || !fresh(a.answeredAt, RESEARCH_WINDOW) || sent.has(key)) continue
     notes.push({
       key,
       title: `Answer ready: ${noteLabel(a.note)}`,
@@ -318,4 +352,18 @@ export function orderNote(o: Order, today: string): { title: string; body: strin
     title: `${added ? 'New order' : statusLabel(o.status)}: ${orderLabel(o)}`,
     body: parts.length ? parts.join(' · ') : `Updated by ${o.statusBy}`,
   }
+}
+
+/**
+ * The words for a booked push: "Booked: Clean the gutters" / "Lawn Doctor · Tue, Nov 24, 9:00 AM", or the appointment
+ * alone with no Vendor. The appointment is a wall-clock date and time in the app's timezone; the year shows only when it
+ * isn't `today`'s (the app's day, `YYYY-MM-DD`; Lambda runs in UTC).
+ */
+export function bookingNote(b: { title: string; due: string; dueTime?: string | null; vendor?: string }, today: string): { title: string; body: string } {
+  const sameYear = b.due.slice(0, 4) === today.slice(0, 4)
+  const day = new Date(`${b.due}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })
+  // By hand: newer ICU puts a narrow no-break space before AM/PM.
+  const [h, m] = (b.dueTime ?? '').split(':').map(Number)
+  const time = b.dueTime ? `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : ''
+  return { title: `Booked: ${b.title}`, body: [b.vendor, [day, time].filter(Boolean).join(', ')].filter(Boolean).join(' · ') }
 }

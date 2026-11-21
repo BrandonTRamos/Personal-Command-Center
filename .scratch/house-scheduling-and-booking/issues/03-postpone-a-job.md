@@ -10,15 +10,19 @@ Agents get a new `postpone_house` tool (its own key permission): a Job, plus eit
 
 **Parallel:** Safe alongside 01, 02 and 04 (same small-conflict note as 01).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] From the job sheet, 1 week and 2 weeks move the due date by 7 and 14 days, and Pick a date moves it to the chosen later date
-- [ ] A postponed Job is not added to Service history and shows on Today and Tasks on its new date
-- [ ] Postponing a seasonal Job keeps its Anchor: after it is completed, the next Occurrence falls on the Anchor date
-- [ ] `postpone_house` accepts days or a date but not both and not neither; a date that isn't later than the current due date is refused
-- [ ] `postpone_house` refuses a Job with no due date and an archived Job, each with a message saying what to do
-- [ ] `postpone_house` is a new key permission: it is listed in Settings for new keys, and a key without it is refused
-- [ ] Postpone is offered only on a Job with an open, dated Occurrence
-- [ ] The House browser check covers Postpone in demo mode
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] From the job sheet, 1 week and 2 weeks move the due date by 7 and 14 days, and Pick a date moves it to the chosen later date
+- [x] A postponed Job is not added to Service history and shows on Today and Tasks on its new date
+- [x] Postponing a seasonal Job keeps its Anchor: after it is completed, the next Occurrence falls on the Anchor date
+- [x] `postpone_house` accepts days or a date but not both and not neither; a date that isn't later than the current due date is refused
+- [x] `postpone_house` refuses a Job with no due date and an archived Job, each with a message saying what to do
+- [x] `postpone_house` is a new key permission: it is listed in Settings for new keys, and a key without it is refused
+- [x] Postpone is offered only on a Job with an open, dated Occurrence
+- [x] The House browser check covers Postpone in demo mode
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

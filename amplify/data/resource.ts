@@ -55,6 +55,32 @@ const schema = a.schema({
       maintenanceArchived: a.boolean(),
       maintenanceError: a.string(),
       /**
+       * On a Job's open Occurrence: the id of the Vendor it usually uses (House > Home). Copied to the next Occurrence;
+       * cleared from open Occurrences when that Vendor is removed (`clearVendorLinks`).
+       */
+      usualVendorId: a.string(),
+      /**
+       * Service details, on a completed Occurrence only (src/lib/serviceDetails.ts): who did it as the name at the
+       * time (unset = Brandon) plus the Vendor's id when one was picked, the cost in dollars, and notes on the visit.
+       */
+      serviceBy: a.string(),
+      serviceVendorId: a.string(),
+      serviceCost: a.float(),
+      serviceNotes: a.string(),
+      /**
+       * Booking, on a Job's open Occurrence (src/lib/booking.ts): to_book or booked (unset = none). Booked sets due and
+       * dueTime to the appointment. Never copied to the next Occurrence.
+       */
+      bookingState: a.enum(['to_book', 'booked']),
+      /** Who is arranging it with the Vendor. */
+      booker: a.enum(['brandon', 'agent']),
+      /** The Vendor booked; cleared from open Occurrences when that Vendor is removed. */
+      bookingVendorId: a.string(),
+      /** The agent that last changed the booking; unset when Brandon changed it in the app (like Order.statusBy). */
+      bookingBy: a.string(),
+      /** When the booking last changed. */
+      bookingAt: a.datetime(),
+      /**
        * Set while the task is waiting on someone else (src/lib/waiting.ts): when it started. Cleared when it goes back
        * to open; kept when it's completed, so unchecking it returns it to waiting.
        */
@@ -160,6 +186,42 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * One labelled fact in the Home profile (House > Home), filed under a Job area: "Furnace filter size: 16×25×1"
+   * under Heating & cooling. Added and edited by the user and by agents (save_home_fact). Rules in src/lib/homeFacts.ts.
+   * Kept until the user removes it.
+   */
+  HomeFact: a
+    .model({
+      /** What the fact is about, e.g. "Furnace filter size". */
+      label: a.string().required(),
+      /** The fact, e.g. "16×25×1"; yes/no facts are "Yes" or "No". */
+      value: a.string().required(),
+      /** The Job area it's filed under, spelled like an existing area when it differs only by case. */
+      area: a.string().required(),
+      /** The agent that added it; unset when the user did. */
+      source: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
+  /**
+   * A company or person the user hires for home upkeep (House > Home), e.g. Lawn Doctor. Added and edited by the user
+   * and by agents (save_vendor); the notify function will read it for booking pushes. Names are unique ignoring case
+   * (src/lib/vendors.ts). Kept until the user removes it.
+   */
+  Vendor: a
+    .model({
+      name: a.string().required(),
+      phone: a.string(),
+      email: a.string(),
+      /** What they do, e.g. "Lawn care, aeration". */
+      services: a.string(),
+      notes: a.string(),
+      /** The agent that added it; unset when the user did. */
+      source: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),
@@ -243,6 +305,8 @@ const schema = a.schema({
       ordersEnabled: a.boolean(),
       /** Notify when an agent posts research findings or answers a follow-up question. Null on older rows, which means on. */
       researchEnabled: a.boolean(),
+      /** Notify when an agent marks a House Job Booked. Null on older rows, which means on. */
+      bookingsEnabled: a.boolean(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

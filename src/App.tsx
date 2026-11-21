@@ -10,7 +10,7 @@ import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
-import { briefingFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
+import { briefingFromUrl, houseFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useBadgeSeen } from './lib/badge'
@@ -22,8 +22,12 @@ import { useSummaries } from './lib/useSummaries'
 import { deleteTaskMessage, taskCategories } from './lib/tasks'
 import { useTasks } from './lib/useTasks'
 import { useNotes } from './lib/useNotes'
+import { useHomeFacts } from './lib/useHomeFacts'
+import { useVendors } from './lib/useVendors'
 import { newResearch } from './lib/notes'
 import { maintenanceGroups, regularTasks, clearableCompletedTasks } from './lib/maintenance'
+import { isBooked, rebookWarning } from './lib/booking'
+import { toISODate } from './lib/dates'
 import { Briefings } from './screens/Briefings'
 import { Calendar } from './screens/Calendar'
 import { Tasks } from './screens/Tasks'
@@ -39,13 +43,16 @@ const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ d
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
 
 function App() {
-  // Opened from a notification: start on that briefing, on Orders for an order update, or on that note's research.
+  // Opened from a notification: start on that briefing, on Orders for an order update, on that note's research, or on
+  // House with a booked Job's details.
   const [page, setTab] = useState<Page | 'more'>(() => {
     const target = targetFromUrl()
-    return !target ? 'today' : 'briefing' in target ? 'briefings' : 'note' in target ? 'notes' : target.page
+    return !target ? 'today' : 'briefing' in target ? 'briefings' : 'note' in target ? 'notes' : 'house' in target ? 'house' : target.page
   })
   const [noteId, setNoteId] = useState<string | null>(noteFromUrl)
   const noteOpened = useCallback(() => setNoteId(null), [])
+  const [houseJobId, setHouseJobId] = useState<string | null>(houseFromUrl)
+  const houseOpened = useCallback(() => setHouseJobId(null), [])
   const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
@@ -64,9 +71,19 @@ function App() {
   // iOS only raises the keyboard for a field focused during the tap itself; the search sheet loads a moment later, so
   // this hidden field takes focus in the tap and hands it to the sheet's search box (the keyboard stays up).
   const keyboardRef = useRef<HTMLInputElement>(null)
-  const taskApi = useTasks()
+  // The Vendor list (House > Home), loaded once so it's ready when House opens; completing a job names its Vendor from it.
+  const vendorsApi = useVendors()
+  const taskApi = useTasks(vendorsApi.vendors)
   const { tasks: allTasks, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder } = taskApi
   const tasks = useMemo(() => regularTasks(allTasks), [allTasks])
+  // Next day (swipe) and the Later button: a Booked House job asks first, since moving it clears the booking.
+  const [moving, setMoving] = useState<{ id: string; due: string } | null>(null)
+  const movingTask = moving && allTasks.find(t => t.id === moving.id)
+  const moveTask = useCallback((id: string, due: string) => {
+    const task = allTasks.find(t => t.id === id)
+    if (task && isBooked(task)) setMoving({ id, due })
+    else reschedule(id, due)
+  }, [allTasks, reschedule])
   const events = useEvents()
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
@@ -76,6 +93,11 @@ function App() {
     if ('note' in target) {
       setNoteId(target.note)
       return setTab('notes')
+    }
+    if ('house' in target) {
+      setHouseJobId(target.house)
+      setOpenId(null)
+      return setTab('house')
     }
     setBriefingId(target.briefing)
     setTab('briefings')
@@ -89,6 +111,8 @@ function App() {
   const brief = useSummaries(now, briefTasks)
   // Notes live here so Today's research pill and the Notes screen share one list.
   const notesApi = useNotes()
+  // House's Home facts live here too, so a job opened from Today or Tasks shows the facts for its area.
+  const homeFactsApi = useHomeFacts()
   const research = useMemo(() => newResearch(notesApi.notes, notesApi.followUps), [notesApi.notes, notesApi.followUps])
   // One update opens that note; several open Notes, where they're marked New.
   const openResearch = () => {
@@ -97,8 +121,13 @@ function App() {
   }
   useBadgeSeen()
   const openAdd = (due?: string) => setAdding({ due })
-  const goTo = (next: Page | 'more', day?: string) => {
+  // Any other navigation forgets a Job a booked push asked House to open.
+  const changeTab = (next: Page | 'more') => {
     setTab(next)
+    setHouseJobId(null)
+  }
+  const goTo = (next: Page | 'more', day?: string) => {
+    changeTab(next)
     setOrderFocus(null)
     setCalendarDay(day)
   }
@@ -128,12 +157,19 @@ function App() {
   const deleteTask = tasks.find((t) => t.id === deleteId)
   const doneIds = clearableCompletedTasks(allTasks).map((t) => t.id)
 
+  const movingSheet = movingTask && moving && (
+    <ConfirmDeleteSheet title="Clear the booking?" confirmLabel="Move it" message={rebookWarning(movingTask, vendorsApi.vendors, toISODate(now))}
+      onConfirm={() => { reschedule(moving.id, moving.due); setMoving(null) }} onClose={() => setMoving(null)} />
+  )
+
   if (desktop)
     return (
+      <>
+      {movingSheet}
       <Suspense fallback={null}>
         <DesktopApp
           tab={page === 'more' ? 'today' : page}
-          onTab={setTab}
+          onTab={changeTab}
           tasks={tasks}
           taskApi={taskApi}
           events={events}
@@ -144,7 +180,7 @@ function App() {
           onRemove={remove}
           onRemoveMany={removeMany}
           onSkip={skip}
-          onReschedule={reschedule}
+          onReschedule={moveTask}
           onSetWaiting={setWaiting}
           briefings={briefings}
           briefingId={briefingId}
@@ -153,11 +189,16 @@ function App() {
           brief={brief}
           noteId={noteId}
           onNoteOpened={noteOpened}
+          houseJobId={houseJobId}
+          onHouseOpened={houseOpened}
           onOpenNote={setNoteId}
           notes={notesApi}
           research={research}
+          homeFacts={homeFactsApi}
+          vendors={vendorsApi}
         />
       </Suspense>
+      </>
     )
 
   return (
@@ -171,7 +212,7 @@ function App() {
             onNavigate={goTo}
             onAdd={openAdd}
             onOpen={setOpenId}
-            onReschedule={reschedule}
+            onReschedule={moveTask}
             onSetWaiting={setWaiting}
             onReorder={reorder}
             briefings={briefings.briefings}
@@ -189,7 +230,7 @@ function App() {
             onAdd={() => openAdd()}
             onOpen={setOpenId}
             onClearCompleted={() => setClearing(true)}
-            onReschedule={reschedule}
+            onReschedule={moveTask}
             onSetWaiting={setWaiting}
             onReorder={reorder}
             allCompleted={taskApi.allCompleted}
@@ -208,7 +249,7 @@ function App() {
             <Orders onBack={() => goTo('more')} open={orderFocus} />
           </Suspense>
         )}
-        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} onBack={() => goTo('more')} /></Suspense>}
+        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
@@ -252,8 +293,9 @@ function App() {
           onClose={() => setDeleteBriefingId(null)}
         />
       )}
+      {movingSheet}
       {adding && <AddTaskSheet due={adding.due} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
-      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
+      {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFactsApi.facts} vendors={vendorsApi.vendors} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
       {openTask && !openMaintenance && (
         <TaskDetailSheet
           key={openTask.id}

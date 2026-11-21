@@ -11,7 +11,9 @@ export type MaintenanceGraphql = (query: string, variables: Variables) => Promis
 // Returning the full model also delivers a complete subscription event to all open app versions.
 const selection = `id title due dueTime remindBefore remindAt done doneAt note source description notes
 priority category sortOrder repeat repeatFrom repeatOf nextId waitingSince waitingOn followUp
-maintenanceId maintenanceArea maintenanceWho maintenanceFrequency maintenanceArchived maintenanceError createdAt updatedAt`
+maintenanceId maintenanceArea maintenanceWho maintenanceFrequency maintenanceArchived maintenanceError usualVendorId
+serviceBy serviceVendorId serviceCost serviceNotes bookingState booker bookingVendorId bookingBy bookingAt
+createdAt updatedAt`
 
 export async function maintenanceMutation(graphql: MaintenanceGraphql, operation: 'update' | 'delete', id: string, patch: Partial<Task>, expected: TaskExpectation) {
   const mutation = `${operation}Task`

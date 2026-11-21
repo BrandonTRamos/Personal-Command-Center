@@ -16,14 +16,18 @@ A Booker left out defaults to the agent. Every `book_house` change records the a
 
 **Parallel:** Safe alongside 11.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `book_house` marks a Job To book, Booked and cleared, and each shows in the app at once
-- [ ] `booked` without a date or time, with a past date, on an archived Job, or with an unknown Vendor is refused with a clear message
-- [ ] `to_book` with a waiting-on name puts the Job into waiting with the follow-up day; a follow-up day without a name is refused
-- [ ] A change through `book_house` records the agent as who last changed the booking; a later change in the app clears that
-- [ ] `get_house` shows the booking and Waiting on details for every Job, for an existing key without replacement
-- [ ] `book_house` is a new key permission: listed in Settings for new keys, refused for a key without it
-- [ ] The tool description says to mark To book only after Brandon has said yes
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] `book_house` marks a Job To book, Booked and cleared, and each shows in the app at once
+- [x] `booked` without a date or time, with a past date, on an archived Job, or with an unknown Vendor is refused with a clear message
+- [x] `to_book` with a waiting-on name puts the Job into waiting with the follow-up day; a follow-up day without a name is refused
+- [x] A change through `book_house` records the agent as who last changed the booking; a later change in the app clears that
+- [x] `get_house` shows the booking and Waiting on details for every Job, for an existing key without replacement
+- [x] `book_house` is a new key permission: listed in Settings for new keys, refused for a key without it
+- [x] The tool description says to mark To book only after Brandon has said yes
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+
+## Comments
+
+- 2026-11-20: Built in PR #56 with the rest of the spec. Every acceptance box above is ticked.

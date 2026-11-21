@@ -76,6 +76,29 @@ describe('saved copies of Today data', () => {
     expect([...storage.keys()]).toEqual(['cc-theme'])
   })
 
+  it('keeps Home facts on the device and deletes them at sign-out', () => {
+    const fact = { id: 'f1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling' }
+    cache.writeCached('homeFacts', [fact], cache.dataSession())
+    cache.flushDataCache()
+    expect(cache.readCached('homeFacts')).toEqual([fact])
+    cache.clearDataCache()
+    expect(storage.has('cc-data-homeFacts')).toBe(false)
+  })
+
+  it('keeps Vendors on the device and deletes them at sign-out', () => {
+    const vendor = { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567' }
+    cache.writeCached('vendors', [vendor], cache.dataSession())
+    cache.flushDataCache()
+    expect(cache.readCached('vendors')).toEqual([vendor])
+    cache.clearDataCache()
+    expect(storage.has('cc-data-vendors')).toBe(false)
+  })
+
+  it('ignores copies saved before Home facts were added (format 1)', () => {
+    storage.set('cc-data-tasks', JSON.stringify({ v: 1, items: [task] }))
+    expect(cache.readCached('tasks')).toBeNull()
+  })
+
   it('a save still waiting at sign-out never lands', () => {
     cache.writeCached('tasks', [task], cache.dataSession())
     cache.clearDataCache()

@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react'
 
 // A notification's URL says what to open (amplify/functions/notify/plan.ts): `/?briefing=<id>` for a new briefing,
-// `/?page=orders` for an order update, `/?note=<id>` for research findings or a follow-up answer. If the app is already open, the service worker posts that URL to it instead of
-// reloading (public/push-sw.js).
+// `/?page=orders` for an order update, `/?note=<id>` for research findings or a follow-up answer, `/?house=<Job id>` for
+// a House booking. If the app is already open, the service worker posts that URL to it instead of reloading
+// (public/push-sw.js).
 
-export type NotificationTarget = { briefing: string } | { page: 'orders' } | { note: string }
+export type NotificationTarget = { briefing: string } | { page: 'orders' } | { note: string } | { house: string }
 
-export function targetIn(url: string): NotificationTarget | null {
+/** `origin` defaults to the app's own. */
+export function targetIn(url: string, origin?: string): NotificationTarget | null {
   let params: URLSearchParams
   try {
-    params = new URL(url, location.origin).searchParams
+    params = new URL(url, origin ?? location.origin).searchParams
   } catch {
     return null
   }
@@ -17,6 +19,8 @@ export function targetIn(url: string): NotificationTarget | null {
   if (briefing) return { briefing }
   const note = params.get('note')
   if (note) return { note }
+  const house = params.get('house')
+  if (house) return { house }
   if (params.get('page') === 'orders') return { page: 'orders' }
   return null
 }
@@ -28,6 +32,12 @@ export const targetFromUrl = () => targetIn(location.href)
 export const noteFromUrl = () => {
   const target = targetFromUrl()
   return target && 'note' in target ? target.note : null
+}
+
+/** The House Job the app was opened for (a booked push), if any. */
+export const houseFromUrl = () => {
+  const target = targetFromUrl()
+  return target && 'house' in target ? target.house : null
 }
 
 /** The briefing the app was opened for, if any. */

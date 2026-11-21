@@ -5,6 +5,8 @@ const fields = [
   'description', 'notes', 'priority', 'category', 'sortOrder', 'createdAt', 'updatedAt', 'repeat',
   'repeatFrom', 'repeatOf', 'nextId', 'waitingSince', 'waitingOn', 'followUp', 'maintenanceId',
   'maintenanceArea', 'maintenanceWho', 'maintenanceFrequency', 'maintenanceArchived', 'maintenanceError',
+  'usualVendorId', 'serviceBy', 'serviceVendorId', 'serviceCost', 'serviceNotes',
+  'bookingState', 'booker', 'bookingVendorId', 'bookingBy', 'bookingAt',
 ] as const satisfies readonly (keyof Task)[]
 
 /** Amplify nullable optionals become ordinary Task optionals; due alone uses null. */
