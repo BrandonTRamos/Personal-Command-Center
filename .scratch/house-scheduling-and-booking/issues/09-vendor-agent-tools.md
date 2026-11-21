@@ -16,11 +16,11 @@ Same rules as the app: a duplicate name is refused with the existing Vendor's id
 
 **Status:** ready-for-agent
 
-- [ ] `save_vendor` adds, edits and removes, and its changes show in the app's Home view
-- [ ] `save_vendor` can set and clear the usual Vendor for listed Jobs in the same call; an unknown or archived Job is refused and named
-- [ ] `get_home_profile` lists Vendors with their Jobs, and `get_house` shows each Job's usual Vendor
-- [ ] Bad or missing fields, an unknown id, an unknown argument and a duplicate name are each refused with a clear message; the duplicate message includes the existing Vendor's id
-- [ ] `save_vendor` is a new key permission: listed in Settings for new keys, refused for a key without it
-- [ ] An existing key with `get_house` sees the usual Vendor without being replaced
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] `save_vendor` adds, edits and removes, and its changes show in the app's Home view
+- [x] `save_vendor` can set and clear the usual Vendor for listed Jobs in the same call; an unknown or archived Job is refused and named
+- [x] `get_home_profile` lists Vendors with their Jobs, and `get_house` shows each Job's usual Vendor
+- [x] Bad or missing fields, an unknown id, an unknown argument and a duplicate name are each refused with a clear message; the duplicate message includes the existing Vendor's id
+- [x] `save_vendor` is a new key permission: listed in Settings for new keys, refused for a key without it
+- [x] An existing key with `get_house` sees the usual Vendor without being replaced
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
