@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-20
 
 ### Added
+- Spring and Fall house jobs are always scheduled. One with no anchor date of its own gets April 1 (spring) or October 1 (fall) and first comes due on the next one, so a default date never shows as overdue. The 10 seasonal jobs you already imported pick this up on their own (when you open House, or overnight); jobs where you chose a date or anchor are left alone. Clearing a seasonal job's due date brings it back to its anchor instead of Needs scheduling.
 - A "Research ready" pill on Today (under the headline) when an agent has finished research on one of your notes or answered a follow-up question you haven't looked at yet. Tap it to open the note. Once you've opened it the pill goes away, on all your devices, and comes back if there's something new. With several, it says "3 research updates" and opens Notes, where those notes are marked New.
 - A Delete revoked keys button under Settings > Agent keys clears revoked keys out of the list, after you confirm. Keys that still work are never touched.
 - Agents can read, create and manage House maintenance jobs, including schedules, completions and service history, when their key has the new House permissions. Existing keys need to be replaced to grant those permissions.

@@ -1,6 +1,6 @@
 import seed from '../data/maintenance.json'
 import type { Task } from '../data/types'
-import { nextOccurrence, pinRule, type RepeatFrom } from './repeat'
+import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
 
 export type MaintenanceGroup = {
@@ -33,12 +33,13 @@ export function maintenanceRecordId(...parts: string[]): string {
   return `house-${[2166136261, 2246822519, 3266489917, 668265263].map(hash).join('')}`
 }
 
-export function maintenanceSeed(): Task[] {
+/** The frozen checklist as Task rows. Seasonal Jobs get their default Anchor's next date on or after `today`. */
+export function maintenanceSeed(today: string): Task[] {
   return seed.map(row => ({
     id: row.id, maintenanceId: row.id, title: row.title, description: row.instructions, notes: row.notes,
     maintenanceArea: row.area, maintenanceWho: row.who, maintenanceFrequency: row.frequency,
     maintenanceArchived: false, done: false, category: 'Home', priority: 'normal',
-    ...maintenanceSchedule({ maintenanceFrequency: row.frequency } as Task, { due: null }, '2026-11-08'),
+    ...maintenanceSchedule({ maintenanceFrequency: row.frequency } as Task, { due: null }, today),
   }))
 }
 
@@ -80,6 +81,13 @@ export function maintenanceSections(tasks: Task[], today: string) {
   }
 }
 
+/** The Anchor a Spring or Fall Job gets when none was chosen (month-day). */
+export const DEFAULT_ANCHORS: Record<string, string> = { Spring: '04-01', Fall: '10-01' }
+export const isSeasonal = (task: Pick<Task, 'maintenanceFrequency'>) => !!DEFAULT_ANCHORS[task.maintenanceFrequency ?? '']
+/** An open seasonal Occurrence with neither an Anchor nor a due date: the only kind the default-Anchor fill-in changes. */
+export const needsDefaultAnchor = (task: Task) =>
+  !!task.maintenanceId && !task.done && !task.maintenanceArchived && isSeasonal(task) && !task.repeat && !task.due
+
 const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s
 
 export function maintenanceInterval(task: Task): number | undefined {
@@ -97,7 +105,7 @@ export function maintenanceSchedule(task: Task, input: MaintenanceInput, today: 
   const seasonal = frequency === 'Spring' || frequency === 'Fall'
   const repeatFrom: RepeatFrom = seasonal ? 'due' : 'done'
   if (seasonal) {
-    const anchor = input.anchor || (!task.repeat ? input.due || input.lastDone : null)
+    const anchor = input.anchor || (!task.repeat ? input.due || input.lastDone || `${today.slice(0, 4)}-${DEFAULT_ANCHORS[frequency]}` : null)
     if (anchor) {
       const month = Number(anchor.slice(5, 7))
       if (!(frequency === 'Spring' ? [3, 4, 5] : [9, 10, 11]).includes(month)) throw new Error(`Choose a ${frequency.toLowerCase()} anchor date.`)
@@ -113,7 +121,9 @@ export function maintenanceSchedule(task: Task, input: MaintenanceInput, today: 
     }
   }
   const derived = !input.due && input.lastDone && repeat ? nextOccurrence(repeat, repeatFrom, input.lastDone, input.lastDone)?.due : null
-  return { due: input.due || derived || null, repeat, repeatFrom }
+  // A seasonal Job left without a due date first comes due on its next Anchor day, so a default is never overdue.
+  const firstAnchor = seasonal && !input.due && !derived && repeat ? firstOnOrAfter(repeat, today) : null
+  return { due: input.due || derived || firstAnchor || null, repeat, repeatFrom }
 }
 
 export function maintenanceSuccessor(task: Task, completedOn: string): Task {

@@ -258,7 +258,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
+    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it. Then gives seasonal House jobs with no anchor and no due date their default anchor (fillDefaultAnchors), in its own try so a failure cannot stop the rest.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
@@ -475,7 +475,8 @@ const FEATURES = [
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, and record, undo, archive, restore or retry work through the same maintenance operations.',
-      'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
+      'The app imports the frozen checklist with deterministic root IDs. Only seasonal jobs get a date; Drive is not contacted at runtime.',
+      'Spring and Fall jobs with no anchor get a default one (April 1 / October 1) and first come due on the next one on or after today, so a default is never overdue. The schedule rule applies it (app saves and add_house); fillDefaultAnchors gives it to existing open seasonal jobs with no anchor and no due date, version-checked, when House loads, with the import and in the daily cleanup.',
       'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
       'Intervals run from actual completion; seasonal jobs retain their annual anchor. Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
@@ -820,8 +821,8 @@ const FEATURES = [
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',
     what: 'Old brief items, notification records and finished repeat occurrences are cleared out daily.',
     edges: ['scheduler>cleanup', 'cleanup>appsync', 'appsync>dynamodb'],
-    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).'],
-    files: ['amplify/functions/cleanup/handler.ts'],
+    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).', 'And it gives seasonal House jobs that were never scheduled their default anchor and first due date (see Home care), so agents see the dates even if the app is not opened.'],
+    files: ['amplify/functions/cleanup/handler.ts', 'src/lib/maintenanceStore.ts'],
   },
 ]
 

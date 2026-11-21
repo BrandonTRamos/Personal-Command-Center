@@ -49,4 +49,16 @@ describe('House MCP operations', () => {
     await expect(updateHouse(store, task.id, { last_done: '2026-05-01' }, '2026-10-20')).rejects.toThrow(/history/)
   })
 
+  it('schedules a new seasonal job on its default anchor and brings it back there when its due date is cleared', async () => {
+    const store = memory()
+    const spring = await createHouse(store, { title: 'Clean gutters', area: 'Gutters', who: 'DIY', frequency: 'Spring' }, '2026-11-20', 'Agent')
+    const fall = await createHouse(store, { title: 'Drain hoses', area: 'Outside', who: 'DIY', frequency: 'Fall' }, '2026-11-20', 'Agent')
+    expect([spring.due, fall.due]).toEqual(['2027-04-01', '2027-10-01'])
+    await updateHouse(store, spring.id, { due: '2026-12-05' }, '2026-11-20')
+    const cleared = await updateHouse(store, spring.id, { due: null }, '2026-11-20')
+    expect(cleared.current).toMatchObject({ due: '2027-04-01', repeat: 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=1' })
+    const yearly = await createHouse(store, { title: 'Service furnace', area: 'HVAC', who: 'Pro', frequency: 'Yearly' }, '2026-11-20', 'Agent')
+    expect(yearly.due).toBeNull()
+  })
+
 })

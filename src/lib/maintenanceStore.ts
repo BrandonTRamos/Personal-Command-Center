@@ -1,6 +1,6 @@
 import type { Task } from '../data/types'
 import {
-  maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor,
+  maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSeed, maintenanceSuccessor, needsDefaultAnchor,
   type MaintenancePatch,
 } from './maintenance'
 
@@ -35,8 +35,30 @@ async function createOnce(store: MaintenanceStore, task: Task) {
   }
 }
 
-export async function importMaintenance(store: MaintenanceStore) {
-  for (const task of maintenanceSeed()) await createOnce(store, task)
+export async function importMaintenance(store: MaintenanceStore, today: string) {
+  for (const task of maintenanceSeed(today)) await createOnce(store, task)
+  // Rows imported before default Anchors existed are adopted as they were; give them theirs now.
+  await fillDefaultAnchors(store, today)
+}
+
+/**
+ * Gives seasonal Jobs that were never scheduled their default Anchor and first due date. Idempotent and safe to run from
+ * the app and the nightly cleanup at once: each write is version-checked, so an edit made since the read wins, and one
+ * failed row doesn't stop the rest.
+ */
+export async function fillDefaultAnchors(store: MaintenanceStore, today: string) {
+  const result = { scheduled: 0, failed: 0 }
+  for (const task of (await store.list()).filter(needsDefaultAnchor)) {
+    try {
+      const { due, repeat, repeatFrom } = maintenanceSchedule(task, { due: null }, today)
+      await store.update(task.id, { due, repeat, repeatFrom }, version(task))
+      result.scheduled++
+    } catch {
+      const latest = await store.get(task.id).catch(() => task)
+      if (latest && needsDefaultAnchor(latest)) result.failed++
+    }
+  }
+  return result
 }
 
 const untouched = (task: Task) => !task.done && task.createdAt === task.updatedAt
@@ -176,6 +198,7 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
 
 export type MaintenanceActions = {
   import: () => Promise<boolean>
+  fillAnchors: () => Promise<boolean>
   save: (id: string, patch: MaintenancePatch) => Promise<boolean>
   complete: (id: string, date?: string) => Promise<boolean>
   undo: (id: string) => Promise<boolean>
@@ -188,7 +211,11 @@ export function maintenanceActions(store: MaintenanceStore, today: () => string,
     try { await action(); return true } catch (error) { onError(what, error); return false }
   }
   return {
-    import: () => run('import the maintenance checklist', () => importMaintenance(store)),
+    import: () => run('import the maintenance checklist', () => importMaintenance(store, today())),
+    fillAnchors: () => run('schedule seasonal jobs', async () => {
+      const { failed } = await fillDefaultAnchors(store, today())
+      if (failed) throw new Error(`${failed} seasonal ${failed === 1 ? 'job' : 'jobs'} could not be scheduled.`)
+    }),
     save: (id, patch) => run('save maintenance', () => saveMaintenance(store, id, patch, today())),
     complete: (id, date) => run('record maintenance', () => completeMaintenance(store, id, date ?? today(), today())),
     undo: id => run('undo maintenance', () => undoMaintenance(store, id)),
