@@ -472,8 +472,9 @@ const FEATURES = [
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
     what: 'Import the 27 maintenance jobs once, schedule work, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
+    edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
+      'Scoped MCP tools read and create House jobs, edit schedules and details, and record, undo, archive, restore or retry work through the same maintenance operations.',
       'The app imports the frozen checklist with deterministic root IDs. Dates start blank; Drive is not contacted at runtime.',
       'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
       'Intervals run from actual completion; seasonal jobs retain their annual anchor. Unknown multi-year intervals keep the next occurrence undated.',

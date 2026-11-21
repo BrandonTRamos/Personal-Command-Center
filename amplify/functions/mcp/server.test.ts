@@ -8,7 +8,15 @@ let notes: Note[] = []
 let followUps: NoteFollowUp[] = []
 let orders: Order[] = []
 
+const houseRows = new Map<string, import('../../../src/data/types').Task>()
 const store: Store = {
+  maintenance: {
+    get: async id => houseRows.get(id) ?? null,
+    list: async () => [...houseRows.values()],
+    create: async task => { houseRows.set(task.id, task); return task },
+    update: async (id, patch) => { const next = { ...houseRows.get(id)!, ...patch }; houseRows.set(id, next); return next },
+    remove: async id => { houseRows.delete(id) },
+  },
   async authenticate(token) {
     return token === 'good' ? { name: 'Grokbot', scopes: [...TOOL_SCOPES] } : null
   },
@@ -87,6 +95,7 @@ async function tool(name: string, args: Record<string, unknown>) {
 
 beforeEach(() => {
   calls = []
+  houseRows.clear()
   notes = []
   followUps = []
   orders = []
@@ -196,7 +205,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -630,5 +639,15 @@ describe('publish_briefing', () => {
     expect((await tool('publish_briefing', { html: 'x'.repeat(400_000), category: 'news' })).error).toMatch(
       /400 KB; the limit is 350 KB/,
     )
+  })
+})
+
+
+describe('House tools', () => {
+  it('creates and reads a House job and reports invalid fields', async () => {
+    const added = await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly' })
+    expect(added.result).toMatchObject({ job: { title: 'Filter', maintenanceArea: 'HVAC' } })
+    expect((await tool('get_house', {})).result).toMatchObject({ jobs: [{ current: { title: 'Filter' } }] })
+    expect((await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Daily' })).error).toMatch(/frequency/)
   })
 })

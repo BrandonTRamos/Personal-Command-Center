@@ -4,7 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
+import type { Note, NoteFollowUp, Order, Task } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -12,6 +12,10 @@ import { taskCategories } from '../../../src/lib/tasks'
 import { reminderLabel } from '../../../src/lib/taskTime'
 import { isWaiting } from '../../../src/lib/waiting'
 import { handleRequest, type Store, type TodaySnapshot } from './server'
+import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
+import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
+import { taskUpdateFields } from '../../../src/lib/taskRecord'
+import type { GraphQLQuery } from 'aws-amplify/api'
 import { createKeyAuthenticator } from './access'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -99,7 +103,20 @@ function toOrder(o: OrderRow): Order {
   }
 }
 
+const maintenance = maintenanceDataStore({
+  get: id => client.models.Task.get({ id }),
+  list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
+  create: task => { const { createdAt, updatedAt, ...fields } = task; void createdAt; void updatedAt; return client.models.Task.create(fields) },
+  update: (id, patch, expected) => expected
+    ? maintenanceMutation((query, variables) => client.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables, authMode: 'iam' }), 'update', id, patch, expected)
+    : client.models.Task.update({ ...taskUpdateFields(patch), id }),
+  remove: (id, expected) => expected
+    ? maintenanceMutation((query, variables) => client.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables, authMode: 'iam' }), 'delete', id, {}, expected)
+    : client.models.Task.delete({ id }),
+})
+
 const store: Store = {
+  maintenance,
   authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {
