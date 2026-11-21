@@ -2,6 +2,7 @@
 // Replace with Amplify `client.models.*` queries once the backend exists.
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
+import type { BookingChange } from '../lib/booking'
 import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task, Vendor } from './types'
 
 export function mockTasks(now: Date): Task[] {
@@ -102,6 +103,17 @@ export function mockHomeFacts(now: Date): HomeFact[] {
     { id: 'hf2', label: 'Furnace model', value: 'Carrier 59SC5, installed 2018', area: 'Heating & cooling', source: 'House agent', createdAt: at(12), updatedAt: at(12) },
     { id: 'hf3', label: 'Water heater', value: 'Rheem 50 gal gas, installed 2019', area: 'Plumbing / water heater', createdAt: at(20), updatedAt: at(20) },
     { id: 'hf4', label: 'Wood-burning fireplace', value: 'Yes', area: 'Fireplace / chimney', createdAt: at(20), updatedAt: at(20) },
+  ]
+}
+
+/**
+ * Demo bookings, applied to the House checklist once it's imported: the AC service To book by the agent with Pine State,
+ * and the chimney check Booked with Chimney Sweeps three days from now at 9 AM.
+ */
+export function mockBookings(now: Date): { jobId: string; change: BookingChange; by?: string }[] {
+  return [
+    { jobId: 'home-maintenance-v1-row-9', change: { state: 'to_book', booker: 'agent', vendorId: 'v2' }, by: 'House agent' },
+    { jobId: 'home-maintenance-v1-row-18', change: { state: 'booked', date: toISODate(addDays(startOfDay(now), 3)), time: '09:00', booker: 'brandon', vendorId: 'v3' } },
   ]
 }
 

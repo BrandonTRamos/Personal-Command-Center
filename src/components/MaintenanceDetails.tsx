@@ -1,4 +1,5 @@
 import { useId, useState, type SubmitEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import { factsForArea } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
@@ -9,6 +10,9 @@ import { useNow } from '../lib/now'
 import type { TaskApi } from '../lib/useTasks'
 import { CloseIcon, MailIcon, PhoneIcon } from './Icons'
 import { MaintenancePostpone } from './MaintenancePostpone'
+import { MaintenanceBooking } from './MaintenanceBooking'
+import { ConfirmDeleteSheet } from './ConfirmDeleteSheet'
+import { appointmentLabel, isBooked, rebookWarning, type BookingChange } from '../lib/booking'
 import { ServiceDetailsFields } from './ServiceDetailsFields'
 import { defaultServiceWho, formatServiceCost, serviceByLabel, serviceForm, serviceFormDetails, serviceSummary, type ServiceForm } from '../lib/serviceDetails'
 
@@ -65,11 +69,20 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   const canUndo = !successor || successor.updatedAt === successor.createdAt
   const historyOnly = maintenanceHistoryOnly(task)
   const status = maintenanceStatus(group, today)
-  const statusLabel = !task.done && !group.archived && group.current?.id === task.id ? maintenanceStatusLabel(status) : ''
+  const isCurrent = !task.done && !group.archived && group.current?.id === task.id
+  const statusLabel = isCurrent ? maintenanceStatusLabel(status) : ''
+  // A Booked occurrence's date is the appointment: moving it any other way clears the booking, so ask first.
+  const [confirming, setConfirming] = useState<{ action: string; run: () => void } | null>(null)
+  const booked = isBooked(task)
+  const movesBooking = booked && !!schedule && schedule.due !== task.due
+  const unlessBooked = (moves: boolean, action: string, run: () => void) => moves ? setConfirming({ action, run }) : run()
 
-  const save = async (event: SubmitEvent<HTMLFormElement>) => {
+  const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (validation || !title.trim()) return
+    unlessBooked(movesBooking, 'Save', () => void saveNow())
+  }
+  const saveNow = async () => {
     setBusy(true); setMessage('')
     const ok = await api.maintenance.save(task.id, input)
     setBusy(false)
@@ -77,8 +90,11 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     else setMessage('Could not save. Check the error message and try again.')
   }
 
-  const complete = async () => {
+  const complete = () => {
     if (validation || serviceProblem || !title.trim()) return
+    unlessBooked(movesBooking, 'Mark done', () => void completeNow())
+  }
+  const completeNow = async () => {
     setBusy(true); setMessage('')
     const saved = await api.maintenance.save(task.id, input)
     const ok = saved && await api.maintenance.complete(task.id, completedOn, serviceDetails)
@@ -87,12 +103,22 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     else setMessage('Could not finish recording this work. Check the error message and retry.')
   }
 
-  const postpone = async (by: PostponeBy, newDue: string) => {
+  const postpone = async (by: PostponeBy, newDue: string) => unlessBooked(booked, 'Postpone', () => void postponeNow(by, newDue))
+  const postponeNow = async (by: PostponeBy, newDue: string) => {
     setBusy(true); setMessage('')
     const ok = await api.maintenance.postpone(task.id, by)
     setBusy(false)
     if (ok) { setDue(newDue); setMessage(`Postponed to ${maintenanceDate(newDue)}.`) }
     else setMessage('Could not postpone. Check the error message and try again.')
+  }
+
+  const book = async (change: BookingChange) => {
+    setBusy(true); setMessage('')
+    const ok = await api.maintenance.book(task.id, change)
+    setBusy(false)
+    if (!ok) { setMessage('Could not save the booking. Check the error message and try again.'); return }
+    if (change.state === 'booked') setDue(change.date)
+    setMessage(change.state === 'clear' ? 'Booking cleared.' : change.state === 'to_book' ? 'Marked to book.' : `Booked for ${appointmentLabel({ due: change.date, dueTime: change.time }, today)}.`)
   }
 
   const saveService = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -117,7 +143,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
     <section className="maintenance-details">
       <div className="maintenance-detail-kicker"><span>{task.maintenanceArea}</span>{onClose && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close maintenance details"><CloseIcon /></button>}</div>
       <h2>{task.title}</h2>
-      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}</div>
+      <div className="maintenance-tags"><span className="tag">{task.maintenanceFrequency}</span><span className="tag">{task.maintenanceWho}</span>{group.archived && <span className="tag">Archived</span>}{statusLabel && <span className="tag maintenance-status" data-status={status.status}>{statusLabel}</span>}{isCurrent && task.bookingState && <span className="tag maintenance-booking-tag" data-booking={task.bookingState}>{booked ? `Booked · ${appointmentLabel(task, today)}` : 'To book'}</span>}</div>
       <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div>{task.done ? <><div><dt>Done by</dt><dd>{serviceByLabel(task)}</dd></div><div><dt>Cost</dt><dd>{task.serviceCost === undefined || task.serviceCost === null ? 'Not recorded' : formatServiceCost(task.serviceCost)}</dd></div></> : <div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div>}</dl>
       {task.done && task.serviceNotes && <><h3>Visit notes</h3><p className="maintenance-instructions">{task.serviceNotes}</p></>}
       <h3>What to do</h3><p className="maintenance-instructions">{task.description || 'No instructions recorded.'}</p>
@@ -126,6 +152,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
         {(usualVendor.phone || usualVendor.email) && <div className="house-vendor-contact">{usualVendor.phone && <a href={phoneHref(usualVendor.phone)} aria-label={`Call ${usualVendor.name}, ${usualVendor.phone}`}><PhoneIcon size={15} />{usualVendor.phone}</a>}{usualVendor.email && <a href={emailHref(usualVendor.email)} aria-label={`Email ${usualVendor.name}, ${usualVendor.email}`}><MailIcon size={15} /><span>{usualVendor.email}</span></a>}</div>}</div></>}
       {areaFacts.length > 0 && <><h3>Home facts</h3><dl className="maintenance-facts maintenance-home-facts" aria-label="Home facts">{areaFacts.map(f => <div key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></>}
       {task.maintenanceError && <div className="maintenance-notice" role="alert">{task.maintenanceError}<button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); await api.maintenance.retry(task.id); setBusy(false) }}>Retry next occurrence</button></div>}
+      {isCurrent && <MaintenanceBooking key={`${task.bookingState}-${task.bookingAt}`} task={task} vendors={vendors} today={today} disabled={busy} onBook={book} />}
       {task.done ? <>
         <p className="maintenance-help">This completion is kept in your service history.</p>
         <div className="maintenance-actions">{group.current && <button type="button" className="btn" onClick={() => onCurrent?.(group.current!.id)}>Current item</button>}
@@ -148,7 +175,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
           <label className="field-label" htmlFor={`${fieldId}-vendor`}>Usual vendor<select id={`${fieldId}-vendor`} className="field" value={vendorChoice ?? usualVendor?.id ?? ''} onChange={e => setVendorChoice(e.target.value)}>
             <option value="">None</option>{sortVendors(vendors).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
             {!vendors.length && <span className="maintenance-help">Add the companies you hire under Home, then pick one here.</span>}</label>
-          <label className="field-label" htmlFor={`${fieldId}-due`}>Next due<input id={`${fieldId}-due`} className="field" type="date" value={due} onChange={e => setDue(e.target.value)} /></label>
+          <label className="field-label" htmlFor={`${fieldId}-due`}>Next due<input id={`${fieldId}-due`} className="field" type="date" value={due} onChange={e => setDue(e.target.value)} />{movesBooking && <span className="maintenance-validation" role="alert">Booked for {appointmentLabel(task, today)}. A new date clears the booking and its time.</span>}</label>
           {!group.history.length && <label className="field-label">Last done (optional)<input className="field" type="date" max={today} value={lastDone} onChange={e => setLastDone(e.target.value)} /><span className="maintenance-help">Use a real date. Leave Next due blank to calculate it from this completion.</span></label>}
           {seasonal ? <label className="field-label">Annual {task.maintenanceFrequency?.toLowerCase()} anchor<input className="field" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} /><span className="maintenance-help">{task.maintenanceFrequency === 'Spring' ? 'March–May' : 'September–November'}. Deferring this job keeps its annual month and day.</span></label> : <label className="field-label">Repeat every<div className="maintenance-interval"><input className="field" type="number" min="1" max="999" step="1" value={interval} onChange={e => setInterval(e.target.value)} aria-label="Repeat interval" /><span>{['Monthly', 'Every 3 months'].includes(task.maintenanceFrequency ?? '') ? 'months after completion' : 'years after completion'}</span></div>{!interval && <span className="maintenance-help">Choose an exact interval to enable automatic scheduling.</span>}</label>}
           <details className="maintenance-edit"><summary>Edit title, instructions & notes</summary>
@@ -171,6 +198,8 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
       {group.history.length ? <ol className="maintenance-history-small">{group.history.map(t => <li key={t.id} data-current={t.id === task.id || undefined}><button type="button" onClick={() => onCurrent?.(t.id)} disabled={!onCurrent || t.id === task.id}><strong>{maintenanceDate(t.doneAt)}</strong><span>{t.title}{t.maintenanceWho && ` · ${t.maintenanceWho}`}</span><small>{serviceSummary(t)}</small></button></li>)}</ol> : <p className="maintenance-help">No completions recorded yet.</p>}
       <button type="button" className="btn ghost maintenance-archive" disabled={busy} onClick={archive}>{group.archived ? 'Restore item' : 'Archive item'}</button>
       <p className="maintenance-help">Archiving stops tracking this job and keeps its history.</p>
+      {confirming && createPortal(<ConfirmDeleteSheet title="Clear the booking?" confirmLabel={confirming.action} message={rebookWarning(task, vendors, today)}
+        onConfirm={() => { const { run } = confirming; setConfirming(null); run() }} onClose={() => setConfirming(null)} />, document.body)}
     </section>
   )
 }

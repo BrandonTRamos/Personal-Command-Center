@@ -7,6 +7,7 @@ import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
+import { bookingSummary } from '../lib/booking'
 import { jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
@@ -79,7 +80,7 @@ export function House({ api, homeFacts, vendors, desktop = false, onBack }: { ap
   const row = (group: MaintenanceGroup) => {
     const task = group.current ?? group.history[0] ?? group.root
     return <button key={group.id} type="button" className="house-row" onClick={() => openGroup(group)} data-selected={selected?.id === task.id}>
-      <span className="house-row-body"><strong>{task.title}</strong><span>{task.maintenanceArea} · {task.maintenanceFrequency} · {task.maintenanceWho}</span><small data-overdue={!!task.due && task.due < today}>{group.archived ? 'Archived' : group.pending ? 'Scheduling next occurrence…' : task.due ? `Due ${maintenanceDate(task.due)}` : task.maintenanceFrequency === 'Every few years' && !task.repeat ? 'Needs interval & scheduling' : 'Needs scheduling'}</small></span><ChevronRightIcon size={17} />
+      <span className="house-row-body"><strong>{task.title}</strong><span>{task.maintenanceArea} · {task.maintenanceFrequency} · {task.maintenanceWho}</span><small data-overdue={!!task.due && task.due < today}>{group.archived ? 'Archived' : group.pending ? 'Scheduling next occurrence…' : task.due ? `Due ${maintenanceDate(task.due)}` : task.maintenanceFrequency === 'Every few years' && !task.repeat ? 'Needs interval & scheduling' : 'Needs scheduling'}</small>{!group.archived && group.current?.bookingState && <small className="house-booking" data-booking={group.current.bookingState}>{bookingSummary(group.current, vendors.vendors, today)}</small>}</span><ChevronRightIcon size={17} />
     </button>
   }
   const list = (label: string, items: MaintenanceGroup[]) => items.length > 0 && <section className="house-group"><h2>{label}<span>{items.length}</span></h2><div className="house-list">{items.map(row)}</div></section>

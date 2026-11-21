@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { mockTasks } from '../data/mock'
+import { mockBookings, mockTasks } from '../data/mock'
 import type { NewTask, Task, TaskPatch, Vendor, Waiting } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { useOptimisticList } from './useOptimistic'
@@ -13,7 +13,8 @@ import { orderUpdates } from './reorder'
 import { afterDelete, matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
-import { maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
+import { movedFields } from './booking'
+import { bookMaintenance, maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
 import { maintenanceDataStore } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
@@ -172,7 +173,15 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
     }
   }, [])
   const maintenance = useMemo<MaintenanceActions>(() => ({
-    import: () => maintenanceActions(store, today, reportMaintenanceError).import(),
+    // Demo mode shows a Job To book and one Booked once the checklist is in (only on rows not yet booked or done).
+    import: async () => {
+      const ok = await maintenanceActions(store, today, reportMaintenanceError).import()
+      if (ok) for (const { jobId, change, by } of mockBookings(new Date())) {
+        const task = await store.get(jobId)
+        if (task && !task.done && !task.bookingState) await bookMaintenance(store, jobId, change, today(), { by, vendors: vendors() }).catch(() => {})
+      }
+      return ok
+    },
     fillAnchors: () => maintenanceActions(store, today, reportMaintenanceError).fillAnchors(),
     save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
     complete: (id, date, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).complete(id, date, details),
@@ -181,6 +190,7 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
     archive: (id, archived) => maintenanceActions(store, today, reportMaintenanceError).archive(id, archived),
     retry: id => maintenanceActions(store, today, reportMaintenanceError).retry(id),
     postpone: (id, by) => maintenanceActions(store, today, reportMaintenanceError).postpone(id, by),
+    book: (id, change) => maintenanceActions(store, today, reportMaintenanceError, vendors).book(id, change),
     removeVendor: (vendorId, deleteVendor) => maintenanceActions(store, today, reportMaintenanceError).removeVendor(vendorId, deleteVendor),
   }), [store, vendors])
 
@@ -231,7 +241,7 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
   }, [])
 
   const reschedule = useCallback((id: string, due: string) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, due, sortOrder: undefined } : t)))
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...movedFields(t, due) } : t)))
   }, [])
 
   const skip = useCallback((id: string) => {
@@ -463,9 +473,11 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
   const reschedule = useCallback(
     (id: string, due: string) => {
       const task = tasks.find((t) => t.id === id)
-      if (task)
-        void write(id, { ...task, due, sortOrder: undefined }, `move “${task.title}”`, () =>
-          client!.models.Task.update({ id, due, sortOrder: null }),
+      // A Booked House job loses its booking and time with it (the screens ask first).
+      const moved = task && movedFields(task, due)
+      if (task && moved)
+        void write(id, { ...task, ...moved }, `move “${task.title}”`, () =>
+          client!.models.Task.update({ ...taskUpdateFields(moved), id }),
         )
     },
     [tasks, write],

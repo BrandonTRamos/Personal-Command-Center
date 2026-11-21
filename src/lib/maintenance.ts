@@ -1,5 +1,6 @@
 import seed from '../data/maintenance.json'
 import type { Task, Vendor } from '../data/types'
+import { NO_BOOKING, UNBOOKED } from './booking'
 import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
 
@@ -187,14 +188,16 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     usualVendorId: task.usualVendorId,
     // Service details belong to the visit that was done, never the next one (the no-rule branch copies everything).
     serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: undefined,
+    // Each visit is booked separately; a Booked one's time was the appointment's, so it goes too.
+    ...(task.bookingState === 'booked' ? UNBOOKED : NO_BOOKING),
   }
 }
 
 /**
  * The fields on an open Occurrence that point at a Vendor. Removing a Vendor clears each of them (`clearVendorLinks`);
- * the booking Vendor joins this list when booking exists.
+ * a booking keeps its state without its Vendor.
  */
-export const VENDOR_LINKS = ['usualVendorId'] as const satisfies readonly (keyof Task)[]
+export const VENDOR_LINKS = ['usualVendorId', 'bookingVendorId'] as const satisfies readonly (keyof Task)[]
 
 /** The Vendor a Job usually uses: its open Occurrence's link, if that Vendor is still in the list. */
 export function usualVendorOf(group: MaintenanceGroup, vendors: Vendor[]): Vendor | undefined {

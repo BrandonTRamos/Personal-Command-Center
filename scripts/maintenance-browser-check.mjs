@@ -17,6 +17,9 @@ const openHouse = async () => { await nav('More').click(); await page.locator('.
 const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
 const alarm = 'Test smoke and carbon monoxide alarms'
+const chimney = 'Chimney check (if you have a fireplace)'
+const dryer = 'Clean the dryer vent line all the way outside'
+const booking = () => page.getByRole('region', { name: 'Booking', exact: true })
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
 // Seasonal jobs first come due on the next April 1 / October 1 on or after today.
 const nextAnchor = monthDay => `${today.slice(5) <= monthDay ? today.slice(0, 4) : Number(today.slice(0, 4)) + 1}-${monthDay}`
@@ -87,7 +90,10 @@ try {
   const rows = await page.locator('.house-row').allInnerTexts()
   assert.equal(rows.length, 10, 'The 10 Spring and Fall jobs are scheduled on import')
   assert.equal(rows.filter(text => text.includes('Spring') && text.includes(`Due ${shortDate(nextAnchor('04-01'))}`)).length, 5)
-  assert.equal(rows.filter(text => text.includes('Fall') && text.includes(`Due ${shortDate(nextAnchor('10-01'))}`)).length, 5)
+  // The demo books one Fall job (the chimney check, 3 days from now at 9 AM) and marks the AC service To book.
+  assert.equal(rows.filter(text => text.includes('Fall') && text.includes(`Due ${shortDate(nextAnchor('10-01'))}`)).length, 4)
+  assert.match(await row(chimney).innerText(), new RegExp(`Due ${shortDate(plusDays(3))}\nBooked · .* · 9 AM · Chimney Sweeps of Maine`))
+  assert.match(await row('Air conditioning service').innerText(), /To book · Pine State Heating & Air · Agent is arranging it/)
   assert.equal(await page.locator('.house-group h2').filter({ hasText: 'Overdue' }).count(), 0)
   const tops = await page.locator('.house-tabs button').evaluateAll(items => items.map(el => el.getBoundingClientRect().top))
   assert.equal(new Set(tops).size, 1, 'Phone view tabs must fit on one row')
@@ -278,6 +284,61 @@ try {
   await closeSheet()
   await tab('Upcoming').click()
 
+  // Booking: a DIY job marked To book with a vendor, then Booked (date and time become its due date and time), shown
+  // on its row and in Tasks; a past date is refused; Postpone warns first and clears it; Clear booking keeps the date.
+  await openHouse()
+  await tab('Checklist').click()
+  await page.getByRole('button', { name: 'Needs scheduling', exact: true }).click()
+  await row(dryer).click()
+  await booking().getByRole('button', { name: 'Book a pro', exact: true }).click()
+  await booking().getByLabel(/^Vendor/).selectOption({ label: 'Lawn Doctor' })
+  await booking().getByRole('group', { name: 'Booker' }).getByRole('button', { name: 'Agent', exact: true }).click()
+  await booking().getByRole('button', { name: 'Mark to book', exact: true }).click()
+  await page.getByText('Marked to book.', { exact: true }).waitFor()
+  assert.match(await booking().innerText(), /Status\s+To book[\s\S]*Vendor\s+Lawn Doctor[\s\S]*Booker\s+Agent/)
+  assert.match(await page.locator('.maintenance-tags').innerText(), /To book/)
+  await booking().getByRole('button', { name: 'Mark booked', exact: true }).click()
+  assert.equal(await booking().getByLabel(/^Vendor/).inputValue(), 'v1', 'Mark booked keeps the To book vendor')
+  await booking().getByLabel(/^Appointment date/).fill(plusDays(-1))
+  await booking().getByLabel(/^Time/).fill('09:30')
+  assert.match(await booking().getByRole('alert').innerText(), /past/)
+  await booking().getByLabel(/^Appointment date/).fill(plusDays(1))
+  await booking().getByRole('button', { name: 'Save appointment', exact: true }).click()
+  await page.getByText(/^Booked for /).waitFor()
+  assert.equal(await page.getByLabel('Next due', { exact: true }).inputValue(), plusDays(1))
+  assert.match(await booking().innerText(), /Status\s+Booked[\s\S]*Appointment\s+.*9:30 AM/)
+  await noOverflow()
+  await page.screenshot({ path: `${output}/phone-booked.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Close maintenance details' }).click()
+  await closeSheet()
+  await page.getByRole('button', { name: 'All active', exact: true }).click()
+  assert.match(await row(dryer).innerText(), new RegExp(`Due ${shortDate(plusDays(1))}\nBooked · .* · 9:30 AM · Lawn Doctor`))
+  await page.screenshot({ path: `${output}/phone-booked-rows.png` })
+  await nav('Tasks').click()
+  assert.match(await page.locator('.task-row').filter({ hasText: dryer }).innerText(), /9:30 AM/)
+  await openHouse()
+  await row(chimney).click()
+  assert.equal(await serviceWho().inputValue(), 'vendor:v3', 'Completing a Booked job defaults to the booked vendor')
+  await page.getByRole('group', { name: 'Postpone', exact: true }).getByRole('button', { name: '1 week', exact: true }).click()
+  let confirmBooking = page.getByRole('alertdialog', { name: 'Clear the booking?' })
+  assert.match(await confirmBooking.innerText(), /is booked for .* with Chimney Sweeps of Maine/)
+  await confirmBooking.getByRole('button', { name: 'Cancel', exact: true }).click()
+  assert.match(await booking().innerText(), /Status\s+Booked/, 'Cancelling keeps the booking')
+  await page.getByRole('group', { name: 'Postpone', exact: true }).getByRole('button', { name: '1 week', exact: true }).click()
+  await confirmBooking.getByRole('button', { name: 'Postpone', exact: true }).click()
+  await page.getByText(/^Postponed to /).waitFor()
+  assert.equal(await page.getByLabel('Next due', { exact: true }).inputValue(), plusDays(10))
+  assert.match(await booking().innerText(), /Getting someone in\?/, 'Postponing a Booked job clears the booking')
+  await page.getByRole('button', { name: 'Close maintenance details' }).click()
+  await closeSheet()
+  await row('Air conditioning service').click()
+  await booking().getByRole('button', { name: 'Clear booking', exact: true }).click()
+  await page.getByText('Booking cleared.', { exact: true }).waitFor()
+  assert.equal(await page.getByLabel('Next due', { exact: true }).inputValue(), nextAnchor('04-01'), 'Clearing a booking keeps the date')
+  await page.getByRole('button', { name: 'Close maintenance details' }).click()
+  await closeSheet()
+  await tab('Upcoming').click()
+
   await openHouse()
   await row(alarm).click()
   await page.getByRole('button', { name: 'Mark done', exact: true }).click()
@@ -410,6 +471,18 @@ try {
         await page.locator('.house-detail-panel').getByRole('button', { name: 'Current item', exact: true }).click()
         await tab('Upcoming').click()
       }
+      if (width === 1440 && theme === 'light') {
+        // Desktop Tasks: the Later button on a Booked House job asks before clearing the booking.
+        await nav('Tasks').click()
+        await page.getByRole('button', { name: `Move to the next day: ${dryer}` }).click()
+        const confirmMove = page.getByRole('alertdialog', { name: 'Clear the booking?' })
+        assert.match(await confirmMove.innerText(), /is booked for .* with Lawn Doctor/)
+        await page.screenshot({ path: `${output}/${width}-later-booked.png` })
+        await confirmMove.getByRole('button', { name: 'Cancel', exact: true }).click()
+        await nav('House').click()
+        assert.match(await row(dryer).innerText(), /Booked · /, 'Cancelling keeps the booking')
+        await tab('Upcoming').click()
+      }
       if (width === 390 || width === 1440) {
         await page.screenshot({ path: `${output}/${width}-${theme}.png` })
         await addAndRemoveFact(`Thermostat ${width} ${theme}`, `${output}/${width}-${theme}-home.png`)
@@ -422,7 +495,7 @@ try {
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 4, 'The phone and desktop completions plus recorded last done must remain in history; the undone completion must not')
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), booking (demo To book and Booked jobs, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Postpone clears it, Clear booking keeps the date), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

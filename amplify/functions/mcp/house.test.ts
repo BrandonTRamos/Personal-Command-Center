@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse, recordHouseService } from './house'
-import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
+import { bookMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import type { Task, Vendor } from '../../../src/data/types'
 
 function memory(): MaintenanceStore {
@@ -86,6 +86,16 @@ describe('House MCP operations', () => {
     expect(await postponeHouse(store, job.id, { days: 7 })).toMatchObject({ job: { current: { due: '2026-11-27', done: false }, history: [] }, bookingCleared: false })
     expect(await postponeHouse(store, job.id, { date: '2026-12-15' })).toMatchObject({ job: { current: { due: '2026-12-15' } } })
     await expect(postponeHouse(store, job.id, { date: '2026-12-15' })).rejects.toThrow(/later than/)
+  })
+
+  it('postponing a Booked job clears the booking and its time and says so', async () => {
+    const store = memory()
+    const job = await createHouse(store, { title: 'Chimney sweep', area: 'Fireplace', who: 'Pro', frequency: 'Yearly', due: '2026-11-20' }, '2026-11-20', 'Agent')
+    await bookMaintenance(store, job.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, '2026-11-20')
+    const { job: after, bookingCleared } = await postponeHouse(store, job.id, { days: 7 })
+    expect(bookingCleared).toBe(true)
+    expect(after.current).toMatchObject({ due: '2026-12-01' })
+    expect([after.current?.bookingState, after.current?.dueTime]).toEqual([undefined, undefined])
   })
 
   it('takes days or a date, not both and not neither', async () => {

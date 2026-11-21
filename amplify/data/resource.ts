@@ -68,6 +68,19 @@ const schema = a.schema({
       serviceCost: a.float(),
       serviceNotes: a.string(),
       /**
+       * Booking, on a Job's open Occurrence (src/lib/booking.ts): to_book or booked (unset = none). Booked sets due and
+       * dueTime to the appointment. Never copied to the next Occurrence.
+       */
+      bookingState: a.enum(['to_book', 'booked']),
+      /** Who is arranging it with the Vendor. */
+      booker: a.enum(['brandon', 'agent']),
+      /** The Vendor booked; cleared from open Occurrences when that Vendor is removed. */
+      bookingVendorId: a.string(),
+      /** The agent that last changed the booking; unset when Brandon changed it in the app (like Order.statusBy). */
+      bookingBy: a.string(),
+      /** When the booking last changed. */
+      bookingAt: a.datetime(),
+      /**
        * Set while the task is waiting on someone else (src/lib/waiting.ts): when it started. Cleared when it goes back
        * to open; kept when it's completed, so unchecking it returns it to waiting.
        */

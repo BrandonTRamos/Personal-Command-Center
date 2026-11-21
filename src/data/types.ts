@@ -1,4 +1,5 @@
 // Mirrors the Amplify models in AGENTS.md (Task, Summary) so the swap is mechanical.
+import type { Booker, BookingState } from '../lib/booking'
 import type { RepeatFrom } from '../lib/repeat'
 
 export type Priority = 'low' | 'normal' | 'high'
@@ -63,6 +64,19 @@ export type Task = {
   serviceCost?: number
   /** Notes on the visit, separate from the Job's own notes. */
   serviceNotes?: string
+  /**
+   * Booking, on a Job's open Occurrence (src/lib/booking.ts): To book or Booked (unset = none). Booked means the due date
+   * and due time are the appointment. Never carried to the next Occurrence.
+   */
+  bookingState?: BookingState
+  /** Who is arranging it with the Vendor. */
+  booker?: Booker
+  /** The Vendor booked (defaults to the usual one); cleared when that Vendor is removed. */
+  bookingVendorId?: string
+  /** The agent that last changed the booking; unset when Brandon did, in the app (like an Order's statusBy). */
+  bookingBy?: string
+  /** ISO datetime the booking last changed. */
+  bookingAt?: string
   /** ISO datetime it started waiting on someone else; unset when open (src/lib/waiting.ts). Kept once completed. */
   waitingSince?: string
   /** Who or what it's waiting on, e.g. "Mike". */
