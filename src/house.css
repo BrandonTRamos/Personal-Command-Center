@@ -51,6 +51,7 @@
 .maintenance-details h2 { font-size:23px; font-weight:800; line-height:1.4; letter-spacing:-.7px; margin:10px 0 15px; overflow-wrap:anywhere; }
 .maintenance-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px; }
 .maintenance-tags .tag { white-space:normal; }
+.maintenance-tags .maintenance-status[data-status=overdue] { color:var(--danger); background:var(--danger-bg); }
 .maintenance-facts { margin:0; }
 .maintenance-facts > div { display:flex; justify-content:space-between; gap:14px; border-bottom:1px solid var(--divider); padding:13px 0; font-size:12px; }
 .maintenance-facts dt { color:var(--text-2); }

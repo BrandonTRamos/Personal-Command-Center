@@ -12,11 +12,11 @@ The status goes by the due date alone. The 14-day window is one named constant, 
 
 **Status:** ready-for-agent
 
-- [ ] A Job due yesterday is overdue, due today is due today, due in 1 day and in 14 days is Due soon, due in 15 days is later, and one with no due date is Needs scheduling, each covered by a test
-- [ ] `get_house` with no arguments returns every Job, archived ones included, each with a status and its days until due or days overdue
-- [ ] `get_house` with `within_days: 14` leaves out later and archived Jobs and keeps overdue, due today, Due soon, Needs scheduling and pending-retry Jobs
-- [ ] `within_days` outside 0 to 365, a non-number, or any unknown argument is refused with a clear message
-- [ ] An existing agent key with the `get_house` permission can use `within_days` without being replaced
-- [ ] The tool's description tells the agent what each status means, and that Needs scheduling means ask Brandon for a date
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
+- [x] A Job due yesterday is overdue, due today is due today, due in 1 day and in 14 days is Due soon, due in 15 days is later, and one with no due date is Needs scheduling, each covered by a test
+- [x] `get_house` with no arguments returns every Job, archived ones included, each with a status and its days until due or days overdue
+- [x] `get_house` with `within_days: 14` leaves out later and archived Jobs and keeps overdue, due today, Due soon, Needs scheduling and pending-retry Jobs
+- [x] `within_days` outside 0 to 365, a non-number, or any unknown argument is refused with a clear message
+- [x] An existing agent key with the `get_house` permission can use `within_days` without being replaced
+- [x] The tool's description tells the agent what each status means, and that Needs scheduling means ask Brandon for a date
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/house-mcp.md` (where agent tools change) and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint` and `npm run build` pass, and the change has been looked at in demo mode
