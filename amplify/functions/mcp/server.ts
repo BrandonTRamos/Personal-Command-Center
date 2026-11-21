@@ -37,8 +37,9 @@ import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
 import { createHouse, updateHouse, readHouse, houseAction, postponeHouse, HouseError } from './house'
-import { readHomeProfile, saveHomeFact, type HomeFactStore } from './homeProfile'
+import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type VendorStore } from './homeProfile'
 import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
+import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
 import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
@@ -109,6 +110,7 @@ export type Store = {
   maintenance: MaintenanceStore
   /** The Home profile's facts (House > Home). */
   homeFacts: HomeFactStore
+  vendors: VendorStore
   /** Resolves a bearer token to the agent it was issued to, or null. */
   authenticate(token: string): Promise<Agent | null>
   /** Today's date in the app's timezone, `YYYY-MM-DD`. */
@@ -410,7 +412,7 @@ const TOOLS = [
   },
   {
     name: 'get_home_profile',
-    description: "Read the user's Home profile: facts about their house (furnace filter size, water heater model and install year, whether there's a fireplace …), grouped by area (the same areas as House jobs). Each fact has its id, label, value, area and addedBy (the agent that added it, or \"user\"). Read this before guessing any equipment detail, size or model, and use the ids here to edit or remove a fact with save_home_fact.",
+    description: "Read the user's Home profile: facts about their house (furnace filter size, water heater model and install year, whether there's a fireplace …), grouped by area (the same areas as House jobs). Each fact has its id, label, value, area and addedBy (the agent that added it, or \"user\"). Read this before guessing any equipment detail, size or model, and use the ids here to edit or remove a fact with save_home_fact. Also returns `vendors`: the companies and people the user hires, by name, each with id, name, phone, email, services (what they do), notes, addedBy and `jobs` (the House jobs that usually use it: id, title, archived). Use those ids with save_vendor.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -422,6 +424,21 @@ const TOOLS = [
       value: { type: 'string', description: `The fact, e.g. "16×25×1"; "Yes" or "No" for yes/no facts (max ${HOME_FACT_VALUE_MAX}).` },
       area: { type: 'string', description: `Where it's filed (max ${HOME_FACT_AREA_MAX}): a House job area from get_house when one fits, e.g. "Heating & cooling". An area that differs from an existing one only by case takes the existing spelling.` },
       remove: { type: 'boolean', enum: [true], description: 'true with id (and nothing else) removes the fact.' },
+    }, additionalProperties: false },
+  },
+  {
+    name: 'save_vendor',
+    description: "Save a company or person the user hires for the house (a Vendor, shown in House > Home, tagged with your agent name) and say which House jobs usually use it. Whenever the user mentions one (\"Lawn Doctor does the lawn, 555-123-4567\"), save it. Read get_home_profile first: it lists the Vendors with their ids and jobs. Without id: adds a Vendor (name required). With id: edits it; only the fields you pass change, and \"\" or null clears an optional one. With id and remove: true: removes it and clears it from every job that used it. usual_for makes this the usual Vendor of those jobs (replacing any other); clear_usual_for takes it off those jobs. A Vendor with the same name (ignoring case) is refused with the existing Vendor's id: edit that one instead of adding a second.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'A Vendor id from get_home_profile, to edit or remove that Vendor. Leave out to add one.' },
+      name: { type: 'string', description: `The company or person, e.g. "Lawn Doctor" (max ${VENDOR_NAME_MAX} characters).` },
+      phone: { type: ['string', 'null'], description: `A phone number, e.g. "(555) 123-4567", optionally with an extension "x12" (max ${VENDOR_PHONE_MAX}).` },
+      email: { type: ['string', 'null'], description: `An email address (max ${VENDOR_EMAIL_MAX}).` },
+      services: { type: ['string', 'null'], description: `What they do, e.g. "Lawn care, aeration" (max ${VENDOR_SERVICES_MAX}).` },
+      notes: { type: ['string', 'null'], description: `Anything else worth keeping (max ${VENDOR_NOTES_MAX}).` },
+      usual_for: { type: 'array', items: { type: 'string' }, description: 'House job ids (or their current occurrence ids) from get_house to make this their usual Vendor.' },
+      clear_usual_for: { type: 'array', items: { type: 'string' }, description: 'House job ids whose usual Vendor is this one, to clear it. Jobs that use a different Vendor are left alone.' },
+      remove: { type: 'boolean', enum: [true], description: 'true with id (and nothing else) removes the Vendor.' },
     }, additionalProperties: false },
   },
   {
@@ -591,19 +608,19 @@ function repeat(
 
 async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
-    case 'get_house': return readHouse(store.maintenance, args, store.today())
+    case 'get_house': return readHouse(store.maintenance, args, store.today(), await store.vendors.list())
     case 'add_house': return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
     case 'update_house': {
       const id = text(args.id, 'id', 200, true)!
       const { id: _id, ...fields } = args
-      return { job: await updateHouse(store.maintenance, id, fields, store.today()) }
+      return { job: await updateHouse(store.maintenance, id, fields, store.today(), await store.vendors.list()) }
     }
     case 'house_action': {
       for (const key of Object.keys(args)) if (!['id', 'action', 'completed_on'].includes(key)) throw new ToolError(`Unknown field: ${key}`)
       const id = text(args.id, 'id', 200, true)!
       const action = text(args.action, 'action', 30, true)!
       if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
-      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today()) }
+      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today(), await store.vendors.list()) }
     }
     case 'postpone_house': {
       const id = text(args.id, 'id', 200, true)!
@@ -611,8 +628,9 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields)
       return { job, booking_cleared: bookingCleared }
     }
-    case 'get_home_profile': return readHomeProfile(store.homeFacts, args)
+    case 'get_home_profile': return readHomeProfile(store.homeFacts, store.vendors, store.maintenance, args)
     case 'save_home_fact': return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
+    case 'save_vendor': return saveVendor(store.vendors, store.maintenance, args, agent.name)
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()

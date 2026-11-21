@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { HomeFact, Note, NoteFollowUp, Order } from '../../../src/data/types'
+import type { HomeFact, Note, NoteFollowUp, Order, Vendor } from '../../../src/data/types'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
@@ -11,7 +11,15 @@ let orders: Order[] = []
 const houseRows = new Map<string, import('../../../src/data/types').Task>()
 const factRows = new Map<string, HomeFact>()
 let factCount = 0
+const vendorRows = new Map<string, Vendor>()
+let vendorCount = 0
 const store: Store = {
+  vendors: {
+    list: async () => [...vendorRows.values()],
+    create: async input => { const vendor = { id: `v${++vendorCount}`, ...input }; vendorRows.set(vendor.id, vendor); return vendor },
+    update: async (id, fields) => { const { source } = vendorRows.get(id)!; const next = { id, ...fields, source }; vendorRows.set(id, next); return next },
+    remove: async id => { vendorRows.delete(id) },
+  },
   homeFacts: {
     list: async () => [...factRows.values()],
     create: async input => { const fact = { id: `f${++factCount}`, ...input }; factRows.set(fact.id, fact); return fact },
@@ -106,6 +114,8 @@ beforeEach(() => {
   houseRows.clear()
   factRows.clear()
   factCount = 0
+  vendorRows.clear()
+  vendorCount = 0
   notes = []
   followUps = []
   orders = []
@@ -215,7 +225,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -726,7 +736,7 @@ describe('Home profile tools', () => {
         { id: 'a', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling', addedBy: 'user' },
       ] },
       { area: 'Plumbing', facts: [{ id: 'b', label: 'Water heater model', value: 'Rheem XE50', area: 'Plumbing', addedBy: 'Grokbot' }] },
-    ] })
+    ], vendors: [] })
     expect((await tool('get_home_profile', { area: 'Plumbing' })).error).toBe('Unknown field: area')
   })
 
@@ -787,5 +797,128 @@ describe('Home profile tools', () => {
     expect(factRows.has('a')).toBe(true)
     const listed = JSON.parse((await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/list')) })).body)
     expect(listed.result.tools.map((t: { name: string }) => t.name)).not.toContain('get_home_profile')
+  })
+})
+
+describe('Vendor tools', () => {
+  const vendor = (id: string, name: string, more: Partial<Vendor> = {}) => vendorRows.set(id, { id, name, ...more })
+  const job = async (title: string, more: Record<string, unknown> = {}) =>
+    ((await tool('add_house', { title, area: 'Yard', who: 'Pro', frequency: 'Yearly', due: '2026-11-01', ...more })).result as { job: { id: string } }).job.id
+
+  it('edits only the given fields by id, clears one with "" or null, and keeps who added it', async () => {
+    vendor('a', 'Lawn Doctor', { phone: '555-123-4567', email: 'lawn@example.com', services: 'Lawn care', source: 'Grokbot' })
+    expect((await tool('save_vendor', { id: 'a', notes: 'Ask for Sam', email: null, services: '' })).result).toEqual({ vendor: {
+      id: 'a', name: 'Lawn Doctor', phone: '555-123-4567', email: null, services: null, notes: 'Ask for Sam', addedBy: 'Grokbot', jobs: [],
+    } })
+    expect(vendorRows.get('a')).toEqual({ id: 'a', name: 'Lawn Doctor', phone: '555-123-4567', notes: 'Ask for Sam', source: 'Grokbot' })
+    expect((await tool('save_vendor', { id: 'a', name: 'lawn DOCTOR' })).result).toMatchObject({ vendor: { name: 'lawn DOCTOR' } })
+  })
+
+  it('sets and clears the usual Vendor of listed jobs in the same call', async () => {
+    vendor('b', 'Green Thumb')
+    const aerate = await job('Aerate', { due: '2026-10-01' })
+    await tool('house_action', { id: aerate, action: 'complete', completed_on: '2026-10-01' })
+    const aerateNow = [...houseRows.values()].find(t => t.maintenanceId === aerate && !t.done)!.id
+    const seed = await job('Seed')
+    const mulch = await job('Mulch')
+    houseRows.set(mulch, { ...houseRows.get(mulch)!, usualVendorId: 'b' })
+    const added = await tool('save_vendor', { name: 'Lawn Doctor', usual_for: [aerateNow, seed, mulch] })
+    expect(added.result).toMatchObject({ vendor: { id: 'v1', jobs: [
+      { id: aerate, title: 'Aerate', archived: false }, { id: mulch, title: 'Mulch', archived: false }, { id: seed, title: 'Seed', archived: false },
+    ] } })
+    expect(houseRows.get(aerateNow)?.usualVendorId).toBe('v1')
+    expect(houseRows.get(mulch)?.usualVendorId).toBe('v1')
+    // Clearing a job that uses another Vendor leaves it alone.
+    houseRows.set(mulch, { ...houseRows.get(mulch)!, usualVendorId: 'b' })
+    const edited = await tool('save_vendor', { id: 'v1', clear_usual_for: [seed, mulch] })
+    expect(edited.result).toMatchObject({ vendor: { id: 'v1', jobs: [{ id: aerate }] } })
+    expect(houseRows.get(seed)?.usualVendorId).toBeUndefined()
+    expect(houseRows.get(mulch)?.usualVendorId).toBe('b')
+  })
+
+  it('refuses an unknown or archived job by name before saving anything', async () => {
+    vendor('a', 'Lawn Doctor')
+    const seed = await job('Seed')
+    const old = await job('Old hedge')
+    await tool('house_action', { id: old, action: 'archive' })
+    expect((await tool('save_vendor', { name: 'Green Thumb', usual_for: [seed, 'nope'] })).error).toBe('No House job with id nope. Read get_house for the ids.')
+    expect((await tool('save_vendor', { id: 'a', usual_for: [seed, old] })).error).toBe(`“Old hedge” (id ${old}) is archived. Use house_action restore before changing its usual Vendor.`)
+    expect((await tool('save_vendor', { id: 'a', clear_usual_for: [old] })).error).toMatch(/“Old hedge”.*archived/)
+    expect((await tool('save_vendor', { id: 'a', usual_for: [seed], clear_usual_for: [seed] })).error).toBe(`Job ${seed} is in both usual_for and clear_usual_for`)
+    expect((await tool('save_vendor', { id: 'a', usual_for: seed })).error).toBe('usual_for must be a list of job ids')
+    expect((await tool('save_vendor', { id: 'a', remove: true, usual_for: [seed] })).error).toBe('remove takes only id')
+    expect(vendorRows.size).toBe(1)
+    expect(houseRows.get(seed)?.usualVendorId).toBeUndefined()
+  })
+
+  it('refuses bad or missing fields, an unknown id or argument, and a duplicate name (naming the existing id)', async () => {
+    vendor('a', 'Lawn Doctor', { phone: '555-123-4567' })
+    vendor('b', 'Green Thumb')
+    const refused = async (args: Record<string, unknown>) => (await tool('save_vendor', args)).error
+    expect(await refused({ phone: '555-000-1111' })).toBe('name is required')
+    expect(await refused({ name: 5 })).toBe('name must be a string')
+    expect(await refused({ name: 'x'.repeat(201) })).toBe('name must be at most 200 characters')
+    expect(await refused({ name: 'Roof Pros', phone: 'call me' })).toBe('phone should be a phone number, like (555) 123-4567')
+    expect(await refused({ name: 'Roof Pros', email: 'roofpros' })).toBe('email should look like name@example.com')
+    expect(await refused({ id: 'a', name: null })).toBe('name is required')
+    expect(await refused({ id: 'a' })).toBe('Nothing to change: pass name, phone, email, services, notes, usual_for or clear_usual_for, or remove: true')
+    expect(await refused({ id: 7, name: 'x' })).toBe('id must be a string')
+    expect(await refused({ id: 'zzz', notes: 'x' })).toBe('No Vendor with id zzz. Read get_home_profile for the ids.')
+    expect(await refused({ id: 'zzz', remove: true })).toBe('No Vendor with id zzz. Read get_home_profile for the ids.')
+    expect(await refused({ remove: true })).toBe('remove needs the id of the Vendor to remove')
+    expect(await refused({ id: 'b', remove: true, notes: 'x' })).toBe('remove takes only id')
+    expect(await refused({ id: 'b', remove: 'yes' })).toBe('remove must be true; leave it out to add or edit')
+    expect(await refused({ name: 'Roof Pros', website: 'x' })).toBe('Unknown field: website')
+    const duplicate = 'Lawn Doctor is already in your Vendors (id a). Use save_vendor with id a to change it.'
+    expect(await refused({ name: ' lawn DOCTOR ' })).toBe(duplicate)
+    expect(await refused({ id: 'b', name: 'Lawn doctor' })).toBe(duplicate)
+    expect(vendorRows.size).toBe(2)
+    expect(vendorRows.get('b')).toEqual({ id: 'b', name: 'Green Thumb' })
+  })
+
+  it('refuses save_vendor for a key without that permission', async () => {
+    vendor('a', 'Lawn Doctor')
+    const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'get_home_profile', 'save_home_fact'] }) }
+    const call = async (method: string, params?: unknown) => JSON.parse((await handleRequest(older, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(method, params)),
+    })).body)
+    expect((await call('tools/call', { name: 'save_vendor', arguments: { id: 'a', remove: true } })).error.message).toMatch(/does not allow/)
+    expect(vendorRows.has('a')).toBe(true)
+    expect((await call('tools/list')).result.tools.map((t: { name: string }) => t.name)).not.toContain('save_vendor')
+    expect((await call('tools/call', { name: 'get_home_profile', arguments: {} })).result.structuredContent.vendors).toMatchObject([{ id: 'a' }])
+  })
+
+  it('shows each job\'s usual Vendor in get_house, for a key made before Vendors existed', async () => {
+    vendor('a', 'Lawn Doctor', { phone: '555-123-4567', email: 'lawn@example.com' })
+    const aerate = await job('Aerate')
+    const seed = await job('Seed')
+    const gone = await job('Mulch')
+    houseRows.set(aerate, { ...houseRows.get(aerate)!, usualVendorId: 'a' })
+    houseRows.set(gone, { ...houseRows.get(gone)!, usualVendorId: 'removed' })
+    const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action'] }) }
+    const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_house', arguments: {} })) })
+    const jobs = JSON.parse(res.body).result.structuredContent.jobs as { id: string; usualVendor: unknown }[]
+    expect(Object.fromEntries(jobs.map(j => [j.id, j.usualVendor]))).toEqual({
+      [aerate]: { id: 'a', name: 'Lawn Doctor', phone: '555-123-4567' }, [seed]: null, [gone]: null,
+    })
+    expect((await tool('update_house', { id: aerate, notes: 'Front and back' })).result).toMatchObject({ job: { usualVendor: { id: 'a' } } })
+  })
+
+  it('removes a Vendor by id and clears it from the jobs that used it', async () => {
+    vendor('a', 'Lawn Doctor')
+    const mow = await job('Aerate')
+    houseRows.set(mow, { ...houseRows.get(mow)!, usualVendorId: 'a' })
+    expect((await tool('save_vendor', { id: 'a', remove: true })).result).toEqual({ removed: { id: 'a', name: 'Lawn Doctor' }, jobs_cleared: 1 })
+    expect(vendorRows.has('a')).toBe(false)
+    expect(houseRows.get(mow)?.usualVendorId).toBeUndefined()
+  })
+
+  it('adds a Vendor tagged with the agent and lists it in get_home_profile', async () => {
+    const added = await tool('save_vendor', { name: ' Lawn Doctor ', phone: '(555) 123-4567', services: 'Lawn care' })
+    expect(added.result).toEqual({ vendor: { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567', email: null, services: 'Lawn care', notes: null, addedBy: 'Grokbot', jobs: [] } })
+    expect(vendorRows.get('v1')).toMatchObject({ name: 'Lawn Doctor', source: 'Grokbot' })
+    expect((await tool('get_home_profile', {})).result).toEqual({ areas: [], vendors: [
+      { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567', email: null, services: 'Lawn care', notes: null, addedBy: 'Grokbot', jobs: [] },
+    ] })
   })
 })
