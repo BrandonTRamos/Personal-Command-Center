@@ -95,6 +95,11 @@ export type Note = {
   researchSource?: string
   /** ISO datetime the findings were posted. */
   researchedAt?: string
+  /**
+   * The newest research the user has opened the note to see: the latest of `researchedAt` and its follow-ups'
+   * `answeredAt` when the note was last opened (src/lib/notes.ts `newResearch`). Unset = never opened since findings came.
+   */
+  researchSeenAt?: string
   createdAt?: string
   updatedAt?: string
 }

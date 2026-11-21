@@ -59,6 +59,7 @@ function toNote(n: NoteRow): Note {
     findings: n.findings ?? undefined,
     researchSource: n.researchSource ?? undefined,
     researchedAt: n.researchedAt ?? undefined,
+    researchSeenAt: n.researchSeenAt ?? undefined,
     createdAt: n.createdAt,
     updatedAt: n.updatedAt,
   }

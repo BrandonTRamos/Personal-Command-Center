@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -8,12 +8,24 @@ import { NavTitle } from '../components/NavTitle'
 import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
 import { NoteSheet } from '../components/NoteSheet'
 import { toISODate } from '../lib/dates'
-import { canAskFollowUp, findingsMeta, followUpsOf, noteLabel, noteMeta, researchState, taskFromNote } from '../lib/notes'
+import {
+  canAskFollowUp,
+  findingsMeta,
+  followUpsOf,
+  latestResearchAt,
+  newResearch,
+  noteLabel,
+  noteMeta,
+  researchState,
+  taskFromNote,
+} from '../lib/notes'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
-import { useNotes } from '../lib/useNotes'
+import type { NotesApi } from '../lib/useNotes'
 
 type Props = {
+  /** The notes (useNotes, shared with Today's research pill). */
+  api: NotesApi
   /** How a note becomes a task, and how its Undo takes the task away again. */
   tasks: {
     add: (task: NewTask) => { id: string; saved: Promise<boolean> }
@@ -32,8 +44,7 @@ type Props = {
 const UNDO_MS = 8000
 
 /** More > Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
-export function Notes({ tasks, categories, desktop = false, onBack, openNoteId, onOpened }: Props) {
-  const api = useNotes()
+export function Notes({ api, tasks, categories, desktop = false, onBack, openNoteId, onOpened }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The sheet: a new note (null id) or the one being edited.
@@ -52,6 +63,19 @@ export function Notes({ tasks, categories, desktop = false, onBack, openNoteId, 
   const [moved, setMoved] = useState<{ note: Note; taskId: string } | null>(null)
   const editNote = editing?.id ? api.notes.find((n) => n.id === editing.id) : undefined
   const deleteNote = api.notes.find((n) => n.id === deleteId)
+  // Notes with findings or answers not yet opened ("New"; Today's pill). Opening one marks it seen, and so does an
+  // answer arriving while it's open.
+  const unseen = new Set(newResearch(api.notes, api.followUps).map((r) => r.note.id))
+  const { markSeen } = api
+  const openId = editNote?.id
+  const seenUpTo = editNote && unseen.has(editNote.id) ? latestResearchAt(editNote, followUpsOf(editNote.id, api.followUps)) : undefined
+  // Once per note and time, so a failed save (offline) isn't retried in a loop; it stays new until opened again.
+  const marked = useRef('')
+  useEffect(() => {
+    if (!openId || !seenUpTo || marked.current === `${openId}@${seenUpTo}`) return
+    marked.current = `${openId}@${seenUpTo}`
+    markSeen(openId, seenUpTo)
+  }, [openId, seenUpTo, markSeen])
 
   useEffect(() => {
     if (!moved) return
@@ -123,7 +147,7 @@ export function Notes({ tasks, categories, desktop = false, onBack, openNoteId, 
                   <p className="note-text">
                     <Linkify text={note.text} />
                   </p>
-                  <NoteResearch note={note} followUps={followUpsOf(note.id, api.followUps)} now={now} />
+                  <NoteResearch note={note} followUps={followUpsOf(note.id, api.followUps)} now={now} isNew={unseen.has(note.id)} />
                 </RowOpen>
                 {canAskFollowUp(note) && <AskFollowUp note={note} onAsk={(question) => api.ask(note.id, question)} />}
                 <footer className="note-foot">
@@ -213,7 +237,7 @@ export function Notes({ tasks, categories, desktop = false, onBack, openNoteId, 
  * Under a note's text: "Research requested" while an agent hasn't answered, then its findings (first lines) and the
  * latest follow-up question (all of them are in the sheet).
  */
-function NoteResearch({ note, followUps, now }: { note: Note; followUps: NoteFollowUp[]; now: Date }) {
+function NoteResearch({ note, followUps, now, isNew }: { note: Note; followUps: NoteFollowUp[]; now: Date; isNew: boolean }) {
   const state = researchState(note)
   if (state === 'none') return null
   if (state === 'requested') {
@@ -231,6 +255,7 @@ function NoteResearch({ note, followUps, now }: { note: Note; followUps: NoteFol
         <span className="note-findings-who">
           <SearchIcon size={13} />
           {findingsMeta(note, now)}
+          {isNew && <span className="note-new">New</span>}
         </span>
         <p className="note-findings-text clamped">
           <Linkify text={note.findings!} />

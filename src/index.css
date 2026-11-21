@@ -527,6 +527,14 @@ textarea.note-field { min-height: 180px; }
   color: var(--text-2);
 }
 .note-findings-who svg { flex-shrink: 0; }
+.note-new {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--link) 12%, var(--card));
+  color: var(--link);
+  font-size: 11px;
+  font-weight: 800;
+}
 .note-findings-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-findings-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .note-findings-removed .link-btn { display: inline; min-height: 0; padding: 0; font-size: 13px; }
@@ -2831,6 +2839,9 @@ button.event-chip { border-left: 4px solid var(--c); }
 .stat-chip svg { color: var(--text-2); }
 .stat-chip[data-tone='danger'] { border-color: transparent; background: var(--danger-bg); color: var(--danger); }
 .stat-chip[data-tone='danger'] svg { color: var(--danger); }
+/* New research or a follow-up answer on a note (newResearch): link-coloured until the note is opened. */
+.stat-chip[data-tone='new'] { border-color: transparent; background: color-mix(in srgb, var(--link) 12%, var(--card)); color: var(--link); }
+.stat-chip[data-tone='new'] svg { color: var(--link); }
 
 /* "Up next": the event on now or next today, with a strip of the coming hours. */
 .upnext {

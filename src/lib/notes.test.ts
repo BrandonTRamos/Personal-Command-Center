@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Note, NoteFollowUp } from '../data/types'
 import {
   answerMeta, askedMeta, askLabel, canAskFollowUp, checkFindings, checkNote, checkQuestion, findingsMeta, followUpQueue,
-  followUpRefusal, followUpsOf, noteLabel, noteMeta, researchQueue, researchRefusal, researchState, shownNotes, taskFromNote,
+  followUpRefusal, followUpsOf, latestResearchAt, newResearch, newResearchLabel, noteLabel, noteMeta, researchQueue, researchRefusal,
+  researchState, shownNotes, taskFromNote,
 } from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
@@ -184,5 +185,47 @@ describe('follow-up questions', () => {
     expect(answerMeta(f, now)).toBe('Researcher · Today, 10:20 AM')
     expect(askLabel({ researchSource: 'Researcher' })).toBe('Ask Researcher a follow-up')
     expect(askLabel({})).toBe('Ask the agent a follow-up')
+  })
+})
+
+describe('new research (Today pill)', () => {
+  const note = (id: string, extra: Partial<Note> = {}): Note => ({
+    id, text: id, research: true, findings: 'Found it', researchSource: 'Research agent', researchedAt: '2026-11-20T10:00:00.000Z', ...extra,
+  })
+  const answer = (id: string, noteId: string, answeredAt?: string): NoteFollowUp => ({
+    id, noteId, question: 'And?', ...(answeredAt ? { answer: 'Yes', answeredBy: 'Research agent', answeredAt } : {}),
+  })
+
+  it('lists findings the user has not opened, newest first', () => {
+    const items = newResearch([note('a'), note('b', { researchedAt: '2026-11-20T11:00:00.000Z' })], [])
+    expect(items.map((i) => [i.note.id, i.kind])).toEqual([['b', 'findings'], ['a', 'findings']])
+    expect(newResearchLabel(items)).toBe('2 research updates')
+  })
+
+  it('drops a note once opened, and brings it back for a newer answer', () => {
+    const seen = note('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    expect(newResearch([seen], [])).toEqual([])
+    expect(newResearch([seen], [answer('q1', 'a')])).toEqual([]) // still waiting for an answer
+    const items = newResearch([seen], [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])
+    expect(items.map((i) => [i.note.id, i.kind, i.at])).toEqual([['a', 'answer', '2026-11-20T12:00:00.000Z']])
+    expect(newResearchLabel(items)).toBe('Answer ready')
+    expect(newResearch([{ ...seen, researchSeenAt: '2026-11-20T12:00:00.000Z' }], [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toEqual([])
+  })
+
+  it('brings a note back when an agent replaces its findings', () => {
+    const items = newResearch([note('a', { researchSeenAt: '2026-11-20T10:00:00.000Z', researchedAt: '2026-11-20T13:00:00.000Z' })], [])
+    expect(newResearchLabel(items)).toBe('Research ready')
+  })
+
+  it('leaves out notes without findings, notes made into tasks and other notes’ answers', () => {
+    expect(newResearch([note('a', { findings: undefined, researchedAt: undefined })], [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toEqual([])
+    expect(newResearch([note('a', { taskId: 't1' })], [])).toEqual([])
+    const seen = note('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    expect(newResearch([seen], [answer('q1', 'b', '2026-11-20T12:00:00.000Z')])).toEqual([])
+  })
+
+  it('latestResearchAt takes the later of findings and answers', () => {
+    expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T09:00:00.000Z')])).toBe('2026-11-20T10:00:00.000Z')
+    expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2026-11-20T12:00:00.000Z')
   })
 })

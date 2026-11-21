@@ -1,4 +1,6 @@
 import { useState, type CSSProperties } from 'react'
+import { ResearchChip } from '../components/ResearchChip'
+import type { NewResearch } from '../lib/notes'
 import { LaterButton } from '../components/LaterButton'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
@@ -31,6 +33,9 @@ import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent }
 const ROW = 44
 
 type Props = {
+  /** Research and follow-up answers not yet opened (newResearch), as a pill under the greeting. */
+  research: NewResearch[]
+  onOpenResearch: () => void
   tasks: Task[]
   events: CalendarEvent[]
   onToggle: (id: string) => void
@@ -50,6 +55,8 @@ type Props = {
 const sourceLabel = (source: string) => source.replace(/ agent$/i, '')
 
 export function TodayDesktop({
+  research,
+  onOpenResearch,
   tasks,
   events: calendarEvents,
   onToggle,
@@ -116,6 +123,11 @@ export function TodayDesktop({
         <div className="stack-6">
           <div className="eyebrow-date">{fullDate(now)}</div>
           <h1 className="title">{greeting(now)}, Brandon</h1>
+          {research.length > 0 && (
+            <div className="stat-chips">
+              <ResearchChip items={research} onOpen={onOpenResearch} />
+            </div>
+          )}
         </div>
         <div className="dt-actions">
           <button type="button" className="pill solid" onClick={() => onAdd(isToday ? undefined : dayKey)}>

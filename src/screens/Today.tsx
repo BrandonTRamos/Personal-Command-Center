@@ -25,6 +25,8 @@ import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
+import { ResearchChip } from '../components/ResearchChip'
+import type { NewResearch } from '../lib/notes'
 import { countdown, dayHeadline, firstToStart, isOutOfOffice, upNext } from '../lib/daySummary'
 import { clockLabel, hourLabel, listTime } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
@@ -52,6 +54,9 @@ type Props = {
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
+  /** Research and follow-up answers not yet opened (newResearch), as a pill under the headline. */
+  research: NewResearch[]
+  onOpenResearch: () => void
 }
 
 export function Today({
@@ -67,6 +72,8 @@ export function Today({
   briefings,
   onOpenBriefing,
   brief: briefApi,
+  research,
+  onOpenResearch,
 }: Props) {
   const now = useNow()
   // Work out-of-office blocks ("OOO") stay on Calendar but not here.
@@ -153,6 +160,7 @@ export function Today({
               {overdue} overdue
             </button>
           )}
+          <ResearchChip items={research} onOpen={onOpenResearch} />
         </div>
       </header>
 
