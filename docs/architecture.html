@@ -529,14 +529,15 @@ const FEATURES = [
   {
     id: 'house-service-details', area: 'House', name: 'Service details on completed jobs',
     what: 'Each completed House occurrence can record who did it (you, a Vendor, or a typed name for a one-off hire), what it cost and notes on the visit. Fill them in when you mark a job done from its details, or later from History or the job\'s Service history (a quick swipe completion and recorded last-done dates too). History and the details show who did each visit and what it cost.',
-    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'Mark done sends the details with the completion: completeMaintenance checks them (checkServiceDetails) and writes serviceBy, serviceVendorId, serviceCost and serviceNotes in the same version-checked write as done. Who did it left out (a swipe on Today) defaults to the usual Vendor for a Pro job, else Brandon (defaultServiceWho).',
       'A Vendor\'s name is stored as text at the time, so removing the Vendor later never changes history.',
       'Editing later goes through recordMaintenanceService: completed entries only, only the given fields, version-checked; the open occurrence and the due date are never touched.',
       'maintenanceSuccessor clears all four fields, so the next occurrence starts with none.',
+      'Agents: house_action complete takes vendor_id or done_by, cost and visit_notes (checked by the same rules, in the same write; left out, who did it takes the same default), with the existing key. record_house_service (its own key permission) changes only the given fields on a completed entry through recordMaintenanceService and refuses an open occurrence. get_house shows each history entry\'s service: doneBy, vendorId, cost, visitNotes.',
     ],
-    files: ['src/lib/serviceDetails.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/ServiceDetailsFields.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts'],
+    files: ['src/lib/serviceDetails.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenance.ts', 'src/components/ServiceDetailsFields.tsx', 'src/components/MaintenanceDetails.tsx', 'src/screens/House.tsx', 'amplify/data/resource.ts', 'amplify/functions/mcp/house.ts', 'amplify/functions/mcp/server.ts'],
   },
   // Notes
   {
