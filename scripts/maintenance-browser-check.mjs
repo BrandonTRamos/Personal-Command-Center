@@ -14,8 +14,7 @@ page.on('pageerror', error => errors.push(error.message))
 const nav = name => page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name, exact: true })
 const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
-// The phone opens House from More.
-const openHouse = async () => { await nav('More').click(); await page.getByRole('navigation', { name: 'More', exact: true }).getByRole('button', { name: /^House/ }).click() }
+const openHouse = async () => { await nav('More').click(); await page.locator('.more-link').filter({ hasText: 'House' }).click() }
 const alarm = 'Test smoke and carbon monoxide alarms'
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
 const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
@@ -48,6 +47,7 @@ try {
   await page.getByText(alarm, { exact: true }).click()
   await page.getByRole('dialog', { name: 'Maintenance details' }).waitFor()
   assert.match(await page.locator('.maintenance-instructions').first().innerText(), /Press the test button/)
+  assert.equal(await page.locator('.maintenance-status').innerText(), 'Due today')
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
 
   await openHouse()
@@ -94,12 +94,17 @@ try {
   const wholeHouse = 'Full professional home inspection'
   await row(wholeHouse).click()
   assert.equal(await page.getByLabel('Repeat interval', { exact: true }).inputValue(), '')
+  assert.equal(await page.locator('.maintenance-status').innerText(), 'Needs scheduling')
   await page.getByLabel('Repeat interval', { exact: true }).fill('3')
   await page.getByLabel('Last done (optional)', { exact: false }).fill('2024-10-01')
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
   await closeSheet()
   await tab('Upcoming').click()
   assert.match(await row(wholeHouse).innerText(), /2027/)
+  await row(wholeHouse).click()
+  assert.match(await page.locator('.maintenance-status').innerText(), /^Later · in \d+ days$/)
+  await page.getByRole('button', { name: 'Close maintenance details' }).click()
+  await closeSheet()
   await tab('History').click()
   await row(wholeHouse).click()
   assert.equal(await page.getByRole('button', { name: 'Undo completion', exact: true }).count(), 0, 'Recorded last-done snapshots must not reopen beside the current item')
@@ -121,7 +126,7 @@ try {
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 3, 'Both phone and desktop completions plus recorded last done must remain in history; the undone completion must not')
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, blank dates, setup, shared Today/Tasks details, completion/Undo, permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling; 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, blank dates, setup, shared Today/Tasks details, completion/Undo, permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details; 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

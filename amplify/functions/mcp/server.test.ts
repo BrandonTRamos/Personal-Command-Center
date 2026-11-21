@@ -659,4 +659,26 @@ describe('House tools', () => {
     expect(houseRows.get(id)?.maintenanceWho).toBe('Pro')
     expect((await tool('update_house', { id, who: 'Sometimes' })).error).toMatch(/who must be DIY or Pro/)
   })
+
+  it('reads jobs with a status, and only what needs attention with within_days', async () => {
+    await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-25' })
+    await tool('add_house', { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Yearly', due: '2027-03-01' })
+    expect((await tool('get_house', {})).result).toMatchObject({ jobs: [
+      { current: { title: 'Filter' }, status: 'due_soon', daysUntilDue: 5, daysOverdue: null },
+      { current: { title: 'Roof' }, status: 'later', daysUntilDue: 132 },
+    ] })
+    expect((await tool('get_house', { within_days: 14 })).result).toEqual({ jobs: [expect.objectContaining({ status: 'due_soon' })] })
+  })
+
+  it('refuses a bad within_days or an unknown argument', async () => {
+    for (const within_days of [366, -1, 'soon']) expect((await tool('get_house', { within_days })).error).toBe('within_days must be a whole number from 0 to 365')
+    expect((await tool('get_house', { days: 3 })).error).toBe('Unknown field: days')
+  })
+
+  it('lets a key made before within_days use it', async () => {
+    await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20' })
+    const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action'] }) }
+    const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_house', arguments: { within_days: 7 } })) })
+    expect(JSON.parse(res.body).result.structuredContent).toMatchObject({ jobs: [{ status: 'due_today', daysUntilDue: 0 }] })
+  })
 })

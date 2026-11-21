@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createHouse, updateHouse, houseAction, listHouse } from './house'
+import { createHouse, updateHouse, houseAction, listHouse, readHouse } from './house'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import type { Task } from '../../../src/data/types'
 
@@ -66,5 +66,51 @@ describe('House MCP operations', () => {
     await houseAction(store, task.id, 'archive', undefined, '2026-10-20')
     await expect(updateHouse(store, task.id, { who: 'DIY' }, '2026-10-20')).rejects.toThrow(/Restore/)
     expect((await listHouse(store))[0].current?.maintenanceWho).toBe('Pro')
+  })
+
+  describe('reading jobs with a status', () => {
+    const on = '2026-11-20'
+    async function house() {
+      const store = memory()
+      const add = (title: string, fields: Record<string, unknown> = {}) => createHouse(store, { title, area: 'Home', who: 'DIY', frequency: 'Yearly', ...fields }, on, 'Agent')
+      await add('Overdue', { due: '2026-11-18' })
+      await add('Today', { due: on })
+      await add('Soon', { due: '2026-12-04' })
+      await add('Later', { due: '2026-12-05' })
+      await add('No date')
+      const archived = await add('Archived', { due: '2026-11-01' })
+      await houseAction(store, archived.id, 'archive', undefined, on)
+      const pending = await add('Pending', { due: on })
+      const create = store.create
+      store.create = async () => { throw Error('offline') }
+      await expect(houseAction(store, pending.id, 'complete', on, on)).rejects.toThrow('offline')
+      store.create = create
+      return store
+    }
+    const titles = (jobs: { root: { title: string } }[]) => jobs.map(j => j.root.title).sort()
+
+    it('returns every job, archived ones included, each with its status and days', async () => {
+      const { jobs } = await readHouse(await house(), {}, on)
+      expect(titles(jobs)).toEqual(['Archived', 'Later', 'No date', 'Overdue', 'Pending', 'Soon', 'Today'])
+      const byTitle = Object.fromEntries(jobs.map(j => [j.root.title, j]))
+      expect(byTitle.Overdue).toMatchObject({ status: 'overdue', daysOverdue: 2, daysUntilDue: null })
+      expect(byTitle.Today).toMatchObject({ status: 'due_today', daysUntilDue: 0 })
+      expect(byTitle.Soon).toMatchObject({ status: 'due_soon', daysUntilDue: 14 })
+      expect(byTitle.Later).toMatchObject({ status: 'later', daysUntilDue: 15 })
+      expect(byTitle['No date']).toMatchObject({ status: 'needs_scheduling', daysUntilDue: null, daysOverdue: null })
+      expect(byTitle.Archived).toMatchObject({ status: 'overdue', archived: true })
+      expect(byTitle.Pending).toMatchObject({ status: null, pending: true })
+    })
+
+    it('with within_days keeps only what needs attention, never later or archived jobs', async () => {
+      expect(titles((await readHouse(await house(), { within_days: 14 }, on)).jobs)).toEqual(['No date', 'Overdue', 'Pending', 'Soon', 'Today'])
+      expect(titles((await readHouse(await house(), { within_days: 0 }, on)).jobs)).toEqual(['No date', 'Overdue', 'Pending', 'Today'])
+    })
+
+    it('refuses a bad within_days or an unknown argument', async () => {
+      const store = await house()
+      for (const within_days of [-1, 366, 2.5, '14', null]) await expect(readHouse(store, { within_days }, on)).rejects.toThrow('within_days must be a whole number from 0 to 365')
+      await expect(readHouse(store, { days: 14 }, on)).rejects.toThrow('Unknown field: days')
+    })
   })
 })
