@@ -1,7 +1,7 @@
 import type { Task } from '../../../src/data/types'
-import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, type MaintenanceGroup } from '../../../src/lib/maintenance'
+import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, postponedDue, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
 import { firstOnOrAfter } from '../../../src/lib/repeat'
-import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
+import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 
 export class HouseError extends Error {}
 type Input = Record<string, unknown>
@@ -103,4 +103,19 @@ export async function houseAction(store: MaintenanceStore, id: string, action: s
     await ensureMaintenanceNext(store, history.id)
   } else throw new HouseError('action must be complete, undo, archive, restore, or retry')
   return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today)
+}
+export async function postponeHouse(store: MaintenanceStore, id: string, input: Input) {
+  validateKeys(input, ['days', 'date'])
+  if ((input.days == null) === (input.date == null)) throw new HouseError('Provide either days or date, not both.')
+  if (input.days != null && (typeof input.days !== 'number' || !Number.isInteger(input.days) || input.days < 1 || input.days > POSTPONE_MAX_DAYS)) throw new HouseError(`days must be a whole number from 1 to ${POSTPONE_MAX_DAYS}`)
+  const by: PostponeBy = input.date == null ? { days: input.days as number } : { date: date(input.date, 'date')! }
+  const group = (await listHouse(store)).find(g => g.id === id || g.current?.id === id)
+  if (!group?.current) throw new HouseError('Current maintenance item not found. If scheduling is pending, retry it first.')
+  if (group.archived) throw new HouseError('This job is archived. Use house_action restore before postponing it.')
+  if (!group.current.due) throw new HouseError('This job has no due date to postpone. Set one with update_house (due) instead.')
+  try { postponedDue(group.current, by) } catch (error) { throw new HouseError((error as Error).message) }
+  let result
+  try { result = await postponeMaintenance(store, group.current.id, by) }
+  catch { throw new HouseError('Postponing failed: the job may have changed. Read get_house before retrying.') }
+  return { job: (await listHouse(store)).find(g => g.id === group.id)!, bookingCleared: result.bookingCleared }
 }

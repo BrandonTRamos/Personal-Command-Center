@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createHouse, updateHouse, houseAction, listHouse, readHouse } from './house'
+import { createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse } from './house'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import type { Task } from '../../../src/data/types'
 
@@ -78,6 +78,34 @@ describe('House MCP operations', () => {
     expect(cleared.current).toMatchObject({ due: '2027-04-01', repeat: 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=1' })
     const yearly = await createHouse(store, { title: 'Service furnace', area: 'HVAC', who: 'Pro', frequency: 'Yearly' }, '2026-11-20', 'Agent')
     expect(yearly.due).toBeNull()
+  })
+
+  it('postpones by days or to a later date, leaving the job open', async () => {
+    const store = memory()
+    const job = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' }, '2026-11-20', 'Agent')
+    expect(await postponeHouse(store, job.id, { days: 7 })).toMatchObject({ job: { current: { due: '2026-11-27', done: false }, history: [] }, bookingCleared: false })
+    expect(await postponeHouse(store, job.id, { date: '2026-12-15' })).toMatchObject({ job: { current: { due: '2026-12-15' } } })
+    await expect(postponeHouse(store, job.id, { date: '2026-12-15' })).rejects.toThrow(/later than/)
+  })
+
+  it('takes days or a date, not both and not neither', async () => {
+    const store = memory()
+    const job = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' }, '2026-11-20', 'Agent')
+    await expect(postponeHouse(store, job.id, {})).rejects.toThrow(/days or date/)
+    await expect(postponeHouse(store, job.id, { days: 7, date: '2026-12-01' })).rejects.toThrow(/days or date/)
+    await expect(postponeHouse(store, job.id, { days: 400 })).rejects.toThrow(/1 to 365/)
+    await expect(postponeHouse(store, job.id, { date: '2026-13-01' })).rejects.toThrow(/YYYY-MM-DD/)
+    await expect(postponeHouse(store, job.id, { weeks: 1 })).rejects.toThrow(/Unknown field: weeks/)
+    expect((await listHouse(store))[0].current?.due).toBe('2026-11-20')
+  })
+
+  it('refuses a job with no due date or an archived job, saying what to do', async () => {
+    const store = memory()
+    const job = await createHouse(store, { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Every few years' }, '2026-11-20', 'Agent')
+    await expect(postponeHouse(store, job.id, { days: 7 })).rejects.toThrow(/no due date.*update_house/)
+    await updateHouse(store, job.id, { due: '2026-12-01' }, '2026-11-20')
+    await houseAction(store, job.id, 'archive', undefined, '2026-11-20')
+    await expect(postponeHouse(store, job.id, { days: 7 })).rejects.toThrow(/restore/)
   })
 
   describe('reading jobs with a status', () => {

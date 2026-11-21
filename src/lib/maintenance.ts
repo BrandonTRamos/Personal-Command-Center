@@ -185,3 +185,20 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     notes: task.notes, maintenanceError: undefined,
   }
 }
+
+export type PostponeBy = { days: number } | { date: string }
+export const POSTPONE_MAX_DAYS = 365
+const isDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) === date
+const plusDays = (date: string, days: number) => new Date(Date.parse(date + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
+
+/** Postpone's new due date for an open, dated occurrence: 1 to 365 days on, or a picked date after the current one. */
+export function postponedDue(task: Task, by: PostponeBy) {
+  if (task.done) throw new Error('Completed entries are retained history. Postpone the current occurrence instead.')
+  if (!task.due) throw new Error('This job has no due date to postpone. Set one by editing the job.')
+  if ('days' in by) {
+    if (!Number.isInteger(by.days) || by.days < 1 || by.days > POSTPONE_MAX_DAYS) throw new Error(`Postpone by 1 to ${POSTPONE_MAX_DAYS} days.`)
+  } else if (!isDate(by.date)) throw new Error('Enter a valid date.')
+  const due = 'days' in by ? plusDays(task.due, by.days) : by.date
+  if (due <= task.due) throw new Error(`Pick a date later than ${maintenanceDate(task.due)}.`)
+  return due
+}
