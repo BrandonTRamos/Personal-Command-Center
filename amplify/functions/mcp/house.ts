@@ -1,7 +1,8 @@
 import type { Task, Vendor } from '../../../src/data/types'
 import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, postponedDue, usualVendorOf, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
 import { firstOnOrAfter } from '../../../src/lib/repeat'
-import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
+import { archiveMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, recordMaintenanceService, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
+import { checkServiceDetails, type ServiceDetails } from '../../../src/lib/serviceDetails'
 
 export class HouseError extends Error {}
 type Input = Record<string, unknown>
@@ -36,8 +37,47 @@ function usualVendor(group: MaintenanceGroup, vendors: Vendor[]) {
   const vendor = usualVendorOf(group, vendors)
   return vendor ? { id: vendor.id, name: vendor.name, phone: vendor.phone ?? null } : null
 }
-/** A job as agents see it: the family plus its status, days until due or overdue, and its usual Vendor. */
-const houseJob = (group: MaintenanceGroup, today: string, vendors: Vendor[]) => ({ ...group, ...maintenanceStatus(group, today), usualVendor: usualVendor(group, vendors) })
+/**
+ * A Service history entry as agents see it: the completed row plus `service`, its Service details. `doneBy` is the name
+ * stored at the time ("user" = Brandon did it, the default), `vendorId` the Vendor picked then (it may since be removed).
+ */
+const historyEntry = (task: Task) => ({
+  ...task,
+  service: { doneBy: task.serviceBy || 'user', vendorId: task.serviceVendorId ?? null, cost: task.serviceCost ?? null, visitNotes: task.serviceNotes ?? null },
+})
+/** A job as agents see it: the family plus its status, days until due or overdue, its usual Vendor and each history entry's Service details. */
+const houseJob = (group: MaintenanceGroup, today: string, vendors: Vendor[]) => ({ ...group, history: group.history.map(historyEntry), ...maintenanceStatus(group, today), usualVendor: usualVendor(group, vendors) })
+
+/** The Service details arguments `house_action` complete and `record_house_service` take. */
+export const SERVICE_FIELDS = ['done_by', 'vendor_id', 'cost', 'visit_notes']
+/**
+ * Agent arguments as a Service details change, checked with the app's rules: `vendor_id` (a Vendor from get_home_profile;
+ * its name is stored) or `done_by` (a name; null = Brandon did it), `cost` (dollars; null clears) and `visit_notes`
+ * (null or "" clears). A field left out stays as it is (on completion: who did it takes the app's default).
+ */
+function serviceDetails(input: Input, vendors: Vendor[]): ServiceDetails {
+  const details: ServiceDetails = {}
+  if (input.vendor_id !== undefined && input.done_by !== undefined) throw new HouseError('Give either vendor_id or done_by, not both.')
+  if (input.vendor_id !== undefined) {
+    if (typeof input.vendor_id !== 'string' || !input.vendor_id) throw new HouseError('vendor_id must be a Vendor id from get_home_profile')
+    if (!vendors.some(v => v.id === input.vendor_id)) throw new HouseError(`No Vendor with id ${input.vendor_id}. Read get_home_profile for the ids, or pass done_by with a name.`)
+    details.who = { vendorId: input.vendor_id }
+  }
+  if (input.done_by !== undefined) {
+    if (input.done_by !== null && (typeof input.done_by !== 'string' || !input.done_by.trim())) throw new HouseError('done_by must be the name of who did it, or null if the user did it themselves')
+    details.who = input.done_by === null ? null : { name: input.done_by }
+  }
+  if (input.cost !== undefined) {
+    if (input.cost !== null && typeof input.cost !== 'number') throw new HouseError('cost must be a number of dollars (like 85.5), or null to clear it')
+    details.cost = input.cost
+  }
+  if (input.visit_notes !== undefined) {
+    if (input.visit_notes !== null && typeof input.visit_notes !== 'string') throw new HouseError('visit_notes must be a string, or null to clear them')
+    details.notes = input.visit_notes
+  }
+  try { checkServiceDetails(details, vendors) } catch (error) { throw new HouseError((error as Error).message) }
+  return details
+}
 const withinDays = (value: unknown) => {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 365) throw new HouseError('within_days must be a whole number from 0 to 365')
   return value
@@ -88,7 +128,10 @@ export async function updateHouse(store: MaintenanceStore, id: string, input: In
   await saveMaintenance(store, task.id, patch, today)
   return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
 }
-export async function houseAction(store: MaintenanceStore, id: string, action: string, completedOn: string | undefined, today: string, vendors: Vendor[]) {
+/** `service`: Service details arguments (`SERVICE_FIELDS`), only for complete. */
+export async function houseAction(store: MaintenanceStore, id: string, action: string, completedOn: string | undefined, today: string, vendors: Vendor[], service: Input = {}) {
+  validateKeys(service, SERVICE_FIELDS)
+  if (action !== 'complete' && Object.keys(service).length) throw new HouseError(`${Object.keys(service).join(', ')} ${Object.keys(service).length === 1 ? 'is' : 'are'} only valid for complete. Use record_house_service to change a completed entry's Service details.`)
   const group = (await listHouse(store)).find(g => g.id === id || g.current?.id === id || g.history.some(t => t.id === id))
   if (!group) throw new HouseError('Maintenance item not found.')
   if (action === 'archive' || action === 'restore') await archiveMaintenance(store, group.id, action === 'archive')
@@ -97,7 +140,7 @@ export async function houseAction(store: MaintenanceStore, id: string, action: s
     if (group.archived) throw new HouseError('Restore this item before recording work.')
     const completed = date(completedOn ?? today, 'completed_on')!
     if (completed > today) throw new HouseError('Completion cannot be in the future.')
-    await completeMaintenance(store, group.current.id, completed, today)
+    await completeMaintenance(store, group.current.id, completed, today, { details: serviceDetails(service, vendors), vendors })
   } else if (action === 'undo') {
     const history = group.history.find(t => t.id === id)
     if (!history) throw new HouseError('Provide the completed occurrence ID to undo.')
@@ -108,6 +151,19 @@ export async function houseAction(store: MaintenanceStore, id: string, action: s
     await ensureMaintenanceNext(store, history.id)
   } else throw new HouseError('action must be complete, undo, archive, restore, or retry')
   return houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
+}
+/** `record_house_service`: sets any of the Service details on a completed entry (any, archived Jobs and last-done entries included). */
+export async function recordHouseService(store: MaintenanceStore, id: string, input: Input, today: string, vendors: Vendor[]) {
+  validateKeys(input, SERVICE_FIELDS)
+  const group = (await listHouse(store)).find(g => g.current?.id === id || g.history.some(t => t.id === id))
+  if (!group) throw new HouseError(`No completed House entry with id ${id}. Use an id from a job's history in get_house.`)
+  if (group.current?.id === id) throw new HouseError(`${id} is the job's open occurrence. Service details go on completed entries: complete it with house_action, passing them there.`)
+  if (!Object.keys(input).length) throw new HouseError(`Give at least one of ${SERVICE_FIELDS.join(', ')}.`)
+  const details = serviceDetails(input, vendors)
+  try { await recordMaintenanceService(store, id, details, vendors) }
+  catch { throw new HouseError('Saving the Service details failed: the entry may have changed. Read get_house before retrying.') }
+  const job = houseJob((await listHouse(store)).find(g => g.id === group.id)!, today, vendors)
+  return { job, entry: job.history.find(t => t.id === id)! }
 }
 export async function postponeHouse(store: MaintenanceStore, id: string, input: Input) {
   validateKeys(input, ['days', 'date'])

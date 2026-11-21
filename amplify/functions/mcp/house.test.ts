@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse } from './house'
+import { createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse, recordHouseService } from './house'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
-import type { Task } from '../../../src/data/types'
+import type { Task, Vendor } from '../../../src/data/types'
 
 function memory(): MaintenanceStore {
   const rows = new Map<string, Task>()
@@ -151,6 +151,100 @@ describe('House MCP operations', () => {
       const store = await house()
       for (const within_days of [-1, 366, 2.5, '14', null]) await expect(readHouse(store, { within_days }, on, [])).rejects.toThrow('within_days must be a whole number from 0 to 365')
       await expect(readHouse(store, { days: 14 }, on, [])).rejects.toThrow('Unknown field: days')
+    })
+  })
+
+  describe('Service details', () => {
+    const on = '2026-11-20'
+    const vendors: Vendor[] = [{ id: 'v1', name: 'Lawn Doctor', phone: '555-123-4567' }]
+    const job = (store: MaintenanceStore, who = 'Pro') => createHouse(store, { title: 'Aerate', area: 'Yard', who, frequency: 'Yearly', due: on }, on, 'Agent')
+
+    it('records who did it, the cost and visit notes with the completion, in the same write', async () => {
+      const store = memory()
+      const task = await job(store)
+      const writes: Partial<Task>[] = []
+      const update = store.update
+      store.update = async (id, patch, expected) => { writes.push(patch); return update(id, patch, expected) }
+      const result = await houseAction(store, task.id, 'complete', on, on, vendors, { vendor_id: 'v1', cost: 85.5, visit_notes: 'Front lawn only' })
+      expect(writes[0]).toMatchObject({ done: true, serviceBy: 'Lawn Doctor', serviceVendorId: 'v1', serviceCost: 85.5, serviceNotes: 'Front lawn only' })
+      expect(result.history[0]).toMatchObject({ id: task.id, service: { doneBy: 'Lawn Doctor', vendorId: 'v1', cost: 85.5, visitNotes: 'Front lawn only' } })
+      expect(result.current?.serviceBy).toBeUndefined()
+    })
+
+    it('without details applies the app\'s default: the usual Vendor on a Pro job, else the user', async () => {
+      const store = memory()
+      const pro = await job(store)
+      await store.update(pro.id, { usualVendorId: 'v1' })
+      expect((await houseAction(store, pro.id, 'complete', on, on, vendors)).history[0].service).toEqual({ doneBy: 'Lawn Doctor', vendorId: 'v1', cost: null, visitNotes: null })
+      const diy = await job(store, 'DIY')
+      await store.update(diy.id, { usualVendorId: 'v1' })
+      expect((await houseAction(store, diy.id, 'complete', on, on, vendors)).history[0].service).toEqual({ doneBy: 'user', vendorId: null, cost: null, visitNotes: null })
+      const self = await job(store)
+      await store.update(self.id, { usualVendorId: 'v1' })
+      expect((await houseAction(store, self.id, 'complete', on, on, vendors, { done_by: null, cost: 0 })).history[0].service).toMatchObject({ doneBy: 'user', cost: 0 })
+      const named = await job(store)
+      expect((await houseAction(store, named.id, 'complete', on, on, vendors, { done_by: ' Sam the neighbour ' })).history[0].service).toMatchObject({ doneBy: 'Sam the neighbour', vendorId: null })
+    })
+
+    it('refuses an unknown Vendor or a bad value without completing anything', async () => {
+      const store = memory()
+      const task = await job(store)
+      const refused = (service: Record<string, unknown>) => houseAction(store, task.id, 'complete', on, on, vendors, service)
+      await expect(refused({ vendor_id: 'gone' })).rejects.toThrow('No Vendor with id gone. Read get_home_profile for the ids, or pass done_by with a name.')
+      await expect(refused({ vendor_id: 'v1', done_by: 'Sam' })).rejects.toThrow('Give either vendor_id or done_by, not both.')
+      await expect(refused({ cost: 12.345 })).rejects.toThrow(/two decimal places/)
+      await expect(refused({ cost: -1 })).rejects.toThrow(/negative/)
+      await expect(refused({ cost: '85' })).rejects.toThrow(/cost must be a number/)
+      await expect(refused({ done_by: '' })).rejects.toThrow(/done_by must be/)
+      await expect(refused({ visit_notes: 'x'.repeat(5001) })).rejects.toThrow(/5000/)
+      await expect(refused({ tip: 5 })).rejects.toThrow('Unknown field: tip')
+      expect((await listHouse(store))[0]).toMatchObject({ history: [], current: { id: task.id, done: false } })
+    })
+
+    it('record_house_service changes only the given fields on a completed entry, and null clears one', async () => {
+      const store = memory()
+      const task = await job(store)
+      await houseAction(store, task.id, 'complete', on, on, vendors, { vendor_id: 'v1', visit_notes: 'Front lawn' })
+      const open = (await listHouse(store))[0].current!
+      const { entry } = await recordHouseService(store, task.id, { cost: 85.5 }, on, vendors)
+      expect(entry).toMatchObject({ id: task.id, doneAt: on, service: { doneBy: 'Lawn Doctor', vendorId: 'v1', cost: 85.5, visitNotes: 'Front lawn' } })
+      const cleared = await recordHouseService(store, task.id, { visit_notes: null, done_by: 'Green Thumb' }, on, vendors)
+      expect(cleared.entry.service).toEqual({ doneBy: 'Green Thumb', vendorId: null, cost: 85.5, visitNotes: null })
+      expect((await recordHouseService(store, task.id, { done_by: null, cost: null }, on, vendors)).entry.service).toEqual({ doneBy: 'user', vendorId: null, cost: null, visitNotes: null })
+      expect(cleared.job.current).toEqual(open)
+    })
+
+    it('record_house_service works on an initial last-done entry and an archived job', async () => {
+      const store = memory()
+      const task = await createHouse(store, { title: 'Pump septic', area: 'Septic', who: 'Pro', frequency: 'Every few years', interval: 3, last_done: '2025-06-01' }, on, 'Agent')
+      await houseAction(store, task.id, 'archive', undefined, on, vendors)
+      const history = (await listHouse(store))[0].history[0]
+      expect((await recordHouseService(store, history.id, { cost: 450 }, on, vendors)).entry.service).toMatchObject({ cost: 450, doneBy: 'user' })
+    })
+
+    it('record_house_service refuses an open occurrence, an unknown id, no fields and bad values', async () => {
+      const store = memory()
+      const task = await job(store)
+      await expect(recordHouseService(store, task.id, { cost: 10 }, on, vendors)).rejects.toThrow(`${task.id} is the job's open occurrence. Service details go on completed entries: complete it with house_action, passing them there.`)
+      await expect(recordHouseService(store, 'nope', { cost: 10 }, on, vendors)).rejects.toThrow('No completed House entry with id nope. Use an id from a job\'s history in get_house.')
+      await houseAction(store, task.id, 'complete', on, on, vendors)
+      await expect(recordHouseService(store, task.id, {}, on, vendors)).rejects.toThrow('Give at least one of done_by, vendor_id, cost, visit_notes.')
+      await expect(recordHouseService(store, task.id, { vendor_id: 'gone' }, on, vendors)).rejects.toThrow(/No Vendor with id gone/)
+      await expect(recordHouseService(store, task.id, { title: 'x' }, on, vendors)).rejects.toThrow('Unknown field: title')
+      const update = store.update
+      store.update = async () => { throw Error('conflict') }
+      await expect(recordHouseService(store, task.id, { cost: 10 }, on, vendors)).rejects.toThrow('Saving the Service details failed: the entry may have changed. Read get_house before retrying.')
+      store.update = update
+      expect((await listHouse(store))[0].history[0].serviceCost).toBeUndefined()
+    })
+
+    it('takes details only with complete', async () => {
+      const store = memory()
+      const task = await job(store)
+      await houseAction(store, task.id, 'complete', on, on, vendors)
+      for (const action of ['undo', 'archive', 'restore', 'retry'])
+        await expect(houseAction(store, task.id, action, undefined, on, vendors, { cost: 10 })).rejects.toThrow('cost is only valid for complete. Use record_house_service to change a completed entry\'s Service details.')
+      expect((await listHouse(store))[0]).toMatchObject({ archived: false, history: [{ id: task.id, done: true }] })
     })
   })
 })

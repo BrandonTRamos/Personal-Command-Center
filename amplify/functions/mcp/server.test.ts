@@ -225,7 +225,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'get_today', 'publish_briefing'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -920,5 +920,41 @@ describe('Vendor tools', () => {
     expect((await tool('get_home_profile', {})).result).toEqual({ areas: [], vendors: [
       { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567', email: null, services: 'Lawn care', notes: null, addedBy: 'Grokbot', jobs: [] },
     ] })
+  })
+})
+
+describe('Service details tools', () => {
+  const as = (scopes: string[]) => async (name: string, args: Record<string, unknown>) => {
+    const limited: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: scopes as never }) }
+    return JSON.parse((await handleRequest(limited, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(name === 'tools/list' ? name : 'tools/call', { name, arguments: args })) })).body)
+  }
+  const olderKey = ['get_house', 'add_house', 'update_house', 'house_action']
+  const job = async () => ((await tool('add_house', { title: 'Aerate', area: 'Yard', who: 'Pro', frequency: 'Yearly', due: '2026-10-01' })).result as { job: { id: string } }).job.id
+
+  it('completes with Service details through house_action on a key made before record_house_service', async () => {
+    vendorRows.set('a', { id: 'a', name: 'Lawn Doctor' })
+    const id = await job()
+    const res = await as(olderKey)('house_action', { id, action: 'complete', completed_on: '2026-10-19', vendor_id: 'a', cost: 85.5, visit_notes: 'Front lawn only' })
+    expect(res.result.structuredContent.job.history).toMatchObject([{ id, doneAt: '2026-10-19', service: { doneBy: 'Lawn Doctor', vendorId: 'a', cost: 85.5, visitNotes: 'Front lawn only' } }])
+    expect(houseRows.get(id)).toMatchObject({ serviceBy: 'Lawn Doctor', serviceVendorId: 'a', serviceCost: 85.5, serviceNotes: 'Front lawn only' })
+    expect((await tool('get_house', {})).result).toMatchObject({ jobs: [{ history: [{ id, service: { doneBy: 'Lawn Doctor', cost: 85.5 } }] }] })
+    expect((await tool('house_action', { id, action: 'undo', cost: 10 })).error).toMatch(/cost is only valid for complete/)
+    expect((await tool('house_action', { id, action: 'undo', tip: 10 })).error).toBe('Unknown field: tip')
+  })
+
+  it('record_house_service changes only the given fields and is refused for a key without it', async () => {
+    const id = await job()
+    await tool('house_action', { id, action: 'complete', visit_notes: 'Front lawn' })
+    expect((await tool('record_house_service', { id, cost: 120 })).result).toMatchObject({
+      entry: { id, service: { doneBy: 'user', vendorId: null, cost: 120, visitNotes: 'Front lawn' } },
+      job: { history: [{ id }] },
+    })
+    expect((await tool('record_house_service', { id, visit_notes: null })).result).toMatchObject({ entry: { service: { cost: 120, visitNotes: null } } })
+    expect((await tool('record_house_service', { cost: 1 })).error).toMatch(/id/)
+    const open = (await tool('get_house', {})).result as { jobs: { current: { id: string } }[] }
+    expect((await tool('record_house_service', { id: open.jobs[0].current.id, cost: 1 })).error).toMatch(/open occurrence/)
+    expect((await as(olderKey)('record_house_service', { id, cost: 5 })).error.message).toMatch(/does not allow/)
+    expect(houseRows.get(id)?.serviceCost).toBe(120)
+    expect((await as(olderKey)('tools/list', {})).result.tools.map((t: { name: string }) => t.name)).not.toContain('record_house_service')
   })
 })

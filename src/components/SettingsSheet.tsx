@@ -195,7 +195,7 @@ const MCP_URL = new URL('/mcp', mcpUrl ?? 'https://example.lambda-url.us-east-1.
 const SCOPE_LABELS: Record<ToolScope, string> = {
   add_summary: 'Add brief items', add_task: 'Add tasks', add_note: 'Add notes', get_research_requests: 'Read notes to research',
   get_house: 'Read house maintenance', add_house: 'Add house maintenance', update_house: 'Edit house maintenance', house_action: 'Complete or archive house maintenance', postpone_house: 'Postpone house maintenance',
-  get_home_profile: 'Read the Home profile', save_home_fact: 'Add, edit or remove Home facts', save_vendor: 'Add, edit or remove Vendors',
+  get_home_profile: 'Read the Home profile', save_home_fact: 'Add, edit or remove Home facts', save_vendor: 'Add, edit or remove Vendors', record_house_service: 'Record service details on house history',
   post_research: 'Post research findings', get_orders: 'Read orders', add_order: 'Add orders', update_order: 'Update orders',
   get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
 }

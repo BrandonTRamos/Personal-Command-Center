@@ -36,7 +36,7 @@ import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
-import { createHouse, updateHouse, readHouse, houseAction, postponeHouse, HouseError } from './house'
+import { createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService, SERVICE_FIELDS, HouseError } from './house'
 import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type VendorStore } from './homeProfile'
 import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
 import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
@@ -216,6 +216,13 @@ function orderView(o: Order) {
   }
 }
 
+/** Service details arguments, shared by house_action complete and record_house_service (rules in `house.ts`). */
+const SERVICE_PROPERTIES = {
+  vendor_id: { type: 'string', description: 'Who did it: a Vendor id from get_home_profile (its name is stored). Not with done_by.' },
+  done_by: { type: ['string', 'null'], description: 'Who did it, by name (max 200), for someone not in the Vendors; null = the user did it themselves. Not with vendor_id.' },
+  cost: { type: ['number', 'null'], description: 'What it cost in dollars, 0 to 1000000 with at most 2 decimal places; null clears it' },
+  visit_notes: { type: ['string', 'null'], description: "Notes on this visit (max 5000), separate from the job's notes; null clears them" },
+}
 const TOOLS = [
   {
     name: 'add_summary',
@@ -374,7 +381,7 @@ const TOOLS = [
   },
   {
     name: 'get_house',
-    description: `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included.`,
+    description: `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service.`,
     inputSchema: { type: 'object', properties: {
       within_days: { type: 'integer', minimum: 0, maximum: 365, description: 'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.' },
     }, additionalProperties: false },
@@ -399,8 +406,11 @@ const TOOLS = [
   },
   {
     name: 'house_action',
-    description: 'Complete a maintenance job using its exact current occurrence ID, undo a completion, archive, restore, or retry its next occurrence. Undo requires the exact completion ID. Completion dates cannot be in the future.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { type: 'string', enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }, completed_on: { type: 'string', description: 'Completion date YYYY-MM-DD; defaults to today' } }, required: ['id', 'action'], additionalProperties: false },
+    description: "Complete a maintenance job using its exact current occurrence ID, undo a completion, archive, restore, or retry its next occurrence. Undo requires the exact completion ID. Completion dates cannot be in the future. complete also takes the visit's Service details, saved with the completion: who did it (vendor_id for a Vendor from get_home_profile, whose name is stored; or done_by with a name; done_by null = the user did it themselves), cost and visit_notes. Who did it left out defaults as in the app: the job's usual Vendor when the job is Pro, else the user. These fields are refused with any other action; use record_house_service to change them later.",
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string' }, action: { type: 'string', enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }, completed_on: { type: 'string', description: 'Completion date YYYY-MM-DD; defaults to today' },
+      ...SERVICE_PROPERTIES,
+    }, required: ['id', 'action'], additionalProperties: false },
   },
   {
     name: 'postpone_house',
@@ -440,6 +450,11 @@ const TOOLS = [
       clear_usual_for: { type: 'array', items: { type: 'string' }, description: 'House job ids whose usual Vendor is this one, to clear it. Jobs that use a different Vendor are left alone.' },
       remove: { type: 'boolean', enum: [true], description: 'true with id (and nothing else) removes the Vendor.' },
     }, additionalProperties: false },
+  },
+  {
+    name: 'record_house_service',
+    description: "Set the Service details on a completed House entry (an id from a job's history in get_house, including initial last-done entries and archived jobs): who did it (vendor_id or done_by; done_by null = the user did it themselves), cost and visit_notes. Only the fields you pass change; null clears one. Use it when an invoice or receipt arrives after the job was marked done. The open occurrence is refused: pass the details to house_action complete instead. Returns the job and the changed entry.",
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: "A completed entry's id from a job's history in get_house" }, ...SERVICE_PROPERTIES }, required: ['id'], additionalProperties: false },
   },
   {
     name: 'get_today',
@@ -616,11 +631,17 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
       return { job: await updateHouse(store.maintenance, id, fields, store.today(), await store.vendors.list()) }
     }
     case 'house_action': {
-      for (const key of Object.keys(args)) if (!['id', 'action', 'completed_on'].includes(key)) throw new ToolError(`Unknown field: ${key}`)
+      for (const key of Object.keys(args)) if (!['id', 'action', 'completed_on', ...SERVICE_FIELDS].includes(key)) throw new ToolError(`Unknown field: ${key}`)
       const id = text(args.id, 'id', 200, true)!
       const action = text(args.action, 'action', 30, true)!
       if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
-      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today(), await store.vendors.list()) }
+      const { id: _id, action: _action, completed_on: _on, ...service } = args
+      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today(), await store.vendors.list(), service) }
+    }
+    case 'record_house_service': {
+      const id = text(args.id, 'id', 200, true)!
+      const { id: _id, ...fields } = args
+      return recordHouseService(store.maintenance, id, fields, store.today(), await store.vendors.list())
     }
     case 'postpone_house': {
       const id = text(args.id, 'id', 200, true)!
