@@ -180,6 +180,39 @@ describe('maintenance persistence', () => {
     expect(maintenanceGroups(await store.list())[0]).toMatchObject({ archived: false, current: { maintenanceArchived: false } })
   })
 
+  it('changes the DIY / Pro label on the open occurrence, carries it on and keeps history as it was', async () => {
+    const { store } = memory([root()])
+    expect(root().maintenanceWho).toBe('DIY')
+    await saveMaintenance(store, root().id, { title: root().title, description: '', notes: '', due: '2026-11-08' }, today)
+    await completeMaintenance(store, root().id, today, today)
+    const first = maintenanceGroups(await store.list())[0].current!
+    await saveMaintenance(store, first.id, { title: first.title, description: '', notes: '', due: first.due, who: 'Pro' }, today)
+    expect((await store.get(first.id))?.maintenanceWho).toBe('Pro')
+    await completeMaintenance(store, first.id, today, today)
+    const group = maintenanceGroups(await store.list())[0]
+    expect(group.current?.maintenanceWho).toBe('Pro')
+    expect(group.history.map(t => t.maintenanceWho)).toEqual(['Pro', 'DIY'])
+  })
+
+  it('leaves the label alone when no DIY / Pro choice is given, and refuses any other value', async () => {
+    const mixed = { ...root(), maintenanceWho: 'DIY or Pro' }
+    const { store } = memory([mixed])
+    await saveMaintenance(store, mixed.id, { title: mixed.title, description: '', notes: '', due: '2026-12-01' }, today)
+    expect((await store.get(mixed.id))?.maintenanceWho).toBe('DIY or Pro')
+    await expect(saveMaintenance(store, mixed.id, { title: mixed.title, description: '', notes: '', due: null, who: 'Both' as 'DIY' }, today)).rejects.toThrow(/DIY or Pro/)
+    expect((await store.get(mixed.id))?.maintenanceWho).toBe('DIY or Pro')
+  })
+
+  it('refuses to change an archived job until it is restored', async () => {
+    const { store } = memory([root()])
+    await archiveMaintenance(store, root().id, true)
+    await expect(saveMaintenance(store, root().id, { title: root().title, description: '', notes: '', due: null, who: 'Pro' }, today)).rejects.toThrow(/Restore/)
+    expect((await store.get(root().id))?.maintenanceWho).toBe('DIY')
+    await archiveMaintenance(store, root().id, false)
+    await saveMaintenance(store, root().id, { title: root().title, description: '', notes: '', due: null, who: 'Pro' }, today)
+    expect((await store.get(root().id))?.maintenanceWho).toBe('Pro')
+  })
+
   it('surfaces successor failures and retries without duplicating the saved completion', async () => {
     const m = memory([root()])
     m.fail(maintenanceSuccessor(root(), today).id)
