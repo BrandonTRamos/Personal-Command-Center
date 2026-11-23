@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-23
+
+### Added
+- Copy calendar event notes with one tap in the event details on your phone or computer.
+
 ## 2026-11-20
 
 ### Added
