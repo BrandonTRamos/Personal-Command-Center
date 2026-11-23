@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS, eventColors, mergedAttr } from '../lib/calendars'
 import { fromISODate, longDayTitle } from '../lib/dates'
@@ -56,11 +56,35 @@ export function EventDetails({ event, showTitle = true }: { event: CalendarEvent
           Join meeting
         </a>
       )}
-      {event.description && (
-        <div className="event-description">
-          <Linkify text={event.description} />
-        </div>
-      )}
+      {event.description?.trim() && <EventNotes key={event.id} text={event.description} />}
     </>
+  )
+}
+
+function EventNotes({ text }: { text: string }) {
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed'>()
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('failed')
+    }
+  }
+
+  return (
+    <div className="event-description">
+      <div className="event-description-text">
+        <Linkify text={text} />
+      </div>
+      <button type="button" className="btn copy-btn" onClick={() => void copy()}>
+        {copyStatus === 'copied' ? 'Copied' : 'Copy'}
+      </button>
+      <span role="status" className={copyStatus === 'failed' ? 'event-copy-error' : 'sr-only'}>
+        {copyStatus === 'failed' && 'Couldn’t copy. Select the notes to copy them.'}
+        {copyStatus === 'copied' && 'Event notes copied.'}
+      </span>
+    </div>
   )
 }
