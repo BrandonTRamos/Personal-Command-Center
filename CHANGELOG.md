@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- A spring or fall House job done before its usual day, because you booked it earlier or moved its date, now comes back next year instead of a few days later in the same season. Done more than a year late, it comes back on the next usual day still ahead, so it isn't overdue straight away.
+
 ## 2026-11-20
 
 ### Added

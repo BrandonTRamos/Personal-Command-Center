@@ -135,6 +135,53 @@ describe('maintenance scheduling', () => {
     expect(maintenanceSuccessor({ ...scheduled, done: true, doneAt: '2027-04-06' }, '2027-04-06').due).toBe('2028-04-01')
   })
 
+  describe('a seasonal job comes due once per season', () => {
+    const FALL = 'FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=1'
+    const SPRING = 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=1'
+    const fall = (due: string | null) => job({ maintenanceFrequency: 'Fall', repeat: FALL, repeatFrom: 'due', due })
+    const spring = (due: string | null) => job({ maintenanceFrequency: 'Spring', repeat: SPRING, repeatFrom: 'due', due })
+    const next = (task: Task, completedOn: string) => maintenanceSuccessor({ ...task, done: true, doneAt: completedOn }, completedOn)
+
+    it('booked before the Anchor day and completed on the appointment: next year', () => {
+      const booked = { ...fall('2027-09-20'), bookingState: 'booked' as const, dueTime: '09:00' }
+      expect(next(booked, '2027-09-20').due).toBe('2028-10-01')
+    })
+
+    it('due date edited to before the Anchor day and completed on time or a few days late: next year', () => {
+      expect(next(spring('2028-03-20'), '2028-03-20').due).toBe('2029-04-01')
+      expect(next(spring('2028-03-20'), '2028-03-22').due).toBe('2029-04-01')
+      expect(next(fall('2027-09-10'), '2027-09-14').due).toBe('2028-10-01')
+    })
+
+    it('unmoved and completed early, on the day or late: next year', () => {
+      expect(next(fall('2027-10-01'), '2027-09-15').due).toBe('2028-10-01')
+      expect(next(spring('2028-04-01'), '2028-04-01').due).toBe('2029-04-01')
+      expect(next(spring('2028-04-01'), '2028-05-20').due).toBe('2029-04-01')
+    })
+
+    it('postponed or booked past the Anchor day and completed: next year', () => {
+      expect(next(fall('2027-10-20'), '2027-10-20').due).toBe('2028-10-01')
+      const booked = { ...spring('2028-04-12'), bookingState: 'booked' as const, dueTime: '10:00' }
+      expect(next(booked, '2028-04-12').due).toBe('2029-04-01')
+    })
+
+    it('completed more than a year late: the next Anchor that has not passed, so it is not overdue', () => {
+      expect(next(fall('2027-10-01'), '2028-11-15').due).toBe('2029-10-01')
+      expect(next(spring('2028-04-01'), '2029-03-10').due).toBe('2029-04-01')
+    })
+
+    it('keeps the Anchor, the rule and the successor id', () => {
+      const t = fall('2027-09-20')
+      const s = next(t, '2027-09-20')
+      expect([s.repeat, s.repeatFrom, s.id]).toEqual([FALL, 'due', maintenanceSuccessor(t, '2027-09-20').id])
+    })
+
+    it('with no due date, the next Anchor after the completion day, as before', () => {
+      expect(next(fall(null), '2027-09-20').due).toBe('2027-10-01')
+      expect(next(spring(null), '2028-04-02').due).toBe('2029-04-01')
+    })
+  })
+
   it('creates deterministic successors with metadata, including an undated unconfigured job', () => {
     const t = job({ repeat: 'FREQ=MONTHLY', repeatFrom: 'done', due: today, done: true, doneAt: today })
     const a = maintenanceSuccessor(t, today)

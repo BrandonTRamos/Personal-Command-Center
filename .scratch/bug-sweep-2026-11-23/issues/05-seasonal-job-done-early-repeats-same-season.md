@@ -22,17 +22,17 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests reproduce the Booked-before-Anchor and edited-earlier cases first and fail before the fix
-- [ ] Booked before the Anchor day and completed on the appointment day: next Occurrence is next year's Anchor
-- [ ] Due date edited to before the Anchor day and completed, on time or a few days late: next year's Anchor
-- [ ] Unmoved and completed early: next year's Anchor (as today)
-- [ ] Postponed past the Anchor day and completed: next year's Anchor (the existing test keeps passing)
-- [ ] Booked for after the Anchor day and completed: next year's Anchor (as today)
-- [ ] Completed more than a year late: the next Anchor that hasn't passed, so the new Occurrence isn't overdue
-- [ ] Covered for both Spring and Fall; the Anchor and repeat rule on the next Occurrence are unchanged
-- [ ] The app's completion, the server's reconciliation and `house_action` complete all produce the same next due date and the same successor id
-- [ ] Recording Last done on a never-done Job, default Anchors and Postpone behave as before
-- [ ] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (House) and `docs/house-mcp.md` are updated where they describe seasonal scheduling
-- [ ] `npm test`, `npm run lint` and `npm run build` pass
+- [x] Tests reproduce the Booked-before-Anchor and edited-earlier cases first and fail before the fix
+- [x] Booked before the Anchor day and completed on the appointment day: next Occurrence is next year's Anchor
+- [x] Due date edited to before the Anchor day and completed, on time or a few days late: next year's Anchor
+- [x] Unmoved and completed early: next year's Anchor (as today)
+- [x] Postponed past the Anchor day and completed: next year's Anchor (the existing test keeps passing)
+- [x] Booked for after the Anchor day and completed: next year's Anchor (as today)
+- [x] Completed more than a year late: the next Anchor that hasn't passed, so the new Occurrence isn't overdue
+- [x] Covered for both Spring and Fall; the Anchor and repeat rule on the next Occurrence are unchanged
+- [x] The app's completion, the server's reconciliation and `house_action` complete all produce the same next due date and the same successor id
+- [x] Recording Last done on a never-done Job, default Anchors and Postpone behave as before
+- [x] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (House) and `docs/house-mcp.md` are updated where they describe seasonal scheduling
+- [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
