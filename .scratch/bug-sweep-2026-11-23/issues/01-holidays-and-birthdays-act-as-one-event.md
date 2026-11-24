@@ -10,17 +10,20 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A test reproduces it first: two different holidays on one holiday calendar get the same series key; it fails before the fix
-- [ ] Two holidays on a holiday calendar are different series, and so are two birthdays from the contacts Birthdays calendar
-- [ ] A per-day part of an all-day or past-midnight event still maps to its stored event's series, for ordinary, holiday and Outlook events
-- [ ] Google and Outlook repeating events still share one series across occurrences
-- [ ] Search returns one result per holiday, not one per holiday calendar
-- [ ] A "same" or "not the same" choice made on one holiday does not affect another holiday
-- [ ] Merge choices on ordinary events saved before the fix still apply
-- [ ] Choices saved under the cut-off calendar names are left in place and do nothing (no migration)
-- [ ] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Calendar, Search) is updated where it describes the series key
-- [ ] `npm test`, `npm run lint` and `npm run build` pass
+- [x] A test reproduces it first: two different holidays on one holiday calendar get the same series key; it fails before the fix
+- [x] Two holidays on a holiday calendar are different series, and so are two birthdays from the contacts Birthdays calendar
+- [x] A per-day part of an all-day or past-midnight event still maps to its stored event's series, for ordinary, holiday and Outlook events
+- [x] Google and Outlook repeating events still share one series across occurrences
+- [x] Search returns one result per holiday, not one per holiday calendar
+- [x] A "same" or "not the same" choice made on one holiday does not affect another holiday
+- [x] A holiday keeps one series across years (keyed by its calendar and title, since Google gives each year's holiday its own id), so a choice on Christmas 2026 still applies to Christmas 2027; contacts' birthdays already do (yearly repeat)
+- [x] Merge choices on ordinary events saved before the fix still apply
+- [x] Choices saved under the cut-off calendar names are left in place and do nothing (no migration)
+- [x] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Calendar, Search) is updated where it describes the series key
+- [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

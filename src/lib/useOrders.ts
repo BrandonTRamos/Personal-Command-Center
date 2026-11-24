@@ -133,7 +133,7 @@ function useBackendOrders(): OrdersApi {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       const order: Order = { id, ...fields, statusAt: now, createdAt: now, updatedAt: now }
-      void write(id, order, `add “${orderLabel(order)}”`, () => client!.models.Order.create(row(order)))
+      void write(id, order, `add “${orderLabel(order)}”`, () => client!.models.Order.create(row(order)), { creates: true })
     },
     [write],
   )

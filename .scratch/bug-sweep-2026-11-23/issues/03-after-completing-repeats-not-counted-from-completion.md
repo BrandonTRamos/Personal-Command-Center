@@ -20,21 +20,24 @@
 
 **Parallel:** Safe alongside every other ticket. Ticket 05 works out a seasonal Job's next Occurrence beside this code; if both are in flight, expect a small merge conflict. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests reproduce the three cases above first and fail before the fix
-- [ ] Each preset and a custom-editor rule in "After completing" mode gives completion day + interval when completed early, on time and late
-- [ ] Monthly and yearly intervals clamp to the month's length (3 months after Aug 31 is Nov 30; a year after Feb 29 is Feb 28)
-- [ ] A pattern rule in "After completing" mode gives the next matching date and never the date just completed or an earlier one
-- [ ] An end date or a remaining count still ends the series
-- [ ] Skip and Delete of an open "After completing" occurrence follow the same rule
-- [ ] Every existing "On a schedule" test passes unchanged
-- [ ] The server function that makes next occurrences gives the same date for a rule saved before the fix (one case through its series tests)
-- [ ] `add_task` with `repeat_from: done` follows the same rule
-- [ ] House Jobs on monthly, quarterly and yearly intervals give the same next due dates as before
-- [ ] The label reads "Every week after done" / "Every 3 months after done" for single-day rules; pattern and "On a schedule" labels are unchanged
-- [ ] Checked in a browser in demo mode: the repeat picker's preview shows the new label for a preset with After completing selected
-- [ ] `CHANGELOG.md` has a Fixed line that says a weekly "After completing" task now lands a week after the completion day rather than on the same weekday; `AGENTS.md` (Repeating tasks) is updated
-- [ ] `npm test`, `npm run lint` and `npm run build` pass
+- [x] Tests reproduce the three cases above first and fail before the fix
+- [x] Each preset and a custom-editor rule in "After completing" mode gives completion day + interval when completed early, on time and late
+- [x] Monthly and yearly intervals clamp to the month's length (3 months after Aug 31 is Nov 30; a year after Feb 29 is Feb 28)
+- [x] A pattern rule in "After completing" mode gives the next matching date and never the date just completed or an earlier one
+- [x] An end date or a remaining count still ends the series
+- [x] Skip and Delete of an open "After completing" occurrence follow the same rule, counted from the later of today and its due date so they always move it later (weekly Mon due Nov 30, Skip on Nov 23 → Dec 7)
+- [x] Only daily, weekly, monthly and yearly rules count as a plain interval
+- [x] Every existing "On a schedule" test passes unchanged
+- [x] The server function that makes next occurrences gives the same date for a rule saved before the fix (one case through its series tests)
+- [x] `add_task` with `repeat_from: done` follows the same rule
+- [x] House Jobs on monthly, quarterly and yearly intervals give the same next due dates as before
+- [x] The label reads "Every week after done" / "Every 3 months after done" for single-day rules; pattern and "On a schedule" labels are unchanged
+- [x] Checked in a browser in demo mode: the repeat picker's preview shows the new label for a preset with After completing selected
+- [x] `CHANGELOG.md` has a Fixed line that says a weekly "After completing" task now lands a week after the completion day rather than on the same weekday; `AGENTS.md` (Repeating tasks) is updated
+- [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

@@ -5,7 +5,7 @@ import { useNow } from '../lib/now'
 import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { addedLabel, nextOf, priorityOf, taskNotes } from '../lib/tasks'
+import { addedLabel, priorityOf, skipNext, taskNotes } from '../lib/tasks'
 import { useSheet } from '../lib/useSheet'
 import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
@@ -46,7 +46,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   const [repeat, setRepeat] = useState(() => stateFor(task.repeat, task.repeatFrom, task.due ?? today))
   const repeatCheck = checkRepeat(repeat, due || today)
   // Offered for the saved schedule; changes in the form apply once saved.
-  const skipTo = !task.done && nextOf(task, today)
+  const skipTo = !task.done && skipNext(task, today)
   const added = addedLabel(task, now)
   const links = findLinks(title, notes, task.note)
 

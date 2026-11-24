@@ -1,14 +1,14 @@
 import { getCurrentUser } from 'aws-amplify/auth'
 import { Hub } from 'aws-amplify/utils'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import App from './App.tsx'
 import { hideSplash } from './lib/splash'
 import { createAuthSession, type AuthState } from './lib/authSession'
 import { clearBriefingCache, resumeBriefingCache } from './lib/briefingCache'
 import { clearDataCache, resumeDataCache } from './lib/dataCache'
 import { clearLocalPush } from './lib/push'
-
-const SignInScreen = lazy(() => import('./SignInScreen'))
+import type { SignInLoad } from './lib/signInLoad'
+import { loadSignInScreen } from './lib/signInRecovery'
 
 /**
  * Shows the app when signed in, otherwise the sign-in screen. Checking the session is local and quick, and the
@@ -59,9 +59,38 @@ export function SignedIn() {
 
   if (state === 'checking') return null
   if (state === 'in') return <App />
+  return <SignInLoader />
+}
+
+type Loaded = { attempt: number; result: SignInLoad<typeof import('./SignInScreen')> }
+
+/**
+ * Loads the sign-in screen (left out of the offline files). If its file is gone after a deploy, loadSignInScreen
+ * switches to the new version and reloads, once; otherwise, or offline, a message with Try again instead of a blank page.
+ */
+function SignInLoader() {
+  const [attempt, setAttempt] = useState(0)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+
+  useEffect(() => {
+    let live = true
+    void loadSignInScreen().then((result) => { if (live) setLoaded({ attempt, result }) })
+    return () => { live = false }
+  }, [attempt])
+
+  const result = loaded?.attempt === attempt ? loaded.result : null
+  if (result?.status === 'loaded') {
+    const { default: SignInScreen } = result.module
+    return <SignInScreen />
+  }
+  if (result?.status !== 'failed') return null
   return (
-    <Suspense fallback={null}>
-      <SignInScreen />
-    </Suspense>
+    <main className="signin-unavailable" role="alert">
+      <h1>Couldn't load the sign-in screen</h1>
+      <p>Check your connection and try again.</p>
+      <button type="button" className="btn primary" onClick={() => setAttempt((n) => n + 1)}>
+        Try again
+      </button>
+    </main>
   )
 }

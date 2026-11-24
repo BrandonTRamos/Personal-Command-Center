@@ -16,16 +16,28 @@ export type EventLinkRule = { a: string; b: string; same: boolean }
 /** One key per pair of series, whichever order they're given in. Also the EventLink row's id. */
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 
+/** Google's holiday calendars: `<region>#holiday@group.v.calendar.google.com`. */
+const HOLIDAY_CALENDAR = /#holiday@group\.v\.calendar\.google\.com$/i
+
 /**
  * The series an event belongs to, so a choice made on one occurrence of a repeating event covers them all.
- * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days, and each day of a timed event past midnight). Google repeats are `<calendar>:<base>_<start>`;
- * Outlook's are `outlook:<UID>:<original start>`. A one-off event is its own series.
+ * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days, and each day of a timed event past midnight); only
+ * that trailing `#<date>` is dropped, since Google's holiday and contacts calendar ids have a `#` of their own. Google
+ * repeats are `<calendar>:<base>_<start>` (contacts' birthdays repeat yearly, so they keep one series); Outlook's are
+ * `outlook:<UID>:<original start>`. A one-off event is its own series. Google gives each year's holiday its own one-off
+ * event (`20261225_…`), so a holiday's series is its calendar and title instead (`<calendar>:holiday:<title>`; `y` never
+ * appears in Google event ids, so it can't clash with one).
  */
-export function seriesKey(eventId: string): string {
-  const id = eventId.split('#')[0]
+export function seriesKey(event: { id: string; title: string }): string {
+  const id = event.id.replace(/#\d{4}-\d{2}-\d{2}$/, '')
   if (id.startsWith('outlook:')) return id.replace(/:\d{8}(T\d{6})?(~\d+)?$/, '')
+  const colon = id.lastIndexOf(':')
+  if (colon > 0 && HOLIDAY_CALENDAR.test(id.slice(0, colon))) return `${id.slice(0, colon)}:holiday:${titleKey(event.title)}`
   return id.replace(/_\d{8}(T\d{6}Z?)?$/, '')
 }
+
+/** A title compared apart from case, spacing and the style of apostrophe. `|` joins keys in `pairKey`, so it goes. */
+const titleKey = (t: string) => t.toLowerCase().replace(/[’‘]/g, "'").replace(/\|/g, ' ').replace(/\s+/g, ' ').trim()
 
 // Words too common to show two titles are about the same thing ("Team sync" and "Family sync" aren't).
 const COMMON = new Set([
@@ -48,8 +60,7 @@ function words(title: string): Set<string> {
 
 /** The same title apart from case, spacing and the style of apostrophe ("Mom's birthday" / "mom’s birthday"). */
 export function sameTitle(a: string, b: string): boolean {
-  const norm = (t: string) => t.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
-  return norm(a) === norm(b)
+  return titleKey(a) === titleKey(b)
 }
 
 /** Same title apart from case and spacing, or a meaningful word in common ("Brandon Install" / "Ops Role Install"). */
@@ -126,7 +137,7 @@ function combine(members: CalendarEvent[]): CalendarEvent {
  */
 export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): CalendarEvent[] {
   const ruleOf = new Map(rules.map((r) => [pairKey(r.a, r.b), r.same]))
-  const series = events.map((e) => seriesKey(e.id))
+  const series = events.map(seriesKey)
   const parent = events.map((_, i) => i)
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])))
   const calendarsOf = new Map<number, Set<CalendarName>>(events.map((e, i) => [i, new Set([e.calendar])]))
@@ -164,7 +175,7 @@ export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): Ca
 }
 
 /** All the series behind an event (one, or one per merged copy). */
-export const seriesOf = (e: CalendarEvent) => (e.copies ?? [e]).map((c) => seriesKey(c.id))
+export const seriesOf = (e: CalendarEvent) => (e.copies ?? [e]).map(seriesKey)
 
 /** The rules that keep a merged event's copies apart ("Not the same event"). */
 export function separateRules(e: CalendarEvent): EventLinkRule[] {

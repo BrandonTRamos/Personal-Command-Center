@@ -10,11 +10,11 @@ import { PAGE_SIZE } from './pageSize'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { orderUpdates } from './reorder'
-import { afterDelete, matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
+import { afterDelete, matchCategory, nextOf, occurrenceAfter, skipNext, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
 import { movedFields } from './booking'
-import { applyBookings, maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
+import { applyBookings, maintenanceActions, waitAsJob, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
 import { maintenanceDataStore, type TaskPersistence } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
@@ -245,15 +245,16 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
   const skip = useCallback((id: string) => {
     setTasks((prev) =>
       prev.map((t) => {
-        const next = t.id === id ? nextOf(t, today()) : null
+        const next = t.id === id ? skipNext(t, today()) : null
         return next ? { ...t, due: next.due, repeat: next.repeat } : t
       }),
     )
   }, [])
 
   const setWaiting = useCallback((id: string, waiting: Waiting | null) => {
+    if (waitAsJob(taskRef.current.find(t => t.id === id), waiting, maintenance)) return
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...shownWaiting(t, waiting) } : t)))
-  }, [])
+  }, [maintenance])
 
   const reorder = useCallback((ids: string[]) => {
     const place = new Map(ids.map((id, i) => [id, i]))
@@ -421,6 +422,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
           source: task.source || null,
           done: false,
         }),
+        { creates: true },
       )
       return { id, saved }
     },
@@ -491,7 +493,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
   const skip = useCallback(
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
-      const next = task && nextOf(task, today())
+      const next = task && skipNext(task, today())
       if (next)
         void write(id, { ...task, ...next }, `skip “${task.title}”`, () =>
           client!.models.Task.update({ id, due: next.due, repeat: next.repeat }),
@@ -503,7 +505,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
   const setWaiting = useCallback(
     (id: string, waiting: Waiting | null) => {
       const task = tasks.find((t) => t.id === id)
-      if (!task) return
+      if (!task || waitAsJob(task, waiting, maintenance)) return
       const shown = { ...task, ...shownWaiting(task, waiting) }
       const what = !waiting
         ? `move “${task.title}” back to open`
@@ -519,7 +521,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
         }),
       )
     },
-    [tasks, write],
+    [tasks, write, maintenance],
   )
 
   const reorder = useCallback(

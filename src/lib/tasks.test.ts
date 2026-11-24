@@ -14,6 +14,7 @@ import {
   matchesSearch,
   nextOf,
   occurrenceAfter,
+  skipNext,
   sortCompleted,
   sortTasks,
   taskCategories,
@@ -389,6 +390,26 @@ describe('afterDelete', () => {
       waitingSince: undefined, waitingOn: undefined, followUp: undefined,
     })
     expect(afterDelete({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=3' }, '2026-11-15')?.repeat).toBe('FREQ=WEEKLY;COUNT=2')
+  })
+  it('moves an after-completion occurrence one interval past the later of today and its due date, so always later', () => {
+    const early = { ...plants, repeatFrom: 'done' as const }
+    // Completing counts from the day it was done; deleting or skipping never brings it nearer.
+    expect(nextOf(early, '2026-11-12')?.due).toBe('2026-11-19')
+    expect(afterDelete(early, '2026-11-12')?.due).toBe('2026-11-21')
+    expect(skipNext(early, '2026-11-12')?.due).toBe('2026-11-21')
+    expect(afterDelete(early, '2026-11-17')?.due).toBe('2026-11-24')
+    expect(skipNext(early, '2026-11-17')?.due).toBe('2026-11-24')
+  })
+  it('skips an after-completion occurrence due later, never leaving it put or moving it earlier', () => {
+    const weekly = task({ due: '2026-11-30', repeat: 'FREQ=WEEKLY;BYDAY=MO', repeatFrom: 'done' })
+    expect(skipNext(weekly, '2026-11-23')?.due).toBe('2026-12-07')
+    const monthly = task({ due: '2026-12-23', repeat: 'FREQ=MONTHLY;BYMONTHDAY=23', repeatFrom: 'done' })
+    expect(skipNext(monthly, '2026-11-01')?.due).toBe('2027-01-23')
+    expect(afterDelete(monthly, '2026-11-01')?.due).toBe('2027-01-23')
+    // Fixed schedules are unchanged.
+    const fixed = task({ due: '2026-11-30', repeat: 'FREQ=WEEKLY;BYDAY=MO', repeatFrom: 'due' })
+    expect(skipNext(fixed, '2026-11-23')?.due).toBe('2026-12-07')
+    expect(skipNext(task({}), '2026-11-23')).toBeNull()
   })
   it('is nothing (removed) for a completed, one-off or maintenance task, or an ended series', () => {
     expect(afterDelete({ ...plants, done: true }, '2026-11-15')).toBeNull()

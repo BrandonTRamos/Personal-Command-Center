@@ -1,5 +1,6 @@
 // Shows the user's changes straight away instead of after the server echoes them back through the live query.
 // Pure (no React or AWS imports) so it can be tested; useTasks and useSummaries keep a `Synced` in state.
+import { DROPPED, rowQueue } from './writeOrder'
 
 type Row = { id: string; updatedAt?: string }
 
@@ -79,4 +80,48 @@ function omit<V>(record: Record<string, V>, key: string): Record<string, V> {
   const rest = { ...record }
   delete rest[key]
   return rest
+}
+
+/** What an Amplify data call resolves to. */
+export type SaveResult = { data?: { updatedAt?: string } | null; errors?: readonly { message: string }[] }
+
+/** Applies a state change (React's setState updater form). */
+export type Update<T extends Row> = (fn: (s: Synced<T>) => Synced<T>) => void
+
+/**
+ * `write(id, item, what, save)` shows `item` (null: gone) at once through `update`, runs `save`, and if it fails goes back
+ * to the server's version and calls `onError(what, err)`. Resolves to whether it saved. Saves to one row go out in the
+ * order they were made (`rowQueue`): a save waits for earlier saves to that row to settle, though the screen changes at
+ * once. Pass `creates` when the write makes the row, so a delete queued behind a failed create is dropped quietly.
+ */
+export function optimisticWriter<T extends Row>(update: Update<T>, onError: (what: string, err: unknown) => void) {
+  const queue = rowQueue()
+  return async (
+    id: string,
+    item: T | null,
+    what: string,
+    save: () => Promise<SaveResult>,
+    { creates = false }: { creates?: boolean } = {},
+  ): Promise<boolean> => {
+    const seq = nextSeq()
+    update((s) => change(s, id, item, seq))
+    try {
+      const result = await queue.run(
+        id,
+        async () => {
+          const res = await save()
+          if (res.errors?.length || (item && !res.data)) throw new Error(res.errors?.[0]?.message ?? 'Nothing was saved')
+          return res
+        },
+        item === null ? 'delete' : creates ? 'create' : 'update',
+      )
+      // A dropped delete: the row never reached the server, so there's nothing to wait for.
+      update((s) => saved(s, id, seq, result === DROPPED ? undefined : result.data?.updatedAt))
+      return true
+    } catch (err) {
+      onError(what, err)
+      update((s) => failed(s, id, seq))
+      return false
+    }
+  }
 }

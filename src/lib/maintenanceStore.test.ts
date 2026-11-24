@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { Task, Vendor } from '../data/types'
-import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor } from './maintenance'
+import type { Task, Vendor, Waiting } from '../data/types'
+import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor, regularTasks } from './maintenance'
+import { tasksOn } from './dayView'
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, maintenanceActions, waitAsJob, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -351,6 +352,34 @@ describe('postponing a job', () => {
     expect(await m.store.get(spring.id)).toMatchObject({ due: '2027-04-29', repeat })
     await completeMaintenance(m.store, spring.id, '2027-04-29', '2027-04-29')
     expect(maintenanceGroups(await m.store.list())[0].current?.due).toBe('2028-04-15')
+  })
+})
+
+describe('a seasonal job done before its Anchor day', () => {
+  const fall = () => maintenanceSeed(today).find(t => t.maintenanceFrequency === 'Fall')!
+  const spring = () => maintenanceSeed(today).find(t => t.maintenanceFrequency === 'Spring')!
+  const now = new Date('2026-11-08T14:00:00Z')
+
+  it('booked for before the Anchor and completed on the appointment day: the app and the server both make next year\'s, once', async () => {
+    const app = memory([fall()])
+    const server = memory([fall()])
+    for (const m of [app, server]) await bookMaintenance(m.store, fall().id, { state: 'booked', date: '2027-09-20', time: '09:00' }, today, { now })
+    await completeMaintenance(app.store, fall().id, '2027-09-20', '2027-09-20')
+    // The server's reconciliation, as when the app's own step never ran.
+    await server.store.update(fall().id, { done: true, doneAt: '2027-09-20' })
+    await ensureMaintenanceNext(server.store, fall().id)
+    const [a, b] = [maintenanceGroups(await app.store.list())[0].current!, maintenanceGroups(await server.store.list())[0].current!]
+    expect([a.due, a.repeat]).toEqual(['2028-10-01', fall().repeat])
+    expect([b.id, b.due]).toEqual([a.id, a.due])
+    expect((await app.store.list()).filter(t => !t.done)).toHaveLength(1)
+  })
+
+  it('edited to before the Anchor in the job sheet and completed a few days late: next year\'s Anchor', async () => {
+    const m = memory([spring()])
+    await saveMaintenance(m.store, spring().id, { title: spring().title, description: '', notes: '', due: '2027-03-20' }, today)
+    const repeat = (await m.store.get(spring().id))?.repeat
+    await completeMaintenance(m.store, spring().id, '2027-03-22', '2027-03-22')
+    expect(maintenanceGroups(await m.store.list())[0].current).toMatchObject({ due: '2028-04-01', repeat })
   })
 })
 
@@ -711,6 +740,36 @@ describe('waiting on someone for a job', () => {
     await expect(setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now })).rejects.toThrow(/booked/i)
     expect((await current(m.store, diy.id)).waitingSince).toBeUndefined()
   })
+  it('from a task row (the wait action): a Booked job is refused with the red message and stays on Today on its appointment day with its time', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
+    const errors: string[] = []
+    const actions = maintenanceActions(m.store, () => today, (what, error) => errors.push(`${what}: ${(error as Error).message}`))
+    expect(await actions.wait(diy.id, { on: 'Lawn Doctor', followUp: null })).toBe(false)
+    expect(errors).toEqual(['save the waiting: This job is booked. Clear the booking before waiting on someone.'])
+    const shown = tasksOn(regularTasks(await m.store.list()), new Date(2026, 10, 24), new Date(2026, 10, 24, 8, 0))
+    expect(shown.map(t => [t.maintenanceId, t.dueTime])).toEqual([[diy.maintenanceId, '09:00']])
+  })
+  it('from a task row: a job waiting on a retry is refused; a job that is not Booked moves to Waiting and back to open', async () => {
+    const pending = memory([{ ...diy, due: '2026-11-20', done: true, doneAt: today }])
+    const errors: string[] = []
+    const report = (what: string, error: unknown) => errors.push(`${what}: ${(error as Error).message}`)
+    expect(await maintenanceActions(pending.store, () => today, report).wait(diy.id, { on: 'Roofer', followUp: null })).toBe(false)
+    expect(errors).toEqual(['save the waiting: This job is waiting for its next occurrence. Retry it first.'])
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    const actions = maintenanceActions(m.store, () => today, report)
+    expect(await actions.wait(diy.id, { on: 'Lawn Doctor', followUp: '2026-11-12' })).toBe(true)
+    expect(await current(m.store, diy.id)).toMatchObject({ waitingOn: 'Lawn Doctor', followUp: '2026-11-12' })
+    expect(await actions.wait(diy.id, null)).toBe(true)
+    expect((await current(m.store, diy.id)).waitingSince).toBeUndefined()
+  })
+  it('from a task row: going back to open is version-checked, so an agent\'s change a moment earlier isn\'t overwritten', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now })
+    m.onUpdate(async id => { await m.store.update(id, { waitingOn: 'Pine State' }) })
+    await expect(setMaintenanceWaiting(m.store, diy.id, null, { now })).rejects.toThrow()
+    expect((await current(m.store, diy.id)).waitingOn).toBe('Pine State')
+  })
   it('marking a waiting job Booked ends the waiting', async () => {
     const m = memory([{ ...diy, due: '2026-11-20' }])
     await setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: '2026-11-12' }, { now })
@@ -748,5 +807,25 @@ describe('applying a list of bookings (demo mode)', () => {
     expect(rows.get(b.id)).toMatchObject({ bookingState: 'to_book', booker: 'brandon' })
     expect(rows.get(c.id)?.bookingState).toBeUndefined()
     expect(rows.get(d.id)?.bookingState).toBeUndefined()
+  })
+})
+
+describe('waiting from a task row', () => {
+  const calls: [string, unknown][] = []
+  const actions = { wait: async (id: string, waiting: Waiting | null) => { calls.push([id, waiting]); return true } }
+
+  it('sends a Job’s row through the House waiting action', () => {
+    calls.length = 0
+    const job = { id: 'm1', title: 'Gutters', due: null, done: false, maintenanceId: 'root' } as Task
+    expect(waitAsJob(job, { on: 'Lawn Doctor', followUp: null }, actions)).toBe(true)
+    expect(waitAsJob(job, null, actions)).toBe(true)
+    expect(calls).toEqual([['m1', { on: 'Lawn Doctor', followUp: null }], ['m1', null]])
+  })
+
+  it('leaves an ordinary task, or a missing one, to the caller', () => {
+    calls.length = 0
+    expect(waitAsJob({ id: 't1', title: 'Call Sam', due: null, done: false }, { on: 'Sam', followUp: null }, actions)).toBe(false)
+    expect(waitAsJob(undefined, { on: 'Sam', followUp: null }, actions)).toBe(false)
+    expect(calls).toEqual([])
   })
 })

@@ -20,6 +20,9 @@ const ev = (id: string, calendar: CalendarName, title: string, start: number, en
 // The real case: a work invite and the family-calendar copy of it, with different titles and end times.
 const work = ev('outlook:AB12:20261111T163000', 'Work', 'Operations Role Install', 990, 1040, { meetingUrl: 'https://teams.microsoft.com/l/meetup-join/x' })
 const family = ev('fam@group:k3j_20261111T213000Z', 'Family', 'Brandon Install', 990, 1050, { link: 'https://calendar.google.com/e', where: 'Office' })
+// A series key for an event id (titles only matter on holiday calendars).
+const key = (id: string, title = 'Event') => seriesKey({ id, title })
+
 const trash = ev('fam@group:trash_20261111T000000Z', 'Family', 'Trash Night', 1140, 1170)
 
 describe('merging the same event across calendars', () => {
@@ -32,11 +35,72 @@ describe('merging the same event across calendars', () => {
   })
 
   it('finds the series of an occurrence', () => {
-    expect(seriesKey('outlook:AB12:20261111T163000')).toBe('outlook:AB12')
-    expect(seriesKey('outlook:AB12')).toBe('outlook:AB12')
-    expect(seriesKey('fam@group:k3j_20261111T213000Z')).toBe('fam@group:k3j')
-    expect(seriesKey('me@gmail.com:bday_20261111#2026-11-11')).toBe('me@gmail.com:bday')
-    expect(seriesKey('me@gmail.com:abc')).toBe('me@gmail.com:abc')
+    expect(key('outlook:AB12:20261111T163000')).toBe('outlook:AB12')
+    expect(key('outlook:AB12')).toBe('outlook:AB12')
+    expect(key('fam@group:k3j_20261111T213000Z')).toBe('fam@group:k3j')
+    expect(key('me@gmail.com:bday_20261111#2026-11-11')).toBe('me@gmail.com:bday')
+    expect(key('me@gmail.com:abc')).toBe('me@gmail.com:abc')
+  })
+
+  // Google's holiday and contacts calendar ids have a `#` of their own.
+  const HOLIDAYS = 'en.usa#holiday@group.v.calendar.google.com'
+  const CONTACTS = 'addressbook#contacts@group.v.calendar.google.com'
+
+  it('keeps each holiday its own series, the same one every year', () => {
+    // Google gives each year's holiday its own id, starting with the date.
+    const eve = key(`${HOLIDAYS}:20261224_60o30chp6cr3goj4dsg3gc9o60#2026-12-24`, 'Christmas Eve')
+    const day = key(`${HOLIDAYS}:20261225_60o30chp6cr3goj4dsg3gc9o61#2026-12-25`, 'Christmas Day')
+    expect(eve).not.toBe(day)
+    expect(key(`${HOLIDAYS}:20271225_60o30chp6cr3goj4dsg3gc9o9k`, 'Christmas Day')).toBe(day)
+    expect(key(`${HOLIDAYS}:20270101_60o30chp6cr3goj4dsg3gc9o62`, 'New Year’s Day')).toBe(
+      key(`${HOLIDAYS}:20260101_x`, "new year's  day"),
+    )
+    // Another holiday calendar's Christmas is another series.
+    expect(key(`en.uk#holiday@group.v.calendar.google.com:20261225_y`, 'Christmas Day')).not.toBe(day)
+  })
+
+  it('keeps each contacts’ birthday its own series, the same one every year', () => {
+    expect(key(`${CONTACTS}:2fe1a2b3c4_20261111#2026-11-11`)).toBe(`${CONTACTS}:2fe1a2b3c4`)
+    expect(key(`${CONTACTS}:2fe1a2b3c4_20271111#2027-11-11`)).toBe(`${CONTACTS}:2fe1a2b3c4`)
+    expect(key(`${CONTACTS}:9ab8c7d6e5_20261111#2026-11-11`)).toBe(`${CONTACTS}:9ab8c7d6e5`)
+    // Birthday events on the primary calendar repeat yearly too.
+    expect(key('me@gmail.com:bday_20271111#2027-11-11')).toBe(key('me@gmail.com:bday_20261111'))
+  })
+
+  it('maps each day’s part back to its stored event', () => {
+    expect(key('me@gmail.com:trip#2026-12-26')).toBe('me@gmail.com:trip')
+    expect(key(`${HOLIDAYS}:20261205_h#2026-12-05`, 'Hanukkah')).toBe(key(`${HOLIDAYS}:20261205_h#2026-12-06`, 'Hanukkah'))
+    expect(key('outlook:LATE:20261114T220000#2026-11-15')).toBe('outlook:LATE')
+    expect(key('outlook:LATE#2026-11-15')).toBe('outlook:LATE')
+  })
+
+  it('applies a choice on one holiday to that holiday only', () => {
+    const allDay = { allDay: true, start: 0, end: 0, time: 'All day' }
+    const eve = ev(`${HOLIDAYS}:20261224_eve#2026-12-24`, 'Holidays', 'Christmas Eve', 0, 0, { ...allDay, date: '2026-12-24' })
+    const day = ev(`${HOLIDAYS}:20261225_day#2026-12-25`, 'Holidays', 'Christmas Day', 0, 0, { ...allDay, date: '2026-12-25' })
+    const trip = (date: string) => ev(`fam@group:trip#${date}`, 'Family', 'Trip to Boston', 0, 0, { ...allDay, date })
+    const same = [{ a: seriesKey(eve), b: 'fam@group:trip', same: true }]
+    const merged = mergeEvents([eve, day, trip('2026-12-24'), trip('2026-12-25')], same)
+    expect(merged.map((e) => [e.date, e.title, e.copies?.length ?? 1])).toEqual([
+      ['2026-12-24', 'Trip to Boston', 2],
+      ['2026-12-25', 'Christmas Day', 1],
+      ['2026-12-25', 'Trip to Boston', 1],
+    ])
+    // A choice saved under the old cut-off key ("en.usa") no longer matches anything.
+    expect(mergeEvents([eve, trip('2026-12-24')], [{ a: 'en.usa', b: 'fam@group:trip', same: true }])).toHaveLength(2)
+  })
+
+  it('keeps a choice on a holiday for the next year’s', () => {
+    const allDay = { allDay: true, start: 0, end: 0, time: 'All day' }
+    const pair = (year: number) => [
+      ev(`${HOLIDAYS}:${year}1225_g${year}#${year}-12-25`, 'Holidays', 'Christmas Day', 0, 0, { ...allDay, date: `${year}-12-25` }),
+      ev(`me@gmail.com:xmas_${year}1225#${year}-12-25`, 'Personal', 'Christmas at Mom’s', 0, 0, { ...allDay, date: `${year}-12-25` }),
+    ]
+    const [hol, mine] = pair(2026)
+    expect(mergeEvents(pair(2026), [])).toHaveLength(1)
+    const apart = [{ a: seriesKey(hol), b: seriesKey(mine), same: false }]
+    expect(mergeEvents(pair(2026), apart)).toHaveLength(2)
+    expect(mergeEvents(pair(2027), apart)).toHaveLength(2)
   })
 
   it('shows one event with the work title, the longer time and both calendars', () => {
@@ -126,9 +190,9 @@ describe('events that run past midnight', () => {
 
   it('keep each day’s part as one series', () => {
     const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night')])
-    expect(parts.map((e) => seriesKey(e.id))).toEqual(['outlook:LATE', 'outlook:LATE'])
+    expect(parts.map((e) => seriesKey(e))).toEqual(['outlook:LATE', 'outlook:LATE'])
     const google = toCalendarEvents([rec('me@gmail.com:abc_20261115T030000Z', 'Family', 'Party')])
-    expect(google.map((e) => seriesKey(e.id))).toEqual(['me@gmail.com:abc', 'me@gmail.com:abc'])
+    expect(google.map((e) => seriesKey(e))).toEqual(['me@gmail.com:abc', 'me@gmail.com:abc'])
   })
 
   it('merge copies on every day, keeping each day’s time label and the whole span', () => {

@@ -190,6 +190,15 @@ export function nextOf(task: Task, today: string, options?: NextOccurrenceOption
   }
 }
 
+/**
+ * Where Skip (and deleting, which moves the open occurrence on the same way) takes a repeating task. Like completing
+ * it, except an "After completing" schedule counts from the later of today and its due date, so it always moves later.
+ */
+export function skipNext(task: Task, today: string): { due: string; repeat: string } | null {
+  const from = task.repeatFrom === 'done' && task.due && task.due > today ? task.due : today
+  return nextOf(task, from)
+}
+
 /** Deleting the open occurrence of an ordinary repeating task doesn't end the series (Repeat: Never does that). */
 export const continuesWhenDeleted = (task: Task) => !task.done && !!task.repeat && !task.maintenanceId
 
@@ -201,7 +210,7 @@ export const continuesWhenDeleted = (task: Task) => !task.done && !!task.repeat 
  * maintenance task, or the last of a series whose count or end date is used up.
  */
 export function afterDelete(task: Task, today: string): (Task & { due: string; repeat: string }) | null {
-  const next = continuesWhenDeleted(task) ? nextOf(task, today) : null
+  const next = continuesWhenDeleted(task) ? skipNext(task, today) : null
   return next && { ...task, ...next, waitingSince: undefined, waitingOn: undefined, followUp: undefined }
 }
 

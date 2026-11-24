@@ -169,7 +169,7 @@ function eventHits(events: CalendarEvent[], words: string[], now: Date): SearchH
   const seen = new Set<string>()
   const hits: Ranked[] = []
   for (const event of [...events].sort(order)) {
-    const series = seriesKey(event.id)
+    const series = seriesKey(event)
     if (seen.has(series)) continue
     const copies = event.copies ?? [event]
     const calendars = copies.map((c) => c.calendar).join(' + ')

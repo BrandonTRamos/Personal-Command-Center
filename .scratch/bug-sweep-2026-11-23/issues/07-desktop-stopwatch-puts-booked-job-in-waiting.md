@@ -16,17 +16,19 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A test for the "may this row be moved to Waiting" rule is written first: a Booked Job's open Occurrence may not; an ordinary task and a non-Booked Job may
-- [ ] The desktop row shows no stopwatch on a Booked Job
-- [ ] Moving a non-Booked Job to Waiting from a desktop row works and is written through the House waiting action (version-checked)
-- [ ] An archived Job and one waiting on a retry are refused from the desktop row with the existing red message
-- [ ] Swiping a waiting Job back to open on the phone's Waiting tab goes through the same action
-- [ ] The stopwatch and the Waiting tab behave as today for ordinary tasks
-- [ ] A Booked Job shows on Today on its appointment day with its time
-- [ ] The House browser check has a step: on desktop, a Booked Job's row has no stopwatch and a non-Booked Job's row still moves to Waiting
-- [ ] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Tasks: Waiting on; House: Waiting on) is updated
-- [ ] `npm test`, `npm run lint` and `npm run build` pass
+- [x] A test for the "may this row be moved to Waiting" rule is written first: a Booked Job's open Occurrence may not; an ordinary task and a non-Booked Job may
+- [x] The desktop row shows no stopwatch on a Booked Job
+- [x] Moving a non-Booked Job to Waiting from a desktop row works and is written through the House waiting action (version-checked)
+- [x] An archived Job and one waiting on a retry are refused from the desktop row with the existing red message
+- [x] Swiping a waiting Job back to open on the phone's Waiting tab goes through the same action
+- [x] The stopwatch and the Waiting tab behave as today for ordinary tasks
+- [x] A Booked Job shows on Today on its appointment day with its time
+- [x] The House browser check has a step: on desktop, a Booked Job's row has no stopwatch and a non-Booked Job's row still moves to Waiting
+- [x] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Tasks: Waiting on; House: Waiting on) is updated
+- [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

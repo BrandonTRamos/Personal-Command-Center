@@ -524,7 +524,28 @@ try {
         assert.match(await confirmMove.innerText(), /is booked for .* with Lawn Doctor/)
         await page.screenshot({ path: `${output}/${width}-later-booked.png` })
         await confirmMove.getByRole('button', { name: 'Cancel', exact: true }).click()
+        // Desktop Tasks: a Booked Job's row has no stopwatch; a Job that isn't Booked still moves to Waiting (through
+        // the House waiting action) and back to open.
+        const roof = 'Look at the roof from the ground'
+        assert.equal(await page.getByRole('button', { name: `Move to Waiting: ${dryer}` }).count(), 0, 'No stopwatch on a Booked Job')
+        assert.equal(await page.getByRole('button', { name: `Waiting details: ${dryer}` }).count(), 0, 'No stopwatch on a Booked Job')
+        await page.getByRole('button', { name: `Move to Waiting: ${roof}` }).click()
+        const waitSheet = page.getByRole('dialog', { name: `Waiting: ${roof}` })
+        await waitSheet.getByLabel(/^Waiting on/).fill('Roofer')
+        await waitSheet.getByRole('button', { name: 'Move to Waiting', exact: true }).click()
+        await waitSheet.waitFor({ state: 'hidden' })
+        await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Waiting/ }).click()
+        await page.getByRole('button', { name: `Waiting details: ${roof}` }).waitFor()
         await nav('House').click()
+        assert.match(await row(roof).innerText(), /Waiting on Roofer · since today/, 'The Job is waiting')
+        await nav('Tasks').click()
+        await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Waiting/ }).click()
+        await page.getByRole('button', { name: `Waiting details: ${roof}` }).click()
+        await page.getByRole('dialog', { name: `Waiting: ${roof}` }).getByRole('button', { name: 'Back to open', exact: true }).click()
+        await page.getByRole('button', { name: `Waiting details: ${roof}` }).waitFor({ state: 'detached' })
+        await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: 'Upcoming', exact: true }).click()
+        await nav('House').click()
+        assert.doesNotMatch(await row(roof).innerText(), /Waiting/, 'Back to open')
         assert.match(await row(dryer).innerText(), /Booked · /, 'Cancelling keeps the booking')
         await tab('Upcoming').click()
       }
@@ -568,7 +589,7 @@ try {
   await cold.screenshot({ path: `${output}/390-push-cold.png` })
   await cold.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), booking (demo To book and Booked jobs, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

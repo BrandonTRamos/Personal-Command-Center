@@ -197,8 +197,43 @@ export function maintenanceSchedule(task: Task, input: MaintenanceInput, today: 
   return { due: input.due || derived || firstAnchor || null, repeat, repeatFrom }
 }
 
+/** How far before its Anchor day a seasonal Occurrence can be moved (Booked or edited) and still be that season's. */
+const SEASON_LEAD_DAYS = 90
+
+/**
+ * The Anchor date of the season a seasonal Occurrence belongs to, wherever it was moved: the next Anchor on or after its
+ * due date when that's at most 90 days ahead (Booked or edited earlier), otherwise the latest one on or before it
+ * (postponed, however far).
+ */
+function seasonAnchor(rule: string, due: string): string | null {
+  const after = firstOnOrAfter(rule, due)
+  if (after && after <= plusDays(due, SEASON_LEAD_DAYS)) return after
+  // The window back to a year before can hold two Anchors; the later one is the latest.
+  let before = firstOnOrAfter(rule, plusDays(due, -366))
+  const later = before && firstOnOrAfter(rule, plusDays(before, 1))
+  if (later && later <= due) before = later
+  return before && before <= due ? before : after
+}
+
+/**
+ * When a completed Occurrence's Job next comes due. A seasonal one comes due once per season: on the first Anchor date
+ * after both its season's Anchor (`seasonAnchor`, so a date moved up to 90 days before the Anchor day, or postponed
+ * past it, still counts as this season) and the completion day. Everything else, and a seasonal one with no due date,
+ * follows its rule.
+ */
+function maintenanceNext(task: Task, completedOn: string) {
+  if (!isSeasonal(task) || !task.repeat || !task.due || task.repeatFrom === 'done') return nextOf(task, completedOn)
+  try {
+    const season = seasonAnchor(task.repeat, task.due)
+    const next = season && nextOccurrence(task.repeat, 'due', season, completedOn)
+    return next ? { due: next.due, repeat: next.rule } : null
+  } catch {
+    return null
+  }
+}
+
 export function maintenanceSuccessor(task: Task, completedOn: string): Task {
-  const next = nextOf(task, completedOn)
+  const next = maintenanceNext(task, completedOn)
   return {
     ...(next ? occurrenceAfter(task, next) : { ...task, due: null, done: false }),
     id: maintenanceRecordId('next', task.id),
@@ -236,7 +271,9 @@ export function jobsUsingVendor(groups: MaintenanceGroup[], vendorId: string): M
 
 export type PostponeBy = { days: number } | { date: string }
 export const POSTPONE_MAX_DAYS = 365
-const plusDays = (date: string, days: number) => new Date(Date.parse(date + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
+function plusDays(date: string, days: number) {
+  return new Date(Date.parse(date + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
+}
 
 /** Postpone's new due date for an open, dated occurrence: 1 to 365 days on, or a picked date after the current one. */
 export function postponedDue(task: Task, by: PostponeBy) {
