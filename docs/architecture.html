@@ -268,7 +268,7 @@ const COMPONENTS = [
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
-    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings; it reads Vendor names for bookings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice.',
+    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings; it reads Vendor names for bookings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice. If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
@@ -722,8 +722,9 @@ const FEATURES = [
       'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh subscription and is registered again by itself while the app is open, with no prompt.',
       'Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
       'Loading those choices: saved values, the defaults only when the server confirms there is no row, or "Couldn\'t load" with Try again (loadOutcome). Saving updates or creates, switching to the other if the row appeared or vanished meanwhile.',
+      'notify reads the same row by the same rule (settingsForRun): if the read fails, that run sends and logs nothing instead of using the defaults, and the next run tries again.',
     ],
-    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts'],
+    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
     id: 'morning-push', area: 'Notifications', name: 'Morning brief & event reminders',

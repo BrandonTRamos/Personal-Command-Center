@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- A brief hiccup reading your notification settings no longer sends notifications with the default settings (like a 7:30 morning brief when you've turned it off or set it for later, or event reminders you've turned off). That run now sends nothing and the next one, a few minutes later, tries again, so your brief still comes at the time you chose.
+
 ## 2026-11-20
 
 ### Added
