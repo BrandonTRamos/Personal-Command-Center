@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- Undo after Make it a task always brings the note or brief item back and removes the task, even on a slow connection. Before, tapping Undo before the task had saved could hide a note for good, or leave a brief item checked off, with no task either.
+
 ## 2026-11-20
 
 ### Added

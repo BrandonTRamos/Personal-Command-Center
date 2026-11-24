@@ -97,7 +97,7 @@ function useBackendVendors(): VendorsApi {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       const vendor: Vendor = { id, ...fields, createdAt: now, updatedAt: now }
-      void write(id, vendor, `add “${vendorLabel(vendor)}”`, () => client!.models.Vendor.create({ id, ...row(fields) }))
+      void write(id, vendor, `add “${vendorLabel(vendor)}”`, () => client!.models.Vendor.create({ id, ...row(fields) }), { creates: true })
     },
     [write],
   )

@@ -421,6 +421,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
           source: task.source || null,
           done: false,
         }),
+        { creates: true },
       )
       return { id, saved }
     },

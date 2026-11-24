@@ -684,9 +684,10 @@ const FEATURES = [
     edges: ['pwa>appsync'],
     flow: [
       'useOptimistic keeps each pending change on top of the server list until the live query catches up.',
+      'Saves to one row go out in the order they were made (writeOrder): a quick Undo waits for the change it undoes, and a delete behind a failed create is dropped quietly.',
       'If the write fails, the change is dropped and SaveErrorToast explains.',
     ],
-    files: ['src/lib/optimistic.ts', 'src/lib/useOptimistic.ts', 'src/lib/saveErrors.ts'],
+    files: ['src/lib/optimistic.ts', 'src/lib/writeOrder.ts', 'src/lib/useOptimistic.ts', 'src/lib/saveErrors.ts'],
   },
 
   // Briefings

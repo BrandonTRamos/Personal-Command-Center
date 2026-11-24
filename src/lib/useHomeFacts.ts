@@ -80,7 +80,7 @@ function useBackendHomeFacts(): HomeFactsApi {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       const fact: HomeFact = { id, ...fields, createdAt: now, updatedAt: now }
-      void write(id, fact, `add “${homeFactLabel(fact)}”`, () => client!.models.HomeFact.create({ id, ...fields }))
+      void write(id, fact, `add “${homeFactLabel(fact)}”`, () => client!.models.HomeFact.create({ id, ...fields }), { creates: true })
     },
     [write],
   )
