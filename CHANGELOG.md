@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- Holidays, and birthdays from the older contacts Birthdays calendar, are each their own event again. Searching "christmas" lists Christmas Eve and Christmas Day separately, and "Same as…" or "Not the same event" on one holiday no longer applies to every other holiday. Any such choice you made on a holiday or contacts' birthday before this fix no longer does anything; make it again if you still want it.
+
 ## 2026-11-20
 
 ### Added
