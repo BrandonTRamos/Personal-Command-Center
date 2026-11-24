@@ -27,6 +27,7 @@
 - [x] Due date edited to before the Anchor day and completed, on time or a few days late: next year's Anchor
 - [x] Unmoved and completed early: next year's Anchor (as today)
 - [x] Postponed past the Anchor day and completed: next year's Anchor (the existing test keeps passing)
+- [x] Postponed far past the Anchor day (Spring to Oct 2, Fall to the next June) and completed: the next Anchor still ahead, not a year later (a season's Anchor is the next one within 90 days ahead of the due date, else the latest one on or before it)
 - [x] Booked for after the Anchor day and completed: next year's Anchor (as today)
 - [x] Completed more than a year late: the next Anchor that hasn't passed, so the new Occurrence isn't overdue
 - [x] Covered for both Spring and Fall; the Anchor and repeat rule on the next Occurrence are unchanged

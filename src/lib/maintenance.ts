@@ -197,19 +197,29 @@ export function maintenanceSchedule(task: Task, input: MaintenanceInput, today: 
   return { due: input.due || derived || firstAnchor || null, repeat, repeatFrom }
 }
 
-/** The Anchor date nearest a seasonal Occurrence's due date: the season it belongs to, wherever it was moved. */
+/** How far before its Anchor day a seasonal Occurrence can be moved (Booked or edited) and still be that season's. */
+const SEASON_LEAD_DAYS = 90
+
+/**
+ * The Anchor date of the season a seasonal Occurrence belongs to, wherever it was moved: the next Anchor on or after its
+ * due date when that's at most 90 days ahead (Booked or edited earlier), otherwise the latest one on or before it
+ * (postponed, however far).
+ */
 function seasonAnchor(rule: string, due: string): string | null {
   const after = firstOnOrAfter(rule, due)
-  const before = firstOnOrAfter(rule, plusDays(due, -366))
-  if (!after || !before || before > due) return after ?? before
-  const gap = (date: string) => Math.abs(Date.parse(date) - Date.parse(due))
-  return gap(before) <= gap(after) ? before : after
+  if (after && after <= plusDays(due, SEASON_LEAD_DAYS)) return after
+  // The window back to a year before can hold two Anchors; the later one is the latest.
+  let before = firstOnOrAfter(rule, plusDays(due, -366))
+  const later = before && firstOnOrAfter(rule, plusDays(before, 1))
+  if (later && later <= due) before = later
+  return before && before <= due ? before : after
 }
 
 /**
  * When a completed Occurrence's Job next comes due. A seasonal one comes due once per season: on the first Anchor date
- * after both its season's Anchor (the one nearest its due date, so a Booked or edited date before the Anchor day still
- * counts as this season) and the completion day. Everything else, and a seasonal one with no due date, follows its rule.
+ * after both its season's Anchor (`seasonAnchor`, so a date moved up to 90 days before the Anchor day, or postponed
+ * past it, still counts as this season) and the completion day. Everything else, and a seasonal one with no due date,
+ * follows its rule.
  */
 function maintenanceNext(task: Task, completedOn: string) {
   if (!isSeasonal(task) || !task.repeat || !task.due || task.repeatFrom === 'done') return nextOf(task, completedOn)

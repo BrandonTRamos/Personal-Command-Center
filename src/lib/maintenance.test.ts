@@ -165,6 +165,22 @@ describe('maintenance scheduling', () => {
       expect(next(booked, '2028-04-12').due).toBe('2029-04-01')
     })
 
+    it('postponed more than half a year and completed: the next Anchor still ahead, not a year later', () => {
+      // Spring (Apr 1, 2026) postponed to Oct 2, 2026 is still the 2026 season.
+      expect(next(spring('2026-10-02'), '2026-10-02').due).toBe('2027-04-01')
+      expect(next(spring('2026-12-15'), '2026-12-20').due).toBe('2027-04-01')
+      // Fall (Oct 1, 2026) postponed to Jun 1, 2027.
+      expect(next(fall('2027-06-01'), '2027-06-01').due).toBe('2027-10-01')
+      expect(next(fall('2027-04-10'), '2027-04-12').due).toBe('2027-10-01')
+      // Postponed a day past the Anchor and done before it: still that season (the Anchor a year earlier isn't it).
+      expect(next(spring('2027-04-02'), '2027-03-30').due).toBe('2028-04-01')
+    })
+
+    it('moved up to 90 days before the Anchor day: that season, so next year', () => {
+      expect(next(fall('2027-07-03'), '2027-07-03').due).toBe('2028-10-01')
+      expect(next(spring('2028-01-02'), '2028-01-05').due).toBe('2029-04-01')
+    })
+
     it('completed more than a year late: the next Anchor that has not passed, so it is not overdue', () => {
       expect(next(fall('2027-10-01'), '2028-11-15').due).toBe('2029-10-01')
       expect(next(spring('2028-04-01'), '2029-03-10').due).toBe('2029-04-01')
