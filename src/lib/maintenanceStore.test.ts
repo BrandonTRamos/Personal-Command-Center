@@ -354,6 +354,34 @@ describe('postponing a job', () => {
   })
 })
 
+describe('a seasonal job done before its Anchor day', () => {
+  const fall = () => maintenanceSeed(today).find(t => t.maintenanceFrequency === 'Fall')!
+  const spring = () => maintenanceSeed(today).find(t => t.maintenanceFrequency === 'Spring')!
+  const now = new Date('2026-11-08T14:00:00Z')
+
+  it('booked for before the Anchor and completed on the appointment day: the app and the server both make next year\'s, once', async () => {
+    const app = memory([fall()])
+    const server = memory([fall()])
+    for (const m of [app, server]) await bookMaintenance(m.store, fall().id, { state: 'booked', date: '2027-09-20', time: '09:00' }, today, { now })
+    await completeMaintenance(app.store, fall().id, '2027-09-20', '2027-09-20')
+    // The server's reconciliation, as when the app's own step never ran.
+    await server.store.update(fall().id, { done: true, doneAt: '2027-09-20' })
+    await ensureMaintenanceNext(server.store, fall().id)
+    const [a, b] = [maintenanceGroups(await app.store.list())[0].current!, maintenanceGroups(await server.store.list())[0].current!]
+    expect([a.due, a.repeat]).toEqual(['2028-10-01', fall().repeat])
+    expect([b.id, b.due]).toEqual([a.id, a.due])
+    expect((await app.store.list()).filter(t => !t.done)).toHaveLength(1)
+  })
+
+  it('edited to before the Anchor in the job sheet and completed a few days late: next year\'s Anchor', async () => {
+    const m = memory([spring()])
+    await saveMaintenance(m.store, spring().id, { title: spring().title, description: '', notes: '', due: '2027-03-20' }, today)
+    const repeat = (await m.store.get(spring().id))?.repeat
+    await completeMaintenance(m.store, spring().id, '2027-03-22', '2027-03-22')
+    expect(maintenanceGroups(await m.store.list())[0].current).toMatchObject({ due: '2028-04-01', repeat })
+  })
+})
+
 describe('a job\'s usual vendor', () => {
   const seed = maintenanceSeed(today)
   const monthly = seed.find(t => t.maintenanceFrequency === 'Monthly')!

@@ -17,14 +17,14 @@
 
 **Status:** ready-for-agent
 
-- [ ] A test reproduces it first: a read answered with errors ends up planned with the defaults; it fails before the fix
-- [ ] A clean answer with no row gives the defaults
-- [ ] A saved row gives its values, with defaults for the newer fields missing on older rows
-- [ ] A read answered with errors, or with no answer, gives a failure: nothing is planned, sent or recorded as sent
-- [ ] A run that fails this way is reported as failed, so it shows in the function's logs
-- [ ] A brief due at its chosen time still goes out on a later run the same day after an earlier failed read
-- [ ] The Settings screen's own loading behaviour ("Couldn't load… Try again") is unchanged
-- [ ] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Notifications) is updated
-- [ ] `npm test`, `npm run lint` and `npm run build` pass
+- [x] A test reproduces it first: a read answered with errors ends up planned with the defaults; it fails before the fix
+- [x] A clean answer with no row gives the defaults
+- [x] A saved row gives its values, with defaults for the newer fields missing on older rows
+- [x] A read answered with errors, or with no answer, gives a failure: nothing is planned, sent or recorded as sent
+- [x] A run that fails this way is reported as failed, so it shows in the function's logs
+- [x] A brief due at its chosen time still goes out on a later run the same day after an earlier failed read
+- [x] The Settings screen's own loading behaviour ("Couldn't load… Try again") is unchanged
+- [x] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Notifications) is updated
+- [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments

@@ -168,6 +168,41 @@ function addMonthsClamped(date: Date, months: number): Date {
   return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), day))
 }
 
+const DAY_PARTS: (keyof Options)[] = ['byweekday', 'bymonthday', 'byyearday', 'byweekno', 'bymonth', 'bysetpos']
+
+/** One day of the month as monthDayParts writes it: a plain day, or the 29th–31st falling back to the last day. */
+function singleMonthDay(p: Parts): boolean {
+  const monthDays = list(p.bymonthday)
+  const setpos = list(p.bysetpos)
+  if (!setpos.length) return monthDays.length === 1 && monthDays[0] > 0
+  const max = Math.max(...monthDays)
+  return (
+    setpos.length === 1 && setpos[0] === -1 && max >= 29 && Math.min(...monthDays) === 28 && monthDays.length === max - 27
+  )
+}
+
+/**
+ * The rule as a plain interval when the only day in it is a single one (one weekday on a weekly rule, one day of the
+ * month on a monthly rule, one month and day on a yearly rule), which "after completing" ignores. Null for a pattern
+ * (several days, a position like "last Friday", the last day), which keeps its meaning.
+ */
+function plainInterval(p: Parts): Parts | null {
+  const plain: Parts = { ...p }
+  for (const key of DAY_PARTS) delete plain[key]
+  if (!hasAny(p, DAY_PARTS)) return plain
+  if (hasAny(p, ['byyearday', 'byweekno'])) return null
+  const ds = days(p)
+  if (p.freq === Frequency.WEEKLY) {
+    const only = ds.length === 1 && !ds[0].n && !hasAny(p, ['bymonthday', 'bymonth', 'bysetpos'])
+    return only ? plain : null
+  }
+  if (p.freq === Frequency.MONTHLY) return !ds.length && !hasAny(p, ['bymonth']) && singleMonthDay(p) ? plain : null
+  if (p.freq === Frequency.YEARLY) return !ds.length && list(p.bymonth).length === 1 && singleMonthDay(p) ? plain : null
+  return null
+}
+
+const addDays = (date: Date, n: number) => new Date(date.getTime() + n * 86_400_000)
+
 export type NextOccurrenceOptions = { keepMissedDailyDates?: boolean }
 
 /**
@@ -175,7 +210,9 @@ export type NextOccurrenceOptions = { keepMissedDailyDates?: boolean }
  * (its end date passed, or its count ran out). Also returns the rule to carry over, since a count counts down.
  *
  * Fixed schedules usually advance past both the due date and today. Completing an active daily task can keep
- * missed dates by advancing from the due date. Completion-based schedules count from today.
+ * missed dates by advancing from the due date. Completion-based schedules count from today: a plain interval (a single
+ * day in the rule is ignored, `plainInterval`) is today + the interval, months clamped; a pattern gives its next date
+ * after the later of today and the due date, so an early completion never brings the same occurrence back.
  */
 export function nextOccurrence(
   rule: string,
@@ -191,13 +228,17 @@ export function nextOccurrence(
 
   let next: Date | null
   if (from === 'done') {
-    const simple = !hasAny(p, ['byweekday', 'bymonthday', 'byyearday', 'byweekno', 'bymonth', 'bysetpos'])
-    const months = p.freq === Frequency.MONTHLY ? 1 : p.freq === Frequency.YEARLY ? 12 : 0
-    if (simple && months) {
-      next = addMonthsClamped(utc(today), months * (p.interval ?? 1))
+    const plain = plainInterval(p)
+    if (plain) {
+      const n = plain.interval ?? 1
+      const done = utc(today)
+      if (p.freq === Frequency.MONTHLY) next = addMonthsClamped(done, n)
+      else if (p.freq === Frequency.YEARLY) next = addMonthsClamped(done, 12 * n)
+      else next = addDays(done, p.freq === Frequency.WEEKLY ? 7 * n : n)
       if (p.until && next > p.until) next = null
     } else {
-      next = new RRule({ ...base, dtstart: utc(today) }).after(utc(today), false)
+      const after = due && due > today ? due : today
+      next = new RRule({ ...base, dtstart: utc(after) }).after(utc(after), false)
     }
   } else {
     const anchor = due ?? today
@@ -266,6 +307,8 @@ export function ruleLabel(rule: string, from: RepeatFrom = 'due'): string {
   } catch {
     return 'Repeats'
   }
+  // A single day is ignored after completing, so the label leaves it out ("Every week after done").
+  if (from === 'done') p = plainInterval(p) ?? p
   const unit = p.freq === undefined ? undefined : UNITS[p.freq]
   if (!unit) return 'Repeats'
   const interval = p.interval ?? 1
