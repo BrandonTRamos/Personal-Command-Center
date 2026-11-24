@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- On your computer, a booked House job could be moved to Waiting with the stopwatch on its Tasks row, which took it off Today on its appointment day. Booked jobs no longer show the stopwatch, and moving a House job to Waiting or back to open from a task row now follows the same checks as its details (an archived job, or one waiting to be retried, is refused with the usual red message).
+
 ## 2026-11-20
 
 ### Added

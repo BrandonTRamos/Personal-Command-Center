@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import type { Task, Waiting } from '../data/types'
 import { useSheet } from '../lib/useSheet'
+import { canMoveToWaiting } from '../lib/booking'
 import { isWaiting, WAITING_ON_MAX, waitingFor } from '../lib/waiting'
 import { StopwatchIcon } from './Icons'
 
@@ -58,9 +59,9 @@ export function WaitingFields({ id, task, now, on, onOn, followUp, onFollowUp, a
   )
 }
 
-/** Stopwatch on a task row, beside Edit: opens the Waiting form. Highlighted while the task is waiting. */
+/** Stopwatch on a task row, beside Edit: opens the Waiting form. Highlighted while the task is waiting. None on a Booked Job. */
 export function WaitingButton({ task, onOpen }: { task: Task; onOpen: () => void }) {
-  if (task.done) return null
+  if (!canMoveToWaiting(task)) return null
   const waiting = isWaiting(task)
   const label = waiting ? `Waiting details: ${task.title}` : `Move to Waiting: ${task.title}`
   return (
