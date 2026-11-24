@@ -656,6 +656,7 @@ const FEATURES = [
       'The app (or an agent) only flips done on the Task.',
       'The Task table\'s stream triggers task-repeat, which creates the next occurrence through the data API, so open apps get it live.',
       'When you complete an overdue daily task on a fixed schedule, the next occurrence follows its due date. For example, finishing yesterday\'s task today brings up today\'s task.',
+      'An "After completing" repeat comes back one interval after the day it was completed (or skipped or deleted): a single weekday or day of the month in the rule is ignored (nextOccurrence, plainInterval in repeat.ts), so a weekly one done early lands a week later, not on the same weekday. Pattern rules (every weekday, the last Friday) give their next matching date after the due date.',
       'Unchecking removes that next occurrence again if it hasn\'t been edited, reading the task fresh so an Undo saved before the next one was recorded still clears the link.',
       'Completing a task whose recorded next occurrence was deleted makes a new one, so the series never silently ends.',
       'Deleting the open occurrence doesn\'t end the series (Repeat: Never does): the app turns it into the next occurrence in one write (the date Skip would give, open again), so nothing can fail halfway. Deleting a completed occurrence just removes it.',

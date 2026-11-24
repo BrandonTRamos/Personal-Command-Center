@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- Tasks set to repeat "After completing" now come back one interval after the day you completed them, however the repeat was made. A weekly task now lands a week after the day you did it rather than on the same weekday, so finishing it early no longer brings it straight back; "every 3 months" counts three months from when you did it. Repeats with a pattern, like every weekday or the last Friday, still land on their next matching day. The repeat label now reads "Every week after done" or "Every 3 months after done".
+
 ## 2026-11-20
 
 ### Added

@@ -73,6 +73,73 @@ describe('nextOccurrence counted from completion', () => {
     expect(next('FREQ=DAILY;INTERVAL=10', 'done', null, '2026-10-22')?.due).toBe('2026-11-01')
     expect(next('FREQ=YEARLY', 'done', '2025-01-01', '2028-02-29')?.due).toBe('2029-02-28')
   })
+
+  it('ignores a single day in the rule and counts from the completion day', () => {
+    // Every 3 months on the 23rd, completed early on Dec 13
+    expect(next('FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=23', 'done', '2026-12-23', '2026-12-13')?.due).toBe('2027-03-13')
+    // Weekly on Mon, due Mon Nov 30, completed Sat Nov 28
+    expect(next('FREQ=WEEKLY;BYDAY=MO', 'done', '2026-11-30', '2026-11-28')?.due).toBe('2026-12-05')
+    // Monthly on the 23rd, completed Nov 20
+    expect(next('FREQ=MONTHLY;BYMONTHDAY=23', 'done', '2026-11-23', '2026-11-20')?.due).toBe('2026-12-20')
+  })
+
+  // Due Thu Oct 22; completed early (Tue Oct 20), on time and late (Tue Oct 27).
+  it.each([
+    ['daily', ['2026-10-21', '2026-10-23', '2026-10-28']],
+    ['weekly', ['2026-10-27', '2026-10-29', '2026-11-03']],
+    ['biweekly', ['2026-11-03', '2026-11-05', '2026-11-10']],
+    ['monthDay', ['2026-11-20', '2026-11-22', '2026-11-27']],
+    ['yearly', ['2027-10-20', '2027-10-22', '2027-10-27']],
+    // Patterns keep their meaning: the next matching date after the later of the due date and the completion day.
+    ['weekdays', ['2026-10-23', '2026-10-23', '2026-10-28']],
+    ['monthNth', ['2026-11-26', '2026-11-26', '2026-11-26']],
+    ['monthLast', ['2026-10-31', '2026-10-31', '2026-10-31']],
+  ] as const)('preset %s after completing', (id, expected) => {
+    const rule = presetRule(id, due)
+    expect(['2026-10-20', due, '2026-10-27'].map((done) => next(rule, 'done', due, done)?.due)).toEqual(expected)
+  })
+
+  it('counts a custom-editor rule from completion', () => {
+    const rule = customToRule({ ...customDefaults('2026-10-23'), freq: 'MONTHLY', interval: 3, monthMode: 'days', monthDays: '23' })
+    expect(['2026-10-20', '2026-10-23', '2026-10-30'].map((done) => next(rule, 'done', '2026-10-23', done)?.due)).toEqual([
+      '2027-01-20',
+      '2027-01-23',
+      '2027-01-30',
+    ])
+  })
+
+  it('clamps months and years to the month’s length, with the 29th–31st form ignored too', () => {
+    expect(next(presetRule('monthDay', '2026-08-31'), 'done', '2026-08-31', '2026-08-31')?.due).toBe('2026-09-30')
+    const quarterly31 = customToRule({ ...customDefaults('2026-08-31'), freq: 'MONTHLY', interval: 3, monthMode: 'days', monthDays: '31' })
+    expect(next(quarterly31, 'done', '2026-08-31', '2026-08-31')?.due).toBe('2026-11-30')
+    expect(next(presetRule('yearly', '2028-02-29'), 'done', '2028-02-29', '2028-02-29')?.due).toBe('2029-02-28')
+  })
+
+  it('gives a pattern rule completed early its next date, never the one just completed or earlier', () => {
+    // Mon and Thu, due Thu Oct 22, done Tue Oct 20: not Thu Oct 22 again
+    expect(next('FREQ=WEEKLY;BYDAY=MO,TH', 'done', due, '2026-10-20')?.due).toBe('2026-10-26')
+    // Last Friday, due Oct 30, done Oct 28
+    expect(next('FREQ=MONTHLY;BYDAY=-1FR', 'done', '2026-10-30', '2026-10-28')?.due).toBe('2026-11-27')
+    // Several days of the month, done late
+    expect(next('FREQ=MONTHLY;BYMONTHDAY=1,15', 'done', '2026-10-15', '2026-10-20')?.due).toBe('2026-11-01')
+  })
+
+  it('keeps House interval Jobs (plain rules) counting from completion as before', () => {
+    expect(next('FREQ=MONTHLY', 'done', '2026-11-30', '2026-11-08')?.due).toBe('2026-12-08')
+    expect(next('FREQ=MONTHLY;INTERVAL=3', 'done', '2026-10-01', '2026-11-20')?.due).toBe('2027-02-20')
+    expect(next('FREQ=YEARLY', 'done', '2027-01-15', '2026-11-20')?.due).toBe('2027-11-20')
+    expect(next('FREQ=YEARLY;INTERVAL=3', 'done', null, '2024-10-01')?.due).toBe('2027-10-01')
+  })
+
+  it('still ends at an end date or when the count runs out', () => {
+    expect(next('FREQ=WEEKLY;BYDAY=TH;UNTIL=20261028T000000Z', 'done', due, due)).toBeNull()
+    expect(next('FREQ=WEEKLY;BYDAY=TH;COUNT=2', 'done', due, '2026-10-20')).toEqual({
+      due: '2026-10-27',
+      rule: 'FREQ=WEEKLY;BYDAY=TH;COUNT=1',
+    })
+    expect(next('FREQ=WEEKLY;BYDAY=TH;COUNT=1', 'done', due, due)).toBeNull()
+    expect(next('FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20261022T000000Z', 'done', due, due)).toBeNull()
+  })
 })
 
 describe('endings', () => {
@@ -151,6 +218,16 @@ describe('ruleLabel', () => {
     ['FREQ=WEEKLY;BYDAY=TH,MO;UNTIL=20271231T000000Z', 'due', 'Every week on Mon and Thu until Dec 31, 2027'],
     ['FREQ=DAILY;COUNT=5', 'due', 'Every day · 5 left'],
     ['FREQ=MONTHLY;INTERVAL=3', 'done', 'Every 3 months after done'],
+    ['FREQ=WEEKLY;BYDAY=TH', 'done', 'Every week after done'],
+    ['FREQ=WEEKLY;INTERVAL=2;BYDAY=TH', 'done', 'Every 2 weeks after done'],
+    ['FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=23', 'done', 'Every 3 months after done'],
+    ['FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1', 'done', 'Every month after done'],
+    ['FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=22', 'done', 'Every year after done'],
+    ['FREQ=WEEKLY;BYDAY=TH;COUNT=3', 'done', 'Every week · 3 left after done'],
+    ['FREQ=WEEKLY;BYDAY=TH', 'due', 'Every week on Thu'],
+    ['FREQ=WEEKLY;BYDAY=MO,TH', 'done', 'Every week on Mon and Thu after done'],
+    ['FREQ=MONTHLY;BYDAY=-1FR', 'done', 'Every month on the last Fri after done'],
+    ['FREQ=MONTHLY;BYMONTHDAY=-1', 'done', 'Every month on the last day after done'],
     ['FREQ=WEEKLY;BYDAY=SA,SU', 'due', 'Every weekend day'],
     ['garbage', 'due', 'Repeats'],
   ] as const)('%s → %s', (rule, from, text) => {
