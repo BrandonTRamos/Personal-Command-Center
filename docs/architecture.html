@@ -457,7 +457,7 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'In the app: mergeEvents joins events on the same day from different calendars that start together with similar titles, or that an EventLink row says are the same. Title from Work, then Personal, then Family.',
-      'The two buttons save an EventLink row (per pair of series, so repeats follow) through AppSync; the stored events are never changed.',
+      'The two buttons save an EventLink row (per pair of series, so repeats follow; each holiday and contacts\' birthday is its own series) through AppSync; the stored events are never changed.',
     ],
     files: ['src/lib/mergeEvents.ts', 'src/lib/useEventLinks.ts', 'src/components/EventMerge.tsx', 'src/lib/calendars.ts'],
   },
