@@ -3,6 +3,7 @@ import type { Order } from '../../../src/data/types'
 import { maintenanceSeed } from '../../../src/lib/maintenance'
 import { checkWaiting } from '../../../src/lib/waiting'
 import { bookingPatch } from '../../../src/lib/booking'
+import { settingsForRun } from '../../../src/lib/notificationSettings'
 import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanAnswer, type PlanFindings, type PlanInput } from './plan'
 
 const tz = 'America/New_York'
@@ -70,6 +71,14 @@ describe('morning brief', () => {
     const evening = { ...DEFAULT_SETTINGS, briefTime: '18:00' }
     expect(plan(base(at('2026-10-21T21:55:00Z'), { settings: evening }))).toHaveLength(0) // 17:55
     expect(plan(base(at('2026-10-21T22:02:00Z'), { settings: evening }))[0].key).toBe('brief:2026-10-21')
+  })
+
+  it('still goes out at the chosen time after an earlier run failed to read the settings', () => {
+    // A 7:30 run that couldn't read the settings ends before planning, so nothing is recorded as sent.
+    const settings = settingsForRun({ data: { ...DEFAULT_SETTINGS, briefTime: '09:00' } })
+    expect(() => settingsForRun({ data: null, errors: [{ message: 'Network error' }] })).toThrow()
+    expect(plan(base(at('2026-10-21T12:55:00Z'), { settings }))).toHaveLength(0) // 8:55
+    expect(plan(base(at('2026-10-21T13:02:00Z'), { settings, sent: new Set() }))[0].key).toBe('brief:2026-10-21') // 9:02
   })
 })
 

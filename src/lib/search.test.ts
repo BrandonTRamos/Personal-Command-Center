@@ -90,6 +90,18 @@ describe('searchAll', () => {
     expect(hits[1].done).toBe(true)
   })
 
+  it('lists each holiday on a holiday calendar separately', () => {
+    const cal = 'en.usa#holiday@group.v.calendar.google.com'
+    const holiday = (id: string, title: string, date: string) =>
+      event({ id: `${cal}:${id}#${date}`, title, date, calendar: 'Holidays', allDay: true, start: 0, end: 0, time: 'All day' })
+    const events = [
+      holiday('20261126_thx', 'Thanksgiving', '2026-11-26'),
+      holiday('20261224_eve', 'Christmas Eve', '2026-12-24'),
+      holiday('20261225_day', 'Christmas Day', '2026-12-25'),
+    ]
+    expect(titles({ events }, 'christmas', 'events')).toEqual(['Christmas Eve', 'Christmas Day'])
+  })
+
   it('finds events by place and by a merged copy’s title', () => {
     const events = [
       event({
