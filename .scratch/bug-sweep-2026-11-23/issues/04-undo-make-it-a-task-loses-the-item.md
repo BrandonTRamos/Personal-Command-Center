@@ -17,17 +17,17 @@
 
 **Status:** ready-for-agent
 
-- [ ] A test reproduces "move, then Undo before the task saves" first and fails before the fix
-- [ ] Two writes to one row run in order even when the first is slow; writes to different rows don't wait on each other
-- [ ] A failed first write doesn't block the write queued behind it
-- [ ] A delete queued behind a failed create of the same row is dropped with no error message
-- [ ] After Make it a task then a quick Undo on a note: the note is visible, its link to a task is cleared on the server, and the task is gone
-- [ ] The same for a brief item: back on the brief, not checked off, no task
-- [ ] A brief item that was snoozed before still gets its earlier snooze time back on Undo
-- [ ] When the task can't be saved, the note or brief item comes back with the existing red message, as today
-- [ ] The item reappears the moment Undo is tapped (no waiting on the network)
-- [ ] Checked in a browser in demo mode: Make it a task and Undo on a note and on a brief item
-- [ ] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Instant changes) is updated
-- [ ] `npm test`, `npm run lint` and `npm run build` pass
+- [x] A test reproduces "move, then Undo before the task saves" first and fails before the fix
+- [x] Two writes to one row run in order even when the first is slow; writes to different rows don't wait on each other
+- [x] A failed first write doesn't block the write queued behind it
+- [x] A delete queued behind a failed create of the same row is dropped with no error message
+- [x] After Make it a task then a quick Undo on a note: the note is visible, its link to a task is cleared on the server, and the task is gone
+- [x] The same for a brief item: back on the brief, not checked off, no task
+- [x] A brief item that was snoozed before still gets its earlier snooze time back on Undo
+- [x] When the task can't be saved, the note or brief item comes back with the existing red message, as today
+- [x] The item reappears the moment Undo is tapped (no waiting on the network)
+- [x] Checked in a browser in demo mode: Make it a task and Undo on a note and on a brief item
+- [x] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Instant changes) is updated
+- [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments

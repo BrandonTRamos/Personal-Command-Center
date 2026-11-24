@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
 import type { HomeFact, Note, NoteFollowUp, Order, Vendor } from '../../../src/data/types'
+import { nextOf } from '../../../src/lib/tasks'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
@@ -587,6 +588,13 @@ describe('add_task', () => {
     expect(t?.due).toBe('2026-10-30') // the first last-Friday from today (Oct 20)
     t = (await tool('add_task', { title: 'Oil', repeat: 'every 3 months', repeat_from: 'done' })).stored
     expect([t?.repeat, t?.repeatFrom, t?.due]).toEqual(['FREQ=MONTHLY;INTERVAL=3', 'done', '2026-10-20'])
+  })
+
+  it('counts a repeat_from done rule with a day in it from the completion day', async () => {
+    const t = (await tool('add_task', { title: 'Mow', repeat: 'every week on monday', repeat_from: 'done', due: '2026-10-26' })).stored
+    expect([t?.repeat, t?.repeatFrom]).toEqual(['FREQ=WEEKLY;BYDAY=MO', 'done'])
+    // Completed early, on Sat Oct 24: back a week later, not on Mon Oct 26
+    expect(nextOf(t!, '2026-10-24')?.due).toBe('2026-10-31')
   })
 
   it.each([

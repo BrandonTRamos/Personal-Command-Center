@@ -32,6 +32,13 @@ describe('repeating task series', () => {
     expect(occurrences(t.rows)).toMatchObject([{ due: '2026-11-16', done: false }])
   })
 
+  it('an after-completion rule saved with a weekday comes back a week after completion, not on that weekday', async () => {
+    // Saved before the fix as every week on Saturday; due Sat Nov 21 and completed Sun Nov 15
+    const t = table({ ...meds, due: '2026-11-21', repeat: 'FREQ=WEEKLY;BYDAY=SA', repeatFrom: 'done' })
+    await t.handle(t.toggle('t1'))
+    expect(occurrences(t.rows)).toMatchObject([{ due: '2026-11-22', done: false }])
+  })
+
   it('a normal Undo takes the next occurrence back', async () => {
     const t = table(meds)
     await t.handle(t.toggle('t1'))

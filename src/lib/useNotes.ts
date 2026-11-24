@@ -174,6 +174,7 @@ function useBackendNotes(): NotesApi {
       const note: Note = { id, ...fields, createdAt: now, updatedAt: now }
       void write(id, note, `add “${noteLabel(note)}”`, () =>
         client!.models.Note.create({ id, title: fields.title ?? null, text: fields.text, research: fields.research }),
+        { creates: true },
       )
     },
     [write],
@@ -235,7 +236,9 @@ function useBackendNotes(): NotesApi {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       const followUp: NoteFollowUp = { id, noteId, question, createdAt: now, updatedAt: now }
-      void writeFollowUp(id, followUp, 'ask your follow-up question', () => client!.models.NoteFollowUp.create({ id, noteId, question }))
+      void writeFollowUp(id, followUp, 'ask your follow-up question', () => client!.models.NoteFollowUp.create({ id, noteId, question }), {
+        creates: true,
+      })
     },
     [writeFollowUp],
   )

@@ -39,6 +39,43 @@ describe('merging the same event across calendars', () => {
     expect(seriesKey('me@gmail.com:abc')).toBe('me@gmail.com:abc')
   })
 
+  // Google's holiday and contacts calendar ids have a `#` of their own.
+  const HOLIDAYS = 'en.usa#holiday@group.v.calendar.google.com'
+  const CONTACTS = 'addressbook#contacts@group.v.calendar.google.com'
+
+  it('keeps each holiday and each contacts’ birthday its own series', () => {
+    const eve = seriesKey(`${HOLIDAYS}:20261224_60o30chp6cr3goj4dsg3gc9o60#2026-12-24`)
+    const day = seriesKey(`${HOLIDAYS}:20261225_60o30chp6cr3goj4dsg3gc9o61#2026-12-25`)
+    expect(eve).toBe(`${HOLIDAYS}:20261224_60o30chp6cr3goj4dsg3gc9o60`)
+    expect(day).toBe(`${HOLIDAYS}:20261225_60o30chp6cr3goj4dsg3gc9o61`)
+    expect(seriesKey(`${CONTACTS}:2fe1a2b3c4_20261111#2026-11-11`)).toBe(`${CONTACTS}:2fe1a2b3c4`)
+    expect(seriesKey(`${CONTACTS}:2fe1a2b3c4_20271111#2027-11-11`)).toBe(`${CONTACTS}:2fe1a2b3c4`)
+    expect(seriesKey(`${CONTACTS}:9ab8c7d6e5_20261111#2026-11-11`)).toBe(`${CONTACTS}:9ab8c7d6e5`)
+  })
+
+  it('maps each day’s part back to its stored event', () => {
+    expect(seriesKey('me@gmail.com:trip#2026-12-26')).toBe('me@gmail.com:trip')
+    expect(seriesKey(`${HOLIDAYS}:hanukkah#2026-12-05`)).toBe(`${HOLIDAYS}:hanukkah`)
+    expect(seriesKey('outlook:LATE:20261114T220000#2026-11-15')).toBe('outlook:LATE')
+    expect(seriesKey('outlook:LATE#2026-11-15')).toBe('outlook:LATE')
+  })
+
+  it('applies a choice on one holiday to that holiday only', () => {
+    const allDay = { allDay: true, start: 0, end: 0, time: 'All day' }
+    const eve = ev(`${HOLIDAYS}:20261224_eve#2026-12-24`, 'Holidays', 'Christmas Eve', 0, 0, { ...allDay, date: '2026-12-24' })
+    const day = ev(`${HOLIDAYS}:20261225_day#2026-12-25`, 'Holidays', 'Christmas Day', 0, 0, { ...allDay, date: '2026-12-25' })
+    const trip = (date: string) => ev(`fam@group:trip#${date}`, 'Family', 'Trip to Boston', 0, 0, { ...allDay, date })
+    const same = [{ a: seriesKey(eve.id), b: 'fam@group:trip', same: true }]
+    const merged = mergeEvents([eve, day, trip('2026-12-24'), trip('2026-12-25')], same)
+    expect(merged.map((e) => [e.date, e.title, e.copies?.length ?? 1])).toEqual([
+      ['2026-12-24', 'Trip to Boston', 2],
+      ['2026-12-25', 'Christmas Day', 1],
+      ['2026-12-25', 'Trip to Boston', 1],
+    ])
+    // A choice saved under the old cut-off key ("en.usa") no longer matches anything.
+    expect(mergeEvents([eve, trip('2026-12-24')], [{ a: 'en.usa', b: 'fam@group:trip', same: true }])).toHaveLength(2)
+  })
+
   it('shows one event with the work title, the longer time and both calendars', () => {
     const out = mergeEvents([work, family, trash], [])
     expect(out).toHaveLength(2)

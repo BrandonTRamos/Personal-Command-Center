@@ -39,6 +39,21 @@ export function loadOutcome({ data, errors }: GetResult): LoadOutcome {
   }
 }
 
+/**
+ * The settings a push-sender run plans with, by the same rule as `loadOutcome`: the saved values,
+ * or the defaults only when the server answered cleanly with no row. A read that failed (errors,
+ * or no answer) throws, so the run ends before anything is planned, sent or recorded as sent,
+ * shows as a failed run, and the next run tries again.
+ */
+export function settingsForRun(result: GetResult | null | undefined): NotifySettings {
+  const outcome = loadOutcome(result ?? {})
+  if (outcome.kind === 'failed') {
+    const reasons = (result?.errors ?? []).map((e) => e.message ?? e.errorType).filter(Boolean)
+    throw new Error(`Notification settings couldn't be read, so nothing was sent${reasons.length ? `: ${reasons.join('; ')}` : ''}`)
+  }
+  return outcome.settings
+}
+
 export type Write = 'update' | 'create'
 
 /**
