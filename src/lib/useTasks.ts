@@ -252,8 +252,10 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
   }, [])
 
   const setWaiting = useCallback((id: string, waiting: Waiting | null) => {
+    // A Job's row goes through the House waiting action (refuses Booked, archived and retry-pending Jobs).
+    if (taskRef.current.find(t => t.id === id)?.maintenanceId) { void maintenance.wait(id, waiting); return }
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...shownWaiting(t, waiting) } : t)))
-  }, [])
+  }, [maintenance])
 
   const reorder = useCallback((ids: string[]) => {
     const place = new Map(ids.map((id, i) => [id, i]))
@@ -505,6 +507,9 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
     (id: string, waiting: Waiting | null) => {
       const task = tasks.find((t) => t.id === id)
       if (!task) return
+      // A Job's row goes through the House waiting action, as completing and deleting do: it refuses a Booked,
+      // archived or retry-pending Job with its red message, and is version-checked.
+      if (task.maintenanceId) { void maintenance.wait(id, waiting); return }
       const shown = { ...task, ...shownWaiting(task, waiting) }
       const what = !waiting
         ? `move “${task.title}” back to open`
@@ -520,7 +525,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
         }),
       )
     },
-    [tasks, write],
+    [tasks, write, maintenance],
   )
 
   const reorder = useCallback(

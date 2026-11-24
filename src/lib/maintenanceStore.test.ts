@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
-import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor } from './maintenance'
+import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor, regularTasks } from './maintenance'
+import { tasksOn } from './dayView'
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, maintenanceActions, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -738,6 +739,36 @@ describe('waiting on someone for a job', () => {
     await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
     await expect(setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now })).rejects.toThrow(/booked/i)
     expect((await current(m.store, diy.id)).waitingSince).toBeUndefined()
+  })
+  it('from a task row (the wait action): a Booked job is refused with the red message and stays on Today on its appointment day with its time', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, { vendors, now })
+    const errors: string[] = []
+    const actions = maintenanceActions(m.store, () => today, (what, error) => errors.push(`${what}: ${(error as Error).message}`))
+    expect(await actions.wait(diy.id, { on: 'Lawn Doctor', followUp: null })).toBe(false)
+    expect(errors).toEqual(['save the waiting: This job is booked. Clear the booking before waiting on someone.'])
+    const shown = tasksOn(regularTasks(await m.store.list()), new Date(2026, 10, 24), new Date(2026, 10, 24, 8, 0))
+    expect(shown.map(t => [t.maintenanceId, t.dueTime])).toEqual([[diy.maintenanceId, '09:00']])
+  })
+  it('from a task row: a job waiting on a retry is refused; a job that is not Booked moves to Waiting and back to open', async () => {
+    const pending = memory([{ ...diy, due: '2026-11-20', done: true, doneAt: today }])
+    const errors: string[] = []
+    const report = (what: string, error: unknown) => errors.push(`${what}: ${(error as Error).message}`)
+    expect(await maintenanceActions(pending.store, () => today, report).wait(diy.id, { on: 'Roofer', followUp: null })).toBe(false)
+    expect(errors).toEqual(['save the waiting: This job is waiting for its next occurrence. Retry it first.'])
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    const actions = maintenanceActions(m.store, () => today, report)
+    expect(await actions.wait(diy.id, { on: 'Lawn Doctor', followUp: '2026-11-12' })).toBe(true)
+    expect(await current(m.store, diy.id)).toMatchObject({ waitingOn: 'Lawn Doctor', followUp: '2026-11-12' })
+    expect(await actions.wait(diy.id, null)).toBe(true)
+    expect((await current(m.store, diy.id)).waitingSince).toBeUndefined()
+  })
+  it('from a task row: going back to open is version-checked, so an agent\'s change a moment earlier isn\'t overwritten', async () => {
+    const m = memory([{ ...diy, due: '2026-11-20' }])
+    await setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now })
+    m.onUpdate(async id => { await m.store.update(id, { waitingOn: 'Pine State' }) })
+    await expect(setMaintenanceWaiting(m.store, diy.id, null, { now })).rejects.toThrow()
+    expect((await current(m.store, diy.id)).waitingOn).toBe('Pine State')
   })
   it('marking a waiting job Booked ends the waiting', async () => {
     const m = memory([{ ...diy, due: '2026-11-20' }])

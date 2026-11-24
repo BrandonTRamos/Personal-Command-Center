@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
-import { appointmentLabel, bookingPatch, bookingSavedMessage, bookingSummary, isBooked, movedFields, rebookWarning } from './booking'
+import { appointmentLabel, bookingPatch, bookingSavedMessage, bookingSummary, canMoveToWaiting, isBooked, movedFields, rebookWarning } from './booking'
 
 const vendors: Vendor[] = [{ id: 'v2', name: 'Lawn Doctor' }]
 const job = (fields: Partial<Task>): Task => ({ id: 'j', title: 'Aerate lawn', due: '2026-11-24', done: false, maintenanceId: 'j', ...fields })
@@ -46,5 +46,18 @@ describe('what the job details say once a booking is saved', () => {
     expect(bookingSavedMessage({ state: 'clear' }, '2026-11-20')).toBe('Booking cleared.')
     expect(bookingSavedMessage({ state: 'to_book' }, '2026-11-20')).toBe('Marked to book.')
     expect(bookingSavedMessage({ state: 'booked', date: '2026-11-24', time: '09:00' }, '2026-11-20')).toBe('Booked for Tue, Nov 24 · 9 AM.')
+  })
+})
+
+describe('may this row be moved to Waiting', () => {
+  it('not a Booked Job (Booked ends Waiting), but an ordinary task and a Job that is not Booked may', () => {
+    expect(canMoveToWaiting(job({ bookingState: 'booked', dueTime: '09:00' }))).toBe(false)
+    expect(canMoveToWaiting(job({ maintenanceId: undefined, title: 'Call Mike' }))).toBe(true)
+    expect(canMoveToWaiting(job({}))).toBe(true)
+    expect(canMoveToWaiting(job({ bookingState: 'to_book' }))).toBe(true)
+  })
+  it('not a completed task or Job', () => {
+    expect(canMoveToWaiting(job({ done: true }))).toBe(false)
+    expect(canMoveToWaiting(job({ maintenanceId: undefined, title: 'Call Mike', done: true }))).toBe(false)
   })
 })

@@ -31,6 +31,11 @@ export const NO_BOOKING: BookingFields = { bookingState: undefined, booker: unde
 export const UNBOOKED: Partial<Task> = { ...NO_BOOKING, dueTime: undefined, remindBefore: undefined, remindAt: undefined }
 
 export const isBooked = (task: Pick<Task, 'done' | 'bookingState'>) => !task.done && task.bookingState === 'booked'
+/**
+ * Whether a row may be moved to Waiting on someone: any open task except a Booked Job (its appointment is arranged, and
+ * Booked ends Waiting; ADR 0001). The desktop stopwatch is offered only when this is true.
+ */
+export const canMoveToWaiting = (task: Pick<Task, 'done' | 'bookingState'>) => !task.done && !isBooked(task)
 export const isToBook = (task: Pick<Task, 'done' | 'bookingState'>) => !task.done && task.bookingState === 'to_book'
 
 /** The fields a change writes to the open Occurrence `task`. Throws a plain message for a bad change. */

@@ -10,6 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
 ### Fixed
+- On your computer, a booked House job could be moved to Waiting with the stopwatch on its Tasks row, which took it off Today on its appointment day. Booked jobs no longer show the stopwatch, and moving a House job to Waiting or back to open from a task row now follows the same checks as its details (an archived job, or one waiting to be retried, is refused with the usual red message).
 - Undo after Make it a task always brings the note or brief item back and removes the task, even on a slow connection. Before, tapping Undo before the task had saved could hide a note for good, or leave a brief item checked off, with no task either.
 - The sign-in screen no longer comes up blank after an update. If it can't load (say you were signed out after a new version went out), the app switches to the new version and reloads by itself, once. If it still can't load, or you're offline, it says so with a Try again button.
 - A spring or fall House job done before its usual day, because you booked it earlier or moved its date, now comes back next year instead of a few days later in the same season. Done more than a year late, it comes back on the next usual day still ahead, so it isn't overdue straight away.
