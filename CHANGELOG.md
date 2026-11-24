@@ -11,6 +11,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Fixed
 - Tasks set to repeat "After completing" now come back one interval after the day you completed them, however the repeat was made. A weekly task now lands a week after the day you did it rather than on the same weekday, so finishing it early no longer brings it straight back; "every 3 months" counts three months from when you did it. Repeats with a pattern, like every weekday or the last Friday, still land on their next matching day. The repeat label now reads "Every week after done" or "Every 3 months after done".
+- A brief hiccup reading your notification settings no longer sends notifications with the default settings (like a 7:30 morning brief when you've turned it off or set it for later, or event reminders you've turned off). That run now sends nothing and the next one, a few minutes later, tries again, so your brief still comes at the time you chose.
+- Holidays, and birthdays from the older contacts Birthdays calendar, are each their own event again. Searching "christmas" lists Christmas Eve and Christmas Day separately, and "Same as…" or "Not the same event" on one holiday no longer applies to every other holiday. Any such choice you made on a holiday or contacts' birthday before this fix no longer does anything; make it again if you still want it.
 
 ## 2026-11-20
 

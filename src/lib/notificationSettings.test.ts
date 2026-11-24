@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../amplify/functions/notify/plan'
-import { existenceChanged, loadOutcome, saveOrder } from './notificationSettings'
+import { existenceChanged, loadOutcome, saveOrder, settingsForRun } from './notificationSettings'
 
 const row = {
   briefEnabled: false,
@@ -47,6 +47,34 @@ describe('loadOutcome', () => {
 
   it('fails when the response has no data field at all', () => {
     expect(loadOutcome({})).toEqual({ kind: 'failed' })
+  })
+})
+
+describe('settingsForRun (the push sender)', () => {
+  it('never plans with the defaults when the read came back with errors', () => {
+    expect(() => settingsForRun({ data: null, errors: [{ message: 'Network error' }] })).toThrow(/couldn't be read/i)
+  })
+
+  it('fails when the read gave no answer at all', () => {
+    expect(() => settingsForRun({})).toThrow(/couldn't be read/i)
+    expect(() => settingsForRun(undefined)).toThrow(/couldn't be read/i)
+  })
+
+  it('fails when errors come back alongside a row', () => {
+    expect(() => settingsForRun({ data: row, errors: [{ message: 'Partial' }] })).toThrow(/couldn't be read/i)
+  })
+
+  it('uses the defaults only when the settings have never been saved', () => {
+    expect(settingsForRun({ data: null })).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('uses a saved row, with defaults for the fields older rows lack', () => {
+    expect(settingsForRun({ data: row })).toEqual(row)
+    expect(settingsForRun({ data: { ...row, ordersEnabled: null, bookingsEnabled: undefined } })).toEqual({
+      ...row,
+      ordersEnabled: DEFAULT_SETTINGS.ordersEnabled,
+      bookingsEnabled: DEFAULT_SETTINGS.bookingsEnabled,
+    })
   })
 })
 

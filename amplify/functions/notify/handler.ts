@@ -7,7 +7,8 @@ import type { Schema } from '../../data/resource'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
 import { isWaiting } from '../../../src/lib/waiting'
-import { badgeCount, DEFAULT_SETTINGS, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
+import { settingsForRun } from '../../../src/lib/notificationSettings'
+import { badgeCount, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -62,6 +63,8 @@ export const handler = async () => {
     // House's Vendors, to name a booked Job's Vendor (a handful of rows).
     listAll((nextToken) => client.models.Vendor.list({ limit: PAGE_SIZE, nextToken })),
   ])
+  // Never guess the settings: a failed read ends the run here, before anything is planned or sent.
+  const settings = settingsForRun(stored)
   // The notes answered questions are about (usually none or one).
   const answers = (
     await Promise.all(
@@ -88,18 +91,7 @@ export const handler = async () => {
   const notes = plan({
     now,
     timeZone: TIMEZONE,
-    settings: stored.data
-      ? {
-          briefEnabled: stored.data.briefEnabled,
-          briefTime: stored.data.briefTime,
-          remindersEnabled: stored.data.remindersEnabled,
-          reminderMinutes: stored.data.reminderMinutes,
-          briefingsEnabled: stored.data.briefingsEnabled ?? DEFAULT_SETTINGS.briefingsEnabled,
-          ordersEnabled: stored.data.ordersEnabled ?? DEFAULT_SETTINGS.ordersEnabled,
-          researchEnabled: stored.data.researchEnabled ?? DEFAULT_SETTINGS.researchEnabled,
-          bookingsEnabled: stored.data.bookingsEnabled ?? DEFAULT_SETTINGS.bookingsEnabled,
-        }
-      : DEFAULT_SETTINGS,
+    settings,
     appUrl: APP_URL,
     sent: new Set(logs.map((l) => l.id)),
     brief: { count: brief.length, first: brief[0]?.text },
