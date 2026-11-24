@@ -353,6 +353,17 @@ export type MaintenanceActions = {
   removeVendor: (vendorId: string, deleteVendor: (id: string) => Promise<boolean>) => Promise<boolean>
 }
 
+/**
+ * Waiting from a task row (the desktop stopwatch, the Waiting tab's swipe, Today's Later): a Job's row goes through the
+ * House waiting action, as completing and deleting do, so it refuses a Booked, archived or retry-pending Job with its
+ * red message and is version-checked. True when it did; an ordinary (or missing) task is left to the caller.
+ */
+export function waitAsJob(task: Task | undefined, waiting: Waiting | null, actions: Pick<MaintenanceActions, 'wait'>): boolean {
+  if (!task?.maintenanceId) return false
+  void actions.wait(task.id, waiting)
+  return true
+}
+
 /** `vendors` gives the current Vendor list, for Service details' Vendor names and who-did-it default. */
 export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void, vendors: () => Vendor[] = () => []): MaintenanceActions {
   const run = async (what: string, action: () => Promise<void>) => {

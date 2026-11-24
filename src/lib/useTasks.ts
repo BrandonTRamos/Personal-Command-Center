@@ -14,7 +14,7 @@ import { afterDelete, matchCategory, nextOf, occurrenceAfter, skipNext, taskCate
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
 import { movedFields } from './booking'
-import { applyBookings, maintenanceActions, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
+import { applyBookings, maintenanceActions, waitAsJob, type MaintenanceActions, type MaintenanceStore } from './maintenanceStore'
 import { maintenanceDataStore, type TaskPersistence } from './maintenanceDataStore'
 import { taskRecord, taskUpdateFields } from './taskRecord'
 import { reportSaveError } from './saveErrors'
@@ -252,8 +252,7 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
   }, [])
 
   const setWaiting = useCallback((id: string, waiting: Waiting | null) => {
-    // A Job's row goes through the House waiting action (refuses Booked, archived and retry-pending Jobs).
-    if (taskRef.current.find(t => t.id === id)?.maintenanceId) { void maintenance.wait(id, waiting); return }
+    if (waitAsJob(taskRef.current.find(t => t.id === id), waiting, maintenance)) return
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...shownWaiting(t, waiting) } : t)))
   }, [maintenance])
 
@@ -506,10 +505,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
   const setWaiting = useCallback(
     (id: string, waiting: Waiting | null) => {
       const task = tasks.find((t) => t.id === id)
-      if (!task) return
-      // A Job's row goes through the House waiting action, as completing and deleting do: it refuses a Booked,
-      // archived or retry-pending Job with its red message, and is version-checked.
-      if (task.maintenanceId) { void maintenance.wait(id, waiting); return }
+      if (!task || waitAsJob(task, waiting, maintenance)) return
       const shown = { ...task, ...shownWaiting(task, waiting) }
       const what = !waiting
         ? `move “${task.title}” back to open`

@@ -5,7 +5,7 @@ import { tasksOn } from './dayView'
 import {
   fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
-  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, maintenanceActions, type MaintenanceStore,
+  setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, maintenanceActions, waitAsJob, type MaintenanceStore,
 } from './maintenanceStore'
 
 function memory(initial: Task[] = []) {
@@ -807,5 +807,25 @@ describe('applying a list of bookings (demo mode)', () => {
     expect(rows.get(b.id)).toMatchObject({ bookingState: 'to_book', booker: 'brandon' })
     expect(rows.get(c.id)?.bookingState).toBeUndefined()
     expect(rows.get(d.id)?.bookingState).toBeUndefined()
+  })
+})
+
+describe('waiting from a task row', () => {
+  const calls: [string, unknown][] = []
+  const actions = { wait: async (id: string, waiting: unknown) => { calls.push([id, waiting]); return true } }
+
+  it('sends a Job’s row through the House waiting action', () => {
+    calls.length = 0
+    const job = { id: 'm1', title: 'Gutters', due: null, done: false, maintenanceId: 'root' } as Task
+    expect(waitAsJob(job, { on: 'Lawn Doctor' }, actions)).toBe(true)
+    expect(waitAsJob(job, null, actions)).toBe(true)
+    expect(calls).toEqual([['m1', { on: 'Lawn Doctor' }], ['m1', null]])
+  })
+
+  it('leaves an ordinary task, or a missing one, to the caller', () => {
+    calls.length = 0
+    expect(waitAsJob({ id: 't1', title: 'Call Sam', due: null, done: false }, { on: 'Sam' }, actions)).toBe(false)
+    expect(waitAsJob(undefined, { on: 'Sam' }, actions)).toBe(false)
+    expect(calls).toEqual([])
   })
 })
