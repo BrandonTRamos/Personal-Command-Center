@@ -881,8 +881,8 @@ const FEATURES = [
     id: 'sign-in', area: 'Platform', name: 'Sign-in',
     what: 'One account with required authenticator-app MFA; the sign-in screen loads only when signed out.',
     edges: ['pwa>cognito', 'cognito>appsync'],
-    flow: ['Cognito enrolls/checks TOTP before issuing tokens for AppSync. The tokens last 24 hours (the refresh token 30 days), so a launch within a day of the last one needs no token refresh first. Settings > Account signs out, removes cached briefings, tasks, brief and events, and disables push on this device. Temporary network errors retain offline access.'],
-    files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'amplify/auth/resource.ts'],
+    flow: ['Cognito enrolls/checks TOTP before issuing tokens for AppSync. The tokens last 24 hours (the refresh token 30 days), so a launch within a day of the last one needs no token refresh first. Settings > Account signs out, removes cached briefings, tasks, brief and events, and disables push on this device. Temporary network errors retain offline access.', 'The sign-in screen is not precached. If its file can\'t load (an older version still running after a deploy), the app lets a waiting service worker take over and reloads once by itself; otherwise, or offline, it shows a Try again message.'],
+    files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/lib/signInLoad.ts', 'src/lib/signInRecovery.ts', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'amplify/auth/resource.ts'],
   },
   {
     id: 'deploy', area: 'Platform', name: 'Deploys & update banner',

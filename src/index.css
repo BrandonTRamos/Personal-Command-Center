@@ -3170,3 +3170,36 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .search-empty { padding-top: 32px; }
+
+/* ---------- Sign-in screen that couldn't load (SignedIn.tsx) ---------- */
+
+.signin-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+}
+
+.signin-unavailable h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.signin-unavailable p {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.signin-unavailable .btn {
+  flex: none;
+  min-width: 160px;
+  padding: 0 24px;
+}
