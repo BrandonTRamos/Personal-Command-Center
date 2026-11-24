@@ -27,7 +27,8 @@
 - [x] Monthly and yearly intervals clamp to the month's length (3 months after Aug 31 is Nov 30; a year after Feb 29 is Feb 28)
 - [x] A pattern rule in "After completing" mode gives the next matching date and never the date just completed or an earlier one
 - [x] An end date or a remaining count still ends the series
-- [x] Skip and Delete of an open "After completing" occurrence follow the same rule
+- [x] Skip and Delete of an open "After completing" occurrence follow the same rule, counted from the later of today and its due date so they always move it later (weekly Mon due Nov 30, Skip on Nov 23 → Dec 7)
+- [x] Only daily, weekly, monthly and yearly rules count as a plain interval
 - [x] Every existing "On a schedule" test passes unchanged
 - [x] The server function that makes next occurrences gives the same date for a rule saved before the fix (one case through its series tests)
 - [x] `add_task` with `repeat_from: done` follows the same rule

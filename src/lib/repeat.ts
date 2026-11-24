@@ -181,12 +181,24 @@ function singleMonthDay(p: Parts): boolean {
   )
 }
 
+/** `n` whole days after a UTC midnight (rule dates are UTC midnights; `addDays` in dates.ts is for local dates). */
+const plusUtcDays = (date: Date, n: number) => new Date(date.getTime() + n * 86_400_000)
+
+/** `n` intervals of each frequency "after completing" counts in; others (hours and smaller) have no plain interval. */
+const STEP: Partial<Record<Frequency, (date: Date, n: number) => Date>> = {
+  [Frequency.DAILY]: (d, n) => plusUtcDays(d, n),
+  [Frequency.WEEKLY]: (d, n) => plusUtcDays(d, 7 * n),
+  [Frequency.MONTHLY]: (d, n) => addMonthsClamped(d, n),
+  [Frequency.YEARLY]: (d, n) => addMonthsClamped(d, 12 * n),
+}
+
 /**
  * The rule as a plain interval when the only day in it is a single one (one weekday on a weekly rule, one day of the
  * month on a monthly rule, one month and day on a yearly rule), which "after completing" ignores. Null for a pattern
  * (several days, a position like "last Friday", the last day), which keeps its meaning.
  */
 function plainInterval(p: Parts): Parts | null {
+  if (p.freq === undefined || !STEP[p.freq]) return null
   const plain: Parts = { ...p }
   for (const key of DAY_PARTS) delete plain[key]
   if (!hasAny(p, DAY_PARTS)) return plain
@@ -201,8 +213,6 @@ function plainInterval(p: Parts): Parts | null {
   return null
 }
 
-const addDays = (date: Date, n: number) => new Date(date.getTime() + n * 86_400_000)
-
 export type NextOccurrenceOptions = { keepMissedDailyDates?: boolean }
 
 /**
@@ -212,7 +222,9 @@ export type NextOccurrenceOptions = { keepMissedDailyDates?: boolean }
  * Fixed schedules usually advance past both the due date and today. Completing an active daily task can keep
  * missed dates by advancing from the due date. Completion-based schedules count from today: a plain interval (a single
  * day in the rule is ignored, `plainInterval`) is today + the interval, months clamped; a pattern gives its next date
- * after the later of today and the due date, so an early completion never brings the same occurrence back.
+ * after the later of today and the due date, so an early completion never brings the same occurrence back. Skip and
+ * Delete pass the later of today and the due date as `today` for completion-based schedules (`skipNext` in tasks.ts),
+ * so they always move it later.
  */
 export function nextOccurrence(
   rule: string,
@@ -228,13 +240,10 @@ export function nextOccurrence(
 
   let next: Date | null
   if (from === 'done') {
+    const step = p.freq === undefined ? undefined : STEP[p.freq]
     const plain = plainInterval(p)
-    if (plain) {
-      const n = plain.interval ?? 1
-      const done = utc(today)
-      if (p.freq === Frequency.MONTHLY) next = addMonthsClamped(done, n)
-      else if (p.freq === Frequency.YEARLY) next = addMonthsClamped(done, 12 * n)
-      else next = addDays(done, p.freq === Frequency.WEEKLY ? 7 * n : n)
+    if (step && plain) {
+      next = step(utc(today), plain.interval ?? 1)
       if (p.until && next > p.until) next = null
     } else {
       const after = due && due > today ? due : today

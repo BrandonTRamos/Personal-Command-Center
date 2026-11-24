@@ -131,6 +131,11 @@ describe('nextOccurrence counted from completion', () => {
     expect(next('FREQ=YEARLY;INTERVAL=3', 'done', null, '2024-10-01')?.due).toBe('2027-10-01')
   })
 
+  it('never counts a rule in hours, minutes or seconds (hand-edited) as days', () => {
+    for (const rule of ['FREQ=HOURLY;INTERVAL=2', 'FREQ=MINUTELY;INTERVAL=30', 'FREQ=SECONDLY'])
+      expect(next(rule, 'done', null, '2026-11-23')?.due).toBe(next(rule, 'due', null, '2026-11-23')?.due)
+  })
+
   it('still ends at an end date or when the count runs out', () => {
     expect(next('FREQ=WEEKLY;BYDAY=TH;UNTIL=20261028T000000Z', 'done', due, due)).toBeNull()
     expect(next('FREQ=WEEKLY;BYDAY=TH;COUNT=2', 'done', due, '2026-10-20')).toEqual({

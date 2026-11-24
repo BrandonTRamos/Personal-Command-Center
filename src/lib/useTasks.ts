@@ -10,7 +10,7 @@ import { PAGE_SIZE } from './pageSize'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { orderUpdates } from './reorder'
-import { afterDelete, matchCategory, nextOf, occurrenceAfter, taskCategories } from './tasks'
+import { afterDelete, matchCategory, nextOf, occurrenceAfter, skipNext, taskCategories } from './tasks'
 import { timeFields } from './taskTime'
 import { waitingFields } from './waiting'
 import { movedFields } from './booking'
@@ -245,7 +245,7 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
   const skip = useCallback((id: string) => {
     setTasks((prev) =>
       prev.map((t) => {
-        const next = t.id === id ? nextOf(t, today()) : null
+        const next = t.id === id ? skipNext(t, today()) : null
         return next ? { ...t, due: next.due, repeat: next.repeat } : t
       }),
     )
@@ -494,7 +494,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
   const skip = useCallback(
     (id: string) => {
       const task = tasks.find((t) => t.id === id)
-      const next = task && nextOf(task, today())
+      const next = task && skipNext(task, today())
       if (next)
         void write(id, { ...task, ...next }, `skip “${task.title}”`, () =>
           client!.models.Task.update({ id, due: next.due, repeat: next.repeat }),
