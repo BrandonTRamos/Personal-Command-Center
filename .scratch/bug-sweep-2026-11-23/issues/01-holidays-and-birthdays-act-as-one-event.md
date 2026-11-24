@@ -18,6 +18,7 @@
 - [x] Google and Outlook repeating events still share one series across occurrences
 - [x] Search returns one result per holiday, not one per holiday calendar
 - [x] A "same" or "not the same" choice made on one holiday does not affect another holiday
+- [x] A holiday keeps one series across years (keyed by its calendar and title, since Google gives each year's holiday its own id), so a choice on Christmas 2026 still applies to Christmas 2027; contacts' birthdays already do (yearly repeat)
 - [x] Merge choices on ordinary events saved before the fix still apply
 - [x] Choices saved under the cut-off calendar names are left in place and do nothing (no migration)
 - [x] `CHANGELOG.md` has a Fixed line; `AGENTS.md` (Calendar, Search) is updated where it describes the series key

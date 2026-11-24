@@ -24,7 +24,7 @@ export function EventMerge({ event, events, onDone }: Props) {
   if (!merged && candidates.length === 0) return null
 
   const merge = (other: CalendarEvent) => {
-    void saveEventLinks([{ a: seriesKey(event.id), b: seriesKey(other.id), same: true }], `merge “${event.title}”`)
+    void saveEventLinks([{ a: seriesKey(event), b: seriesKey(other), same: true }], `merge “${event.title}”`)
     setPicking(false)
     onDone?.()
   }
