@@ -20,7 +20,7 @@
 
 **Parallel:** Safe alongside every other ticket. Ticket 05 works out a seasonal Job's next Occurrence beside this code; if both are in flight, expect a small merge conflict. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests reproduce the three cases above first and fail before the fix
 - [x] Each preset and a custom-editor rule in "After completing" mode gives completion day + interval when completed early, on time and late
@@ -39,3 +39,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

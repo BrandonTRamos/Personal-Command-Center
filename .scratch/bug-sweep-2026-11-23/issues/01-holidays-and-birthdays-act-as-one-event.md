@@ -10,7 +10,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A test reproduces it first: two different holidays on one holiday calendar get the same series key; it fails before the fix
 - [x] Two holidays on a holiday calendar are different series, and so are two birthdays from the contacts Birthdays calendar
@@ -25,3 +25,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

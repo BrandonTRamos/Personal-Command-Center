@@ -10,7 +10,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line, so expect a small conflict there on merge; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The decision of what to do after a failed load is a small module with no browser or React imports (the load, the update check, the take-over and the reload are passed in), with tests written first
 - [x] Load fails and a newer version is waiting or arrives: it is told to take over and the page reloads, with no prompt
@@ -24,3 +24,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

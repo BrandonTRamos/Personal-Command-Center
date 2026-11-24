@@ -15,7 +15,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A test reproduces "move, then Undo before the task saves" first and fails before the fix
 - [x] Two writes to one row run in order even when the first is slow; writes to different rows don't wait on each other
@@ -31,3 +31,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

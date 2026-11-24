@@ -16,7 +16,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A test for the "may this row be moved to Waiting" rule is written first: a Booked Job's open Occurrence may not; an ordinary task and a non-Booked Job may
 - [x] The desktop row shows no stopwatch on a Booked Job
@@ -30,3 +30,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

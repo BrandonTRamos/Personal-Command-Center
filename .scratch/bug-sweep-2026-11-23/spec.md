@@ -1,6 +1,6 @@
 # Bug sweep, Nov 23, 2026: the seven high findings
 
-**Status:** ready-for-agent
+**Status:** done
 
 Terms in capitals (Job, Occurrence, Anchor, Booked, Vendor, Service history) are defined in `CONTEXT.md`. The booking rules follow `docs/adr/0001-house-booking-reuses-due-date-and-waiting.md`.
 
@@ -210,3 +210,7 @@ Before calling any of it done: `npm test`, `npm run lint`, `npm run build`, and 
 - How sure each finding is: items 1, 3 and 5 were reproduced with throwaway tests during the sweep. Items 2, 4, 6 and 7 were confirmed by reading the code and have not been run; item 2 depends on how hosting answers a request for a chunk that no longer exists, and item 4 needs a slow connection inside the 8-second Undo window.
 - Item 3 changes behaviour Brandon may have got used to: a weekly "After completing" task picked from a preset currently lands on the same weekday each time. After the fix it lands a week after the completion day, whatever weekday that is. That is what "After completing" is documented to mean; say so in the changelog line.
 - Item 6 trades a wrong push for a late one. If the settings can't be read for longer than the brief's catch-up window, that day's brief is missed rather than sent at the wrong time.
+
+## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

@@ -20,7 +20,7 @@
 
 **Parallel:** Safe alongside every other ticket. Ticket 03 changes the shared next-occurrence logic beside this code; if both are in flight, expect a small merge conflict. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests reproduce the Booked-before-Anchor and edited-earlier cases first and fail before the fix
 - [x] Booked before the Anchor day and completed on the appointment day: next Occurrence is next year's Anchor
@@ -37,3 +37,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).

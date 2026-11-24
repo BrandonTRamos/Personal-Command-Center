@@ -15,7 +15,7 @@
 
 **Parallel:** Safe alongside every other ticket in this sweep. Every ticket adds a CHANGELOG line; keep both lines.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A test reproduces it first: a read answered with errors ends up planned with the defaults; it fails before the fix
 - [x] A clean answer with no row gives the defaults
@@ -28,3 +28,5 @@
 - [x] `npm test`, `npm run lint` and `npm run build` pass
 
 ## Comments
+
+- 2026-11-24: Fixed in PR #60 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/60).
