@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Task, Vendor } from '../data/types'
+import type { Task, Vendor, Waiting } from '../data/types'
 import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor, regularTasks } from './maintenance'
 import { tasksOn } from './dayView'
 import {
@@ -812,20 +812,20 @@ describe('applying a list of bookings (demo mode)', () => {
 
 describe('waiting from a task row', () => {
   const calls: [string, unknown][] = []
-  const actions = { wait: async (id: string, waiting: unknown) => { calls.push([id, waiting]); return true } }
+  const actions = { wait: async (id: string, waiting: Waiting | null) => { calls.push([id, waiting]); return true } }
 
   it('sends a Job’s row through the House waiting action', () => {
     calls.length = 0
     const job = { id: 'm1', title: 'Gutters', due: null, done: false, maintenanceId: 'root' } as Task
-    expect(waitAsJob(job, { on: 'Lawn Doctor' }, actions)).toBe(true)
+    expect(waitAsJob(job, { on: 'Lawn Doctor', followUp: null }, actions)).toBe(true)
     expect(waitAsJob(job, null, actions)).toBe(true)
-    expect(calls).toEqual([['m1', { on: 'Lawn Doctor' }], ['m1', null]])
+    expect(calls).toEqual([['m1', { on: 'Lawn Doctor', followUp: null }], ['m1', null]])
   })
 
   it('leaves an ordinary task, or a missing one, to the caller', () => {
     calls.length = 0
-    expect(waitAsJob({ id: 't1', title: 'Call Sam', due: null, done: false }, { on: 'Sam' }, actions)).toBe(false)
-    expect(waitAsJob(undefined, { on: 'Sam' }, actions)).toBe(false)
+    expect(waitAsJob({ id: 't1', title: 'Call Sam', due: null, done: false }, { on: 'Sam', followUp: null }, actions)).toBe(false)
+    expect(waitAsJob(undefined, { on: 'Sam', followUp: null }, actions)).toBe(false)
     expect(calls).toEqual([])
   })
 })
