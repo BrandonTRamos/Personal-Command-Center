@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { HomeFact, Note, NoteFollowUp, Order, Vendor } from '../../../src/data/types'
+import type { HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
 import { nextOf } from '../../../src/lib/tasks'
 
 let calls: [string, Record<string, unknown>][] = []
@@ -594,7 +594,7 @@ describe('add_task', () => {
     const t = (await tool('add_task', { title: 'Mow', repeat: 'every week on monday', repeat_from: 'done', due: '2026-10-26' })).stored
     expect([t?.repeat, t?.repeatFrom]).toEqual(['FREQ=WEEKLY;BYDAY=MO', 'done'])
     // Completed early, on Sat Oct 24: back a week later, not on Mon Oct 26
-    expect(nextOf(t!, '2026-10-24')?.due).toBe('2026-10-31')
+    expect(nextOf(t as unknown as Task, '2026-10-24')?.due).toBe('2026-10-31')
   })
 
   it.each([

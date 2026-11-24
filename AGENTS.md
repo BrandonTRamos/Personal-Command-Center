@@ -234,7 +234,7 @@ Read-only. A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) 
 - Explain in plain language; Brandon often reads from his phone
 - Make changes on branches and submit PRs; do not push directly to `main`.
 - Never ask for or display secrets: refresh tokens, VAPID private key, GitHub tokens, agent keys
-- Before saying a change is done: `npm test`, `npm run lint`, `npm run build`, and look at UI changes in a browser (demo mode works without a backend)
+- Before saying a change is done: `npm test`, `npm run lint`, `npm run build`, `npx tsc --noEmit -p amplify/tsconfig.json` (the deploy type-checks the backend, tests included, and stops on any error; needs the env stand-ins above), and look at UI changes in a browser (demo mode works without a backend)
 
 ## Agent skills
 
