@@ -18,11 +18,12 @@ export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${
 
 /**
  * The series an event belongs to, so a choice made on one occurrence of a repeating event covers them all.
- * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days, and each day of a timed event past midnight). Google repeats are `<calendar>:<base>_<start>`;
- * Outlook's are `outlook:<UID>:<original start>`. A one-off event is its own series.
+ * Display ids are `<stored id>` or `<stored id>#<date>` (all-day days, and each day of a timed event past midnight); only
+ * that trailing `#<date>` is dropped, since Google's holiday and contacts calendar ids have a `#` of their own. Google
+ * repeats are `<calendar>:<base>_<start>`; Outlook's are `outlook:<UID>:<original start>`. A one-off event is its own series.
  */
 export function seriesKey(eventId: string): string {
-  const id = eventId.split('#')[0]
+  const id = eventId.replace(/#\d{4}-\d{2}-\d{2}$/, '')
   if (id.startsWith('outlook:')) return id.replace(/:\d{8}(T\d{6})?(~\d+)?$/, '')
   return id.replace(/_\d{8}(T\d{6}Z?)?$/, '')
 }

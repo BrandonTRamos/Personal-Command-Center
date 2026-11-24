@@ -15,6 +15,14 @@ function memory(): MaintenanceStore {
 }
 
 describe('House MCP operations', () => {
+  it('completes a seasonal job moved before its Anchor day onto next year\'s Anchor, like the app', async () => {
+    const store = memory()
+    const created = await createHouse(store, { title: 'Clean gutters', area: 'Exterior', who: 'Pro', frequency: 'Fall', due: '2027-10-01' }, '2026-11-08', 'Agent')
+    await updateHouse(store, created.id, { due: '2027-09-20' }, '2026-11-08', [])
+    const job = await houseAction(store, created.id, 'complete', '2027-09-20', '2027-09-20', [])
+    expect(job.current?.due).toBe('2028-10-01')
+  })
+
   it('creates, edits, completes and retains history with a scheduled successor', async () => {
     const store = memory()
     const created = await createHouse(store, { title: 'Change filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20', interval: 2 }, '2026-10-20', 'Agent')
