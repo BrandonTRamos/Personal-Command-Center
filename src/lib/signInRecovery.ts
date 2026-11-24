@@ -75,5 +75,12 @@ export function loadSignInScreen(): Promise<SignInLoad<SignInModule>> {
         return false
       }
     },
+    clearReloaded: () => {
+      try {
+        sessionStorage.removeItem(RELOADED_KEY)
+      } catch {
+        // Nothing recorded, or storage is off: nothing to forget.
+      }
+    },
   })
 }

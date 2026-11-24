@@ -15,6 +15,7 @@
 - [x] The decision of what to do after a failed load is a small module with no browser or React imports (the load, the update check, the take-over and the reload are passed in), with tests written first
 - [x] Load fails and a newer version is waiting or arrives: it is told to take over and the page reloads, with no prompt
 - [x] The automatic reload happens at most once per page session; a second failure shows the message instead
+- [x] A successful load clears that record, so a later deploy in the same tab recovers again
 - [x] Load fails with no newer version, or offline: a plain "couldn't load the sign-in screen" message with Try again, which repeats the load
 - [x] A load that succeeds behaves exactly as today
 - [x] The sign-in screen is still not precached, and the in-app update banner is unchanged

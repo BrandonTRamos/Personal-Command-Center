@@ -1,8 +1,9 @@
 /**
  * What to do when the sign-in screen's file won't load. It's loaded only when signed out and isn't precached, so a
  * page still running a version from before a deploy asks for a file name that no longer exists. Then: if a newer
- * version is waiting (or arrives), let it take over and reload, once per page session (signed out, there's no
- * unsaved work to lose); otherwise, or offline, the caller shows a message with Try again (which calls this again).
+ * version is waiting (or arrives), let it take over and reload, once until the screen loads again (signed out, there's
+ * no unsaved work to lose; a load that works forgets the reload, so a later deploy in the same tab recovers too, while
+ * a reload that doesn't help can't loop); otherwise, or offline, the caller shows a message with Try again (which calls this again).
  * No DOM or React imports: SignedIn.tsx passes in the browser parts.
  */
 
@@ -18,16 +19,24 @@ export type SignInLoadDeps<T> = {
   reloadedBefore: () => boolean
   /** Records the reload; false when it can't be recorded, so reloading could loop. */
   markReloaded: () => boolean
+  /** Forgets the reload once the screen has loaded. */
+  clearReloaded: () => void
 }
 
 export type SignInLoad<T> = { status: 'loaded'; module: T } | { status: 'reloading' } | { status: 'failed' }
 
 export async function loadOrRecover<T>(deps: SignInLoadDeps<T>): Promise<SignInLoad<T>> {
+  let module: T
   try {
-    return { status: 'loaded', module: await deps.load() }
+    module = await deps.load()
   } catch {
-    // Fall through to recovery.
+    return recover(deps)
   }
+  deps.clearReloaded()
+  return { status: 'loaded', module }
+}
+
+async function recover<T>(deps: SignInLoadDeps<T>): Promise<SignInLoad<T>> {
   if (deps.reloadedBefore()) return { status: 'failed' }
   let update = false
   try {

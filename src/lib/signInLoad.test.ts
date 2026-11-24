@@ -23,6 +23,7 @@ function page({ loads = false, update = false, reloadedBefore = false, canRecord
       state.reloaded = true
       return true
     },
+    clearReloaded: () => { state.reloaded = false },
   }
   return { state, deps }
 }
@@ -78,5 +79,14 @@ describe('loadOrRecover', () => {
     expect(await loadOrRecover(deps)).toEqual({ status: 'failed' })
     state.loads = true
     expect(await loadOrRecover(deps)).toEqual({ status: 'loaded', module: 'SignInScreen' })
+  })
+
+  it('a load that works after a reload forgets it, so a later deploy in the same tab recovers again', async () => {
+    const { state, deps } = page({ loads: true, update: true, reloadedBefore: true })
+    expect(await loadOrRecover(deps)).toEqual({ status: 'loaded', module: 'SignInScreen' })
+    expect(state.reloaded).toBe(false)
+    state.loads = false
+    expect(await loadOrRecover(deps)).toEqual({ status: 'reloading' })
+    expect(state.events.slice(-3)).toEqual(['check', 'take over', 'reload'])
   })
 })
