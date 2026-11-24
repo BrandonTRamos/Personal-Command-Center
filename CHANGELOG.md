@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Copy calendar event notes with one tap in the event details on your phone or computer.
 
+### Fixed
+- The sign-in screen no longer comes up blank after an update. If it can't load (say you were signed out after a new version went out), the app switches to the new version and reloads by itself, once. If it still can't load, or you're offline, it says so with a Try again button.
+
 ## 2026-11-20
 
 ### Added
