@@ -46,6 +46,11 @@ const COMMON = new Set([
   'session', 'time', 'appointment', 'reminder', 'canceled', 'cancelled', 'brandon',
   // Two people's birthdays (or any two "… Day"s) on the same day aren't the same event.
   'day', 'birthday', 'anniversary',
+  // Small filler words ("Out of office" and "Track out day" aren't the same event).
+  'out', 'off', 'not', 'all', 'but', 'are', 'was', 'has', 'have', 'will', 'can', 'into', 'onto', 'over', 'after',
+  'before', 'this', 'that', 'then', 'than', 'via', 'per', 'any', 'some', 'just', 'only', 'more', 'back',
+  // Away notices: two people's out-of-office blocks aren't one event.
+  'office', 'ooo', 'oof', 'pto', 'away', 'vacation', 'holiday', 'leave', 'sick',
 ])
 
 function words(title: string): Set<string> {

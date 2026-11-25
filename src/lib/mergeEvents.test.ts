@@ -32,6 +32,9 @@ describe('merging the same event across calendars', () => {
     expect(similarTitles('Team sync', 'Family sync')).toBe(false)
     expect(similarTitles('Brandon 1:1', 'Brandon dentist')).toBe(false)
     expect(similarTitles('Soccer games', 'Lorelai soccer game')).toBe(true)
+    expect(similarTitles('Alejandro - Out Of Office', 'Track out day Cary school of gymnastics')).toBe(false)
+    expect(similarTitles('OOO - Julian', 'Alejandro - Out Of Office')).toBe(false)
+    expect(similarTitles('Julian PTO', 'Julian out')).toBe(true)
   })
 
   it('finds the series of an occurrence', () => {
