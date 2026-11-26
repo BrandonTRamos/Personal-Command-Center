@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { APP_ACCOUNT_NAMES, balanceId, balanceOn, balanceUpdated, checkAccount, formatMoney, kindChangeWarning, netWorthOn, parseAmount, recordBalance } from './netWorth'
+import { APP_ACCOUNT_NAMES, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -210,5 +210,58 @@ describe('formatMoney', () => {
     expect(formatMoney(1200)).toBe('$1,200')
     expect(formatMoney(-12000)).toBe('-$12,000')
     expect(formatMoney(0.3)).toBe('$0.30')
+  })
+})
+
+describe('an Account’s Balance history', () => {
+  const today = '2026-11-26'
+  const accounts = [account({ id: 'k' }), account({ id: 'c', name: 'Checking', kind: 'cash' })]
+  const oct = balance({ accountId: 'k', date: '2026-10-01', amount: 100_000, source: 'Finance agent' })
+  const nov = balance({ accountId: 'k', date: '2026-11-01', amount: 110_000 })
+  const other = balance({ accountId: 'c', date: '2026-11-20', amount: 5_000 })
+  const balances = [oct, other, nov]
+
+  it('lists its Balances newest first, with who recorded each', () => {
+    expect(balanceHistory('k', balances)).toEqual([nov, oct])
+    expect(balanceHistory('k', balances).map(recordedBy)).toEqual(['You', 'Finance agent'])
+  })
+
+  it('corrects an entry’s amount in place, as Brandon’s', () => {
+    expect(correctBalance(oct, { amount: '101,000', date: '2026-10-01' }, { accounts, balances, today })).toEqual({
+      ok: true,
+      balance: { id: 'k:2026-10-01', accountId: 'k', date: '2026-10-01', amount: 101_000 },
+      replaces: oct,
+      removes: undefined,
+    })
+  })
+
+  it('moves an entry to another day, removing the old one and replacing one already on that day', () => {
+    expect(correctBalance(oct, { amount: '99,000', date: '2026-09-15' }, { accounts, balances, today })).toEqual({
+      ok: true,
+      balance: { id: 'k:2026-09-15', accountId: 'k', date: '2026-09-15', amount: 99_000 },
+      replaces: undefined,
+      removes: oct,
+    })
+    const moved = correctBalance(oct, { amount: '99,000', date: '2026-11-01' }, { accounts, balances, today })
+    expect(moved.ok && [moved.replaces, moved.removes]).toEqual([nov, oct])
+  })
+
+  it('refuses a future day or a bad amount, as recording does', () => {
+    expect(correctBalance(oct, { amount: '5', date: '2026-11-27' }, { accounts, balances, today })).toEqual({ ok: false, error: 'A balance can’t be dated in the future.' })
+    expect(correctBalance(oct, { amount: 'x', date: '2026-10-01' }, { accounts, balances, today }).ok).toBe(false)
+  })
+
+  it('changes Net worth on the days after the entry', () => {
+    const fixed = correctBalance(oct, { amount: '90,000', date: '2026-10-01' }, { accounts, balances, today })
+    if (!fixed.ok) throw new Error(fixed.error)
+    const after = [...balances.filter((b) => b.id !== fixed.balance.id), fixed.balance]
+    expect(netWorthOn(accounts, after, '2026-10-15').netWorth).toBe(90_000)
+    expect(
+      netWorthOn(
+        accounts,
+        after.filter((b) => b.id !== nov.id),
+        today,
+      ).netWorth,
+    ).toBe(95_000)
   })
 })

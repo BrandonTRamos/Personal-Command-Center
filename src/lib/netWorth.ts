@@ -194,3 +194,22 @@ export function kindChangeWarning(account: Pick<Account, 'name' | 'kind'>, kind:
   const side = isDebt(kind) ? 'what you owe' : 'what you own'
   return `${what} ${balances === 1 ? 'It’ll' : 'They’ll'} count as ${side}, so your Net worth will change on every day since.`
 }
+
+/** An Account's Balances, newest first (the Account sheet's history). */
+export const balanceHistory = (accountId: string, balances: Balance[]) => balances.filter((b) => b.accountId === accountId).sort((a, b) => b.date.localeCompare(a.date))
+
+/** Who recorded a Balance: the agent, or "You". */
+export const recordedBy = (balance: Balance) => balance.source ?? 'You'
+
+/** Correcting a Balance writes, besides what recording writes, the removal of the old one when its day changed. */
+export type BalanceCorrection = { ok: true; balance: Balance; replaces: Balance | undefined; removes: Balance | undefined } | { ok: false; error: string }
+
+/**
+ * A Balance from the history, corrected in the app: its new amount and day, checked as recording is, and now Brandon's.
+ * Moved to another day, the old one goes and any Balance already on the new day is replaced.
+ */
+export function correctBalance(old: Balance, input: { amount: unknown; date: unknown }, context: Omit<BalanceContext, 'by'>): BalanceCorrection {
+  const result = recordBalance({ accountId: old.accountId, ...input }, context)
+  if (!result.ok) return result
+  return { ...result, removes: result.balance.id === old.id ? undefined : old }
+}

@@ -20,6 +20,8 @@ export type NetWorthApi = {
   updateAccount: (id: string, fields: AccountFields) => void
   /** A Balance from `recordBalance`, and the one it replaces that day (same id), if any. */
   saveBalance: (balance: Balance, replaces?: Balance) => void
+  /** Removes one Balance from an Account's history. */
+  deleteBalance: (balance: Balance) => void
 }
 
 const label = (name: string) => (name.length > 40 ? `${name.slice(0, 39)}…` : name)
@@ -41,6 +43,7 @@ function useLocalNetWorth(): NetWorthApi {
     addAccount: useCallback((account: Account) => setAccounts((prev) => [...prev, stamp(account)]), []),
     updateAccount: useCallback((id: string, fields: AccountFields) => setAccounts((prev) => prev.map((a) => (a.id === id ? withFields(a, fields) : a))), []),
     saveBalance: useCallback((balance: Balance) => setBalances((prev) => [...prev.filter((b) => b.id !== balance.id), stamp(balance)]), []),
+    deleteBalance: useCallback((balance: Balance) => setBalances((prev) => prev.filter((b) => b.id !== balance.id)), []),
   }
 }
 
@@ -153,7 +156,15 @@ function useBackendNetWorth(): NetWorthApi {
     [accountList, writeBalance],
   )
 
-  return { accounts: accountList, balances: balances.items, ready: accountsReady && balancesReady, addAccount, updateAccount, saveBalance }
+  const deleteBalance = useCallback(
+    (balance: Balance) => {
+      const name = accountList.find((a) => a.id === balance.accountId)?.name ?? 'the account'
+      void writeBalance(balance.id, null, `delete a balance for “${label(name)}”`, () => client!.models.NetWorthBalance.delete({ id: balance.id }))
+    },
+    [accountList, writeBalance],
+  )
+
+  return { accounts: accountList, balances: balances.items, ready: accountsReady && balancesReady, addAccount, updateAccount, saveBalance, deleteBalance }
 }
 
 /** The Net worth page's Accounts and Balances, and what can be done with them. */

@@ -14,7 +14,9 @@ import {
   recordBalance,
   type AccountFields,
 } from '../lib/netWorth'
+import { chartDay } from '../lib/netWorthChart'
 import { useSheet } from '../lib/useSheet'
+import { BalanceHistory } from './BalanceHistory'
 
 type Props = {
   /** The Account being edited; none for a new one. */
@@ -26,20 +28,23 @@ type Props = {
   onAdd: (account: Account, first?: Balance) => void
   onUpdate: (id: string, fields: AccountFields) => void
   onBalance: (balance: Balance, replaces?: Balance) => void
+  onDeleteBalance: (balance: Balance) => void
   onClose: () => void
 }
 
 /**
- * Adds an Account (name, Kind, where it's held and an optional first Balance), or opens one: today's Balance, then its
- * details. Changing the Kind says first that the Account's whole history moves to the other group.
+ * Adds an Account (name, Kind, where it's held and an optional first Balance with its day), or opens one: a new Balance
+ * (today unless another day is picked), the Balance history, then its details. Changing the Kind says first that the
+ * Account's whole history moves to the other group.
  */
-export function AccountSheet({ account, accounts, balances, today, onAdd, onUpdate, onBalance, onClose }: Props) {
+export function AccountSheet({ account, accounts, balances, today, onAdd, onUpdate, onBalance, onDeleteBalance, onClose }: Props) {
   const sheetRef = useSheet(onClose)
   const id = useId()
   const [name, setName] = useState(account?.name ?? '')
   const [kind, setKind] = useState<AccountKind | undefined>(account?.kind)
   const [heldAt, setHeldAt] = useState(account?.heldAt ?? '')
   const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(today)
   // A missing name or Kind is pointed out once Save is tried; a duplicate name shows while typing.
   const [tried, setTried] = useState(false)
 
@@ -49,9 +54,7 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
   const [newId] = useState(() => crypto.randomUUID())
   const accountId = account?.id ?? newId
   const draft: Account | undefined = check.ok ? { id: accountId, ...check.fields } : undefined
-  const balance = amount.trim()
-    ? recordBalance({ accountId, amount, date: today }, { accounts: draft ? [...accounts.filter((a) => a.id !== accountId), draft] : accounts, balances, today })
-    : undefined
+  const balance = amount.trim() ? recordBalance({ accountId, amount, date }, { accounts: draft ? [...accounts.filter((a) => a.id !== accountId), draft] : accounts, balances, today }) : undefined
   const error = !check.ok ? check.error : balance && !balance.ok ? balance.error : undefined
   const shownError = error && (tried || (!check.ok && !!check.existingId) || (balance && !balance.ok && check.ok))
 
@@ -94,18 +97,30 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
           </div>
         )}
 
-        <label className="field-label" htmlFor={`${id}-amount`}>
-          {account ? 'Update balance · today' : 'Balance today'}
-          <input
-            id={`${id}-amount`}
-            className="field"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={kind === 'debt' ? 'What you owe, e.g. 268,400' : account ? 'e.g. 268,400.50' : 'Optional, e.g. 268,400.50'}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </label>
+        <div className="account-balance-fields">
+          <label className="field-label" htmlFor={`${id}-amount`}>
+            {account ? 'Update balance' : 'Balance'}
+            <input
+              id={`${id}-amount`}
+              className="field"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={kind === 'debt' ? 'What you owe, e.g. 268,400' : account ? 'e.g. 268,400.50' : 'Optional, e.g. 268,400.50'}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </label>
+          <label className="field-label" htmlFor={`${id}-date`}>
+            Date
+            <input id={`${id}-date`} className="field" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        </div>
+        {balance?.ok && balance.replaces && (
+          <p className="field-hint">
+            This replaces the {chartDay(date, today)} balance of {formatMoney(balance.replaces.amount)}.
+          </p>
+        )}
+        {account && <BalanceHistory account={account} accounts={accounts} balances={balances} today={today} onBalance={onBalance} onDelete={onDeleteBalance} />}
 
         <label className="field-label" htmlFor={`${id}-name`}>
           Name

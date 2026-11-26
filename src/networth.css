@@ -87,3 +87,50 @@
 /* Desktop: the figure and the bar on the left, the Accounts on the right. */
 .net-worth-desktop .nw-layout { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: start; gap: 24px; }
 .net-worth-desktop .nw-row:hover { background: var(--press); }
+
+/* Net worth over time: the change line, the chart and the period switch, inside the figure card. */
+.nw-change { font-size: 14px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.nw-chart { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.nw-chart-readout { height: 18px; font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: pre; }
+/* The gridlines' labels sit in a gutter on the right, clear of the line; a sideways drag reads the chart, an
+   up-and-down one still scrolls the page. */
+.nw-plot { position: relative; height: 150px; margin: 10px 48px 4px 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
+.nw-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nw-line { fill: none; stroke: var(--text); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.nw-grid { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px solid var(--divider); pointer-events: none; }
+.nw-grid-label { position: absolute; left: calc(100% + 8px); top: -8px; line-height: 16px; font-size: 11px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.nw-crosshair { position: absolute; top: 0; bottom: 0; left: var(--x); width: 0; border-left: 1px solid var(--text-muted); pointer-events: none; }
+.nw-marker {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--card);
+  pointer-events: none;
+}
+.nw-chart-dates { display: flex; margin-right: 48px; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.nw-chart-empty { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.nw-periods { margin-top: 8px; }
+
+/* The Account sheet: a Balance's amount and day side by side, and its history. */
+.account-balance-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 10px; }
+.balance-history { display: flex; flex-direction: column; gap: 6px; }
+.balance-history .field-label { margin: 0; }
+.balance-history-more { align-self: flex-start; min-height: 44px; font-size: 14px; }
+.balance-history-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.balance-history-list > li + li { border-top: 1px solid var(--divider); }
+.balance-entry { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border: none; background: none; color: var(--text); font: inherit; text-align: left; }
+.balance-entry:active { background: var(--press); }
+.balance-entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.balance-entry-date { font-size: 14px; font-weight: 600; }
+.balance-entry-by { font-size: 12px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.balance-entry-amount { flex-shrink: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.balance-editor { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--chip); }
+.balance-editor-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 10px; }
+.balance-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.balance-editor-spacer { flex: 1; }
+@media (hover: hover) { .balance-entry:hover { background: var(--press); } }

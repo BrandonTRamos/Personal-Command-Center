@@ -3,9 +3,11 @@ import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
+import { NetWorthChart } from '../components/NetWorthChart'
 import type { Account, Balance } from '../data/types'
 import { toISODate } from '../lib/dates'
 import { balanceUpdated, formatMoney, isDebt, kindLabel, netWorthOn, type AccountRow, type KindShare } from '../lib/netWorth'
+import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
@@ -19,8 +21,9 @@ type Props = {
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
 /**
- * More > Net worth: today's figure (Assets minus Debts), the Assets and Debts totals, the bar of Asset Kinds and the
- * Accounts grouped by Kind with a subtotal each. The only place in the app that shows a dollar amount.
+ * More > Net worth: today's figure (Assets minus Debts) with its change over the chosen period, the chart, the Assets
+ * and Debts totals, the bar of Asset Kinds and the Accounts grouped by Kind with a subtotal each. The only place in the
+ * app that shows a dollar amount.
  */
 export function NetWorth({ desktop = false, onBack }: Props) {
   const api = useNetWorth()
@@ -31,6 +34,9 @@ export function NetWorth({ desktop = false, onBack }: Props) {
   const editAccount = editing?.id ? api.accounts.find((a) => a.id === editing.id) : undefined
 
   const day = useMemo(() => netWorthOn(api.accounts, api.balances, today), [api.accounts, api.balances, today])
+  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD)
+  const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today), [api.accounts, api.balances, period, today])
+  const change = changeLine(netWorthChange(points), today)
   const count = api.accounts.length
   const summary = !api.ready ? 'Loading…' : count ? `${count} ${count === 1 ? 'account' : 'accounts'}` : 'Add what you own and owe'
 
@@ -79,6 +85,17 @@ export function NetWorth({ desktop = false, onBack }: Props) {
                 <strong className="nw-figure-amount" data-negative={day.netWorth < 0}>
                   {formatMoney(day.netWorth)}
                 </strong>
+                {change && <span className="nw-change">{change}</span>}
+                {points.length > 1 ? <NetWorthChart points={points} today={today} /> : <p className="nw-chart-empty">Record a balance for an earlier day to see how your Net worth changes.</p>}
+                {points.length > 1 && (
+                  <div className="segmented three nw-periods" role="group" aria-label="Period">
+                    {PERIODS.map((p) => (
+                      <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="nw-totals">
                   <div className="nw-total">
                     <span>Assets</span>
@@ -125,6 +142,7 @@ export function NetWorth({ desktop = false, onBack }: Props) {
           onAdd={addAccount}
           onUpdate={api.updateAccount}
           onBalance={api.saveBalance}
+          onDeleteBalance={api.deleteBalance}
           onClose={() => setEditing(null)}
         />
       )}
