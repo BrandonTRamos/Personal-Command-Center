@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { mockNetWorth } from '../data/mockNetWorth'
 import type { Account, AccountKind, Balance } from '../data/types'
 import { backendConfigured, client } from './backend'
-import { isKind, type AccountFields } from './netWorth'
+import { isKind, isRhythm, type AccountFields } from './netWorth'
 import { existenceChanged } from './notificationSettings'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
@@ -28,7 +28,7 @@ const label = (name: string) => (name.length > 40 ? `${name.slice(0, 39)}…` : 
 const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() })
 
 function withFields(account: Account, fields: AccountFields): Account {
-  const { heldAt: _h, ...rest } = account
+  const { heldAt: _h, updateEvery: _u, ...rest } = account
   return stamp({ ...rest, ...fields })
 }
 
@@ -66,7 +66,15 @@ function useBackendNetWorth(): NetWorthApi {
           () =>
             items
               .filter((a) => isKind(a.kind))
-              .map((a): Account => ({ id: a.id, name: a.name, kind: a.kind as AccountKind, heldAt: a.heldAt ?? undefined, createdAt: a.createdAt, updatedAt: a.updatedAt })),
+              .map((a): Account => ({
+                id: a.id,
+                name: a.name,
+                kind: a.kind as AccountKind,
+                heldAt: a.heldAt ?? undefined,
+                updateEvery: isRhythm(a.updateEvery) ? a.updateEvery : undefined,
+                createdAt: a.createdAt,
+                updatedAt: a.updatedAt,
+              })),
           isSynced,
         )
         if (!list) return
@@ -114,8 +122,10 @@ function useBackendNetWorth(): NetWorthApi {
   const writeAccount = accounts.write
   const addAccount = useCallback(
     (account: Account) => {
-      const { id, name, kind, heldAt } = account
-      void writeAccount(id, stamp(account), `add “${label(name)}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null }), { creates: true })
+      const { id, name, kind, heldAt, updateEvery } = account
+      void writeAccount(id, stamp(account), `add “${label(name)}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null }), {
+        creates: true,
+      })
     },
     [writeAccount],
   )
@@ -127,7 +137,7 @@ function useBackendNetWorth(): NetWorthApi {
       if (!account) return
       const shown = withFields(account, fields)
       void writeAccount(id, shown, `save “${label(shown.name)}”`, () =>
-        client!.models.NetWorthAccount.update({ id, name: fields.name, kind: fields.kind, heldAt: fields.heldAt ?? null }),
+        client!.models.NetWorthAccount.update({ id, name: fields.name, kind: fields.kind, heldAt: fields.heldAt ?? null, updateEvery: fields.updateEvery ?? null }),
       )
     },
     [accountList, writeAccount],

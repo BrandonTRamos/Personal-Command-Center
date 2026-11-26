@@ -1,18 +1,21 @@
 import { useMemo, useState } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, RepeatIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
-import type { Account, Balance } from '../data/types'
-import { toISODate } from '../lib/dates'
-import { balanceUpdated, formatMoney, isDebt, kindLabel, netWorthOn, type AccountRow, type KindShare } from '../lib/netWorth'
+import type { Account, Balance, NewTask, Task } from '../data/types'
+import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
+import { accountStatus, formatMoney, isDebt, kindLabel, needsUpdatingLabel, netWorthOn, offersReminder, reminderTask, type AccountRow, type KindShare } from '../lib/netWorth'
 import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
 
 type Props = {
+  /** The ordinary tasks, to tell whether an "Update net worth" task is already open. */
+  tasks: Pick<Task, 'title' | 'done'>[]
+  onAddTask: (task: NewTask) => { saved: Promise<boolean> }
   desktop?: boolean
   /** Phone: back to More. */
   onBack?: () => void
@@ -20,12 +23,29 @@ type Props = {
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
 
+// "Not now" on the monthly reminder, kept on this device (and kept at sign-out, like the theme).
+const REMINDER_OFF_KEY = 'cc-networth-reminder-off'
+function readReminderOff(): boolean {
+  try {
+    return localStorage.getItem(REMINDER_OFF_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function saveReminderOff() {
+  try {
+    localStorage.setItem(REMINDER_OFF_KEY, '1')
+  } catch {
+    // Private mode or blocked storage: it stays turned down until the page is opened again.
+  }
+}
+
 /**
  * More > Net worth: today's figure (Assets minus Debts) with its change over the chosen period, the chart, the Assets
  * and Debts totals, the bar of Asset Kinds and the Accounts grouped by Kind with a subtotal each. The only place in the
  * app that shows a dollar amount.
  */
-export function NetWorth({ desktop = false, onBack }: Props) {
+export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   const api = useNetWorth()
   const today = toISODate(useNow())
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
@@ -39,6 +59,24 @@ export function NetWorth({ desktop = false, onBack }: Props) {
   const change = changeLine(netWorthChange(points), today)
   const count = api.accounts.length
   const summary = !api.ready ? 'Loading…' : count ? `${count} ${count === 1 ? 'account' : 'accounts'}` : 'Add what you own and owe'
+
+  const needsUpdating = useMemo(() => needsUpdatingLabel(api.accounts, api.balances, today), [api.accounts, api.balances, today])
+  const [reminderOff, setReminderOff] = useState(readReminderOff)
+  // Once added: when the new task is due, until the page is left (or its save fails).
+  const [reminderAdded, setReminderAdded] = useState<string | null>(null)
+  const offerReminder = api.ready && offersReminder(api.accounts, tasks, reminderOff)
+  const remindMonthly = () => {
+    const task = reminderTask(today)
+    const { saved } = onAddTask(task)
+    setReminderAdded(task.due)
+    void saved.then((ok) => {
+      if (!ok) setReminderAdded(null)
+    })
+  }
+  const notNow = () => {
+    saveReminderOff()
+    setReminderOff(true)
+  }
 
   const addAccount = (account: Account, first?: Balance) => {
     api.addAccount(account)
@@ -108,6 +146,18 @@ export function NetWorth({ desktop = false, onBack }: Props) {
                 </div>
               </section>
               {day.shares.length > 0 && <KindBar shares={day.shares} />}
+              {needsUpdating && (
+                <p className="nw-needs-update">
+                  <ClockIcon size={16} />
+                  {needsUpdating}
+                </p>
+              )}
+              {offerReminder && <ReminderOffer onAccept={remindMonthly} onDecline={notNow} />}
+              {reminderAdded && !offerReminder && (
+                <p className="nw-reminder-added" role="status">
+                  Added to Tasks: Update net worth, due {weekdayShort(fromISODate(reminderAdded))}, {monthDay(fromISODate(reminderAdded))}, then on the 1st of every month.
+                </p>
+              )}
             </div>
 
             <div className="nw-groups stack-16">
@@ -122,7 +172,7 @@ export function NetWorth({ desktop = false, onBack }: Props) {
                   </h2>
                   <div className="card nw-list">
                     {group.rows.map((row) => (
-                      <AccountRowButton key={row.account.id} row={row} today={today} onOpen={() => setEditing({ id: row.account.id })} />
+                      <AccountRowButton key={row.account.id} row={row} balances={api.balances} today={today} onOpen={() => setEditing({ id: row.account.id })} />
                     ))}
                   </div>
                 </section>
@@ -172,15 +222,48 @@ function KindBar({ shares }: { shares: KindShare[] }) {
   )
 }
 
-/** An Account: its name, where it's held and when its Balance was last updated, then the Balance. */
-function AccountRowButton({ row, today, onOpen }: { row: AccountRow; today: string; onOpen: () => void }) {
+/** "Remind me monthly": an ordinary repeating task, offered until one is open or it's turned down on this device. */
+function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDecline: () => void }) {
+  return (
+    <section className="card nw-reminder" aria-label="Monthly reminder">
+      <div className="nw-reminder-text">
+        <RepeatIcon size={18} />
+        <p>Get a task on the 1st of each month to update your balances.</p>
+      </div>
+      <div className="nw-reminder-actions">
+        <button type="button" className="btn" onClick={onDecline}>
+          Not now
+        </button>
+        <button type="button" className="btn primary" onClick={onAccept}>
+          Remind me monthly
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * An Account: its name, where it's held and when its Balance was last updated (or the Out of date mark with that date,
+ * or No balance yet, both with a marker), then the Balance.
+ */
+function AccountRowButton({ row, balances, today, onOpen }: { row: AccountRow; balances: Balance[]; today: string; onOpen: () => void }) {
   const { account, balance } = row
-  const meta = [account.heldAt, balanceUpdated(balance, today)].filter(Boolean).join(' · ')
+  const status = accountStatus(account, balances, today)
   return (
     <button type="button" className="nw-row" onClick={onOpen}>
       <span className="nw-row-text">
         <span className="nw-row-name">{account.name}</span>
-        <span className="nw-row-meta">{meta}</span>
+        <span className="nw-row-meta">
+          {account.heldAt && `${account.heldAt} · `}
+          {status.needsUpdate ? (
+            <span className="nw-stale">
+              <ClockIcon size={13} strokeWidth={2.4} />
+              {status.text}
+            </span>
+          ) : (
+            status.text
+          )}
+        </span>
       </span>
       <span className="nw-row-amount" data-empty={!balance}>
         {balance ? formatMoney(balance.amount) : '—'}

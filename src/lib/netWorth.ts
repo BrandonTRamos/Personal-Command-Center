@@ -1,7 +1,7 @@
 // Net worth: every rule for Accounts and Balances, shared by the app and (later) the agent tools. No DOM or AWS imports.
 // Terms (Account, Kind, Asset / Debt, Balance) are defined in GLOSSARY.md; the spec is .scratch/net-worth-tracker/spec.md.
-import type { Account, AccountKind, Balance } from '../data/types'
-import { addDays, fromISODate, isISODate, toISODate } from './dates'
+import type { Account, AccountKind, Balance, NewTask, Task, UpdateRhythm } from '../data/types'
+import { addDays, dayDiff, fromISODate, isISODate, toISODate } from './dates'
 
 export const ACCOUNT_NAME_MAX = 100
 export const ACCOUNT_HELD_AT_MAX = 100
@@ -16,13 +16,24 @@ export const isKind = (value: unknown): value is AccountKind => typeof value ===
 /** Debt Accounts are Debts; every other Kind is an Asset. */
 export const isDebt = (kind: AccountKind) => kind === 'debt'
 
-/** What Brandon sets on an Account (not when it was made). An empty held at is left out. */
-export type AccountFields = Pick<Account, 'name' | 'kind' | 'heldAt'>
+/** The update rhythms an Account can have, in months, and how old its latest Balance may be before it's Out of date. */
+export const RHYTHMS: readonly UpdateRhythm[] = [1, 3, 6, 12]
+const OUT_OF_DATE_AFTER_DAYS: Record<UpdateRhythm, number> = { 1: 35, 3: 100, 6: 190, 12: 380 }
+export const isRhythm = (value: unknown): value is UpdateRhythm => (RHYTHMS as readonly unknown[]).includes(value)
+/** A new Account's rhythm: monthly, or every 6 months for Property (the house isn't flagged all year). */
+export const defaultRhythm = (kind: AccountKind): UpdateRhythm => (kind === 'property' ? 6 : 1)
+/** An Account's update rhythm: the one set on it, else its Kind's default. */
+export const rhythmOf = (account: Pick<Account, 'kind' | 'updateEvery'>): UpdateRhythm => account.updateEvery ?? defaultRhythm(account.kind)
+const RHYTHM_LABELS: Record<UpdateRhythm, string> = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Every year' }
+export const rhythmLabel = (every: UpdateRhythm) => RHYTHM_LABELS[every]
+
+/** What Brandon sets on an Account (not when it was made). An empty held at is left out, and so is an unset rhythm. */
+export type AccountFields = Pick<Account, 'name' | 'kind' | 'heldAt' | 'updateEvery'>
 export type AccountInput = { [K in keyof AccountFields]?: unknown }
 
 /** How each field is named in error messages: the agent tools' argument names by default. */
-export const MCP_ACCOUNT_NAMES: Record<keyof AccountFields, string> = { name: 'name', kind: 'kind', heldAt: 'held_at' }
-export const APP_ACCOUNT_NAMES: Record<keyof AccountFields, string> = { name: 'Name', kind: 'Kind', heldAt: 'Held at' }
+export const MCP_ACCOUNT_NAMES: Record<keyof AccountFields, string> = { name: 'name', kind: 'kind', heldAt: 'held_at', updateEvery: 'update_every' }
+export const APP_ACCOUNT_NAMES: Record<keyof AccountFields, string> = { name: 'Name', kind: 'Kind', heldAt: 'Held at', updateEvery: 'Update every' }
 
 type AccountCheck = { ok: true; fields: AccountFields } | { ok: false; error: string; existingId?: string }
 
@@ -43,9 +54,11 @@ export function checkAccount(input: AccountInput, context: { accounts: Account[]
   }
   if (!text.name) return { ok: false, error: `${names.name} is required` }
   if (!isKind(input.kind)) return { ok: false, error: `${names.kind} must be ${KINDS.map(kindLabel).join(', ').replace(/, (?=[^,]*$)/, ' or ')}` }
+  const { updateEvery } = input
+  if (updateEvery !== undefined && !isRhythm(updateEvery)) return { ok: false, error: `${names.updateEvery} must be 1, 3, 6 or 12 months` }
   const existing = context.accounts.find((a) => a.id !== context.id && sameName(a.name, text.name!))
   if (existing) return { ok: false, error: `You already have an account called ${existing.name.trim()}`, existingId: existing.id }
-  return { ok: true, fields: { name: text.name, kind: input.kind, ...(text.heldAt ? { heldAt: text.heldAt } : {}) } }
+  return { ok: true, fields: { name: text.name, kind: input.kind, ...(text.heldAt ? { heldAt: text.heldAt } : {}), ...(updateEvery !== undefined ? { updateEvery } : {}) } }
 }
 
 export const BALANCE_MAX = 1_000_000_000
@@ -176,6 +189,53 @@ export function balanceDay(date: string, today: string): string {
 export function balanceUpdated(balance: Balance | undefined, today: string): string {
   if (!balance) return 'No balance yet'
   return `Updated ${balanceDay(balance.date, today)}${balance.source ? ` by ${balance.source}` : ''}`
+}
+
+/** Whether an Account's figure can be trusted: its latest Balance within its rhythm, past it, or none yet. */
+export type Freshness = 'current' | 'out_of_date' | 'no_balance'
+
+/**
+ * Out of date: the Account's latest Balance is more than 35, 100, 190 or 380 days old for a rhythm of 1, 3, 6 or 12
+ * months (the rhythm plus a few days). It still counts toward Net worth at that Balance. Closed Accounts (issue 04)
+ * are never Out of date; leave them out before asking.
+ */
+export function freshness(account: Account, balances: Balance[], today: string): Freshness {
+  const latest = balanceOn(account.id, balances, today)
+  if (!latest) return 'no_balance'
+  const age = dayDiff(fromISODate(latest.date), fromISODate(today))
+  return age > OUT_OF_DATE_AFTER_DAYS[rhythmOf(account)] ? 'out_of_date' : 'current'
+}
+
+/** An Account row's freshness line, and whether it carries the needs-updating marker (never colour alone). */
+export function accountStatus(account: Account, balances: Balance[], today: string): { needsUpdate: boolean; text: string } {
+  const state = freshness(account, balances, today)
+  const updated = balanceUpdated(balanceOn(account.id, balances, today), today)
+  return { needsUpdate: state !== 'current', text: state === 'out_of_date' ? `Out of date · ${updated}` : updated }
+}
+
+/** "2 accounts need updating" (Out of date or no Balance yet) for the page, or null when none do. */
+export function needsUpdatingLabel(accounts: Account[], balances: Balance[], today: string): string | null {
+  const count = accounts.filter((a) => freshness(a, balances, today) !== 'current').length
+  if (!count) return null
+  return count === 1 ? '1 account needs updating' : `${count} accounts need updating`
+}
+
+/** The monthly reminder's title; an open task with this title (ignoring case) means the reminder is set up. */
+export const REMINDER_TITLE = 'Update net worth'
+
+/**
+ * Whether the page offers "Remind me monthly": while there are Accounts (issue 04: open ones), no open task is titled
+ * "Update net worth" (a waiting one is still open), and it wasn't turned down (Not now) on this device.
+ */
+export function offersReminder(accounts: Account[], tasks: Pick<Task, 'title' | 'done'>[], dismissed: boolean): boolean {
+  if (dismissed || accounts.length === 0) return false
+  return !tasks.some((t) => !t.done && sameName(t.title, REMINDER_TITLE))
+}
+
+/** The reminder: an ordinary task due the 1st of next month, repeating monthly on the 1st from its due date. */
+export function reminderTask(today: string): NewTask {
+  const d = fromISODate(today)
+  return { title: REMINDER_TITLE, due: toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 1)), repeat: 'FREQ=MONTHLY;BYMONTHDAY=1', repeatFrom: 'due' }
 }
 
 /**

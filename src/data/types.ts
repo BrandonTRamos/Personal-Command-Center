@@ -211,6 +211,9 @@ export type Vendor = {
 /** The one group an Account belongs to (Net worth). Debt Accounts are Debts; the rest are Assets. */
 export type AccountKind = 'retirement' | 'investments' | 'cash' | 'property' | 'debt'
 
+/** How often an Account's Balance should be updated, in months; past it the Account is Out of date. */
+export type UpdateRhythm = 1 | 3 | 6 | 12
+
 /** One thing with a dollar value that counts toward Net worth (Net worth page). Rules: src/lib/netWorth.ts. */
 export type Account = {
   id: string
@@ -219,6 +222,8 @@ export type Account = {
   kind: AccountKind
   /** Where it's held, e.g. "Fidelity". */
   heldAt?: string
+  /** Its update rhythm; unset = the Kind's default (`rhythmOf`: monthly, every 6 months for Property). */
+  updateEvery?: UpdateRhythm
   createdAt?: string
   updatedAt?: string
 }
