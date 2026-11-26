@@ -2,7 +2,7 @@
 // record_balance never returns a dollar amount: a key with only that permission can't learn Brandon's figures. Reading
 // them is get_net_worth, its own permission (both opt-in, OPT_IN_SCOPES in agent-keys/policy.ts).
 import type { Account, Balance } from '../../../src/data/types'
-import { balanceOn, closedAccounts, freshness, isClosed, netWorthOn, recordBalance } from '../../../src/lib/netWorth'
+import { balanceOn, byAccountName, closedAccounts, freshness, isClosed, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
 import { validateKeys } from './house'
 
 export type NetWorthStore = {
@@ -18,9 +18,7 @@ export type NetWorthStore = {
 /** A refusal the agent reads as text (server.ts shows only these and HouseError). */
 export class NetWorthError extends Error {}
 
-const byName = (a: Account, b: Account) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-const openAccounts = (accounts: Account[], today: string) => accounts.filter((a) => !isClosed(a, today)).sort(byName)
+const openAccounts = (accounts: Account[], today: string) => accounts.filter((a) => !isClosed(a, today)).sort(byAccountName)
 
 /** An open Account as a recording agent sees it: no amounts. `lastUpdated` null = no Balance yet. */
 function accountView(account: Account, balances: Balance[], today: string) {

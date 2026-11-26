@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { mockNetWorth } from '../data/mockNetWorth'
-import type { Account, AccountKind, Balance } from '../data/types'
+import type { Account, Balance } from '../data/types'
 import { backendConfigured, client } from './backend'
-import { isKind, isRhythm, type AccountFields } from './netWorth'
-import { existenceChanged } from './notificationSettings'
+import { accountLabel, type AccountFields } from './netWorth'
+import { accountsFromRows, balanceFromRow, saveBalanceRow } from './netWorthRows'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { useOptimisticList } from './useOptimistic'
@@ -14,8 +14,11 @@ export type NetWorthApi = {
   balances: Balance[]
   /** False until both lists (saved or live) have arrived. */
   ready: boolean
-  /** An Account checked with `checkAccount`, with its id made by the caller (so a first Balance can name it). */
-  addAccount: (account: Account) => void
+  /**
+   * An Account checked with `checkAccount`, with its id made by the caller so its first Balance (from `recordBalance`)
+   * can name it. That Balance is saved once the Account has been, so a failed add leaves no Balance behind.
+   */
+  addAccount: (account: Account, first?: Balance) => void
   /** Fields checked with `checkAccount`; an empty held at is cleared. */
   updateAccount: (id: string, fields: AccountFields) => void
   /** A Balance from `recordBalance`, and the one it replaces that day (same id), if any. */
@@ -28,7 +31,6 @@ export type NetWorthApi = {
   deleteAccount: (id: string) => void
 }
 
-const label = (name: string) => (name.length > 40 ? `${name.slice(0, 39)}…` : name)
 const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() })
 
 function withFields(account: Account, fields: AccountFields): Account {
@@ -49,7 +51,10 @@ function useLocalNetWorth(): NetWorthApi {
     accounts,
     balances,
     ready: true,
-    addAccount: useCallback((account: Account) => setAccounts((prev) => [...prev, stamp(account)]), []),
+    addAccount: useCallback((account: Account, first?: Balance) => {
+      setAccounts((prev) => [...prev, stamp(account)])
+      if (first) setBalances((prev) => [...prev, stamp(first)])
+    }, []),
     updateAccount: useCallback((id: string, fields: AccountFields) => setAccounts((prev) => prev.map((a) => (a.id === id ? withFields(a, fields) : a))), []),
     saveBalance: useCallback((balance: Balance) => setBalances((prev) => [...prev.filter((b) => b.id !== balance.id), stamp(balance)]), []),
     deleteBalance: useCallback((balance: Balance) => setBalances((prev) => prev.filter((b) => b.id !== balance.id)), []),
@@ -76,22 +81,7 @@ function useBackendNetWorth(): NetWorthApi {
   useEffect(() => {
     const sub = client!.models.NetWorthAccount.observeQuery(paged()).subscribe({
       next: ({ items, isSynced }) => {
-        const list = acceptAccounts(
-          () =>
-            items
-              .filter((a) => isKind(a.kind))
-              .map((a): Account => ({
-                id: a.id,
-                name: a.name,
-                kind: a.kind as AccountKind,
-                heldAt: a.heldAt ?? undefined,
-                updateEvery: isRhythm(a.updateEvery) ? a.updateEvery : undefined,
-                closedOn: a.closedOn ?? undefined,
-                createdAt: a.createdAt,
-                updatedAt: a.updatedAt,
-              })),
-          isSynced,
-        )
+        const list = acceptAccounts(() => accountsFromRows(items), isSynced)
         if (!list) return
         receiveAccounts(list)
         setAccountsReady(true)
@@ -109,19 +99,7 @@ function useBackendNetWorth(): NetWorthApi {
   useEffect(() => {
     const sub = client!.models.NetWorthBalance.observeQuery(paged()).subscribe({
       next: ({ items, isSynced }) => {
-        const list = acceptBalances(
-          () =>
-            items.map((b): Balance => ({
-              id: b.id,
-              accountId: b.accountId,
-              date: b.date,
-              amount: b.amount,
-              source: b.source ?? undefined,
-              createdAt: b.createdAt,
-              updatedAt: b.updatedAt,
-            })),
-          isSynced,
-        )
+        const list = acceptBalances(() => items.map(balanceFromRow), isSynced)
         if (!list) return
         receiveBalances(list)
         setBalancesReady(true)
@@ -135,23 +113,13 @@ function useBackendNetWorth(): NetWorthApi {
   }, [acceptBalances, receiveBalances, resumed])
 
   const writeAccount = accounts.write
-  const addAccount = useCallback(
-    (account: Account) => {
-      const { id, name, kind, heldAt, updateEvery } = account
-      void writeAccount(id, stamp(account), `add “${label(name)}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null }), {
-        creates: true,
-      })
-    },
-    [writeAccount],
-  )
-
   const accountList = accounts.items
   const updateAccount = useCallback(
     (id: string, fields: AccountFields) => {
       const account = accountList.find((a) => a.id === id)
       if (!account) return
       const shown = withFields(account, fields)
-      void writeAccount(id, shown, `save “${label(shown.name)}”`, () =>
+      void writeAccount(id, shown, `save “${accountLabel(shown)}”`, () =>
         client!.models.NetWorthAccount.update({ id, name: fields.name, kind: fields.kind, heldAt: fields.heldAt ?? null, updateEvery: fields.updateEvery ?? null }),
       )
     },
@@ -159,32 +127,41 @@ function useBackendNetWorth(): NetWorthApi {
   )
 
   const writeBalance = balances.write
-  const saveBalance = useCallback(
-    (balance: Balance, replaces?: Balance) => {
-      const name = accountList.find((a) => a.id === balance.accountId)?.name ?? 'the account'
-      const row = { id: balance.id, accountId: balance.accountId, date: balance.date, amount: balance.amount, source: balance.source ?? null }
-      const run = (kind: 'create' | 'update') => (kind === 'create' ? client!.models.NetWorthBalance.create(row) : client!.models.NetWorthBalance.update(row))
-      // One Balance per Account per day: the id is the same from every device, so if another device created (or
-      // deleted) that day's row since this list loaded, the first write is refused and the other one replaces it.
-      const order: ['create' | 'update', 'create' | 'update'] = replaces ? ['update', 'create'] : ['create', 'update']
+  // One Balance per Account per day: the id is the same from every device, so if another device created (or deleted)
+  // that day's row since this list loaded, the first write is refused and the other one replaces it (saveBalanceRow).
+  const writeBalanceOf = useCallback(
+    (account: Pick<Account, 'name'> | undefined, balance: Balance, replaces?: Balance) =>
       void writeBalance(
         balance.id,
         stamp(balance),
-        `save the balance for “${label(name)}”`,
-        async () => {
-          const first = await run(order[0])
-          return existenceChanged(first.errors) ? run(order[1]) : first
-        },
+        `save the balance for “${account ? accountLabel(account) : 'the account'}”`,
+        () => saveBalanceRow(balance, Boolean(replaces), { create: (row) => client!.models.NetWorthBalance.create(row), update: (row) => client!.models.NetWorthBalance.update(row) }),
         { creates: !replaces },
-      )
+      ),
+    [writeBalance],
+  )
+  const saveBalance = useCallback(
+    (balance: Balance, replaces?: Balance) => writeBalanceOf(accountList.find((a) => a.id === balance.accountId), balance, replaces),
+    [accountList, writeBalanceOf],
+  )
+
+  const addAccount = useCallback(
+    (account: Account, first?: Balance) => {
+      const { id, name, kind, heldAt, updateEvery } = account
+      void writeAccount(id, stamp(account), `add “${accountLabel(account)}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null }), {
+        creates: true,
+      }).then((ok) => {
+        // Its first Balance is saved once the Account has been, so a failed add leaves no Balance without an Account.
+        if (ok && first) writeBalanceOf(account, first)
+      })
     },
-    [accountList, writeBalance],
+    [writeAccount, writeBalanceOf],
   )
 
   const deleteBalance = useCallback(
     (balance: Balance) => {
-      const name = accountList.find((a) => a.id === balance.accountId)?.name ?? 'the account'
-      void writeBalance(balance.id, null, `delete a balance for “${label(name)}”`, () => client!.models.NetWorthBalance.delete({ id: balance.id }))
+      const account = accountList.find((a) => a.id === balance.accountId)
+      void writeBalance(balance.id, null, `delete a balance for “${account ? accountLabel(account) : 'the account'}”`, () => client!.models.NetWorthBalance.delete({ id: balance.id }))
     },
     [accountList, writeBalance],
   )
@@ -194,7 +171,7 @@ function useBackendNetWorth(): NetWorthApi {
     (id: string, closedOn: string | null) => {
       const account = accountList.find((a) => a.id === id)
       if (!account) return
-      void writeAccount(id, withClosed(account, closedOn), `${closedOn ? 'close' : 'reopen'} “${label(account.name)}”`, () => client!.models.NetWorthAccount.update({ id, closedOn }))
+      void writeAccount(id, withClosed(account, closedOn), `${closedOn ? 'close' : 'reopen'} “${accountLabel(account)}”`, () => client!.models.NetWorthAccount.update({ id, closedOn }))
     },
     [accountList, writeAccount],
   )
@@ -205,10 +182,10 @@ function useBackendNetWorth(): NetWorthApi {
       const account = accountList.find((a) => a.id === id)
       if (!account) return
       const history = balanceList.filter((b) => b.accountId === id)
-      void writeAccount(id, null, `delete “${label(account.name)}”`, () => client!.models.NetWorthAccount.delete({ id })).then((ok) => {
+      void writeAccount(id, null, `delete “${accountLabel(account)}”`, () => client!.models.NetWorthAccount.delete({ id })).then((ok) => {
         // Its Balances go once the Account's own delete has saved; until then (or if one fails) the rules ignore them.
         if (!ok) return
-        for (const b of history) void writeBalance(b.id, null, `delete a balance for “${label(account.name)}”`, () => client!.models.NetWorthBalance.delete({ id: b.id }))
+        for (const b of history) void writeBalance(b.id, null, `delete a balance for “${accountLabel(account)}”`, () => client!.models.NetWorthBalance.delete({ id: b.id }))
       })
     },
     [accountList, balanceList, writeAccount, writeBalance],

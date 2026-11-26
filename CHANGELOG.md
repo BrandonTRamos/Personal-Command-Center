@@ -17,6 +17,10 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Net worth can remind you: "Remind me monthly" adds an ordinary "Update net worth" task due on the 1st of every month, which you can move, edit or delete in Tasks like any other. "Not now" hides the offer on that device.
 - A notification when an Amplify build fails: "Build failed: Command Center" with the branch, the pull request and the build number. Tapping it opens the AWS page. It covers every app and branch; a failure that a later successful deploy has already fixed isn't sent. A newer failure on the same app and branch replaces the earlier notification. It's on by default; turn it off under Settings > Notifications > Failed builds.
 
+### Fixed
+- On the phone, an out-of-date account's "Out of date" note was cut off when the account also showed where it's held ("Nelnet · …"). The note now has its own line under it, so it's always readable; only a long agent name after the date is shortened.
+- Adding a Net worth account with a first balance while the account couldn't be saved (say you were offline) no longer leaves that balance stored on its own. The balance is now saved only once the account has been.
+
 ### Behind the scenes
 - Two small new database tables hold the Net worth accounts and their balances. At this size they cost well under a cent a month.
 

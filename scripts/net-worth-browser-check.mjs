@@ -155,6 +155,10 @@ for (const scheme of ['light', 'dark']) {
     const stale = page.locator('.nw-row').filter({ hasText: 'Student loan' })
     assert.match(await stale.locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
     assert.equal(await stale.locator('.nw-stale svg').count(), 1, 'a marker, not colour alone')
+    // Readable in full at every width: neither the mark nor where it's held is cut off.
+    for (const el of await stale.locator('.nw-stale-text, .nw-row-meta').all()) {
+      assert.ok(await el.evaluate((n) => n.scrollWidth <= n.clientWidth), `not cut off: ${await el.innerText()}`)
+    }
     assert.match(await stale.locator('.nw-row-amount').innerText(), /^\$/)
     assert.equal(await page.locator('.nw-stale').count(), 1, 'the other rows are current')
     await page.getByRole('region', { name: 'Monthly reminder' }).waitFor()

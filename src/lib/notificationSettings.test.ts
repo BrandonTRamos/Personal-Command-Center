@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../amplify/functions/notify/plan'
-import { existenceChanged, loadOutcome, saveOrder, settingsForRun } from './notificationSettings'
+import { loadOutcome, settingsForRun } from './notificationSettings'
 
 const row = {
   briefEnabled: false,
@@ -77,31 +77,5 @@ describe('settingsForRun (the push sender)', () => {
       ordersEnabled: DEFAULT_SETTINGS.ordersEnabled,
       bookingsEnabled: DEFAULT_SETTINGS.bookingsEnabled,
     })
-  })
-})
-
-describe('saveOrder', () => {
-  it('updates first when a row is known to exist, creating only if it has gone', () => {
-    expect(saveOrder('saved')).toEqual(['update', 'create'])
-  })
-
-  it('creates first when the server said there was none, updating if another device made it', () => {
-    expect(saveOrder('none')).toEqual(['create', 'update'])
-  })
-})
-
-describe('save fallbacks', () => {
-  const conditional = [{ errorType: 'DynamoDB:ConditionalCheckFailedException', message: 'The conditional request failed' }]
-
-  it('falls back when the write was refused because the row appeared or vanished', () => {
-    expect(existenceChanged(conditional)).toBe(true)
-    expect(existenceChanged([{ message: 'The conditional request failed' }])).toBe(true)
-  })
-
-  it('does not fall back on other errors or success', () => {
-    expect(existenceChanged([{ message: 'Network error' }])).toBe(false)
-    expect(existenceChanged([{ message: 'Unauthorized', errorType: 'Unauthorized' }])).toBe(false)
-    expect(existenceChanged(undefined)).toBe(false)
-    expect(existenceChanged([])).toBe(false)
   })
 })

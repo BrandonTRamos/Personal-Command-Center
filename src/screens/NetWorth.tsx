@@ -19,7 +19,9 @@ import {
   needsUpdatingLabel,
   netWorthOn,
   offersReminder,
+  readReminderOff,
   reminderTask,
+  saveReminderOff,
   type AccountRow,
   type KindShare,
 } from '../lib/netWorth'
@@ -38,23 +40,6 @@ type Props = {
 }
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
-
-// "Not now" on the monthly reminder, kept on this device (and kept at sign-out, like the theme).
-const REMINDER_OFF_KEY = 'cc-networth-reminder-off'
-function readReminderOff(): boolean {
-  try {
-    return localStorage.getItem(REMINDER_OFF_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-function saveReminderOff() {
-  try {
-    localStorage.setItem(REMINDER_OFF_KEY, '1')
-  } catch {
-    // Private mode or blocked storage: it stays turned down until the page is opened again.
-  }
-}
 
 /**
  * More > Net worth: today's figure (Assets minus Debts) with its change over the chosen period, the chart, the Assets
@@ -112,10 +97,6 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     setReminderOff(true)
   }
 
-  const addAccount = (account: Account, first?: Balance) => {
-    api.addAccount(account)
-    if (first) api.saveBalance(first)
-  }
 
   return (
     <>
@@ -263,7 +244,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           balances={api.balances}
           today={today}
           hidden={hidden}
-          onAdd={addAccount}
+          onAdd={api.addAccount}
           onUpdate={api.updateAccount}
           onBalance={api.saveBalance}
           onDeleteBalance={api.deleteBalance}
@@ -333,8 +314,8 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
 }
 
 /**
- * An Account: its name, where it's held and when its Balance was last updated (or the Out of date mark with that date,
- * or No balance yet, both with a marker), then the Balance.
+ * An Account: its name, where it's held and when its Balance was last updated (or, on a line of its own, the Out of
+ * date mark with that date, or No balance yet, both with a marker), then the Balance.
  */
 function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: AccountRow; balances: Balance[]; today: string; hidden: boolean; onOpen: () => void }) {
   const { account, balance } = row
@@ -343,17 +324,21 @@ function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: Accou
     <button type="button" className="nw-row" onClick={onOpen}>
       <span className="nw-row-text">
         <span className="nw-row-name">{account.name}</span>
-        <span className="nw-row-meta">
-          {account.heldAt && `${account.heldAt} · `}
-          {status.needsUpdate ? (
-            <span className="nw-stale">
+        {status.needsUpdate ? (
+          // The mark gets a line of its own so it's never cut off on the phone; only a long agent name is shortened.
+          <>
+            {account.heldAt && <span className="nw-row-meta">{account.heldAt}</span>}
+            <span className="nw-row-meta nw-stale">
               <ClockIcon size={13} strokeWidth={2.4} />
-              {status.text}
+              <span className="nw-stale-text">{status.text}</span>
             </span>
-          ) : (
-            status.text
-          )}
-        </span>
+          </>
+        ) : (
+          <span className="nw-row-meta">
+            {account.heldAt && `${account.heldAt} · `}
+            {status.text}
+          </span>
+        )}
       </span>
       <span className="nw-row-amount" data-empty={!balance}>
         {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}

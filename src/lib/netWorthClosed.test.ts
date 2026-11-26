@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { APP_ACCOUNT_NAMES, checkAccount, checkClose, checkReopen, closedAccounts, closedLine, correctBalance, deleteAccountMessage, freshness, isClosed, needsUpdatingLabel, netWorthOn, offersReminder, recordBalance } from './netWorth'
+import { checkAccount, checkClose, checkReopen, closedAccounts, closedLine, correctBalance, deleteAccountMessage, freshness, isClosed, needsUpdatingLabel, netWorthOn, offersReminder, recordBalance } from './netWorth'
 import { netWorthChart } from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
@@ -114,7 +114,7 @@ describe('names and Closed Accounts', () => {
 
   it('still refuses an open Account named like another open one', () => {
     const open = account({ id: 'o', name: '401k' })
-    expect(checkAccount({ name: '401k', kind: 'retirement' }, { accounts: [closed, open] }, APP_ACCOUNT_NAMES)).toEqual({
+    expect(checkAccount({ name: '401k', kind: 'retirement' }, { accounts: [closed, open] })).toEqual({
       ok: false,
       error: 'You already have an account called 401k',
       existingId: 'o',

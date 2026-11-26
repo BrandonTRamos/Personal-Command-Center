@@ -2,6 +2,7 @@
 import type { Order, OrderStatus } from '../data/types'
 import { dayLabel } from './briefings'
 import { toISODate } from './dates'
+import { messageLabel } from './messageLabel'
 
 export const ORDER_STATUSES: readonly { id: OrderStatus; label: string; open: boolean }[] = [
   { id: 'ordered', label: 'Ordered', open: true },
@@ -112,8 +113,7 @@ export function checkOrder(input: OrderInput, names: Record<keyof OrderFields, s
 
 /** How an order is named in messages ("Couldn't delete “…”"). */
 export function orderLabel(order: Pick<Order, 'item'>): string {
-  const name = order.item.trim()
-  return name.length > 40 ? `${name.slice(0, 39)}…` : name
+  return messageLabel(order.item)
 }
 
 /** Last day it's expected: the window's end, else the date. */

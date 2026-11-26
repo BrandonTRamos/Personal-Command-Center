@@ -4,7 +4,7 @@ import { addDays, fromISODate, toISODate } from '../lib/dates'
 import {
   ACCOUNT_HELD_AT_MAX,
   ACCOUNT_NAME_MAX,
-  APP_ACCOUNT_NAMES,
+  accountChanged,
   balanceOn,
   balanceUpdated,
   checkAccount,
@@ -18,7 +18,6 @@ import {
   kindLabel,
   recordBalance,
   RHYTHMS,
-  rhythmOf,
   type AccountFields,
 } from '../lib/netWorth'
 import { shownMoney } from '../lib/hideAmounts'
@@ -71,7 +70,7 @@ export function AccountSheet({ account, accounts, balances, today, hidden = fals
   // A missing name or Kind is pointed out once Save is tried; a duplicate name shows while typing.
   const [tried, setTried] = useState(false)
 
-  const check = checkAccount({ name, kind, heldAt, updateEvery }, { accounts, id: account?.id }, APP_ACCOUNT_NAMES)
+  const check = checkAccount({ name, kind, heldAt, updateEvery }, { accounts, id: account?.id })
   // A new Account's id is made now, so its first Balance can name it; it isn't in the list yet, so the Balance is
   // checked against it as it will be saved.
   const [newId] = useState(() => crypto.randomUUID())
@@ -91,12 +90,7 @@ export function AccountSheet({ account, accounts, balances, today, hidden = fals
     if (!check.ok || (balance && !balance.ok)) return
     const recorded = balance?.ok ? balance : undefined
     if (account) {
-      const changed =
-        check.fields.name !== account.name ||
-        check.fields.kind !== account.kind ||
-        (check.fields.heldAt ?? '') !== (account.heldAt ?? '') ||
-        updateEvery !== rhythmOf(account)
-      if (changed) onUpdate(account.id, check.fields)
+      if (accountChanged(account, check.fields)) onUpdate(account.id, check.fields)
       if (recorded) onBalance(recorded.balance, recorded.replaces)
     } else {
       onAdd({ id: newId, ...check.fields }, recorded?.balance)

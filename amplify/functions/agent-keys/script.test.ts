@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_SCOPES, TOOL_SCOPES } from './policy'
 
 describe('terminal key setup', () => {
   it('stores scoped, expiring keys and rejects invalid permissions before AWS', () => {
@@ -38,5 +39,13 @@ describe('terminal key setup', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('offers every tool in policy.ts and defaults to the same tools as a key made without a list', () => {
+    const script = readFileSync(resolve('scripts/new-agent-key.sh'), 'utf8')
+    const allowed = /const allowed = \[([^\]]*)\]/.exec(script)?.[1]
+    const defaults = /scopes=\$\{3-([a-z_,]*)\}/.exec(script)?.[1]
+    expect(allowed?.split(',').map((s) => s.trim().replace(/'/g, ''))).toEqual([...TOOL_SCOPES])
+    expect(defaults?.split(',')).toEqual([...DEFAULT_SCOPES])
   })
 })

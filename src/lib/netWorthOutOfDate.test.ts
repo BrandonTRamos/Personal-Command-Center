@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Task } from '../data/types'
 import { ruleLabel, upcoming } from './repeat'
-import { accountStatus, APP_ACCOUNT_NAMES, checkAccount, freshness, needsUpdatingLabel, netWorthOn, offersReminder, reminderTask, rhythmOf } from './netWorth'
+import { accountStatus, checkAccount, freshness, needsUpdatingLabel, netWorthOn, offersReminder, readReminderOff, reminderTask, rhythmOf, saveReminderOff } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -24,7 +24,7 @@ describe('update rhythm', () => {
       })
     }
     for (const every of [0, 2, 24, '1', 1.5]) {
-      expect(checkAccount({ name: 'House', kind: 'property', updateEvery: every }, { accounts: [] }, APP_ACCOUNT_NAMES)).toEqual({
+      expect(checkAccount({ name: 'House', kind: 'property', updateEvery: every }, { accounts: [] })).toEqual({
         ok: false,
         error: 'Update every must be 1, 3, 6 or 12 months',
       })
@@ -122,5 +122,30 @@ describe('the monthly reminder', () => {
     expect(reminderTask('2026-12-01').due).toBe('2027-01-01')
     expect(reminderTask('2026-12-31').due).toBe('2027-01-01')
     expect(reminderTask('2027-01-31').due).toBe('2027-02-01')
+  })
+})
+
+describe('“Not now” on the reminder, kept on this device', () => {
+  const memory = () => {
+    const items = new Map<string, string>()
+    return { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => void items.set(k, v), removeItem: (k: string) => void items.delete(k) }
+  }
+
+  it('is off until turned down, then stays turned down', () => {
+    const storage = memory()
+    expect(readReminderOff(() => storage)).toBe(false)
+    saveReminderOff(() => storage)
+    expect(readReminderOff(() => storage)).toBe(true)
+    expect(storage.getItem('cc-networth-reminder-off')).toBe('1')
+  })
+
+  it('still works when the browser won’t store it', () => {
+    const blocked = () => {
+      throw new Error('SecurityError')
+    }
+    const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError') }, removeItem: () => {} }
+    expect(readReminderOff(blocked)).toBe(false)
+    expect(() => saveReminderOff(blocked)).not.toThrow()
+    expect(() => saveReminderOff(() => full)).not.toThrow()
   })
 })

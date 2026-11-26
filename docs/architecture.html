@@ -610,12 +610,12 @@ const FEATURES = [
     what: 'One figure for what you own minus what you owe, with Assets and Debts totals, a bar of how the Assets split across Retirement, Investments, Cash and Property, and the Accounts grouped by Kind with a subtotal each. + adds an Account (name, Kind, where it\'s held, an optional first Balance); tapping one opens its sheet to record a Balance or rename it, change its Kind (it says first that the whole history moves) or where it\'s held. Dollar amounts show only on this page. Phone: More > Net worth; desktop: Net worth in the sidebar.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'The page keeps live lists of NetWorthAccount and NetWorthBalance rows (useNetWorth, started with the lazy-loaded page), saved on the device for a quick start and cleared at sign-out.',
+      'The page keeps live lists of NetWorthAccount and NetWorthBalance rows (useNetWorth, started with the lazy-loaded page), saved on the device for a quick start and cleared at sign-out. netWorthRows.ts (pure, shared with the MCP function) reads the rows and saves a Balance (create or update, then the other if another device changed that day\'s row); a new Account\'s first Balance is saved once the Account has.',
       'netWorth.ts holds every rule (shared with the agent tools): checkAccount (name up to 100 and unique ignoring case, a Kind, held at up to 100), parseAmount ("$268,400.50" or 268400.5; 0 to $1,000,000,000, cents at most), recordBalance (what to write, or why not) and netWorthOn (each Account at its latest Balance on or before the day; Assets minus Debts; groups, subtotals and the bar\'s shares, added in whole cents).',
       'A Balance\'s id is its Account\'s id and date (balanceId), so recording again that day replaces it. The write tries create (or update when one is known) and, if another device changed that row since, the other one.',
       'Adds and edits show at once (useOptimisticList); a failed save puts the list back and shows the red message. Demo mode has ten Accounts in every Kind with a year of monthly Balances, one of them Closed (mockNetWorth).',
     ],
-    files: ['src/lib/netWorth.ts', 'src/lib/useNetWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/networth.css', 'src/data/mockNetWorth.ts', 'amplify/data/resource.ts'],
+    files: ['src/lib/netWorth.ts', 'src/lib/netWorthRows.ts', 'src/lib/useNetWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/networth.css', 'src/data/mockNetWorth.ts', 'amplify/data/resource.ts'],
   },
   {
     id: 'net-worth-history', area: 'Net worth', name: 'Net worth over time',

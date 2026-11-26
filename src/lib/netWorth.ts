@@ -2,6 +2,8 @@
 // Terms (Account, Kind, Asset / Debt, Balance) are defined in GLOSSARY.md; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, AccountKind, Balance, NewTask, Task, UpdateRhythm } from '../data/types'
 import { addDays, dayDiff, fromISODate, isISODate, toISODate } from './dates'
+import { deviceFlag, type FlagStore } from './deviceFlag'
+import { messageLabel } from './messageLabel'
 
 export const ACCOUNT_NAME_MAX = 100
 export const ACCOUNT_HELD_AT_MAX = 100
@@ -31,19 +33,22 @@ export const rhythmLabel = (every: UpdateRhythm) => RHYTHM_LABELS[every]
 export type AccountFields = Pick<Account, 'name' | 'kind' | 'heldAt' | 'updateEvery'>
 export type AccountInput = { [K in keyof AccountFields]?: unknown }
 
-/** How each field is named in error messages: the agent tools' argument names by default. */
-export const MCP_ACCOUNT_NAMES: Record<keyof AccountFields, string> = { name: 'name', kind: 'kind', heldAt: 'held_at', updateEvery: 'update_every' }
-export const APP_ACCOUNT_NAMES: Record<keyof AccountFields, string> = { name: 'Name', kind: 'Kind', heldAt: 'Held at', updateEvery: 'Update every' }
+/** How each field is named in error messages (Accounts are added and edited in the app only). */
+const names: Record<keyof AccountFields, string> = { name: 'Name', kind: 'Kind', heldAt: 'Held at', updateEvery: 'Update every' }
 
 type AccountCheck = { ok: true; fields: AccountFields } | { ok: false; error: string; existingId?: string }
 
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** Two names (or titles) that match apart from case and surrounding spaces. */
+export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** How an Account is named in messages ("Couldn't save “…”"). */
+export const accountLabel = (account: Pick<Account, 'name'>) => messageLabel(account.name)
 
 /**
  * Trimmed fields, or why they can't be saved. A second open Account with the same name (ignoring case) is refused
  * with the existing one's id; `id` is the Account being edited.
  */
-export function checkAccount(input: AccountInput, context: { accounts: Account[]; id?: string }, names: Record<keyof AccountFields, string> = MCP_ACCOUNT_NAMES): AccountCheck {
+export function checkAccount(input: AccountInput, context: { accounts: Account[]; id?: string }): AccountCheck {
   const text: Partial<Record<'name' | 'heldAt', string>> = {}
   for (const [key, max] of [['name', ACCOUNT_NAME_MAX], ['heldAt', ACCOUNT_HELD_AT_MAX]] as const) {
     const raw = input[key]
@@ -61,6 +66,16 @@ export function checkAccount(input: AccountInput, context: { accounts: Account[]
   const existing = editing && !isOpen(editing) ? undefined : context.accounts.find((a) => a.id !== context.id && isOpen(a) && sameName(a.name, text.name!))
   if (existing) return { ok: false, error: `You already have an account called ${existing.name.trim()}`, existingId: existing.id }
   return { ok: true, fields: { name: text.name, kind: input.kind, ...(text.heldAt ? { heldAt: text.heldAt } : {}), ...(updateEvery !== undefined ? { updateEvery } : {}) } }
+}
+
+/** Whether saving `fields` would change the Account (an unset rhythm and its Kind's default are the same). */
+export function accountChanged(account: Account, fields: AccountFields): boolean {
+  return (
+    fields.name !== account.name ||
+    fields.kind !== account.kind ||
+    (fields.heldAt ?? '') !== (account.heldAt ?? '') ||
+    rhythmOf(fields) !== rhythmOf(account)
+  )
 }
 
 /** Whether a Closed Account can be reopened: not while another open Account has its name (ignoring case). */
@@ -230,7 +245,8 @@ export type NetWorthDay = {
 /** Adds dollar amounts in whole cents, so $0.10 + $0.20 is $0.30. */
 const sum = (amounts: number[]) => amounts.reduce((cents, a) => cents + Math.round(a * 100), 0) / 100
 
-const byName = (a: Account, b: Account) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
+/** Accounts by name ignoring case, then id. */
+export const byAccountName = (a: Account, b: Account) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
 
 /**
  * Net worth on a day: each Account at its Balance on that day, Assets minus Debts, with the page's groups and the
@@ -241,7 +257,7 @@ export function netWorthOn(accounts: Account[], balances: Balance[], day: string
   for (const kind of KINDS) {
     const rows = accounts
       .filter((a) => a.kind === kind && !isClosed(a, day))
-      .sort(byName)
+      .sort(byAccountName)
       .map((account) => ({ account, balance: balanceOn(account.id, balances, day) }))
     if (rows.length) groups.push({ kind, rows, total: sum(rows.map((r) => r.balance?.amount ?? 0)) })
   }
@@ -298,7 +314,7 @@ export function needsUpdatingLabel(accounts: Account[], balances: Balance[], tod
 
 /** The page's Closed list: the Accounts Closed by today, most recently closed first, then by name. */
 export const closedAccounts = (accounts: Account[], today: string) =>
-  accounts.filter((a) => isClosed(a, today)).sort((a, b) => b.closedOn!.localeCompare(a.closedOn!) || byName(a, b))
+  accounts.filter((a) => isClosed(a, today)).sort((a, b) => b.closedOn!.localeCompare(a.closedOn!) || byAccountName(a, b))
 
 /** A Closed Account's line: "Closed Sep 15" (with the year when it isn't this year). */
 export const closedLine = (account: Pick<Account, 'closedOn'>, today: string) => (account.closedOn ? `Closed ${shortDay(account.closedOn, today)}` : '')
@@ -313,6 +329,13 @@ export function deleteAccountMessage(account: Pick<Account, 'name'>, balances: n
 
 /** The monthly reminder's title; an open task with this title (ignoring case) means the reminder is set up. */
 export const REMINDER_TITLE = 'Update net worth'
+
+// "Not now" on the monthly reminder, kept on this device (and kept at sign-out, like the theme).
+const reminderOff = deviceFlag('cc-networth-reminder-off')
+/** Whether the monthly reminder was turned down (Not now) on this device; no when the browser won't say. */
+export const readReminderOff = (store?: () => FlagStore) => reminderOff.read(store)
+/** Remembers Not now; if the browser won't store it, it lasts until the page is opened again. */
+export const saveReminderOff = (store?: () => FlagStore) => reminderOff.save(true, store)
 
 /**
  * Whether the page offers "Remind me monthly": while there are open Accounts, no open task is titled

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { APP_ACCOUNT_NAMES, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { accountChanged, accountLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -15,15 +15,15 @@ describe('checkAccount', () => {
   })
 
   it('refuses a missing name or an unknown Kind, naming the field', () => {
-    expect(checkAccount({ name: '  ', kind: 'cash' }, { accounts: [] }, APP_ACCOUNT_NAMES)).toEqual({ ok: false, error: 'Name is required' })
-    expect(checkAccount({ name: 'Checking', kind: 'savings' }, { accounts: [] }, APP_ACCOUNT_NAMES)).toEqual({
+    expect(checkAccount({ name: '  ', kind: 'cash' }, { accounts: [] })).toEqual({ ok: false, error: 'Name is required' })
+    expect(checkAccount({ name: 'Checking', kind: 'savings' }, { accounts: [] })).toEqual({
       ok: false,
       error: 'Kind must be Retirement, Investments, Cash, Property or Debt',
     })
   })
 
   it('refuses a name or held at over 100 characters', () => {
-    const check = (input: object) => checkAccount({ name: 'Checking', kind: 'cash', ...input }, { accounts: [] }, APP_ACCOUNT_NAMES)
+    const check = (input: object) => checkAccount({ name: 'Checking', kind: 'cash', ...input }, { accounts: [] })
     expect(check({ name: 'x'.repeat(100) }).ok).toBe(true)
     expect(check({ name: 'x'.repeat(101) })).toEqual({ ok: false, error: 'Name must be at most 100 characters' })
     expect(check({ heldAt: 'x'.repeat(101) })).toEqual({ ok: false, error: 'Held at must be at most 100 characters' })
@@ -31,7 +31,7 @@ describe('checkAccount', () => {
 
   it('refuses a second Account with the same name, ignoring case, but not the one being renamed', () => {
     const accounts = [account({ id: 'k', name: 'Fidelity 401k' })]
-    expect(checkAccount({ name: ' fidelity 401K ', kind: 'investments' }, { accounts }, APP_ACCOUNT_NAMES)).toEqual({
+    expect(checkAccount({ name: ' fidelity 401K ', kind: 'investments' }, { accounts })).toEqual({
       ok: false,
       error: 'You already have an account called Fidelity 401k',
       existingId: 'k',
@@ -333,5 +333,30 @@ describe('an Account’s Balance history', () => {
         today,
       ).netWorth,
     ).toBe(95_000)
+  })
+})
+
+describe('accountChanged', () => {
+  const saved: Account = { id: 'a', name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity' }
+  const same = { name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity', updateEvery: 1 } as const
+
+  it('is false when the sheet saves what the Account already has, incl. its Kind’s default rhythm', () => {
+    expect(accountChanged(saved, same)).toBe(false)
+    expect(accountChanged({ ...saved, kind: 'property', updateEvery: undefined }, { ...same, kind: 'property', updateEvery: 6 })).toBe(false)
+    expect(accountChanged({ ...saved, heldAt: undefined }, { name: saved.name, kind: 'retirement' })).toBe(false)
+  })
+
+  it('is true when the name, Kind, where it’s held or rhythm changes', () => {
+    expect(accountChanged(saved, { ...same, name: 'Fidelity 401(k)' })).toBe(true)
+    expect(accountChanged(saved, { ...same, kind: 'investments' })).toBe(true)
+    expect(accountChanged(saved, { ...same, heldAt: undefined })).toBe(true)
+    expect(accountChanged(saved, { ...same, updateEvery: 3 })).toBe(true)
+  })
+})
+
+describe('accountLabel', () => {
+  it('names an Account in messages, cut to 40 characters', () => {
+    expect(accountLabel({ name: 'Fidelity 401k' })).toBe('Fidelity 401k')
+    expect(accountLabel({ name: 'x'.repeat(50) })).toBe(`${'x'.repeat(39)}…`)
   })
 })
