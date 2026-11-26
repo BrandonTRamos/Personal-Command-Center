@@ -63,7 +63,7 @@ describe('a Balance on a Closed Account', () => {
   const context = { accounts, balances: [], today: '2026-11-26' }
 
   it('is refused on or after the closing date, with a plain message', () => {
-    const refused = { ok: false, error: 'Old 401k was closed on Oct 15, so it can’t have a balance from then on.' }
+    const refused = { ok: false, error: 'Old 401k was closed on Oct 15. A balance can only be recorded for a day before then.' }
     expect(recordBalance({ accountId: 'k', amount: '100', date: '2026-10-15' }, context)).toEqual(refused)
     expect(recordBalance({ accountId: 'k', amount: '100', date: '2026-11-01' }, context)).toEqual(refused)
   })

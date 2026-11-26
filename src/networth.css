@@ -165,3 +165,5 @@
 .account-lifecycle .btn { min-height: 44px; }
 .account-lifecycle-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
 .account-lifecycle-actions .link-btn { min-height: 44px; font-size: 14px; }
+/* The header's Hide amounts button beside +. */
+.nw-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

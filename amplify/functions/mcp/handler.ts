@@ -4,7 +4,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
+import type { Account, AccountKind, Balance, HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -18,6 +18,8 @@ import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import type { GraphQLQuery } from 'aws-amplify/api'
 import { createKeyAuthenticator } from './access'
 import type { HomeFactStore, VendorStore } from './homeProfile'
+import type { NetWorthStore } from './netWorth'
+import { isKind, isRhythm } from '../../../src/lib/netWorth'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -166,6 +168,43 @@ const vendors: VendorStore = {
   },
 }
 
+type AccountRow = Schema['NetWorthAccount']['type']
+type BalanceRow = Schema['NetWorthBalance']['type']
+
+const toAccount = (a: AccountRow): Account => ({
+  id: a.id,
+  name: a.name,
+  kind: a.kind as AccountKind,
+  heldAt: a.heldAt ?? undefined,
+  updateEvery: isRhythm(a.updateEvery) ? a.updateEvery : undefined,
+  closedOn: a.closedOn ?? undefined,
+  createdAt: a.createdAt,
+  updatedAt: a.updatedAt,
+})
+const toBalance = (b: BalanceRow): Balance => ({ id: b.id, accountId: b.accountId, date: b.date, amount: b.amount, source: b.source ?? undefined })
+
+/** A write refused because the row's existence changed since it was read (another device created or deleted it). */
+const existenceChanged = (errors: unknown) =>
+  Array.isArray(errors) && errors.some((e: { errorType?: string; message?: string }) => /ConditionalCheckFailed/i.test(e.errorType ?? '') || /conditional request failed/i.test(e.message ?? ''))
+
+const netWorth: NetWorthStore = {
+  async accounts() {
+    // An Account with an unknown Kind is left out, as the app does.
+    return (await listAll((nextToken) => client.models.NetWorthAccount.list({ limit: PAGE_SIZE, nextToken }))).filter((a) => isKind(a.kind)).map(toAccount)
+  },
+  async balances() {
+    return (await listAll((nextToken) => client.models.NetWorthBalance.list({ limit: PAGE_SIZE, nextToken }))).map(toBalance)
+  },
+  async saveBalance(balance, replaces) {
+    const row = { id: balance.id, accountId: balance.accountId, date: balance.date, amount: balance.amount, source: balance.source ?? null }
+    const run = (kind: 'create' | 'update') => (kind === 'create' ? client.models.NetWorthBalance.create(row) : client.models.NetWorthBalance.update(row))
+    // One per Account per day, the same id from every device: like the app, try the other write if this one was refused.
+    const [first, second] = replaces ? (['update', 'create'] as const) : (['create', 'update'] as const)
+    const res = await run(first)
+    checked(existenceChanged(res.errors) ? await run(second) : res)
+  },
+}
+
 const maintenance = maintenanceDataStore({
   get: id => client.models.Task.get({ id }),
   list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
@@ -182,6 +221,7 @@ const store: Store = {
   maintenance,
   homeFacts,
   vendors,
+  netWorth,
   authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {

@@ -129,21 +129,55 @@ const shortDay = (date: string, today: string) => (date.slice(0, 4) === today.sl
 /** A Balance's id: its Account and day, so recording again that day (from any device or agent) writes the same row. */
 export const balanceId = (accountId: string, date: string) => `${accountId}:${date}`
 
-export type BalanceInput = { accountId: string; amount: unknown; date: unknown }
+export type BalanceInput = {
+  accountId: string
+  amount: unknown
+  date: unknown
+  /** An agent's confirmation that a figure far from the Balance in force is right (the swing check). */
+  confirm?: boolean
+}
 export type BalanceContext = {
   accounts: Account[]
   balances: Balance[]
   /** Today in the app's timezone, `YYYY-MM-DD`. */
   today: string
-  /** The agent recording it; left out when Brandon is. */
+  /** The agent recording it; left out when Brandon is. Only an agent's Balance gets the swing check. */
   by?: string
 }
-/** The Balance to write, and the one recorded that day it replaces (same id). */
-export type BalanceRecord = { ok: true; balance: Balance; replaces: Balance | undefined } | { ok: false; error: string }
+/**
+ * The Balance to write, and the one recorded that day it replaces (same id). `needsConfirm`: refused only by the swing
+ * check, so the same call with `confirm: true` records it.
+ */
+export type BalanceRecord = { ok: true; balance: Balance; replaces: Balance | undefined } | { ok: false; error: string; needsConfirm?: true }
+
+/** The swing check's limits: an agent's Balance more than 25% and more than $1,000 from the one in force needs confirming. */
+export const SWING_SHARE = 0.25
+export const SWING_FLOOR = 1_000
+
+/**
+ * The Balance an agent's figure is compared with: the one in force on that date, else the next later one. Undefined
+ * with no Balance yet.
+ */
+function swingBase(accountId: string, balances: Balance[], date: string): Balance | undefined {
+  const before = balanceOn(accountId, balances, date)
+  if (before) return before
+  let next: Balance | undefined
+  for (const b of balances) if (b.accountId === accountId && b.date > date && (!next || b.date < next.date)) next = b
+  return next
+}
+
+/** Whether an amount is more than 25% and more than $1,000 away from the one compared with (none or zero: never). */
+function swings(amount: number, base: Balance | undefined): boolean {
+  if (!base || base.amount === 0) return false
+  const baseCents = Math.round(base.amount * 100)
+  const diffCents = Math.abs(Math.round(amount * 100) - baseCents)
+  return diffCents > SWING_FLOOR * 100 && diffCents > Math.abs(baseCents) * SWING_SHARE
+}
 
 /**
  * What recording a Balance writes, or why it can't. One per Account per day: a second one replaces the first. A Closed
- * Account takes Balances only for days before its closing date (filling in history).
+ * Account takes Balances only for days before it closed. An agent's figure far from the Balance in force is refused
+ * unless confirmed; the refusal never states that Balance, so a recording-only agent can't learn it.
  */
 export function recordBalance(input: BalanceInput, context: BalanceContext): BalanceRecord {
   const account = context.accounts.find((a) => a.id === input.accountId)
@@ -151,9 +185,18 @@ export function recordBalance(input: BalanceInput, context: BalanceContext): Bal
   const { date } = input
   if (typeof date !== 'string' || !isISODate(date)) return { ok: false, error: 'The date should be a real day, like 2026-11-01.' }
   if (date > context.today) return { ok: false, error: 'A balance can’t be dated in the future.' }
-  if (isClosed(account, date)) return { ok: false, error: `${account.name.trim()} was closed on ${shortDay(account.closedOn!, context.today)}, so it can’t have a balance from then on.` }
+  if (isClosed(account, date)) {
+    return { ok: false, error: `${account.name.trim()} was closed on ${shortDay(account.closedOn!, context.today)}. A balance can only be recorded for a day before then.` }
+  }
   const amount = parseAmount(input.amount)
   if (!amount.ok) return amount
+  if (context.by && input.confirm !== true && swings(amount.amount, swingBase(account.id, context.balances, date))) {
+    return {
+      ok: false,
+      needsConfirm: true,
+      error: `That amount is more than ${SWING_SHARE * 100}% and more than ${formatMoney(SWING_FLOOR)} away from the balance ${account.name.trim()} already has around ${date}. Check it for a missing or extra digit. If it’s right, send the same call again with confirm: true.`,
+    }
+  }
   const id = balanceId(account.id, date)
   const balance: Balance = { id, accountId: account.id, date, amount: amount.amount, ...(context.by ? { source: context.by } : {}) }
   return { ok: true, balance, replaces: context.balances.find((b) => b.id === id) }

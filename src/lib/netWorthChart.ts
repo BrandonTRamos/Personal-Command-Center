@@ -2,7 +2,8 @@
 // Pure (no DOM or AWS imports), next to the rules in netWorth.ts; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, Balance } from '../data/types'
 import { fromISODate } from './dates'
-import { formatMoney, netWorthOn } from './netWorth'
+import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
+import { netWorthOn } from './netWorth'
 
 export type Period = '3m' | '1y' | 'all'
 /** The period switch, in order; the page opens on a year. */
@@ -72,13 +73,16 @@ const fPercent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFract
 /** "Nov 1", or "Nov 26, 2025" when it isn't this year. */
 export const chartDay = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? fShort : fYear).format(fromISODate(date))
 
-/** "Up $12,400 (1.5%) since Oct 26", "Down $4,000 since Oct 26" (no percentage from zero or less), "No change since …". */
-export function changeLine(change: NetWorthChange | null, today: string): string {
+/**
+ * "Up $12,400 (1.5%) since Oct 26", "Down $4,000 since Oct 26" (no percentage from zero or less), "No change since …".
+ * With amounts hidden the amount is dots: "Up •••• (1.5%) since Oct 26".
+ */
+export function changeLine(change: NetWorthChange | null, today: string, hidden = false): string {
   if (!change) return ''
   const since = `since ${chartDay(change.since, today)}`
   if (change.amount === 0) return `No change ${since}`
   const percent = change.percent === null ? '' : ` (${fPercent.format(Math.abs(change.percent))})`
-  return `${change.amount > 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(change.amount))}${percent} ${since}`
+  return `${change.amount > 0 ? 'Up' : 'Down'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} ${since}`
 }
 
 export type ChartGeometry = {
@@ -97,8 +101,11 @@ function niceStep(span: number): number {
   return power * ([1, 2, 2.5, 5, 10].find((m) => m * power >= rough) ?? 10)
 }
 
-/** Where the points and gridlines go: x by date (so gaps in time show), y between round amounts covering the line. */
-export function chartGeometry(points: ChartPoint[], { width, height }: { width: number; height: number }): ChartGeometry {
+/**
+ * Where the points and gridlines go: x by date (so gaps in time show), y between round amounts covering the line. With
+ * amounts hidden the gridlines stay where they are but their labels are dots.
+ */
+export function chartGeometry(points: ChartPoint[], { width, height }: { width: number; height: number }, { hidden = false } = {}): ChartGeometry {
   const values = points.map((p) => p.netWorth)
   let low = Math.min(...values, Infinity)
   let high = Math.max(...values, -Infinity)
@@ -119,7 +126,7 @@ export function chartGeometry(points: ChartPoint[], { width, height }: { width: 
   const ticks: ChartGeometry['ticks'] = []
   for (let i = 0; bottom + i * step <= top + step / 1e6; i++) {
     const value = Math.round((bottom + i * step) * 100) / 100
-    ticks.push({ value, y: yOf(value), label: axisMoney(value) })
+    ticks.push({ value, y: yOf(value), label: hidden ? HIDDEN_AMOUNT : axisMoney(value) })
   }
   return { points: points.map((p) => ({ ...p, x: xOf(p.date), y: yOf(p.netWorth) })), ticks }
 }
@@ -138,5 +145,5 @@ const fCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: '
 export const axisMoney = (value: number) => fCompact.format(value)
 
 const fWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' })
-/** The readout: "Tue, Nov 24 · $812,400" (the year when it isn't this year). */
-export const pointLabel = (point: ChartPoint, today: string) => `${fWeekday.format(fromISODate(point.date))}, ${chartDay(point.date, today)} · ${formatMoney(point.netWorth)}`
+/** The readout: "Tue, Nov 24 · $812,400" (the year when it isn't this year; dots for the amount while hidden). */
+export const pointLabel = (point: ChartPoint, today: string, hidden = false) => `${fWeekday.format(fromISODate(point.date))}, ${chartDay(point.date, today)} · ${shownMoney(point.netWorth, hidden)}`

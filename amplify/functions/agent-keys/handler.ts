@@ -8,7 +8,7 @@ import {
   type AttributeValue,
 } from '@aws-sdk/client-dynamodb'
 import { agentName, KeyError, newKey, policyFromItem } from './keys'
-import { newKeyPolicy, ScopeError, TOOL_SCOPES, type ToolScope } from './policy'
+import { DEFAULT_SCOPES, newKeyPolicy, ScopeError, type ToolScope } from './policy'
 
 // Keys are made here (Settings > Agent keys > New key) or with scripts/new-agent-key.sh.
 // Items include explicit scopes and expiry; legacy keys are migrated on first authenticated use.
@@ -33,7 +33,7 @@ const toKey = (item: Record<string, AttributeValue>): AgentKey => {
     createdAt: item.createdAt?.S ?? null,
     lastUsedAt: item.lastUsedAt?.S ?? null,
     revokedAt: item.revokedAt?.S ?? null,
-    scopes: policy.kind === 'active' ? policy.scopes : policy.kind === 'legacy' ? [...TOOL_SCOPES] : [],
+    scopes: policy.kind === 'active' ? policy.scopes : policy.kind === 'legacy' ? [...DEFAULT_SCOPES] : [],
     expiresAt: item.expiresAt?.S ?? null,
     rotationNeeded: policy.kind !== 'active' || policy.rotationNeeded,
   }
