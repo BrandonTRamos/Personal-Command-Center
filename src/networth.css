@@ -87,3 +87,21 @@
 /* Desktop: the figure and the bar on the left, the Accounts on the right. */
 .net-worth-desktop .nw-layout { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: start; gap: 24px; }
 .net-worth-desktop .nw-row:hover { background: var(--press); }
+
+/* Out of date (issue 03): a marker and the words together, never colour alone. */
+.nw-stale { display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-weight: 700; }
+.nw-stale svg { flex-shrink: 0; }
+.nw-needs-update { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--chip); font-size: 14px; font-weight: 700; }
+.nw-needs-update svg { flex-shrink: 0; }
+
+/* The monthly reminder offer. */
+.nw-reminder { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.nw-reminder-text { display: flex; align-items: flex-start; gap: 10px; }
+.nw-reminder-text svg { flex-shrink: 0; margin-top: 2px; color: var(--text-2); }
+.nw-reminder-text p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.nw-reminder-actions { display: flex; gap: 10px; }
+.nw-reminder-actions .btn { min-height: 44px; font-size: 14px; }
+.nw-reminder-added { margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2); line-height: 1.4; }
+
+/* The Account sheet's update rhythm: the picked one outlined in the text colour. */
+.account-rhythm-picker { --kind-color: var(--text); }

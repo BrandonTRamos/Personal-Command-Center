@@ -233,6 +233,8 @@ const schema = a.schema({
       kind: a.string().required(),
       /** Where it's held, e.g. "Fidelity". */
       heldAt: a.string(),
+      /** Update rhythm in months: 1, 3, 6 or 12; unset = 1, or 6 for Property (`rhythmOf`). Past it, Out of date. */
+      updateEvery: a.integer(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

@@ -243,7 +243,7 @@ export function DesktopApp({
         )}
         {tab === 'netWorth' && (
           <Suspense fallback={<div>Loading net worth…</div>}>
-            <NetWorth desktop />
+            <NetWorth tasks={taskApi.tasks} onAddTask={taskApi.add} desktop />
           </Suspense>
         )}
         {tab === 'notes' && (

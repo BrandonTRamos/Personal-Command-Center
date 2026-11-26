@@ -1,5 +1,5 @@
 import { useId, useState, type SubmitEvent } from 'react'
-import type { Account, AccountKind, Balance } from '../data/types'
+import type { Account, AccountKind, Balance, UpdateRhythm } from '../data/types'
 import {
   ACCOUNT_HELD_AT_MAX,
   ACCOUNT_NAME_MAX,
@@ -7,14 +7,19 @@ import {
   balanceOn,
   balanceUpdated,
   checkAccount,
+  defaultRhythm,
   formatMoney,
   KINDS,
   kindChangeWarning,
   kindLabel,
   recordBalance,
+  RHYTHMS,
+  rhythmOf,
   type AccountFields,
 } from '../lib/netWorth'
 import { useSheet } from '../lib/useSheet'
+
+const RHYTHM_CHOICES: Record<UpdateRhythm, string> = { 1: 'Month', 3: '3 months', 6: '6 months', 12: 'Year' }
 
 type Props = {
   /** The Account being edited; none for a new one. */
@@ -39,11 +44,14 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
   const [name, setName] = useState(account?.name ?? '')
   const [kind, setKind] = useState<AccountKind | undefined>(account?.kind)
   const [heldAt, setHeldAt] = useState(account?.heldAt ?? '')
+  // The update rhythm follows the Kind's default (monthly, every 6 months for Property) until one is picked.
+  const [picked, setPicked] = useState<UpdateRhythm | undefined>(account?.updateEvery)
+  const updateEvery = picked ?? defaultRhythm(kind ?? 'retirement')
   const [amount, setAmount] = useState('')
   // A missing name or Kind is pointed out once Save is tried; a duplicate name shows while typing.
   const [tried, setTried] = useState(false)
 
-  const check = checkAccount({ name, kind, heldAt }, { accounts, id: account?.id }, APP_ACCOUNT_NAMES)
+  const check = checkAccount({ name, kind, heldAt, updateEvery }, { accounts, id: account?.id }, APP_ACCOUNT_NAMES)
   // A new Account's id is made now, so its first Balance can name it; it isn't in the list yet, so the Balance is
   // checked against it as it will be saved.
   const [newId] = useState(() => crypto.randomUUID())
@@ -65,7 +73,11 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
     if (!check.ok || (balance && !balance.ok)) return
     const recorded = balance?.ok ? balance : undefined
     if (account) {
-      const changed = check.fields.name !== account.name || check.fields.kind !== account.kind || (check.fields.heldAt ?? '') !== (account.heldAt ?? '')
+      const changed =
+        check.fields.name !== account.name ||
+        check.fields.kind !== account.kind ||
+        (check.fields.heldAt ?? '') !== (account.heldAt ?? '') ||
+        updateEvery !== rhythmOf(account)
       if (changed) onUpdate(account.id, check.fields)
       if (recorded) onBalance(recorded.balance, recorded.replaces)
     } else {
@@ -131,6 +143,17 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
           Held at
           <input id={`${id}-held`} className="field" placeholder="Optional, e.g. Fidelity" maxLength={ACCOUNT_HELD_AT_MAX} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
         </label>
+        <div className="field-label">
+          Update every
+          <div className="account-kind-picker account-rhythm-picker" role="radiogroup" aria-label="Update every">
+            {RHYTHMS.map((every) => (
+              <button key={every} type="button" role="radio" aria-checked={updateEvery === every} className="account-kind-option" onClick={() => setPicked(every)}>
+                {RHYTHM_CHOICES[every]}
+              </button>
+            ))}
+          </div>
+          <span className="field-hint">Marked Out of date when its balance is older than this.</span>
+        </div>
 
         {shownError && (
           <p className="field-hint account-error" role="alert">

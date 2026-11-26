@@ -1,7 +1,9 @@
 // Run against VITE_DEMO=1 npm run dev. Uses in-memory demo data; makes no backend writes.
 // Checks the Net worth page: demo Accounts in every Kind, the figure and totals agreeing with the rows, adding an
 // Account with a first Balance, a duplicate name refused, recording and correcting today's Balance, the Kind-change
-// warning, search's page entry, and no dollar amount on Today; at phone and desktop widths in both themes.
+// warning, search's page entry, and no dollar amount on Today; Out of date (the demo's stale Student loan, the count,
+// a rhythm changing it) and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept
+// after a reload); at phone and desktop widths in both themes.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -50,6 +52,16 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([assetsTile, -debtsTile]), 'Net worth is Assets minus Debts')
     assert.equal(await page.locator('.nw-bar span').count(), 4, 'The bar has the four Asset Kinds, not Debt')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+
+    // Out of date: the demo's Student loan stopped two months ago; it's marked (icon and words) and counted, and
+    // still counts at its last Balance (the Debt subtotal above came from the rows).
+    assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating')
+    const stale = page.locator('.nw-row').filter({ hasText: 'Student loan' })
+    assert.match(await stale.locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
+    assert.equal(await stale.locator('.nw-stale svg').count(), 1, 'a marker, not colour alone')
+    assert.match(await stale.locator('.nw-row-amount').innerText(), /^\$/)
+    assert.equal(await page.locator('.nw-stale').count(), 1, 'the other rows are current')
+    await page.getByRole('region', { name: 'Monthly reminder' }).waitFor()
     await page.screenshot({ path: `${output}/net-worth-${width}-${scheme}.png`, fullPage: true })
 
     // None of the page's amounts shows on Today.
@@ -65,7 +77,60 @@ for (const scheme of ['light', 'dark']) {
     }
     await page.locator('.net-worth .nw-figure').waitFor()
 
+    if (scheme === 'dark') {
+      // Not now hides the offer, and it stays hidden on this device after a reload.
+      await page.getByRole('region', { name: 'Monthly reminder' }).getByRole('button', { name: 'Not now' }).click()
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0)
+      await page.reload()
+      if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+      else {
+        await nav.getByRole('button', { name: 'More', exact: true }).click()
+        await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+      }
+      await page.locator('.net-worth .nw-figure').waitFor()
+      await page.waitForTimeout(200)
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0, 'Not now is remembered')
+    }
+
     if (scheme === 'light') {
+      // The update rhythm: Property starts every 6 months, other Kinds monthly; a longer one brings a row up to date.
+      await page.locator('.nw-row').filter({ hasText: 'House' }).click()
+      let rhythmSheet = page.getByRole('dialog', { name: 'House' })
+      const rhythm = rhythmSheet.getByRole('radiogroup', { name: 'Update every' })
+      assert.equal(await rhythm.getByRole('radio', { checked: true }).innerText(), '6 months')
+      await rhythmSheet.getByRole('button', { name: 'Cancel' }).click()
+      await page.locator('.nw-row').filter({ hasText: 'Student loan' }).click()
+      rhythmSheet = page.getByRole('dialog', { name: 'Student loan' })
+      assert.equal(await rhythmSheet.getByRole('radiogroup', { name: 'Update every' }).getByRole('radio', { checked: true }).innerText(), 'Month')
+      await rhythmSheet.getByRole('radio', { name: '3 months' }).click()
+      await rhythmSheet.getByRole('button', { name: 'Save' }).click()
+      assert.equal(await page.locator('.nw-needs-update').count(), 0, 'nothing shown when none need updating')
+      assert.equal(await page.locator('.nw-stale').count(), 0)
+      await page.getByRole('button', { name: 'New account' }).click()
+      rhythmSheet = page.getByRole('dialog', { name: 'New account' })
+      await rhythmSheet.getByRole('radio', { name: 'Property' }).click()
+      assert.equal(await rhythmSheet.getByRole('radiogroup', { name: 'Update every' }).getByRole('radio', { checked: true }).innerText(), '6 months')
+      await rhythmSheet.getByRole('radio', { name: 'Cash' }).click()
+      assert.equal(await rhythmSheet.getByRole('radiogroup', { name: 'Update every' }).getByRole('radio', { checked: true }).innerText(), 'Month')
+      await rhythmSheet.getByRole('button', { name: 'Cancel' }).click()
+
+      // Remind me monthly: an ordinary repeating task in Tasks, and the offer goes.
+      await page.getByRole('region', { name: 'Monthly reminder' }).getByRole('button', { name: 'Remind me monthly' }).click()
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0)
+      assert.match(await page.locator('.nw-reminder-added').innerText(), /^Added to Tasks: Update net worth, due [A-Z][a-z]{2}, [A-Z][a-z]{2} 1, then on the 1st of every month\.$/)
+      await nav.getByRole('button', { name: 'Tasks', exact: true }).click()
+      const reminder = page.locator(desktop ? '.tb-row' : '.task-row').filter({ hasText: 'Update net worth' }).first()
+      await reminder.waitFor()
+      assert.match(await reminder.innerText(), /Every month on the 1st/)
+      await page.screenshot({ path: `${output}/reminder-task-${width}.png` })
+      if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+      else {
+        await nav.getByRole('button', { name: 'More', exact: true }).click()
+        await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+      }
+      await page.locator('.net-worth .nw-figure').waitFor()
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0, 'no offer while the task is open')
+
       // Add an Account with a first Balance; a duplicate name is refused.
       await page.getByRole('button', { name: 'New account' }).click()
       let sheet = page.getByRole('dialog', { name: 'New account' })
@@ -115,7 +180,8 @@ for (const scheme of ['light', 'dark']) {
       assert.doesNotMatch(await results.innerText(), /\$\d/, 'search shows no amounts')
       await page.getByRole('combobox', { name: 'Search everything' }).fill('net worth')
       await results.getByRole('option', { name: /Net worth/ }).waitFor()
-      assert.deepEqual(await results.locator('.search-section-title').allTextContents(), ['Go to'], 'only the page, no Accounts')
+      // The page, and (made above) the Update net worth task; no Accounts.
+      assert.deepEqual(await results.locator('.search-section-title').allTextContents(), ['Go to', 'Tasks'], 'only the page and the reminder, no Accounts')
     }
     await context.close()
   }
@@ -123,4 +189,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; Kind-change warning; search offers the page only; no amounts on Today; 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 390/1280px in both themes; no browser errors.')

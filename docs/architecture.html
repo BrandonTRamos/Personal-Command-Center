@@ -617,6 +617,16 @@ const FEATURES = [
     ],
     files: ['src/lib/netWorth.ts', 'src/lib/useNetWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/networth.css', 'src/data/mockNetWorth.ts', 'amplify/data/resource.ts'],
   },
+  {
+    id: 'net-worth-reminder', area: 'Net worth', name: 'Out of date and the monthly reminder',
+    what: 'Each Account has an update rhythm (every 1, 3, 6 or 12 months; monthly by default, every 6 months for Property), set in its sheet. One whose latest Balance is older than that allows is marked Out of date on its row, and the page says how many Accounts need updating; it still counts at its last Balance. While there are Accounts and no open "Update net worth" task, the page offers Remind me monthly, which adds an ordinary repeating task due the 1st of each month; Not now is kept on that device.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The rhythm is updateEvery on the NetWorthAccount row (unset = the Kind\'s default, rhythmOf). freshness in netWorth.ts compares the latest Balance\'s age with 35, 100, 190 or 380 days; accountStatus and needsUpdatingLabel give the row\'s words and the page\'s count.',
+      'offersReminder decides whether to show the offer (Accounts exist, no open task titled "Update net worth", not turned down on this device in localStorage). Remind me monthly writes reminderTask(today) through the ordinary task add: a Task row repeating FREQ=MONTHLY;BYMONTHDAY=1 from its due date, so task-repeat makes each next one as for any repeating task.',
+    ],
+    files: ['src/lib/netWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/lib/useTasks.ts', 'src/lib/useNetWorth.ts'],
+  },
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',

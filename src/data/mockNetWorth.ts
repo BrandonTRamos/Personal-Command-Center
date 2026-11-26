@@ -10,6 +10,8 @@ type Seed = Account & {
   growth: number
   /** How much it wanders month to month, as a fraction. */
   wobble: number
+  /** Months since its latest Balance (0 = this month's 1st), so the demo has an Out of date Account. */
+  lastMonthsAgo?: number
 }
 
 const SEEDS: Seed[] = [
@@ -21,7 +23,7 @@ const SEEDS: Seed[] = [
   { id: 'nw-savings', name: 'High-yield savings', kind: 'cash', heldAt: 'Main Street Bank', start: 18_000, growth: 0.012, wobble: 0.01 },
   { id: 'nw-house', name: 'House', kind: 'property', start: 412_000, growth: 0.003, wobble: 0.004 },
   { id: 'nw-mortgage', name: 'Mortgage', kind: 'debt', heldAt: 'Main Street Bank', start: 298_400, growth: -0.0021, wobble: 0 },
-  { id: 'nw-student', name: 'Student loan', kind: 'debt', heldAt: 'Nelnet', start: 14_900, growth: -0.018, wobble: 0 },
+  { id: 'nw-student', name: 'Student loan', kind: 'debt', heldAt: 'Nelnet', start: 14_900, growth: -0.018, wobble: 0, lastMonthsAgo: 2 },
 ]
 
 /** A steady, repeatable wobble in [-1, 1] for an Account and month (no Math.random, so reloads look the same). */
@@ -32,7 +34,7 @@ export function mockNetWorth(now: Date): { accounts: Account[]; balances: Balanc
   const accounts: Account[] = SEEDS.map(({ id, name, kind, heldAt }) => ({ id, name, kind, ...(heldAt ? { heldAt } : {}), createdAt: created, updatedAt: created }))
   const balances: Balance[] = []
   SEEDS.forEach((seed, i) => {
-    for (let month = 0; month < 12; month++) {
+    for (let month = 0; month < 12 - (seed.lastMonthsAgo ?? 0); month++) {
       const date = toISODate(new Date(now.getFullYear(), now.getMonth() - 11 + month, 1))
       const amount = Math.round(seed.start * (1 + seed.growth) ** month * (1 + seed.wobble * wave(i + 1, month)) * 100) / 100
       // The latest brokerage figure came from an agent reading the statement.

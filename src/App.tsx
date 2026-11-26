@@ -252,7 +252,7 @@ function App() {
         )}
         {page === 'netWorth' && (
           <Suspense fallback={<div className="screen">Loading net worth…</div>}>
-            <NetWorth onBack={() => goTo('more')} />
+            <NetWorth tasks={tasks} onAddTask={add} onBack={() => goTo('more')} />
           </Suspense>
         )}
         {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}
