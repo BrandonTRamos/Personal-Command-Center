@@ -6,14 +6,14 @@ import { chartDay, chartGeometry, nearestPoint, pointLabel, type ChartPoint } fr
 const WIDTH = 1000
 const HEIGHT = 100
 
-type Props = { points: ChartPoint[]; today: string }
+type Props = { points: ChartPoint[]; today: string; /** Hide amounts: gridline labels and the readout's amount as dots. */ hidden?: boolean }
 
 /**
  * Net worth over the chosen period: one line in the text colour with light gridlines. Touching (and dragging) or
  * hovering shows the date and Net worth at the nearest point; arrow keys step through the points.
  */
-export function NetWorthChart({ points, today }: Props) {
-  const geometry = useMemo(() => chartGeometry(points, { width: WIDTH, height: HEIGHT }), [points])
+export function NetWorthChart({ points, today, hidden = false }: Props) {
+  const geometry = useMemo(() => chartGeometry(points, { width: WIDTH, height: HEIGHT }, { hidden }), [points, hidden])
   const [picked, setPicked] = useState<number | null>(null)
   const pick = picked !== null ? geometry.points[picked] : undefined
   const path = geometry.points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ')
@@ -35,7 +35,7 @@ export function NetWorthChart({ points, today }: Props) {
   return (
     <div className="nw-chart">
       <div className="nw-chart-readout" aria-live="polite">
-        {pick ? pointLabel(pick, today) : ' '}
+        {pick ? pointLabel(pick, today, hidden) : ' '}
       </div>
       <div
         className="nw-plot"
@@ -50,7 +50,9 @@ export function NetWorthChart({ points, today }: Props) {
       >
         {geometry.ticks.map((t) => (
           <div key={t.value} className="nw-grid" style={at({ x: 0, y: t.y })}>
-            <span className="nw-grid-label">{t.label}</span>
+            <span className="nw-grid-label" aria-hidden={hidden || undefined}>
+              {t.label}
+            </span>
           </div>
         ))}
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">

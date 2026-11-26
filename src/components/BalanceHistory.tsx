@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import type { Account, Balance } from '../data/types'
+import { shownMoney } from '../lib/hideAmounts'
 import { balanceHistory, correctBalance, formatMoney, recordedBy } from '../lib/netWorth'
 import { chartDay } from '../lib/netWorthChart'
 
@@ -8,6 +9,8 @@ type Props = {
   accounts: Account[]
   balances: Balance[]
   today: string
+  /** Hide amounts: each entry's amount as dots, and the editor starts empty instead of showing it. */
+  hidden?: boolean
   onBalance: (balance: Balance, replaces?: Balance) => void
   onDelete: (balance: Balance) => void
 }
@@ -19,7 +22,7 @@ const SHOWN = 5
  * The Account sheet's Balance history, newest first: the date, who recorded it and the amount. Tapping one opens it
  * to correct its amount or day, or delete it; each change is saved at once (not with the sheet's Save).
  */
-export function BalanceHistory({ account, accounts, balances, today, onBalance, onDelete }: Props) {
+export function BalanceHistory({ account, accounts, balances, today, hidden = false, onBalance, onDelete }: Props) {
   const history = balanceHistory(account.id, balances)
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
@@ -37,6 +40,7 @@ export function BalanceHistory({ account, accounts, balances, today, onBalance, 
               accounts={accounts}
               balances={balances}
               today={today}
+              hidden={hidden}
               onSave={(saved, replaces, removes) => {
                 if (removes) onDelete(removes)
                 onBalance(saved, replaces)
@@ -50,12 +54,14 @@ export function BalanceHistory({ account, accounts, balances, today, onBalance, 
             />
           ) : (
             <li key={b.id}>
-              <button type="button" className="balance-entry" aria-label={`${chartDay(b.date, today)}, ${formatMoney(b.amount)}, by ${recordedBy(b)}. Edit`} onClick={() => setOpen(b.id)}>
+              <button type="button" className="balance-entry" aria-label={`${chartDay(b.date, today)}, ${hidden ? 'amount hidden' : formatMoney(b.amount)}, by ${recordedBy(b)}. Edit`} onClick={() => setOpen(b.id)}>
                 <span className="balance-entry-text">
                   <span className="balance-entry-date">{chartDay(b.date, today)}</span>
                   <span className="balance-entry-by">{recordedBy(b)}</span>
                 </span>
-                <span className="balance-entry-amount">{formatMoney(b.amount)}</span>
+                <span className="balance-entry-amount" aria-hidden="true">
+                  {shownMoney(b.amount, hidden)}
+                </span>
               </button>
             </li>
           ),
@@ -75,16 +81,19 @@ type EditorProps = {
   accounts: Account[]
   balances: Balance[]
   today: string
+  hidden: boolean
   onSave: (balance: Balance, replaces: Balance | undefined, removes: Balance | undefined) => void
   onDelete: () => void
   onCancel: () => void
 }
 
-function BalanceEditor({ balance, accounts, balances, today, onSave, onDelete, onCancel }: EditorProps) {
+function BalanceEditor({ balance, accounts, balances, today, hidden, onSave, onDelete, onCancel }: EditorProps) {
   const id = useId()
-  const [amount, setAmount] = useState(formatMoney(balance.amount).replace('$', ''))
+  // With amounts hidden the box starts empty, and left empty keeps the amount (so only the day can be changed).
+  const [amount, setAmount] = useState(hidden ? '' : formatMoney(balance.amount).replace('$', ''))
   const [date, setDate] = useState(balance.date)
-  const result = correctBalance(balance, { amount, date }, { accounts, balances, today })
+  const typed = hidden && !amount.trim() ? balance.amount : amount
+  const result = correctBalance(balance, { amount: typed, date }, { accounts, balances, today })
   const clash = result.ok && result.removes && result.replaces
   const save = () => {
     if (result.ok) onSave(result.balance, result.replaces, result.removes)
@@ -100,7 +109,7 @@ function BalanceEditor({ balance, accounts, balances, today, onSave, onDelete, o
       <div className="balance-editor-fields">
         <label className="field-label" htmlFor={`${id}-amount`}>
           Amount
-          <input id={`${id}-amount`} className="field" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={enter} autoFocus />
+          <input id={`${id}-amount`} className="field" inputMode="decimal" autoComplete="off" placeholder={hidden ? 'Unchanged' : undefined} value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={enter} autoFocus />
         </label>
         <label className="field-label" htmlFor={`${id}-date`}>
           Date
@@ -114,7 +123,7 @@ function BalanceEditor({ balance, accounts, balances, today, onSave, onDelete, o
       )}
       {clash && (
         <p className="field-hint">
-          This replaces the {chartDay(date, today)} balance of {formatMoney(result.replaces!.amount)}.
+          This replaces the {chartDay(date, today)} balance of {shownMoney(result.replaces!.amount, hidden)}.
         </p>
       )}
       <div className="balance-editor-actions">

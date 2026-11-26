@@ -5,7 +5,9 @@
 // readout on hover or touch, the period switch), a backdated Balance and a future one refused, and the Balance history
 // (newest first, corrected and deleted); Out of date (the demo's stale Student loan, the count, a rhythm changing it)
 // and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); at phone
-// and desktop widths in both themes.
+// and desktop widths in both themes; Hide amounts (dots for every figure on the page, the chart's scale and readout and
+// an Account's history, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
+// still shows; remembered after a reload, and working when the browser won't store it).
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -22,6 +24,53 @@ const KINDS = ['Retirement', 'Investments', 'Cash', 'Property', 'Debt']
 const CHANGE = /^(Up \$[\d,.]+( \(\d+(\.\d)?%\))?|Down \$[\d,.]+( \(\d+(\.\d)?%\))?|No change) since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const short = (d, withYear) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) })
+
+const DOTS = '••••'
+// What's on screen, without the words only a screen reader hears.
+const seen = (t) => t.replace(/\s*(Amount hidden|owed)\s*/gi, '').trim()
+const openNetWorth = async (page, desktop) => {
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true })
+  if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+  else {
+    await nav.getByRole('button', { name: 'More', exact: true }).click()
+    await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+  }
+  await page.locator('.net-worth .nw-figure').waitFor()
+}
+
+/** With amounts hidden: no dollar figure anywhere on the page, the chart's scale and readout, or an Account's sheet. */
+async function assertHidden(page, desktop) {
+  const text = await page.locator('.net-worth').innerText()
+  assert.doesNotMatch(text, /\$/, 'no dollar figure on the page')
+  assert.equal(seen(await page.locator('.nw-figure-amount').innerText()), DOTS)
+  for (const t of await page.locator('.nw-total strong, .nw-subtotal, .nw-row-amount').allInnerTexts()) assert.ok([DOTS, '—'].includes(seen(t)), `hidden: ${t}`)
+  const labels = await page.locator('.nw-grid-label').allInnerTexts()
+  assert.ok(labels.length > 1 && labels.every((l) => l === DOTS), 'the chart’s scale is dots')
+  assert.match(await page.locator('.nw-change').innerText(), /^(Up|Down) •••• (\(\d+(\.\d)?%\) )?since |^No change since /)
+  // Still there: the line, the bar and its percentages, names, dates and the Out of date mark.
+  assert.equal(await page.locator('.nw-line').count(), 1)
+  assert.equal(await page.locator('.nw-bar span').count(), 4)
+  for (const share of await page.locator('.nw-key-share').allInnerTexts()) assert.match(share, /^\d+%$/)
+  assert.match(await page.locator('.nw-row').filter({ hasText: 'Student loan' }).locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
+  const plot = page.locator('.nw-plot')
+  const box = await plot.boundingBox()
+  if (desktop) await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2)
+  else await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2)
+  assert.match(await page.locator('.nw-chart-readout').innerText(), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} · ••••$/, 'the readout keeps its day, not its amount')
+  // An Account's sheet: its current Balance and history are dots, the editor starts empty, and a typed Balance shows.
+  await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Checking' })
+  await sheet.getByRole('button', { name: /^Show all/ }).click()
+  assert.doesNotMatch(await sheet.innerText(), /\$/, 'no dollar figure in the sheet')
+  for (const t of await sheet.locator('.balance-entry-amount').allInnerTexts()) assert.equal(t, DOTS)
+  assert.equal(seen(await sheet.locator('.account-current-amount').innerText()), DOTS)
+  await sheet.getByLabel('Update balance').fill('4,321.50')
+  assert.equal(await sheet.getByLabel('Update balance').inputValue(), '4,321.50', 'what is typed still shows')
+  await sheet.locator('.balance-entry').first().click()
+  assert.equal(await sheet.locator('.balance-editor').getByLabel('Amount').inputValue(), '', 'the editor doesn’t show the amount')
+  await sheet.getByRole('button', { name: 'Cancel', exact: true }).last().click()
+  await sheet.waitFor({ state: 'detached' })
+}
 
 for (const scheme of ['light', 'dark']) {
   for (const width of [390, 1280]) {
@@ -81,6 +130,23 @@ for (const scheme of ['light', 'dark']) {
     assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
     await periods.getByRole('button', { name: '1 year' }).click()
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+
+    // Hide amounts: the button says what a tap will do, the change is announced, and it's remembered after a reload.
+    await page.getByRole('button', { name: 'Hide amounts' }).click()
+    assert.equal(await page.getByRole('button', { name: 'Show amounts' }).count(), 1)
+    assert.equal(await page.locator('.net-worth [role="status"]').first().innerText(), 'Amounts hidden')
+    await assertHidden(page, desktop)
+    await page.screenshot({ path: `${output}/hidden-${width}-${scheme}.png`, fullPage: true })
+    await page.reload()
+    await openNetWorth(page, desktop)
+    assert.equal(await page.getByRole('button', { name: 'Show amounts' }).count(), 1, 'still hidden after a reload')
+    await assertHidden(page, desktop)
+    await page.getByRole('button', { name: 'Show amounts' }).click()
+    assert.equal(await page.locator('.net-worth [role="status"]').first().innerText(), 'Amounts shown')
+    assert.match(await page.locator('.nw-figure-amount').innerText(), /^-?\$/)
+    await page.reload()
+    await openNetWorth(page, desktop)
+    assert.equal(await page.getByRole('button', { name: 'Hide amounts' }).count(), 1, 'shown again after a reload')
 
     // Out of date: the demo's Student loan stopped two months ago; it's marked (icon and words) and counted, and
     // still counts at its last Balance (the Debt subtotal above came from the rows).
@@ -270,6 +336,26 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 
+// The browser won't store anything: the page still opens showing amounts and the button still works.
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: 'America/New_York' })
+  await context.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Blocked', 'SecurityError')
+    }
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(base)
+  await openNetWorth(page, false)
+  await page.getByRole('button', { name: 'Hide amounts' }).click()
+  await assertHidden(page, false)
+  await page.reload()
+  await openNetWorth(page, false)
+  assert.equal(await page.getByRole('button', { name: 'Hide amounts' }).count(), 1, 'not remembered, but the page works')
+  await context.close()
+}
+
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); 390/1280px in both themes; no browser errors.')

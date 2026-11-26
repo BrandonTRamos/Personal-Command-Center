@@ -8,7 +8,6 @@ import {
   balanceUpdated,
   checkAccount,
   defaultRhythm,
-  formatMoney,
   KINDS,
   kindChangeWarning,
   kindLabel,
@@ -17,9 +16,11 @@ import {
   rhythmOf,
   type AccountFields,
 } from '../lib/netWorth'
+import { shownMoney } from '../lib/hideAmounts'
 import { chartDay } from '../lib/netWorthChart'
 import { useSheet } from '../lib/useSheet'
 import { BalanceHistory } from './BalanceHistory'
+import { Money } from './Money'
 
 const RHYTHM_CHOICES: Record<UpdateRhythm, string> = { 1: 'Month', 3: '3 months', 6: '6 months', 12: 'Year' }
 
@@ -30,6 +31,8 @@ type Props = {
   balances: Balance[]
   /** Today in the app's timezone, `YYYY-MM-DD`. */
   today: string
+  /** Hide amounts: the current Balance and the history as dots (what's typed in Update balance still shows). */
+  hidden?: boolean
   onAdd: (account: Account, first?: Balance) => void
   onUpdate: (id: string, fields: AccountFields) => void
   onBalance: (balance: Balance, replaces?: Balance) => void
@@ -42,7 +45,7 @@ type Props = {
  * (today unless another day is picked), the Balance history, then its details. Changing the Kind says first that the
  * Account's whole history moves to the other group.
  */
-export function AccountSheet({ account, accounts, balances, today, onAdd, onUpdate, onBalance, onDeleteBalance, onClose }: Props) {
+export function AccountSheet({ account, accounts, balances, today, hidden = false, onAdd, onUpdate, onBalance, onDeleteBalance, onClose }: Props) {
   const sheetRef = useSheet(onClose)
   const id = useId()
   const [name, setName] = useState(account?.name ?? '')
@@ -104,7 +107,7 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
         <h2>{account ? account.name : 'New account'}</h2>
         {account && (
           <div className="account-current">
-            <span className="account-current-amount">{current ? formatMoney(current.amount) : '—'}</span>
+            <span className="account-current-amount">{current ? <Money amount={current.amount} hidden={hidden} /> : '—'}</span>
             <span className="muted-13">{balanceUpdated(current, today)}</span>
           </div>
         )}
@@ -129,10 +132,10 @@ export function AccountSheet({ account, accounts, balances, today, onAdd, onUpda
         </div>
         {balance?.ok && balance.replaces && (
           <p className="field-hint">
-            This replaces the {chartDay(date, today)} balance of {formatMoney(balance.replaces.amount)}.
+            This replaces the {chartDay(date, today)} balance of {shownMoney(balance.replaces.amount, hidden)}.
           </p>
         )}
-        {account && <BalanceHistory account={account} accounts={accounts} balances={balances} today={today} onBalance={onBalance} onDelete={onDeleteBalance} />}
+        {account && <BalanceHistory account={account} accounts={accounts} balances={balances} today={today} hidden={hidden} onBalance={onBalance} onDelete={onDeleteBalance} />}
 
         <label className="field-label" htmlFor={`${id}-name`}>
           Name

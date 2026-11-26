@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
-import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { Money } from '../components/Money'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
 import type { Account, Balance, NewTask, Task } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
-import { accountStatus, formatMoney, isDebt, kindLabel, needsUpdatingLabel, netWorthOn, offersReminder, reminderTask, type AccountRow, type KindShare } from '../lib/netWorth'
+import { readAmountsHidden, saveAmountsHidden, toggleLabel } from '../lib/hideAmounts'
+import { accountStatus, isDebt, kindLabel, needsUpdatingLabel, netWorthOn, offersReminder, reminderTask, type AccountRow, type KindShare } from '../lib/netWorth'
 import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
@@ -55,8 +57,18 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
 
   const day = useMemo(() => netWorthOn(api.accounts, api.balances, today), [api.accounts, api.balances, today])
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD)
+  // Hide amounts: every dollar figure as dots, remembered on this device. `announced` is what the screen reader hears
+  // after a tap (nothing on opening the page).
+  const [hidden, setHidden] = useState(readAmountsHidden)
+  const [announced, setAnnounced] = useState('')
+  const toggleHidden = () => {
+    const next = !hidden
+    saveAmountsHidden(next)
+    setHidden(next)
+    setAnnounced(next ? 'Amounts hidden' : 'Amounts shown')
+  }
   const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today), [api.accounts, api.balances, period, today])
-  const change = changeLine(netWorthChange(points), today)
+  const change = changeLine(netWorthChange(points), today, hidden)
   const count = api.accounts.length
   const summary = !api.ready ? 'Loading…' : count ? `${count} ${count === 1 ? 'account' : 'accounts'}` : 'Add what you own and owe'
 
@@ -101,9 +113,19 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             </h1>
             {!desktop && <div className="muted-13">{summary}</div>}
           </div>
-          <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
-            <PlusIcon />
-          </button>
+          <div className="nw-head-actions">
+            {count > 0 && (
+              <button type="button" className="icon-btn outline" aria-label={toggleLabel(hidden)} title={toggleLabel(hidden)} onClick={toggleHidden}>
+                {hidden ? <EyeIcon /> : <EyeOffIcon />}
+              </button>
+            )}
+            <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
+              <PlusIcon />
+            </button>
+          </div>
+          <span className="sr-only" role="status">
+            {announced}
+          </span>
         </header>
 
         {api.ready && count === 0 && (
@@ -120,11 +142,11 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             <div className="nw-overview stack-16">
               <section className="card nw-figure" aria-label="Net worth today">
                 <span className="nw-figure-label">Today</span>
-                <strong className="nw-figure-amount" data-negative={day.netWorth < 0}>
-                  {formatMoney(day.netWorth)}
+                <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
+                  <Money amount={day.netWorth} hidden={hidden} />
                 </strong>
                 {change && <span className="nw-change">{change}</span>}
-                {points.length > 1 ? <NetWorthChart points={points} today={today} /> : <p className="nw-chart-empty">Record a balance for an earlier day to see how your Net worth changes.</p>}
+                {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} /> : <p className="nw-chart-empty">Record a balance for an earlier day to see how your Net worth changes.</p>}
                 {points.length > 1 && (
                   <div className="segmented three nw-periods" role="group" aria-label="Period">
                     {PERIODS.map((p) => (
@@ -137,11 +159,15 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                 <div className="nw-totals">
                   <div className="nw-total">
                     <span>Assets</span>
-                    <strong>{formatMoney(day.assets)}</strong>
+                    <strong>
+                      <Money amount={day.assets} hidden={hidden} />
+                    </strong>
                   </div>
                   <div className="nw-total">
                     <span>Debts</span>
-                    <strong>{formatMoney(day.debts)}</strong>
+                    <strong>
+                      <Money amount={day.debts} hidden={hidden} />
+                    </strong>
                   </div>
                 </div>
               </section>
@@ -168,11 +194,13 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                       <span className="kind-dot" />
                       {kindLabel(group.kind)}
                     </span>
-                    <span className="nw-subtotal">{formatMoney(group.total)}</span>
+                    <span className="nw-subtotal">
+                      <Money amount={group.total} hidden={hidden} />
+                    </span>
                   </h2>
                   <div className="card nw-list">
                     {group.rows.map((row) => (
-                      <AccountRowButton key={row.account.id} row={row} balances={api.balances} today={today} onOpen={() => setEditing({ id: row.account.id })} />
+                      <AccountRowButton key={row.account.id} row={row} balances={api.balances} today={today} hidden={hidden} onOpen={() => setEditing({ id: row.account.id })} />
                     ))}
                   </div>
                 </section>
@@ -189,6 +217,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           accounts={api.accounts}
           balances={api.balances}
           today={today}
+          hidden={hidden}
           onAdd={addAccount}
           onUpdate={api.updateAccount}
           onBalance={api.saveBalance}
@@ -246,7 +275,7 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
  * An Account: its name, where it's held and when its Balance was last updated (or the Out of date mark with that date,
  * or No balance yet, both with a marker), then the Balance.
  */
-function AccountRowButton({ row, balances, today, onOpen }: { row: AccountRow; balances: Balance[]; today: string; onOpen: () => void }) {
+function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: AccountRow; balances: Balance[]; today: string; hidden: boolean; onOpen: () => void }) {
   const { account, balance } = row
   const status = accountStatus(account, balances, today)
   return (
@@ -266,7 +295,7 @@ function AccountRowButton({ row, balances, today, onOpen }: { row: AccountRow; b
         </span>
       </span>
       <span className="nw-row-amount" data-empty={!balance}>
-        {balance ? formatMoney(balance.amount) : '—'}
+        {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}
         {balance && isDebt(account.kind) && <span className="sr-only"> owed</span>}
       </span>
       <ChevronRightIcon size={16} />
