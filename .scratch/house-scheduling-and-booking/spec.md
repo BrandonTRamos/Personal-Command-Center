@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-Terms in capitals (Job, Occurrence, Service history, Service details, Anchor, Needs scheduling, Due soon, Postpone, Home profile, Home fact, Vendor, To book, Booked, Booker, DIY / Pro) are defined in `CONTEXT.md`. The booking design follows `docs/adr/0001-house-booking-reuses-due-date-and-waiting.md`.
+Terms in capitals (Job, Occurrence, Service history, Service details, Anchor, Needs scheduling, Due soon, Postpone, Home profile, Home fact, Vendor, To book, Booked, Booker, DIY / Pro) are defined in `GLOSSARY.md`. The booking design follows `docs/adr/0001-house-booking-reuses-due-date-and-waiting.md`.
 
 ## Problem Statement
 
@@ -265,7 +265,7 @@ Before each stage is called done: `npm test`, `npm run lint`, `npm run build`, a
 
 ## Further Notes
 
-- The grilling session that produced these decisions settled each one with Brandon; the terms are in `CONTEXT.md` and the booking trade-off in ADR 0001.
+- The grilling session that produced these decisions settled each one with Brandon; the terms are in `GLOSSARY.md` and the booking trade-off in ADR 0001.
 - A correction made during that session: new options on the four existing House tools work with the agent's current key. Only the six new tools need a replacement key, which Brandon will make once after stage 3.
 - All 27 imported Jobs currently have no dates. After stage 1 the 10 seasonal Jobs are scheduled (5 for April 1, 2027 and 5 for October 1, 2027, as of November 2026); the other 17 stay in Needs scheduling until Brandon or the agent enters a last-done or due date, and the agent's first job is to ask him for those.
 - This fall's seasonal Jobs are deliberately not shown as overdue. If Brandon still wants one done this year, he sets its due date by hand and it carries on yearly from its Anchor.

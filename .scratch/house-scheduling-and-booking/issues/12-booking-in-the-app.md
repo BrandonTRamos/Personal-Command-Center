@@ -1,6 +1,6 @@
 # 12: Book a Vendor for a Job: To book and Booked
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Brandon can follow a Job from "get someone in" to an appointment, as ADR 0001 sets out.
 

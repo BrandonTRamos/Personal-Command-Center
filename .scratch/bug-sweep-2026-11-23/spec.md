@@ -2,7 +2,7 @@
 
 **Status:** done
 
-Terms in capitals (Job, Occurrence, Anchor, Booked, Vendor, Service history) are defined in `CONTEXT.md`. The booking rules follow `docs/adr/0001-house-booking-reuses-due-date-and-waiting.md`.
+Terms in capitals (Job, Occurrence, Anchor, Booked, Vendor, Service history) are defined in `GLOSSARY.md`. The booking rules follow `docs/adr/0001-house-booking-reuses-due-date-and-waiting.md`.
 
 This spec covers the seven findings ranked highest in the read-through of the whole repo on Nov 23, 2026. Each was found by reading the code; the ones marked "reproduced" also failed in a throwaway test. None has been fixed yet. The earlier sweep's tickets are in `.scratch/bug-sweep/` and are separate.
 

@@ -1,6 +1,6 @@
 # 02: Default Anchors, so seasonal Jobs are always scheduled
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** A Spring Job with no Anchor gets April 1 and a Fall Job gets October 1. A seasonal Job with no due date first comes due on the next Anchor date on or after today, so a default never makes a Job overdue. The rule applies wherever a seasonal Job is scheduled: a new Job from `add_house`, and a seasonal Job saved with its due date left blank.
 

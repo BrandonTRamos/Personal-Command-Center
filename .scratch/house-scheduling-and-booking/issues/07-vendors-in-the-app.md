@@ -1,6 +1,6 @@
 # 07: Vendors: a shared list in the Home view
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** The Home view lists Brandon's Vendors under the Home facts: the companies and people he hires for home upkeep. Each has a name, phone, email, what they do, and notes. Brandon can add, edit and remove a Vendor (removal confirmed). The phone number and email are tappable.
 

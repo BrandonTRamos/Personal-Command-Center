@@ -1,6 +1,6 @@
 # 14: Agent tools for booking
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Agents take part in booking through a new `book_house` tool (its own key permission), acting on a Job's open Occurrence:
 

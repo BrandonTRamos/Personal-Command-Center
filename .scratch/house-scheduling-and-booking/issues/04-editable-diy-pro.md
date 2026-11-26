@@ -1,6 +1,6 @@
 # 04: Change a Job's DIY / Pro label
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** The DIY / Pro label says who usually does a Job and can now be changed: in the job sheet (phone and desktop) by Brandon, and through `update_house` (`who`) by an agent, which works with the agent's current key. The change applies to the open Occurrence and carries to the ones after it. Completed Occurrences keep the label they had.
 

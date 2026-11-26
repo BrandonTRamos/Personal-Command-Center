@@ -1,6 +1,6 @@
 # 06: Agent tools for the Home profile
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Agents read and write the Home profile through two new tools, each its own key permission.
 

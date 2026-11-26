@@ -1,6 +1,6 @@
 # 04: Close, reopen and delete an Account
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** An Account that has ended can be Closed on a date from its sheet. Its earlier Balances stay in the history and the chart, it counts as nothing from its closing date on, and it moves to a collapsed Closed list at the bottom of the page. It can be reopened. An Account added by mistake can be deleted, after a confirmation saying how many Balances go with it and that the chart will change.
 

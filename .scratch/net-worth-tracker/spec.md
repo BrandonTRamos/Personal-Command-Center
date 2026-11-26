@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-Terms in capitals (Net worth, Account, Kind, Asset / Debt, Balance, Out of date, Closed) are defined in `CONTEXT.md`. The choice to store Balances only follows `docs/adr/0002-net-worth-stores-balances-only.md`.
+Terms in capitals (Net worth, Account, Kind, Asset / Debt, Balance, Out of date, Closed) are defined in `GLOSSARY.md`. The choice to store Balances only follows `docs/adr/0002-net-worth-stores-balances-only.md`.
 
 ## Problem Statement
 

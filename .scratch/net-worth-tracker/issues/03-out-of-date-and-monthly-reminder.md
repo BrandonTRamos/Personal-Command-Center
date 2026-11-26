@@ -1,6 +1,6 @@
 # 03: Out of date and the monthly reminder
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Brandon can tell which figures to distrust and is nudged to refresh them. Each Account has an update rhythm (every 1, 3, 6 or 12 months; monthly by default, every 6 months for Property), set in its sheet. An open Account whose latest Balance is older than its rhythm allows is marked Out of date on its row, and the page says how many Accounts need updating. It still counts toward Net worth at its last Balance.
 

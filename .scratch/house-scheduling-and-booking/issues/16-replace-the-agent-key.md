@@ -1,6 +1,6 @@
 # 16: Replace the agent's key and hand over the new tools
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Once every ticket above is deployed, Brandon makes one replacement key so the agent can use the six new tools: `postpone_house`, `get_home_profile`, `save_home_fact`, `save_vendor`, `record_house_service` and `book_house`.
 

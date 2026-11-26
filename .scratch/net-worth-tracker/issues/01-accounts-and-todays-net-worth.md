@@ -1,6 +1,6 @@
 # 01: Accounts and today's Net worth
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** A Net worth page, reached from More on the phone (with Back to More) and from the desktop sidebar beside Notes, Orders and AWS. Brandon adds an Account with a name, a Kind and optionally where it's held, types its Balance for today, and sees his Net worth: the figure, Assets and Debts totals, the bar of Asset Kinds, and the Accounts grouped by Kind with a subtotal each. Tapping an Account opens its sheet to rename it, change its Kind or where it's held, and record today's Balance. With no Accounts the page invites him to add the first one.
 

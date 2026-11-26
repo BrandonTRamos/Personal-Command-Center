@@ -1,6 +1,6 @@
 # 06: An agent records a Balance
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** An agent with the new `record_balance` permission can list Brandon's open Accounts and record a Balance on one, without ever reading a dollar amount back. Called with no arguments, the tool records nothing and returns each open Account's id, name, Kind, where it's held, the date it was last updated and whether it is Out of date. Called with an Account (its id, or its name matched exactly ignoring case), an amount and optionally a date, it records a Balance tagged with the agent's name, through the same rules the app uses. The app shows "by <agent>" on that Balance.
 

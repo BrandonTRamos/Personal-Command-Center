@@ -1,6 +1,6 @@
 # 10: Service details on completed Occurrences
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Each completed Occurrence can hold Service details: who did it, what it cost, and notes on the visit. They are separate from the Job's own notes.
 
