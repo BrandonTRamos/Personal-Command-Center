@@ -638,6 +638,17 @@ const FEATURES = [
     ],
     files: ['src/lib/netWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/lib/useTasks.ts', 'src/lib/useNetWorth.ts'],
   },
+  {
+    id: 'net-worth-hide', area: 'Net worth', name: 'Hide amounts',
+    what: 'An eye button beside + in the page\'s header swaps every dollar figure for dots, so the page can be opened on a shared screen: the figure, the change line\'s amount, Assets and Debts, every subtotal and Balance, the chart\'s scale and readout, and an Account\'s current Balance and history. The line, the bar and its percentages, names, dates and Out of date marks stay. The choice is kept on that device; the page opens showing amounts unless they were last hidden.',
+    edges: [],
+    extra: ['pwa'],
+    flow: [
+      'Nothing leaves the device: the page reads and writes cc-networth-hidden in localStorage (readAmountsHidden / saveAmountsHidden in hideAmounts.ts, each in a try so blocked storage just means it isn\'t remembered; kept at sign-out like the theme).',
+      'shownMoney gives "••••" for an amount while hidden; changeLine, pointLabel and chartGeometry take the same switch for the change line, the readout and the gridline labels. The Money component adds "Amount hidden" for screen readers. With amounts hidden a history entry\'s editor starts empty (left empty, the amount is unchanged); the Update balance box still shows what\'s typed.',
+    ],
+    files: ['src/lib/hideAmounts.ts', 'src/lib/netWorthChart.ts', 'src/components/Money.tsx', 'src/screens/NetWorth.tsx', 'src/components/NetWorthChart.tsx', 'src/components/AccountSheet.tsx', 'src/components/BalanceHistory.tsx'],
+  },
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',

@@ -152,3 +152,6 @@
 
 /* The Account sheet's update rhythm: the picked one outlined in the text colour. */
 .account-rhythm-picker { --kind-color: var(--text); }
+
+/* The header's Hide amounts button beside +. */
+.nw-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
