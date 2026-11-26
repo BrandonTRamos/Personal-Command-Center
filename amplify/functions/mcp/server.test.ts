@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
-import { RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
+import { DEFAULT_SCOPES, RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
+import type { Account, Balance, HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
 import { nextOf } from '../../../src/lib/tasks'
 
 let calls: [string, Record<string, unknown>][] = []
@@ -14,7 +14,14 @@ const factRows = new Map<string, HomeFact>()
 let factCount = 0
 const vendorRows = new Map<string, Vendor>()
 let vendorCount = 0
+const accountRows = new Map<string, Account>()
+const balanceRows = new Map<string, Balance>()
 const store: Store = {
+  netWorth: {
+    accounts: async () => [...accountRows.values()],
+    balances: async () => [...balanceRows.values()],
+    saveBalance: async balance => { balanceRows.set(balance.id, balance) },
+  },
   vendors: {
     list: async () => [...vendorRows.values()],
     create: async input => { const vendor = { id: `v${++vendorCount}`, ...input }; vendorRows.set(vendor.id, vendor); return vendor },
@@ -117,6 +124,8 @@ beforeEach(() => {
   factCount = 0
   vendorRows.clear()
   vendorCount = 0
+  accountRows.clear()
+  balanceRows.clear()
   notes = []
   followUps = []
   orders = []
@@ -226,7 +235,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing', 'record_balance'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -1010,5 +1019,111 @@ describe('book_house', () => {
   it('says to mark To book only after the user has said yes', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools as { name: string; description: string }[]
     expect(tools.find(t => t.name === 'book_house')?.description).toMatch(/only after the user has said yes/)
+  })
+})
+
+describe('record_balance', () => {
+  // The test store's today is 2026-10-20.
+  const add = (a: Account) => accountRows.set(a.id, a)
+  const put = (accountId: string, date: string, amount: number, source?: string) =>
+    balanceRows.set(`${accountId}:${date}`, { id: `${accountId}:${date}`, accountId, date, amount, ...(source ? { source } : {}) })
+  beforeEach(() => {
+    add({ id: 'k401', name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity' })
+    add({ id: 'kHouse', name: 'House', kind: 'property' })
+    add({ id: 'kMortgage', name: 'Mortgage', kind: 'debt', heldAt: 'Rocket', updateEvery: 3 })
+    add({ id: 'kOld', name: 'Old IRA', kind: 'retirement', closedOn: '2026-09-15' })
+    put('k401', '2026-10-01', 268_400.5, 'Inbox agent')
+    put('kHouse', '2026-01-10', 612_000)
+    put('kOld', '2026-08-01', 41_250)
+  })
+  const accountsList = [
+    { id: 'k401', name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity', lastUpdated: '2026-10-01', outOfDate: false },
+    { id: 'kHouse', name: 'House', kind: 'property', heldAt: null, lastUpdated: '2026-01-10', outOfDate: true },
+    { id: 'kMortgage', name: 'Mortgage', kind: 'debt', heldAt: 'Rocket', lastUpdated: null, outOfDate: false },
+  ]
+
+  it('with no arguments records nothing and lists the open Accounts without any amount', async () => {
+    const { result, error } = await tool('record_balance', {})
+    expect(error).toBeUndefined()
+    expect(result).toEqual({ accounts: accountsList })
+    const text = JSON.stringify(result)
+    for (const figure of ['268', '400', '612', '41250', '41,250', '$', 'amount', 'balance']) expect(text).not.toContain(figure)
+    expect(balanceRows.size).toBe(3)
+  })
+
+  it('records by id, defaulting the date to today and tagging the agent, and says it replaced nothing', async () => {
+    const { result } = await tool('record_balance', { account: 'k401', amount: '$270,000' })
+    expect(balanceRows.get('k401:2026-10-20')).toEqual({ id: 'k401:2026-10-20', accountId: 'k401', date: '2026-10-20', amount: 270_000, source: 'Grokbot' })
+    expect(result).toEqual({
+      recorded: { accountId: 'k401', account: 'Fidelity 401k', date: '2026-10-20', recordedBy: 'Grokbot' },
+      replaced: false,
+      accounts: [{ ...accountsList[0], lastUpdated: '2026-10-20' }, accountsList[1], accountsList[2]],
+    })
+    expect(JSON.stringify(result)).not.toContain('270')
+  })
+
+  it('records by exact name ignoring case, on an earlier date, and says when it replaced one', async () => {
+    const { result } = await tool('record_balance', { account: '  fidelity 401K ', amount: 268_000, date: '2026-10-01' })
+    expect(balanceRows.get('k401:2026-10-01')).toMatchObject({ amount: 268_000, source: 'Grokbot' })
+    expect(result).toMatchObject({ recorded: { accountId: 'k401', date: '2026-10-01' }, replaced: true })
+    expect((await tool('record_balance', { account: 'Fidelity', amount: 1 })).error).toMatch(/No open account called “Fidelity”/)
+  })
+
+  it('refuses an unknown or Closed Account, naming the open ones', async () => {
+    const open = 'Open accounts: Fidelity 401k, House, Mortgage.'
+    expect((await tool('record_balance', { account: 'Chase checking', amount: 5 })).error).toBe(`No open account called “Chase checking”. ${open} Call record_balance with no arguments for their ids.`)
+    expect((await tool('record_balance', { account: 'Old IRA', amount: 41_000 })).error).toBe(`Old IRA was closed on Sep 15. A balance can only be recorded for a day before then. ${open}`)
+    // Filling in history before it closed is still allowed.
+    expect((await tool('record_balance', { account: 'kOld', amount: 41_000, date: '2026-09-01' })).error).toBeUndefined()
+  })
+
+  it('refuses a bad amount, a bad or future date, missing fields and unknown arguments', async () => {
+    const refused = async (args: Record<string, unknown>) => (await tool('record_balance', args)).error
+    expect(await refused({ account: 'k401', amount: '-5' })).toBe('The balance can’t be negative. For a Debt, enter what you owe.')
+    expect(await refused({ account: 'k401', amount: 'lots' })).toBe('Enter the balance in dollars, like 268400 or $268,400.50.')
+    expect(await refused({ account: 'k401', amount: 5, date: '2026-10-21' })).toBe('A balance can’t be dated in the future.')
+    expect(await refused({ account: 'k401', amount: 5, date: 'yesterday' })).toBe('The date should be a real day, like 2026-11-01.')
+    expect(await refused({ account: 'k401' })).toBe('amount is required to record a balance. Call record_balance with no arguments to list the accounts.')
+    expect(await refused({ amount: 5 })).toBe('account is required to record a balance. Call record_balance with no arguments to list the accounts.')
+    expect(await refused({ account: 'k401', amount: 5, confirm: 'yes' })).toBe('confirm must be true or false')
+    expect(await refused({ account: 'k401', amount: 5, note: 'from the statement' })).toBe('Unknown field: note')
+    expect(balanceRows.size).toBe(3)
+  })
+
+  it('cannot add, rename, close, reopen or delete an Account', async () => {
+    for (const extra of [{ name: 'Renamed' }, { kind: 'cash' }, { held_at: 'Vanguard' }, { closed_on: '2026-10-01' }, { reopen: true }, { remove: true }]) {
+      expect((await tool('record_balance', { account: 'k401', amount: 268_000, ...extra })).error).toMatch(/^Unknown field/)
+    }
+    expect(await store.netWorth.accounts()).toHaveLength(4)
+    expect(accountRows.get('k401')).toEqual({ id: 'k401', name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity' })
+  })
+
+  it('refuses a big swing until confirmed, without stating the earlier figure', async () => {
+    const swing = await tool('record_balance', { account: 'k401', amount: 26_840 })
+    expect(swing.error).toMatch(/more than 25% and more than \$1,000 away from the balance Fidelity 401k already has/)
+    expect(swing.error).toMatch(/send the same call again with confirm: true/)
+    expect(swing.error).not.toMatch(/268|400/)
+    expect(balanceRows.has('k401:2026-10-20')).toBe(false)
+    expect((await tool('record_balance', { account: 'k401', amount: 26_840, confirm: true })).error).toBeUndefined()
+    expect(balanceRows.get('k401:2026-10-20')).toMatchObject({ amount: 26_840 })
+    // No check on an Account with no Balance yet.
+    expect((await tool('record_balance', { account: 'Mortgage', amount: 410_000 })).error).toBeUndefined()
+  })
+
+  it('is its own permission, off for a key made without naming it', async () => {
+    const defaults: Store = { ...store, authenticate: async () => ({ name: 'Default key', scopes: [...DEFAULT_SCOPES] }) }
+    const call = async (method: string, params?: unknown) => JSON.parse((await handleRequest(defaults, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(method, params)),
+    })).body)
+    expect((await call('tools/call', { name: 'record_balance', arguments: {} })).error.message).toMatch(/does not allow/)
+    expect((await call('tools/list')).result.tools.map((t: { name: string }) => t.name)).not.toContain('record_balance')
+    expect(DEFAULT_SCOPES).toEqual(TOOL_SCOPES.filter(s => s !== 'record_balance'))
+  })
+
+  it('tells agents to record only figures Brandon gave or read from a statement, never an estimate', async () => {
+    const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools
+    const description: string = tools.find((t: { name: string }) => t.name === 'record_balance').description
+    expect(description).toMatch(/statement/)
+    expect(description).toMatch(/never an estimate/i)
   })
 })

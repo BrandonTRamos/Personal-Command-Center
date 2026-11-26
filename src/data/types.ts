@@ -224,6 +224,8 @@ export type Account = {
   heldAt?: string
   /** Its update rhythm; unset = the Kind's default (`rhythmOf`: monthly, every 6 months for Property). */
   updateEvery?: UpdateRhythm
+  /** The day it was Closed, `YYYY-MM-DD`; from then on it counts as nothing. Unset (or null) while open. */
+  closedOn?: string | null
   createdAt?: string
   updatedAt?: string
 }

@@ -1,6 +1,6 @@
 import { GetItemCommand, UpdateItemCommand, type AttributeValue } from '@aws-sdk/client-dynamodb'
 import { hashKey, policyFromItem } from '../agent-keys/keys'
-import { LEGACY_GRACE_MS, RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
+import { DEFAULT_SCOPES, LEGACY_GRACE_MS, RateLimitError } from '../agent-keys/policy'
 import type { Agent } from './server'
 
 type Item = Record<string, AttributeValue>
@@ -37,7 +37,7 @@ export function createKeyAuthenticator(dynamo: KeyClient, table: string | undefi
           ConditionExpression: 'attribute_exists(keyHash) AND attribute_not_exists(revokedAt) AND attribute_not_exists(scopes) AND attribute_not_exists(expiresAt) AND attribute_not_exists(legacyGraceStartedAt)',
           UpdateExpression: 'SET scopes = :scopes, expiresAt = :expires, legacyGraceStartedAt = :started',
           ExpressionAttributeValues: {
-            ':scopes': { SS: [...TOOL_SCOPES] }, ':expires': { S: new Date(now + LEGACY_GRACE_MS).toISOString() },
+            ':scopes': { SS: [...DEFAULT_SCOPES] }, ':expires': { S: new Date(now + LEGACY_GRACE_MS).toISOString() },
             ':started': { S: new Date(now).toISOString() },
           },
           ReturnValues: 'ALL_NEW',

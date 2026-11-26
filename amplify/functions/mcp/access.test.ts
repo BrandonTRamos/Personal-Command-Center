@@ -94,6 +94,9 @@ describe('DynamoDB key access boundary', () => {
     expect(migration.ConditionExpression).toContain('attribute_not_exists(expiresAt)')
     expect(migration.ConditionExpression).toContain('attribute_not_exists(legacyGraceStartedAt)')
     expect(migration.ExpressionAttributeValues[':expires']).toEqual({ S: '2026-12-08T12:00:10.000Z' })
+    // Every tool as before, but never the opt-in Net worth tools.
+    expect(migration.ExpressionAttributeValues[':scopes'].SS).toEqual(expect.arrayContaining(['add_summary', 'add_task', 'get_today', 'publish_briefing', 'save_vendor', 'book_house']))
+    expect(migration.ExpressionAttributeValues[':scopes'].SS).not.toContain('record_balance')
     expect(migration.ReturnValues).toBe('ALL_NEW')
   })
 

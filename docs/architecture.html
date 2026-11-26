@@ -611,7 +611,7 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'The page keeps live lists of NetWorthAccount and NetWorthBalance rows (useNetWorth, started with the lazy-loaded page), saved on the device for a quick start and cleared at sign-out.',
-      'netWorth.ts holds every rule (shared with the agent tools to come): checkAccount (name up to 100 and unique ignoring case, a Kind, held at up to 100), parseAmount ("$268,400.50" or 268400.5; 0 to $1,000,000,000, cents at most), recordBalance (what to write, or why not) and netWorthOn (each Account at its latest Balance on or before the day; Assets minus Debts; groups, subtotals and the bar\'s shares, added in whole cents).',
+      'netWorth.ts holds every rule (shared with the agent tools): checkAccount (name up to 100 and unique ignoring case, a Kind, held at up to 100), parseAmount ("$268,400.50" or 268400.5; 0 to $1,000,000,000, cents at most), recordBalance (what to write, or why not) and netWorthOn (each Account at its latest Balance on or before the day; Assets minus Debts; groups, subtotals and the bar\'s shares, added in whole cents).',
       'A Balance\'s id is its Account\'s id and date (balanceId), so recording again that day replaces it. The write tries create (or update when one is known) and, if another device changed that row since, the other one.',
       'Adds and edits show at once (useOptimisticList); a failed save puts the list back and shows the red message. Demo mode has nine Accounts in every Kind with a year of monthly Balances (mockNetWorth).',
     ],
@@ -637,6 +637,18 @@ const FEATURES = [
       'offersReminder decides whether to show the offer (Accounts exist, no open task titled "Update net worth", not turned down on this device in localStorage). Remind me monthly writes reminderTask(today) through the ordinary task add: a Task row repeating FREQ=MONTHLY;BYMONTHDAY=1 from its due date, so task-repeat makes each next one as for any repeating task.',
     ],
     files: ['src/lib/netWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/lib/useTasks.ts', 'src/lib/useNetWorth.ts'],
+  },
+  {
+    id: 'net-worth-agent-record', area: 'Net worth', name: 'An agent records a Balance',
+    what: 'An agent whose key has the record_balance permission (off unless ticked) lists the open Accounts (id, name, Kind, where held, when last updated, Out of date) and records a Balance on one by id or exact name, with an optional date, tagged with its name; the page shows "by <agent>" on the row and in the history. It never sees a dollar amount, and it can\'t add, rename, close or delete an Account.',
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
+    flow: [
+      'The agent calls record_balance on the MCP endpoint, which checks the key holds that permission. OPT_IN_SCOPES in agent-keys/policy.ts keeps it out of every default (a key made without a list, Settings\' new-key form, the terminal script, an old-style key\'s first use).',
+      'mcp/netWorth.ts reads the NetWorthAccount and NetWorthBalance rows. With no arguments it returns the open Accounts with dates only. With account and amount it runs recordBalance from src/lib/netWorth.ts, the same rule as the app, with by = the agent: a future day, a bad amount and a day on or after a Closed Account\'s closing date are refused.',
+      'The swing check (agents only): a figure more than 25% and more than $1,000 from the Balance in force on that day (else the next later one) is refused with "send the same call again with confirm: true", never stating the earlier figure. No check with no Balance yet or against zero.',
+      'The Balance is written through the data API (create, or update when one was there that day, trying the other if another device changed the row), so the open app updates live.',
+    ],
+    files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
   },
   // Tasks
   {

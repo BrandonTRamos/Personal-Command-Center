@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { APP_ACCOUNT_NAMES, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { APP_ACCOUNT_NAMES, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -102,6 +102,76 @@ describe('recordBalance', () => {
     expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-02-30' }, context)).toEqual({ ok: false, error: 'The date should be a real day, like 2026-11-01.' })
     expect(recordBalance({ accountId: 'k', amount: '5', date: 'today' }, context)).toEqual({ ok: false, error: 'The date should be a real day, like 2026-11-01.' })
     expect(recordBalance({ accountId: 'k', amount: '5', date: '2025-01-31' }, context).ok).toBe(true)
+  })
+})
+
+describe('an agent’s Balance far from the one in force (the swing check)', () => {
+  const accounts = [account({ id: 'k', name: 'Ally savings', kind: 'cash' })]
+  const today = '2026-11-26'
+  const agent = (amount: unknown, balances: Balance[], extra: { confirm?: boolean; date?: string } = {}) =>
+    recordBalance({ accountId: 'k', amount, date: extra.date ?? today, confirm: extra.confirm }, { accounts, balances, today, by: 'Inbox agent' })
+  const tenK = [balance({ accountId: 'k', date: '2026-11-01', amount: 10_000 })]
+  const threeK = [balance({ accountId: 'k', date: '2026-11-01', amount: 3_000 })]
+
+  it('allows exactly 25% away and refuses a cent more, when that is over $1,000', () => {
+    expect(agent(12_500, tenK).ok).toBe(true)
+    expect(agent(7_500, tenK).ok).toBe(true)
+    expect(agent(12_500.01, tenK)).toMatchObject({ ok: false, needsConfirm: true })
+    expect(agent(7_499.99, tenK)).toMatchObject({ ok: false, needsConfirm: true })
+  })
+
+  it('allows exactly $1,000 away and refuses a cent more, when that is over 25%', () => {
+    expect(agent(4_000, threeK).ok).toBe(true)
+    expect(agent(4_000.01, threeK)).toMatchObject({ ok: false, needsConfirm: true })
+    // 90% away but only $900: an ordinary checking-account swing.
+    expect(agent(100, [balance({ accountId: 'k', date: '2026-11-01', amount: 1_000 })]).ok).toBe(true)
+  })
+
+  it('says how to confirm without stating the earlier figure, and records it once confirmed', () => {
+    const refused = agent('$120,000', tenK)
+    expect(refused).toEqual({ ok: false, needsConfirm: true, error: expect.stringContaining('confirm: true') })
+    expect(!refused.ok && refused.error).toContain('Ally savings')
+    expect(!refused.ok && refused.error).not.toMatch(/10,?000/)
+    expect(agent('$120,000', tenK, { confirm: true })).toMatchObject({ ok: true, balance: { amount: 120_000, source: 'Inbox agent' } })
+    expect(agent('$120,000', tenK, { confirm: false }).ok).toBe(false)
+  })
+
+  it('compares with the Balance in force on that date, else the next later one', () => {
+    const history = [balance({ accountId: 'k', date: '2026-10-01', amount: 50_000 }), balance({ accountId: 'k', date: '2026-11-20', amount: 10_000 })]
+    expect(agent(50_000, history, { date: '2026-11-01' }).ok).toBe(true)
+    expect(agent(10_000, history, { date: '2026-11-01' }).ok).toBe(false)
+    expect(agent(10_000, history, { date: '2026-09-01' }).ok).toBe(false)
+    expect(agent(50_000, history, { date: '2026-09-01' }).ok).toBe(true)
+  })
+
+  it('does not apply with no Balance yet, against a zero Balance, or to Brandon’s own', () => {
+    expect(agent(500_000, []).ok).toBe(true)
+    expect(agent(500_000, [balance({ accountId: 'k', date: '2026-11-01', amount: 0 })]).ok).toBe(true)
+    expect(recordBalance({ accountId: 'k', amount: 500_000, date: today }, { accounts, balances: tenK, today }).ok).toBe(true)
+  })
+
+  it('ignores other Accounts’ Balances', () => {
+    expect(agent(500_000, [balance({ accountId: 'other', date: '2026-11-01', amount: 10 })]).ok).toBe(true)
+  })
+})
+
+describe('a Balance on a Closed Account', () => {
+  const accounts = [account({ id: 'k', name: 'Old 401k', closedOn: '2026-11-10' })]
+  const today = '2026-11-26'
+
+  it('is refused on or after the closing date and allowed before it, for the app and agents', () => {
+    for (const by of [undefined, 'Inbox agent']) {
+      const at = (date: string) => recordBalance({ accountId: 'k', amount: 5, date }, { accounts, balances: [], today, by })
+      expect(at('2026-11-10')).toEqual({ ok: false, error: 'Old 401k was closed on Nov 10. A balance can only be recorded for a day before then.' })
+      expect(at('2026-11-20').ok).toBe(false)
+      expect(at('2026-11-09').ok).toBe(true)
+    }
+  })
+
+  it('isClosed: from the closing date on, never while open', () => {
+    expect(isClosed(accounts[0], '2026-11-09')).toBe(false)
+    expect(isClosed(accounts[0], '2026-11-10')).toBe(true)
+    expect(isClosed(account({}), '2030-01-01')).toBe(false)
   })
 })
 

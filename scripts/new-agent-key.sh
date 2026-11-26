@@ -2,7 +2,8 @@
 # Mint an API key for an MCP agent. The key is printed once; only its SHA-256 hash is stored.
 #
 # Usage: scripts/new-agent-key.sh <agent-name> [outputs-file] [comma-separated-tools]
-#   Keys expire after 90 days. Tools default to all of them; narrow them, e.g. get_today,add_summary.
+#   Keys expire after 90 days. Tools default to all of them except record_balance (Net worth), which a key
+#   gets only when named; narrow them, e.g. get_today,add_summary, or add it, e.g. get_today,record_balance.
 #   outputs-file defaults to amplify_outputs.json (the sandbox). For production, fetch its outputs first:
 #   npx ampx generate outputs --app-id <app-id> --branch main --format json --out-dir /tmp/prod-outputs
 #   scripts/new-agent-key.sh Grokbot /tmp/prod-outputs/amplify_outputs.json
@@ -34,7 +35,7 @@ key="ccm_$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
 hash=$(printf %s "$key" | sha256sum | cut -d' ' -f1)
 item=$(node - "$hash" "$agent" "$scopes" <<'NODE'
 const [hash, agent, rawScopes] = process.argv.slice(2)
-const allowed = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing']
+const allowed = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing', 'record_balance']
 const scopes = rawScopes.split(',')
 if (!scopes.length || scopes.some(scope => !allowed.includes(scope)) || new Set(scopes).size !== scopes.length) {
   console.error('Choose valid tool permissions without duplicates: ' + allowed.join(', '))

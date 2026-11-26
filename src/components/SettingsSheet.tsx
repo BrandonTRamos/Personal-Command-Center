@@ -9,7 +9,7 @@ import { useNotificationSettings } from '../lib/useNotificationSettings'
 import { useSheet } from '../lib/useSheet'
 import { NotifyToggle } from './NotifyToggle'
 import { SignOutButton } from './SignOutButton'
-import { TOOL_SCOPES, type ToolScope } from '../../amplify/functions/agent-keys/policy'
+import { DEFAULT_SCOPES, TOOL_SCOPES, type ToolScope } from '../../amplify/functions/agent-keys/policy'
 
 /** Settings: notifications (this device, plus what's sent and when), MCP agent keys and sign-out. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
@@ -222,6 +222,7 @@ const SCOPE_LABELS: Record<ToolScope, string> = {
   get_home_profile: 'Read the Home profile', save_home_fact: 'Add, edit or remove Home facts', save_vendor: 'Add, edit or remove Vendors', record_house_service: 'Record service details on house history', book_house: 'Book house jobs (To book, Booked)',
   post_research: 'Post research findings', get_orders: 'Read orders', add_order: 'Add orders', update_order: 'Update orders',
   get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
+  record_balance: 'Record net worth balances (no amounts shown)',
 }
 const expiryDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
@@ -293,7 +294,7 @@ function NewKeyForm({
   onCancel: () => void
 }) {
   const [name, setName] = useState('')
-  const [scopes, setScopes] = useState<ToolScope[]>([...TOOL_SCOPES])
+  const [scopes, setScopes] = useState<ToolScope[]>([...DEFAULT_SCOPES])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submit = async (e: SubmitEvent<HTMLFormElement>) => {
