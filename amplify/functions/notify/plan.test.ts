@@ -4,6 +4,7 @@ import { maintenanceSeed } from '../../../src/lib/maintenance'
 import { checkWaiting } from '../../../src/lib/waiting'
 import { bookingPatch } from '../../../src/lib/booking'
 import { settingsForRun } from '../../../src/lib/notificationSettings'
+import type { AppRecord, DeployJob } from '../aws-monitor/amplify'
 import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanAnswer, type PlanFindings, type PlanInput } from './plan'
 
 const tz = 'America/New_York'
@@ -399,5 +400,83 @@ describe('House bookings', () => {
     const newYear = booked('House agent', at('2027-01-01T02:20:00Z'), { date: '2027-01-02', time: '10:00' })
     expect(plan(base(late, { brief: { count: 0 }, tasksDueToday: 0, tasks: [newYear], vendors })).filter((n) => n.key.startsWith('booked:')).map((n) => n.body))
       .toEqual(['Lawn Doctor · Sat, Jan 2, 2027, 10:00 AM'])
+  })
+})
+
+describe('failed builds', () => {
+  // Noon in New York on Thu, Nov 26, 2026.
+  const now = at('2026-11-26T17:00:00Z')
+  const job = (id: string, status: string, endedAt: string | null = '2026-11-26T16:50:00.000Z', extra: Partial<DeployJob> = {}): DeployJob => ({
+    id,
+    status,
+    commitId: 'abc123',
+    commitMessage: `Merge pull request #${id} from someone/t3/branch-${id}`,
+    startedAt: endedAt,
+    endedAt,
+    jobType: 'RELEASE',
+    ...extra,
+  })
+  const app = (jobs: DeployJob[], branches: AppRecord['branches'] = []): AppRecord => ({
+    id: 'app1',
+    region: 'us-east-1',
+    name: 'Command Center',
+    repository: null,
+    defaultDomain: 'app1.amplifyapp.com',
+    productionBranch: 'main',
+    jobs,
+    branches,
+  })
+  const notes = (apps: AppRecord[], extra: Partial<PlanInput> = {}) =>
+    plan(base(now, { brief: { count: 0 }, tasksDueToday: 0, apps, ...extra })).filter((n) => n.key.startsWith('build:'))
+
+  it('pushes a failed production build with its branch, commit and build number, opening the AWS page', () => {
+    expect(notes([app([job('58', 'FAILED'), job('57', 'SUCCEED')])])).toEqual([
+      {
+        key: 'build:app1:main:58',
+        title: 'Build failed: Command Center',
+        body: 'main · PR #58 · t3/branch-58 · Build #58',
+        url: 'https://app/?page=aws',
+        tag: 'build:app1:main',
+      },
+    ])
+  })
+
+  it('pushes each failure once, and a newer failure again, replacing the earlier notification', () => {
+    const first = notes([app([job('58', 'FAILED')])])
+    expect(notes([app([job('58', 'FAILED')])], { sent: new Set(first.map((n) => n.key)) })).toHaveLength(0)
+    const again = notes([app([job('59', 'FAILED'), job('58', 'FAILED')])], { sent: new Set(first.map((n) => n.key)) })
+    expect(again.map((n) => [n.key, n.tag])).toEqual([['build:app1:main:59', first[0].tag]])
+  })
+
+  it('sends nothing for builds that passed, are still running, or failed before a later successful deploy', () => {
+    expect(notes([app([job('58', 'SUCCEED'), job('57', 'FAILED')])])).toHaveLength(0)
+    expect(notes([app([job('58', 'RUNNING', null), job('57', 'SUCCEED')])])).toHaveLength(0)
+    expect(notes([app([job('58', 'CANCELLED')])])).toHaveLength(0)
+    // A running deploy after a failure doesn't hide the failure.
+    expect(notes([app([job('59', 'RUNNING', null), job('58', 'FAILED')])]).map((n) => n.key)).toEqual(['build:app1:main:58'])
+  })
+
+  it('pushes a failure within 12 hours, but not an older one', () => {
+    expect(notes([app([job('58', 'FAILED', '2026-11-26T05:01:00.000Z')])])).toHaveLength(1)
+    expect(notes([app([job('58', 'FAILED', '2026-11-26T04:59:00.000Z')])])).toHaveLength(0)
+    // No end time recorded: goes by when it started.
+    expect(notes([app([job('58', 'FAILED', null, { startedAt: '2026-11-26T16:40:00.000Z' })])])).toHaveLength(1)
+    expect(notes([app([job('58', 'FAILED', null)])])).toHaveLength(0)
+  })
+
+  it("pushes other branches' latest failed build, tagged per branch", () => {
+    const branches = [
+      { name: 'dev', stage: 'DEVELOPMENT', latest: job('12', 'FAILED', undefined, { jobType: 'MANUAL', commitMessage: null }) },
+      { name: 'pr-63', stage: 'PULL_REQUEST', latest: job('3', 'SUCCEED') },
+      { name: 'old', stage: null, latest: null },
+    ]
+    expect(notes([app([job('58', 'SUCCEED')], branches)]).map((n) => [n.key, n.body, n.tag])).toEqual([
+      ['build:app1:dev:12', 'dev · Manual deploy · Build #12', 'build:app1:dev'],
+    ])
+  })
+
+  it('sends nothing with the Failed builds switch off', () => {
+    expect(notes([app([job('58', 'FAILED')])], { settings: { ...DEFAULT_SETTINGS, buildsEnabled: false } })).toHaveLength(0)
+    expect(DEFAULT_SETTINGS.buildsEnabled).toBe(true)
   })
 })

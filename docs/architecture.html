@@ -268,7 +268,7 @@ const COMPONENTS = [
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
-    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings; it reads Vendor names for bookings), sends it to every subscribed device with its badge count, and logs it so nothing goes twice. If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
+    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings, failed Amplify builds; it reads Vendor names for bookings and AmplifyApp rows for builds), sends it to every subscribed device with its badge count, and logs it so nothing goes twice. If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
@@ -767,6 +767,17 @@ const FEATURES = [
       'Tapping opens /?house=<Job id>: House with that job\'s details once it has loaded, from a cold launch or with the app open (tag booked:<Job id>, so a rebooking replaces the earlier notification).',
     ],
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/screens/House.tsx', 'src/lib/maintenance.ts', 'src/components/SettingsSheet.tsx'],
+  },
+  {
+    id: 'build-push', area: 'Notifications', name: 'Failed builds',
+    what: 'A push when an Amplify build fails ("Build failed: Command Center" · "main · PR #62 · t3/fix-event-merge · Build #58"), on the production branch or any other branch, opening the AWS page. A failure already followed by a successful deploy isn\'t pushed. On by default; Settings > Notifications > Failed builds.',
+    edges: ['awsApis>awsMonitor', 'awsMonitor>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    flow: [
+      'aws-monitor keeps AmplifyApp rows current: a us-east-1 deploy change arrives through EventBridge within seconds; other regions update on the AWS page\'s live check or the daily sweep.',
+      'notify lists the AmplifyApp rows and pushes each FAILED job that ended in the last 12 hours (BUILD_WINDOW, longer than the others so late-noticed failures in other regions still come through): production-branch failures newer than its latest successful deploy, and other branches\' latest deploy when it failed (failedBuilds). Once per job (NotificationLog key build:<app>:<branch>:<job>).',
+      'Tapping opens /?page=aws; a newer failure on the same app and branch replaces the earlier notification (tag build:<app>:<branch>).',
+    ],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/amplifyApps.ts', 'src/lib/openFromNotification.ts', 'src/components/SettingsSheet.tsx'],
   },
   {
     id: 'research-push', area: 'Notifications', name: 'Research and answers',

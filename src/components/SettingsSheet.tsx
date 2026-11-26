@@ -179,6 +179,18 @@ function NotificationSection() {
               Bookings
             </label>
           </div>
+          <div className="settings-row">
+            <label className="switch-label">
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={current.buildsEnabled}
+                onChange={(e) => change({ buildsEnabled: e.target.checked })}
+              />
+              Failed builds
+            </label>
+          </div>
           <div className="settings-save">
             <span className="settings-hint">
               {status === 'saved'
