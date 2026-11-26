@@ -1,8 +1,8 @@
 import { defineFunction, secret } from '@aws-amplify/backend'
 
 /**
- * Push notifications: the morning brief, event reminders, task reminders and follow-ups, new briefings and agents' order
- * updates. Runs every 5 minutes. What to send and when is set in
+ * Push notifications: the morning brief, event reminders, task reminders and follow-ups, new briefings, agents' order
+ * updates, House bookings, research, and failed Amplify builds. Runs every 5 minutes. What to send and when is set in
  * the app (Settings > Notifications), stored in the NotificationSettings model.
  * Setup: docs/push-notifications.txt.
  */

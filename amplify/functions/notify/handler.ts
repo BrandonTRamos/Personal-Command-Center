@@ -8,6 +8,7 @@ import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
 import { isWaiting } from '../../../src/lib/waiting'
 import { settingsForRun } from '../../../src/lib/notificationSettings'
+import { fromStoredApp } from '../aws-monitor/amplify'
 import { badgeCount, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
 
@@ -40,7 +41,7 @@ export const handler = async () => {
   const { date } = localNow(now, TIMEZONE)
   const orderSince = new Date(now.getTime() - ORDER_WINDOW * 60_000).toISOString()
   const researchSince = new Date(now.getTime() - RESEARCH_WINDOW * 60_000).toISOString()
-  const [stored, logs, summaries, allTasks, events, briefings, orders, researched, answered, vendors] = await Promise.all([
+  const [stored, logs, summaries, allTasks, events, briefings, orders, researched, answered, vendors, apps] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
     listAll((nextToken) => client.models.NotificationLog.list({ limit: PAGE_SIZE, nextToken })),
     listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
@@ -62,6 +63,8 @@ export const handler = async () => {
     listAll((nextToken) => client.models.NoteFollowUp.list({ filter: { answeredAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
     // House's Vendors, to name a booked Job's Vendor (a handful of rows).
     listAll((nextToken) => client.models.Vendor.list({ limit: PAGE_SIZE, nextToken })),
+    // The AWS page's Amplify apps (a handful of rows, kept current by aws-monitor), for failed builds.
+    listAll((nextToken) => client.models.AmplifyApp.list({ limit: PAGE_SIZE, nextToken })),
   ])
   // Never guess the settings: a failed read ends the run here, before anything is planned or sent.
   const settings = settingsForRun(stored)
@@ -100,6 +103,7 @@ export const handler = async () => {
     briefings,
     tasks,
     vendors: vendors.map((v) => ({ id: v.id, name: v.name })),
+    apps: apps.map(fromStoredApp),
     orders: orders.map((o) => ({
       id: o.id,
       item: o.item,

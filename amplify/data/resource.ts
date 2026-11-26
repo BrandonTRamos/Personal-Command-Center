@@ -307,6 +307,8 @@ const schema = a.schema({
       researchEnabled: a.boolean(),
       /** Notify when an agent marks a House Job Booked. Null on older rows, which means on. */
       bookingsEnabled: a.boolean(),
+      /** Notify when an Amplify build (deploy) fails. Null on older rows, which means on. */
+      buildsEnabled: a.boolean(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

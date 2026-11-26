@@ -1,5 +1,7 @@
 // What to notify about right now. Pure (no AWS or network) so it can be tested on its own.
 import type { Order, Task } from '../../../src/data/types'
+import { buildLabel, commitTitle } from '../../../src/lib/amplifyApps'
+import type { AppRecord, DeployJob } from '../aws-monitor/amplify'
 import { isBooked } from '../../../src/lib/booking'
 import { noteLabel } from '../../../src/lib/notes'
 import { arrivalTiming, isOpenStatus, orderLabel, statusLabel } from '../../../src/lib/orders'
@@ -47,6 +49,8 @@ export type NotifySettings = {
   researchEnabled: boolean
   /** When an agent marks a House Job Booked. */
   bookingsEnabled: boolean
+  /** When an Amplify build (deploy) fails. */
+  buildsEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: NotifySettings = {
@@ -58,6 +62,7 @@ export const DEFAULT_SETTINGS: NotifySettings = {
   ordersEnabled: true,
   researchEnabled: true,
   bookingsEnabled: true,
+  buildsEnabled: true,
 }
 
 /** Lead times offered in the app. The sender runs every 5 minutes, so reminders land within 5 minutes of the lead. */
@@ -82,6 +87,8 @@ export type PlanInput = {
   research?: { findings: PlanFindings[]; answers: PlanAnswer[] }
   /** House's Vendor list, to name a booking's Vendor. */
   vendors?: { id: string; name: string }[]
+  /** Amplify apps as the AWS page stores them (AmplifyApp rows), for failed builds. */
+  apps?: AppRecord[]
 }
 
 /** A note with findings an agent posted (MCP post_research). */
@@ -133,6 +140,12 @@ export const RESEARCH_WINDOW = 60
 
 /** And for House bookings an agent made. */
 export const BOOKING_WINDOW = 60
+
+/**
+ * Failed builds this recent are pushed. Longer than the others: us-east-1 apps update within seconds (EventBridge), but
+ * other regions' apps only on the AWS page's live check or the daily sweep, so their failures can be noticed late.
+ */
+export const BUILD_WINDOW = 12 * 60
 
 /**
  * The sender runs every 5 minutes, so a task reminder goes out on the run nearest its time: up to this many minutes
@@ -303,6 +316,16 @@ export function plan(input: PlanInput): Note[] {
     })
   }
 
+  // Failed Amplify builds, once each. Tagged per app and branch, so a newer failure replaces the earlier notification.
+  for (const app of settings.buildsEnabled ? input.apps ?? [] : []) {
+    for (const { branch, job } of failedBuilds(app)) {
+      const when = job.endedAt ?? job.startedAt
+      const key = `build:${app.id}:${branch}:${job.id}`
+      if (!when || !fresh(when, BUILD_WINDOW) || sent.has(key)) continue
+      notes.push({ key, ...buildNote(app.name, branch, job), url: `${appUrl}/?page=aws`, tag: `build:${app.id}:${branch}` })
+    }
+  }
+
   // Research findings and follow-up answers. Only agents post them, and a note made into a task has left the screen.
   const research = settings.researchEnabled ? input.research : undefined
   for (const n of research?.findings ?? []) {
@@ -366,4 +389,24 @@ export function bookingNote(b: { title: string; due: string; dueTime?: string | 
   const [h, m] = (b.dueTime ?? '').split(':').map(Number)
   const time = b.dueTime ? `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` : ''
   return { title: `Booked: ${b.title}`, body: [b.vendor, [day, time].filter(Boolean).join(', ')].filter(Boolean).join(' · ') }
+}
+
+/**
+ * An app's failed builds that are still news: on the production branch, failures newer than its latest successful
+ * deploy (its last few are stored, newest first); on other branches, the latest deploy when it failed (only that one is
+ * stored). A failure already followed by a successful deploy is left out.
+ */
+export function failedBuilds(app: AppRecord): { branch: string; job: DeployJob }[] {
+  const out: { branch: string; job: DeployJob }[] = []
+  for (const job of app.jobs) {
+    if (job.status === 'SUCCEED') break
+    if (job.status === 'FAILED') out.push({ branch: app.productionBranch ?? '', job })
+  }
+  for (const b of app.branches) if (b.latest?.status === 'FAILED') out.push({ branch: b.name, job: b.latest })
+  return out
+}
+
+/** The words for a failed build: "Build failed: Command Center" / "main · PR #62 · t3/fix-event-merge · Build #58". */
+export function buildNote(appName: string, branch: string, job: DeployJob): { title: string; body: string } {
+  return { title: `Build failed: ${appName}`, body: [branch, commitTitle(job), buildLabel(job)].filter(Boolean).join(' · ') }
 }

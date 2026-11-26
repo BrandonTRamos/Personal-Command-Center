@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-26
+
+### Added
+- A notification when an Amplify build fails: "Build failed: Command Center" with the branch, the pull request and the build number. Tapping it opens the AWS page. It covers every app and branch; a failure that a later successful deploy has already fixed isn't sent. A newer failure on the same app and branch replaces the earlier notification. It's on by default; turn it off under Settings > Notifications > Failed builds.
+
 ## 2026-11-24
 
 ### Fixed

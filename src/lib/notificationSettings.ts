@@ -1,11 +1,12 @@
 import { DEFAULT_SETTINGS, type NotifySettings } from '../../amplify/functions/notify/plan'
 
 /** The stored row; the newer fields are missing on older rows. */
-type Row = Omit<NotifySettings, 'briefingsEnabled' | 'ordersEnabled' | 'researchEnabled' | 'bookingsEnabled'> & {
+type Row = Omit<NotifySettings, 'briefingsEnabled' | 'ordersEnabled' | 'researchEnabled' | 'bookingsEnabled' | 'buildsEnabled'> & {
   briefingsEnabled?: boolean | null
   ordersEnabled?: boolean | null
   researchEnabled?: boolean | null
   bookingsEnabled?: boolean | null
+  buildsEnabled?: boolean | null
 }
 type GraphQLError = { message?: string; errorType?: string }
 type GetResult = { data?: Row | null; errors?: GraphQLError[] }
@@ -35,6 +36,7 @@ export function loadOutcome({ data, errors }: GetResult): LoadOutcome {
       ordersEnabled: data.ordersEnabled ?? DEFAULT_SETTINGS.ordersEnabled,
       researchEnabled: data.researchEnabled ?? DEFAULT_SETTINGS.researchEnabled,
       bookingsEnabled: data.bookingsEnabled ?? DEFAULT_SETTINGS.bookingsEnabled,
+      buildsEnabled: data.buildsEnabled ?? DEFAULT_SETTINGS.buildsEnabled,
     },
   }
 }

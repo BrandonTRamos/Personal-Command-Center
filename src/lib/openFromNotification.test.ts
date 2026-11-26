@@ -8,6 +8,7 @@ describe('targetIn', () => {
     expect(targetIn('/?briefing=b1', base)).toEqual({ briefing: 'b1' })
     expect(targetIn('/?note=n1', base)).toEqual({ note: 'n1' })
     expect(targetIn('/?page=orders', base)).toEqual({ page: 'orders' })
+    expect(targetIn('/?page=aws', base)).toEqual({ page: 'aws' })
     expect(targetIn('/', base)).toBeNull()
   })
 
