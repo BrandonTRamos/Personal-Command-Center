@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] With amounts hidden, no dollar figure is visible anywhere on the page or in an Account's sheet history, including the chart's scale labels and its readout
 - [x] The chart's line, the Kind bar and its percentages, names, dates and Out of date marks stay visible
@@ -17,3 +17,5 @@
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass, and the change has been looked at in demo mode at phone and desktop widths in both themes
 
 ## Comments
+
+- 2026-11-26: Built in PR #66 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/66).

@@ -8,7 +8,7 @@ Follow the spec's Agent tools section.
 
 **Blocked by:** 04, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `get_net_worth` returns Net worth, Assets and Debts totals, totals by Kind, the open Accounts (Balance, date, who recorded it, Out of date), the Closed Accounts with their closing dates, and month-end Net worth for `months` (1 to 120, default 24)
 - [x] Its totals reconcile with its Accounts, and its history agrees with what the page's chart shows for the same days; covered by tests
@@ -20,3 +20,5 @@ Follow the spec's Agent tools section.
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #66 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/66).

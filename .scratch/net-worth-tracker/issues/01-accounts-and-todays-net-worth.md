@@ -8,7 +8,7 @@ This is the first slice through every layer: the two new tables, the pure rules 
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] An Account can be added with a name, a Kind and optionally where it's held, then renamed; a second open Account with the same name (ignoring case) is refused with a plain message
 - [x] A Balance typed as "$268,400.50" or "268400.5" is accepted; a negative amount, more than 2 decimal places and an amount over $1,000,000,000 are refused with a plain message
@@ -20,8 +20,10 @@ This is the first slice through every layer: the two new tables, the pure rules 
 - [x] The page is under More on the phone and in the desktop sidebar; search's "Go to" list includes Net worth; no dollar amount appears on Today, in search results or in any notification
 - [x] The page opens from the copy saved on the device, changes show at once and are undone with the red message if saving fails, and the saved copy is cleared at sign-out
 - [x] Demo mode shows made-up Accounts in every Kind with a year of monthly Balances behind them
-- [ ] The PR description names the two new tables and their cost, as `AGENTS.md` requires
+- [x] The PR description names the two new tables and their cost, as `AGENTS.md` requires
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/architecture.svg` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass, and the change has been looked at in demo mode at phone and desktop widths in both themes
 
 ## Comments
+
+- 2026-11-26: Built in PR #66 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/66).

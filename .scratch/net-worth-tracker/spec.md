@@ -1,6 +1,6 @@
 # Net worth tracker
 
-**Status:** ready-for-agent
+**Status:** done (issues 01–07; 08 is ready-for-human)
 
 Terms in capitals (Net worth, Account, Kind, Asset / Debt, Balance, Out of date, Closed) are defined in `GLOSSARY.md`. The choice to store Balances only follows `docs/adr/0002-net-worth-stores-balances-only.md`.
 

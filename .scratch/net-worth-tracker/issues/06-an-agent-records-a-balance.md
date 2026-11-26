@@ -8,7 +8,7 @@ An agent's amount that is more than 25% and more than $1,000 away from the Balan
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] `record_balance` with no arguments returns the open Accounts with id, name, Kind, where held, date last updated and whether Out of date, and a test asserts no dollar amount appears anywhere in the result
 - [x] It records a Balance by Account id or by exact name ignoring case, defaults the date to today in the app's timezone, tags it with the agent's name, and says whether it replaced one
@@ -23,3 +23,5 @@ An agent's amount that is more than 25% and more than $1,000 away from the Balan
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #66 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/66).

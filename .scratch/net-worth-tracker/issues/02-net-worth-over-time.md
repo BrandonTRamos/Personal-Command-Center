@@ -8,7 +8,7 @@ The Account sheet's Update balance gains a date (default today) and a history of
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A Balance can be dated today (app timezone) or earlier; a future date is refused with a plain message
 - [x] Each Account's sheet lists its Balances newest first with the date, the amount and who recorded it; editing or deleting one changes the figure and the chart
@@ -24,3 +24,5 @@ The Account sheet's Update balance gains a date (default today) and a history of
 ## Comments
 
 - 2026-11-26 (implementation): one reading of the Chart points rule to confirm. No period starts before the first Balance: with less history than the period, "3 months" and "1 year" start where "All" does, so the line doesn't climb from $0 to the first figure and the change line doesn't read "Up $480,000". Otherwise the points are as the spec says (start, each Balance day, today). Account-level history shows the 5 newest Balances with "Show all N balances", so a long history doesn't push the Account's details down.
+
+- 2026-11-26: Built in PR #66 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/66).
