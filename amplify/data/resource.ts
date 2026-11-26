@@ -235,6 +235,8 @@ const schema = a.schema({
       heldAt: a.string(),
       /** Update rhythm in months: 1, 3, 6 or 12; unset = 1, or 6 for Property (`rhythmOf`). Past it, Out of date. */
       updateEvery: a.integer(),
+      /** Closed from this day on (`YYYY-MM-DD`, today or earlier); unset while open. Counts as nothing from then. */
+      closedOn: a.string(),
     })
     .authorization((allow) => [allow.authenticated()]),
 

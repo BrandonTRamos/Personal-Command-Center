@@ -40,8 +40,8 @@ type AccountCheck = { ok: true; fields: AccountFields } | { ok: false; error: st
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
- * Trimmed fields, or why they can't be saved. A second Account with the same name (ignoring case) is refused with the
- * existing one's id; `id` is the Account being edited.
+ * Trimmed fields, or why they can't be saved. A second open Account with the same name (ignoring case) is refused
+ * with the existing one's id; `id` is the Account being edited.
  */
 export function checkAccount(input: AccountInput, context: { accounts: Account[]; id?: string }, names: Record<keyof AccountFields, string> = MCP_ACCOUNT_NAMES): AccountCheck {
   const text: Partial<Record<'name' | 'heldAt', string>> = {}
@@ -56,9 +56,30 @@ export function checkAccount(input: AccountInput, context: { accounts: Account[]
   if (!isKind(input.kind)) return { ok: false, error: `${names.kind} must be ${KINDS.map(kindLabel).join(', ').replace(/, (?=[^,]*$)/, ' or ')}` }
   const { updateEvery } = input
   if (updateEvery !== undefined && !isRhythm(updateEvery)) return { ok: false, error: `${names.updateEvery} must be 1, 3, 6 or 12 months` }
-  const existing = context.accounts.find((a) => a.id !== context.id && sameName(a.name, text.name!))
+  // Names are unique among open Accounts: a Closed one's name can be reused, and a Closed one can share an open one's.
+  const editing = context.accounts.find((a) => a.id === context.id)
+  const existing = editing && !isOpen(editing) ? undefined : context.accounts.find((a) => a.id !== context.id && isOpen(a) && sameName(a.name, text.name!))
   if (existing) return { ok: false, error: `You already have an account called ${existing.name.trim()}`, existingId: existing.id }
   return { ok: true, fields: { name: text.name, kind: input.kind, ...(text.heldAt ? { heldAt: text.heldAt } : {}), ...(updateEvery !== undefined ? { updateEvery } : {}) } }
+}
+
+/** Whether a Closed Account can be reopened: not while another open Account has its name (ignoring case). */
+export function checkReopen(account: Account, accounts: Account[]): { ok: true } | { ok: false; error: string } {
+  const clash = accounts.find((a) => a.id !== account.id && isOpen(a) && sameName(a.name, account.name))
+  if (clash) return { ok: false, error: `You already have an open account called ${clash.name.trim()}. Rename one of them before reopening this one.` }
+  return { ok: true }
+}
+
+/**
+ * The closing date for an Account, or why not: a real day, today or earlier, and after its latest Balance (a Balance
+ * on or after the closing date would never count, so it's deleted first or the Account is closed later).
+ */
+export function checkClose(account: Account, date: unknown, context: { balances: Balance[]; today: string }): { ok: true; closedOn: string } | { ok: false; error: string } {
+  if (typeof date !== 'string' || !isISODate(date)) return { ok: false, error: 'The closing date should be a real day, like 2026-11-01.' }
+  if (date > context.today) return { ok: false, error: 'An account can’t be closed on a future day.' }
+  const latest = context.balances.filter((b) => b.accountId === account.id && b.date >= date).sort((a, b) => b.date.localeCompare(a.date))[0]
+  if (latest) return { ok: false, error: `${account.name.trim()} has a balance on ${shortDay(latest.date, context.today)}. Close it after its last balance, or delete that balance first.` }
+  return { ok: true, closedOn: date }
 }
 
 export const BALANCE_MAX = 1_000_000_000
@@ -100,6 +121,11 @@ const withCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 
  */
 export const formatMoney = (amount: number) => (Number.isInteger(amount) ? dollars : withCents).format(amount)
 
+const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+/** "Oct 15", or "Oct 15, 2025" when it isn't this year. */
+const shortDay = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? fShort : fYear).format(fromISODate(date))
+
 /** A Balance's id: its Account and day, so recording again that day (from any device or agent) writes the same row. */
 export const balanceId = (accountId: string, date: string) => `${accountId}:${date}`
 
@@ -115,19 +141,28 @@ export type BalanceContext = {
 /** The Balance to write, and the one recorded that day it replaces (same id). */
 export type BalanceRecord = { ok: true; balance: Balance; replaces: Balance | undefined } | { ok: false; error: string }
 
-/** What recording a Balance writes, or why it can't. One per Account per day: a second one replaces the first. */
+/**
+ * What recording a Balance writes, or why it can't. One per Account per day: a second one replaces the first. A Closed
+ * Account takes Balances only for days before its closing date (filling in history).
+ */
 export function recordBalance(input: BalanceInput, context: BalanceContext): BalanceRecord {
   const account = context.accounts.find((a) => a.id === input.accountId)
   if (!account) return { ok: false, error: 'That account isn’t in your list.' }
   const { date } = input
   if (typeof date !== 'string' || !isISODate(date)) return { ok: false, error: 'The date should be a real day, like 2026-11-01.' }
   if (date > context.today) return { ok: false, error: 'A balance can’t be dated in the future.' }
+  if (isClosed(account, date)) return { ok: false, error: `${account.name.trim()} was closed on ${shortDay(account.closedOn!, context.today)}, so it can’t have a balance from then on.` }
   const amount = parseAmount(input.amount)
   if (!amount.ok) return amount
   const id = balanceId(account.id, date)
   const balance: Balance = { id, accountId: account.id, date, amount: amount.amount, ...(context.by ? { source: context.by } : {}) }
   return { ok: true, balance, replaces: context.balances.find((b) => b.id === id) }
 }
+
+/** Closed on a day: its closing date is set and the day is on or after it. From then on it counts as nothing. */
+export const isClosed = (account: Pick<Account, 'closedOn'>, day: string) => !!account.closedOn && day >= account.closedOn
+/** Open now: no closing date (closing dates are today or earlier, so an Account with one is Closed today). */
+export const isOpen = (account: Pick<Account, 'closedOn'>) => !account.closedOn
 
 /** An Account's Balance on a day: its latest Balance dated on or before it; none yet = undefined (counts as nothing). */
 export function balanceOn(accountId: string, balances: Balance[], day: string): Balance | undefined {
@@ -156,13 +191,13 @@ const byName = (a: Account, b: Account) => a.name.localeCompare(b.name, undefine
 
 /**
  * Net worth on a day: each Account at its Balance on that day, Assets minus Debts, with the page's groups and the
- * Asset Kinds' shares. Balances whose Account is gone are ignored.
+ * Asset Kinds' shares. Balances whose Account is gone are ignored, and an Account Closed by that day is left out.
  */
 export function netWorthOn(accounts: Account[], balances: Balance[], day: string): NetWorthDay {
   const groups: KindGroup[] = []
   for (const kind of KINDS) {
     const rows = accounts
-      .filter((a) => a.kind === kind)
+      .filter((a) => a.kind === kind && !isClosed(a, day))
       .sort(byName)
       .map((account) => ({ account, balance: balanceOn(account.id, balances, day) }))
     if (rows.length) groups.push({ kind, rows, total: sum(rows.map((r) => r.balance?.amount ?? 0)) })
@@ -175,14 +210,11 @@ export function netWorthOn(accounts: Account[], balances: Balance[], day: string
   return { netWorth: sum([assets, -debts]), assets, debts, groups, shares }
 }
 
-const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-
 /** "today", "yesterday", "Nov 1", or "Dec 31, 2025" when it isn't this year. */
 export function balanceDay(date: string, today: string): string {
   if (date === today) return 'today'
   if (date === toISODate(addDays(fromISODate(today), -1))) return 'yesterday'
-  return (date.slice(0, 4) === today.slice(0, 4) ? fShort : fYear).format(fromISODate(date))
+  return shortDay(date, today)
 }
 
 /** An Account row's freshness line: "Updated Nov 1", "Updated Nov 1 by Inbox agent", or "No balance yet". */
@@ -191,15 +223,16 @@ export function balanceUpdated(balance: Balance | undefined, today: string): str
   return `Updated ${balanceDay(balance.date, today)}${balance.source ? ` by ${balance.source}` : ''}`
 }
 
-/** Whether an Account's figure can be trusted: its latest Balance within its rhythm, past it, or none yet. */
-export type Freshness = 'current' | 'out_of_date' | 'no_balance'
+/** Whether an Account's figure can be trusted: its latest Balance within its rhythm, past it, or none yet; Closed ones never need updating. */
+export type Freshness = 'current' | 'out_of_date' | 'no_balance' | 'closed'
 
 /**
  * Out of date: the Account's latest Balance is more than 35, 100, 190 or 380 days old for a rhythm of 1, 3, 6 or 12
- * months (the rhythm plus a few days). It still counts toward Net worth at that Balance. Closed Accounts (issue 04)
- * are never Out of date; leave them out before asking.
+ * months (the rhythm plus a few days). It still counts toward Net worth at that Balance. A Closed Account is never Out
+ * of date ('closed').
  */
 export function freshness(account: Account, balances: Balance[], today: string): Freshness {
+  if (isClosed(account, today)) return 'closed'
   const latest = balanceOn(account.id, balances, today)
   if (!latest) return 'no_balance'
   const age = dayDiff(fromISODate(latest.date), fromISODate(today))
@@ -210,25 +243,40 @@ export function freshness(account: Account, balances: Balance[], today: string):
 export function accountStatus(account: Account, balances: Balance[], today: string): { needsUpdate: boolean; text: string } {
   const state = freshness(account, balances, today)
   const updated = balanceUpdated(balanceOn(account.id, balances, today), today)
-  return { needsUpdate: state !== 'current', text: state === 'out_of_date' ? `Out of date · ${updated}` : updated }
+  return { needsUpdate: state === 'out_of_date' || state === 'no_balance', text: state === 'out_of_date' ? `Out of date · ${updated}` : updated }
 }
 
-/** "2 accounts need updating" (Out of date or no Balance yet) for the page, or null when none do. */
+/** "2 accounts need updating" (open ones Out of date or with no Balance yet) for the page, or null when none do. */
 export function needsUpdatingLabel(accounts: Account[], balances: Balance[], today: string): string | null {
-  const count = accounts.filter((a) => freshness(a, balances, today) !== 'current').length
+  const count = accounts.filter((a) => ['out_of_date', 'no_balance'].includes(freshness(a, balances, today))).length
   if (!count) return null
   return count === 1 ? '1 account needs updating' : `${count} accounts need updating`
+}
+
+/** The page's Closed list: the Accounts Closed by today, most recently closed first, then by name. */
+export const closedAccounts = (accounts: Account[], today: string) =>
+  accounts.filter((a) => isClosed(a, today)).sort((a, b) => b.closedOn!.localeCompare(a.closedOn!) || byName(a, b))
+
+/** A Closed Account's line: "Closed Sep 15" (with the year when it isn't this year). */
+export const closedLine = (account: Pick<Account, 'closedOn'>, today: string) => (account.closedOn ? `Closed ${shortDay(account.closedOn, today)}` : '')
+
+/** What the delete confirmation says: how many Balances go with the Account, and that the chart changes. */
+export function deleteAccountMessage(account: Pick<Account, 'name'>, balances: number): string {
+  const name = account.name.trim()
+  if (balances === 0) return `${name} will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.`
+  const what = balances === 1 ? '1 balance' : `${balances} balances`
+  return `${name} and its ${what} will be deleted. Your Net worth chart will change on every day ${balances === 1 ? 'it' : 'they'} counted. This can’t be undone.`
 }
 
 /** The monthly reminder's title; an open task with this title (ignoring case) means the reminder is set up. */
 export const REMINDER_TITLE = 'Update net worth'
 
 /**
- * Whether the page offers "Remind me monthly": while there are Accounts (issue 04: open ones), no open task is titled
+ * Whether the page offers "Remind me monthly": while there are open Accounts, no open task is titled
  * "Update net worth" (a waiting one is still open), and it wasn't turned down (Not now) on this device.
  */
 export function offersReminder(accounts: Account[], tasks: Pick<Task, 'title' | 'done'>[], dismissed: boolean): boolean {
-  if (dismissed || accounts.length === 0) return false
+  if (dismissed || !accounts.some(isOpen)) return false
   return !tasks.some((t) => !t.done && sameName(t.title, REMINDER_TITLE))
 }
 

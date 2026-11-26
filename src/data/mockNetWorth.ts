@@ -1,5 +1,5 @@
 // Demo data for the Net worth page (no backend): made-up Accounts in every Kind, each with a Balance on the 1st of
-// every month for the last year, generated relative to today. Kept out of mock.ts so it loads with the page.
+// every month for the last year (one Closed five months ago), generated relative to today. Kept out of mock.ts so it loads with the page.
 import type { Account, Balance } from './types'
 import { balanceId } from '../lib/netWorth'
 import { toISODate } from '../lib/dates'
@@ -12,6 +12,8 @@ type Seed = Account & {
   wobble: number
   /** Months since its latest Balance (0 = this month's 1st), so the demo has an Out of date Account. */
   lastMonthsAgo?: number
+  /** Closed this many months ago, on the 15th (after its last Balance), so the demo has a Closed Account. */
+  closedMonthsAgo?: number
 }
 
 const SEEDS: Seed[] = [
@@ -24,6 +26,7 @@ const SEEDS: Seed[] = [
   { id: 'nw-house', name: 'House', kind: 'property', start: 412_000, growth: 0.003, wobble: 0.004 },
   { id: 'nw-mortgage', name: 'Mortgage', kind: 'debt', heldAt: 'Main Street Bank', start: 298_400, growth: -0.0021, wobble: 0 },
   { id: 'nw-student', name: 'Student loan', kind: 'debt', heldAt: 'Nelnet', start: 14_900, growth: -0.018, wobble: 0, lastMonthsAgo: 2 },
+  { id: 'nw-old-checking', name: 'Old checking', kind: 'cash', heldAt: 'City Credit Union', start: 1_400, growth: -0.02, wobble: 0.05, lastMonthsAgo: 5, closedMonthsAgo: 5 },
 ]
 
 /** A steady, repeatable wobble in [-1, 1] for an Account and month (no Math.random, so reloads look the same). */
@@ -31,7 +34,15 @@ const wave = (seed: number, month: number) => Math.sin(seed * 12.9898 + month * 
 
 export function mockNetWorth(now: Date): { accounts: Account[]; balances: Balance[] } {
   const created = new Date(now.getFullYear() - 1, now.getMonth(), 1).toISOString()
-  const accounts: Account[] = SEEDS.map(({ id, name, kind, heldAt }) => ({ id, name, kind, ...(heldAt ? { heldAt } : {}), createdAt: created, updatedAt: created }))
+  const accounts: Account[] = SEEDS.map(({ id, name, kind, heldAt, closedMonthsAgo }) => ({
+    id,
+    name,
+    kind,
+    ...(heldAt ? { heldAt } : {}),
+    ...(closedMonthsAgo !== undefined ? { closedOn: toISODate(new Date(now.getFullYear(), now.getMonth() - closedMonthsAgo, 15)) } : {}),
+    createdAt: created,
+    updatedAt: created,
+  }))
   const balances: Balance[] = []
   SEEDS.forEach((seed, i) => {
     for (let month = 0; month < 12 - (seed.lastMonthsAgo ?? 0); month++) {

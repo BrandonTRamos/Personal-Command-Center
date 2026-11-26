@@ -31,7 +31,8 @@ export function periodStart(period: Exclude<Period, 'all'>, today: string): stri
 }
 
 /**
- * The chart's points: the start of the period, each day in it on which a Balance was recorded, and today, each with
+ * The chart's points: the start of the period, each day in it on which a Balance was recorded or an Account was
+ * Closed, and today, each with
  * Net worth on that day (each Account at its latest Balance up to then). Joined by straight lines.
  */
 export function netWorthChart(accounts: Account[], balances: Balance[], period: Period, today: string): ChartPoint[] {
@@ -40,7 +41,9 @@ export function netWorthChart(accounts: Account[], balances: Balance[], period: 
   // Before the first Balance nothing is known, so no period starts earlier than it ("All" starts there).
   const first = dates.reduce((min, d) => (d < min ? d : min), today)
   const start = period === 'all' ? first : [periodStart(period, today), first].sort()[1]
-  const days = new Set([start, today, ...dates.filter((d) => d > start)])
+  // A closing day is a point too, so the line drops on it rather than sloping down from the Balance before.
+  const closings = accounts.flatMap((a) => (a.closedOn && a.closedOn <= today ? [a.closedOn] : []))
+  const days = new Set([start, today, ...[...dates, ...closings].filter((d) => d > start)])
   return [...days].sort().map((date) => ({ date, netWorth: netWorthOn(accounts, balances, date).netWorth }))
 }
 

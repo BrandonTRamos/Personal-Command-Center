@@ -22,6 +22,10 @@ export type NetWorthApi = {
   saveBalance: (balance: Balance, replaces?: Balance) => void
   /** Removes one Balance from an Account's history. */
   deleteBalance: (balance: Balance) => void
+  /** Closes an Account from a day checked with `checkClose`, or reopens it (null, checked with `checkReopen`). */
+  setClosed: (id: string, closedOn: string | null) => void
+  /** Deletes an Account, then (once that has saved) its Balances. A failed delete puts it back with the red message. */
+  deleteAccount: (id: string) => void
 }
 
 const label = (name: string) => (name.length > 40 ? `${name.slice(0, 39)}…` : name)
@@ -30,6 +34,11 @@ const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() }
 function withFields(account: Account, fields: AccountFields): Account {
   const { heldAt: _h, updateEvery: _u, ...rest } = account
   return stamp({ ...rest, ...fields })
+}
+
+function withClosed(account: Account, closedOn: string | null): Account {
+  const { closedOn: _c, ...rest } = account
+  return stamp(closedOn ? { ...rest, closedOn } : rest)
 }
 
 function useLocalNetWorth(): NetWorthApi {
@@ -44,6 +53,11 @@ function useLocalNetWorth(): NetWorthApi {
     updateAccount: useCallback((id: string, fields: AccountFields) => setAccounts((prev) => prev.map((a) => (a.id === id ? withFields(a, fields) : a))), []),
     saveBalance: useCallback((balance: Balance) => setBalances((prev) => [...prev.filter((b) => b.id !== balance.id), stamp(balance)]), []),
     deleteBalance: useCallback((balance: Balance) => setBalances((prev) => prev.filter((b) => b.id !== balance.id)), []),
+    setClosed: useCallback((id: string, closedOn: string | null) => setAccounts((prev) => prev.map((a) => (a.id === id ? withClosed(a, closedOn) : a))), []),
+    deleteAccount: useCallback((id: string) => {
+      setAccounts((prev) => prev.filter((a) => a.id !== id))
+      setBalances((prev) => prev.filter((b) => b.accountId !== id))
+    }, []),
   }
 }
 
@@ -72,6 +86,7 @@ function useBackendNetWorth(): NetWorthApi {
                 kind: a.kind as AccountKind,
                 heldAt: a.heldAt ?? undefined,
                 updateEvery: isRhythm(a.updateEvery) ? a.updateEvery : undefined,
+                closedOn: a.closedOn ?? undefined,
                 createdAt: a.createdAt,
                 updatedAt: a.updatedAt,
               })),
@@ -174,7 +189,32 @@ function useBackendNetWorth(): NetWorthApi {
     [accountList, writeBalance],
   )
 
-  return { accounts: accountList, balances: balances.items, ready: accountsReady && balancesReady, addAccount, updateAccount, saveBalance, deleteBalance }
+  // Only the closing date is written, so closing can't overwrite another device's rename.
+  const setClosed = useCallback(
+    (id: string, closedOn: string | null) => {
+      const account = accountList.find((a) => a.id === id)
+      if (!account) return
+      void writeAccount(id, withClosed(account, closedOn), `${closedOn ? 'close' : 'reopen'} “${label(account.name)}”`, () => client!.models.NetWorthAccount.update({ id, closedOn }))
+    },
+    [accountList, writeAccount],
+  )
+
+  const balanceList = balances.items
+  const deleteAccount = useCallback(
+    (id: string) => {
+      const account = accountList.find((a) => a.id === id)
+      if (!account) return
+      const history = balanceList.filter((b) => b.accountId === id)
+      void writeAccount(id, null, `delete “${label(account.name)}”`, () => client!.models.NetWorthAccount.delete({ id })).then((ok) => {
+        // Its Balances go once the Account's own delete has saved; until then (or if one fails) the rules ignore them.
+        if (!ok) return
+        for (const b of history) void writeBalance(b.id, null, `delete a balance for “${label(account.name)}”`, () => client!.models.NetWorthBalance.delete({ id: b.id }))
+      })
+    },
+    [accountList, balanceList, writeAccount, writeBalance],
+  )
+
+  return { accounts: accountList, balances: balanceList, ready: accountsReady && balancesReady, addAccount, updateAccount, saveBalance, deleteBalance, setClosed, deleteAccount }
 }
 
 /** The Net worth page's Accounts and Balances, and what can be done with them. */

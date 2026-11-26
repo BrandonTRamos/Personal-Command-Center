@@ -1,12 +1,27 @@
 import { useMemo, useState } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
+import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, RepeatIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
 import type { Account, Balance, NewTask, Task } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
-import { accountStatus, formatMoney, isDebt, kindLabel, needsUpdatingLabel, netWorthOn, offersReminder, reminderTask, type AccountRow, type KindShare } from '../lib/netWorth'
+import {
+  accountStatus,
+  closedAccounts,
+  closedLine,
+  deleteAccountMessage,
+  formatMoney,
+  isDebt,
+  kindLabel,
+  needsUpdatingLabel,
+  netWorthOn,
+  offersReminder,
+  reminderTask,
+  type AccountRow,
+  type KindShare,
+} from '../lib/netWorth'
 import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
@@ -52,13 +67,21 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   // The sheet: a new Account (null id) or the one opened.
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const editAccount = editing?.id ? api.accounts.find((a) => a.id === editing.id) : undefined
+  // The Account waiting on Delete's confirmation.
+  const [deleting, setDeleting] = useState<Account | null>(null)
 
   const day = useMemo(() => netWorthOn(api.accounts, api.balances, today), [api.accounts, api.balances, today])
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD)
   const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today), [api.accounts, api.balances, period, today])
   const change = changeLine(netWorthChange(points), today)
   const count = api.accounts.length
-  const summary = !api.ready ? 'Loading…' : count ? `${count} ${count === 1 ? 'account' : 'accounts'}` : 'Add what you own and owe'
+  const closed = useMemo(() => closedAccounts(api.accounts, today), [api.accounts, today])
+  const open = count - closed.length
+  const summary = !api.ready
+    ? 'Loading…'
+    : count
+      ? `${open} ${open === 1 ? 'account' : 'accounts'}${closed.length ? ` · ${closed.length} closed` : ''}`
+      : 'Add what you own and owe'
 
   const needsUpdating = useMemo(() => needsUpdatingLabel(api.accounts, api.balances, today), [api.accounts, api.balances, today])
   const [reminderOff, setReminderOff] = useState(readReminderOff)
@@ -177,6 +200,29 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   </div>
                 </section>
               ))}
+              {closed.length > 0 && (
+                <details className="nw-closed">
+                  <summary className="nw-closed-head">
+                    <span>Closed</span>
+                    <span className="nw-closed-count">{closed.length}</span>
+                    <ChevronRightIcon size={16} />
+                  </summary>
+                  <div className="card nw-list">
+                    {closed.map((account) => (
+                      <button key={account.id} type="button" className="nw-row" onClick={() => setEditing({ id: account.id })}>
+                        <span className="nw-row-text">
+                          <span className="nw-row-name">{account.name}</span>
+                          <span className="nw-row-meta">
+                            {account.heldAt && `${account.heldAt} · `}
+                            {kindLabel(account.kind)} · {closedLine(account, today)}
+                          </span>
+                        </span>
+                        <ChevronRightIcon size={16} />
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
           </div>
         )}
@@ -193,7 +239,23 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           onUpdate={api.updateAccount}
           onBalance={api.saveBalance}
           onDeleteBalance={api.deleteBalance}
+          onSetClosed={api.setClosed}
+          onDelete={(account) => {
+            setDeleting(account)
+            setEditing(null)
+          }}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmDeleteSheet
+          title={`Delete ${deleting.name.trim()}?`}
+          message={deleteAccountMessage(deleting, api.balances.filter((b) => b.accountId === deleting.id).length)}
+          onConfirm={() => {
+            api.deleteAccount(deleting.id)
+            setDeleting(null)
+          }}
+          onClose={() => setDeleting(null)}
         />
       )}
     </>

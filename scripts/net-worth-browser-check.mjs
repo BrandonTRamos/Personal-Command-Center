@@ -4,8 +4,9 @@
 // warning, search's page entry, and no dollar amount on Today; the chart (a year by default, the change line, the
 // readout on hover or touch, the period switch), a backdated Balance and a future one refused, and the Balance history
 // (newest first, corrected and deleted); Out of date (the demo's stale Student loan, the count, a rhythm changing it)
-// and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); at phone
-// and desktop widths in both themes.
+// and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); Closed
+// Accounts (the collapsed Closed list, earlier Balances only, a reused name blocking Reopen, Delete's confirmation,
+// reopening and closing again, a rollover leaving the figure level); at phone and desktop widths in both themes.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -119,6 +120,99 @@ for (const scheme of ['light', 'dark']) {
       await page.locator('.net-worth .nw-figure').waitFor()
       await page.waitForTimeout(200)
       assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0, 'Not now is remembered')
+    }
+
+    if (scheme === 'dark') {
+      // Closed Accounts: the demo's Old checking (closed on the 15th five months ago) sits in a collapsed Closed list,
+      // out of the Cash group and the count.
+      const closedOn = new Date(now.getFullYear(), now.getMonth() - 5, 15)
+      const closedText = `Closed ${short(closedOn, closedOn.getFullYear() !== now.getFullYear())}`
+      const summaryText = desktop ? '.eyebrow-date' : '.net-worth .screen-head .muted-13'
+      assert.equal((await page.locator(summaryText).innerText()).trim(), '9 accounts · 1 closed')
+      const closedList = page.locator('.nw-closed')
+      assert.equal(await closedList.evaluate((d) => d.open), false, 'the Closed list starts collapsed')
+      assert.match(await closedList.locator('summary').innerText(), /^Closed\s+1$/i)
+      assert.equal(await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).count(), 0, 'not in its Kind’s group')
+      await closedList.locator('summary').click()
+      const oldRow = closedList.locator('.nw-row').filter({ hasText: 'Old checking' })
+      assert.match(await oldRow.innerText(), new RegExp(`City Credit Union · Cash · ${closedText}`))
+      await page.screenshot({ path: `${output}/closed-list-${width}-${scheme}.png`, fullPage: true })
+      const figureStart = money(await page.locator('.nw-figure-amount').innerText())
+
+      // Its sheet: earlier Balances only, and a Balance on the closing day is refused.
+      await oldRow.click()
+      let sheet = page.getByRole('dialog', { name: 'Old checking' })
+      await sheet.getByText(`${closedText}. It counts as nothing from then on`, { exact: false }).waitFor()
+      await sheet.getByLabel('Add an earlier balance').fill('900')
+      assert.equal(await sheet.getByLabel('Date', { exact: true }).inputValue(), iso(new Date(closedOn.getFullYear(), closedOn.getMonth(), 14)), 'starts the day before it closed')
+      await sheet.getByLabel('Date', { exact: true }).fill(iso(closedOn))
+      await sheet.getByText(`Old checking was closed on ${closedText.slice("Closed ".length)}, so it can’t have a balance from then on.`).waitFor()
+      await page.screenshot({ path: `${output}/closed-sheet-${width}-${scheme}.png` })
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+      // Its name can be reused by a new open Account; reopening is then refused.
+      await page.getByRole('button', { name: 'New account' }).click()
+      sheet = page.getByRole('dialog', { name: 'New account' })
+      await sheet.getByLabel(/^Name/).fill('Old checking')
+      await sheet.getByRole('radio', { name: 'Cash' }).click()
+      await sheet.getByLabel('Balance', { exact: true }).fill('1,000')
+      await sheet.getByRole('button', { name: 'Add account' }).click()
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureStart, 1_000]))
+      await oldRow.click()
+      sheet = page.getByRole('dialog', { name: 'Old checking' })
+      await sheet.getByRole('button', { name: 'Reopen account' }).click()
+      await sheet.getByText('You already have an open account called Old checking. Rename one of them before reopening this one.').waitFor()
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+      // Delete asks first, saying how many Balances go and that the chart changes.
+      await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).click()
+      await page.getByRole('dialog', { name: 'Old checking' }).getByRole('button', { name: 'Delete account' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Delete Old checking?' })
+      await confirm.getByText('Old checking and its 1 balance will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.').waitFor()
+      await page.screenshot({ path: `${output}/delete-confirm-${width}-${scheme}.png` })
+      await confirm.getByRole('button', { name: 'Delete' }).click()
+      assert.equal(await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).count(), 0)
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'deleted with its Balance')
+
+      // Reopening counts it again from its latest Balance (and, months old, it's Out of date); closing it again today.
+      await oldRow.click()
+      sheet = page.getByRole('dialog', { name: 'Old checking' })
+      const last = money(await sheet.locator('.account-current-amount').innerText())
+      await sheet.getByRole('button', { name: 'Reopen account' }).click()
+      await sheet.getByRole('button', { name: 'Close account…' }).waitFor()
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+      assert.equal(await page.locator('.nw-closed').count(), 0, 'no Closed list with none closed')
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureStart, last]))
+      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '2 accounts need updating')
+      await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).click()
+      sheet = page.getByRole('dialog', { name: 'Old checking' })
+      await sheet.getByRole('button', { name: 'Close account…' }).click()
+      assert.equal(await sheet.getByLabel('Closing date').inputValue(), iso(now), 'today unless changed')
+      await sheet.getByLabel('Closing date').fill(iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)))
+      await sheet.getByText('An account can’t be closed on a future day.').waitFor()
+      await sheet.getByLabel('Closing date').fill(iso(now))
+      await sheet.getByRole('button', { name: 'Close account', exact: true }).click()
+      await sheet.getByRole('button', { name: 'Reopen account' }).waitFor()
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'counts as nothing from today')
+      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating', 'a Closed Account never needs updating')
+
+      // A rollover: closing the 401k and recording its amount on the Roth IRA the same day leaves the figure level.
+      if (now.getDate() !== 1) {
+        await page.locator('.nw-row').filter({ hasText: '401k' }).first().click()
+        sheet = page.getByRole('dialog', { name: '401k' })
+        const moved = money(await sheet.locator('.account-current-amount').innerText())
+        await sheet.getByRole('button', { name: 'Close account…' }).click()
+        await sheet.getByRole('button', { name: 'Close account', exact: true }).click()
+        await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+        await page.locator('.nw-row').filter({ hasText: 'Roth IRA' }).first().click()
+        sheet = page.getByRole('dialog', { name: 'Roth IRA' })
+        const roth = money(await sheet.locator('.account-current-amount').innerText())
+        await sheet.getByLabel('Update balance').fill(String(add([roth, moved])))
+        await sheet.getByRole('button', { name: 'Save' }).click()
+        assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'the rollover leaves Net worth level')
+        assert.match(await page.locator('.nw-change').innerText(), CHANGE)
+      }
     }
 
     if (scheme === 'light') {
@@ -272,4 +366,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; 390/1280px in both themes; no browser errors.')
