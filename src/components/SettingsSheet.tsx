@@ -223,6 +223,7 @@ const SCOPE_LABELS: Record<ToolScope, string> = {
   post_research: 'Post research findings', get_orders: 'Read orders', add_order: 'Add orders', update_order: 'Update orders',
   get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
   record_balance: 'Record net worth balances (no amounts shown)',
+  get_net_worth: 'Read net worth figures (totals, balances, history)',
 }
 const expiryDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 

@@ -3,6 +3,7 @@ import { handleRequest, htmlTitle, type Store } from './server'
 import { DEFAULT_SCOPES, RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
 import type { Account, Balance, HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
 import { nextOf } from '../../../src/lib/tasks'
+import { netWorthChart } from '../../../src/lib/netWorthChart'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
@@ -235,7 +236,7 @@ describe('transport', () => {
 
   it('lists the tools and rejects unknown tools and methods', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools.map((t: { name: string }) => t.name)
-    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing', 'record_balance'])
+    expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing', 'record_balance', 'get_net_worth'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
   })
@@ -1117,7 +1118,7 @@ describe('record_balance', () => {
     })).body)
     expect((await call('tools/call', { name: 'record_balance', arguments: {} })).error.message).toMatch(/does not allow/)
     expect((await call('tools/list')).result.tools.map((t: { name: string }) => t.name)).not.toContain('record_balance')
-    expect(DEFAULT_SCOPES).toEqual(TOOL_SCOPES.filter(s => s !== 'record_balance'))
+    expect(DEFAULT_SCOPES).toEqual(TOOL_SCOPES.filter(s => s !== 'record_balance' && s !== 'get_net_worth'))
   })
 
   it('tells agents to record only figures Brandon gave or read from a statement, never an estimate', async () => {
@@ -1125,5 +1126,127 @@ describe('record_balance', () => {
     const description: string = tools.find((t: { name: string }) => t.name === 'record_balance').description
     expect(description).toMatch(/statement/)
     expect(description).toMatch(/never an estimate/i)
+  })
+})
+
+describe('get_net_worth', () => {
+  // The test store's today is 2026-10-20.
+  const add = (a: Account) => accountRows.set(a.id, a)
+  const put = (accountId: string, date: string, amount: number, source?: string) =>
+    balanceRows.set(`${accountId}:${date}`, { id: `${accountId}:${date}`, accountId, date, amount, ...(source ? { source } : {}) })
+  beforeEach(() => {
+    add({ id: 'k401', name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity' })
+    add({ id: 'kHouse', name: 'House', kind: 'property' })
+    add({ id: 'kMortgage', name: 'Mortgage', kind: 'debt', heldAt: 'Rocket', updateEvery: 3 })
+    add({ id: 'kCash', name: 'Ally savings', kind: 'cash', heldAt: 'Ally' })
+    add({ id: 'kOld', name: 'Old IRA', kind: 'retirement', heldAt: 'Vanguard', closedOn: '2026-09-15' })
+    put('k401', '2026-08-31', 260_000)
+    put('k401', '2026-10-01', 268_400.5, 'Inbox agent')
+    put('kHouse', '2026-01-10', 612_000)
+    put('kMortgage', '2026-09-30', 410_000.25)
+    put('kOld', '2026-08-01', 41_250)
+  })
+
+  it('returns Net worth today, Assets, Debts, totals by Kind, the open Accounts and the Closed ones', async () => {
+    const { result, error } = await tool('get_net_worth', {})
+    expect(error).toBeUndefined()
+    expect(result).toMatchObject({
+      asOf: '2026-10-20',
+      netWorth: 470_400.25,
+      assets: 880_400.5,
+      debts: 410_000.25,
+      byKind: [
+        { kind: 'retirement', total: 268_400.5 },
+        { kind: 'cash', total: 0 },
+        { kind: 'property', total: 612_000 },
+        { kind: 'debt', total: 410_000.25 },
+      ],
+      accounts: [
+        { id: 'k401', name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity', balance: 268_400.5, date: '2026-10-01', recordedBy: 'Inbox agent', outOfDate: false },
+        { id: 'kCash', name: 'Ally savings', kind: 'cash', heldAt: 'Ally', balance: null, date: null, recordedBy: null, outOfDate: false },
+        { id: 'kHouse', name: 'House', kind: 'property', heldAt: null, balance: 612_000, date: '2026-01-10', recordedBy: 'user', outOfDate: true },
+        { id: 'kMortgage', name: 'Mortgage', kind: 'debt', heldAt: 'Rocket', balance: 410_000.25, date: '2026-09-30', recordedBy: 'user', outOfDate: false },
+      ],
+      closedAccounts: [{ id: 'kOld', name: 'Old IRA', kind: 'retirement', heldAt: 'Vanguard', closedOn: '2026-09-15' }],
+    })
+  })
+
+  it('gives Net worth at each of the last months month ends, oldest first, agreeing with the page\'s chart', async () => {
+    const { result } = await tool('get_net_worth', { months: 3 })
+    // Jul 31: the house only. Aug 31: plus the 401k and the Old IRA. Sep 30: the IRA closed, the mortgage owed.
+    expect(result.history).toEqual([
+      { date: '2026-07-31', netWorth: 612_000 },
+      { date: '2026-08-31', netWorth: 913_250 },
+      { date: '2026-09-30', netWorth: 461_999.75 },
+    ])
+    const chart = netWorthChart([...accountRows.values()], [...balanceRows.values()], 'all', '2026-10-20')
+    const shared = chart.filter(p => result.history.some((h: { date: string }) => h.date === p.date))
+    expect(shared.map(p => p.date)).toEqual(['2026-08-31', '2026-09-30'])
+    for (const p of shared) expect(result.history.find((h: { date: string }) => h.date === p.date).netWorth).toBe(p.netWorth)
+  })
+
+  it('defaults to 24 months, leaving out month ends before the first Balance', async () => {
+    const { result } = await tool('get_net_worth', {})
+    expect(result.history.map((h: { date: string }) => h.date)).toEqual([
+      '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30',
+    ])
+    expect(result.history[0]).toEqual({ date: '2026-01-31', netWorth: 612_000 })
+  })
+
+  it('refuses months outside 1 to 120, a non-number and unknown arguments', async () => {
+    const months = 'months must be a whole number from 1 to 120.'
+    for (const value of [0, 121, -3, 2.5, '12', null, true]) expect((await tool('get_net_worth', { months: value })).error).toBe(months)
+    expect((await tool('get_net_worth', { months: 1 })).result.history).toEqual([{ date: '2026-09-30', netWorth: 461_999.75 }])
+    expect((await tool('get_net_worth', { months: 120 })).result.history).toHaveLength(9)
+    expect((await tool('get_net_worth', { account: 'k401' })).error).toBe('Unknown field: account')
+  })
+
+  it('has totals that add up from its Accounts, in whole cents', async () => {
+    put('kCash', '2026-10-02', 0.1)
+    add({ id: 'kBrokerage', name: 'Brokerage', kind: 'investments' })
+    put('kBrokerage', '2026-10-03', 0.2)
+    const { result } = await tool('get_net_worth', {})
+    type Row = { kind: string; balance: number | null }
+    const cents = (rows: Row[]) => rows.reduce((total, r) => total + Math.round((r.balance ?? 0) * 100), 0)
+    for (const { kind, total } of result.byKind) expect(Math.round(total * 100)).toBe(cents(result.accounts.filter((r: Row) => r.kind === kind)))
+    expect(Math.round(result.assets * 100)).toBe(cents(result.accounts.filter((r: Row) => r.kind !== 'debt')))
+    expect(Math.round(result.debts * 100)).toBe(cents(result.accounts.filter((r: Row) => r.kind === 'debt')))
+    expect(result.netWorth).toBe(470_400.55)
+    expect(result.byKind.map((k: { kind: string }) => k.kind)).toEqual(['retirement', 'investments', 'cash', 'property', 'debt'])
+  })
+
+  it('counts today as the latest month end when it is one', async () => {
+    const onMonthEnd: Store = { ...store, today: () => '2026-09-30' }
+    const res = JSON.parse((await handleRequest(onMonthEnd, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_net_worth', arguments: { months: 2 } })),
+    })).body).result.structuredContent
+    expect(res.history).toEqual([{ date: '2026-08-31', netWorth: 913_250 }, { date: '2026-09-30', netWorth: res.netWorth }])
+  })
+
+  it('changes nothing', async () => {
+    const before = JSON.stringify([[...accountRows], [...balanceRows]])
+    const readOnly: Store = { ...store, netWorth: { ...store.netWorth, saveBalance: async () => { throw new Error('get_net_worth wrote a Balance') } } }
+    const res = JSON.parse((await handleRequest(readOnly, {
+      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_net_worth', arguments: { months: 120 } })),
+    })).body).result
+    expect(res.isError).toBeUndefined()
+    expect(JSON.stringify([[...accountRows], [...balanceRows]])).toBe(before)
+  })
+
+  it('is its own permission, separate from recording and off for a key made without naming it', async () => {
+    const as = (scopes: string[]) => async (method: string, params?: unknown) => JSON.parse((await handleRequest(
+      { ...store, authenticate: async () => ({ name: 'Limited', scopes: scopes as typeof TOOL_SCOPES[number][] }) },
+      { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(method, params)) },
+    )).body)
+    const recorder = as(['record_balance'])
+    expect((await recorder('tools/call', { name: 'get_net_worth', arguments: {} })).error.message).toMatch(/does not allow/)
+    expect((await recorder('tools/list')).result.tools.map((t: { name: string }) => t.name)).toEqual(['record_balance'])
+    const reader = as(['get_net_worth'])
+    expect((await reader('tools/call', { name: 'record_balance', arguments: { account: 'k401', amount: 270_000 } })).error.message).toMatch(/does not allow/)
+    expect(balanceRows.has('k401:2026-10-20')).toBe(false)
+    expect((await reader('tools/call', { name: 'get_net_worth', arguments: {} })).result.structuredContent.netWorth).toBe(470_400.25)
+    const defaults = as([...DEFAULT_SCOPES])
+    expect((await defaults('tools/call', { name: 'get_net_worth', arguments: {} })).error.message).toMatch(/does not allow/)
+    expect((await defaults('tools/list')).result.tools.map((t: { name: string }) => t.name)).not.toContain('get_net_worth')
   })
 })

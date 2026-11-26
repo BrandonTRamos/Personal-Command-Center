@@ -662,6 +662,17 @@ const FEATURES = [
     files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
   },
   {
+    id: 'net-worth-agent-read', area: 'Net worth', name: 'An agent reads Net worth',
+    what: 'An agent whose key has the get_net_worth permission (off unless ticked, separate from recording) reads the figures in one call: Net worth today, Assets and Debts, totals by Kind, each open Account with its Balance, date, who recorded it and whether it is Out of date, the Closed Accounts, and Net worth at each month end for the last 1 to 120 months (default 24). Read-only.',
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The agent calls get_net_worth on the MCP endpoint, which checks the key holds that permission. Like record_balance it is in OPT_IN_SCOPES, so no default grants it; a key holding only record_balance is refused it, and one holding only get_net_worth cannot record.',
+      'mcp/netWorth.ts reads the NetWorthAccount and NetWorthBalance rows and writes nothing. Every figure comes from netWorthOn in src/lib/netWorth.ts (the page\'s rule), so the totals add up from the Accounts it lists, in whole cents.',
+      'History: netWorthOn at each of the last months month ends on or before today, oldest first, leaving out those before the first Balance, so it matches the page\'s chart on the same days. months outside 1 to 120, a non-number or an unknown argument is refused.',
+    ],
+    files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
+  },
+  {
     id: 'net-worth-hide', area: 'Net worth', name: 'Hide amounts',
     what: 'An eye button beside + in the page\'s header swaps every dollar figure for dots, so the page can be opened on a shared screen: the figure, the change line\'s amount, Assets and Debts, every subtotal and Balance, the chart\'s scale and readout, and an Account\'s current Balance and history. The line, the bar and its percentages, names, dates and Out of date marks stay. The choice is kept on that device; the page opens showing amounts unless they were last hidden.',
     edges: [],

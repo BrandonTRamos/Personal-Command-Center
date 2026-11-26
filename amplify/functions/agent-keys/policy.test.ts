@@ -12,9 +12,11 @@ describe('key permissions and expiry', () => {
     expect(newKeyPolicy(['get_today'], now).scopes).toEqual(['get_today'])
   })
 
-  it('leaves record_balance out of a key made without naming it, and gives it only when named', () => {
+  it('leaves the Net worth tools out of a key made without naming them, and gives them only when named', () => {
     const defaults = newKeyPolicy(undefined, now).scopes
     expect(defaults).not.toContain('record_balance')
+    expect(defaults).not.toContain('get_net_worth')
+    expect(newKeyPolicy(['get_net_worth'], now).scopes).toEqual(['get_net_worth'])
     expect(newKeyPolicy(['get_today', 'record_balance'], now).scopes).toEqual(['get_today', 'record_balance'])
     expect(keyPolicy({ scopes: ['record_balance'], expiresAt: '2027-01-01T00:00:00.000Z' }, now)).toMatchObject({ kind: 'active', scopes: ['record_balance'] })
   })

@@ -2,14 +2,14 @@
 export const TOOL_SCOPES = [
   'add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order',
   'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing',
-  'record_balance',
+  'record_balance', 'get_net_worth',
 ] as const
 export type ToolScope = (typeof TOOL_SCOPES)[number]
 /**
  * Tools a key gets only when Brandon ticks them (the Net worth tools). Every "all tools" default leaves them out: a key
  * made without a list, Settings' new-key form, the terminal script and an old-style key given its permissions on first use.
  */
-export const OPT_IN_SCOPES: readonly ToolScope[] = ['record_balance']
+export const OPT_IN_SCOPES: readonly ToolScope[] = ['record_balance', 'get_net_worth']
 /** What a key holds when no list is given: every tool except the opt-in ones. */
 export const DEFAULT_SCOPES: readonly ToolScope[] = TOOL_SCOPES.filter((scope) => !OPT_IN_SCOPES.includes(scope))
 /** Every tool when legacy keys were migrated, before the notes tools existed; a migrated key holds at least these. */

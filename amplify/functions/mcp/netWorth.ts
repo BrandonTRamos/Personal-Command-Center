@@ -1,7 +1,8 @@
 // The Net worth agent tools over a small Accounts and Balances store. No AWS imports; every rule is in src/lib/netWorth.ts.
-// record_balance never returns a dollar amount: a key with only that permission can't learn Brandon's figures.
+// record_balance never returns a dollar amount: a key with only that permission can't learn Brandon's figures. Reading
+// them is get_net_worth, its own permission (both opt-in, OPT_IN_SCOPES in agent-keys/policy.ts).
 import type { Account, Balance } from '../../../src/data/types'
-import { balanceOn, freshness, isClosed, recordBalance } from '../../../src/lib/netWorth'
+import { balanceOn, closedAccounts, freshness, isClosed, netWorthOn, recordBalance } from '../../../src/lib/netWorth'
 import { validateKeys } from './house'
 
 export type NetWorthStore = {
@@ -74,5 +75,55 @@ export async function recordBalanceTool(store: NetWorthStore, args: Record<strin
     recorded: { accountId: account.id, account: account.name, date: result.balance.date, recordedBy: agent },
     replaced: Boolean(result.replaces),
     accounts: list(after),
+  }
+}
+
+export const MONTHS_DEFAULT = 24
+export const MONTHS_MAX = 120
+
+/** Who recorded a Balance, as an agent reads it: the agent's name, or "user" for Brandon's own. */
+const recorder = (balance: Balance) => balance.source ?? 'user'
+
+/** The last `months` month ends on or before today, oldest first. */
+function monthEnds(today: string, months: number): string[] {
+  const [y, m] = today.split('-').map(Number)
+  const end = (index: number) => new Date(Date.UTC(Math.floor(index / 12), (index % 12) + 1, 0)).toISOString().slice(0, 10)
+  // Month index of the latest month end on or before today: this month when today is its last day, else last month.
+  const latest = y * 12 + (m - 1) - (end(y * 12 + (m - 1)) === today ? 0 : 1)
+  return Array.from({ length: months }, (_, i) => end(latest - (months - 1 - i)))
+}
+
+/**
+ * get_net_worth. Read-only: Net worth today with its Assets and Debts, the total per Kind, each open Account at its
+ * Balance (with its date, who recorded it and whether it is Out of date), the Closed Accounts, and Net worth at each of
+ * the last `months` month ends. Every figure comes from `netWorthOn`, so the totals add up from the Accounts and the
+ * history matches the page's chart on the same days.
+ */
+export async function getNetWorthTool(store: NetWorthStore, args: Record<string, unknown>, today: string) {
+  validateKeys(args, ['months'])
+  const months = args.months === undefined ? MONTHS_DEFAULT : args.months
+  if (typeof months !== 'number' || !Number.isInteger(months) || months < 1 || months > MONTHS_MAX) {
+    throw new NetWorthError(`months must be a whole number from 1 to ${MONTHS_MAX}.`)
+  }
+  const [accounts, balances] = await Promise.all([store.accounts(), store.balances()])
+  const day = netWorthOn(accounts, balances, today)
+  // Before the first Balance nothing is known, so (like the chart) no month end before it is given.
+  const ids = new Set(accounts.map((a) => a.id))
+  const first = balances.filter((b) => ids.has(b.accountId)).map((b) => b.date).sort()[0]
+  return {
+    asOf: today,
+    netWorth: day.netWorth,
+    assets: day.assets,
+    debts: day.debts,
+    byKind: day.groups.map((g) => ({ kind: g.kind, total: g.total })),
+    accounts: day.groups.flatMap((g) => g.rows).map(({ account, balance }) => ({
+      id: account.id, name: account.name, kind: account.kind, heldAt: account.heldAt ?? null,
+      balance: balance?.amount ?? null, date: balance?.date ?? null, recordedBy: balance ? recorder(balance) : null,
+      outOfDate: freshness(account, balances, today) === 'out_of_date',
+    })),
+    closedAccounts: closedAccounts(accounts, today).map((a) => ({ id: a.id, name: a.name, kind: a.kind, heldAt: a.heldAt ?? null, closedOn: a.closedOn! })),
+    history: monthEnds(today, months)
+      .filter((date) => first !== undefined && date >= first)
+      .map((date) => ({ date, netWorth: netWorthOn(accounts, balances, date).netWorth })),
   }
 }

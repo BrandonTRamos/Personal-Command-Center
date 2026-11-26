@@ -10,13 +10,13 @@ Follow the spec's Agent tools section.
 
 **Status:** ready-for-agent
 
-- [ ] `get_net_worth` returns Net worth, Assets and Debts totals, totals by Kind, the open Accounts (Balance, date, who recorded it, Out of date), the Closed Accounts with their closing dates, and month-end Net worth for `months` (1 to 120, default 24)
-- [ ] Its totals reconcile with its Accounts, and its history agrees with what the page's chart shows for the same days; covered by tests
-- [ ] `months` outside 1 to 120, a non-number and any unknown argument are refused with a plain message
-- [ ] A key holding only `record_balance` is refused; a key holding only `get_net_worth` cannot record
-- [ ] The permission starts unticked in Settings' new-key form, is not held by a key made without naming it or by an old-style key given its permissions on first use, and Settings labels the two permissions so it is plain which one exposes the figures
-- [ ] The tool cannot change anything
-- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/security.md` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] `get_net_worth` returns Net worth, Assets and Debts totals, totals by Kind, the open Accounts (Balance, date, who recorded it, Out of date), the Closed Accounts with their closing dates, and month-end Net worth for `months` (1 to 120, default 24)
+- [x] Its totals reconcile with its Accounts, and its history agrees with what the page's chart shows for the same days; covered by tests
+- [x] `months` outside 1 to 120, a non-number and any unknown argument are refused with a plain message
+- [x] A key holding only `record_balance` is refused; a key holding only `get_net_worth` cannot record
+- [x] The permission starts unticked in Settings' new-key form, is not held by a key made without naming it or by an old-style key given its permissions on first use, and Settings labels the two permissions so it is plain which one exposes the figures
+- [x] The tool cannot change anything
+- [x] `AGENTS.md`, `docs/architecture.html`, `docs/security.md` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments

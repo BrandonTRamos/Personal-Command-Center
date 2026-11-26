@@ -42,7 +42,7 @@ import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '..
 import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
 import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
 import { BALANCE_MAX, formatMoney, SWING_FLOOR, SWING_SHARE } from '../../../src/lib/netWorth'
-import { NetWorthError, recordBalanceTool, type NetWorthStore } from './netWorth'
+import { getNetWorthTool, MONTHS_DEFAULT, MONTHS_MAX, NetWorthError, recordBalanceTool, type NetWorthStore } from './netWorth'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
@@ -522,6 +522,17 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'get_net_worth',
+    description: `Read the user's Net worth (what they own minus what they owe) as of today, in dollars. Read-only: it changes nothing. Returns netWorth (assets minus debts), assets, debts, byKind (the total per kind of account: retirement, investments, cash, property, debt; a debt as the positive amount owed), accounts (each open account: id, name, kind, heldAt, balance and date = its latest balance on or before today, null for none yet, recordedBy = the agent that recorded it or "user", outOfDate = its latest balance is older than its update rhythm), closedAccounts (id, name, kind, heldAt, closedOn; they count as nothing from that day) and history (netWorth at each month end, oldest first, for the last months month ends; none before the first balance). The totals add up from the accounts. These are private figures: share them only with the user.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        months: { type: 'integer', minimum: 1, maximum: MONTHS_MAX, description: `How many month ends of history, 1 to ${MONTHS_MAX}. Defaults to ${MONTHS_DEFAULT}.` },
+      },
+      additionalProperties: false,
+    },
+  },
 ]
 
 // The named entities likely in a title; anything else is left as written.
@@ -690,6 +701,7 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
     case 'save_home_fact': return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
     case 'save_vendor': return saveVendor(store.vendors, store.maintenance, args, agent.name)
     case 'record_balance': return recordBalanceTool(store.netWorth, args, store.today(), agent.name)
+    case 'get_net_worth': return getNetWorthTool(store.netWorth, args, store.today())
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()

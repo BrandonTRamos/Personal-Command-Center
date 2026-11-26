@@ -97,6 +97,7 @@ describe('DynamoDB key access boundary', () => {
     // Every tool as before, but never the opt-in Net worth tools.
     expect(migration.ExpressionAttributeValues[':scopes'].SS).toEqual(expect.arrayContaining(['add_summary', 'add_task', 'get_today', 'publish_briefing', 'save_vendor', 'book_house']))
     expect(migration.ExpressionAttributeValues[':scopes'].SS).not.toContain('record_balance')
+    expect(migration.ExpressionAttributeValues[':scopes'].SS).not.toContain('get_net_worth')
     expect(migration.ReturnValues).toBe('ALL_NEW')
   })
 
