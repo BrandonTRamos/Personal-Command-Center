@@ -67,3 +67,33 @@ Who is arranging this Occurrence with the Vendor: Brandon or an agent. Either ca
 _Avoid_: Owner, assignee
 
 Waiting for a Vendor to reply uses the ordinary Waiting on state with a follow-up date, not a booking state of its own.
+
+## Net worth
+
+**Net worth**:
+What Brandon owns minus what he owes, added up from the Balances of his Accounts. It is a number and its trend, not a view of what is inside each investment account. Credit cards and belongings such as cars are left out.
+_Avoid_: Portfolio, wealth, total balance
+
+**Account**:
+One thing with a dollar value that counts toward Net worth: an investment or bank account, the house, the mortgage or another loan. Each is either an Asset or a Debt. Not the AWS account or the sign-in account.
+_Avoid_: Holding (that is a fund inside an investment account), item, position
+
+**Kind**:
+The one group an Account belongs to: Retirement (401k, IRAs, HSA), Investments (taxable brokerage), Cash, Property or Debt. It says how reachable the money is, not what the account holds.
+_Avoid_: Type, category (that is for Tasks), asset class
+
+**Asset / Debt**:
+Which side of Net worth an Account is on: an Asset adds to it, a Debt takes away from it. Accounts of the Debt Kind are Debts; every other Kind is an Asset.
+_Avoid_: Liability, loan (a loan is one sort of Debt)
+
+**Balance**:
+An Account's dollar value on a given day, recorded by Brandon or an agent. For the house it is the estimated value; for a Debt, what is still owed. It can be recorded for today or any earlier day, at most one per Account per day, and it stands until a later one is recorded.
+_Avoid_: Value, amount, total
+
+**Out of date**:
+An Account whose latest Balance is older than its update rhythm allows (monthly for most, every six months for the house). The Net worth figure still counts its last Balance; the mark says not to trust it fully.
+_Avoid_: Stale, overdue (that is for Tasks and Jobs)
+
+**Closed**:
+An Account that has ended, such as a paid-off loan or a retirement account rolled into another. Its earlier Balances stay in the history and it counts as nothing from its closing date on. Not the same as deleting it, which removes it from the history altogether.
+_Avoid_: Archived (that is for House Jobs), removed, inactive
