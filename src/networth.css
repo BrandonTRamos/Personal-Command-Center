@@ -1,0 +1,89 @@
+/* ---------- Net worth (More > Net worth; lazy-loaded with the page) ---------- */
+
+/* Each Kind's colour: the bar's fixed order (--series-1 to --series-4); Debt isn't in the bar and stays grey. */
+[data-kind] { --kind-color: var(--series-other); }
+[data-kind='retirement'] { --kind-color: var(--series-1); }
+[data-kind='investments'] { --kind-color: var(--series-2); }
+[data-kind='cash'] { --kind-color: var(--series-3); }
+[data-kind='property'] { --kind-color: var(--series-4); }
+.kind-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 4px; background: var(--kind-color); }
+
+.nw-empty { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.nw-empty p { max-width: 420px; line-height: 1.45; }
+
+.nw-layout { display: flex; flex-direction: column; gap: 18px; }
+
+.nw-figure { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.nw-figure-label { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.nw-figure-amount { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nw-totals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.nw-total { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--chip); }
+.nw-total span { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.nw-total strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.nw-bar-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.nw-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
+.nw-bar span { flex-basis: 0; min-width: 3px; background: var(--kind-color); }
+.nw-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
+.nw-key li { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
+.nw-key-name { flex: 1; min-width: 0; color: var(--text-2); }
+.nw-key-share { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.nw-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
+.nw-group-name { display: inline-flex; align-items: center; gap: 7px; }
+.nw-subtotal { font-size: 13px; letter-spacing: normal; color: var(--text); }
+
+.nw-list { display: flex; flex-direction: column; overflow: hidden; }
+.nw-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 12px 10px 16px;
+  border: none;
+  border-top: 1px solid var(--divider);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.nw-row:first-child { border-top: none; }
+.nw-row:active { background: var(--press); }
+.nw-row > svg { flex-shrink: 0; color: var(--text-muted); }
+.nw-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nw-row-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-row-meta { font-size: 12px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-row-amount { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nw-row-amount[data-empty='true'] { color: var(--text-muted); }
+
+/* The Account sheet. */
+.account-current { display: flex; flex-direction: column; gap: 2px; margin-top: -4px; }
+.account-current-amount { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.account-kind-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-kind-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.account-kind-option[aria-checked='true'] {
+  border-color: var(--kind-color);
+  background: color-mix(in srgb, var(--kind-color) 12%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--kind-color);
+}
+.account-warning { margin-top: -4px; padding: 10px 12px; border-radius: 12px; background: var(--chip); color: var(--text); font-weight: 600; line-height: 1.4; }
+.account-error { color: var(--danger); font-weight: 600; }
+
+/* Desktop: the figure and the bar on the left, the Accounts on the right. */
+.net-worth-desktop .nw-layout { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.net-worth-desktop .nw-row:hover { background: var(--press); }

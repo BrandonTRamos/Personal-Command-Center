@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest'
+import type { Account, Balance } from '../data/types'
+import { APP_ACCOUNT_NAMES, balanceId, balanceOn, balanceUpdated, checkAccount, formatMoney, kindChangeWarning, netWorthOn, parseAmount, recordBalance } from './netWorth'
+
+const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
+const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
+
+describe('checkAccount', () => {
+  it('trims the fields and leaves out an empty held at', () => {
+    expect(checkAccount({ name: ' Fidelity 401k ', kind: 'retirement', heldAt: ' Fidelity ' }, { accounts: [] })).toEqual({
+      ok: true,
+      fields: { name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity' },
+    })
+    expect(checkAccount({ name: 'Checking', kind: 'cash', heldAt: '  ' }, { accounts: [] })).toEqual({ ok: true, fields: { name: 'Checking', kind: 'cash' } })
+  })
+
+  it('refuses a missing name or an unknown Kind, naming the field', () => {
+    expect(checkAccount({ name: '  ', kind: 'cash' }, { accounts: [] }, APP_ACCOUNT_NAMES)).toEqual({ ok: false, error: 'Name is required' })
+    expect(checkAccount({ name: 'Checking', kind: 'savings' }, { accounts: [] }, APP_ACCOUNT_NAMES)).toEqual({
+      ok: false,
+      error: 'Kind must be Retirement, Investments, Cash, Property or Debt',
+    })
+  })
+
+  it('refuses a name or held at over 100 characters', () => {
+    const check = (input: object) => checkAccount({ name: 'Checking', kind: 'cash', ...input }, { accounts: [] }, APP_ACCOUNT_NAMES)
+    expect(check({ name: 'x'.repeat(100) }).ok).toBe(true)
+    expect(check({ name: 'x'.repeat(101) })).toEqual({ ok: false, error: 'Name must be at most 100 characters' })
+    expect(check({ heldAt: 'x'.repeat(101) })).toEqual({ ok: false, error: 'Held at must be at most 100 characters' })
+  })
+
+  it('refuses a second Account with the same name, ignoring case, but not the one being renamed', () => {
+    const accounts = [account({ id: 'k', name: 'Fidelity 401k' })]
+    expect(checkAccount({ name: ' fidelity 401K ', kind: 'investments' }, { accounts }, APP_ACCOUNT_NAMES)).toEqual({
+      ok: false,
+      error: 'You already have an account called Fidelity 401k',
+      existingId: 'k',
+    })
+    expect(checkAccount({ name: 'FIDELITY 401K', kind: 'retirement' }, { accounts, id: 'k' }).ok).toBe(true)
+  })
+})
+
+describe('parseAmount', () => {
+  it('takes dollars typed or pasted from a statement, dropping $ and commas', () => {
+    expect(parseAmount('$268,400.50')).toEqual({ ok: true, amount: 268400.5 })
+    expect(parseAmount('268400.5')).toEqual({ ok: true, amount: 268400.5 })
+    expect(parseAmount(' 1,000 ')).toEqual({ ok: true, amount: 1000 })
+    expect(parseAmount('0')).toEqual({ ok: true, amount: 0 })
+    expect(parseAmount(1234.56)).toEqual({ ok: true, amount: 1234.56 })
+  })
+
+  it('refuses an empty, negative or unreadable amount with a plain message', () => {
+    expect(parseAmount('  ')).toEqual({ ok: false, error: 'Enter the balance in dollars, like 268400 or $268,400.50.' })
+    expect(parseAmount('abc')).toEqual({ ok: false, error: 'Enter the balance in dollars, like 268400 or $268,400.50.' })
+    expect(parseAmount('-50')).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
+    expect(parseAmount('$-50')).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
+    expect(parseAmount(-1)).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
+  })
+
+  it('refuses more than 2 decimal places', () => {
+    expect(parseAmount('10.005')).toEqual({ ok: false, error: 'The balance can have at most two decimal places (cents).' })
+    expect(parseAmount(10.005)).toEqual({ ok: false, error: 'The balance can have at most two decimal places (cents).' })
+    expect(parseAmount('10.10').ok).toBe(true)
+  })
+
+  it('refuses more than $1,000,000,000', () => {
+    expect(parseAmount('1,000,000,000')).toEqual({ ok: true, amount: 1_000_000_000 })
+    expect(parseAmount('1000000000.01')).toEqual({ ok: false, error: 'The balance can be at most $1,000,000,000.' })
+  })
+})
+
+describe('recordBalance', () => {
+  const accounts = [account({ id: 'k' })]
+  const today = '2026-11-26'
+
+  it('writes one Balance per Account per day, with an id built from the two', () => {
+    expect(balanceId('k', '2026-11-26')).toBe('k:2026-11-26')
+    expect(recordBalance({ accountId: 'k', amount: '$268,400.50', date: today }, { accounts, balances: [], today })).toEqual({
+      ok: true,
+      balance: { id: 'k:2026-11-26', accountId: 'k', date: today, amount: 268400.5 },
+      replaces: undefined,
+    })
+  })
+
+  it('replaces a Balance already recorded that day, keeping the id', () => {
+    const first = balance({ accountId: 'k', date: today, amount: 100, source: 'Inbox agent' })
+    const other = balance({ accountId: 'k', date: '2026-11-01', amount: 90 })
+    const result = recordBalance({ accountId: 'k', amount: '120', date: today }, { accounts, balances: [other, first], today })
+    expect(result).toEqual({ ok: true, balance: { id: 'k:2026-11-26', accountId: 'k', date: today, amount: 120 }, replaces: first })
+  })
+
+  it('tags a Balance with the agent that recorded it', () => {
+    const result = recordBalance({ accountId: 'k', amount: 5, date: today }, { accounts, balances: [], today, by: 'Inbox agent' })
+    expect(result.ok && result.balance.source).toBe('Inbox agent')
+  })
+
+  it('refuses a bad amount, an unknown Account, and a date that is not a real past or present day', () => {
+    const context = { accounts, balances: [], today }
+    expect(recordBalance({ accountId: 'k', amount: '-5', date: today }, context)).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
+    expect(recordBalance({ accountId: 'gone', amount: '5', date: today }, context)).toEqual({ ok: false, error: 'That account isn’t in your list.' })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-11-27' }, context)).toEqual({ ok: false, error: 'A balance can’t be dated in the future.' })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-02-30' }, context)).toEqual({ ok: false, error: 'The date should be a real day, like 2026-11-01.' })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: 'today' }, context)).toEqual({ ok: false, error: 'The date should be a real day, like 2026-11-01.' })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: '2025-01-31' }, context).ok).toBe(true)
+  })
+})
+
+describe('Net worth on a day', () => {
+  const accounts = [
+    account({ id: 'k', name: 'Fidelity 401k', kind: 'retirement' }),
+    account({ id: 'b', name: 'Brokerage', kind: 'investments' }),
+    account({ id: 'c', name: 'Checking', kind: 'cash' }),
+    account({ id: 's', name: 'Savings', kind: 'cash' }),
+    account({ id: 'h', name: 'House', kind: 'property' }),
+    account({ id: 'm', name: 'Mortgage', kind: 'debt' }),
+  ]
+  const balances = [
+    balance({ accountId: 'k', date: '2026-10-01', amount: 100_000 }),
+    balance({ accountId: 'k', date: '2026-11-01', amount: 110_000 }),
+    balance({ accountId: 'b', date: '2026-11-20', amount: 40_000 }),
+    balance({ accountId: 'c', date: '2026-11-25', amount: 10_000 }),
+    balance({ accountId: 'h', date: '2026-06-01', amount: 400_000 }),
+    balance({ accountId: 'm', date: '2026-11-01', amount: 300_000 }),
+    // A Balance whose Account was deleted counts for nothing.
+    balance({ accountId: 'gone', date: '2026-11-01', amount: 999_999 }),
+  ]
+
+  it('uses each Account’s latest Balance on or before the day', () => {
+    expect(balanceOn('k', balances, '2026-11-26')?.amount).toBe(110_000)
+    expect(balanceOn('k', balances, '2026-10-31')?.amount).toBe(100_000)
+    expect(balanceOn('k', balances, '2026-11-01')?.amount).toBe(110_000)
+    expect(balanceOn('k', balances, '2026-09-30')).toBeUndefined()
+  })
+
+  it('is Asset Balances minus Debt Balances, a Debt entered as what is owed', () => {
+    const today = netWorthOn(accounts, balances, '2026-11-26')
+    expect(today.assets).toBe(560_000)
+    expect(today.debts).toBe(300_000)
+    expect(today.netWorth).toBe(260_000)
+    // Before the brokerage, checking and mortgage had Balances: they count as nothing.
+    expect(netWorthOn(accounts, balances, '2026-10-15')).toMatchObject({ assets: 500_000, debts: 0, netWorth: 500_000 })
+  })
+
+  it('groups the Accounts by Kind in the page’s order, by name, with a subtotal each', () => {
+    const { groups } = netWorthOn(accounts, balances, '2026-11-26')
+    expect(groups.map((g) => [g.kind, g.total, g.rows.map((r) => [r.account.name, r.balance?.amount])])).toEqual([
+      ['retirement', 110_000, [['Fidelity 401k', 110_000]]],
+      ['investments', 40_000, [['Brokerage', 40_000]]],
+      ['cash', 10_000, [['Checking', 10_000], ['Savings', undefined]]],
+      ['property', 400_000, [['House', 400_000]]],
+      ['debt', 300_000, [['Mortgage', 300_000]]],
+    ])
+  })
+
+  it('leaves out a Kind with no Accounts', () => {
+    const { groups } = netWorthOn(accounts.filter((a) => a.kind !== 'investments'), balances, '2026-11-26')
+    expect(groups.map((g) => g.kind)).toEqual(['retirement', 'cash', 'property', 'debt'])
+  })
+
+  it('splits the Assets across their Kinds for the bar, leaving out Debts and empty Kinds', () => {
+    const { shares } = netWorthOn(accounts, balances, '2026-11-26')
+    expect(shares.map((s) => s.kind)).toEqual(['retirement', 'investments', 'cash', 'property'])
+    expect(shares.map((s) => s.total)).toEqual([110_000, 40_000, 10_000, 400_000])
+    expect(shares.map((s) => Math.round(s.share * 1000) / 10)).toEqual([19.6, 7.1, 1.8, 71.4])
+    expect(netWorthOn(accounts, balances, '2026-10-15').shares.map((s) => [s.kind, s.share])).toEqual([['retirement', 0.2], ['property', 0.8]])
+    expect(netWorthOn([accounts[5]], balances, '2026-11-26').shares).toEqual([])
+  })
+
+  it('adds cents exactly', () => {
+    const cents = [balance({ accountId: 'c', date: '2026-11-01', amount: 0.1 }), balance({ accountId: 's', date: '2026-11-01', amount: 0.2 })]
+    expect(netWorthOn(accounts, cents, '2026-11-26').assets).toBe(0.3)
+  })
+})
+
+describe('balanceUpdated', () => {
+  const today = '2026-11-26'
+  it('says when the Balance was recorded, and by which agent', () => {
+    expect(balanceUpdated(undefined, today)).toBe('No balance yet')
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-26', amount: 1 }), today)).toBe('Updated today')
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-25', amount: 1 }), today)).toBe('Updated yesterday')
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1 }), today)).toBe('Updated Nov 1')
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2025-12-31', amount: 1 }), today)).toBe('Updated Dec 31, 2025')
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1, source: 'Inbox agent' }), today)).toBe('Updated Nov 1 by Inbox agent')
+  })
+})
+
+describe('kindChangeWarning', () => {
+  const house = account({ id: 'h', name: 'House', kind: 'property' })
+  it('says nothing while the Kind stays the same', () => {
+    expect(kindChangeWarning(house, 'property', 3)).toBeNull()
+  })
+  it('says the whole history moves to the other group', () => {
+    expect(kindChangeWarning(house, 'investments', 12)).toBe('All 12 of House’s balances will move from Property to Investments, back to the first one.')
+    expect(kindChangeWarning(house, 'cash', 1)).toBe('House’s balance will move from Property to Cash.')
+    expect(kindChangeWarning(house, 'cash', 0)).toBeNull()
+  })
+  it('says when it changes sides, since past Net worth changes too', () => {
+    expect(kindChangeWarning(house, 'debt', 12)).toBe(
+      'All 12 of House’s balances will move from Property to Debt, back to the first one. They’ll count as what you owe, so your Net worth will change on every day since.',
+    )
+    expect(kindChangeWarning(account({ name: 'Loan', kind: 'debt' }), 'cash', 2)).toBe(
+      'Both of Loan’s balances will move from Debt to Cash, back to the first one. They’ll count as what you own, so your Net worth will change on every day since.',
+    )
+  })
+})
+
+describe('formatMoney', () => {
+  it('shows cents only when there are some, so the shown totals add up exactly', () => {
+    expect(formatMoney(268400.5)).toBe('$268,400.50')
+    expect(formatMoney(1200)).toBe('$1,200')
+    expect(formatMoney(-12000)).toBe('-$12,000')
+    expect(formatMoney(0.3)).toBe('$0.30')
+  })
+})

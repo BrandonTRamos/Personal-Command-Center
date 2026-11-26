@@ -222,6 +222,36 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * One thing with a dollar value that counts toward Net worth (the Net worth page): an investment or bank account, the
+   * house, the mortgage or a loan. `kind` is retirement, investments, cash, property or debt (debt = a Debt, the rest
+   * Assets). Names are unique ignoring case (src/lib/netWorth.ts). Added and edited in the app only.
+   */
+  NetWorthAccount: a
+    .model({
+      name: a.string().required(),
+      kind: a.string().required(),
+      /** Where it's held, e.g. "Fidelity". */
+      heldAt: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
+  /**
+   * An Account's dollar value on a day (a Debt's is the positive amount owed). Id: `<account id>:<YYYY-MM-DD>`
+   * (`balanceId`), so recording again that day replaces it from any device. Rules: src/lib/netWorth.ts.
+   */
+  NetWorthBalance: a
+    .model({
+      accountId: a.string().required(),
+      /** `YYYY-MM-DD`, today in the app's timezone or earlier. */
+      date: a.string().required(),
+      /** Dollars, 0 to 1,000,000,000, at most 2 decimal places. */
+      amount: a.float().required(),
+      /** The agent that recorded it; unset when the user did. */
+      source: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

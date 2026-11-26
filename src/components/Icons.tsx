@@ -198,6 +198,14 @@ export const ServerIcon = (p: IconProps) => (
   </Icon>
 )
 
+/** A rising line (Net worth). */
+export const TrendIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 17l5-5 4 3 8-8" />
+    <path d="M15 7h5v5" />
+  </Icon>
+)
+
 export const PackageIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />

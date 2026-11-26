@@ -10,7 +10,7 @@ import { isOpenStatus, orderTiming, statusLabel } from './orders'
 import { isOverdue, searchText, taskMeta } from './tasks'
 
 /** Where a page result goes. `settings` opens the Settings sheet. */
-export type SearchPage = 'today' | 'calendar' | 'tasks' | 'briefings' | 'notes' | 'orders' | 'house' | 'aws' | 'settings'
+export type SearchPage = 'today' | 'calendar' | 'tasks' | 'briefings' | 'notes' | 'orders' | 'netWorth' | 'house' | 'aws' | 'settings'
 
 /** What picking a result does. House jobs are tasks (the task sheet opens them as maintenance). */
 export type SearchTarget =
@@ -53,6 +53,8 @@ export const PAGES: readonly { page: SearchPage; title: string; meta: string; wo
   { page: 'briefings', title: 'Briefings', meta: 'Pages your agents published', words: 'news reading' },
   { page: 'notes', title: 'Notes', meta: 'Yours and your agents’', words: 'research' },
   { page: 'orders', title: 'Orders', meta: 'What’s on the way', words: 'packages deliveries shipping tracking' },
+  // The page only: Accounts and amounts are never searched, so typing in search can't show them.
+  { page: 'netWorth', title: 'Net worth', meta: 'Accounts and balances', words: 'money accounts balances assets debts savings retirement' },
   { page: 'house', title: 'House', meta: 'Maintenance and service history', words: 'home maintenance' },
   { page: 'aws', title: 'AWS dashboard', meta: 'Instances, apps and costs', words: 'ec2 amplify costs servers' },
   { page: 'settings', title: 'Settings', meta: 'Notifications, agent keys, sign out', words: 'notifications keys mcp account' },

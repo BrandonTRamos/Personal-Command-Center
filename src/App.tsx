@@ -38,6 +38,7 @@ const DesktopApp = lazy(() => import('./desktop/DesktopApp').then((m) => ({ defa
 const House = lazy(() => import('./screens/House').then(m => ({ default: m.House })))
 const Notes = lazy(() => import('./screens/Notes').then(m => ({ default: m.Notes })))
 const Orders = lazy(() => import('./screens/Orders').then(m => ({ default: m.Orders })))
+const NetWorth = lazy(() => import('./screens/NetWorth').then(m => ({ default: m.NetWorth })))
 const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.AwsScreen })))
 const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ default: m.SearchSheet })))
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
@@ -53,7 +54,7 @@ function App() {
   const noteOpened = useCallback(() => setNoteId(null), [])
   const [houseJobId, setHouseJobId] = useState<string | null>(houseFromUrl)
   const houseOpened = useCallback(() => setHouseJobId(null), [])
-  const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' ? 'more' : page
+  const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' || page === 'netWorth' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
@@ -247,6 +248,11 @@ function App() {
         {page === 'orders' && (
           <Suspense fallback={<div className="screen">Loading orders…</div>}>
             <Orders onBack={() => goTo('more')} open={orderFocus} />
+          </Suspense>
+        )}
+        {page === 'netWorth' && (
+          <Suspense fallback={<div className="screen">Loading net worth…</div>}>
+            <NetWorth onBack={() => goTo('more')} />
           </Suspense>
         )}
         {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}

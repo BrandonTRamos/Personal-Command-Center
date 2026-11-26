@@ -208,6 +208,38 @@ export type Vendor = {
   updatedAt?: string
 }
 
+/** The one group an Account belongs to (Net worth). Debt Accounts are Debts; the rest are Assets. */
+export type AccountKind = 'retirement' | 'investments' | 'cash' | 'property' | 'debt'
+
+/** One thing with a dollar value that counts toward Net worth (Net worth page). Rules: src/lib/netWorth.ts. */
+export type Account = {
+  id: string
+  /** e.g. "Fidelity 401k"; unique among open Accounts, ignoring case. */
+  name: string
+  kind: AccountKind
+  /** Where it's held, e.g. "Fidelity". */
+  heldAt?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+/**
+ * An Account's dollar value on a day; a Debt's is the positive amount owed. One per Account per day: the id is built
+ * from the two (`balanceId`), so recording again replaces it on every device.
+ */
+export type Balance = {
+  id: string
+  accountId: string
+  /** `YYYY-MM-DD`, today in the app's timezone or earlier. */
+  date: string
+  /** Dollars, 0 to 1,000,000,000, at most 2 decimal places. */
+  amount: number
+  /** The agent that recorded it; unset when Brandon did. */
+  source?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

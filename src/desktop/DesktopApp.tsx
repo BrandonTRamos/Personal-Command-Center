@@ -9,7 +9,7 @@ import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
 import { Logo } from '../components/Logo'
 import { EventSheet } from '../components/EventSheet'
-import { NotesIcon, PackageIcon, SearchIcon, ServerIcon, SettingsIcon } from '../components/Icons'
+import { NotesIcon, PackageIcon, SearchIcon, ServerIcon, SettingsIcon, TrendIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { SyncStatus } from '../components/SyncStatus'
 import { ThemeSelect } from '../components/ThemeSelect'
@@ -34,6 +34,7 @@ import { useSearchShortcut } from '../lib/useSearchShortcut'
 const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
 const Notes = lazy(() => import('../screens/Notes').then(m => ({ default: m.Notes })))
 const Orders = lazy(() => import('../screens/Orders').then(m => ({ default: m.Orders })))
+const NetWorth = lazy(() => import('../screens/NetWorth').then(m => ({ default: m.NetWorth })))
 const AwsScreen = lazy(() => import('../screens/Aws').then((m) => ({ default: m.AwsScreen })))
 const SearchSheet = lazy(() => import('../components/SearchSheet').then(m => ({ default: m.SearchSheet })))
 const MaintenanceSheet = lazy(() => import('../components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
@@ -188,6 +189,10 @@ export function DesktopApp({
             <PackageIcon size={20} strokeWidth={1.8} />
             Orders
           </button>
+          <button type="button" aria-current={tab === 'netWorth' ? 'page' : undefined} onClick={() => go('netWorth')}>
+            <TrendIcon size={20} strokeWidth={1.8} />
+            Net worth
+          </button>
           <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => go('aws')}>
             <ServerIcon size={20} strokeWidth={1.8} />
             AWS
@@ -234,6 +239,11 @@ export function DesktopApp({
         {tab === 'orders' && (
           <Suspense fallback={<div>Loading orders…</div>}>
             <Orders desktop open={orderFocus} />
+          </Suspense>
+        )}
+        {tab === 'netWorth' && (
+          <Suspense fallback={<div>Loading net worth…</div>}>
+            <NetWorth desktop />
           </Suspense>
         )}
         {tab === 'notes' && (

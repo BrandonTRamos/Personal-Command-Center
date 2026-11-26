@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -582,7 +582,7 @@ const FEATURES = [
   // Search
   {
     id: 'global-search', area: 'Search', name: 'Global search',
-    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages, opened from any tab: the round search button beside the phone\'s tab bar, or Search in the desktop sidebar (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
+    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from any tab: the round search button beside the phone\'s tab bar, or Search in the desktop sidebar (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'The sheet searches what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
@@ -603,6 +603,19 @@ const FEATURES = [
       'The Orders screen lists Order rows over a live query, saved on the device for a quick start, with changes shown at once (useOptimisticList). Mark arrived writes only status and statusAt.',
     ],
     files: ['src/screens/Orders.tsx', 'src/components/OrderSheet.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],
+  },
+  // Net worth
+  {
+    id: 'net-worth', area: 'Net worth', name: 'Accounts and today\'s Net worth',
+    what: 'One figure for what you own minus what you owe, with Assets and Debts totals, a bar of how the Assets split across Retirement, Investments, Cash and Property, and the Accounts grouped by Kind with a subtotal each. + adds an Account (name, Kind, where it\'s held, an optional first Balance); tapping one opens its sheet to record today\'s Balance or rename it, change its Kind (it says first that the whole history moves) or where it\'s held. Dollar amounts show only on this page. Phone: More > Net worth; desktop: Net worth in the sidebar.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The page keeps live lists of NetWorthAccount and NetWorthBalance rows (useNetWorth, started with the lazy-loaded page), saved on the device for a quick start and cleared at sign-out.',
+      'netWorth.ts holds every rule (shared with the agent tools to come): checkAccount (name up to 100 and unique ignoring case, a Kind, held at up to 100), parseAmount ("$268,400.50" or 268400.5; 0 to $1,000,000,000, cents at most), recordBalance (what to write, or why not) and netWorthOn (each Account at its latest Balance on or before the day; Assets minus Debts; groups, subtotals and the bar\'s shares, added in whole cents).',
+      'A Balance\'s id is its Account\'s id and date (balanceId), so recording again that day replaces it. The write tries create (or update when one is known) and, if another device changed that row since, the other one.',
+      'Adds and edits show at once (useOptimisticList); a failed save puts the list back and shows the red message. Demo mode has nine Accounts in every Kind with a year of monthly Balances (mockNetWorth).',
+    ],
+    files: ['src/lib/netWorth.ts', 'src/lib/useNetWorth.ts', 'src/screens/NetWorth.tsx', 'src/components/AccountSheet.tsx', 'src/networth.css', 'src/data/mockNetWorth.ts', 'amplify/data/resource.ts'],
   },
   // Tasks
   {

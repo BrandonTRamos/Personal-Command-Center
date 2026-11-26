@@ -1,10 +1,10 @@
-// Last-known copies of what Today shows (tasks, brief items, calendar events and merge choices), notes, orders, House's Home facts and Vendors, and the AWS page, saved on the device so
+// Last-known copies of what Today shows (tasks, brief items, calendar events and merge choices), notes, orders, House's Home facts and Vendors, Net worth's Accounts and Balances, and the AWS page, saved on the device so
 // a cold start can show them straight away while the live queries load. Like briefingCache, saved copies belong to the
 // signed-in session: signing out (or losing the session) deletes them and stops late writes from putting them back.
 
-export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders' | 'homeFacts' | 'vendors'
+export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders' | 'homeFacts' | 'vendors' | 'netWorthAccounts' | 'netWorthBalances'
 
-const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders', 'homeFacts', 'vendors']
+const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders', 'homeFacts', 'vendors', 'netWorthAccounts', 'netWorthBalances']
 /** Bump when a saved shape changes, so an older copy is ignored rather than misread. */
 const VERSION = 2
 /** Live updates can come in bursts; save the latest list once things settle. */

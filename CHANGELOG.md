@@ -7,7 +7,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-26
 
 ### Added
+- A Net worth page (More > Net worth on your phone, Net worth in the sidebar on your computer). Add each account once (your 401k, brokerage, cash, the house, the mortgage and any loans), type its balance, and see what you're worth today: the total, what you own and what you owe, a bar showing how your money splits across Retirement, Investments, Cash and Property, and every account grouped with a subtotal. Debts are typed as the amount you owe, never as a negative number. Typing a balance again on the same day replaces the first one, even from another device. Amounts show only on this page, never on Today, in search or in a notification. Balances are for today only for now; earlier dates and a chart over time come next.
 - A notification when an Amplify build fails: "Build failed: Command Center" with the branch, the pull request and the build number. Tapping it opens the AWS page. It covers every app and branch; a failure that a later successful deploy has already fixed isn't sent. A newer failure on the same app and branch replaces the earlier notification. It's on by default; turn it off under Settings > Notifications > Failed builds.
+
+### Behind the scenes
+- Two small new database tables hold the Net worth accounts and their balances. At this size they cost well under a cent a month.
 
 ## 2026-11-24
 
