@@ -1,5 +1,6 @@
 // Vendors (House > Home): rules shared by the app and the agent tools. No DOM or AWS imports.
 import type { Vendor } from '../data/types'
+import { messageLabel } from './messageLabel'
 
 export const VENDOR_NAME_MAX = 200
 export const VENDOR_PHONE_MAX = 40
@@ -79,8 +80,7 @@ export function sortVendors(vendors: Vendor[]): Vendor[] {
 
 /** How a Vendor is named in messages ("Couldn't delete “…”"). */
 export function vendorLabel(vendor: Pick<Vendor, 'name'>): string {
-  const name = vendor.name.trim()
-  return name.length > 40 ? `${name.slice(0, 39)}…` : name
+  return messageLabel(vendor.name)
 }
 
 /** The confirmation before removing a Vendor: how many Jobs use it, which go back to having no usual Vendor. */

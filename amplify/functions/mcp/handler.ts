@@ -18,6 +18,8 @@ import { taskUpdateFields } from '../../../src/lib/taskRecord'
 import type { GraphQLQuery } from 'aws-amplify/api'
 import { createKeyAuthenticator } from './access'
 import type { HomeFactStore, VendorStore } from './homeProfile'
+import type { NetWorthStore } from './netWorth'
+import { accountsFromRows, balanceFromRow, saveBalanceRow } from '../../../src/lib/netWorthRows'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -166,6 +168,20 @@ const vendors: VendorStore = {
   },
 }
 
+const netWorth: NetWorthStore = {
+  async accounts() {
+    // An Account with an unknown Kind is left out, as the app does.
+    return accountsFromRows(await listAll((nextToken) => client.models.NetWorthAccount.list({ limit: PAGE_SIZE, nextToken })))
+  },
+  async balances() {
+    return (await listAll((nextToken) => client.models.NetWorthBalance.list({ limit: PAGE_SIZE, nextToken }))).map(balanceFromRow)
+  },
+  async saveBalance(balance, replaces) {
+    // One per Account per day, the same id from every device: like the app, try the other write if this one was refused.
+    checked(await saveBalanceRow(balance, replaces, { create: (row) => client.models.NetWorthBalance.create(row), update: (row) => client.models.NetWorthBalance.update(row) }))
+  },
+}
+
 const maintenance = maintenanceDataStore({
   get: id => client.models.Task.get({ id }),
   list: nextToken => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
@@ -182,6 +198,7 @@ const store: Store = {
   maintenance,
   homeFacts,
   vendors,
+  netWorth,
   authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {

@@ -6,14 +6,16 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] With amounts hidden, no dollar figure is visible anywhere on the page or in an Account's sheet history, including the chart's scale labels and its readout
-- [ ] The chart's line, the Kind bar and its percentages, names, dates and Out of date marks stay visible
-- [ ] The box for typing a new Balance still shows what is typed
-- [ ] The choice is remembered on the device across reloads, and the page still works when the browser won't store it
-- [ ] The button's label says what a tap will do (Hide amounts or Show amounts) and its state is announced to screen readers
-- [ ] `AGENTS.md`, `docs/architecture.html` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass, and the change has been looked at in demo mode at phone and desktop widths in both themes
+- [x] With amounts hidden, no dollar figure is visible anywhere on the page or in an Account's sheet history, including the chart's scale labels and its readout
+- [x] The chart's line, the Kind bar and its percentages, names, dates and Out of date marks stay visible
+- [x] The box for typing a new Balance still shows what is typed
+- [x] The choice is remembered on the device across reloads, and the page still works when the browser won't store it
+- [x] The button's label says what a tap will do (Hide amounts or Show amounts) and its state is announced to screen readers
+- [x] `AGENTS.md`, `docs/architecture.html` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass, and the change has been looked at in demo mode at phone and desktop widths in both themes
 
 ## Comments
+
+- 2026-11-26: Built in PR #66 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/66).

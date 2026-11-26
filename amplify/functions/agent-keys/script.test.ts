@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_SCOPES, TOOL_SCOPES } from './policy'
 
 describe('terminal key setup', () => {
   it('stores scoped, expiring keys and rejects invalid permissions before AWS', () => {
@@ -26,11 +27,25 @@ describe('terminal key setup', () => {
       rmSync(capture)
       expect(() => execFileSync('bash', [script, 'Reader', outputs, 'get_today,unknown'], { env, stdio: 'pipe' })).toThrow()
       expect(() => readFileSync(capture)).toThrow()
+      execFileSync('bash', [script, 'Recorder', outputs, 'record_balance'], { env, stdio: 'pipe' })
+      const named: string[] = JSON.parse(readFileSync(capture, 'utf8'))
+      expect(JSON.parse(named[named.indexOf('--item') + 1]).scopes).toEqual({ SS: ['record_balance'] })
+      execFileSync('bash', [script, 'Reader', outputs, 'get_today,get_net_worth'], { env, stdio: 'pipe' })
+      const reader: string[] = JSON.parse(readFileSync(capture, 'utf8'))
+      expect(JSON.parse(reader[reader.indexOf('--item') + 1]).scopes).toEqual({ SS: ['get_today', 'get_net_worth'] })
       execFileSync('bash', [script, 'Compatible', outputs], { env, stdio: 'pipe' })
       const defaults: string[] = JSON.parse(readFileSync(capture, 'utf8'))
       expect(JSON.parse(defaults[defaults.indexOf('--item') + 1]).scopes).toEqual({ SS: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing'] })
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('offers every tool in policy.ts and defaults to the same tools as a key made without a list', () => {
+    const script = readFileSync(resolve('scripts/new-agent-key.sh'), 'utf8')
+    const allowed = /const allowed = \[([^\]]*)\]/.exec(script)?.[1]
+    const defaults = /scopes=\$\{3-([a-z_,]*)\}/.exec(script)?.[1]
+    expect(allowed?.split(',').map((s) => s.trim().replace(/'/g, ''))).toEqual([...TOOL_SCOPES])
+    expect(defaults?.split(',')).toEqual([...DEFAULT_SCOPES])
   })
 })

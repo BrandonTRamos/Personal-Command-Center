@@ -41,6 +41,8 @@ import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type Ven
 import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
 import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
 import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
+import { BALANCE_MAX, formatMoney, SWING_FLOOR, SWING_SHARE } from '../../../src/lib/netWorth'
+import { getNetWorthTool, MONTHS_DEFAULT, MONTHS_MAX, NetWorthError, recordBalanceTool, type NetWorthStore } from './netWorth'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
@@ -111,6 +113,8 @@ export type Store = {
   /** The Home profile's facts (House > Home). */
   homeFacts: HomeFactStore
   vendors: VendorStore
+  /** Net worth's Accounts and Balances. */
+  netWorth: NetWorthStore
   /** Resolves a bearer token to the agent it was issued to, or null. */
   authenticate(token: string): Promise<Agent | null>
   /** Today's date in the app's timezone, `YYYY-MM-DD`. */
@@ -504,6 +508,31 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'record_balance',
+    description: `Record the balance of one of the user's Net worth accounts (investment, bank, the house, a loan or mortgage) on a day, tagged with your agent name. Record only a figure the user gave you or one you read from a statement, never an estimate. Call it with no arguments first: that records nothing and lists the open accounts (id, name, kind, heldAt, lastUpdated = the date of the latest balance or null for none yet, outOfDate). It never shows amounts. To record, pass account (an id from that list, or the name exactly, ignoring case), amount in dollars (a debt as the positive amount owed) and optionally date (default today). One balance per account per day: recording again that day replaces it (the result says replaced). An amount more than ${SWING_SHARE * 100}% and more than ${formatMoney(SWING_FLOOR)} away from the account's balance around that date is refused as a likely typo; if the user confirms the figure, send the same call again with confirm: true. A closed account (not in the list) is refused for days on or after its closing day, but its name still records a balance for an earlier day, to fill in its history. This tool can't add, rename, close or delete accounts: the user does that in the app.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        account: { type: 'string', description: 'An account id from the list, or its name exactly (ignoring case), e.g. "Fidelity 401k".' },
+        amount: { type: ['number', 'string'], description: `Dollars, 0 to ${BALANCE_MAX.toLocaleString('en-US')}, at most 2 decimal places, e.g. 268400.5 or "$268,400.50". A debt is entered as the positive amount owed.` },
+        date: { type: 'string', description: 'YYYY-MM-DD, today or earlier (e.g. a statement date). Defaults to today.' },
+        confirm: { type: 'boolean', description: 'true to record an amount the swing check refused, once the user has confirmed it.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_net_worth',
+    description: `Read the user's Net worth (what they own minus what they owe) as of today, in dollars. Read-only: it changes nothing. Returns netWorth (assets minus debts), assets, debts, byKind (the total per kind of account: retirement, investments, cash, property, debt; a debt as the positive amount owed), accounts (each open account: id, name, kind, heldAt, balance and date = its latest balance on or before today, null for none yet, recordedBy = the agent that recorded it or "user", outOfDate = its latest balance is older than its update rhythm), closedAccounts (id, name, kind, heldAt, closedOn; they count as nothing from that day) and history (netWorth at each month end, oldest first, for the last months month ends; none before the first balance). The totals add up from the accounts. These are private figures: share them only with the user.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        months: { type: 'integer', minimum: 1, maximum: MONTHS_MAX, description: `How many month ends of history, 1 to ${MONTHS_MAX}. Defaults to ${MONTHS_DEFAULT}.` },
+      },
+      additionalProperties: false,
+    },
+  },
 ]
 
 // The named entities likely in a title; anything else is left as written.
@@ -671,6 +700,8 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
     case 'get_home_profile': return readHomeProfile(store.homeFacts, store.vendors, store.maintenance, args)
     case 'save_home_fact': return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
     case 'save_vendor': return saveVendor(store.vendors, store.maintenance, args, agent.name)
+    case 'record_balance': return recordBalanceTool(store.netWorth, args, store.today(), agent.name)
+    case 'get_net_worth': return getNetWorthTool(store.netWorth, args, store.today())
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const day = date(args.date, 'date') ?? store.today()
@@ -873,8 +904,9 @@ async function handleMessage(store: Store, agent: Agent, msg: JsonRpcRequest): P
         })
       } catch (err) {
         // Tool failures are reported inside the result so the agent can read and correct them.
-        const message = err instanceof ToolError || err instanceof HouseError ? err.message : 'Internal error'
-        if (!(err instanceof ToolError) && !(err instanceof HouseError)) console.error('Tool call failed', name, err)
+        const readable = err instanceof ToolError || err instanceof HouseError || err instanceof NetWorthError
+        const message = readable ? err.message : 'Internal error'
+        if (!readable) console.error('Tool call failed', name, err)
         return rpcResult(msg.id, { content: [{ type: 'text', text: message }], isError: true })
       }
     }

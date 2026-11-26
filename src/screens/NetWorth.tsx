@@ -1,0 +1,350 @@
+import { useMemo, useState } from 'react'
+import '../networth.css'
+import { AccountSheet } from '../components/AccountSheet'
+import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
+import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { Money } from '../components/Money'
+import { NavTitle } from '../components/NavTitle'
+import { NetWorthChart } from '../components/NetWorthChart'
+import type { Account, Balance, NewTask, Task } from '../data/types'
+import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
+import { readAmountsHidden, saveAmountsHidden, toggleLabel } from '../lib/hideAmounts'
+import {
+  accountStatus,
+  closedAccounts,
+  closedLine,
+  deleteAccountMessage,
+  isDebt,
+  kindLabel,
+  needsUpdatingLabel,
+  netWorthOn,
+  offersReminder,
+  readReminderOff,
+  reminderTask,
+  saveReminderOff,
+  type AccountRow,
+  type KindShare,
+} from '../lib/netWorth'
+import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
+import { useNow } from '../lib/now'
+import { useInView } from '../lib/useInView'
+import { useNetWorth } from '../lib/useNetWorth'
+
+type Props = {
+  /** The ordinary tasks, to tell whether an "Update net worth" task is already open. */
+  tasks: Pick<Task, 'title' | 'done'>[]
+  onAddTask: (task: NewTask) => { saved: Promise<boolean> }
+  desktop?: boolean
+  /** Phone: back to More. */
+  onBack?: () => void
+}
+
+const percent = (share: number) => `${Math.round(share * 100)}%`
+
+/**
+ * More > Net worth: today's figure (Assets minus Debts) with its change over the chosen period, the chart, the Assets
+ * and Debts totals, the bar of Asset Kinds and the Accounts grouped by Kind with a subtotal each. The only place in the
+ * app that shows a dollar amount.
+ */
+export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
+  const api = useNetWorth()
+  const today = toISODate(useNow())
+  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
+  // The sheet: a new Account (null id) or the one opened.
+  const [editing, setEditing] = useState<{ id: string | null } | null>(null)
+  const editAccount = editing?.id ? api.accounts.find((a) => a.id === editing.id) : undefined
+  // The Account waiting on Delete's confirmation.
+  const [deleting, setDeleting] = useState<Account | null>(null)
+
+  const day = useMemo(() => netWorthOn(api.accounts, api.balances, today), [api.accounts, api.balances, today])
+  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD)
+  // Hide amounts: every dollar figure as dots, remembered on this device. `announced` is what the screen reader hears
+  // after a tap (nothing on opening the page).
+  const [hidden, setHidden] = useState(readAmountsHidden)
+  const [announced, setAnnounced] = useState('')
+  const toggleHidden = () => {
+    const next = !hidden
+    saveAmountsHidden(next)
+    setHidden(next)
+    setAnnounced(next ? 'Amounts hidden' : 'Amounts shown')
+  }
+  const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today), [api.accounts, api.balances, period, today])
+  const change = changeLine(netWorthChange(points), today, hidden)
+  const count = api.accounts.length
+  const closed = useMemo(() => closedAccounts(api.accounts, today), [api.accounts, today])
+  const open = count - closed.length
+  const summary = !api.ready
+    ? 'Loading…'
+    : count
+      ? `${open} ${open === 1 ? 'account' : 'accounts'}${closed.length ? ` · ${closed.length} closed` : ''}`
+      : 'Add what you own and owe'
+
+  const needsUpdating = useMemo(() => needsUpdatingLabel(api.accounts, api.balances, today), [api.accounts, api.balances, today])
+  const [reminderOff, setReminderOff] = useState(readReminderOff)
+  // Once added: when the new task is due, until the page is left (or its save fails).
+  const [reminderAdded, setReminderAdded] = useState<string | null>(null)
+  const offerReminder = api.ready && offersReminder(api.accounts, tasks, reminderOff)
+  const remindMonthly = () => {
+    const task = reminderTask(today)
+    const { saved } = onAddTask(task)
+    setReminderAdded(task.due)
+    void saved.then((ok) => {
+      if (!ok) setReminderAdded(null)
+    })
+  }
+  const notNow = () => {
+    saveReminderOff()
+    setReminderOff(true)
+  }
+
+
+  return (
+    <>
+      {!desktop && <NavTitle title="Net worth" shown={!titleInView} />}
+      <div className={desktop ? 'dt-content net-worth net-worth-desktop' : 'screen stack-18 net-worth'}>
+        {!desktop && onBack && (
+          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
+            <ChevronLeftIcon size={20} />
+            More
+          </button>
+        )}
+        <header className={desktop ? 'dt-head' : 'screen-head'}>
+          <div className="stack-6">
+            {desktop && <div className="eyebrow-date">{summary}</div>}
+            <h1 ref={titleRef} className="title">
+              Net worth
+            </h1>
+            {!desktop && <div className="muted-13">{summary}</div>}
+          </div>
+          <div className="nw-head-actions">
+            {count > 0 && (
+              <button type="button" className="icon-btn outline" aria-label={toggleLabel(hidden)} title={toggleLabel(hidden)} onClick={toggleHidden}>
+                {hidden ? <EyeIcon /> : <EyeOffIcon />}
+              </button>
+            )}
+            <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
+              <PlusIcon />
+            </button>
+          </div>
+          <span className="sr-only" role="status">
+            {announced}
+          </span>
+        </header>
+
+        {api.ready && count === 0 && (
+          <div className="empty nw-empty">
+            <p>Add each account once: retirement and brokerage accounts, cash, the house, the mortgage and any loans. Then record their balances when you like.</p>
+            <button type="button" className="btn primary" onClick={() => setEditing({ id: null })}>
+              Add your first account
+            </button>
+          </div>
+        )}
+
+        {count > 0 && (
+          <div className="nw-layout">
+            <div className="nw-overview stack-16">
+              <section className="card nw-figure" aria-label="Net worth today">
+                <span className="nw-figure-label">Today</span>
+                <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
+                  <Money amount={day.netWorth} hidden={hidden} />
+                </strong>
+                {change && <span className="nw-change">{change}</span>}
+                {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} /> : <p className="nw-chart-empty">Record a balance for an earlier day to see how your Net worth changes.</p>}
+                {points.length > 1 && (
+                  <div className="segmented three nw-periods" role="group" aria-label="Period">
+                    {PERIODS.map((p) => (
+                      <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="nw-totals">
+                  <div className="nw-total">
+                    <span>Assets</span>
+                    <strong>
+                      <Money amount={day.assets} hidden={hidden} />
+                    </strong>
+                  </div>
+                  <div className="nw-total">
+                    <span>Debts</span>
+                    <strong>
+                      <Money amount={day.debts} hidden={hidden} />
+                    </strong>
+                  </div>
+                </div>
+              </section>
+              {day.shares.length > 0 && <KindBar shares={day.shares} />}
+              {needsUpdating && (
+                <p className="nw-needs-update">
+                  <ClockIcon size={16} />
+                  {needsUpdating}
+                </p>
+              )}
+              {offerReminder && <ReminderOffer onAccept={remindMonthly} onDecline={notNow} />}
+              {reminderAdded && !offerReminder && (
+                <p className="nw-reminder-added" role="status">
+                  Added to Tasks: Update net worth, due {weekdayShort(fromISODate(reminderAdded))}, {monthDay(fromISODate(reminderAdded))}, then on the 1st of every month.
+                </p>
+              )}
+            </div>
+
+            <div className="nw-groups stack-16">
+              {day.groups.map((group) => (
+                <section key={group.kind} className="stack-10" aria-label={kindLabel(group.kind)}>
+                  <h2 className="group-head nw-group-head" data-kind={group.kind}>
+                    <span className="nw-group-name">
+                      <span className="kind-dot" />
+                      {kindLabel(group.kind)}
+                    </span>
+                    <span className="nw-subtotal">
+                      <Money amount={group.total} hidden={hidden} />
+                    </span>
+                  </h2>
+                  <div className="card nw-list">
+                    {group.rows.map((row) => (
+                      <AccountRowButton key={row.account.id} row={row} balances={api.balances} today={today} hidden={hidden} onOpen={() => setEditing({ id: row.account.id })} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+              {closed.length > 0 && (
+                <details className="nw-closed">
+                  <summary className="nw-closed-head">
+                    <span>Closed</span>
+                    <span className="nw-closed-count">{closed.length}</span>
+                    <ChevronRightIcon size={16} />
+                  </summary>
+                  <div className="card nw-list">
+                    {closed.map((account) => (
+                      <button key={account.id} type="button" className="nw-row" onClick={() => setEditing({ id: account.id })}>
+                        <span className="nw-row-text">
+                          <span className="nw-row-name">{account.name}</span>
+                          <span className="nw-row-meta">
+                            {account.heldAt && `${account.heldAt} · `}
+                            {kindLabel(account.kind)} · {closedLine(account, today)}
+                          </span>
+                        </span>
+                        <ChevronRightIcon size={16} />
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {editing && (editing.id === null || editAccount) && (
+        <AccountSheet
+          key={editing.id ?? 'new'}
+          account={editAccount}
+          accounts={api.accounts}
+          balances={api.balances}
+          today={today}
+          hidden={hidden}
+          onAdd={api.addAccount}
+          onUpdate={api.updateAccount}
+          onBalance={api.saveBalance}
+          onDeleteBalance={api.deleteBalance}
+          onSetClosed={api.setClosed}
+          onDelete={(account) => {
+            setDeleting(account)
+            setEditing(null)
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmDeleteSheet
+          title={`Delete ${deleting.name.trim()}?`}
+          message={deleteAccountMessage(deleting, api.balances.filter((b) => b.accountId === deleting.id).length)}
+          onConfirm={() => {
+            api.deleteAccount(deleting.id)
+            setDeleting(null)
+          }}
+          onClose={() => setDeleting(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/** How the Assets split across Retirement, Investments, Cash and Property, with a key. Debts aren't in it. */
+function KindBar({ shares }: { shares: KindShare[] }) {
+  return (
+    <section className="card nw-bar-card" aria-label="Assets by kind">
+      <div className="nw-bar" aria-hidden="true">
+        {shares.map((s) => (
+          <span key={s.kind} data-kind={s.kind} style={{ flexGrow: s.share }} />
+        ))}
+      </div>
+      <ul className="nw-key">
+        {shares.map((s) => (
+          <li key={s.kind} data-kind={s.kind}>
+            <span className="kind-dot" />
+            <span className="nw-key-name">{kindLabel(s.kind)}</span>
+            <span className="nw-key-share">{percent(s.share)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** "Remind me monthly": an ordinary repeating task, offered until one is open or it's turned down on this device. */
+function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDecline: () => void }) {
+  return (
+    <section className="card nw-reminder" aria-label="Monthly reminder">
+      <div className="nw-reminder-text">
+        <RepeatIcon size={18} />
+        <p>Get a task on the 1st of each month to update your balances.</p>
+      </div>
+      <div className="nw-reminder-actions">
+        <button type="button" className="btn" onClick={onDecline}>
+          Not now
+        </button>
+        <button type="button" className="btn primary" onClick={onAccept}>
+          Remind me monthly
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * An Account: its name, where it's held and when its Balance was last updated (or, on a line of its own, the Out of
+ * date mark with that date, or No balance yet, both with a marker), then the Balance.
+ */
+function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: AccountRow; balances: Balance[]; today: string; hidden: boolean; onOpen: () => void }) {
+  const { account, balance } = row
+  const status = accountStatus(account, balances, today)
+  return (
+    <button type="button" className="nw-row" onClick={onOpen}>
+      <span className="nw-row-text">
+        <span className="nw-row-name">{account.name}</span>
+        {status.needsUpdate ? (
+          // The mark gets a line of its own so it's never cut off on the phone; only a long agent name is shortened.
+          <>
+            {account.heldAt && <span className="nw-row-meta">{account.heldAt}</span>}
+            <span className="nw-row-meta nw-stale">
+              <ClockIcon size={13} strokeWidth={2.4} />
+              <span className="nw-stale-text">{status.text}</span>
+            </span>
+          </>
+        ) : (
+          <span className="nw-row-meta">
+            {account.heldAt && `${account.heldAt} · `}
+            {status.text}
+          </span>
+        )}
+      </span>
+      <span className="nw-row-amount" data-empty={!balance}>
+        {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}
+        {balance && isDebt(account.kind) && <span className="sr-only"> owed</span>}
+      </span>
+      <ChevronRightIcon size={16} />
+    </button>
+  )
+}

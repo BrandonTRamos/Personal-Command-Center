@@ -1,6 +1,7 @@
 // Notes (More > Notes): rules shared by the app and the MCP add_note tool. No DOM or AWS imports.
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { dayLabel } from './briefings'
+import { messageLabel } from './messageLabel'
 
 export const NOTE_TITLE_MAX = 200
 export const NOTE_TEXT_MAX = 5000
@@ -25,8 +26,7 @@ export function checkNote(input: { title?: string | null; text?: string | null }
 
 /** How a note is named in messages ("Couldn't delete “…”"): its title, else the start of its text. */
 export function noteLabel(note: Pick<Note, 'title' | 'text'>): string {
-  const name = note.title?.trim() || note.text.trim().split('\n')[0]
-  return name.length > 40 ? `${name.slice(0, 39)}…` : name
+  return messageLabel(note.title?.trim() || note.text.trim().split('\n')[0])
 }
 
 /** Notes still on the Notes screen (not turned into a task), newest first. */

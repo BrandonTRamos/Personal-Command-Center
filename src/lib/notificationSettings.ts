@@ -55,20 +55,3 @@ export function settingsForRun(result: GetResult | null | undefined): NotifySett
   }
   return outcome.settings
 }
-
-export type Write = 'update' | 'create'
-
-/**
- * Which write to try first, and the one to fall back to if the first is refused
- * because the row's existence changed since loading (another device created it, or it was deleted).
- */
-export function saveOrder(kind: 'saved' | 'none'): [Write, Write] {
-  return kind === 'saved' ? ['update', 'create'] : ['create', 'update']
-}
-
-/**
- * Whether a write was refused by DynamoDB's condition check (a create on an existing id, or an
- * update on a missing one), so the other write from `saveOrder` should be tried.
- */
-export const existenceChanged = (errors: GraphQLError[] | undefined) =>
-  Boolean(errors?.some((e) => /ConditionalCheckFailed/i.test(e.errorType ?? '') || /conditional request failed/i.test(e.message ?? '')))

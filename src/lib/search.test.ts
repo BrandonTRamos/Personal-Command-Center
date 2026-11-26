@@ -54,6 +54,12 @@ describe('searchAll', () => {
     expect(titles({}, 'packages', 'pages')).toEqual(['Orders'])
   })
 
+  it('offers the Net worth page, and only the page', () => {
+    expect(titles({}, 'net worth', 'pages')).toEqual(['Net worth'])
+    expect(titles({}, 'balances', 'pages')).toEqual(['Net worth'])
+    expect(search({}, 'net worth').map((s) => s.kind)).toEqual(['pages'])
+  })
+
   it('lists open tasks by due date, completed ones after, title matches first', () => {
     const tasks = [
       task({ id: 'a', title: 'Old filter', done: true, doneAt: '2026-11-01' }),

@@ -1,0 +1,459 @@
+// Run against VITE_DEMO=1 npm run dev. Uses in-memory demo data; makes no backend writes.
+// Checks the Net worth page: demo Accounts in every Kind, the figure and totals agreeing with the rows, adding an
+// Account with a first Balance, a duplicate name refused, recording and correcting today's Balance, the Kind-change
+// warning, search's page entry, and no dollar amount on Today; the chart (a year by default, the change line, the
+// readout on hover or touch, the period switch), a backdated Balance and a future one refused, and the Balance history
+// (newest first, corrected and deleted); Out of date (the demo's stale Student loan, the count, a rhythm changing it)
+// and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); at phone
+// and desktop widths in both themes; Closed Accounts (the collapsed Closed list, earlier Balances only, a reused name
+// blocking Reopen, Delete's confirmation, reopening and closing again, a rollover leaving the figure level); Hide amounts (dots for every figure on the page, the chart's scale and readout and
+// an Account's history, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
+// still shows; remembered after a reload, and working when the browser won't store it).
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright'
+
+const base = process.env.NET_WORTH_TEST_URL ?? 'http://127.0.0.1:5173/'
+const output = process.env.NET_WORTH_TEST_OUTPUT ?? '.superpowers/net-worth/browser'
+await mkdir(output, { recursive: true })
+const browser = await chromium.launch({ headless: true })
+const errors = []
+const money = (text) => Number(text.replace(/[^0-9.-]/g, ''))
+// Adds in whole cents, as the page does.
+const add = (amounts) => amounts.reduce((cents, a) => cents + Math.round(a * 100), 0) / 100
+const KINDS = ['Retirement', 'Investments', 'Cash', 'Property', 'Debt']
+const CHANGE = /^(Up \$[\d,.]+( \(\d+(\.\d)?%\))?|Down \$[\d,.]+( \(\d+(\.\d)?%\))?|No change) since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const short = (d, withYear) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) })
+
+const DOTS = '••••'
+// What's on screen, without the words only a screen reader hears.
+const seen = (t) => t.replace(/\s*(Amount hidden|owed)\s*/gi, '').trim()
+const openNetWorth = async (page, desktop) => {
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true })
+  if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+  else {
+    await nav.getByRole('button', { name: 'More', exact: true }).click()
+    await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+  }
+  await page.locator('.net-worth .nw-figure').waitFor()
+}
+
+/** With amounts hidden: no dollar figure anywhere on the page, the chart's scale and readout, or an Account's sheet. */
+async function assertHidden(page, desktop) {
+  const text = await page.locator('.net-worth').innerText()
+  assert.doesNotMatch(text, /\$/, 'no dollar figure on the page')
+  assert.equal(seen(await page.locator('.nw-figure-amount').innerText()), DOTS)
+  for (const t of await page.locator('.nw-total strong, .nw-subtotal, .nw-row-amount').allInnerTexts()) assert.ok([DOTS, '—'].includes(seen(t)), `hidden: ${t}`)
+  const labels = await page.locator('.nw-grid-label').allInnerTexts()
+  assert.ok(labels.length > 1 && labels.every((l) => l === DOTS), 'the chart’s scale is dots')
+  assert.match(await page.locator('.nw-change').innerText(), /^(Up|Down) •••• (\(\d+(\.\d)?%\) )?since |^No change since /)
+  // Still there: the line, the bar and its percentages, names, dates and the Out of date mark.
+  assert.equal(await page.locator('.nw-line').count(), 1)
+  assert.equal(await page.locator('.nw-bar span').count(), 4)
+  for (const share of await page.locator('.nw-key-share').allInnerTexts()) assert.match(share, /^\d+%$/)
+  assert.match(await page.locator('.nw-row').filter({ hasText: 'Student loan' }).locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
+  const plot = page.locator('.nw-plot')
+  const box = await plot.boundingBox()
+  if (desktop) await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2)
+  else await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2)
+  assert.match(await page.locator('.nw-chart-readout').innerText(), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} · ••••$/, 'the readout keeps its day, not its amount')
+  // An Account's sheet: its current Balance and history are dots, the editor starts empty, and a typed Balance shows.
+  await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Checking' })
+  await sheet.getByRole('button', { name: /^Show all/ }).click()
+  assert.doesNotMatch(await sheet.innerText(), /\$/, 'no dollar figure in the sheet')
+  for (const t of await sheet.locator('.balance-entry-amount').allInnerTexts()) assert.equal(t, DOTS)
+  assert.equal(seen(await sheet.locator('.account-current-amount').innerText()), DOTS)
+  await sheet.getByLabel('Update balance').fill('4,321.50')
+  assert.equal(await sheet.getByLabel('Update balance').inputValue(), '4,321.50', 'what is typed still shows')
+  await sheet.locator('.balance-entry').first().click()
+  assert.equal(await sheet.locator('.balance-editor').getByLabel('Amount').inputValue(), '', 'the editor doesn’t show the amount')
+  await sheet.getByRole('button', { name: 'Cancel', exact: true }).last().click()
+  await sheet.waitFor({ state: 'detached' })
+}
+
+for (const scheme of ['light', 'dark']) {
+  for (const width of [390, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
+    const page = await context.newPage()
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(base)
+    const desktop = width >= 900
+    const nav = page.getByRole('navigation', { name: 'Main', exact: true })
+
+    if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+    else {
+      await nav.getByRole('button', { name: 'More', exact: true }).click()
+      await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+    }
+    await page.locator('.net-worth .nw-figure').waitFor()
+
+    // Every Kind is there, and the figure, totals and subtotals agree with the rows.
+    const heads = await page.locator('.nw-group-head .nw-group-name').allTextContents()
+    assert.deepEqual(heads.map((h) => h.trim()), KINDS)
+    let assets = 0
+    let debts = 0
+    for (const kind of KINDS) {
+      const group = page.getByRole('region', { name: kind, exact: true })
+      const rows = (await group.locator('.nw-row-amount').allInnerTexts()).map(money)
+      const subtotal = money(await group.locator('.nw-subtotal').innerText())
+      assert.equal(add(rows), subtotal, `${kind} subtotal matches its rows`)
+      if (kind === 'Debt') debts = add([debts, subtotal])
+      else assets = add([assets, subtotal])
+    }
+    const [assetsTile, debtsTile] = (await page.locator('.nw-total strong').allInnerTexts()).map(money)
+    assert.deepEqual([assetsTile, debtsTile], [assets, debts], 'Assets and Debts match the groups')
+    assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([assetsTile, -debtsTile]), 'Net worth is Assets minus Debts')
+    assert.equal(await page.locator('.nw-bar span').count(), 4, 'The bar has the four Asset Kinds, not Debt')
+
+    // The chart: a year by default, starting at the demo's first Balance (11 months back), with the change line.
+    const now = new Date()
+    const firstDemo = new Date(now.getFullYear(), now.getMonth() - 11, 1)
+    const periods = page.getByRole('group', { name: 'Period' })
+    assert.equal(await periods.getByRole('button', { pressed: true }).innerText(), '1 year', 'the chart opens on a year')
+    assert.match(await page.locator('.nw-change').innerText(), CHANGE)
+    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'a year back, from the first Balance')
+    // Hovering (or touching) the right end reads today's figure.
+    const plot = page.locator('.nw-plot')
+    const box = await plot.boundingBox()
+    if (desktop) await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2)
+    else await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2)
+    const figure = await page.locator('.nw-figure-amount').innerText()
+    assert.match(await page.locator('.nw-chart-readout').innerText(), new RegExp(`^[A-Z][a-z]{2}, [A-Z][a-z]{2} \\d{1,2} · ${figure.replace(/[$.]/g, '\\$&')}$`))
+    await page.screenshot({ path: `${output}/chart-readout-${width}-${scheme}.png` })
+    if (desktop) await page.mouse.move(box.x + 2, box.y + box.height / 2)
+    else await page.mouse.click(box.x + 2, box.y + box.height / 2)
+    assert.match(await page.locator('.nw-chart-readout').innerText(), new RegExp(`^[A-Z][a-z]{2}, ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())} · \\$`), 'the left end is the first point')
+    // 3 months starts 3 months back.
+    await periods.getByRole('button', { name: '3 months' }).click()
+    const back3 = new Date(now.getFullYear(), now.getMonth() - 3, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth() - 2, 0).getDate()))
+    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
+    await periods.getByRole('button', { name: '1 year' }).click()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
+
+    // Hide amounts: the button says what a tap will do, the change is announced, and it's remembered after a reload.
+    await page.getByRole('button', { name: 'Hide amounts' }).click()
+    assert.equal(await page.getByRole('button', { name: 'Show amounts' }).count(), 1)
+    assert.equal(await page.locator('.net-worth [role="status"]').first().innerText(), 'Amounts hidden')
+    await assertHidden(page, desktop)
+    await page.screenshot({ path: `${output}/hidden-${width}-${scheme}.png`, fullPage: true })
+    await page.reload()
+    await openNetWorth(page, desktop)
+    assert.equal(await page.getByRole('button', { name: 'Show amounts' }).count(), 1, 'still hidden after a reload')
+    await assertHidden(page, desktop)
+    await page.getByRole('button', { name: 'Show amounts' }).click()
+    assert.equal(await page.locator('.net-worth [role="status"]').first().innerText(), 'Amounts shown')
+    assert.match(await page.locator('.nw-figure-amount').innerText(), /^-?\$/)
+    await page.reload()
+    await openNetWorth(page, desktop)
+    assert.equal(await page.getByRole('button', { name: 'Hide amounts' }).count(), 1, 'shown again after a reload')
+
+    // Out of date: the demo's Student loan stopped two months ago; it's marked (icon and words) and counted, and
+    // still counts at its last Balance (the Debt subtotal above came from the rows).
+    assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating')
+    const stale = page.locator('.nw-row').filter({ hasText: 'Student loan' })
+    assert.match(await stale.locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
+    assert.equal(await stale.locator('.nw-stale svg').count(), 1, 'a marker, not colour alone')
+    // Readable in full at every width: neither the mark nor where it's held is cut off.
+    for (const el of await stale.locator('.nw-stale-text, .nw-row-meta').all()) {
+      assert.ok(await el.evaluate((n) => n.scrollWidth <= n.clientWidth), `not cut off: ${await el.innerText()}`)
+    }
+    assert.match(await stale.locator('.nw-row-amount').innerText(), /^\$/)
+    assert.equal(await page.locator('.nw-stale').count(), 1, 'the other rows are current')
+    await page.getByRole('region', { name: 'Monthly reminder' }).waitFor()
+    await page.screenshot({ path: `${output}/net-worth-${width}-${scheme}.png`, fullPage: true })
+
+    // None of the page's amounts shows on Today.
+    const amounts = [...(await page.locator('.nw-row-amount, .nw-figure-amount, .nw-total strong, .nw-subtotal').allTextContents())].map((t) => t.replace(' owed', '').trim()).filter((t) => t.startsWith('$'))
+    await nav.getByRole('button', { name: 'Today', exact: true }).click()
+    await page.waitForTimeout(300)
+    const todayText = await page.locator(desktop ? '.dt-main' : '.main').innerText()
+    for (const amount of amounts) assert.ok(!todayText.includes(amount), `Today doesn't show ${amount}`)
+    if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+    else {
+      await nav.getByRole('button', { name: 'More', exact: true }).click()
+      await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+    }
+    await page.locator('.net-worth .nw-figure').waitFor()
+
+    if (scheme === 'dark') {
+      // Not now hides the offer, and it stays hidden on this device after a reload.
+      await page.getByRole('region', { name: 'Monthly reminder' }).getByRole('button', { name: 'Not now' }).click()
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0)
+      await page.reload()
+      if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+      else {
+        await nav.getByRole('button', { name: 'More', exact: true }).click()
+        await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+      }
+      await page.locator('.net-worth .nw-figure').waitFor()
+      await page.waitForTimeout(200)
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0, 'Not now is remembered')
+    }
+
+    if (scheme === 'dark') {
+      // Closed Accounts: the demo's Old checking (closed on the 15th five months ago) sits in a collapsed Closed list,
+      // out of the Cash group and the count.
+      const closedOn = new Date(now.getFullYear(), now.getMonth() - 5, 15)
+      const closedText = `Closed ${short(closedOn, closedOn.getFullYear() !== now.getFullYear())}`
+      const summaryText = desktop ? '.eyebrow-date' : '.net-worth .screen-head .muted-13'
+      assert.equal((await page.locator(summaryText).innerText()).trim(), '9 accounts · 1 closed')
+      const closedList = page.locator('.nw-closed')
+      assert.equal(await closedList.evaluate((d) => d.open), false, 'the Closed list starts collapsed')
+      assert.match(await closedList.locator('summary').innerText(), /^Closed\s+1$/i)
+      assert.equal(await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).count(), 0, 'not in its Kind’s group')
+      await closedList.locator('summary').click()
+      const oldRow = closedList.locator('.nw-row').filter({ hasText: 'Old checking' })
+      assert.match(await oldRow.innerText(), new RegExp(`City Credit Union · Cash · ${closedText}`))
+      await page.screenshot({ path: `${output}/closed-list-${width}-${scheme}.png`, fullPage: true })
+      const figureStart = money(await page.locator('.nw-figure-amount').innerText())
+
+      // Its sheet: earlier Balances only, and a Balance on the closing day is refused.
+      await oldRow.click()
+      let sheet = page.getByRole('dialog', { name: 'Old checking' })
+      await sheet.getByText(`${closedText}. It counts as nothing from then on`, { exact: false }).waitFor()
+      await sheet.getByLabel('Add an earlier balance').fill('900')
+      assert.equal(await sheet.getByLabel('Date', { exact: true }).inputValue(), iso(new Date(closedOn.getFullYear(), closedOn.getMonth(), 14)), 'starts the day before it closed')
+      await sheet.getByLabel('Date', { exact: true }).fill(iso(closedOn))
+      await sheet.getByText(`Old checking was closed on ${closedText.slice("Closed ".length)}. A balance can only be recorded for a day before then.`).waitFor()
+      await page.screenshot({ path: `${output}/closed-sheet-${width}-${scheme}.png` })
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+      // Its name can be reused by a new open Account; reopening is then refused.
+      await page.getByRole('button', { name: 'New account' }).click()
+      sheet = page.getByRole('dialog', { name: 'New account' })
+      await sheet.getByLabel(/^Name/).fill('Old checking')
+      await sheet.getByRole('radio', { name: 'Cash' }).click()
+      await sheet.getByLabel('Balance', { exact: true }).fill('1,000')
+      await sheet.getByRole('button', { name: 'Add account' }).click()
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureStart, 1_000]))
+      await oldRow.click()
+      sheet = page.getByRole('dialog', { name: 'Old checking' })
+      await sheet.getByRole('button', { name: 'Reopen account' }).click()
+      await sheet.getByText('You already have an open account called Old checking. Rename one of them before reopening this one.').waitFor()
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+      // Delete asks first, saying how many Balances go and that the chart changes.
+      await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).click()
+      await page.getByRole('dialog', { name: 'Old checking' }).getByRole('button', { name: 'Delete account' }).click()
+      const confirm = page.getByRole('alertdialog', { name: 'Delete Old checking?' })
+      await confirm.getByText('Old checking and its 1 balance will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.').waitFor()
+      await page.screenshot({ path: `${output}/delete-confirm-${width}-${scheme}.png` })
+      await confirm.getByRole('button', { name: 'Delete' }).click()
+      assert.equal(await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).count(), 0)
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'deleted with its Balance')
+
+      // Reopening counts it again from its latest Balance (and, months old, it's Out of date); closing it again today.
+      await oldRow.click()
+      sheet = page.getByRole('dialog', { name: 'Old checking' })
+      const last = money(await sheet.locator('.account-current-amount').innerText())
+      await sheet.getByRole('button', { name: 'Reopen account' }).click()
+      await sheet.getByRole('button', { name: 'Close account…' }).waitFor()
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+      assert.equal(await page.locator('.nw-closed').count(), 0, 'no Closed list with none closed')
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureStart, last]))
+      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '2 accounts need updating')
+      await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).click()
+      sheet = page.getByRole('dialog', { name: 'Old checking' })
+      await sheet.getByRole('button', { name: 'Close account…' }).click()
+      assert.equal(await sheet.getByLabel('Closing date').inputValue(), iso(now), 'today unless changed')
+      await sheet.getByLabel('Closing date').fill(iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)))
+      await sheet.getByText('An account can’t be closed on a future day.').waitFor()
+      await sheet.getByLabel('Closing date').fill(iso(now))
+      await sheet.getByRole('button', { name: 'Close account', exact: true }).click()
+      await sheet.getByRole('button', { name: 'Reopen account' }).waitFor()
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'counts as nothing from today')
+      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating', 'a Closed Account never needs updating')
+
+      // A rollover: closing the 401k and recording its amount on the Roth IRA the same day leaves the figure level.
+      if (now.getDate() !== 1) {
+        await page.locator('.nw-row').filter({ hasText: '401k' }).first().click()
+        sheet = page.getByRole('dialog', { name: '401k' })
+        const moved = money(await sheet.locator('.account-current-amount').innerText())
+        await sheet.getByRole('button', { name: 'Close account…' }).click()
+        await sheet.getByRole('button', { name: 'Close account', exact: true }).click()
+        await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
+        await page.locator('.nw-row').filter({ hasText: 'Roth IRA' }).first().click()
+        sheet = page.getByRole('dialog', { name: 'Roth IRA' })
+        const roth = money(await sheet.locator('.account-current-amount').innerText())
+        await sheet.getByLabel('Update balance').fill(String(add([roth, moved])))
+        await sheet.getByRole('button', { name: 'Save' }).click()
+        assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'the rollover leaves Net worth level')
+        assert.match(await page.locator('.nw-change').innerText(), CHANGE)
+      }
+    }
+
+    if (scheme === 'light') {
+      // The update rhythm: Property starts every 6 months, other Kinds monthly; a longer one brings a row up to date.
+      await page.locator('.nw-row').filter({ hasText: 'House' }).click()
+      let rhythmSheet = page.getByRole('dialog', { name: 'House' })
+      const rhythm = rhythmSheet.getByRole('radiogroup', { name: 'Update every' })
+      assert.equal(await rhythm.getByRole('radio', { checked: true }).innerText(), '6 months')
+      await rhythmSheet.getByRole('button', { name: 'Cancel' }).click()
+      await page.locator('.nw-row').filter({ hasText: 'Student loan' }).click()
+      rhythmSheet = page.getByRole('dialog', { name: 'Student loan' })
+      assert.equal(await rhythmSheet.getByRole('radiogroup', { name: 'Update every' }).getByRole('radio', { checked: true }).innerText(), 'Month')
+      await rhythmSheet.getByRole('radio', { name: '3 months' }).click()
+      await rhythmSheet.getByRole('button', { name: 'Save' }).click()
+      assert.equal(await page.locator('.nw-needs-update').count(), 0, 'nothing shown when none need updating')
+      assert.equal(await page.locator('.nw-stale').count(), 0)
+      await page.getByRole('button', { name: 'New account' }).click()
+      rhythmSheet = page.getByRole('dialog', { name: 'New account' })
+      await rhythmSheet.getByRole('radio', { name: 'Property' }).click()
+      assert.equal(await rhythmSheet.getByRole('radiogroup', { name: 'Update every' }).getByRole('radio', { checked: true }).innerText(), '6 months')
+      await rhythmSheet.getByRole('radio', { name: 'Cash' }).click()
+      assert.equal(await rhythmSheet.getByRole('radiogroup', { name: 'Update every' }).getByRole('radio', { checked: true }).innerText(), 'Month')
+      await rhythmSheet.getByRole('button', { name: 'Cancel' }).click()
+
+      // Remind me monthly: an ordinary repeating task in Tasks, and the offer goes.
+      await page.getByRole('region', { name: 'Monthly reminder' }).getByRole('button', { name: 'Remind me monthly' }).click()
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0)
+      assert.match(await page.locator('.nw-reminder-added').innerText(), /^Added to Tasks: Update net worth, due [A-Z][a-z]{2}, [A-Z][a-z]{2} 1, then on the 1st of every month\.$/)
+      await nav.getByRole('button', { name: 'Tasks', exact: true }).click()
+      const reminder = page.locator(desktop ? '.tb-row' : '.task-row').filter({ hasText: 'Update net worth' }).first()
+      await reminder.waitFor()
+      assert.match(await reminder.innerText(), /Every month on the 1st/)
+      await page.screenshot({ path: `${output}/reminder-task-${width}.png` })
+      if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
+      else {
+        await nav.getByRole('button', { name: 'More', exact: true }).click()
+        await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
+      }
+      await page.locator('.net-worth .nw-figure').waitFor()
+      assert.equal(await page.getByRole('region', { name: 'Monthly reminder' }).count(), 0, 'no offer while the task is open')
+
+      // Add an Account with a first Balance; a duplicate name is refused.
+      await page.getByRole('button', { name: 'New account' }).click()
+      let sheet = page.getByRole('dialog', { name: 'New account' })
+      await sheet.getByLabel(/^Name/).fill('checking')
+      await sheet.getByRole('radio', { name: 'Cash' }).click()
+      await sheet.getByRole('button', { name: 'Add account' }).click()
+      await sheet.getByText('You already have an account called Checking').waitFor()
+      await sheet.getByLabel(/^Name/).fill('Credit union savings')
+      await sheet.getByLabel(/^Held at/).fill('Local CU')
+      await sheet.getByLabel('Balance', { exact: true }).fill('-5')
+      await sheet.getByText('The balance can’t be negative. For a Debt, enter what you owe.').waitFor()
+      await sheet.getByLabel('Balance', { exact: true }).fill('$2,500.25')
+      await sheet.getByRole('button', { name: 'Add account' }).click()
+      const added = page.locator('.nw-row').filter({ hasText: 'Credit union savings' })
+      await added.waitFor()
+      assert.match(await added.innerText(), /Local CU · Updated today[\s\S]*\$2,500\.25/)
+
+      // Record today's Balance on an existing Account, then correct it: the second replaces the first.
+      const before = money(await page.locator('.nw-figure-amount').innerText())
+      await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+      sheet = page.getByRole('dialog', { name: 'Checking' })
+      const old = money(await sheet.locator('.account-current-amount').innerText())
+      await sheet.getByLabel('Update balance').fill('10000')
+      await sheet.getByRole('button', { name: 'Save' }).click()
+      await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+      sheet = page.getByRole('dialog', { name: 'Checking' })
+      await sheet.getByLabel('Update balance').fill('10,100')
+      await sheet.getByText(/^This replaces the [A-Z][a-z]{2} \d{1,2} balance of \$10,000\.$/).waitFor()
+      await sheet.getByRole('button', { name: 'Save' }).click()
+      const row = page.locator('.nw-row').filter({ hasText: 'Checking' }).first()
+      assert.match(await row.innerText(), /Updated today[\s\S]*\$10,100/)
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([before, 10_100, -old]), 'Net worth follows the corrected Balance')
+
+      // A backdated Balance: a future day is refused; an earlier one goes into the history, newest first, as Brandon's,
+      // and "All" now starts there.
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      const longAgo = new Date(now.getFullYear() - 2, now.getMonth(), 15)
+      await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+      sheet = page.getByRole('dialog', { name: 'Checking' })
+      await sheet.getByLabel('Update balance').fill('3,000')
+      await sheet.getByLabel('Date', { exact: true }).fill(iso(tomorrow))
+      await sheet.getByText('A balance can’t be dated in the future.').waitFor()
+      await sheet.getByLabel('Date', { exact: true }).fill(iso(longAgo))
+      await sheet.getByRole('button', { name: 'Save' }).click()
+      await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+      sheet = page.getByRole('dialog', { name: 'Checking' })
+      const entries = sheet.locator('.balance-entry')
+      assert.equal(await entries.count(), 5, 'the 5 newest, then Show all')
+      await sheet.getByRole('button', { name: /^Show all \d+ balances$/ }).click()
+      // 12 demo Balances (the 1st of each month, so today's replaced the latest one on the 1st), today's and the backdated one.
+      const historyCount = now.getDate() === 1 ? 13 : 14
+      assert.equal(await entries.count(), historyCount)
+      const dates = await sheet.locator('.balance-entry-date').allInnerTexts()
+      assert.equal(dates[dates.length - 1], short(longAgo, true), 'oldest last')
+      assert.match(await entries.first().innerText(), /You[\s\S]*\$10,100/, 'newest first, recorded by you')
+      await page.screenshot({ path: `${output}/history-${width}.png` })
+      // Correct the oldest one, then delete it: the figure is untouched (it's long past) but "All" follows it.
+      await entries.last().click()
+      const editor = sheet.locator('.balance-editor')
+      assert.equal(await editor.getByLabel('Amount').inputValue(), '3,000')
+      await editor.getByLabel('Amount').fill('3,500')
+      await editor.getByRole('button', { name: 'Save', exact: true }).click()
+      assert.match(await entries.last().innerText(), /\$3,500/)
+      await sheet.getByRole('button', { name: 'Cancel' }).click()
+      await periods.getByRole('button', { name: 'All' }).click()
+      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(longAgo, true)}`), 'All starts at the backdated Balance')
+      // Correcting the latest one changes the figure.
+      const figureBefore = money(await page.locator('.nw-figure-amount').innerText())
+      await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+      sheet = page.getByRole('dialog', { name: 'Checking' })
+      await sheet.locator('.balance-entry').first().click()
+      await sheet.locator('.balance-editor').getByLabel('Amount').fill('10,000')
+      await sheet.locator('.balance-editor').getByRole('button', { name: 'Save', exact: true }).click()
+      await sheet.getByRole('button', { name: 'Cancel' }).click()
+      assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureBefore, -100]), 'the corrected latest Balance changes the figure')
+      // Deleting the backdated one takes "All" back to the demo's first Balance.
+      await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+      sheet = page.getByRole('dialog', { name: 'Checking' })
+      await sheet.getByRole('button', { name: /^Show all/ }).click()
+      await sheet.locator('.balance-entry').last().click()
+      await sheet.locator('.balance-editor').getByRole('button', { name: 'Delete' }).click()
+      assert.equal(await sheet.locator('.balance-entry').count(), historyCount - 1)
+      await sheet.getByRole('button', { name: 'Cancel' }).click()
+      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'All starts at the first remaining Balance')
+      await periods.getByRole('button', { name: '1 year' }).click()
+
+      // Changing the Kind says first that the history moves.
+      await page.locator('.nw-row').filter({ hasText: 'House' }).click()
+      sheet = page.getByRole('dialog', { name: 'House' })
+      await sheet.getByRole('radio', { name: 'Debt' }).click()
+      await sheet.getByText(/All 12 of House’s balances will move from Property to Debt/).waitFor()
+      await page.screenshot({ path: `${output}/kind-warning-${width}.png` })
+      await sheet.getByRole('button', { name: 'Cancel' }).click()
+
+      // Search offers the page and no Accounts.
+      if (desktop) await page.getByRole('button', { name: /^Search/ }).click()
+      else await page.getByRole('button', { name: 'Search' }).click()
+      await page.keyboard.type('checking')
+      await page.waitForTimeout(300)
+      const results = page.getByRole('listbox', { name: 'Results' })
+      assert.doesNotMatch(await results.innerText(), /\$\d/, 'search shows no amounts')
+      await page.getByRole('combobox', { name: 'Search everything' }).fill('net worth')
+      await results.getByRole('option', { name: /Net worth/ }).waitFor()
+      // The page, and (made above) the Update net worth task; no Accounts.
+      assert.deepEqual(await results.locator('.search-section-title').allTextContents(), ['Go to', 'Tasks'], 'only the page and the reminder, no Accounts')
+    }
+    await context.close()
+  }
+}
+
+// The browser won't store anything: the page still opens showing amounts and the button still works.
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: 'America/New_York' })
+  await context.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Blocked', 'SecurityError')
+    }
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(base)
+  await openNetWorth(page, false)
+  await page.getByRole('button', { name: 'Hide amounts' }).click()
+  await assertHidden(page, false)
+  await page.reload()
+  await openNetWorth(page, false)
+  assert.equal(await page.getByRole('button', { name: 'Hide amounts' }).count(), 1, 'not remembered, but the page works')
+  await context.close()
+}
+
+await browser.close()
+assert.deepEqual(errors, [])
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); 390/1280px in both themes; no browser errors.')

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_SETTINGS, type NotifySettings } from '../../amplify/functions/notify/plan'
 import { backendConfigured, client } from './backend'
-import { existenceChanged, loadOutcome, saveOrder, type LoadOutcome, type Write } from './notificationSettings'
+import { saveOrder, writeEither, type Write } from './eitherWrite'
+import { loadOutcome, type LoadOutcome } from './notificationSettings'
 
 export type NotificationSettingsApi = {
   /** Null while loading or after a failed load. */
@@ -47,10 +48,8 @@ function useBackendSettings(): NotificationSettingsApi {
     const row = { id: ID, ...next }
     const write = (op: Write) =>
       op === 'update' ? client!.models.NotificationSettings.update(row) : client!.models.NotificationSettings.create(row)
-    const [first, fallback] = saveOrder(outcome.kind)
-    let res = await write(first)
-    // The row appeared (another device) or vanished since loading: try the other write.
-    if (existenceChanged(res.errors)) res = await write(fallback)
+    // The row appeared (another device) or vanished since loading: writeEither tries the other write.
+    const res = await writeEither(saveOrder(outcome.kind), write)
     if (res.errors?.length) throw new Error(res.errors[0].message)
     setOutcome({ kind: 'saved', settings: next })
   }

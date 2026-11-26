@@ -1,5 +1,6 @@
 // Home profile (House > Home): rules for Home facts, shared by the app and the agent tools. No DOM or AWS imports.
 import type { HomeFact, Task } from '../data/types'
+import { messageLabel } from './messageLabel'
 
 export const HOME_FACT_LABEL_MAX = 200
 export const HOME_FACT_VALUE_MAX = 1000
@@ -82,6 +83,5 @@ export function jobAreas(tasks: Pick<Task, 'maintenanceId' | 'maintenanceArea'>[
 
 /** How a fact is named in messages ("Couldn't delete “…”"). */
 export function homeFactLabel(fact: Pick<HomeFact, 'label'>): string {
-  const name = fact.label.trim()
-  return name.length > 40 ? `${name.slice(0, 39)}…` : name
+  return messageLabel(fact.label)
 }
