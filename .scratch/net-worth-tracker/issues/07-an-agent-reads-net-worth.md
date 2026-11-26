@@ -1,6 +1,6 @@
 # 07: An agent reads Net worth
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** An agent with the new `get_net_worth` permission can read Brandon's figures in one call: Net worth today, Assets and Debts totals, totals by Kind, each open Account with its Balance, its date, who recorded it and whether it is Out of date, the Closed Accounts, and Net worth at each month end for a number of months. It is a separate permission from recording, and off unless Brandon ticks it, so he decides per agent who may see the figures.
 

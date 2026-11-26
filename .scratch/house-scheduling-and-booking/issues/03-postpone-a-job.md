@@ -1,6 +1,6 @@
 # 03: Postpone a Job
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Brandon can Postpone a Job from its job sheet (phone sheet and desktop panel): 1 week, 2 weeks, or Pick a date. It moves the open Occurrence's due date later without recording the Job as done. The Anchor and repeat rule are left alone, so the Occurrence after it is worked out as before.
 

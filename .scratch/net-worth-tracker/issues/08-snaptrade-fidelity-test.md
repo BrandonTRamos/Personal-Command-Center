@@ -1,6 +1,6 @@
 # 08: Find out whether SnapTrade can keep the Fidelity Accounts current
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **Type:** research
 

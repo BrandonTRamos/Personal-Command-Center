@@ -1,6 +1,6 @@
 # 05: Hide amounts
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** A button in the page's header hides every dollar figure, so Brandon can open the page on a shared screen. One tap swaps the Net worth figure, the change line's amount, the Assets and Debts totals, every subtotal and Balance, the chart's scale and its readout, and the amounts in an Account's history for dots. The choice is remembered on that device, and the page opens showing amounts unless they were last hidden.
 

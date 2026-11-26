@@ -1,6 +1,6 @@
 # 01: A status on every Job, and `get_house` for the next N days
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Every Job reports exactly one status worked out from its open Occurrence's due date and today (app timezone): overdue, due today, Due soon (due 1 to 14 days ahead), later, or Needs scheduling (no due date). `get_house` returns that status on each Job, with the days until it is due or the days overdue, and accepts an optional `within_days` (0 to 365) that returns only the non-archived Jobs that are overdue, due today, due within that many days, in Needs scheduling, or waiting on a retry of their next Occurrence. Without `within_days` it returns every Job as it does now, so the agent's current key and habits keep working.
 

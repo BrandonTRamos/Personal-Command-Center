@@ -1,6 +1,6 @@
 # 15: A push when the agent books an appointment
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** When an agent marks a Job Booked, Brandon gets a push: "Booked: Clean the gutters" with "Lawn Doctor · Tue, Nov 24, 9:00 AM". It follows the pattern of agents' order updates: only when the booking was last changed by an agent, within the last hour, once per booking change. A newer booking of the same Job replaces the old notification. Tapping it opens House with that Job's details.
 

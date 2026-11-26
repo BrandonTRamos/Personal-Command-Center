@@ -1,6 +1,6 @@
 # 13: Waiting on a Vendor, in House
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** A House Job can be marked as waiting on someone, using the app's existing Waiting on state: who it's waiting on and an optional follow-up day. The House job sheet (phone and desktop) shows the same waiting fields the task sheet uses. House rows and Job details show the waiting line ("Waiting on Lawn Doctor · 3 days").
 

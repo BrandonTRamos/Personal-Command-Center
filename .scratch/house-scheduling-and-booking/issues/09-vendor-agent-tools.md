@@ -1,6 +1,6 @@
 # 09: Agent tools for Vendors
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Agents read and write Vendors, and see each Job's usual Vendor.
 

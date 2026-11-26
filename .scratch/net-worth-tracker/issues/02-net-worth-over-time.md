@@ -1,6 +1,6 @@
 # 02: Net worth over time
 
-**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/net-worth-tracker/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** Brandon can record a Balance for today or any earlier day, see and correct each Account's past Balances, and see his Net worth as a line chart over 3 months, a year or all time, with how much it changed over that period.
 

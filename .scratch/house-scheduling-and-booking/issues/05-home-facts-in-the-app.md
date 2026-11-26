@@ -1,6 +1,6 @@
 # 05: Home profile: Home facts in a new Home view
 
-**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `CONTEXT.md`.
+**Spec:** `.scratch/house-scheduling-and-booking/spec.md`. Terms in capitals are defined in `GLOSSARY.md`.
 
 **What to build:** The House screen gets a fourth view, Home, beside Upcoming, Checklist and History. It shows the Home profile: Home facts grouped by Job area, each a label and a value ("Furnace filter size: 16×25×1" under Heating & cooling). Brandon can add, edit and remove a fact (removal confirmed). A fact added by an agent shows the agent's name.
 
