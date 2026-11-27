@@ -717,9 +717,10 @@ const FEATURES = [
     flow: [
       'Grouping, sorting and search all happen in the app over the live Task list.',
       'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).',
+      'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
       'Desktop Quick add: its Due date follows today (moving on at midnight while the tab stays open) until a date is picked (quickAddDue).',
     ],
-    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/screens/Tasks.tsx', 'src/desktop/TasksDesktop.tsx'],
+    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/screens/Tasks.tsx', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx'],
   },
   {
     id: 'reorder', area: 'Tasks', name: 'Drag to reorder',

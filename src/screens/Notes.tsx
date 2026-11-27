@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -85,8 +86,12 @@ export function Notes({ api, tasks, categories, desktop = false, onBack, openNot
 
   // The task carries the note's follow-ups too, unless they're being removed with the findings.
   const makeTask = (note: Note, dropFollowUps = false) => {
-    setEditing(null)
-    setMaking({ note, followUps: dropFollowUps ? [] : followUpsOf(note.id, api.followUps) })
+    const open = () => {
+      setEditing(null)
+      setMaking({ note, followUps: dropFollowUps ? [] : followUpsOf(note.id, api.followUps) })
+    }
+    if (desktop) open()
+    else flushSync(open)
   }
 
   const addTask = (task: NewTask) => {
@@ -213,6 +218,7 @@ export function Notes({ api, tasks, categories, desktop = false, onBack, openNot
       {making && (
         <AddTaskSheet
           start={taskFromNote(making.note, toISODate(now), making.followUps)}
+          dateFirst={!desktop}
           categories={categories}
           onAdd={addTask}
           onClose={() => setMaking(null)}
