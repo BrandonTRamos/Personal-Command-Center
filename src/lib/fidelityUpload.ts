@@ -126,13 +126,23 @@ function candidates(context: UploadContext, number: string): Account[] {
 
 /**
  * Where each row starts, checked: a linked one on its Account; an unlinked one on an offered Account whose name matches
- * Fidelity's ignoring case, else on New account. An Account matched by an earlier row isn't used twice.
+ * Fidelity's ignoring case, else on New account. An Account matched by an earlier row isn't used twice. With the
+ * review's choices so far (`made`), those rows keep theirs and only rows new to the review (an ignored Fidelity account
+ * brought back, issue 03) get a start, never on an Account picked on another row.
  */
-export function initialChoices(plan: UploadPlan, context: UploadContext): Choices {
+export function initialChoices(plan: UploadPlan, context: UploadContext, made: Choices = {}): Choices {
   const choices: Choices = {}
   const taken = new Set<string>()
   for (const row of plan.rows) if (row.linked) taken.add(row.linked.id)
   for (const row of plan.rows) {
+    const kept = made[row.fidelity.number]
+    if (kept) {
+      choices[row.fidelity.number] = kept
+      if (pickedId(kept)) taken.add(pickedId(kept)!)
+    }
+  }
+  for (const row of plan.rows) {
+    if (choices[row.fidelity.number]) continue
     if (row.linked) {
       choices[row.fidelity.number] = { to: 'account', accountId: row.linked.id, checked: true }
       continue

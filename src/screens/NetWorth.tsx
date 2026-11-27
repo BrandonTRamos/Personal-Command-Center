@@ -32,6 +32,7 @@ import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, typ
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
+import { accountLink } from '../lib/fidelityLinks'
 
 type Props = {
   /** The ordinary tasks, to tell whether an "Update net worth" task is already open. */
@@ -286,6 +287,8 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           onBalance={api.saveBalance}
           onDeleteBalance={api.deleteBalance}
           onSetClosed={api.setClosed}
+          link={editAccount ? accountLink(editAccount, api.links) : undefined}
+          onRemoveLink={api.removeLink}
           onDelete={(account) => {
             setDeleting(account)
             setEditing(null)
@@ -302,6 +305,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           today={today}
           hidden={hidden}
           onSave={saveImport}
+          onStopIgnoring={api.removeLink}
           onClose={() => setFidelityFile(null)}
         />
       )}

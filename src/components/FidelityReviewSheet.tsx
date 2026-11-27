@@ -37,6 +37,8 @@ type Props = {
   hidden: boolean
   /** Saves the review's writes (new Accounts, then links, then Balances) and closes. */
   onSave: (writes: UploadWrite[], day: string) => void
+  /** Brings an ignored Fidelity account back: its link is removed at once, and it joins the rows unlinked. */
+  onStopIgnoring: (link: FidelityLink) => void
   onClose: () => void
 }
 
@@ -48,7 +50,7 @@ const dayTitle = (day: string, today: string) => `${weekdayShort(fromISODate(day
  * account with a checkbox, where it goes, its new Balance and the change, its Holdings on opening it, and the marks;
  * skipped accounts with the reason; linked Accounts not in this file. Nothing is saved until Save.
  */
-export function FidelityReviewSheet({ file, accounts, balances, links, today, hidden, onSave, onClose }: Props) {
+export function FidelityReviewSheet({ file, accounts, balances, links, today, hidden, onSave, onStopIgnoring, onClose }: Props) {
   const sheetRef = useSheet(onClose)
   const id = useId()
   const [typedDay, setTypedDay] = useState('')
@@ -56,9 +58,10 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
   const context: UploadContext = useMemo(() => ({ accounts, balances, links, today }), [accounts, balances, links, today])
   const day = dayCheck.ok ? dayCheck.day : null
   const plan = useMemo(() => (day ? planUpload(file, day, context) : null), [file, day, context])
-  // Where each row goes: from the links and matching names until Brandon changes one.
+  // Where each row goes: from the links and matching names until Brandon changes one. A row that joins the review
+  // (Stop ignoring) gets its own start without changing the others.
   const [picked, setPicked] = useState<Choices | null>(null)
-  const choices = plan ? (picked ?? initialChoices(plan, context)) : {}
+  const choices = plan ? initialChoices(plan, context, picked ?? {}) : {}
   const writes = plan ? uploadWrites(plan, choices, context) : []
   const count = writes.filter((w) => w.balance).length
   // A refused row (a new Account's name) holds Save until it's fixed or unchecked.
@@ -141,12 +144,22 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
                 <h3 className="fr-section-head">Ignored</h3>
                 <p className="field-hint">Left out of every upload.</p>
                 <ul className="fr-plain-list">
-                  {plan.ignored.map((fidelity) => (
-                    <li key={fidelity.number}>
-                      <span className="fr-row-name">{fidelity.name}</span>
-                      <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)}</span>
-                    </li>
-                  ))}
+                  {plan.ignored.map((fidelity) => {
+                    const link = links.find((l) => l.id === fidelity.number)
+                    return (
+                      <li key={fidelity.number} className="fr-ignored">
+                        <span className="fr-ignored-text">
+                          <span className="fr-row-name">{fidelity.name}</span>
+                          <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)}</span>
+                        </span>
+                        {link && (
+                          <button type="button" className="btn fr-unignore" aria-label={`Stop ignoring ${fidelity.name} (${maskNumber(fidelity.number)})`} onClick={() => onStopIgnoring(link)}>
+                            Stop ignoring
+                          </button>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
               </section>
             )}

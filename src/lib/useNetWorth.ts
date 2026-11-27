@@ -3,6 +3,7 @@ import { mockFidelityLinks, mockNetWorth } from '../data/mockNetWorth'
 import type { Account, Balance, FidelityLink } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { accountLabel, type AccountFields } from './netWorth'
+import { withoutLink } from './fidelityLinks'
 import type { UploadWrite } from './fidelityUpload'
 import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLinkRow } from './netWorthRows'
 import { paged } from './pageSize'
@@ -38,6 +39,11 @@ export type NetWorthApi = {
    * is named in the red message and the others stand.
    */
   importFidelity: (writes: UploadWrite[]) => void
+  /**
+   * Removes a Fidelity link (an Account's Remove link) or an ignore (the review's Stop ignoring): only the link record
+   * goes, so the next upload asks where that Fidelity account goes. Shown at once; put back with the red message if it fails.
+   */
+  removeLink: (link: FidelityLink) => void
 }
 
 const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() })
@@ -83,6 +89,7 @@ function useLocalNetWorth(): NetWorthApi {
       setLinks((prev) => [...prev.filter((l) => !linked.some((n) => n.id === l.id)), ...linked])
       setBalances((prev) => [...prev.filter((b) => !recorded.some((r) => r.id === b.id)), ...recorded])
     }, []),
+    removeLink: useCallback((link: FidelityLink) => setLinks((prev) => withoutLink(prev, link.id)), []),
   }
 }
 
@@ -272,6 +279,16 @@ function useBackendNetWorth(): NetWorthApi {
     [writeAccount, writeBalanceOf, writeLink],
   )
 
+  const removeLink = useCallback(
+    (link: FidelityLink) => {
+      const account = link.ignored ? undefined : accountList.find((a) => a.id === link.accountId)
+      // Named by its Account, else by Fidelity's name for it; never by its number.
+      const action = link.ignored || !account ? `stop ignoring “${accountLabel({ name: link.name })}”` : `remove the Fidelity link for “${accountLabel(account)}”`
+      void writeLink(link.id, null, action, () => client!.models.FidelityLink.delete({ id: link.id }))
+    },
+    [accountList, writeLink],
+  )
+
   return {
     accounts: accountList,
     balances: balanceList,
@@ -284,6 +301,7 @@ function useBackendNetWorth(): NetWorthApi {
     setClosed,
     deleteAccount,
     importFidelity,
+    removeLink,
   }
 }
 

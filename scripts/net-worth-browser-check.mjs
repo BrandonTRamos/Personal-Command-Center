@@ -12,7 +12,8 @@
 // file refused, the made-up positions file's review with a linked row, a name match and an account placed by hand, its
 // Holdings, Hide amounts in the review, a new Account with its Kind changed, a name clash holding Save, Ignore, saving
 // with the "Fidelity file" label on the row and in the history, and a second upload needing no setup with the ignored
-// account listed at the bottom).
+// account listed at the bottom; Stop ignoring bringing it back into the rows; an Account's Fidelity link shown masked
+// and removed, its Balances kept, and the next upload asking about it again).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
@@ -549,6 +550,51 @@ for (const scheme of ['light', 'dark']) {
     assert.match(await sheet.locator('.fr-row').filter({ hasText: 'Health Savings Account' }).innerText(), /Goes to Fidelity HSA/)
     assert.match(await sheet.getByRole('region', { name: 'Ignored' }).innerText(), /RHRP®[\s\S]*Fidelity ••0006/)
     assert.equal(await sheet.getByRole('button', { name: 'Save 6 balances' }).isEnabled(), true)
+    // Stop ignoring brings it into the rows at once, unlinked, with the review still open and the other rows as they were.
+    await sheet.getByRole('region', { name: 'Ignored' }).scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${output}/fidelity-ignored-${scheme}-${width}.png` })
+    await sheet.getByRole('button', { name: 'Stop ignoring RHRP® (••0006)' }).click()
+    const back = sheet.locator('.fr-row').filter({ hasText: 'RHRP' })
+    await back.waitFor()
+    assert.equal(await sheet.locator('.fr-row').count(), 7)
+    assert.equal(await back.getByRole('combobox', { name: 'Goes to' }).inputValue(), 'new')
+    assert.equal(await back.getByRole('checkbox').isChecked(), true)
+    assert.equal(await sheet.getByRole('region', { name: 'Ignored' }).count(), 0)
+    assert.match(await sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' }).innerText(), /Goes to 401k/)
+    await page.screenshot({ path: `${output}/fidelity-unignored-${scheme}-${width}.png` })
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await sheet.waitFor({ state: 'detached' })
+
+    // An unlinked Account's sheet shows no link; a linked one's shows Fidelity's name and the masked number.
+    await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
+    sheet = page.getByRole('dialog', { name: 'Checking' })
+    await sheet.waitFor()
+    assert.equal(await sheet.getByRole('region', { name: 'Fidelity link' }).count(), 0, 'no link on an unlinked Account')
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await row401k.click()
+    sheet = page.getByRole('dialog', { name: '401k' })
+    const linkSection = sheet.getByRole('region', { name: 'Fidelity link' })
+    assert.match(await linkSection.innerText(), /MADE-UP CO 401\(K\) PLAN[\s\S]*Fidelity ••0401/)
+    assert.doesNotMatch(await sheet.innerText(), /88800401/, 'never the full number')
+    // Remove link asks first; Keep it leaves it.
+    await linkSection.getByRole('button', { name: 'Remove link…' }).click()
+    assert.match(await linkSection.innerText(), /The next Fidelity file will ask where MADE-UP CO 401\(K\) PLAN \(Fidelity ••0401\) goes\. 401k and its balances stay as they are\./)
+    await page.screenshot({ path: `${output}/fidelity-remove-link-${scheme}-${width}.png` })
+    await linkSection.getByRole('button', { name: 'Keep it' }).click()
+    await linkSection.getByRole('button', { name: 'Remove link…' }).click()
+    await linkSection.getByRole('button', { name: 'Remove link', exact: true }).click()
+    await linkSection.waitFor({ state: 'detached' })
+    // Only the link goes: the Balance and its "Fidelity file" label stay.
+    assert.match(await sheet.locator('.balance-entry').first().innerText(), /Fidelity file[\s\S]*\$191,397\.94/)
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    assert.match(await row401k.innerText(), /Updated today · Fidelity file[\s\S]*\$191,397\.94/)
+
+    // The next upload asks where it goes again, with 401k offered.
+    await pickPositions(page)
+    sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
+    const asked = sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' })
+    await asked.waitFor()
+    assert.ok((await asked.getByRole('combobox', { name: 'Goes to' }).locator('option').allInnerTexts()).includes('401k'), '401k offered again')
     await sheet.getByRole('button', { name: 'Cancel' }).click()
     await context.close()
   }
@@ -576,4 +622,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); 390/1280px in both themes; no browser errors.')
