@@ -5,19 +5,24 @@ import { maskNumber, type FidelityFile } from '../lib/fidelityFile'
 import {
   checkUploadDay,
   choose,
+  editNew,
   initialChoices,
+  LINKABLE_KINDS,
   offeredAccounts,
   planUpload,
+  reviewErrors,
   reviewHoldings,
   rowView,
   toggle,
   uploadWrites,
   type Choices,
+  type Destination,
   type PlannedRow,
   type UploadContext,
   type UploadPlan,
   type UploadWrite,
 } from '../lib/fidelityUpload'
+import { isKind, kindLabel } from '../lib/netWorth'
 import { useSheet } from '../lib/useSheet'
 import { ChevronRightIcon } from './Icons'
 import { Money } from './Money'
@@ -30,7 +35,7 @@ type Props = {
   links: FidelityLink[]
   today: string
   hidden: boolean
-  /** Saves the review's writes (links, then Balances) and closes. */
+  /** Saves the review's writes (new Accounts, then links, then Balances) and closes. */
   onSave: (writes: UploadWrite[], day: string) => void
   onClose: () => void
 }
@@ -56,10 +61,12 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
   const choices = plan ? (picked ?? initialChoices(plan, context)) : {}
   const writes = plan ? uploadWrites(plan, choices, context) : []
   const count = writes.filter((w) => w.balance).length
+  // A refused row (a new Account's name) holds Save until it's fixed or unchecked.
+  const held = plan ? Object.keys(reviewErrors(plan, choices, context)).length > 0 : false
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!plan || !writes.length) return
+    if (!plan || !writes.length || held) return
     onSave(writes, plan.day)
   }
 
@@ -94,7 +101,8 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
                     choices={choices}
                     context={context}
                     hidden={hidden}
-                    onChoose={(accountId) => setPicked(choose(plan, choices, row.fidelity.number, accountId, context))}
+                    onChoose={(destination) => setPicked(choose(plan, choices, row.fidelity.number, destination, context))}
+                    onEdit={(change) => setPicked(editNew(choices, row.fidelity.number, change))}
                     onToggle={(checked) => setPicked(toggle(choices, row.fidelity.number, checked))}
                   />
                 ))}
@@ -128,6 +136,20 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
                 </ul>
               </section>
             )}
+            {plan.ignored.length > 0 && (
+              <section className="fr-section" aria-label="Ignored">
+                <h3 className="fr-section-head">Ignored</h3>
+                <p className="field-hint">Left out of every upload.</p>
+                <ul className="fr-plain-list">
+                  {plan.ignored.map((fidelity) => (
+                    <li key={fidelity.number}>
+                      <span className="fr-row-name">{fidelity.name}</span>
+                      <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </>
         )}
 
@@ -135,8 +157,8 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn primary" disabled={!writes.length}>
-            {count === 1 ? 'Save 1 balance' : `Save ${count} balances`}
+          <button type="submit" className="btn primary" disabled={!writes.length || held}>
+            {count === 1 ? 'Save 1 balance' : count ? `Save ${count} balances` : writes.length ? 'Save' : 'Save 0 balances'}
           </button>
         </div>
       </form>
@@ -150,15 +172,24 @@ type RowProps = {
   choices: Choices
   context: UploadContext
   hidden: boolean
-  onChoose: (accountId: string | null) => void
+  onChoose: (destination: Destination) => void
+  onEdit: (change: { name?: string; kind?: Account['kind'] }) => void
   onToggle: (checked: boolean) => void
 }
 
-/** One Fidelity account: checkbox, name and masked number, where it goes, the new Balance, the change and marks, and its Holdings. */
-function ReviewRow({ row, plan, choices, context, hidden, onChoose, onToggle }: RowProps) {
+/** The select's value for a choice: "new", "ignore" or "account:<id>". */
+const pickValue = (choice: Choices[string]) => (choice.to === 'account' ? `account:${choice.accountId}` : choice.to)
+const destinationOf = (value: string): Destination =>
+  value.startsWith('account:') ? { to: 'account', accountId: value.slice('account:'.length) } : value === 'ignore' ? { to: 'ignore' } : { to: 'new' }
+
+/**
+ * One Fidelity account: checkbox, name and masked number, where it goes (an unlinked one: New account, an existing
+ * Account or Ignore; a new Account's name and Kind), the new Balance, the change and marks, and its Holdings.
+ */
+function ReviewRow({ row, plan, choices, context, hidden, onChoose, onEdit, onToggle }: RowProps) {
   const id = useId()
   const { number, name, holdings } = row.fidelity
-  const choice = choices[number] ?? { accountId: null, checked: false }
+  const choice = choices[number] ?? { to: 'ignore', checked: false }
   const view = rowView(plan, choices, number, context, hidden)
   const offered = row.linked ? [] : offeredAccounts(choices, number, context)
   const lines = reviewHoldings(row.fidelity, hidden)
@@ -169,7 +200,7 @@ function ReviewRow({ row, plan, choices, context, hidden, onChoose, onToggle }: 
           type="checkbox"
           className="fr-check"
           checked={choice.checked}
-          disabled={!choice.accountId}
+          disabled={choice.to === 'ignore'}
           aria-label={`Save ${name} (${maskNumber(number)})`}
           onChange={(e) => onToggle(e.target.checked)}
         />
@@ -188,17 +219,54 @@ function ReviewRow({ row, plan, choices, context, hidden, onChoose, onToggle }: 
       ) : (
         <label className="fr-goes fr-goes-pick" htmlFor={`${id}-to`}>
           Goes to
-          <select id={`${id}-to`} className="field" value={choice.accountId ?? ''} onChange={(e) => onChoose(e.target.value || null)}>
-            <option value="">Choose an account</option>
-            {offered.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
+          <select id={`${id}-to`} className="field" value={pickValue(choice)} onChange={(e) => onChoose(destinationOf(e.target.value))}>
+            <option value="new">New account</option>
+            {offered.length > 0 && (
+              <optgroup label="Your accounts">
+                {offered.map((a) => (
+                  <option key={a.id} value={`account:${a.id}`}>
+                    {a.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <option value="ignore">Ignore</option>
           </select>
         </label>
       )}
-      {!choice.accountId && <p className="fr-mark">Pick an account to save this one.</p>}
+      {choice.to === 'new' && (
+        <div className="fr-new">
+          <label className="field-label" htmlFor={`${id}-name`}>
+            Name
+            <input
+              id={`${id}-name`}
+              className="field"
+              value={choice.name}
+              maxLength={100}
+              aria-invalid={!!view.error}
+              aria-describedby={view.error ? `${id}-error` : undefined}
+              onChange={(e) => onEdit({ name: e.target.value })}
+            />
+          </label>
+          <label className="field-label" htmlFor={`${id}-kind`}>
+            Kind
+            <select id={`${id}-kind`} className="field" value={choice.kind} onChange={(e) => isKind(e.target.value) && onEdit({ kind: e.target.value })}>
+              {LINKABLE_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {kindLabel(k)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="field-hint">Held at Fidelity. Made when you save.</span>
+        </div>
+      )}
+      {view.error && (
+        <p id={`${id}-error`} className="fr-mark account-error" role="alert">
+          {view.error}
+        </p>
+      )}
+      {choice.to === 'ignore' && <p className="fr-mark">Left out of this and every later upload.</p>}
       {view.change && (
         <p className="fr-change">
           {view.change}

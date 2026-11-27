@@ -206,3 +206,7 @@
 .fr-section .field-hint { margin: 0; }
 .fr-plain-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .fr-plain-list li { display: flex; flex-direction: column; gap: 2px; }
+.fr-new { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9rem); gap: 8px; margin-left: 30px; }
+.fr-new .field { min-height: 44px; }
+.fr-new .field-hint { grid-column: 1 / -1; margin: 0; }
+.fr-mark.account-error { color: var(--danger); }

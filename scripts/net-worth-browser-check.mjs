@@ -10,8 +10,9 @@
 // an Account's history, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
 // still shows; remembered after a reload, and working when the browser won't store it); Import from Fidelity (a wrong
 // file refused, the made-up positions file's review with a linked row, a name match and an account placed by hand, its
-// Holdings, Hide amounts in the review, saving with the "Fidelity file" label on the row and in the history, and the
-// links remembered on the next upload).
+// Holdings, Hide amounts in the review, a new Account with its Kind changed, a name clash holding Save, Ignore, saving
+// with the "Fidelity file" label on the row and in the history, and a second upload needing no setup with the ignored
+// account listed at the bottom).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
@@ -465,7 +466,7 @@ for (const scheme of ['light', 'dark']) {
     const rows = sheet.locator('.fr-row')
     assert.equal(await rows.count(), 7, 'every account in the file')
     assert.doesNotMatch(await sheet.innerText(), /Z0000000\d|88800401/, 'account numbers only masked')
-    // Linked: checked, naming its Account. A matching name: checked on it. No match: unchecked, nowhere to go.
+    // Linked: checked, naming its Account. A matching name: checked on it. No match: checked on New account.
     const linked = rows.filter({ hasText: 'Individual' }).first()
     assert.match(await linked.innerText(), /Fidelity ••0001[\s\S]*Goes to Brokerage/)
     assert.equal(await linked.getByRole('checkbox').isChecked(), true)
@@ -473,12 +474,15 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await roth.getByRole('combobox').inputValue() !== '', true)
     assert.equal(await roth.getByRole('checkbox').isChecked(), true)
     const plan = rows.filter({ hasText: '401(K) PLAN' })
-    assert.equal(await plan.getByRole('checkbox').isChecked(), false)
-    assert.equal(await plan.getByRole('checkbox').isDisabled(), true, 'nowhere to go: can’t be checked')
-    const offered = await plan.getByRole('combobox').locator('option').allInnerTexts()
+    assert.equal(await plan.getByRole('checkbox').isChecked(), true)
+    assert.equal(await plan.getByRole('combobox', { name: 'Goes to' }).inputValue(), 'new')
+    assert.equal(await plan.getByRole('textbox', { name: 'Name' }).inputValue(), 'MADE-UP CO 401(K) PLAN')
+    assert.equal(await plan.getByRole('combobox', { name: 'Kind' }).inputValue(), 'retirement', 'Kind guessed from the name')
+    assert.equal(await rows.filter({ hasText: 'Cash Management' }).getByRole('combobox', { name: 'Kind' }).inputValue(), 'cash')
+    const offered = await plan.getByRole('combobox', { name: 'Goes to' }).locator('option').allInnerTexts()
     assert.ok(!offered.includes('Brokerage') && !offered.includes('Roth IRA') && !offered.includes('House') && !offered.includes('Mortgage'), `offered: ${offered}`)
-    assert.ok(offered.includes('401k') && offered.includes('HSA'))
-    await plan.getByRole('combobox').selectOption({ label: '401k' })
+    assert.ok(offered.includes('401k') && offered.includes('HSA') && offered.includes('New account') && offered.includes('Ignore'))
+    await plan.getByRole('combobox', { name: 'Goes to' }).selectOption({ label: '401k' })
     assert.equal(await plan.getByRole('checkbox').isChecked(), true, 'picking an Account checks the row')
     assert.match(await plan.innerText(), /First balance|since/)
     // A row opens to list its Holdings, pending activity included.
@@ -501,13 +505,32 @@ for (const scheme of ['light', 'dark']) {
     await sheet.getByRole('button', { name: 'Cancel' }).click()
     await page.getByRole('button', { name: 'Show amounts' }).click()
 
-    // Save: the link, then the Balance for the file's day, recorded by "Fidelity file".
+    // Save: new Accounts first, then each link, then the Balance for the file's day, recorded by "Fidelity file".
     await pickPositions(page)
     sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
-    await sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' }).getByRole('combobox').selectOption({ label: '401k' })
-    await sheet.getByRole('button', { name: 'Save 3 balances' }).click()
+    const fileRow = (text) => sheet.locator('.fr-row').filter({ hasText: text })
+    await fileRow('401(K) PLAN').getByRole('combobox', { name: 'Goes to' }).selectOption({ label: '401k' })
+    // A new Account named like an open one is refused on its row, and Save waits until it's fixed.
+    const hsa = fileRow('Health Savings Account')
+    await hsa.getByRole('textbox', { name: 'Name' }).fill('hsa')
+    await hsa.getByRole('alert').filter({ hasText: 'You already have an account called HSA' }).waitFor()
+    assert.equal(await sheet.getByRole('button', { name: /^Save/ }).isDisabled(), true, 'Save held on a name clash')
+    await hsa.getByRole('textbox', { name: 'Name' }).fill('Fidelity HSA')
+    await hsa.getByRole('combobox', { name: 'Kind' }).selectOption('retirement')
+    assert.equal(await hsa.getByRole('alert').count(), 0)
+    // Ignore: unchecked, no Balance; remembered on Save.
+    const rhrp = fileRow('RHRP')
+    await rhrp.getByRole('combobox', { name: 'Goes to' }).selectOption('ignore')
+    assert.equal(await rhrp.getByRole('checkbox').isChecked(), false)
+    assert.equal(await rhrp.getByRole('checkbox').isDisabled(), true)
+    await page.screenshot({ path: `${output}/fidelity-new-${scheme}-${width}.png` })
+    await sheet.getByRole('button', { name: 'Save 6 balances' }).click()
     await sheet.waitFor({ state: 'detached' })
-    await page.getByRole('status').filter({ hasText: /^Updated 3 accounts from Fidelity · [A-Z][a-z]{2} \d{1,2}$/ }).waitFor()
+    await page.getByRole('status').filter({ hasText: /^Updated 6 accounts from Fidelity · [A-Z][a-z]{2} \d{1,2}$/ }).waitFor()
+    // The new Account, under the Kind picked for it, held at Fidelity.
+    const retirement = page.getByRole('region', { name: 'Retirement' })
+    assert.match(await retirement.locator('.nw-row').filter({ hasText: 'Fidelity HSA' }).innerText(), /Fidelity · Updated today · Fidelity file[\s\S]*\$11,307\.10/)
+    assert.equal(await page.locator('.nw-row').filter({ hasText: 'RHRP' }).count(), 0, 'nothing made for an ignored account')
     const row401k = page.locator('.nw-row').filter({ hasText: '401k' })
     assert.match(await row401k.innerText(), /Fidelity · Updated today · Fidelity file[\s\S]*\$191,397\.94/)
     await page.screenshot({ path: `${output}/fidelity-saved-${scheme}-${width}.png` })
@@ -516,10 +539,16 @@ for (const scheme of ['light', 'dark']) {
     assert.match(await sheet.locator('.balance-entry').first().innerText(), /Fidelity file[\s\S]*\$191,397\.94/)
     await sheet.getByRole('button', { name: 'Cancel' }).click()
 
-    // The next upload remembers where each account went.
+    // The next upload needs no setup: every row goes where it went, and the ignored one is listed at the bottom.
     await pickPositions(page)
     sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
+    await sheet.locator('.fr-row').first().waitFor()
+    assert.equal(await sheet.locator('.fr-row').count(), 6)
+    assert.equal(await sheet.locator('.fr-row select').count(), 0, 'nothing to pick')
     assert.match(await sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' }).innerText(), /Goes to 401k[\s\S]*No change[\s\S]*Replaces your/)
+    assert.match(await sheet.locator('.fr-row').filter({ hasText: 'Health Savings Account' }).innerText(), /Goes to Fidelity HSA/)
+    assert.match(await sheet.getByRole('region', { name: 'Ignored' }).innerText(), /RHRP®[\s\S]*Fidelity ••0006/)
+    assert.equal(await sheet.getByRole('button', { name: 'Save 6 balances' }).isEnabled(), true)
     await sheet.getByRole('button', { name: 'Cancel' }).click()
     await context.close()
   }
@@ -547,4 +576,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, Holdings, hidden amounts, saving with the Fidelity file label, links remembered); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed); 390/1280px in both themes; no browser errors.')
