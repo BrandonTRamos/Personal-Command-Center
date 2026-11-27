@@ -22,4 +22,11 @@ describe('agent keys', () => {
       expect(() => agentName(bad)).toThrow(/1–40 characters/)
     }
   })
+
+  it('keeps “Fidelity file” for Balances read from Fidelity’s file, ignoring case and spacing', () => {
+    for (const reserved of ['Fidelity file', 'fidelity FILE', '  Fidelity   file ']) {
+      expect(() => agentName(reserved)).toThrow('“Fidelity file” is kept for Balances from Fidelity’s positions file. Pick another name.')
+    }
+    expect(agentName('Fidelity filer')).toBe('Fidelity filer')
+  })
 })

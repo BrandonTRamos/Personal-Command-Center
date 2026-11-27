@@ -1,7 +1,8 @@
 // The Net worth agent tools over a small Accounts and Balances store. No AWS imports; every rule is in src/lib/netWorth.ts.
 // record_balance never returns a dollar amount: a key with only that permission can't learn Brandon's figures. Reading
 // them is get_net_worth, its own permission (both opt-in, OPT_IN_SCOPES in agent-keys/policy.ts).
-import type { Account, Balance } from '../../../src/data/types'
+import type { Account, Balance, HoldingsRecord } from '../../../src/data/types'
+import { byValue, dropsHoldings, newestHoldings } from '../../../src/lib/holdings'
 import { balanceOn, byAccountName, closedAccounts, freshness, isClosed, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
 import { validateKeys } from './house'
 
@@ -13,6 +14,10 @@ export type NetWorthStore = {
    * whether the list read showed one (another device may have created or deleted it since).
    */
   saveBalance(balance: Balance, replaces: boolean): Promise<void>
+  /** Deletes a day's Holdings record (id = its Balance's), as tidying: a record whose Balance changed no longer counts anyway. */
+  deleteHoldings(id: string): Promise<void>
+  /** Every Holdings record, read only for get_net_worth with holdings: true. Whether one counts is decided here, not by the store. */
+  holdings(): Promise<HoldingsRecord[]>
 }
 
 /** A refusal the agent reads as text (server.ts shows only these and HouseError). */
@@ -68,6 +73,11 @@ export async function recordBalanceTool(store: NetWorthStore, args: Record<strin
     throw new NetWorthError(isClosed(account, typeof args.date === 'string' ? args.date : today) ? `${result.error} ${openList(open)}` : result.error)
   }
   await store.saveBalance(result.balance, Boolean(result.replaces))
+  // Over a file's Balance, that day's Holdings no longer add up to it (holdingsCount), so they stop showing at once; the
+  // record is deleted as tidying, and a failed delete changes nothing the app or an agent sees.
+  if (dropsHoldings(result.replaces, result.balance)) {
+    await store.deleteHoldings(result.balance.id).catch((err: unknown) => console.warn('Couldn’t delete a replaced Holdings record', err instanceof Error ? err.message : err))
+  }
   const after = [...balances.filter((b) => b.id !== result.balance.id), result.balance]
   return {
     recorded: { accountId: account.id, account: account.name, date: result.balance.date, recordedBy: agent },
@@ -78,6 +88,15 @@ export async function recordBalanceTool(store: NetWorthStore, args: Record<strin
 
 export const MONTHS_DEFAULT = 24
 export const MONTHS_MAX = 120
+
+/** A day's Holdings as an agent reads them: largest value first, a missing value (symbol too) null. Null for none. */
+function holdingsView(record: HoldingsRecord | undefined) {
+  if (!record) return null
+  return {
+    date: record.date,
+    items: byValue(record.holdings).map((h) => ({ name: h.name, symbol: h.symbol || null, quantity: h.quantity, price: h.price, value: h.value, costBasis: h.costBasis })),
+  }
+}
 
 /** Who recorded a Balance, as an agent reads it: the agent's name, or "user" for Brandon's own. */
 const recorder = (balance: Balance) => balance.source ?? 'user'
@@ -95,15 +114,19 @@ function monthEnds(today: string, months: number): string[] {
  * get_net_worth. Read-only: Net worth today with its Assets and Debts, the total per Kind, each open Account at its
  * Balance (with its date, who recorded it and whether it is Out of date), the Closed Accounts, and Net worth at each of
  * the last `months` month ends. Every figure comes from `netWorthOn`, so the totals add up from the Accounts and the
- * history matches the page's chart on the same days.
+ * history matches the page's chart on the same days. With `holdings: true`, each open Account also carries its newest
+ * Holdings that still count (or null); Closed Accounts carry none.
  */
 export async function getNetWorthTool(store: NetWorthStore, args: Record<string, unknown>, today: string) {
-  validateKeys(args, ['months'])
+  validateKeys(args, ['months', 'holdings'])
   const months = args.months === undefined ? MONTHS_DEFAULT : args.months
   if (typeof months !== 'number' || !Number.isInteger(months) || months < 1 || months > MONTHS_MAX) {
     throw new NetWorthError(`months must be a whole number from 1 to ${MONTHS_MAX}.`)
   }
-  const [accounts, balances] = await Promise.all([store.accounts(), store.balances()])
+  if (args.holdings !== undefined && typeof args.holdings !== 'boolean') throw new NetWorthError('holdings must be true or false.')
+  const [accounts, balances, records] = await Promise.all([store.accounts(), store.balances(), args.holdings ? store.holdings() : undefined])
+  // Each Account's newest Holdings that still count for their Balance (holdingsCount), keyed by Account.
+  const held = records && new Map(newestHoldings(records, balances).map((r) => [r.accountId, r]))
   const day = netWorthOn(accounts, balances, today)
   // Before the first Balance nothing is known, so (like the chart) no month end before it is given.
   const ids = new Set(accounts.map((a) => a.id))
@@ -118,6 +141,7 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
       id: account.id, name: account.name, kind: account.kind, heldAt: account.heldAt ?? null,
       balance: balance?.amount ?? null, date: balance?.date ?? null, recordedBy: balance ? recorder(balance) : null,
       outOfDate: freshness(account, balances, today) === 'out_of_date',
+      ...(held ? { holdings: holdingsView(held.get(account.id)) } : {}),
     })),
     closedAccounts: closedAccounts(accounts, today).map((a) => ({ id: a.id, name: a.name, kind: a.kind, heldAt: a.heldAt ?? null, closedOn: a.closedOn! })),
     history: monthEnds(today, months)

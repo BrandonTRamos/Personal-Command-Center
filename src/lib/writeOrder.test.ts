@@ -219,4 +219,52 @@ describe('optimisticWriter', () => {
     expect(errors).toEqual(['add'])
     expect(tasks.shown()).toEqual([])
   })
+
+  it('keeps a quiet write quiet: a failure shows no message and puts the row back', async () => {
+    const errors: string[] = []
+    const rows = list<Task>([{ id: 'h1', title: 'Holdings' }], errors)
+    const ok = await rows.write('h1', null, 'tidy', async () => ({ errors: [{ message: 'offline' }] }), { quiet: true })
+    expect(ok).toBe(false)
+    expect(errors).toEqual([])
+    expect(rows.shown().map((r) => r.id)).toEqual(['h1'])
+  })
+})
+
+describe('tidying Holdings, then a second file for the same day', () => {
+  it('deletes the old record before the new one is written, so the new one stays', async () => {
+    type Record = Row & { total: number }
+    const old: Record = { id: 'a1:2026-11-26', total: 100, updatedAt: T0 }
+    const db = table([old])
+    const errors: string[] = []
+    const holdings = list([old], errors)
+    const balanceSaving = deferred()
+    // A Balance typed over the file's: its Holdings are tidied once that Balance has saved, queued now.
+    const balanceSaved = balanceSaving.promise.then(() => true)
+    void holdings.write(old.id, null, 'tidy', async () => {
+      if (!(await balanceSaved)) throw new Error('The balance was not saved')
+      return db.delete(old.id)
+    }, { quiet: true })
+    // Then a second file for that day writes its Holdings with the same id.
+    const next: Record = { id: old.id, total: 120 }
+    const written = holdings.write(next.id, next, 'save', async () => db.create(next), { creates: true })
+    balanceSaving.resolve()
+    expect(await written).toBe(true)
+    expect(db.db.get(old.id)?.total).toBe(120)
+    expect(errors).toEqual([])
+  })
+
+  it('leaves the record when the Balance didn’t save, quietly', async () => {
+    const old = { id: 'a1:2026-11-26', updatedAt: T0 }
+    const db = table([old])
+    const errors: string[] = []
+    const holdings = list([old], errors)
+    const ok = await holdings.write(old.id, null, 'tidy', async () => {
+      if (!(await Promise.resolve(false))) throw new Error('The balance was not saved')
+      return db.delete(old.id)
+    }, { quiet: true })
+    expect(ok).toBe(false)
+    expect(db.db.has(old.id)).toBe(true)
+    expect(holdings.shown()).toEqual([old])
+    expect(errors).toEqual([])
+  })
 })

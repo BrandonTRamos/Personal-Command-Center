@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Balance } from '../data/types'
 import type { Write } from './eitherWrite'
-import { accountsFromRows, balanceFromRow, saveBalanceRow } from './netWorthRows'
+import { accountsFromRows, balanceFromRow, holdingsFromRow, linkFromRow, saveBalanceRow, saveHoldingsRow, saveLinkRow } from './netWorthRows'
 
 const row = { id: 'a', name: 'Fidelity 401k', kind: 'retirement', heldAt: null, updateEvery: null, closedOn: null, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-02T10:00:00Z' }
 
@@ -58,5 +58,56 @@ describe('saving a Balance', () => {
     const deleted = model('update')
     await saveBalanceRow(balance, true, deleted)
     expect(deleted.calls.map(([k]) => k)).toEqual(['update', 'create'])
+  })
+})
+
+describe('Fidelity links', () => {
+  it('turns empty fields into unset ones', () => {
+    const stored = { id: 'Z00000001', accountId: 'a', ignored: null, name: 'Individual', createdAt: 'c', updatedAt: 'u' }
+    expect(linkFromRow(stored)).toEqual({ id: 'Z00000001', accountId: 'a', name: 'Individual', createdAt: 'c', updatedAt: 'u' })
+    expect(linkFromRow({ ...stored, accountId: null, ignored: true })).toEqual({ id: 'Z00000001', ignored: true, name: 'Individual', createdAt: 'c', updatedAt: 'u' })
+  })
+
+  it('saves a link by its number, creating or updating and making the other write when that row appeared or went since', async () => {
+    const calls: [Write, object][] = []
+    const model = (refuse?: Write) => {
+      const write = (kind: Write) => async (input: object) => {
+        calls.push([kind, input])
+        return kind === refuse ? { errors: [{ message: 'The conditional request failed' }] } : {}
+      }
+      return { create: write('create'), update: write('update') }
+    }
+    await saveLinkRow({ id: 'Z1', accountId: 'a', name: 'Individual', updatedAt: 'shown' }, false, model())
+    await saveLinkRow({ id: 'Z1', accountId: 'a', name: 'Individual' }, true, model('update'))
+    expect(calls).toEqual([
+      ['create', { id: 'Z1', accountId: 'a', ignored: null, name: 'Individual' }],
+      ['update', { id: 'Z1', accountId: 'a', ignored: null, name: 'Individual' }],
+      ['create', { id: 'Z1', accountId: 'a', ignored: null, name: 'Individual' }],
+    ])
+  })
+})
+
+describe('Holdings records', () => {
+  const holding = { name: 'FIDELITY 500 INDEX', symbol: 'FXAIX', quantity: 2, price: 100, value: 200, costBasis: 150 }
+
+  it('reads a stored record, its missing values as null and a missing list as none', () => {
+    const stored = { id: 'a:2026-11-26', accountId: 'a', date: '2026-11-26', total: 200, holdings: [holding, { name: 'Pending activity', symbol: null, quantity: null, value: -5 }, null], createdAt: 'c', updatedAt: 'u' }
+    expect(holdingsFromRow(stored)).toEqual({
+      id: 'a:2026-11-26', accountId: 'a', date: '2026-11-26', total: 200, createdAt: 'c', updatedAt: 'u',
+      holdings: [holding, { name: 'Pending activity', symbol: '', quantity: null, price: null, value: -5, costBasis: null }],
+    })
+    expect(holdingsFromRow({ ...stored, holdings: null }).holdings).toEqual([])
+  })
+
+  it('saves a record by its Balance’s id, updating when one is expected and making the other write when refused', async () => {
+    const calls: [Write, object][] = []
+    const write = (kind: Write, refuse?: Write) => async (input: object) => {
+      calls.push([kind, input])
+      return kind === refuse ? { errors: [{ message: 'The conditional request failed' }] } : {}
+    }
+    const record = { id: 'a:2026-11-26', accountId: 'a', date: '2026-11-26', total: 200, holdings: [holding], updatedAt: 'shown' }
+    await saveHoldingsRow(record, true, { create: write('create'), update: write('update', 'update') })
+    const fields = { id: 'a:2026-11-26', accountId: 'a', date: '2026-11-26', total: 200, holdings: [holding] }
+    expect(calls).toEqual([['update', fields], ['create', fields]])
   })
 })

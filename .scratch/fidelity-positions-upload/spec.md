@@ -1,6 +1,6 @@
 # Fidelity positions upload
 
-**Status:** not started (issues 01–05 are ready-for-agent)
+**Status:** done (issues 01–05 built in PR #68)
 
 Terms in capitals (Net worth, Account, Kind, Balance, Holding, Out of date, Closed) are defined in `GLOSSARY.md`. Keeping Holdings follows `docs/adr/0003-holdings-kept-with-each-fidelity-file.md`, which changes `docs/adr/0002-net-worth-stores-balances-only.md` in part. This builds on the Net worth tracker (`.scratch/net-worth-tracker/spec.md`) and replaces two lines of its Out of Scope list: what is inside an investment account, and uploading Fidelity's positions file.
 

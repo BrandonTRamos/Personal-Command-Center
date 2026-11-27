@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { AttributeValue } from '@aws-sdk/client-dynamodb'
+import { isFidelityFileName } from '../../../src/lib/netWorth'
 import { keyPolicy } from './policy'
 
 // Agent key rules shared by the agent-keys function (Settings > Agent keys) and its tests. Keys look like
@@ -10,12 +11,17 @@ const AGENT_NAME = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,39}$/
 
 export class KeyError extends Error {}
 
-/** The agent's name, trimmed: 1-40 letters, numbers, spaces, `.`, `_` or `-`. It becomes the `source` on what it adds. */
+/**
+ * The agent's name, trimmed: 1-40 letters, numbers, spaces, `.`, `_` or `-`, and not "Fidelity file" (any case). It
+ * becomes the `source` on what it adds.
+ */
 export function agentName(raw: unknown): string {
   const name = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : ''
   if (!AGENT_NAME.test(name)) {
     throw new KeyError('Agent name must be 1–40 characters: letters, numbers, spaces, . _ or -')
   }
+  // What an agent adds carries its name, and "Fidelity file" already says a Balance came from Fidelity's file.
+  if (isFidelityFileName(name)) throw new KeyError('“Fidelity file” is kept for Balances from Fidelity’s positions file. Pick another name.')
   return name
 }
 

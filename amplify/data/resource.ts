@@ -256,6 +256,52 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /** One thing an Account held on a day (NetWorthHoldings), as Fidelity's positions file listed it. Missing values are null. */
+  NetWorthHolding: a.customType({
+    name: a.string().required(),
+    /** Without Fidelity's trailing `*` marks; '' when it has none. */
+    symbol: a.string(),
+    quantity: a.float(),
+    price: a.float(),
+    /** Dollars; may be negative for a single Holding (pending activity). */
+    value: a.float(),
+    costBasis: a.float(),
+  }),
+
+  /**
+   * An Account's Holdings on one day, from one Fidelity file (Net worth > Import from Fidelity). Id: that day's Balance's
+   * (`balanceId`). Counts only while that Balance is still the file's for `total` (`holdingsCount` in src/lib/holdings.ts);
+   * otherwise it's treated as absent and deleted as tidying. Loaded per Account when its sheet opens (the index), not
+   * with the page. Holds no Fidelity account number.
+   */
+  NetWorthHoldings: a
+    .model({
+      accountId: a.string().required(),
+      /** `YYYY-MM-DD`, the Balance's day. */
+      date: a.string().required(),
+      /** What the Holdings add up to, in dollars: the Balance the file recorded. */
+      total: a.float().required(),
+      holdings: a.ref('NetWorthHolding').array(),
+    })
+    .secondaryIndexes((index) => [index('accountId').sortKeys(['date']).queryField('listNetWorthHoldingsByAccount')])
+    .authorization((allow) => [allow.authenticated()]),
+
+  /**
+   * Which Account a Fidelity account in the positions file goes to (Net worth > Import from Fidelity), or that it's
+   * ignored. Id: Fidelity's account number, in full; it's shown masked and never searched, logged or given to an agent
+   * (the MCP function never reads this model). Rules: src/lib/fidelityUpload.ts. Written in the app only.
+   */
+  FidelityLink: a
+    .model({
+      /** The Account (NetWorthAccount id) it goes to; unset when ignored. A deleted Account counts as no link. */
+      accountId: a.string(),
+      /** Left out of the review for good (issue 02). */
+      ignored: a.boolean(),
+      /** Fidelity's name for the account, refreshed on each upload. */
+      name: a.string().required(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

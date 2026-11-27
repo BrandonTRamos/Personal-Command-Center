@@ -19,6 +19,11 @@ if [[ ! "$agent" =~ ^[A-Za-z0-9][A-Za-z0-9._\ -]{0,39}$ ]]; then
   echo "Agent name must be 1-40 characters: letters, numbers, spaces, . _ -" >&2
   exit 1
 fi
+# "Fidelity file" (any case or spacing) marks Balances read from Fidelity's positions file, so no agent can have it.
+if [[ "$(printf '%s' "$agent" | tr -s ' ' | sed 's/^ //; s/ $//' | tr '[:upper:]' '[:lower:]')" == "fidelity file" ]]; then
+  echo "\"Fidelity file\" is kept for Balances from Fidelity's positions file. Pick another name." >&2
+  exit 1
+fi
 
 read_output() {
   node -e 'const o = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(process.argv[2].split(".").reduce((v, k) => v?.[k], o) ?? "")' "$outputs" "$1"

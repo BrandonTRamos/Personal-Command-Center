@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
+import { holdingsCount } from '../lib/holdings'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
+import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
 import { Money } from '../components/Money'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
 import type { Account, Balance, NewTask, Task } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
+import { checkUploadDay, savedMessage, type UploadWrite } from '../lib/fidelityUpload'
+import { readFidelityFile, type FidelityFile } from '../lib/fidelityFile'
 import { readAmountsHidden, saveAmountsHidden, toggleLabel } from '../lib/hideAmounts'
 import {
   accountStatus,
@@ -29,6 +33,7 @@ import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, typ
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
+import { accountLink } from '../lib/fidelityLinks'
 
 type Props = {
   /** The ordinary tasks, to tell whether an "Update net worth" task is already open. */
@@ -95,6 +100,43 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   const notNow = () => {
     saveReminderOff()
     setReminderOff(true)
+  }
+
+  // Import from Fidelity: the positions file is read here, on the device, and never uploaded, stored or logged.
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [fidelityFile, setFidelityFile] = useState<FidelityFile | null>(null)
+  const [importNote, setImportNote] = useState<{ error: boolean; text: string } | null>(null)
+  const pickFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0]
+    // Cleared so picking the same file again (say, after Cancel) reads it again.
+    e.target.value = ''
+    if (!picked) return
+    const read = readFidelityFile(await picked.text(), picked.name)
+    if (!read.ok) return setImportNote({ error: true, text: read.error })
+    const day = read.day ? checkUploadDay(read.day, today) : null
+    if (day && !day.ok) return setImportNote({ error: true, text: `${day.error} Nothing was saved.` })
+    setImportNote(null)
+    setFidelityFile(read)
+  }
+  // The note counts only the Balances that saved, once every row has settled (failures have their own red message).
+  const saveImport = (writes: UploadWrite[], day: string) => {
+    setImportNote(null)
+    setFidelityFile(null)
+    void api.importFidelity(writes).then((outcome) => {
+      const text = savedMessage(outcome, day, today)
+      setImportNote(text ? { error: false, text } : null)
+    })
+  }
+
+  // Delete's confirmation counts every day of the Account's Holdings: they're loaded first, and until they are (or if
+  // they can't be) it gives no number for them.
+  const [holdingsKnown, setHoldingsKnown] = useState<string | null>(null)
+  const confirmDelete = (account: Account) => {
+    setDeleting(account)
+    setHoldingsKnown(null)
+    void api.loadHoldings(account.id).then((ok) => {
+      if (ok) setHoldingsKnown(account.id)
+    })
   }
 
 
@@ -181,6 +223,18 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   {needsUpdating}
                 </p>
               )}
+              <div className="nw-import stack-6">
+                <button type="button" className="btn nw-import-btn" onClick={() => fileInput.current?.click()}>
+                  <ArrowUpRightIcon size={16} />
+                  Import from Fidelity
+                </button>
+                <input ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="fidelity-file" onChange={(e) => void pickFile(e)} />
+                {importNote && (
+                  <p className={importNote.error ? 'nw-import-note account-error' : 'nw-import-note'} role={importNote.error ? 'alert' : 'status'}>
+                    {importNote.text}
+                  </p>
+                )}
+              </div>
               {offerReminder && <ReminderOffer onAccept={remindMonthly} onDecline={notNow} />}
               {reminderAdded && !offerReminder && (
                 <p className="nw-reminder-added" role="status">
@@ -242,6 +296,8 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           account={editAccount}
           accounts={api.accounts}
           balances={api.balances}
+          holdings={api.holdings}
+          onLoadHoldings={api.loadHoldings}
           today={today}
           hidden={hidden}
           onAdd={api.addAccount}
@@ -249,17 +305,36 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           onBalance={api.saveBalance}
           onDeleteBalance={api.deleteBalance}
           onSetClosed={api.setClosed}
+          link={editAccount ? accountLink(editAccount, api.links) : undefined}
+          onRemoveLink={api.removeLink}
           onDelete={(account) => {
-            setDeleting(account)
+            confirmDelete(account)
             setEditing(null)
           }}
           onClose={() => setEditing(null)}
         />
       )}
+      {fidelityFile && (
+        <FidelityReviewSheet
+          file={fidelityFile}
+          accounts={api.accounts}
+          balances={api.balances}
+          links={api.links}
+          today={today}
+          hidden={hidden}
+          onSave={saveImport}
+          onStopIgnoring={api.removeLink}
+          onClose={() => setFidelityFile(null)}
+        />
+      )}
       {deleting && (
         <ConfirmDeleteSheet
           title={`Delete ${deleting.name.trim()}?`}
-          message={deleteAccountMessage(deleting, api.balances.filter((b) => b.accountId === deleting.id).length)}
+          message={deleteAccountMessage(
+            deleting,
+            api.balances.filter((b) => b.accountId === deleting.id).length,
+            holdingsKnown === deleting.id ? api.holdings.filter((r) => r.accountId === deleting.id && holdingsCount(r, api.balances)).length : null,
+          )}
           onConfirm={() => {
             api.deleteAccount(deleting.id)
             setDeleting(null)

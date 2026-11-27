@@ -1,0 +1,20 @@
+﻿Account Number,Account Name,Symbol,Description,Quantity,Last Price,Last Price Change,Current Value,Today's Gain/Loss Dollar,Today's Gain/Loss Percent,Total Gain/Loss Dollar,Total Gain/Loss Percent,Percent Of Account,Cost Basis Total,Average Cost Basis,Type
+Z00000001,Individual,SPAXX**,HELD IN MONEY MARKET,,,,$1204.50,,,,,9.77%,,,Cash,
+Z00000001,Individual,FXAIX,FIDELITY 500 INDEX FUND,25.5,$210.40,+$1.20,$5365.20,+$30.60,+0.57%,+$565.20,+11.77%,43.52%,$4800.00,$188.24,Cash,
+Z00000001,Individual,ACME,ACME WIDGETS INC COM,40,$146.12,-$2.05,$5844.80,-$82.00,-1.38%,-$219.60,-3.62%,47.41%,"$6,064.40",$151.61,Margin,
+Z00000001,Individual,Pending activity,,,,,-$87.45,,,,,,,,,
+Z00000002,ROTH IRA,FZROX,FIDELITY ZERO TOTAL MARKET INDEX FUND,1210.334,$21.06,+$0.11,"$25,489.63",+$133.14,+0.52%,"+$4,489.63",+21.38%,96.12%,"$21,000.00",$17.35,Cash,
+Z00000002,ROTH IRA,SPAXX**,HELD IN MONEY MARKET,,,,$1030.12,,,,,3.88%,,,Cash,
+Z00000003,Health Savings Account,FDRXX**,HELD IN MONEY MARKET,,,,$612.00,,,,,5.41%,,,Cash,
+Z00000003,Health Savings Account,FSKAX,FIDELITY TOTAL MARKET INDEX FUND,72.118,$148.30,+$0.70,"$10,695.10",+$50.48,+0.47%,"+$1,695.10",+18.83%,94.59%,"$9,000.00",$124.80,Cash,
+88800401,MADE-UP CO 401(K) PLAN,84679P629,MADE-UP TARGET 2055 FUND,5301.882,$36.10,+$0.12,"$191,397.94",+$636.23,+0.33%,"+$41,397.94",+27.60%,100.00%,"$150,000.00",$28.29,Cash,
+Z00000005,Cash Management (Individual),CORE**,FDIC-INSURED DEPOSIT SWEEP,,,,$3258.88,,,,,100.00%,,,Cash,
+Z00000006,RHRP®,,RETIREE HEALTH REIMBURSEMENT,,,,$2100.00,,,,,100.00%,,,Cash,
+Z00000007,Traditional IRA,FBTC,MADE-UP BITCOIN FUND,30,$60.00,+$263.95,$1800.00,+$263.95,+17.18%,+$300.00,+20.00%,100.69%,$1500.00,$50.00,Cash,
+Z00000007,Traditional IRA,USD***,US DOLLAR,,,,-$12.30,,,,,-0.69%,,,Cash,
+
+"The data and information in this spreadsheet is provided to you solely for your use and is not for distribution. The spreadsheet is provided for informational purposes only, and is not intended to provide advice, nor should it be construed as an offer to sell, a solicitation of an offer to buy or a recommendation for any security or insurance product by Fidelity or any third party."
+
+"Brokerage services are provided by a made-up broker, Member NYSE, SIPC. Prices shown are -- as of the time of the download, and values may be delayed."
+
+"Date downloaded Nov-26-2026 10:05 p.m ET"

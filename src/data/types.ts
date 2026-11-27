@@ -247,6 +247,52 @@ export type Balance = {
   updatedAt?: string
 }
 
+/** One thing in an Account on a day, as Fidelity's positions file listed it (a fund, stock, coin, cash or pending activity). */
+export type Holding = {
+  /** Fidelity's description ("FIDELITY 500 INDEX FUND"), or "Pending activity". */
+  name: string
+  /** Without Fidelity's trailing `*` marks (SPAXX** → SPAXX); '' when it has none. */
+  symbol: string
+  quantity: number | null
+  price: number | null
+  /** Dollars; may be negative for a single Holding (pending activity, a debit balance). Null when unreadable. */
+  value: number | null
+  costBasis: number | null
+}
+
+/**
+ * An Account's Holdings on one day, from one Fidelity file. Its id is that day's Balance's (`balanceId`), and it counts
+ * only while that Balance is still the file's, for the same amount (`holdingsCount` in src/lib/holdings.ts).
+ */
+export type HoldingsRecord = {
+  id: string
+  accountId: string
+  /** `YYYY-MM-DD`, the Balance's day. */
+  date: string
+  /** What the Holdings add up to, in dollars: the Balance the file recorded. */
+  total: number
+  holdings: Holding[]
+  createdAt?: string
+  updatedAt?: string
+}
+
+/**
+ * A remembered choice for one Fidelity account in the positions file: the Account its Balances go to, or (issue 02)
+ * that it's ignored. One per Fidelity account number. Rules: src/lib/fidelityUpload.ts.
+ */
+export type FidelityLink = {
+  /** Fidelity's account number, in full. Never shown unmasked, searched, logged or given to an agent. */
+  id: string
+  /** The Account it goes to; unset when ignored. A link to a deleted Account counts as no link. */
+  accountId?: string
+  /** Left out of the review for good (issue 02). */
+  ignored?: boolean
+  /** Fidelity's name for the account, refreshed on each upload. */
+  name: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

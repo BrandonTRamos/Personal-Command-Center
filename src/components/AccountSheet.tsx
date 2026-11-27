@@ -1,5 +1,5 @@
-import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react'
-import type { Account, AccountKind, Balance, UpdateRhythm } from '../data/types'
+import { useEffect, useId, useState, type KeyboardEvent, type SubmitEvent } from 'react'
+import type { Account, AccountKind, Balance, FidelityLink, HoldingsRecord, UpdateRhythm } from '../data/types'
 import { addDays, fromISODate, toISODate } from '../lib/dates'
 import {
   ACCOUNT_HELD_AT_MAX,
@@ -20,10 +20,11 @@ import {
   RHYTHMS,
   type AccountFields,
 } from '../lib/netWorth'
-import { shownMoney } from '../lib/hideAmounts'
-import { chartDay } from '../lib/netWorthChart'
+import { holdingsSection, replacesText } from '../lib/holdings'
 import { useSheet } from '../lib/useSheet'
 import { BalanceHistory } from './BalanceHistory'
+import { FidelityLinkSection } from './FidelityLinkSection'
+import { HoldingsList } from './HoldingsList'
 import { Money } from './Money'
 
 const RHYTHM_CHOICES: Record<UpdateRhythm, string> = { 1: 'Month', 3: '3 months', 6: '6 months', 12: 'Year' }
@@ -33,9 +34,13 @@ type Props = {
   account?: Account
   accounts: Account[]
   balances: Balance[]
+  /** The Holdings records loaded so far (only ones that still count are shown). */
+  holdings?: HoldingsRecord[]
+  /** Loads this Account's Holdings when the sheet opens. */
+  onLoadHoldings?: (accountId: string) => void
   /** Today in the app's timezone, `YYYY-MM-DD`. */
   today: string
-  /** Hide amounts: the current Balance and the history as dots (what's typed in Update balance still shows). */
+  /** Hide amounts: the current Balance, Holdings and the history as dots (what's typed in Update balance still shows). */
   hidden?: boolean
   onAdd: (account: Account, first?: Balance) => void
   onUpdate: (id: string, fields: AccountFields) => void
@@ -45,6 +50,9 @@ type Props = {
   onSetClosed: (id: string, closedOn: string | null) => void
   /** Asks before deleting the Account and its Balances. */
   onDelete: (account: Account) => void
+  /** The Account's Fidelity link (`accountLink`), shown masked with Remove link; none for an unlinked Account. */
+  link?: FidelityLink
+  onRemoveLink?: (link: FidelityLink) => void
   onClose: () => void
 }
 
@@ -53,7 +61,7 @@ type Props = {
  * (today unless another day is picked), the Balance history, then its details. Changing the Kind says first that the
  * Account's whole history moves to the other group. At the bottom, Close account (on a day) or Reopen, and Delete.
  */
-export function AccountSheet({ account, accounts, balances, today, hidden = false, onAdd, onUpdate, onBalance, onDeleteBalance, onSetClosed, onDelete, onClose }: Props) {
+export function AccountSheet({ account, accounts, balances, holdings = [], onLoadHoldings, today, hidden = false, onAdd, onUpdate, onBalance, onDeleteBalance, onSetClosed, onDelete, link, onRemoveLink, onClose }: Props) {
   const sheetRef = useSheet(onClose)
   const id = useId()
   const [name, setName] = useState(account?.name ?? '')
@@ -83,6 +91,12 @@ export function AccountSheet({ account, accounts, balances, today, hidden = fals
   const history = account ? balances.filter((b) => b.accountId === account.id).length : 0
   const warning = account && kind ? kindChangeWarning(account, kind, history) : null
   const current = account ? balanceOn(account.id, balances, today) : undefined
+  const section = account ? holdingsSection(account.id, holdings, balances, today, hidden) : null
+  // Holdings load when the sheet needs them, not with the page (the device's saved copy shows meanwhile).
+  const accountKey = account?.id
+  useEffect(() => {
+    if (accountKey) onLoadHoldings?.(accountKey)
+  }, [accountKey, onLoadHoldings])
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -136,12 +150,11 @@ export function AccountSheet({ account, accounts, balances, today, hidden = fals
             <input id={`${id}-date`} className="field" type="date" max={lastDay} value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
         </div>
-        {balance?.ok && balance.replaces && (
-          <p className="field-hint">
-            This replaces the {chartDay(date, today)} balance of {shownMoney(balance.replaces.amount, hidden)}.
-          </p>
+        {balance?.ok && balance.replaces && <p className="field-hint">{replacesText(balance.replaces, today, hidden, holdings, balances)}</p>}
+        {section && <HoldingsList heading={section.heading} note={section.updatedSince} lines={section.lines} />}
+        {account && (
+          <BalanceHistory account={account} accounts={accounts} balances={balances} holdings={holdings} today={today} hidden={hidden} onBalance={onBalance} onDelete={onDeleteBalance} />
         )}
-        {account && <BalanceHistory account={account} accounts={accounts} balances={balances} today={today} hidden={hidden} onBalance={onBalance} onDelete={onDeleteBalance} />}
 
         <label className="field-label" htmlFor={`${id}-name`}>
           Name
@@ -179,6 +192,7 @@ export function AccountSheet({ account, accounts, balances, today, hidden = fals
           <span className="field-hint">Marked Out of date when its balance is older than this.</span>
         </div>
 
+        {account && link && onRemoveLink && <FidelityLinkSection account={account} link={link} onRemove={onRemoveLink} />}
         {account && <AccountLifecycle account={account} accounts={accounts} balances={balances} today={today} onSetClosed={onSetClosed} onDelete={() => onDelete(account)} />}
 
         {shownError && (
