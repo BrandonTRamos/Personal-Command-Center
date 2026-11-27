@@ -331,13 +331,16 @@ export const closedAccounts = (accounts: Account[], today: string) =>
 /** A Closed Account's line: "Closed Sep 15" (with the year when it isn't this year). */
 export const closedLine = (account: Pick<Account, 'closedOn'>, today: string) => (account.closedOn ? `Closed ${shortDay(account.closedOn, today)}` : '')
 
-/** What the delete confirmation says: how many Balances (and days of Holdings) go with the Account, and that the chart changes. */
-export function deleteAccountMessage(account: Pick<Account, 'name'>, balances: number, holdings = 0): string {
+/**
+ * What the delete confirmation says: how many Balances (and days of Holdings) go with the Account, and that the chart
+ * changes. `holdings` null = not known (still loading, or they couldn't be loaded): no number is given for them then.
+ */
+export function deleteAccountMessage(account: Pick<Account, 'name'>, balances: number, holdings: number | null = 0): string {
   const name = account.name.trim()
   if (balances === 0) return `${name} will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.`
   const what = balances === 1 ? '1 balance' : `${balances} balances`
-  const days = holdings === 1 ? '1 day of Holdings' : `${holdings} days of Holdings`
-  return `${holdings ? `${name}, its ${what} and ${days}` : `${name} and its ${what}`} will be deleted. Your Net worth chart will change on every day ${balances === 1 ? 'it' : 'they'} counted. This can’t be undone.`
+  const days = holdings === null ? `any Holdings kept with ${balances === 1 ? 'it' : 'them'}` : holdings === 1 ? '1 day of Holdings' : `${holdings} days of Holdings`
+  return `${holdings !== 0 ? `${name}, its ${what} and ${days}` : `${name} and its ${what}`} will be deleted. Your Net worth chart will change on every day ${balances === 1 ? 'it' : 'they'} counted. This can’t be undone.`
 }
 
 /** The monthly reminder's title; an open task with this title (ignoring case) means the reminder is set up. */

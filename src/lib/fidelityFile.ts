@@ -2,21 +2,9 @@
 // and each Fidelity account with its Holdings and total out, or a refusal. No DOM or AWS imports, and nothing here is
 // stored or logged: the file lists every account Brandon has at Fidelity. Spec: .scratch/fidelity-positions-upload/spec.md
 // (The file). Terms (Holding, Balance) are in GLOSSARY.md.
+import type { Holding } from '../data/types'
 import { isISODate } from './dates'
 import { BALANCE_MAX, formatMoney } from './netWorth'
-
-/** One row of the file: a fund, stock, coin, cash or pending activity in a Fidelity account. Missing values are null. */
-export type FidelityHolding = {
-  /** Fidelity's description ("FIDELITY 500 INDEX FUND"), or "Pending activity". */
-  name: string
-  /** Without Fidelity's trailing `*` marks (SPAXX** → SPAXX); '' when the row has none. */
-  symbol: string
-  quantity: number | null
-  price: number | null
-  /** Dollars; may be negative for a single Holding (pending activity, a debit balance). Null when unreadable. */
-  value: number | null
-  costBasis: number | null
-}
 
 /** Why a Fidelity account is shown as skipped in the review instead of being saved. */
 export type FidelityProblem = 'Couldn’t read a value in this account' | 'Comes out negative' | `Over the ${string} limit for a balance`
@@ -27,7 +15,7 @@ export type FidelityAccount = {
   number: string
   /** Fidelity's name for it, as in the file ("ROTH IRA", "RHRP®"). */
   name: string
-  holdings: FidelityHolding[]
+  holdings: Holding[]
   /** Its rows' values added in whole cents; null when one couldn't be read. */
   total: number | null
   /** Set when the account can't be saved (the others still can). */
@@ -133,7 +121,7 @@ function fileNameDay(fileName: string | undefined): string | null {
 /** Adds dollar amounts in whole cents. */
 const sumCents = (values: number[]) => values.reduce((cents, v) => cents + Math.round(v * 100), 0) / 100
 
-function holdingOf(get: (column: Column) => string): FidelityHolding {
+function holdingOf(get: (column: Column) => string): Holding {
   const symbol = get('symbol').trim()
   const pending = /^pending activity$/i.test(symbol)
   const value = parseNumber(get('value'))
@@ -148,7 +136,7 @@ function holdingOf(get: (column: Column) => string): FidelityHolding {
   }
 }
 
-function problemOf(holdings: FidelityHolding[]): Pick<FidelityAccount, 'total' | 'problem'> {
+function problemOf(holdings: Holding[]): Pick<FidelityAccount, 'total' | 'problem'> {
   if (holdings.some((h) => h.value === null)) return { total: null, problem: 'Couldn’t read a value in this account' }
   const total = sumCents(holdings.map((h) => h.value!))
   if (total < 0) return { total, problem: 'Comes out negative' }
@@ -156,23 +144,34 @@ function problemOf(holdings: FidelityHolding[]): Pick<FidelityAccount, 'total' |
   return { total }
 }
 
-/**
- * Reads a positions file. It is one when its first line has the columns Account number, Account name, Symbol,
- * Description, Quantity, Last price, Current value and Cost basis total; its rows run to the first blank line (legal
- * text and the "Date downloaded" line follow). Rows sharing an account number are one Fidelity account; one with a
- * value that can't be read, a negative total or a total over the Balance limit is flagged, and the others are fine.
- */
-export function readFidelityFile(text: string, fileName?: string): FidelityRead {
-  const records = parseCsv(text.replace(/^﻿/, ''))
-  const start = records.findIndex((r) => !blank(r))
-  const header = start < 0 ? [] : records[start].map((h) => h.trim().toLowerCase())
+/** Where each column is in a header record, or null when it lacks one. */
+function columnsOf(record: string[]): Record<Column, number> | null {
+  const header = record.map((h) => h.trim().toLowerCase())
   const index = {} as Record<Column, number>
   for (const [column, name] of Object.entries(COLUMNS) as [Column, string][]) {
     index[column] = header.indexOf(name)
-    if (index[column] < 0) return { ok: false, error: NOT_A_POSITIONS_FILE }
+    if (index[column] < 0) return null
   }
+  return index
+}
 
-  const end = records.findIndex((r, i) => i > start && blank(r))
+/**
+ * Reads a positions file. It is one when a line has the columns Account number, Account name, Symbol, Description,
+ * Quantity, Last price, Current value and Cost basis total (any order); its rows run to the end of that table, the
+ * first line that is blank or too short to be a row (legal text and the "Date downloaded" line follow, with or
+ * without a blank line between). The day comes from the "Date downloaded" line wherever it is. Rows sharing an account
+ * number are one Fidelity account; one with a value that can't be read, a negative total or a total over the Balance
+ * limit is flagged, and the others are fine.
+ */
+export function readFidelityFile(text: string, fileName?: string): FidelityRead {
+  const records = parseCsv(text.replace(/^\uFEFF/, ''))
+  const start = records.findIndex((r) => columnsOf(r) !== null)
+  if (start < 0) return { ok: false, error: NOT_A_POSITIONS_FILE }
+  const index = columnsOf(records[start])!
+
+  // A holding row has a field for every needed column; a blank line, legal text or the download line ends the table.
+  const width = Math.max(...Object.values(index)) + 1
+  const end = records.findIndex((r, i) => i > start && (blank(r) || r.length < width))
   const rows = records.slice(start + 1, end < 0 ? undefined : end)
   const accounts = new Map<string, FidelityAccount>()
   for (const record of rows) {
@@ -190,7 +189,7 @@ export function readFidelityFile(text: string, fileName?: string): FidelityRead 
     const { problem, total } = problemOf(a.holdings)
     return { ...a, total, ...(problem ? { problem } : {}) }
   })
-  return { ok: true, day: downloadedDay(records.slice(end < 0 ? records.length : end)) ?? fileNameDay(fileName), accounts: list }
+  return { ok: true, day: downloadedDay(records) ?? fileNameDay(fileName), accounts: list }
 }
 
 /** A Fidelity account number as the app shows it: its last four characters ("••1234"). */

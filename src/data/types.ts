@@ -251,11 +251,11 @@ export type Balance = {
 export type Holding = {
   /** Fidelity's description ("FIDELITY 500 INDEX FUND"), or "Pending activity". */
   name: string
-  /** Without Fidelity's trailing `*` marks; '' when it has none. */
+  /** Without Fidelity's trailing `*` marks (SPAXX** → SPAXX); '' when it has none. */
   symbol: string
   quantity: number | null
   price: number | null
-  /** Dollars; may be negative for a single Holding. */
+  /** Dollars; may be negative for a single Holding (pending activity, a debit balance). Null when unreadable. */
   value: number | null
   costBasis: number | null
 }

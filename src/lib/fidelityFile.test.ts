@@ -55,6 +55,23 @@ describe('readFidelityFile', () => {
     expect(read(small([row('Z1', 'FXAIX', '$10.00')]), 'Portfolio_Positions_Nov-26-2026.csv').day).toBe('2026-11-20')
   })
 
+  it('reads a file with no blank line after its table: the legal text and download line aren’t accounts', () => {
+    const joined = FILE.replace(/\n\s*\n/g, '\n')
+    expect(joined).not.toMatch(/\n\s*\n/)
+    const file = read(joined, 'positions.csv')
+    expect(file.accounts).toEqual(read().accounts)
+    expect(file.day).toBe('2026-11-26')
+  })
+
+  it('finds the download line wherever it is, even above the table', () => {
+    const lines = FILE.replace(/^\uFEFF/, '').split('\n')
+    const dateLine = lines.find((l) => l.includes('Date downloaded'))!
+    const moved = [dateLine, '', ...lines.filter((l) => l !== dateLine)].join('\n')
+    const file = read(moved, 'positions.csv')
+    expect(file.day).toBe('2026-11-26')
+    expect(file.accounts).toEqual(read().accounts)
+  })
+
   it('without that line, takes the day from the file name; with neither, has no day', () => {
     const noLine = small([row('Z1', 'FXAIX', '$10.00')], '"Some legal text, with a comma."')
     expect(read(noLine, 'Portfolio_Positions_Oct-03-2026.csv').day).toBe('2026-10-03')

@@ -118,10 +118,25 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     setImportNote(null)
     setFidelityFile(read)
   }
+  // The note counts only the Balances that saved, once every row has settled (failures have their own red message).
   const saveImport = (writes: UploadWrite[], day: string) => {
-    api.importFidelity(writes)
-    setImportNote({ error: false, text: savedMessage(writes, day, today) })
+    setImportNote(null)
     setFidelityFile(null)
+    void api.importFidelity(writes).then((outcome) => {
+      const text = savedMessage(outcome, day, today)
+      setImportNote(text ? { error: false, text } : null)
+    })
+  }
+
+  // Delete's confirmation counts every day of the Account's Holdings: they're loaded first, and until they are (or if
+  // they can't be) it gives no number for them.
+  const [holdingsKnown, setHoldingsKnown] = useState<string | null>(null)
+  const confirmDelete = (account: Account) => {
+    setDeleting(account)
+    setHoldingsKnown(null)
+    void api.loadHoldings(account.id).then((ok) => {
+      if (ok) setHoldingsKnown(account.id)
+    })
   }
 
 
@@ -293,7 +308,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           link={editAccount ? accountLink(editAccount, api.links) : undefined}
           onRemoveLink={api.removeLink}
           onDelete={(account) => {
-            setDeleting(account)
+            confirmDelete(account)
             setEditing(null)
           }}
           onClose={() => setEditing(null)}
@@ -318,7 +333,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           message={deleteAccountMessage(
             deleting,
             api.balances.filter((b) => b.accountId === deleting.id).length,
-            api.holdings.filter((r) => r.accountId === deleting.id && holdingsCount(r, api.balances)).length,
+            holdingsKnown === deleting.id ? api.holdings.filter((r) => r.accountId === deleting.id && holdingsCount(r, api.balances)).length : null,
           )}
           onConfirm={() => {
             api.deleteAccount(deleting.id)

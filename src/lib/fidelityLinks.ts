@@ -3,6 +3,7 @@
 // upload asks about that Fidelity account again. No DOM or AWS imports. Spec: .scratch/fidelity-positions-upload/spec.md (Links).
 import type { Account, FidelityLink } from '../data/types'
 import { maskNumber } from './fidelityFile'
+import { accountLabel } from './netWorth'
 
 /** The link that goes to an Account (open or Closed); none for an unlinked one. An ignored number goes to no Account. */
 export const accountLink = (account: Pick<Account, 'id'>, links: FidelityLink[]): FidelityLink | undefined =>
@@ -17,3 +18,11 @@ export const removeLinkMessage = (link: FidelityLink, account: Pick<Account, 'na
 
 /** The links once one Fidelity account's (a link or an ignore) is removed. */
 export const withoutLink = (links: FidelityLink[], number: string): FidelityLink[] => links.filter((l) => l.id !== number)
+
+/** A Fidelity account named in a message: by its Account, else by Fidelity's name for it; never by its number. */
+export const fidelityAccountLabel = (account: Pick<Account, 'name'> | undefined, fidelityName: string | undefined): string =>
+  accountLabel(account ?? { name: fidelityName ?? 'the account' })
+
+/** What a failed Remove link (or Stop ignoring) couldn't do, for the red message. */
+export const removeLinkAction = (link: FidelityLink, account: Pick<Account, 'name'> | undefined): string =>
+  link.ignored || !account ? `stop ignoring “${fidelityAccountLabel(undefined, link.name)}”` : `remove the Fidelity link for “${fidelityAccountLabel(account, link.name)}”`

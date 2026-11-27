@@ -39,7 +39,7 @@ export function newestHoldings(records: readonly HoldingsRecord[], balances: rea
 export const holdingsFor = (balance: Pick<Balance, 'id'>, records: readonly HoldingsRecord[], balances: readonly Balance[]): HoldingsRecord | undefined =>
   records.find((r) => r.id === balance.id && holdingsCount(r, balances))
 
-/** One Holding as the Account sheet lists it. Quantities, values and gains are dots while amounts are hidden. */
+/** One Holding as the Account sheet and the Fidelity review list it. Quantities, values and gains are dots while amounts are hidden. */
 export type HoldingLine = {
   name: string
   symbol: string
@@ -62,21 +62,26 @@ const signed = (centsValue: number) => (centsValue > 0 ? '+' : centsValue < 0 ? 
 export const byValue = (holdings: readonly Holding[]): Holding[] =>
   [...holdings].sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.name.localeCompare(b.name))
 
-/** A day's Holdings as listed, in `byValue` order. */
-export function holdingLines(record: HoldingsRecord, hidden = false): HoldingLine[] {
-  const total = cents(record.total)
-  return byValue(record.holdings).map((h: Holding) => {
-    const gain = h.value !== null && h.costBasis !== null && h.costBasis > 0 ? cents(h.value) - cents(h.costBasis) : null
-    return {
-      name: h.name,
-      symbol: h.symbol,
-      quantity: h.quantity === null ? null : hidden ? HIDDEN_AMOUNT : quantityFormat.format(h.quantity),
-      value: h.value === null ? '—' : shownMoney(h.value, hidden),
-      share: h.value === null || total <= 0 ? null : percentFormat.format(cents(h.value) / total),
-      gain: gain === null ? null : hidden ? { text: HIDDEN_AMOUNT, loss: false } : { text: signed(gain), loss: gain < 0 },
-    }
-  })
+/** A quantity as listed ("1,210.334"), dots while amounts are hidden; null when Fidelity gave none. */
+export const quantityText = (quantity: number | null, hidden = false): string | null =>
+  quantity === null ? null : hidden ? HIDDEN_AMOUNT : quantityFormat.format(quantity)
+
+/** One Holding as listed, its share and gain against `total` (the Account's, in dollars). */
+export function holdingLine(h: Holding, total: number, hidden = false): HoldingLine {
+  const totalCents = cents(total)
+  const gain = h.value !== null && h.costBasis !== null && h.costBasis > 0 ? cents(h.value) - cents(h.costBasis) : null
+  return {
+    name: h.name,
+    symbol: h.symbol,
+    quantity: quantityText(h.quantity, hidden),
+    value: h.value === null ? '—' : shownMoney(h.value, hidden),
+    share: h.value === null || totalCents <= 0 ? null : percentFormat.format(cents(h.value) / totalCents),
+    gain: gain === null ? null : hidden ? { text: HIDDEN_AMOUNT, loss: false } : { text: signed(gain), loss: gain < 0 },
+  }
 }
+
+/** A day's Holdings as the Account sheet lists them, in `byValue` order. */
+export const holdingLines = (record: HoldingsRecord, hidden = false): HoldingLine[] => byValue(record.holdings).map((h) => holdingLine(h, record.total, hidden))
 
 export type HoldingsSection = {
   record: HoldingsRecord

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Account, FidelityLink } from '../data/types'
 import { readFidelityFile } from './fidelityFile'
-import { accountLink, linkLabel, removeLinkMessage, withoutLink } from './fidelityLinks'
+import { accountLink, fidelityAccountLabel, linkLabel, removeLinkAction, removeLinkMessage, withoutLink } from './fidelityLinks'
 import { choose, initialChoices, toggle, offeredAccounts, planUpload, type UploadContext } from './fidelityUpload'
 
 const account = (id: string, name: string, kind: Account['kind'], extra: Partial<Account> = {}): Account => ({ id, name, kind, ...extra })
@@ -100,5 +100,16 @@ describe('Stop ignoring in the review', () => {
     const back: UploadContext = { ...open, links: withoutLink(LINKS, 'Z00000006') }
     const choices = initialChoices(planUpload(FILE, TODAY, back), back, picked)
     expect(choices['Z00000006']).toMatchObject({ to: 'new' })
+  })
+})
+
+describe('naming a Fidelity account in a message', () => {
+  it('uses its Account’s name, else Fidelity’s name for it, and never its number', () => {
+    expect(fidelityAccountLabel(BROKERAGE, 'Individual')).toBe('Brokerage')
+    expect(fidelityAccountLabel(undefined, 'RHRP®')).toBe('RHRP®')
+    expect(fidelityAccountLabel(undefined, undefined)).toBe('the account')
+    expect(removeLinkAction(LINKS[0], BROKERAGE)).toBe('remove the Fidelity link for “Brokerage”')
+    expect(removeLinkAction(LINKS[2], undefined)).toBe('stop ignoring “RHRP®”')
+    for (const link of LINKS) expect(removeLinkAction(link, BROKERAGE)).not.toContain(link.id)
   })
 })

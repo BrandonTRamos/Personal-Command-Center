@@ -7,8 +7,10 @@
 import type { Account, AccountKind, Balance, FidelityLink, HoldingsRecord } from '../data/types'
 import { fromISODate, isISODate } from './dates'
 import type { FidelityAccount, FidelityFile } from './fidelityFile'
+import type { UploadOutcome } from './fidelitySave'
 import { shownMoney } from './hideAmounts'
-import { balanceOn, byAccountName, checkAccount, FIDELITY_FILE, formatMoney, isClosed, isOpen, recordBalance, sameName, swings } from './netWorth'
+import { holdingLine, type HoldingLine } from './holdings'
+import { balanceOn, byAccountName, checkAccount, FIDELITY_FILE, formatMoney, isClosed, isOpen, kindLabel, recordBalance, sameName, swings } from './netWorth'
 
 /** The Kinds a Fidelity account can go to. */
 export const LINKABLE_KINDS: readonly AccountKind[] = ['retirement', 'investments', 'cash']
@@ -48,6 +50,8 @@ export type UploadPlan = {
   notInFile: Account[]
   /** Fidelity accounts whose link is ignored: left out of the rows and listed at the bottom of the review. */
   ignored: FidelityAccount[]
+  /** Every Fidelity account in the file, in its order (each linked one's name is refreshed on Save). */
+  file: Pick<FidelityAccount, 'number' | 'name'>[]
 }
 
 const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
@@ -84,6 +88,11 @@ export function planUpload(file: FidelityFile, day: string, context: UploadConte
       skipped.push({ fidelity, reason: `${linked.name.trim()} was closed on ${shortDay(linked.closedOn!, context.today)}` })
       continue
     }
+    // Linked while it was Retirement, Investments or Cash, then moved to Property or Debt: a file can't record it now.
+    if (linked && !LINKABLE_KINDS.includes(linked.kind)) {
+      skipped.push({ fidelity, reason: `${linked.name.trim()} is a ${kindLabel(linked.kind)} account now. Change its Kind, or remove its Fidelity link, to record it from a file` })
+      continue
+    }
     rows.push({ fidelity: { ...fidelity, total: fidelity.total }, linked })
   }
   const inFile = new Set(file.accounts.map((a) => a.number))
@@ -92,7 +101,7 @@ export function planUpload(file: FidelityFile, day: string, context: UploadConte
     .map((l) => linkedAccount(l, accounts))
     .filter((a): a is Account => !!a && isOpen(a))
     .sort(byAccountName)
-  return { day, rows, skipped, notInFile, ignored }
+  return { day, rows, skipped, notInFile, ignored, file: file.accounts.map(({ number, name }) => ({ number, name })) }
 }
 
 /**
@@ -262,20 +271,8 @@ export function rowView(plan: UploadPlan, choices: Choices, number: string, cont
   }
 }
 
-const quantityFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
-
-/** One Holding as a review row lists it; quantities and values are dots while amounts are hidden. */
-export type HoldingLine = { name: string; symbol: string; quantity: string | null; value: string }
-
-/** A Fidelity account's Holdings for the review, in the file's order (stored and sorted Holdings are issue 04). */
-export function reviewHoldings(fidelity: FidelityAccount, hidden = false): HoldingLine[] {
-  return fidelity.holdings.map((h) => ({
-    name: h.name,
-    symbol: h.symbol,
-    quantity: h.quantity === null ? null : hidden ? shownMoney(0, true) : quantityFormat.format(h.quantity),
-    value: h.value === null ? '—' : shownMoney(h.value, hidden),
-  }))
-}
+/** A Fidelity account's Holdings for the review, in the file's order (the Account sheet lists them largest first). */
+export const reviewHoldings = (fidelity: FidelityAccount, hidden = false): HoldingLine[] => fidelity.holdings.map((h) => holdingLine(h, fidelity.total ?? 0, hidden))
 
 /**
  * What saving one row writes, in this order: its Account when it's new (`createAccount`), its link (when new or
@@ -344,12 +341,24 @@ export function uploadWrites(plan: UploadPlan, choices: Choices, context: Upload
     }
     if (write.link || write.balance) writes.push(write)
   }
+  // Fidelity's name is refreshed on every upload, for each account in the file with a link record (ignored, skipped,
+  // unchecked or not saveable too): only the name changes, and only when it differs.
+  const written = new Set(writes.flatMap((w) => (w.link ? [w.number] : [])))
+  for (const { number, name } of plan.file) {
+    const existing = context.links.find((l) => l.id === number)
+    if (!existing || written.has(number) || existing.name === name) continue
+    const link: FidelityLink = { id: number, ...(existing.accountId ? { accountId: existing.accountId } : {}), ...(existing.ignored ? { ignored: true } : {}), name }
+    writes.push({ number, link: { link, exists: true } })
+  }
   return writes
 }
 
-/** What the page says once saved: "Updated 9 accounts from Fidelity · Nov 26". */
-export function savedMessage(writes: UploadWrite[], day: string, today: string): string {
-  const count = writes.filter((w) => w.balance).length
-  if (!count) return 'Remembered your choices · no balances recorded'
-  return `Updated ${count} ${count === 1 ? 'account' : 'accounts'} from Fidelity · ${shortDay(day, today)}`
+/**
+ * What the page says once the writes have settled (`saveUpload`): "Updated 9 accounts from Fidelity · Nov 26", counting
+ * only the Balances that saved. Null when something failed and nothing was recorded: the red message has said what.
+ */
+export function savedMessage(outcome: UploadOutcome, day: string, today: string): string | null {
+  const { recorded, failed } = outcome
+  if (recorded) return `Updated ${recorded} ${recorded === 1 ? 'account' : 'accounts'} from Fidelity · ${shortDay(day, today)}`
+  return failed.length ? null : 'Remembered your choices · no balances recorded'
 }

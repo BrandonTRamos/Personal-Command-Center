@@ -78,6 +78,18 @@ describe('planning the review', () => {
     expect(older.rows.find((r) => r.fidelity.number === 'Z00000007')?.linked?.id).toBe('aOldIra')
   })
 
+  it('skips a linked Account whose Kind was changed to one that can’t take a file, saying how to fix it', () => {
+    const links = [...LINKS, { id: 'Z00000002', accountId: 'aRoth', name: 'ROTH IRA' }]
+    const accounts = ACCOUNTS.map((a) => (a.id === 'aRoth' ? { ...a, kind: 'property' as const } : a))
+    const ctx = context({ links, accounts })
+    const p = plan(ctx)
+    expect(p.skipped.map((s) => [s.fidelity.number, s.reason])).toEqual([
+      ['Z00000002', 'Roth IRA is a Property account now. Change its Kind, or remove its Fidelity link, to record it from a file'],
+    ])
+    expect(numbers(p.rows)).not.toContain('Z00000002')
+    expect(uploadWrites(p, initialChoices(p, ctx), ctx).some((w) => w.account?.id === 'aRoth')).toBe(false)
+  })
+
   it('lists linked open Accounts missing from the file as “Not in this file”', () => {
     expect(names(plan().notInFile)).toEqual(['Joint'])
     const closedJoint = ACCOUNTS.map((a) => (a.id === 'aJoint' ? { ...a, closedOn: '2026-10-01' } : a))
@@ -199,6 +211,11 @@ describe('what a row shows', () => {
 })
 
 /** Every new row unchecked: only Accounts Brandon already has are written. */
+/** How saving went when every write saved. */
+const allSaved = (writes: UploadWrite[]) => {
+  const recorded = writes.filter((w) => w.balance).length
+  return { planned: recorded, recorded, failed: [] }
+}
 const existingOnly = (choices: Choices): Choices => Object.fromEntries(Object.entries(choices).map(([n, c]) => [n, c.to === 'new' ? { ...c, checked: false } : c]))
 /** Ids for new Accounts, in the order they're made. */
 const ids = () => {
@@ -231,7 +248,7 @@ describe('what Save writes', () => {
     ])
     expect(writes.some((w) => w.createAccount)).toBe(false)
     expect(writes[1].balance?.replaces).toEqual(bal('aRoth', '2026-11-26', 26_000, 'Finance agent'))
-    expect(savedMessage(writes, DAY, TODAY)).toBe('Updated 3 accounts from Fidelity · Nov 26')
+    expect(savedMessage(allSaved(writes), DAY, TODAY)).toBe('Updated 3 accounts from Fidelity · Nov 26')
   })
 
   it('makes a checked New account first, held at Fidelity with its Kind’s update rhythm, then its link and its first Balance', () => {
@@ -262,7 +279,7 @@ describe('what Save writes', () => {
         balance: { balance: { id: 'new-2:2026-11-26', accountId: 'new-2', date: DAY, amount: 3_258.88, source: FIDELITY_FILE }, replaces: undefined },
       },
     ])
-    expect(savedMessage(writes, DAY, TODAY)).toBe('Updated 4 accounts from Fidelity · Nov 26')
+    expect(savedMessage(allSaved(writes), DAY, TODAY)).toBe('Updated 4 accounts from Fidelity · Nov 26')
   })
 
   it('creates nothing for an unchecked New account, and nothing while a row’s name is refused', () => {
@@ -284,7 +301,7 @@ describe('what Save writes', () => {
       { number: 'Z00000006', link: { link: { id: 'Z00000006', ignored: true, name: 'RHRP®' }, exists: true } },
       { number: 'Z00000007', link: { link: { id: 'Z00000007', ignored: true, name: 'Traditional IRA' }, exists: false } },
     ])
-    expect(savedMessage(writes, DAY, TODAY)).toBe('Remembered your choices · no balances recorded')
+    expect(savedMessage(allSaved(writes), DAY, TODAY)).toBe('Remembered your choices · no balances recorded')
   })
 
   it('leaves an ignored account out of later uploads and lists it at the bottom; a second upload needs no setup', () => {
@@ -324,7 +341,7 @@ describe('what Save writes', () => {
     const choices = toggle(choose(p, initialChoices(p, ctx), '88800401', to('a401'), ctx), '88800401', false)
     const write = uploadWrites(p, choices, ctx).find((w) => w.number === '88800401')
     expect(write).toEqual({ number: '88800401', account: ACCOUNTS[0], link: { link: { id: '88800401', accountId: 'a401', name: 'MADE-UP CO 401(K) PLAN' }, exists: false } })
-    expect(savedMessage(uploadWrites(p, toggle(existingOnly(initialChoices(p, ctx)), 'Z00000002', false), ctx), DAY, TODAY)).toBe('Updated 1 account from Fidelity · Nov 26')
+    expect(savedMessage(allSaved(uploadWrites(p, toggle(existingOnly(initialChoices(p, ctx)), 'Z00000002', false), ctx)), DAY, TODAY)).toBe('Updated 1 account from Fidelity · Nov 26')
   })
 
   it('refreshes a link when Fidelity renamed the account, and replaces a link whose Account was deleted', () => {
@@ -341,13 +358,34 @@ describe('what Save writes', () => {
     ])
   })
 
+  it('refreshes Fidelity’s name on ignored and skipped links too, writing only the name and only when it changed', () => {
+    const links: FidelityLink[] = [
+      ...LINKS,
+      { id: 'Z00000006', ignored: true, name: 'RHRP' },
+      { id: 'Z00000007', accountId: 'aOldIra', name: 'TRADITIONAL IRA' },
+      { id: 'Z00000003', accountId: 'aHouse', name: 'Health Savings Account' },
+    ]
+    const ctx = context({ links })
+    const p = plan(ctx)
+    expect(p.ignored.map((f) => f.number)).toEqual(['Z00000006'])
+    expect(p.skipped.map((s) => s.fidelity.number)).toEqual(['Z00000003', 'Z00000007'])
+    const writes = uploadWrites(p, existingOnly(initialChoices(p, ctx)), ctx)
+    const refreshed = writes.filter((w) => ['Z00000003', 'Z00000006', 'Z00000007'].includes(w.number))
+    // Z00000003's name is unchanged, so nothing is written for it.
+    expect(refreshed).toEqual([
+      { number: 'Z00000006', link: { link: { id: 'Z00000006', ignored: true, name: 'RHRP®' }, exists: true } },
+      { number: 'Z00000007', link: { link: { id: 'Z00000007', accountId: 'aOldIra', name: 'Traditional IRA' }, exists: true } },
+    ])
+    expect(savedMessage(allSaved(writes), DAY, TODAY)).toBe('Updated 2 accounts from Fidelity · Nov 26')
+  })
+
   it('records an older file for its earlier day', () => {
     const ctx = context()
     const p = plan(ctx, FILE, '2026-10-31')
     const writes = uploadWrites(p, existingOnly(initialChoices(p, ctx)), ctx)
     expect(writes.map((w) => w.balance?.balance.id)).toEqual(['aBrok:2026-10-31', 'aRoth:2026-10-31'])
     expect(writes.every((w) => w.balance?.replaces === undefined)).toBe(true)
-    expect(savedMessage(writes, '2026-10-31', TODAY)).toBe('Updated 2 accounts from Fidelity · Oct 31')
+    expect(savedMessage(allSaved(writes), '2026-10-31', TODAY)).toBe('Updated 2 accounts from Fidelity · Oct 31')
   })
 
   it('replaces that day’s Balances and Holdings with a second file for the same day', () => {
@@ -389,17 +427,19 @@ describe('what Save writes', () => {
 
 describe('a row’s Holdings in the review', () => {
   it('lists each Holding with its symbol, quantity and value, in the file’s order', () => {
-    expect(reviewHoldings(FILE.accounts[0])).toEqual([
+    expect(reviewHoldings(FILE.accounts[0]).map(({ name, symbol, quantity, value }) => ({ name, symbol, quantity, value }))).toEqual([
       { name: 'HELD IN MONEY MARKET', symbol: 'SPAXX', quantity: null, value: '$1,204.50' },
       { name: 'FIDELITY 500 INDEX FUND', symbol: 'FXAIX', quantity: '25.5', value: '$5,365.20' },
       { name: 'ACME WIDGETS INC COM', symbol: 'ACME', quantity: '40', value: '$5,844.80' },
       { name: 'Pending activity', symbol: '', quantity: null, value: '-$87.45' },
     ])
     expect(reviewHoldings(FILE.accounts[1])[0].quantity).toBe('1,210.334')
+    // The same line as the Account sheet's: its share of the account and its gain.
+    expect(reviewHoldings(FILE.accounts[0])[2]).toMatchObject({ share: '47.4%', gain: { text: '-$219.60', loss: true } })
   })
 
-  it('hides quantities and values while amounts are hidden', () => {
-    expect(reviewHoldings(FILE.accounts[0], true)[1]).toEqual({ name: 'FIDELITY 500 INDEX FUND', symbol: 'FXAIX', quantity: '••••', value: '••••' })
+  it('hides quantities and values while amounts are hidden, with the Account sheet’s dots', () => {
+    expect(reviewHoldings(FILE.accounts[0], true)[1]).toMatchObject({ name: 'FIDELITY 500 INDEX FUND', symbol: 'FXAIX', quantity: '••••', value: '••••' })
     expect(reviewHoldings(FILE.accounts[0], true)[0].quantity).toBeNull()
   })
 })

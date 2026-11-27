@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { mockFidelityLinks, mockNetWorth } from '../data/mockNetWorth'
 import type { Account, Balance, FidelityLink, HoldingsRecord } from '../data/types'
 import { backendConfigured, client } from './backend'
-import { dataSession, readCached, writeCached } from './dataCache'
-import { dropsHoldings, newestHoldings } from './holdings'
+import { dropsHoldings } from './holdings'
 import { accountLabel, type AccountFields } from './netWorth'
-import { withoutLink } from './fidelityLinks'
+import { removeLinkAction, withoutLink } from './fidelityLinks'
+import { saveUpload, type UploadOutcome, type UploadSaves } from './fidelitySave'
 import type { UploadWrite } from './fidelityUpload'
-import { accountsFromRows, balanceFromRow, holdingsFromRow, linkFromRow, saveBalanceRow, saveHoldingsRow, saveLinkRow } from './netWorthRows'
-import { PAGE_SIZE, paged } from './pageSize'
+import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLinkRow } from './netWorthRows'
+import { paged } from './pageSize'
 import { useResumeCount } from './resume'
+import { useHoldings } from './useHoldings'
 import { useOptimisticList } from './useOptimistic'
 import { useSavedCopy } from './useSavedCopy'
 
@@ -23,8 +24,11 @@ export type NetWorthApi = {
    * the ones that count (`holdingsCount` in holdings.ts) are ever shown.
    */
   holdings: HoldingsRecord[]
-  /** Loads an Account's Holdings (every day's) when a sheet needs them; not with the page. */
-  loadHoldings: (accountId: string) => void
+  /**
+   * Loads an Account's Holdings (every day's) when a sheet or the delete confirmation needs them; not with the page.
+   * Resolves to whether they could be loaded (the saved copy stays shown when not).
+   */
+  loadHoldings: (accountId: string) => Promise<boolean>
   /** False until the lists (saved or live) have arrived. */
   ready: boolean
   /**
@@ -43,11 +47,11 @@ export type NetWorthApi = {
   /** Deletes an Account, then (once that has saved) its Balances, Holdings and Fidelity link. A failed delete puts it back with the red message. */
   deleteAccount: (id: string) => void
   /**
-   * Saves a Fidelity file's review (`uploadWrites`): per row its new Account (when it's new), then once that has saved
-   * its link, then once that has saved its Holdings, then its Balance; an ignored row only its link. Rows are
-   * independent: one that fails is named in the red message and the others stand.
+   * Saves a Fidelity file's review (`uploadWrites`) through `saveUpload` (fidelitySave.ts: per row its new Account,
+   * link, Holdings, then Balance, each once the one before has saved). Rows are independent: one that fails is named in
+   * the red message and the others stand. Resolves once every row has settled, with how many Balances saved.
    */
-  importFidelity: (writes: UploadWrite[]) => void
+  importFidelity: (writes: UploadWrite[]) => Promise<UploadOutcome>
   /**
    * Removes a Fidelity link (an Account's Remove link) or an ignore (the review's Stop ignoring): only the link record
    * goes, so the next upload asks where that Fidelity account goes. Shown at once; put back with the red message if it fails.
@@ -61,6 +65,9 @@ function withFields(account: Account, fields: AccountFields): Account {
   const { heldAt: _h, updateEvery: _u, ...rest } = account
   return stamp({ ...rest, ...fields })
 }
+
+/** The list with `row` in place of any row with its id (stamped, as a write shows it). */
+const put = <T extends { id: string }>(row: T) => (prev: T[]) => [...prev.filter((r) => r.id !== row.id), stamp(row)]
 
 function withClosed(account: Account, closedOn: string | null): Account {
   const { closedOn: _c, ...rest } = account
@@ -78,15 +85,15 @@ function useLocalNetWorth(): NetWorthApi {
     balances,
     links,
     holdings,
-    loadHoldings: useCallback(() => {}, []),
+    loadHoldings: useCallback(() => Promise.resolve(true), []),
     ready: true,
     addAccount: useCallback((account: Account, first?: Balance) => {
-      setAccounts((prev) => [...prev, stamp(account)])
-      if (first) setBalances((prev) => [...prev, stamp(first)])
+      setAccounts(put(account))
+      if (first) setBalances(put(first))
     }, []),
     updateAccount: useCallback((id: string, fields: AccountFields) => setAccounts((prev) => prev.map((a) => (a.id === id ? withFields(a, fields) : a))), []),
     saveBalance: useCallback((balance: Balance, replaces?: Balance) => {
-      setBalances((prev) => [...prev.filter((b) => b.id !== balance.id), stamp(balance)])
+      setBalances(put(balance))
       // A Balance's Holdings go when it's typed over, corrected or deleted (they'd no longer count anyway).
       if (dropsHoldings(replaces, balance)) setHoldings((prev) => prev.filter((r) => r.id !== balance.id))
     }, []),
@@ -101,16 +108,17 @@ function useLocalNetWorth(): NetWorthApi {
       setHoldings((prev) => prev.filter((r) => r.accountId !== id))
       setLinks((prev) => prev.filter((l) => l.accountId !== id))
     }, []),
-    importFidelity: useCallback((writes: UploadWrite[]) => {
-      const made = writes.flatMap((w) => (w.createAccount && w.account ? [stamp(w.account)] : []))
-      setAccounts((prev) => [...prev, ...made])
-      const linked = writes.flatMap((w) => (w.link ? [stamp(w.link.link)] : []))
-      const recorded = writes.flatMap((w) => (w.balance ? [stamp(w.balance.balance)] : []))
-      const kept = writes.flatMap((w) => (w.holdings ? [stamp(w.holdings.record)] : []))
-      setLinks((prev) => [...prev.filter((l) => !linked.some((n) => n.id === l.id)), ...linked])
-      setHoldings((prev) => [...prev.filter((r) => !kept.some((k) => k.id === r.id)), ...kept])
-      setBalances((prev) => [...prev.filter((b) => !recorded.some((r) => r.id === b.id)), ...recorded])
-    }, []),
+    // The same order and rules as the live app's, with writes that always save.
+    importFidelity: useCallback(
+      (writes: UploadWrite[]) =>
+        saveUpload(writes, {
+          addAccount: (account) => (setAccounts(put(account)), Promise.resolve(true)),
+          saveLink: ({ link }) => (setLinks(put(link)), Promise.resolve(true)),
+          saveHoldings: ({ record }) => (setHoldings(put(record)), Promise.resolve(true)),
+          saveBalance: (_account, { balance }) => (setBalances(put(balance)), Promise.resolve(true)),
+        }),
+      [],
+    ),
     removeLink: useCallback((link: FidelityLink) => setLinks((prev) => withoutLink(prev, link.id)), []),
   }
 }
@@ -128,59 +136,8 @@ function useBackendNetWorth(): NetWorthApi {
   const [linksReady, setLinksReady] = useState(savedLinks.saved !== null)
   const resumed = useResumeCount()
 
-  // Holdings load per Account when a sheet needs them, never with the page. What's shown is each loaded Account's
-  // records, plus (for the rest) the newest set per Account saved on this device, so a sheet shows it at once and offline.
-  const [holdingsSession] = useState(dataSession)
-  const savedHoldings = useRef<HoldingsRecord[]>(readCached<HoldingsRecord>('netWorthHoldings') ?? [])
-  const loadedHoldings = useRef(new Map<string, HoldingsRecord[]>())
-  const holdings = useOptimisticList<HoldingsRecord>(() => savedHoldings.current)
-  // Bumped when Holdings were loaded or written, so the device copy is saved again.
-  const [holdingsChanged, setHoldingsChanged] = useState(0)
-  const receiveHoldings = holdings.receive
-  const showHoldings = useCallback(() => {
-    const loaded = loadedHoldings.current
-    receiveHoldings([...savedHoldings.current.filter((r) => !loaded.has(r.accountId)), ...[...loaded.values()].flat()])
-    setHoldingsChanged((n) => n + 1)
-  }, [receiveHoldings])
-  const listHoldings = useCallback(async (accountId: string) => {
-    const rows: HoldingsRecord[] = []
-    let nextToken: string | null | undefined
-    do {
-      const res = await client!.models.NetWorthHoldings.listNetWorthHoldingsByAccount({ accountId }, { limit: PAGE_SIZE, nextToken })
-      if (res.errors?.length) throw new Error(res.errors[0].message)
-      rows.push(...res.data.map(holdingsFromRow))
-      nextToken = res.nextToken
-    } while (nextToken)
-    return rows
-  }, [])
-  const loadHoldings = useCallback(
-    (accountId: string) => {
-      listHoldings(accountId).then(
-        (rows) => {
-          loadedHoldings.current.set(accountId, rows)
-          showHoldings()
-        },
-        // The saved copy stays; never the rows themselves in the log.
-        (err: unknown) => console.error('Couldn’t load Holdings', err instanceof Error ? err.message : err),
-      )
-    },
-    [listHoldings, showHoldings],
-  )
-  // A Balance typed over, corrected or deleted takes its Holdings with it: they stopped counting at once (holdingsCount),
-  // so deleting the record is tidying, done quietly. A failed delete leaves a record that's never shown.
-  const tidyHoldings = useCallback(
-    (id: string) => {
-      client!.models.NetWorthHoldings.delete({ id }).then(
-        () => {
-          for (const [accountId, rows] of loadedHoldings.current) loadedHoldings.current.set(accountId, rows.filter((r) => r.id !== id))
-          savedHoldings.current = savedHoldings.current.filter((r) => r.id !== id)
-          showHoldings()
-        },
-        () => {},
-      )
-    },
-    [showHoldings],
-  )
+  const holdings = useHoldings(balances.items, balancesReady)
+  const tidyHoldings = holdings.tidy
 
   const acceptAccounts = savedAccounts.accept
   const receiveAccounts = accounts.receive
@@ -231,7 +188,7 @@ function useBackendNetWorth(): NetWorthApi {
       error: (err) => {
         setLinksReady(true)
         // Never the rows themselves: they hold Fidelity account numbers.
-        console.error('Fidelity link subscription failed', err)
+        console.error('Fidelity link subscription failed', err instanceof Error ? err.message : String(err))
       },
     })
     return () => sub.unsubscribe()
@@ -256,20 +213,16 @@ function useBackendNetWorth(): NetWorthApi {
   // that day's row since this list loaded, the first write is refused and the other one replaces it (saveBalanceRow).
   const writeBalanceOf = useCallback(
     (account: Pick<Account, 'name'> | undefined, balance: Balance, replaces?: Balance) =>
-      writeBalance(
-        balance.id,
-        stamp(balance),
-        `save the balance for “${account ? accountLabel(account) : 'the account'}”`,
-        () => saveBalanceRow(balance, Boolean(replaces), { create: (row) => client!.models.NetWorthBalance.create(row), update: (row) => client!.models.NetWorthBalance.update(row) }),
-        { creates: !replaces },
-      ),
+      writeBalance(balance.id, stamp(balance), `save the balance for “${account ? accountLabel(account) : 'the account'}”`, () => saveBalanceRow(balance, Boolean(replaces), client!.models.NetWorthBalance), {
+        creates: !replaces,
+      }),
     [writeBalance],
   )
   const saveBalance = useCallback(
-    (balance: Balance, replaces?: Balance) =>
-      void writeBalanceOf(accountList.find((a) => a.id === balance.accountId), balance, replaces).then((ok) => {
-        if (ok && replaces && dropsHoldings(replaces, balance)) tidyHoldings(replaces.id)
-      }),
+    (balance: Balance, replaces?: Balance) => {
+      const saved = writeBalanceOf(accountList.find((a) => a.id === balance.accountId), balance, replaces)
+      if (replaces && dropsHoldings(replaces, balance)) tidyHoldings(replaces.id, saved)
+    },
     [accountList, writeBalanceOf, tidyHoldings],
   )
 
@@ -289,9 +242,8 @@ function useBackendNetWorth(): NetWorthApi {
   const deleteBalance = useCallback(
     (balance: Balance) => {
       const account = accountList.find((a) => a.id === balance.accountId)
-      void writeBalance(balance.id, null, `delete a balance for “${account ? accountLabel(account) : 'the account'}”`, () => client!.models.NetWorthBalance.delete({ id: balance.id })).then((ok) => {
-        if (ok && dropsHoldings(balance, undefined)) tidyHoldings(balance.id)
-      })
+      const deleted = writeBalance(balance.id, null, `delete a balance for “${account ? accountLabel(account) : 'the account'}”`, () => client!.models.NetWorthBalance.delete({ id: balance.id }))
+      if (dropsHoldings(balance, undefined)) tidyHoldings(balance.id, deleted)
     },
     [accountList, writeBalance, tidyHoldings],
   )
@@ -309,8 +261,7 @@ function useBackendNetWorth(): NetWorthApi {
   const balanceList = balances.items
   const linkList = links.items
   const writeLink = links.write
-  const writeHoldings = holdings.write
-  const holdingsList = holdings.items
+  const removeHoldings = holdings.removeAll
   const deleteAccount = useCallback(
     (id: string) => {
       const account = accountList.find((a) => a.id === id)
@@ -323,84 +274,41 @@ function useBackendNetWorth(): NetWorthApi {
         if (!ok) return
         for (const b of history) void writeBalance(b.id, null, `delete a balance for “${accountLabel(account)}”`, () => client!.models.NetWorthBalance.delete({ id: b.id }))
         for (const l of linked) void writeLink(l.id, null, `delete the Fidelity link for “${accountLabel(account)}”`, () => client!.models.FidelityLink.delete({ id: l.id }))
-        // Every day's Holdings, read afresh (not just the ones a sheet loaded).
-        listHoldings(id).then(
-          (rows) => {
-            for (const r of rows) void writeHoldings(r.id, null, `delete the Holdings for “${accountLabel(account)}”`, () => client!.models.NetWorthHoldings.delete({ id: r.id }))
-          },
-          (err: unknown) => console.error('Couldn’t list Holdings to delete', err instanceof Error ? err.message : err),
-        )
+        removeHoldings(id, accountLabel(account))
       })
     },
-    [accountList, balanceList, linkList, writeAccount, writeBalance, writeLink, writeHoldings, listHoldings],
+    [accountList, balanceList, linkList, writeAccount, writeBalance, writeLink, removeHoldings],
   )
 
-  const importFidelity = useCallback(
-    (writes: UploadWrite[]) => {
-      for (const { account, createAccount, link, holdings: kept, balance } of writes) {
-        // Named by its Account, else (Ignore) by Fidelity's name for it; never by its number.
-        const label = account ? accountLabel(account) : accountLabel({ name: link?.link.name ?? 'the account' })
-        // Its Holdings before its Balance, so the Balance never shows without what it's made of.
-        const saveBalanceOf = () => {
-          if (!account || !balance) return
-          if (!kept) return void writeBalanceOf(account, balance.balance, balance.replaces)
-          void writeHoldings(kept.record.id, stamp(kept.record), `save the Holdings for “${label}”`, () =>
-            saveHoldingsRow(kept.record, kept.exists, { create: (row) => client!.models.NetWorthHoldings.create(row), update: (row) => client!.models.NetWorthHoldings.update(row) }),
-            { creates: !kept.exists },
-          ).then((ok) => {
-            if (!ok) return
-            setHoldingsChanged((n) => n + 1)
-            void writeBalanceOf(account, balance.balance, balance.replaces)
-          })
-        }
-        // The link first, so a Balance never lands without the choice that put it there being remembered.
-        const saveLinkThenBalance = () => {
-          if (!link) return saveBalanceOf()
-          void writeLink(link.link.id, stamp(link.link), `save the Fidelity link for “${label}”`, () =>
-            saveLinkRow(link.link, link.exists, { create: (row) => client!.models.FidelityLink.create(row), update: (row) => client!.models.FidelityLink.update(row) }),
-            { creates: !link.exists },
-          ).then((ok) => {
-            if (ok) saveBalanceOf()
-          })
-        }
-        if (!createAccount || !account) {
-          saveLinkThenBalance()
-          continue
-        }
-        // A new Account first: when it fails, no link or Balance is left behind.
+  const saveHoldings = holdings.save
+  const importFidelity = useCallback((writes: UploadWrite[]) => {
+    const saves: UploadSaves = {
+      addAccount: (account, label) => {
         const { id, name, kind, heldAt, updateEvery } = account
-        void writeAccount(id, stamp(account), `add “${label}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null }), {
-          creates: true,
-        }).then((ok) => {
-          if (ok) saveLinkThenBalance()
-        })
-      }
-    },
-    [writeAccount, writeBalanceOf, writeLink, writeHoldings],
-  )
+        return writeAccount(id, stamp(account), `add “${label}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null }), { creates: true })
+      },
+      saveLink: ({ link, exists }, label) =>
+        writeLink(link.id, stamp(link), `save the Fidelity link for “${label}”`, () => saveLinkRow(link, exists, client!.models.FidelityLink), { creates: !exists }),
+      saveHoldings: ({ record, exists }, label) => saveHoldings(record, exists, label),
+      saveBalance: (account, { balance, replaces }) => writeBalanceOf(account, balance, replaces),
+    }
+    return saveUpload(writes, saves)
+  }, [writeAccount, writeLink, saveHoldings, writeBalanceOf])
 
   const removeLink = useCallback(
     (link: FidelityLink) => {
       const account = link.ignored ? undefined : accountList.find((a) => a.id === link.accountId)
-      // Named by its Account, else by Fidelity's name for it; never by its number.
-      const action = link.ignored || !account ? `stop ignoring “${accountLabel({ name: link.name })}”` : `remove the Fidelity link for “${accountLabel(account)}”`
-      void writeLink(link.id, null, action, () => client!.models.FidelityLink.delete({ id: link.id }))
+      void writeLink(link.id, null, removeLinkAction(link, account), () => client!.models.FidelityLink.delete({ id: link.id }))
     },
     [accountList, writeLink],
   )
-
-  // The newest set per Account is saved on the device (once the Balances it's checked against are in).
-  useEffect(() => {
-    if (!holdingsChanged || !balancesReady) return
-    writeCached('netWorthHoldings', newestHoldings(holdingsList, balanceList), holdingsSession)
-  }, [holdingsChanged, balancesReady, holdingsList, balanceList, holdingsSession])
 
   return {
     accounts: accountList,
     balances: balanceList,
     links: linkList,
-    holdings: holdingsList,
-    loadHoldings,
+    holdings: holdings.items,
+    loadHoldings: holdings.load,
     ready: accountsReady && balancesReady && linksReady,
     addAccount,
     updateAccount,

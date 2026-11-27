@@ -92,7 +92,8 @@ export type Update<T extends Row> = (fn: (s: Synced<T>) => Synced<T>) => void
  * `write(id, item, what, save)` shows `item` (null: gone) at once through `update`, runs `save`, and if it fails goes back
  * to the server's version and calls `onError(what, err)`. Resolves to whether it saved. Saves to one row go out in the
  * order they were made (`rowQueue`): a save waits for earlier saves to that row to settle, though the screen changes at
- * once. Pass `creates` when the write makes the row, so a delete queued behind a failed create is dropped quietly.
+ * once. Pass `creates` when the write makes the row, so a delete queued behind a failed create is dropped quietly, and
+ * `quiet` for tidying the user didn't ask for (a failure puts the row back with no message).
  */
 export function optimisticWriter<T extends Row>(update: Update<T>, onError: (what: string, err: unknown) => void) {
   const queue = rowQueue()
@@ -101,7 +102,7 @@ export function optimisticWriter<T extends Row>(update: Update<T>, onError: (wha
     item: T | null,
     what: string,
     save: () => Promise<SaveResult>,
-    { creates = false }: { creates?: boolean } = {},
+    { creates = false, quiet = false }: { creates?: boolean; quiet?: boolean } = {},
   ): Promise<boolean> => {
     const seq = nextSeq()
     update((s) => change(s, id, item, seq))
@@ -119,7 +120,7 @@ export function optimisticWriter<T extends Row>(update: Update<T>, onError: (wha
       update((s) => saved(s, id, seq, result === DROPPED ? undefined : result.data?.updatedAt))
       return true
     } catch (err) {
-      onError(what, err)
+      if (!quiet) onError(what, err)
       update((s) => failed(s, id, seq))
       return false
     }
