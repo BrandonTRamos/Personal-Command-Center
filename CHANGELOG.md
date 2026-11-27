@@ -23,11 +23,6 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - A notification when an Amplify build fails: "Build failed: Command Center" with the branch, the pull request and the build number. Tapping it opens the AWS page. It covers every app and branch; a failure that a later successful deploy has already fixed isn't sent. A newer failure on the same app and branch replaces the earlier notification. It's on by default; turn it off under Settings > Notifications > Failed builds.
 
 ### Fixed
-- After a Fidelity upload, "Updated N accounts from Fidelity" now appears once saving has finished and counts only the balances that actually saved; one that failed is named in the red message instead of being counted.
-- A Fidelity account linked to one of your accounts that you've since changed to Property or Debt is now skipped in the review, with a note to change its kind back or remove its Fidelity link, instead of getting the file's balance.
-- Fidelity's name for an account is now kept up to date on every upload, including ignored and skipped accounts.
-- A Fidelity file with no blank line after its list of holdings is now read correctly, instead of its legal text showing up as extra accounts, and the download date is found wherever it is in the file.
-- Deleting a Net worth account now counts every day of its holdings in the confirmation, not just the ones already opened; if they can't be checked (say you're offline), the message says "any holdings" instead of a wrong number.
 - On the phone, an out-of-date account's "Out of date" note was cut off when the account also showed where it's held ("Nelnet · …"). The note now has its own line under it, so it's always readable; only a long agent name after the date is shortened.
 - Adding a Net worth account with a first balance while the account couldn't be saved (say you were offline) no longer leaves that balance stored on its own. The balance is now saved only once the account has been.
 

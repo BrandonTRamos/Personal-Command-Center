@@ -8,7 +8,7 @@ Follow the spec's Links and The review sections. Bringing an ignored account bac
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] An unlinked Fidelity account also offers New account and Ignore; with no Account matching its name it now starts on New account, checked
 - [x] A new Account is pre-filled with Fidelity's name, held at "Fidelity" and a Kind guessed from the name: Retirement when it contains 401, 403, IRA, Roth or HSA; Cash when it contains Cash; otherwise Investments (each tested, ignoring case)
@@ -24,3 +24,5 @@ Follow the spec's Links and The review sections. Bringing an ignored account bac
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #68 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/68).

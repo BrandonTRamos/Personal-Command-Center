@@ -8,7 +8,7 @@ Follow the spec's Agent tool section.
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Without `holdings`, or with `holdings: false`, the result is exactly what it is today
 - [x] With `holdings: true`, each open Account gains `holdings`: `{ date, items: [{ name, symbol, quantity, price, value, costBasis }] }` from its newest Balance that has Holdings, items largest value first, missing values null; an Account with none has `holdings: null`
@@ -23,3 +23,5 @@ Follow the spec's Agent tool section.
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #68 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/68).

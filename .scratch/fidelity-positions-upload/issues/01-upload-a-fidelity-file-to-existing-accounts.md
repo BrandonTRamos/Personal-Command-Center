@@ -12,7 +12,7 @@ Brandon's real file is not in the repo and must not be committed. Build a made-u
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Picking a file reads it on the device; it is not uploaded, stored or logged
 - [x] The reader handles the made-up file: the trailing comma, a byte order mark, cash rows with no quantity, a row with no symbol, `$`, `+`/`-` and `--`, thousands commas, the legal text after the rows, and a pending-activity row counted in its account's total
@@ -37,3 +37,5 @@ Brandon's real file is not in the repo and must not be committed. Build a made-u
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #68 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/68).

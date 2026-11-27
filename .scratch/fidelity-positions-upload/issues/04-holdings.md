@@ -12,7 +12,7 @@ Balances uploaded before this issue ships have no Holdings; that's expected.
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Saving a review row writes that Account's Holdings for the file's day (name, symbol, quantity, price, value, cost basis, and the total) before its Balance
 - [x] A Holdings record counts only when a Balance with its id exists, was recorded by "Fidelity file" and its amount equals the record's total, in whole cents; tests cover no Balance, another recorder and a different amount
@@ -33,3 +33,5 @@ Balances uploaded before this issue ships have no Holdings; that's expected.
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #68 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/68).

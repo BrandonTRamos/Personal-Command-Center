@@ -8,7 +8,7 @@ Follow the spec's Links section.
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A linked Account's sheet shows "Fidelity ••" and the number's last four characters, with Fidelity's name for the account; an unlinked Account shows nothing
 - [x] Remove link asks first, then removes only the link: the Account, its Balances and its "Fidelity file" labels are unchanged
@@ -22,3 +22,5 @@ Follow the spec's Links section.
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- 2026-11-26: Built in PR #68 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/68).
