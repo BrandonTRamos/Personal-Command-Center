@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AddTaskSheet } from './components/AddTaskSheet'
 import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
@@ -121,7 +122,8 @@ function App() {
     if (research.length === 1) setNoteId(research[0].note.id)
   }
   useBadgeSeen()
-  const openAdd = (due?: string) => setAdding({ due })
+  // Mount the date field while the tap can still open the native picker.
+  const openAdd = (due?: string) => flushSync(() => setAdding({ due }))
   // Any other navigation forgets a Job a booked push asked House to open.
   const changeTab = (next: Page | 'more') => {
     setTab(next)
@@ -300,7 +302,7 @@ function App() {
         />
       )}
       {movingSheet}
-      {adding && <AddTaskSheet due={adding.due} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
+      {adding && <AddTaskSheet due={adding.due} dateFirst onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
       {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFactsApi.facts} vendors={vendorsApi.vendors} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
       {openTask && !openMaintenance && (
         <TaskDetailSheet
