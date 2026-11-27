@@ -2,6 +2,8 @@
 
 Net worth keeps one dollar Balance per Account per day, entered by Brandon or an agent, and nothing about what an investment account holds or what moved in and out of it. Fidelity, where most of his money is, has no API for retail customers, and the tracker's job is one figure and its trend, so we chose the input that always works and can be kept up by hand in a few minutes a month.
 
+Changed in part by [ADR 0003](0003-holdings-kept-with-each-fidelity-file.md): Holdings are now kept as a dated record with each uploaded Fidelity file. Net worth is still added up from Balances, and the options rejected below stay rejected.
+
 ## Considered Options
 
 - **Share counts repriced nightly from a price feed.** Rejected: share counts change with every paycheck and dividend, so the figure drifts wrong between uploads of Fidelity's positions file without saying so, and a 401k fund with no ticker can't be priced. A Balance that plainly says when it was recorded is more honest.
