@@ -1,7 +1,8 @@
 // Demo data for the Net worth page (no backend): made-up Accounts in every Kind, each with a Balance on the 1st of
-// every month for the last year (one Closed five months ago), generated relative to today. Kept out of mock.ts so it loads with the page.
-import type { Account, Balance, FidelityLink } from './types'
-import { balanceId } from '../lib/netWorth'
+// every month for the last year (one Closed five months ago), generated relative to today, and Holdings for the 401k's and
+// the brokerage's Balances read from a Fidelity file. Kept out of mock.ts so it loads with the page.
+import type { Account, Balance, FidelityLink, Holding, HoldingsRecord } from './types'
+import { balanceId, FIDELITY_FILE } from '../lib/netWorth'
 import { toISODate } from '../lib/dates'
 
 type Seed = Account & {
@@ -32,7 +33,54 @@ const SEEDS: Seed[] = [
 /** A steady, repeatable wobble in [-1, 1] for an Account and month (no Math.random, so reloads look the same). */
 const wave = (seed: number, month: number) => Math.sin(seed * 12.9898 + month * 78.233) * 0.5 + Math.sin(month * 1.7 + seed) * 0.5
 
-export function mockNetWorth(now: Date): { accounts: Account[]; balances: Balance[] } {
+/**
+ * What the demo's Fidelity-file Balances held: each Holding's share of the Balance, price and cost basis as a share of
+ * its value (null = none, like cash). The last one takes what's left, so a day's Holdings add up to its Balance exactly.
+ */
+type HoldingSeed = { name: string; symbol: string; share: number; price: number | null; basis: number | null }
+const HOLDINGS: Record<string, { months: number[]; items: HoldingSeed[] }> = {
+  // The 401k's last two Balances came from files: the newest shows in its sheet, the one before from the history.
+  'nw-401k': {
+    months: [10, 11],
+    items: [
+      { name: 'FIDELITY 500 INDEX FUND', symbol: 'FXAIX', share: 0.56, price: 212.4, basis: 0.78 },
+      { name: 'FIDELITY TOTAL INTERNATIONAL INDEX', symbol: 'FTIHX', share: 0.24, price: 15.62, basis: 0.91 },
+      { name: 'FIDELITY US BOND INDEX', symbol: 'FXNAX', share: 0.15, price: 10.31, basis: 1.06 },
+      { name: 'HELD IN MONEY MARKET', symbol: 'SPAXX', share: 0.05, price: null, basis: null },
+    ],
+  },
+  // The brokerage's file is from last month; an agent has recorded a newer Balance since.
+  'nw-brokerage': {
+    months: [10],
+    items: [
+      { name: 'FIDELITY ZERO TOTAL MARKET INDEX', symbol: 'FZROX', share: 0.62, price: 19.88, basis: 0.84 },
+      { name: 'ACME WIDGETS INC COM', symbol: 'ACME', share: 0.21, price: 146.12, basis: 1.12 },
+      { name: 'Pending activity', symbol: '', share: -0.01, price: null, basis: null },
+      { name: 'HELD IN MONEY MARKET', symbol: 'SPAXX', share: 0.18, price: null, basis: null },
+    ],
+  },
+}
+
+function holdingsOf(balance: Balance, items: HoldingSeed[]): HoldingsRecord {
+  const totalCents = Math.round(balance.amount * 100)
+  let left = totalCents
+  const holdings: Holding[] = items.map((seed, i) => {
+    const valueCents = i === items.length - 1 ? left : Math.round(totalCents * seed.share)
+    left -= valueCents
+    const value = valueCents / 100
+    return {
+      name: seed.name,
+      symbol: seed.symbol,
+      quantity: seed.price === null ? null : Math.round((value / seed.price) * 1000) / 1000,
+      price: seed.price,
+      value,
+      costBasis: seed.basis === null ? null : Math.round(value * seed.basis * 100) / 100,
+    }
+  })
+  return { id: balance.id, accountId: balance.accountId, date: balance.date, total: balance.amount, holdings, createdAt: balance.createdAt, updatedAt: balance.updatedAt }
+}
+
+export function mockNetWorth(now: Date): { accounts: Account[]; balances: Balance[]; holdings: HoldingsRecord[] } {
   const created = new Date(now.getFullYear() - 1, now.getMonth(), 1).toISOString()
   const accounts: Account[] = SEEDS.map(({ id, name, kind, heldAt, closedMonthsAgo }) => ({
     id,
@@ -44,17 +92,21 @@ export function mockNetWorth(now: Date): { accounts: Account[]; balances: Balanc
     updatedAt: created,
   }))
   const balances: Balance[] = []
+  const holdings: HoldingsRecord[] = []
   SEEDS.forEach((seed, i) => {
     for (let month = 0; month < 12 - (seed.lastMonthsAgo ?? 0); month++) {
       const date = toISODate(new Date(now.getFullYear(), now.getMonth() - 11 + month, 1))
       const amount = Math.round(seed.start * (1 + seed.growth) ** month * (1 + seed.wobble * wave(i + 1, month)) * 100) / 100
-      // The latest brokerage figure came from an agent reading the statement.
-      const source = seed.id === 'nw-brokerage' && month === 11 ? 'Finance agent' : undefined
+      // The latest brokerage figure came from an agent reading the statement; some came from Fidelity files.
+      const fromFile = HOLDINGS[seed.id]?.months.includes(month)
+      const source = seed.id === 'nw-brokerage' && month === 11 ? 'Finance agent' : fromFile ? FIDELITY_FILE : undefined
       const at = new Date(`${date}T09:00:00`).toISOString()
-      balances.push({ id: balanceId(seed.id, date), accountId: seed.id, date, amount, ...(source ? { source } : {}), createdAt: at, updatedAt: at })
+      const balance: Balance = { id: balanceId(seed.id, date), accountId: seed.id, date, amount, ...(source ? { source } : {}), createdAt: at, updatedAt: at }
+      balances.push(balance)
+      if (fromFile) holdings.push(holdingsOf(balance, HOLDINGS[seed.id].items))
     }
   })
-  return { accounts, balances }
+  return { accounts, balances, holdings }
 }
 
 /**

@@ -185,4 +185,10 @@ describe('deleting an Account', () => {
     expect(deleteAccountMessage(k, 1)).toBe('Old 401k and its 1 balance will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.')
     expect(deleteAccountMessage(k, 0)).toBe('Old 401k will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.')
   })
+
+  it('counts the days of Holdings that go with its Balances', () => {
+    const k = account({ name: 'Brokerage' })
+    expect(deleteAccountMessage(k, 12, 3)).toBe('Brokerage, its 12 balances and 3 days of Holdings will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.')
+    expect(deleteAccountMessage(k, 1, 1)).toBe('Brokerage, its 1 balance and 1 day of Holdings will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.')
+  })
 })

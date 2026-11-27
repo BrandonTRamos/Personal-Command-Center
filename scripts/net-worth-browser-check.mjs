@@ -11,7 +11,10 @@
 // still shows; remembered after a reload, and working when the browser won't store it); Import from Fidelity (a wrong
 // file refused, the made-up positions file's review with a linked row, a name match and an account placed by hand, its
 // Holdings, Hide amounts in the review, saving with the "Fidelity file" label on the row and in the history, and the
-// links remembered on the next upload).
+// links remembered on the next upload); Holdings (the demo's in the Account sheet, largest first, "Balance updated
+// since", none for an Account without them, an earlier day's from the history, the warning before a correction and
+// the Holdings gone after it, typing over a file's Balance, Hide amounts, the delete confirmation counting them, and an
+// upload's Holdings showing).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
@@ -513,7 +516,10 @@ for (const scheme of ['light', 'dark']) {
     await page.screenshot({ path: `${output}/fidelity-saved-${scheme}-${width}.png` })
     await row401k.click()
     sheet = page.getByRole('dialog', { name: '401k' })
-    assert.match(await sheet.locator('.balance-entry').first().innerText(), /Fidelity file[\s\S]*\$191,397\.94/)
+    assert.match(await sheet.locator('.balance-entry').first().innerText(), /Fidelity file · Holdings[\s\S]*\$191,397\.94/)
+    // The upload's Holdings are the newest: today's, largest first.
+    assert.equal(await sheet.locator('section.holdings').first().locator('h3').textContent(), `Holdings · ${short(new Date())}`)
+    assert.match(await sheet.locator('section.holdings').first().locator('.holding').first().innerText(), /MADE-UP|FUND|INDEX/i)
     await sheet.getByRole('button', { name: 'Cancel' }).click()
 
     // The next upload remembers where each account went.
@@ -521,6 +527,106 @@ for (const scheme of ['light', 'dark']) {
     sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
     assert.match(await sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' }).innerText(), /Goes to 401k[\s\S]*No change[\s\S]*Replaces your/)
     await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await context.close()
+  }
+}
+
+// Holdings: the demo's 401k has them on this month's and last month's Balances (both from Fidelity files); the
+// brokerage's are from last month, with an agent's Balance since.
+for (const scheme of ['light', 'dark']) {
+  for (const width of [390, 1280]) {
+    const desktop = width > 900
+    const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
+    const page = await context.newPage()
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(base)
+    await openNetWorth(page, desktop)
+    const now = new Date()
+    const thisFirst = new Date(now.getFullYear(), now.getMonth(), 1)
+    const lastFirst = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const dayOf = (d) => short(d, d.getFullYear() !== now.getFullYear())
+    const open = async (name) => {
+      await page.locator('.nw-row').filter({ hasText: name }).first().click()
+      const sheet = page.getByRole('dialog', { name })
+      await sheet.waitFor()
+      return sheet
+    }
+    const close = async (sheet) => {
+      await sheet.getByRole('button', { name: 'Cancel', exact: true }).last().click()
+      await sheet.waitFor({ state: 'detached' })
+    }
+
+    // The section: the newest day's Holdings, largest value first, with share, quantity and gain or loss.
+    let sheet = await open('401k')
+    let section = sheet.locator('section.holdings').first()
+    assert.equal(await section.locator('h3').textContent(), `Holdings · ${dayOf(thisFirst)}`)
+    assert.equal(await section.locator('.holdings-note').count(), 0)
+    const items = section.locator('.holding')
+    assert.equal(await items.count(), 4)
+    assert.match(await items.first().innerText(), /FIDELITY 500 INDEX FUND[\s\S]*FXAIX[\s\S]*shares[\s\S]*\+\$[\d,.]+ gain[\s\S]*\$[\d,.]+[\s\S]*56%/)
+    assert.match(await items.filter({ hasText: 'US BOND' }).innerText(), /-\$[\d,.]+ loss/)
+    // Cash has no quantity or cost basis, so no shares and no gain.
+    assert.doesNotMatch(await items.last().innerText(), /shares|gain|loss/)
+    const values = (await section.locator('.holding-value').allInnerTexts()).map(money)
+    assert.deepEqual(values, [...values].sort((a, b) => b - a), 'largest first')
+    assert.equal(add(values), money(await sheet.locator('.account-current-amount').innerText()), 'they add up to the Balance')
+    await page.screenshot({ path: `${output}/holdings-${scheme}-${width}.png` })
+
+    // An earlier day's, from the Balance history, with the warning before it's changed.
+    const earlier = sheet.locator('.balance-entry').nth(1)
+    assert.match(await earlier.innerText(), /Fidelity file · Holdings/)
+    await earlier.click()
+    const editor = sheet.locator('.balance-editor')
+    assert.equal(await editor.locator('.holdings h3').textContent(), `Holdings · ${dayOf(lastFirst)}`)
+    assert.equal(await editor.locator('.holding').count(), 4)
+    assert.equal(await editor.getByRole('note').innerText(), 'Changing this balance’s amount or day, or deleting it, removes its Holdings.')
+    await page.screenshot({ path: `${output}/holdings-history-${scheme}-${width}.png` })
+    // Correcting it removes them: the entry is now Brandon's, with no Holdings.
+    await editor.getByLabel('Amount').fill('100000')
+    await editor.getByRole('button', { name: 'Save' }).click()
+    assert.match(await sheet.locator('.balance-entry').nth(1).innerText(), /^[\s\S]*You[\s\S]*\$100,000$/)
+    await sheet.locator('.balance-entry').nth(1).click()
+    assert.equal(await sheet.locator('.balance-editor .holdings').count(), 0)
+    assert.equal(await sheet.locator('.balance-editor').getByRole('note').count(), 0)
+    await sheet.locator('.balance-editor').getByRole('button', { name: 'Cancel' }).click()
+
+    // Typing a Balance on the day of a file's says it removes its Holdings; saved, the Account has none left.
+    await sheet.getByLabel('Update balance').fill('200000')
+    await sheet.getByLabel('Date', { exact: true }).first().fill(iso(thisFirst))
+    assert.match(await sheet.locator('.field-hint').filter({ hasText: 'This replaces' }).innerText(), new RegExp(`^This replaces the ${dayOf(thisFirst)} balance of \\$[\\d,.]+ from the Fidelity file and removes its Holdings\\.$`))
+    await sheet.getByRole('button', { name: 'Save', exact: true }).click()
+    await sheet.waitFor({ state: 'detached' })
+    sheet = await open('401k')
+    assert.equal(await sheet.locator('section.holdings').count(), 0, 'no Holdings left: no section')
+    await close(sheet)
+
+    // An Account with no Holdings shows no section.
+    sheet = await open('HSA')
+    assert.equal(await sheet.locator('section.holdings').count(), 0)
+    await close(sheet)
+
+    // Newer Balance than the Holdings: it says so.
+    sheet = await open('Brokerage')
+    section = sheet.locator('section.holdings').first()
+    assert.equal(await section.locator('h3').textContent(), `Holdings · ${dayOf(lastFirst)}`)
+    assert.equal(await section.locator('.holdings-note').innerText(), 'Balance updated since')
+    assert.match(await section.innerText(), /Pending activity[\s\S]*-\$/)
+    // The delete confirmation counts them with the Balances.
+    await sheet.getByRole('button', { name: 'Delete account' }).click()
+    const confirm = page.getByRole('alertdialog', { name: 'Delete Brokerage?' })
+    assert.match(await confirm.innerText(), /Brokerage, its 12 balances and 1 day of Holdings will be deleted\./)
+    await confirm.getByRole('button', { name: 'Cancel' }).click()
+
+    // Hide amounts: quantities, values and gains are dots; names, symbols and shares stay.
+    await page.getByRole('button', { name: 'Hide amounts' }).click()
+    sheet = await open('Brokerage')
+    section = sheet.locator('section.holdings').first()
+    const hiddenText = seen(await section.innerText())
+    assert.doesNotMatch(hiddenText, /\$|\d+(\.\d+)? shares/, 'no figure or quantity')
+    assert.match(hiddenText, /FIDELITY ZERO TOTAL MARKET INDEX[\s\S]*FZROX[\s\S]*••••\s*shares[\s\S]*••••\s*gain or loss[\s\S]*62%/)
+    await sheet.locator('.balance-entry').nth(1).click()
+    assert.doesNotMatch(seen(await sheet.locator('.balance-editor .holdings').innerText()), /\$/)
+    await page.screenshot({ path: `${output}/holdings-hidden-${scheme}-${width}.png` })
     await context.close()
   }
 }
@@ -547,4 +653,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, Holdings, hidden amounts, saving with the Fidelity file label, links remembered); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, Holdings, hidden amounts, saving with the Fidelity file label, links remembered); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')

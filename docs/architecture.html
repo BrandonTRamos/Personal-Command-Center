@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), NetWorthHoldings (an Account\'s Holdings on a day a Fidelity file was uploaded, indexed by Account), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -658,6 +658,7 @@ const FEATURES = [
       'mcp/netWorth.ts reads the NetWorthAccount and NetWorthBalance rows. With no arguments it returns the open Accounts with dates only. With account and amount it runs recordBalance from src/lib/netWorth.ts, the same rule as the app, with by = the agent: a future day, a bad amount and a day on or after a Closed Account\'s closing date are refused.',
       'The swing check (agents only): a figure more than 25% and more than $1,000 from the Balance in force on that day (else the next later one) is refused with "send the same call again with confirm: true", never stating the earlier figure. No check with no Balance yet or against zero.',
       'The Balance is written through the data API (create, or update when one was there that day, trying the other if another device changed the row), so the open app updates live.',
+      'Over a Fidelity file\'s Balance for the same day, that day\'s NetWorthHoldings record no longer adds up to its Balance (holdingsCount), so its Holdings stop showing at once; the record is then deleted as tidying, and a failed delete is only logged.',
     ],
     files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
   },
@@ -682,6 +683,17 @@ const FEATURES = [
       'Save (uploadWrites): per row the FidelityLink (id = the account number, written only when new or changed) and then, once that has saved, the Balance through recordBalance with "Fidelity file" as its source. Rows are independent through the instant-change layer, so a failed one is named in the red message. Links are saved on the device with the other Net worth data and cleared at sign-out; deleting an Account deletes its link. No agent tool reads links, and no account number is shown unmasked, searched or logged.',
     ],
     files: ['src/lib/fidelityFile.ts', 'src/lib/fidelityUpload.ts', 'src/components/FidelityReviewSheet.tsx', 'src/screens/NetWorth.tsx', 'src/lib/useNetWorth.ts', 'src/lib/netWorthRows.ts', 'src/data/mockNetWorth.ts', 'amplify/data/resource.ts'],
+  },
+  {
+    id: 'net-worth-holdings', area: 'Net worth', name: 'Holdings',
+    what: 'Each Fidelity upload also keeps what every Account held that day. The Account\'s sheet lists its newest Holdings with their day ("Holdings · Nov 26"), largest first, each with value, share of the Account, quantity and total gain or loss, and says when a newer Balance has been recorded since. A "Fidelity file" entry in the Balance history opens to that day\'s Holdings. Correcting, typing over or deleting that Balance says first that its Holdings go, and they do.',
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>appsync'],
+    flow: [
+      'Save writes, per checked row, the link, then a NetWorthHoldings record (id = that day\'s Balance\'s, the Holdings and their total; no Fidelity account number), then the Balance. A second file for the same day replaces both.',
+      'The rule (holdings.ts, pure, tested): a record counts only while a Balance with its id exists, was recorded by "Fidelity file" and has the record\'s total in whole cents. Anything else is treated as absent everywhere, so a correction, a typed Balance, an agent\'s record_balance or a delete hides it at once; the record is then deleted quietly as tidying.',
+      'Loaded per Account when its sheet opens (a secondary index on accountId), not with the page; the newest set per Account is saved on the device with the other Net worth data and cleared at sign-out. Deleting an Account reads its records afresh and deletes them after its Balances. Hide amounts turns quantities, values and gains into dots.',
+    ],
+    files: ['src/lib/holdings.ts', 'src/components/HoldingsList.tsx', 'src/components/AccountSheet.tsx', 'src/components/BalanceHistory.tsx', 'src/lib/useNetWorth.ts', 'src/lib/netWorthRows.ts', 'src/lib/fidelityUpload.ts', 'amplify/functions/mcp/netWorth.ts', 'amplify/data/resource.ts'],
   },
   {
     id: 'net-worth-hide', area: 'Net worth', name: 'Hide amounts',

@@ -3,9 +3,9 @@
 // imports. Spec: .scratch/fidelity-positions-upload/spec.md (Links, The review, Who recorded it).
 //
 // Issue 01 links Fidelity accounts to Accounts Brandon already has. Extension points: a New account choice and Ignore
-// (issue 02) fit in `Choice` and `uploadWrites` (an Account to create before the link); Holdings records (issue 04) are
-// written per row before its Balance, from `PlannedRow.fidelity.holdings`.
-import type { Account, AccountKind, Balance, FidelityLink } from '../data/types'
+// (issue 02) fit in `Choice` and `uploadWrites` (an Account to create before the link). Each checked row also writes that
+// day's Holdings record (issue 04, src/lib/holdings.ts) before its Balance.
+import type { Account, AccountKind, Balance, FidelityLink, HoldingsRecord } from '../data/types'
 import { fromISODate, isISODate } from './dates'
 import type { FidelityAccount, FidelityFile } from './fidelityFile'
 import { shownMoney } from './hideAmounts'
@@ -203,12 +203,17 @@ export function reviewHoldings(fidelity: FidelityAccount, hidden = false): Holdi
   }))
 }
 
-/** What saving one row writes: its link (when new or changed), then its Balance when the row is checked. */
+/** What saving one row writes: its link (when new or changed), then, when the row is checked, its Holdings and its Balance. */
 export type UploadWrite = {
   number: string
   account: Account
   /** `exists`: a link record with this number is there already (to update rather than create). */
   link?: { link: FidelityLink; exists: boolean }
+  /**
+   * That day's Holdings for the Account, written before its Balance (id = the Balance's). `exists`: the Balance it
+   * replaces came from a file, so a record is probably there to update (the other write is tried if not).
+   */
+  holdings?: { record: HoldingsRecord; exists: boolean }
   balance?: { balance: Balance; replaces: Balance | undefined }
 }
 
@@ -231,7 +236,13 @@ export function uploadWrites(plan: UploadPlan, choices: Choices, context: Upload
     if (choice.checked) {
       // confirm: no swing check for a file; the review marks a large change instead.
       const recorded = recordBalance({ accountId: account.id, amount: total, date: plan.day, confirm: true }, { ...context, by: FIDELITY_FILE })
-      if (recorded.ok) write.balance = { balance: recorded.balance, replaces: recorded.replaces }
+      if (recorded.ok) {
+        const { balance, replaces } = recorded
+        // No Fidelity account number goes in: the record is the Account's, keyed by its Balance.
+        const record: HoldingsRecord = { id: balance.id, accountId: account.id, date: balance.date, total: balance.amount, holdings: row.fidelity.holdings }
+        write.holdings = { record, exists: replaces?.source === FIDELITY_FILE }
+        write.balance = { balance, replaces }
+      }
     }
     if (write.link || write.balance) writes.push(write)
   }

@@ -1,6 +1,6 @@
-// Net worth's stored rows: reading Accounts, Balances and Fidelity links from the data API's rows, and saving a Balance. Shared by
+// Net worth's stored rows: reading Accounts, Balances, Fidelity links and Holdings from the data API's rows, and saving them. Shared by
 // the app (useNetWorth) and the MCP Lambda, so no DOM or AWS imports; the rules themselves are in netWorth.ts.
-import type { Account, AccountKind, Balance, FidelityLink } from '../data/types'
+import type { Account, AccountKind, Balance, FidelityLink, Holding, HoldingsRecord } from '../data/types'
 import { saveOrder, writeEither, type ConditionError } from './eitherWrite'
 import { isKind, isRhythm } from './netWorth'
 
@@ -89,5 +89,48 @@ export function saveLinkRow<R extends { errors?: readonly ConditionError[] | nul
   model: { create: (row: LinkFields) => Promise<R>; update: (row: LinkFields) => Promise<R> },
 ): Promise<R> {
   const row: LinkFields = { id: link.id, accountId: link.accountId ?? null, ignored: link.ignored ?? null, name: link.name }
+  return writeEither(saveOrder(exists ? 'saved' : 'none'), (kind) => model[kind](row))
+}
+
+/** A `NetWorthHoldings` row as the data API returns it (id = its Balance's). */
+export type HoldingsRow = {
+  id: string
+  accountId: string
+  date: string
+  total: number
+  holdings?: readonly ({ name: string; symbol?: string | null; quantity?: number | null; price?: number | null; value?: number | null; costBasis?: number | null } | null)[] | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** The fields a Holdings record is saved with. */
+export type HoldingsFields = { id: string; accountId: string; date: string; total: number; holdings: Holding[] }
+
+/** A day's Holdings from its stored row; missing values are null, and a missing list is none. */
+export function holdingsFromRow(r: HoldingsRow): HoldingsRecord {
+  const holdings = (r.holdings ?? []).flatMap((h) =>
+    h ? [{ name: h.name, symbol: h.symbol ?? '', quantity: h.quantity ?? null, price: h.price ?? null, value: h.value ?? null, costBasis: h.costBasis ?? null }] : [],
+  )
+  return {
+    id: r.id,
+    accountId: r.accountId,
+    date: r.date,
+    total: r.total,
+    holdings,
+    ...(r.createdAt !== undefined ? { createdAt: r.createdAt } : {}),
+    ...(r.updatedAt !== undefined ? { updatedAt: r.updatedAt } : {}),
+  }
+}
+
+/**
+ * Saves a day's Holdings. Its id is that day's Balance's, so a second file for the day replaces it: update when one is
+ * expected (`exists`), else create; if that row appeared or went since, the other write.
+ */
+export function saveHoldingsRow<R extends { errors?: readonly ConditionError[] | null }>(
+  record: HoldingsRecord,
+  exists: boolean,
+  model: { create: (row: HoldingsFields) => Promise<R>; update: (row: HoldingsFields) => Promise<R> },
+): Promise<R> {
+  const row: HoldingsFields = { id: record.id, accountId: record.accountId, date: record.date, total: record.total, holdings: record.holdings }
   return writeEither(saveOrder(exists ? 'saved' : 'none'), (kind) => model[kind](row))
 }

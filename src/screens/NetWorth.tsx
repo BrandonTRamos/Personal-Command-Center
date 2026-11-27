@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
+import { holdingsCount } from '../lib/holdings'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
@@ -279,6 +280,8 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
           account={editAccount}
           accounts={api.accounts}
           balances={api.balances}
+          holdings={api.holdings}
+          onLoadHoldings={api.loadHoldings}
           today={today}
           hidden={hidden}
           onAdd={api.addAccount}
@@ -308,7 +311,11 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
       {deleting && (
         <ConfirmDeleteSheet
           title={`Delete ${deleting.name.trim()}?`}
-          message={deleteAccountMessage(deleting, api.balances.filter((b) => b.accountId === deleting.id).length)}
+          message={deleteAccountMessage(
+            deleting,
+            api.balances.filter((b) => b.accountId === deleting.id).length,
+            api.holdings.filter((r) => r.accountId === deleting.id && holdingsCount(r, api.balances)).length,
+          )}
           onConfirm={() => {
             api.deleteAccount(deleting.id)
             setDeleting(null)

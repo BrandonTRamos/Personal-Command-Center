@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { DEFAULT_SCOPES, RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
-import type { Account, Balance, HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
+import type { Account, Balance, HoldingsRecord, HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
+import { holdingsCount } from '../../../src/lib/holdings'
 import { nextOf } from '../../../src/lib/tasks'
 import { netWorthChart } from '../../../src/lib/netWorthChart'
 
@@ -17,11 +18,17 @@ const vendorRows = new Map<string, Vendor>()
 let vendorCount = 0
 const accountRows = new Map<string, Account>()
 const balanceRows = new Map<string, Balance>()
+const holdingsRows = new Map<string, HoldingsRecord>()
+let holdingsDeleteFails = false
 const store: Store = {
   netWorth: {
     accounts: async () => [...accountRows.values()],
     balances: async () => [...balanceRows.values()],
     saveBalance: async balance => { balanceRows.set(balance.id, balance) },
+    deleteHoldings: async id => {
+      if (holdingsDeleteFails) throw new Error('DynamoDB is down')
+      holdingsRows.delete(id)
+    },
   },
   vendors: {
     list: async () => [...vendorRows.values()],
@@ -127,6 +134,8 @@ beforeEach(() => {
   vendorCount = 0
   accountRows.clear()
   balanceRows.clear()
+  holdingsRows.clear()
+  holdingsDeleteFails = false
   notes = []
   followUps = []
   orders = []
@@ -1109,6 +1118,38 @@ describe('record_balance', () => {
     expect(balanceRows.get('k401:2026-10-20')).toMatchObject({ amount: 26_840 })
     // No check on an Account with no Balance yet.
     expect((await tool('record_balance', { account: 'Mortgage', amount: 410_000 })).error).toBeUndefined()
+  })
+
+  describe('over a Fidelity file’s Balance for the same day', () => {
+    const fileDay = () => {
+      put('k401', '2026-10-20', 270_000, 'Fidelity file')
+      holdingsRows.set('k401:2026-10-20', { id: 'k401:2026-10-20', accountId: 'k401', date: '2026-10-20', total: 270_000, holdings: [{ name: 'FUND', symbol: 'FND', quantity: 1, price: 270_000, value: 270_000, costBasis: null }] })
+      holdingsRows.set('k401:2026-10-01', { id: 'k401:2026-10-01', accountId: 'k401', date: '2026-10-01', total: 268_400.5, holdings: [] })
+    }
+
+    it('deletes that day’s Holdings record after recording, and no other', async () => {
+      fileDay()
+      expect((await tool('record_balance', { account: 'k401', amount: 270_100 })).error).toBeUndefined()
+      expect(balanceRows.get('k401:2026-10-20')).toMatchObject({ amount: 270_100, source: 'Grokbot' })
+      expect([...holdingsRows.keys()]).toEqual(['k401:2026-10-01'])
+    })
+
+    it('still records when that delete fails, and the Holdings stop counting all the same', async () => {
+      fileDay()
+      holdingsDeleteFails = true
+      const { result, error } = await tool('record_balance', { account: 'k401', amount: 270_000 })
+      expect(error).toBeUndefined()
+      expect(result.replaced).toBe(true)
+      expect(holdingsCount(holdingsRows.get('k401:2026-10-20')!, [...balanceRows.values()])).toBe(false)
+    })
+
+    it('leaves Holdings alone when the Balance it replaces wasn’t the file’s', async () => {
+      fileDay()
+      holdingsDeleteFails = true
+      // The 1 Oct Balance is an agent's, so its leftover record is not touched (and the failing delete is never called).
+      expect((await tool('record_balance', { account: 'k401', amount: 268_500, date: '2026-10-01' })).error).toBeUndefined()
+      expect(holdingsRows.has('k401:2026-10-01')).toBe(true)
+    })
   })
 
   it('is its own permission, off for a key made without naming it', async () => {

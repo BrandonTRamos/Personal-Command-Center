@@ -2,6 +2,7 @@
 // record_balance never returns a dollar amount: a key with only that permission can't learn Brandon's figures. Reading
 // them is get_net_worth, its own permission (both opt-in, OPT_IN_SCOPES in agent-keys/policy.ts).
 import type { Account, Balance } from '../../../src/data/types'
+import { dropsHoldings } from '../../../src/lib/holdings'
 import { balanceOn, byAccountName, closedAccounts, freshness, isClosed, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
 import { validateKeys } from './house'
 
@@ -13,6 +14,8 @@ export type NetWorthStore = {
    * whether the list read showed one (another device may have created or deleted it since).
    */
   saveBalance(balance: Balance, replaces: boolean): Promise<void>
+  /** Deletes a day's Holdings record (id = its Balance's), as tidying: a record whose Balance changed no longer counts anyway. */
+  deleteHoldings(id: string): Promise<void>
 }
 
 /** A refusal the agent reads as text (server.ts shows only these and HouseError). */
@@ -68,6 +71,11 @@ export async function recordBalanceTool(store: NetWorthStore, args: Record<strin
     throw new NetWorthError(isClosed(account, typeof args.date === 'string' ? args.date : today) ? `${result.error} ${openList(open)}` : result.error)
   }
   await store.saveBalance(result.balance, Boolean(result.replaces))
+  // Over a file's Balance, that day's Holdings no longer add up to it (holdingsCount), so they stop showing at once; the
+  // record is deleted as tidying, and a failed delete changes nothing the app or an agent sees.
+  if (dropsHoldings(result.replaces, result.balance)) {
+    await store.deleteHoldings(result.balance.id).catch((err: unknown) => console.warn('Couldn’t delete a replaced Holdings record', err instanceof Error ? err.message : err))
+  }
   const after = [...balances.filter((b) => b.id !== result.balance.id), result.balance]
   return {
     recorded: { accountId: account.id, account: account.name, date: result.balance.date, recordedBy: agent },

@@ -4,6 +4,7 @@ import type { Account, Balance, FidelityLink } from '../data/types'
 import { readFidelityFile, type FidelityFile } from './fidelityFile'
 import { checkUploadDay, choose, initialChoices, linkedAccount, offeredAccounts, planUpload, reviewHoldings, rowView, savedMessage, toggle, uploadWrites, type UploadContext } from './fidelityUpload'
 import { FIDELITY_FILE } from './netWorth'
+import { holdingsCount } from './holdings'
 
 const TEXT = readFileSync(new URL('./fixtures/fidelity-positions-made-up.csv', import.meta.url), 'utf8')
 const fileOf = (text: string): FidelityFile => {
@@ -255,6 +256,27 @@ describe('what Save writes', () => {
       [12_427.05, 12_327.05, undefined],
       [26_519.75, 26_519.75, undefined],
     ])
+    // That day's Holdings are replaced too: the same id, the new file's rows and total, so they count against the new Balance.
+    expect(again[0].holdings).toMatchObject({ record: { id: 'aBrok:2026-11-26', total: 12_427.05 }, exists: true })
+    expect(again[0].holdings?.record.holdings[0]).toMatchObject({ name: 'HELD IN MONEY MARKET', value: 1_304.5 })
+    const after = [...balances.filter((b) => !again.some((w) => w.balance?.balance.id === b.id)), ...again.flatMap((w) => (w.balance ? [w.balance.balance] : []))]
+    expect(holdingsCount(again[0].holdings!.record, after)).toBe(true)
+  })
+
+  it('writes each checked row’s Holdings for the file’s day, adding up to its Balance; none for an unchecked row', () => {
+    const ctx = context()
+    const p = plan(ctx)
+    const choices = toggle(choose(p, initialChoices(p, ctx), '88800401', 'a401', ctx), 'Z00000002', false)
+    const writes = uploadWrites(p, choices, ctx)
+    const brok = writes.find((w) => w.number === 'Z00000001')!
+    const fidelity = FILE.accounts.find((a) => a.number === 'Z00000001')!
+    expect(brok.holdings).toEqual({ record: { id: 'aBrok:2026-11-26', accountId: 'aBrok', date: DAY, total: 12_327.05, holdings: fidelity.holdings }, exists: false })
+    expect(holdingsCount(brok.holdings!.record, [brok.balance!.balance])).toBe(true)
+    expect(writes.find((w) => w.number === '88800401')?.holdings?.record.total).toBe(191_397.94)
+    const unchecked = writes.find((w) => w.number === 'Z00000002')!
+    expect([unchecked.holdings, unchecked.balance]).toEqual([undefined, undefined])
+    // Nothing in a record names the Fidelity account.
+    for (const w of writes) if (w.holdings) expect(JSON.stringify(w.holdings)).not.toMatch(/Z000|88800401/)
   })
 })
 

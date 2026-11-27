@@ -44,7 +44,7 @@
 <text x="715.0" y="128" fill="#f4f4f4" font-size="15" font-weight="700" text-anchor="middle">DynamoDB</text>
 <text x="715.0" y="147" fill="#b4b4b4" font-size="11.5" text-anchor="middle">tasks · brief · events · orders</text>
 <text x="715.0" y="162" fill="#b4b4b4" font-size="11.5" text-anchor="middle">home facts · vendors · briefings</text>
-<text x="715.0" y="177" fill="#b4b4b4" font-size="11.5" text-anchor="middle">net worth · Fidelity links</text>
+<text x="715.0" y="177" fill="#b4b4b4" font-size="11.5" text-anchor="middle">net worth · Fidelity links · holdings</text>
 <rect x="610" y="380" width="210" height="72" rx="10" fill="#3a2e1a" stroke="#e0a347" stroke-width="1.6"/>
 <text x="715.0" y="406" fill="#f4f4f4" font-size="15" font-weight="700" text-anchor="middle">Lambda functions</text>
 <text x="715.0" y="425" fill="#b4b4b4" font-size="11.5" text-anchor="middle">calendar-sync · notify · cleanup</text>

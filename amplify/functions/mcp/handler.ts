@@ -180,6 +180,10 @@ const netWorth: NetWorthStore = {
     // One per Account per day, the same id from every device: like the app, try the other write if this one was refused.
     checked(await saveBalanceRow(balance, replaces, { create: (row) => client.models.NetWorthBalance.create(row), update: (row) => client.models.NetWorthBalance.update(row) }))
   },
+  async deleteHoldings(id) {
+    const res = await client.models.NetWorthHoldings.delete({ id })
+    if (res.errors) throw new Error(`Delete failed: ${JSON.stringify(res.errors)}`)
+  },
 }
 
 const maintenance = maintenanceDataStore({
