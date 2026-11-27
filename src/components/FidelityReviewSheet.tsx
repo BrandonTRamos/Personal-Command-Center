@@ -1,0 +1,234 @@
+import { useId, useMemo, useState, type SubmitEvent } from 'react'
+import type { Account, Balance, FidelityLink } from '../data/types'
+import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
+import { maskNumber, type FidelityFile } from '../lib/fidelityFile'
+import {
+  checkUploadDay,
+  choose,
+  initialChoices,
+  offeredAccounts,
+  planUpload,
+  reviewHoldings,
+  rowView,
+  toggle,
+  uploadWrites,
+  type Choices,
+  type PlannedRow,
+  type UploadContext,
+  type UploadPlan,
+  type UploadWrite,
+} from '../lib/fidelityUpload'
+import { useSheet } from '../lib/useSheet'
+import { ChevronRightIcon } from './Icons'
+import { Money } from './Money'
+
+type Props = {
+  /** The file as read on the device (never stored); its day, when it has one, is today or earlier. */
+  file: FidelityFile
+  accounts: Account[]
+  balances: Balance[]
+  links: FidelityLink[]
+  today: string
+  hidden: boolean
+  /** Saves the review's writes (links, then Balances) and closes. */
+  onSave: (writes: UploadWrite[], day: string) => void
+  onClose: () => void
+}
+
+/** "Thu, Nov 26", with the year when it isn't this year. */
+const dayTitle = (day: string, today: string) => `${weekdayShort(fromISODate(day))}, ${monthDay(fromISODate(day))}${day.slice(0, 4) === today.slice(0, 4) ? '' : `, ${day.slice(0, 4)}`}`
+
+/**
+ * Import from Fidelity's review: the day the Balances are for (asked for when the file doesn't say), then each Fidelity
+ * account with a checkbox, where it goes, its new Balance and the change, its Holdings on opening it, and the marks;
+ * skipped accounts with the reason; linked Accounts not in this file. Nothing is saved until Save.
+ */
+export function FidelityReviewSheet({ file, accounts, balances, links, today, hidden, onSave, onClose }: Props) {
+  const sheetRef = useSheet(onClose)
+  const id = useId()
+  const [typedDay, setTypedDay] = useState('')
+  const dayCheck = checkUploadDay(file.day ?? typedDay, today)
+  const context: UploadContext = useMemo(() => ({ accounts, balances, links, today }), [accounts, balances, links, today])
+  const day = dayCheck.ok ? dayCheck.day : null
+  const plan = useMemo(() => (day ? planUpload(file, day, context) : null), [file, day, context])
+  // Where each row goes: from the links and matching names until Brandon changes one.
+  const [picked, setPicked] = useState<Choices | null>(null)
+  const choices = plan ? (picked ?? initialChoices(plan, context)) : {}
+  const writes = plan ? uploadWrites(plan, choices, context) : []
+  const count = writes.filter((w) => w.balance).length
+
+  const submit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!plan || !writes.length) return
+    onSave(writes, plan.day)
+  }
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <form ref={sheetRef} className="sheet fidelity-review" role="dialog" aria-modal="true" aria-label="Import from Fidelity" onClick={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
+        <h2>Import from Fidelity</h2>
+        {file.day ? (
+          <p className="fr-day">Balances for {dayTitle(file.day, today)}</p>
+        ) : (
+          <label className="field-label" htmlFor={`${id}-day`}>
+            Balances for
+            <input id={`${id}-day`} className="field" type="date" max={today} value={typedDay} onChange={(e) => setTypedDay(e.target.value)} />
+            <span className="field-hint">The file doesn’t say when it was downloaded. Pick that day.</span>
+          </label>
+        )}
+        {!dayCheck.ok && (typedDay || file.day) && (
+          <p className="field-hint account-error" role="alert">
+            {dayCheck.error}
+          </p>
+        )}
+
+        {plan && (
+          <>
+            {plan.rows.length > 0 && (
+              <ul className="fr-rows" aria-label="Fidelity accounts">
+                {plan.rows.map((row) => (
+                  <ReviewRow
+                    key={row.fidelity.number}
+                    row={row}
+                    plan={plan}
+                    choices={choices}
+                    context={context}
+                    hidden={hidden}
+                    onChoose={(accountId) => setPicked(choose(plan, choices, row.fidelity.number, accountId, context))}
+                    onToggle={(checked) => setPicked(toggle(choices, row.fidelity.number, checked))}
+                  />
+                ))}
+              </ul>
+            )}
+            {plan.skipped.length > 0 && (
+              <section className="fr-section" aria-label="Skipped">
+                <h3 className="fr-section-head">Skipped</h3>
+                <ul className="fr-plain-list">
+                  {plan.skipped.map(({ fidelity, reason }) => (
+                    <li key={fidelity.number}>
+                      <span className="fr-row-name">{fidelity.name}</span>
+                      <span className="fr-row-meta">
+                        Fidelity {maskNumber(fidelity.number)} · {reason}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {plan.notInFile.length > 0 && (
+              <section className="fr-section" aria-label="Not in this file">
+                <h3 className="fr-section-head">Not in this file</h3>
+                <p className="field-hint">These stay as they are.</p>
+                <ul className="fr-plain-list">
+                  {plan.notInFile.map((a) => (
+                    <li key={a.id}>
+                      <span className="fr-row-name">{a.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )}
+
+        <div className="sheet-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={!writes.length}>
+            {count === 1 ? 'Save 1 balance' : `Save ${count} balances`}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+type RowProps = {
+  row: PlannedRow
+  plan: UploadPlan
+  choices: Choices
+  context: UploadContext
+  hidden: boolean
+  onChoose: (accountId: string | null) => void
+  onToggle: (checked: boolean) => void
+}
+
+/** One Fidelity account: checkbox, name and masked number, where it goes, the new Balance, the change and marks, and its Holdings. */
+function ReviewRow({ row, plan, choices, context, hidden, onChoose, onToggle }: RowProps) {
+  const id = useId()
+  const { number, name, holdings } = row.fidelity
+  const choice = choices[number] ?? { accountId: null, checked: false }
+  const view = rowView(plan, choices, number, context, hidden)
+  const offered = row.linked ? [] : offeredAccounts(choices, number, context)
+  const lines = reviewHoldings(row.fidelity, hidden)
+  return (
+    <li className="fr-row" data-checked={choice.checked}>
+      <div className="fr-row-main">
+        <input
+          type="checkbox"
+          className="fr-check"
+          checked={choice.checked}
+          disabled={!choice.accountId}
+          aria-label={`Save ${name} (${maskNumber(number)})`}
+          onChange={(e) => onToggle(e.target.checked)}
+        />
+        <span className="fr-row-text">
+          <span className="fr-row-name">{name}</span>
+          <span className="fr-row-meta">Fidelity {maskNumber(number)}</span>
+        </span>
+        <span className="fr-row-amount">
+          <Money amount={row.fidelity.total} hidden={hidden} />
+        </span>
+      </div>
+      {row.linked ? (
+        <p className="fr-goes">
+          Goes to <strong>{row.linked.name}</strong>
+        </p>
+      ) : (
+        <label className="fr-goes fr-goes-pick" htmlFor={`${id}-to`}>
+          Goes to
+          <select id={`${id}-to`} className="field" value={choice.accountId ?? ''} onChange={(e) => onChoose(e.target.value || null)}>
+            <option value="">Choose an account</option>
+            {offered.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!choice.accountId && <p className="fr-mark">Pick an account to save this one.</p>}
+      {view.change && (
+        <p className="fr-change">
+          {view.change}
+          {view.largeChange && <span className="fr-flag">Large change</span>}
+        </p>
+      )}
+      {view.replacesText && <p className="fr-mark">{view.replacesText}</p>}
+      <details className="fr-holdings">
+        <summary>
+          {holdings.length === 1 ? '1 holding' : `${holdings.length} holdings`}
+          <ChevronRightIcon size={14} />
+        </summary>
+        <ul>
+          {lines.map((h, i) => (
+            <li key={i}>
+              <span className="fr-holding-text">
+                <span className="fr-holding-name">{h.name}</span>
+                {(h.symbol || h.quantity) && (
+                  <span className="fr-row-meta">
+                    {h.symbol}
+                    {h.symbol && h.quantity && ' · '}
+                    {h.quantity && `${h.quantity} shares`}
+                  </span>
+                )}
+              </span>
+              <span className="fr-holding-value">{h.value}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  )
+}

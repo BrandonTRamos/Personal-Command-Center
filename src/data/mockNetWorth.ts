@@ -1,6 +1,6 @@
 // Demo data for the Net worth page (no backend): made-up Accounts in every Kind, each with a Balance on the 1st of
 // every month for the last year (one Closed five months ago), generated relative to today. Kept out of mock.ts so it loads with the page.
-import type { Account, Balance } from './types'
+import type { Account, Balance, FidelityLink } from './types'
 import { balanceId } from '../lib/netWorth'
 import { toISODate } from '../lib/dates'
 
@@ -56,3 +56,9 @@ export function mockNetWorth(now: Date): { accounts: Account[]; balances: Balanc
   })
   return { accounts, balances }
 }
+
+/**
+ * The demo's one remembered Fidelity link: the made-up file's brokerage account (src/lib/fixtures/fidelity-positions-made-up.csv,
+ * a made-up number) goes to Brokerage, so a demo upload shows a linked row beside the ones to place.
+ */
+export const mockFidelityLinks: FidelityLink[] = [{ id: 'Z00000001', accountId: 'nw-brokerage', name: 'Individual' }]

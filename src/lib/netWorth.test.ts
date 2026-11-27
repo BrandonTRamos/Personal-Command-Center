@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { accountChanged, accountLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { FIDELITY_FILE, accountChanged, accountLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -251,6 +251,11 @@ describe('balanceUpdated', () => {
     expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1 }), today)).toBe('Updated Nov 1')
     expect(balanceUpdated(balance({ accountId: 'k', date: '2025-12-31', amount: 1 }), today)).toBe('Updated Dec 31, 2025')
     expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1, source: 'Inbox agent' }), today)).toBe('Updated Nov 1 by Inbox agent')
+  })
+
+  it('names a Balance from a Fidelity file after the day', () => {
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-20', amount: 1, source: FIDELITY_FILE }), today)).toBe('Updated Nov 20 · Fidelity file')
+    expect(recordedBy(balance({ accountId: 'k', date: '2026-11-20', amount: 1, source: FIDELITY_FILE }))).toBe('Fidelity file')
   })
 })
 

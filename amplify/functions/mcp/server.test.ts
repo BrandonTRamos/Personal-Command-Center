@@ -1171,6 +1171,12 @@ describe('get_net_worth', () => {
     })
   })
 
+  it('reports a Balance read from Fidelity’s file as recorded by “Fidelity file”', async () => {
+    put('kCash', '2026-10-19', 3_258.88, 'Fidelity file')
+    const { result } = await tool('get_net_worth', {})
+    expect(result.accounts.find((a: { id: string }) => a.id === 'kCash')).toMatchObject({ balance: 3_258.88, date: '2026-10-19', recordedBy: 'Fidelity file' })
+  })
+
   it('gives Net worth at each of the last months month ends, oldest first, agreeing with the page\'s chart', async () => {
     const { result } = await tool('get_net_worth', { months: 3 })
     // Jul 31: the house only. Aug 31: plus the 401k and the Old IRA. Sep 30: the IRA closed, the mortgage owed.

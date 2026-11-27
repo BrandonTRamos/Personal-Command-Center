@@ -248,7 +248,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -671,6 +671,17 @@ const FEATURES = [
       'History: netWorthOn at each of the last months month ends on or before today, oldest first, leaving out those before the first Balance, so it matches the page\'s chart on the same days. months outside 1 to 120, a non-number or an unknown argument is refused.',
     ],
     files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
+  },
+  {
+    id: 'net-worth-fidelity', area: 'Net worth', name: 'Import from Fidelity',
+    what: 'Import from Fidelity on the Net worth page takes the positions file downloaded from Fidelity\'s website. The app reads it on the device and shows a review: the day the Balances are for, then each Fidelity account with a checkbox, where it goes, its new Balance, the change and marks (replaces that day\'s Balance, Large change), its Holdings on opening it, skipped accounts with the reason and linked Accounts "Not in this file". Save records one Balance per checked account for the file\'s day, labelled "Fidelity file". The first time, each Fidelity account is placed on an existing Account, and the choice is remembered by account number.',
+    edges: ['pwa>appsync', 'appsync>dynamodb'],
+    flow: [
+      'The file never leaves the device: fidelityFile.ts (pure, tested) reads its text: the columns by name, one Fidelity account per account number with its rows as Holdings, totals added in whole cents, the day from the "Date downloaded" line or the file name; an account that can\'t be read, comes out negative or is over the Balance limit is flagged. A file without the needed columns is refused and nothing is saved.',
+      'fidelityUpload.ts (pure, tested) plans the review from the file and the live Accounts, Balances and FidelityLink rows: linked rows name their Account (a link to a deleted Account counts as none), unlinked ones start on an open Retirement, Investments or Cash Account with the same name, one Account per Fidelity account; the change and Large change come from the Balance in force that day (the swing check\'s limits, as a mark only).',
+      'Save (uploadWrites): per row the FidelityLink (id = the account number, written only when new or changed) and then, once that has saved, the Balance through recordBalance with "Fidelity file" as its source. Rows are independent through the instant-change layer, so a failed one is named in the red message. Links are saved on the device with the other Net worth data and cleared at sign-out; deleting an Account deletes its link. No agent tool reads links, and no account number is shown unmasked, searched or logged.',
+    ],
+    files: ['src/lib/fidelityFile.ts', 'src/lib/fidelityUpload.ts', 'src/components/FidelityReviewSheet.tsx', 'src/screens/NetWorth.tsx', 'src/lib/useNetWorth.ts', 'src/lib/netWorthRows.ts', 'src/data/mockNetWorth.ts', 'amplify/data/resource.ts'],
   },
   {
     id: 'net-worth-hide', area: 'Net worth', name: 'Hide amounts',

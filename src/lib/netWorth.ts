@@ -182,7 +182,7 @@ function swingBase(accountId: string, balances: Balance[], date: string): Balanc
 }
 
 /** Whether an amount is more than 25% and more than $1,000 away from the one compared with (none or zero: never). */
-function swings(amount: number, base: Balance | undefined): boolean {
+export function swings(amount: number, base: Balance | undefined): boolean {
   if (!base || base.amount === 0) return false
   const baseCents = Math.round(base.amount * 100)
   const diffCents = Math.abs(Math.round(amount * 100) - baseCents)
@@ -276,10 +276,22 @@ export function balanceDay(date: string, today: string): string {
   return shortDay(date, today)
 }
 
-/** An Account row's freshness line: "Updated Nov 1", "Updated Nov 1 by Inbox agent", or "No balance yet". */
+/**
+ * Who recorded a Balance read from Fidelity's positions file (src/lib/fidelityUpload.ts). Reserved: no agent key can
+ * have this name (agent-keys/keys.ts), so it never stands for an agent.
+ */
+export const FIDELITY_FILE = 'Fidelity file'
+/** Whether a recorder's name is the reserved "Fidelity file" (ignoring case and spacing). */
+export const isFidelityFileName = (name: string) => sameName(name.replace(/\s+/g, ' '), FIDELITY_FILE)
+
+/**
+ * An Account row's freshness line: "Updated Nov 1", "Updated Nov 1 by Inbox agent", "Updated Nov 26 · Fidelity file",
+ * or "No balance yet".
+ */
 export function balanceUpdated(balance: Balance | undefined, today: string): string {
   if (!balance) return 'No balance yet'
-  return `Updated ${balanceDay(balance.date, today)}${balance.source ? ` by ${balance.source}` : ''}`
+  const by = !balance.source ? '' : balance.source === FIDELITY_FILE ? ` · ${FIDELITY_FILE}` : ` by ${balance.source}`
+  return `Updated ${balanceDay(balance.date, today)}${by}`
 }
 
 /** Whether an Account's figure can be trusted: its latest Balance within its rhythm, past it, or none yet; Closed ones never need updating. */

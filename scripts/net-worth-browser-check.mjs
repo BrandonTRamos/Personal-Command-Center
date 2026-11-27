@@ -8,8 +8,12 @@
 // and desktop widths in both themes; Closed Accounts (the collapsed Closed list, earlier Balances only, a reused name
 // blocking Reopen, Delete's confirmation, reopening and closing again, a rollover leaving the figure level); Hide amounts (dots for every figure on the page, the chart's scale and readout and
 // an Account's history, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
-// still shows; remembered after a reload, and working when the browser won't store it).
+// still shows; remembered after a reload, and working when the browser won't store it); Import from Fidelity (a wrong
+// file refused, the made-up positions file's review with a linked row, a name match and an account placed by hand, its
+// Holdings, Hide amounts in the review, saving with the "Fidelity file" label on the row and in the history, and the
+// links remembered on the next upload).
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 
@@ -434,6 +438,93 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 
+// Import from Fidelity, with the made-up positions file (no real accounts), dated today.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const fidelityDay = (d) => `${MONTHS[d.getMonth()]}-${String(d.getDate()).padStart(2, '0')}-${d.getFullYear()}`
+const positions = readFileSync(new URL('../src/lib/fixtures/fidelity-positions-made-up.csv', import.meta.url), 'utf8').replace(/Date downloaded [A-Za-z]{3}-\d{2}-\d{4}/, `Date downloaded ${fidelityDay(new Date())}`)
+const pickPositions = (page, name = `Portfolio_Positions_${fidelityDay(new Date())}.csv`, text = positions) =>
+  page.getByTestId('fidelity-file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) })
+for (const scheme of ['light', 'dark']) {
+  for (const width of [390, 1280]) {
+    const desktop = width > 900
+    const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
+    const page = await context.newPage()
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(base)
+    await openNetWorth(page, desktop)
+
+    // A file that isn't Fidelity's positions file saves nothing and says so.
+    await pickPositions(page, 'notes.csv', 'hello,world\n1,2\n')
+    await page.getByRole('alert').filter({ hasText: 'This isn’t a Fidelity positions file, or Fidelity may have changed its layout. Nothing was saved.' }).waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0, 'no review for a wrong file')
+
+    await pickPositions(page)
+    let sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
+    await sheet.waitFor()
+    assert.match(await sheet.locator('.fr-day').innerText(), /^Balances for [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}$/)
+    const rows = sheet.locator('.fr-row')
+    assert.equal(await rows.count(), 7, 'every account in the file')
+    assert.doesNotMatch(await sheet.innerText(), /Z0000000\d|88800401/, 'account numbers only masked')
+    // Linked: checked, naming its Account. A matching name: checked on it. No match: unchecked, nowhere to go.
+    const linked = rows.filter({ hasText: 'Individual' }).first()
+    assert.match(await linked.innerText(), /Fidelity ••0001[\s\S]*Goes to Brokerage/)
+    assert.equal(await linked.getByRole('checkbox').isChecked(), true)
+    const roth = rows.filter({ hasText: 'ROTH IRA' })
+    assert.equal(await roth.getByRole('combobox').inputValue() !== '', true)
+    assert.equal(await roth.getByRole('checkbox').isChecked(), true)
+    const plan = rows.filter({ hasText: '401(K) PLAN' })
+    assert.equal(await plan.getByRole('checkbox').isChecked(), false)
+    assert.equal(await plan.getByRole('checkbox').isDisabled(), true, 'nowhere to go: can’t be checked')
+    const offered = await plan.getByRole('combobox').locator('option').allInnerTexts()
+    assert.ok(!offered.includes('Brokerage') && !offered.includes('Roth IRA') && !offered.includes('House') && !offered.includes('Mortgage'), `offered: ${offered}`)
+    assert.ok(offered.includes('401k') && offered.includes('HSA'))
+    await plan.getByRole('combobox').selectOption({ label: '401k' })
+    assert.equal(await plan.getByRole('checkbox').isChecked(), true, 'picking an Account checks the row')
+    assert.match(await plan.innerText(), /First balance|since/)
+    // A row opens to list its Holdings, pending activity included.
+    await linked.locator('.fr-holdings summary').click()
+    assert.equal(await linked.locator('.fr-holdings li').count(), 4)
+    assert.match(await linked.locator('.fr-holdings').innerText(), /Pending activity[\s\S]*-\$87\.45/)
+    assert.match(await linked.innerText(), /\$12,327\.05/)
+    await page.screenshot({ path: `${output}/fidelity-review-${scheme}-${width}.png` })
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await sheet.waitFor({ state: 'detached' })
+
+    // Hide amounts covers every figure and quantity in the review.
+    await page.getByRole('button', { name: 'Hide amounts' }).click()
+    await pickPositions(page)
+    sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
+    await sheet.locator('.fr-row').first().locator('.fr-holdings summary').click()
+    const hiddenText = await sheet.innerText()
+    assert.doesNotMatch(hiddenText, /\$/, 'no dollar figure in the review')
+    assert.match(hiddenText, /•••• shares/, 'quantities are dots')
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Show amounts' }).click()
+
+    // Save: the link, then the Balance for the file's day, recorded by "Fidelity file".
+    await pickPositions(page)
+    sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
+    await sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' }).getByRole('combobox').selectOption({ label: '401k' })
+    await sheet.getByRole('button', { name: 'Save 3 balances' }).click()
+    await sheet.waitFor({ state: 'detached' })
+    await page.getByRole('status').filter({ hasText: /^Updated 3 accounts from Fidelity · [A-Z][a-z]{2} \d{1,2}$/ }).waitFor()
+    const row401k = page.locator('.nw-row').filter({ hasText: '401k' })
+    assert.match(await row401k.innerText(), /Fidelity · Updated today · Fidelity file[\s\S]*\$191,397\.94/)
+    await page.screenshot({ path: `${output}/fidelity-saved-${scheme}-${width}.png` })
+    await row401k.click()
+    sheet = page.getByRole('dialog', { name: '401k' })
+    assert.match(await sheet.locator('.balance-entry').first().innerText(), /Fidelity file[\s\S]*\$191,397\.94/)
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+
+    // The next upload remembers where each account went.
+    await pickPositions(page)
+    sheet = page.getByRole('dialog', { name: 'Import from Fidelity' })
+    assert.match(await sheet.locator('.fr-row').filter({ hasText: '401(K) PLAN' }).innerText(), /Goes to 401k[\s\S]*No change[\s\S]*Replaces your/)
+    await sheet.getByRole('button', { name: 'Cancel' }).click()
+    await context.close()
+  }
+}
+
 // The browser won't store anything: the page still opens showing amounts and the button still works.
 {
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: 'America/New_York' })
@@ -456,4 +547,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, Holdings, hidden amounts, saving with the Fidelity file label, links remembered); 390/1280px in both themes; no browser errors.')

@@ -247,6 +247,23 @@ export type Balance = {
   updatedAt?: string
 }
 
+/**
+ * A remembered choice for one Fidelity account in the positions file: the Account its Balances go to, or (issue 02)
+ * that it's ignored. One per Fidelity account number. Rules: src/lib/fidelityUpload.ts.
+ */
+export type FidelityLink = {
+  /** Fidelity's account number, in full. Never shown unmasked, searched, logged or given to an agent. */
+  id: string
+  /** The Account it goes to; unset when ignored. A link to a deleted Account counts as no link. */
+  accountId?: string
+  /** Left out of the review for good (issue 02). */
+  ignored?: boolean
+  /** Fidelity's name for the account, refreshed on each upload. */
+  name: string
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

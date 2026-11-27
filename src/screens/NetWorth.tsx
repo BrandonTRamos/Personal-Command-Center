@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
+import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
 import { Money } from '../components/Money'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
 import type { Account, Balance, NewTask, Task } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
+import { checkUploadDay, savedMessage, type UploadWrite } from '../lib/fidelityUpload'
+import { readFidelityFile, type FidelityFile } from '../lib/fidelityFile'
 import { readAmountsHidden, saveAmountsHidden, toggleLabel } from '../lib/hideAmounts'
 import {
   accountStatus,
@@ -97,6 +100,28 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     setReminderOff(true)
   }
 
+  // Import from Fidelity: the positions file is read here, on the device, and never uploaded, stored or logged.
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [fidelityFile, setFidelityFile] = useState<FidelityFile | null>(null)
+  const [importNote, setImportNote] = useState<{ error: boolean; text: string } | null>(null)
+  const pickFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0]
+    // Cleared so picking the same file again (say, after Cancel) reads it again.
+    e.target.value = ''
+    if (!picked) return
+    const read = readFidelityFile(await picked.text(), picked.name)
+    if (!read.ok) return setImportNote({ error: true, text: read.error })
+    const day = read.day ? checkUploadDay(read.day, today) : null
+    if (day && !day.ok) return setImportNote({ error: true, text: `${day.error} Nothing was saved.` })
+    setImportNote(null)
+    setFidelityFile(read)
+  }
+  const saveImport = (writes: UploadWrite[], day: string) => {
+    api.importFidelity(writes)
+    setImportNote({ error: false, text: savedMessage(writes, day, today) })
+    setFidelityFile(null)
+  }
+
 
   return (
     <>
@@ -181,6 +206,18 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   {needsUpdating}
                 </p>
               )}
+              <div className="nw-import stack-6">
+                <button type="button" className="btn nw-import-btn" onClick={() => fileInput.current?.click()}>
+                  <ArrowUpRightIcon size={16} />
+                  Import from Fidelity
+                </button>
+                <input ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="fidelity-file" onChange={(e) => void pickFile(e)} />
+                {importNote && (
+                  <p className={importNote.error ? 'nw-import-note account-error' : 'nw-import-note'} role={importNote.error ? 'alert' : 'status'}>
+                    {importNote.text}
+                  </p>
+                )}
+              </div>
               {offerReminder && <ReminderOffer onAccept={remindMonthly} onDecline={notNow} />}
               {reminderAdded && !offerReminder && (
                 <p className="nw-reminder-added" role="status">
@@ -254,6 +291,18 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             setEditing(null)
           }}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {fidelityFile && (
+        <FidelityReviewSheet
+          file={fidelityFile}
+          accounts={api.accounts}
+          balances={api.balances}
+          links={api.links}
+          today={today}
+          hidden={hidden}
+          onSave={saveImport}
+          onClose={() => setFidelityFile(null)}
         />
       )}
       {deleting && (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Balance } from '../data/types'
 import type { Write } from './eitherWrite'
-import { accountsFromRows, balanceFromRow, saveBalanceRow } from './netWorthRows'
+import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLinkRow } from './netWorthRows'
 
 const row = { id: 'a', name: 'Fidelity 401k', kind: 'retirement', heldAt: null, updateEvery: null, closedOn: null, createdAt: '2026-11-01T10:00:00Z', updatedAt: '2026-11-02T10:00:00Z' }
 
@@ -58,5 +58,31 @@ describe('saving a Balance', () => {
     const deleted = model('update')
     await saveBalanceRow(balance, true, deleted)
     expect(deleted.calls.map(([k]) => k)).toEqual(['update', 'create'])
+  })
+})
+
+describe('Fidelity links', () => {
+  it('turns empty fields into unset ones', () => {
+    const stored = { id: 'Z00000001', accountId: 'a', ignored: null, name: 'Individual', createdAt: 'c', updatedAt: 'u' }
+    expect(linkFromRow(stored)).toEqual({ id: 'Z00000001', accountId: 'a', name: 'Individual', createdAt: 'c', updatedAt: 'u' })
+    expect(linkFromRow({ ...stored, accountId: null, ignored: true })).toEqual({ id: 'Z00000001', ignored: true, name: 'Individual', createdAt: 'c', updatedAt: 'u' })
+  })
+
+  it('saves a link by its number, creating or updating and making the other write when that row appeared or went since', async () => {
+    const calls: [Write, object][] = []
+    const model = (refuse?: Write) => {
+      const write = (kind: Write) => async (input: object) => {
+        calls.push([kind, input])
+        return kind === refuse ? { errors: [{ message: 'The conditional request failed' }] } : {}
+      }
+      return { create: write('create'), update: write('update') }
+    }
+    await saveLinkRow({ id: 'Z1', accountId: 'a', name: 'Individual', updatedAt: 'shown' }, false, model())
+    await saveLinkRow({ id: 'Z1', accountId: 'a', name: 'Individual' }, true, model('update'))
+    expect(calls).toEqual([
+      ['create', { id: 'Z1', accountId: 'a', ignored: null, name: 'Individual' }],
+      ['update', { id: 'Z1', accountId: 'a', ignored: null, name: 'Individual' }],
+      ['create', { id: 'Z1', accountId: 'a', ignored: null, name: 'Individual' }],
+    ])
   })
 })

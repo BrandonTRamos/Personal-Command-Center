@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { mockNetWorth } from '../data/mockNetWorth'
-import type { Account, Balance } from '../data/types'
+import { mockFidelityLinks, mockNetWorth } from '../data/mockNetWorth'
+import type { Account, Balance, FidelityLink } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { accountLabel, type AccountFields } from './netWorth'
-import { accountsFromRows, balanceFromRow, saveBalanceRow } from './netWorthRows'
+import type { UploadWrite } from './fidelityUpload'
+import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLinkRow } from './netWorthRows'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { useOptimisticList } from './useOptimistic'
@@ -12,7 +13,9 @@ import { useSavedCopy } from './useSavedCopy'
 export type NetWorthApi = {
   accounts: Account[]
   balances: Balance[]
-  /** False until both lists (saved or live) have arrived. */
+  /** Which Account each Fidelity account number goes to (Import from Fidelity). Never shown unmasked. */
+  links: FidelityLink[]
+  /** False until the lists (saved or live) have arrived. */
   ready: boolean
   /**
    * An Account checked with `checkAccount`, with its id made by the caller so its first Balance (from `recordBalance`)
@@ -27,8 +30,13 @@ export type NetWorthApi = {
   deleteBalance: (balance: Balance) => void
   /** Closes an Account from a day checked with `checkClose`, or reopens it (null, checked with `checkReopen`). */
   setClosed: (id: string, closedOn: string | null) => void
-  /** Deletes an Account, then (once that has saved) its Balances. A failed delete puts it back with the red message. */
+  /** Deletes an Account, then (once that has saved) its Balances and Fidelity link. A failed delete puts it back with the red message. */
   deleteAccount: (id: string) => void
+  /**
+   * Saves a Fidelity file's review (`uploadWrites`): per row its link, then (once that has saved) its Balance. Rows are
+   * independent: one that fails is named in the red message and the others stand.
+   */
+  importFidelity: (writes: UploadWrite[]) => void
 }
 
 const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() })
@@ -47,9 +55,11 @@ function useLocalNetWorth(): NetWorthApi {
   const [demo] = useState(() => mockNetWorth(new Date()))
   const [accounts, setAccounts] = useState(demo.accounts)
   const [balances, setBalances] = useState(demo.balances)
+  const [links, setLinks] = useState(mockFidelityLinks)
   return {
     accounts,
     balances,
+    links,
     ready: true,
     addAccount: useCallback((account: Account, first?: Balance) => {
       setAccounts((prev) => [...prev, stamp(account)])
@@ -62,6 +72,13 @@ function useLocalNetWorth(): NetWorthApi {
     deleteAccount: useCallback((id: string) => {
       setAccounts((prev) => prev.filter((a) => a.id !== id))
       setBalances((prev) => prev.filter((b) => b.accountId !== id))
+      setLinks((prev) => prev.filter((l) => l.accountId !== id))
+    }, []),
+    importFidelity: useCallback((writes: UploadWrite[]) => {
+      const linked = writes.flatMap((w) => (w.link ? [stamp(w.link.link)] : []))
+      const recorded = writes.flatMap((w) => (w.balance ? [stamp(w.balance.balance)] : []))
+      setLinks((prev) => [...prev.filter((l) => !linked.some((n) => n.id === l.id)), ...linked])
+      setBalances((prev) => [...prev.filter((b) => !recorded.some((r) => r.id === b.id)), ...recorded])
     }, []),
   }
 }
@@ -72,8 +89,11 @@ function useBackendNetWorth(): NetWorthApi {
   const savedBalances = useSavedCopy<Balance>('netWorthBalances')
   const accounts = useOptimisticList<Account>(() => savedAccounts.saved ?? [])
   const balances = useOptimisticList<Balance>(() => savedBalances.saved ?? [])
+  const savedLinks = useSavedCopy<FidelityLink>('fidelityLinks')
+  const links = useOptimisticList<FidelityLink>(() => savedLinks.saved ?? [])
   const [accountsReady, setAccountsReady] = useState(savedAccounts.saved !== null)
   const [balancesReady, setBalancesReady] = useState(savedBalances.saved !== null)
+  const [linksReady, setLinksReady] = useState(savedLinks.saved !== null)
   const resumed = useResumeCount()
 
   const acceptAccounts = savedAccounts.accept
@@ -111,6 +131,25 @@ function useBackendNetWorth(): NetWorthApi {
     })
     return () => sub.unsubscribe()
   }, [acceptBalances, receiveBalances, resumed])
+
+  const acceptLinks = savedLinks.accept
+  const receiveLinks = links.receive
+  useEffect(() => {
+    const sub = client!.models.FidelityLink.observeQuery(paged()).subscribe({
+      next: ({ items, isSynced }) => {
+        const list = acceptLinks(() => items.map(linkFromRow), isSynced)
+        if (!list) return
+        receiveLinks(list)
+        setLinksReady(true)
+      },
+      error: (err) => {
+        setLinksReady(true)
+        // Never the rows themselves: they hold Fidelity account numbers.
+        console.error('Fidelity link subscription failed', err)
+      },
+    })
+    return () => sub.unsubscribe()
+  }, [acceptLinks, receiveLinks, resumed])
 
   const writeAccount = accounts.write
   const accountList = accounts.items
@@ -177,21 +216,60 @@ function useBackendNetWorth(): NetWorthApi {
   )
 
   const balanceList = balances.items
+  const linkList = links.items
+  const writeLink = links.write
   const deleteAccount = useCallback(
     (id: string) => {
       const account = accountList.find((a) => a.id === id)
       if (!account) return
       const history = balanceList.filter((b) => b.accountId === id)
+      const linked = linkList.filter((l) => l.accountId === id)
       void writeAccount(id, null, `delete “${accountLabel(account)}”`, () => client!.models.NetWorthAccount.delete({ id })).then((ok) => {
-        // Its Balances go once the Account's own delete has saved; until then (or if one fails) the rules ignore them.
+        // Its Balances and link go once the Account's own delete has saved; until then (or if one fails) the rules
+        // ignore them (a link to a deleted Account counts as no link).
         if (!ok) return
         for (const b of history) void writeBalance(b.id, null, `delete a balance for “${accountLabel(account)}”`, () => client!.models.NetWorthBalance.delete({ id: b.id }))
+        for (const l of linked) void writeLink(l.id, null, `delete the Fidelity link for “${accountLabel(account)}”`, () => client!.models.FidelityLink.delete({ id: l.id }))
       })
     },
-    [accountList, balanceList, writeAccount, writeBalance],
+    [accountList, balanceList, linkList, writeAccount, writeBalance, writeLink],
   )
 
-  return { accounts: accountList, balances: balanceList, ready: accountsReady && balancesReady, addAccount, updateAccount, saveBalance, deleteBalance, setClosed, deleteAccount }
+  const importFidelity = useCallback(
+    (writes: UploadWrite[]) => {
+      for (const { account, link, balance } of writes) {
+        const saveBalanceOf = () => {
+          if (balance) writeBalanceOf(account, balance.balance, balance.replaces)
+        }
+        if (!link) {
+          saveBalanceOf()
+          continue
+        }
+        // The link first, so a Balance never lands without the choice that put it there being remembered.
+        void writeLink(link.link.id, stamp(link.link), `save the Fidelity link for “${accountLabel(account)}”`, () =>
+          saveLinkRow(link.link, link.exists, { create: (row) => client!.models.FidelityLink.create(row), update: (row) => client!.models.FidelityLink.update(row) }),
+          { creates: !link.exists },
+        ).then((ok) => {
+          if (ok) saveBalanceOf()
+        })
+      }
+    },
+    [writeBalanceOf, writeLink],
+  )
+
+  return {
+    accounts: accountList,
+    balances: balanceList,
+    links: linkList,
+    ready: accountsReady && balancesReady && linksReady,
+    addAccount,
+    updateAccount,
+    saveBalance,
+    deleteBalance,
+    setClosed,
+    deleteAccount,
+    importFidelity,
+  }
 }
 
 /** The Net worth page's Accounts and Balances, and what can be done with them. */

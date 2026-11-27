@@ -256,6 +256,22 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * Which Account a Fidelity account in the positions file goes to (Net worth > Import from Fidelity), or that it's
+   * ignored. Id: Fidelity's account number, in full; it's shown masked and never searched, logged or given to an agent
+   * (the MCP function never reads this model). Rules: src/lib/fidelityUpload.ts. Written in the app only.
+   */
+  FidelityLink: a
+    .model({
+      /** The Account (NetWorthAccount id) it goes to; unset when ignored. A deleted Account counts as no link. */
+      accountId: a.string(),
+      /** Left out of the review for good (issue 02). */
+      ignored: a.boolean(),
+      /** Fidelity's name for the account, refreshed on each upload. */
+      name: a.string().required(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

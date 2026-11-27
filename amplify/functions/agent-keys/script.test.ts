@@ -27,6 +27,8 @@ describe('terminal key setup', () => {
       rmSync(capture)
       expect(() => execFileSync('bash', [script, 'Reader', outputs, 'get_today,unknown'], { env, stdio: 'pipe' })).toThrow()
       expect(() => readFileSync(capture)).toThrow()
+      expect(() => execFileSync('bash', [script, 'fidelity  File', outputs, 'get_today'], { env, stdio: 'pipe' })).toThrow()
+      expect(() => readFileSync(capture)).toThrow()
       execFileSync('bash', [script, 'Recorder', outputs, 'record_balance'], { env, stdio: 'pipe' })
       const named: string[] = JSON.parse(readFileSync(capture, 'utf8'))
       expect(JSON.parse(named[named.indexOf('--item') + 1]).scopes).toEqual({ SS: ['record_balance'] })
