@@ -71,7 +71,7 @@ Waiting for a Vendor to reply uses the ordinary Waiting on state with a follow-u
 ## Net worth
 
 **Net worth**:
-What Brandon owns minus what he owes, added up from the Balances of his Accounts. It is a number and its trend, not a view of what is inside each investment account. Credit cards and belongings such as cars are left out.
+What Brandon owns minus what he owes, added up from the Balances of his Accounts. It is a number and its trend. What is inside an investment Account (its Holdings) is kept beside it and never changes the figure. Credit cards and belongings such as cars are left out.
 _Avoid_: Portfolio, wealth, total balance
 
 **Account**:
@@ -89,6 +89,10 @@ _Avoid_: Liability, loan (a loan is one sort of Debt)
 **Balance**:
 An Account's dollar value on a given day, recorded by Brandon or an agent. For the house it is the estimated value; for a Debt, what is still owed. It can be recorded for today or any earlier day, at most one per Account per day, and it stands until a later one is recorded.
 _Avoid_: Value, amount, total
+
+**Holding**:
+One thing inside an investment Account on a given day, such as a fund, a stock, a coin or its cash, with its quantity and dollar value. Holdings come from the positions file Brandon downloads from Fidelity and say what an Account was made of that day.
+_Avoid_: Position (Fidelity's word), security, asset (an Asset is an Account's side of Net worth)
 
 **Out of date**:
 An Account whose latest Balance is older than its update rhythm allows (monthly for most, every six months for the house). The Net worth figure still counts its last Balance; the mark says not to trust it fully.
