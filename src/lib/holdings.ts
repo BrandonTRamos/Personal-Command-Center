@@ -58,11 +58,14 @@ const percentFormat = new Intl.NumberFormat('en-US', { style: 'percent', maximum
 /** A signed dollar change: "+$263.95", "-$219.60", "$0". */
 const signed = (centsValue: number) => (centsValue > 0 ? '+' : centsValue < 0 ? '-' : '') + formatMoney(Math.abs(centsValue) / 100)
 
-/** A day's Holdings as listed: largest value first (unreadable last), then by name. */
+/** A day's Holdings largest value first (unreadable last), then by name: the Account sheet's order and the agent tool's. */
+export const byValue = (holdings: readonly Holding[]): Holding[] =>
+  [...holdings].sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.name.localeCompare(b.name))
+
+/** A day's Holdings as listed, in `byValue` order. */
 export function holdingLines(record: HoldingsRecord, hidden = false): HoldingLine[] {
   const total = cents(record.total)
-  const sorted = [...record.holdings].sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.name.localeCompare(b.name))
-  return sorted.map((h: Holding) => {
+  return byValue(record.holdings).map((h: Holding) => {
     const gain = h.value !== null && h.costBasis !== null && h.costBasis > 0 ? cents(h.value) - cents(h.costBasis) : null
     return {
       name: h.name,

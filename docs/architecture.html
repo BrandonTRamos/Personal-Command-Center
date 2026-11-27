@@ -664,14 +664,15 @@ const FEATURES = [
   },
   {
     id: 'net-worth-agent-read', area: 'Net worth', name: 'An agent reads Net worth',
-    what: 'An agent whose key has the get_net_worth permission (off unless ticked, separate from recording) reads the figures in one call: Net worth today, Assets and Debts, totals by Kind, each open Account with its Balance, date, who recorded it and whether it is Out of date, the Closed Accounts, and Net worth at each month end for the last 1 to 120 months (default 24). Read-only.',
+    what: 'An agent whose key has the get_net_worth permission (off unless ticked, separate from recording) reads the figures in one call: Net worth today, Assets and Debts, totals by Kind, each open Account with its Balance, date, who recorded it and whether it is Out of date, the Closed Accounts, and Net worth at each month end for the last 1 to 120 months (default 24). With holdings: true, each open Account also carries its newest Holdings and their day. Read-only.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
     flow: [
       'The agent calls get_net_worth on the MCP endpoint, which checks the key holds that permission. Like record_balance it is in OPT_IN_SCOPES, so no default grants it; a key holding only record_balance is refused it, and one holding only get_net_worth cannot record.',
       'mcp/netWorth.ts reads the NetWorthAccount and NetWorthBalance rows and writes nothing. Every figure comes from netWorthOn in src/lib/netWorth.ts (the page\'s rule), so the totals add up from the Accounts it lists, in whole cents.',
       'History: netWorthOn at each of the last months month ends on or before today, oldest first, leaving out those before the first Balance, so it matches the page\'s chart on the same days. months outside 1 to 120, a non-number or an unknown argument is refused.',
+      'holdings: true (else false; anything else refused) also reads the NetWorthHoldings rows, only then: newestHoldings in src/lib/holdings.ts keeps each Account\'s newest record that still counts for its Balance, so one corrected, typed over or recorded over is left out. Items largest value first, missing values null; null for an Account with none; Closed Accounts carry none. As of that day, not live prices. Same permission; no Fidelity account number or link is ever returned.',
     ],
-    files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
+    files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'src/lib/holdings.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
   },
   {
     id: 'net-worth-fidelity', area: 'Net worth', name: 'Import from Fidelity',
@@ -692,6 +693,7 @@ const FEATURES = [
     flow: [
       'Save writes, per checked row, the link, then a NetWorthHoldings record (id = that day\'s Balance\'s, the Holdings and their total; no Fidelity account number), then the Balance. A second file for the same day replaces both.',
       'The rule (holdings.ts, pure, tested): a record counts only while a Balance with its id exists, was recorded by "Fidelity file" and has the record\'s total in whole cents. Anything else is treated as absent everywhere, so a correction, a typed Balance, an agent\'s record_balance or a delete hides it at once; the record is then deleted quietly as tidying.',
+      'An agent with the get_net_worth permission can ask for them (holdings: true): each open Account\'s newest counting set, by the same rule.',
       'Loaded per Account when its sheet opens (a secondary index on accountId), not with the page; the newest set per Account is saved on the device with the other Net worth data and cleared at sign-out. Deleting an Account reads its records afresh and deletes them after its Balances. Hide amounts turns quantities, values and gains into dots.',
     ],
     files: ['src/lib/holdings.ts', 'src/components/HoldingsList.tsx', 'src/components/AccountSheet.tsx', 'src/components/BalanceHistory.tsx', 'src/lib/useNetWorth.ts', 'src/lib/netWorthRows.ts', 'src/lib/fidelityUpload.ts', 'amplify/functions/mcp/netWorth.ts', 'amplify/data/resource.ts'],

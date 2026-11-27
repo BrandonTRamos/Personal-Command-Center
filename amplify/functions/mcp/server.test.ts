@@ -29,6 +29,7 @@ const store: Store = {
       if (holdingsDeleteFails) throw new Error('DynamoDB is down')
       holdingsRows.delete(id)
     },
+    holdings: async () => [...holdingsRows.values()],
   },
   vendors: {
     list: async () => [...vendorRows.values()],
@@ -1295,5 +1296,120 @@ describe('get_net_worth', () => {
     const defaults = as([...DEFAULT_SCOPES])
     expect((await defaults('tools/call', { name: 'get_net_worth', arguments: {} })).error.message).toMatch(/does not allow/)
     expect((await defaults('tools/list')).result.tools.map((t: { name: string }) => t.name)).not.toContain('get_net_worth')
+  })
+
+  describe('with holdings', () => {
+    const fund = (name: string, symbol: string, value: number | null, extra: Partial<HoldingsRecord['holdings'][number]> = {}) =>
+      ({ name, symbol, quantity: 10, price: value === null ? null : value / 10, value, costBasis: null, ...extra })
+    const record = (accountId: string, date: string, total: number, holdings: HoldingsRecord['holdings']) =>
+      holdingsRows.set(`${accountId}:${date}`, { id: `${accountId}:${date}`, accountId, date, total, holdings })
+    // The 401k: a file on Sep 15 (still counting) and on Oct 1, which an agent has since recorded over, so the newest
+    // counting set is Sep 15's. The brokerage: one file today. Cash: a record whose Balance was typed over by Brandon.
+    const files = () => {
+      put('k401', '2026-09-15', 265_000, 'Fidelity file')
+      record('k401', '2026-09-15', 265_000, [
+        fund('Pending activity', '', 1_000, { quantity: null, price: null }),
+        fund('BIG FUND', 'BIG', 200_000, { costBasis: 150_000 }),
+        fund('Unreadable', 'UNR', null),
+        fund('SMALL FUND', 'SML', 64_000),
+      ])
+      record('k401', '2026-10-01', 268_400.5, [fund('STALE', 'STL', 268_400.5)])
+      add({ id: 'kBrokerage', name: 'Brokerage', kind: 'investments', heldAt: 'Fidelity' })
+      put('kBrokerage', '2026-10-20', 12_327.05, 'Fidelity file')
+      record('kBrokerage', '2026-10-20', 12_327.05, [fund('CORE', 'SPAXX', 12_327.05)])
+      put('kCash', '2026-10-19', 3_000)
+      record('kCash', '2026-10-19', 3_258.88, [fund('TYPED OVER', 'TOV', 3_258.88)])
+      put('kOld', '2026-09-01', 41_000, 'Fidelity file')
+      record('kOld', '2026-09-01', 41_000, [fund('CLOSED FUND', 'CLS', 41_000)])
+    }
+
+    it('is left out unless holdings is true, leaving the result as it was', async () => {
+      files()
+      const plain = (await tool('get_net_worth', {})).result
+      expect((await tool('get_net_worth', { holdings: false })).result).toEqual(plain)
+      for (const a of plain.accounts) expect(a).not.toHaveProperty('holdings')
+      expect(JSON.stringify(plain)).not.toMatch(/FUND|SPAXX|holdings/i)
+    })
+
+    it('doesn’t read Holdings at all without it', async () => {
+      const unread: Store = { ...store, netWorth: { ...store.netWorth, holdings: async () => { throw new Error('read Holdings') } } }
+      const res = JSON.parse((await handleRequest(unread, {
+        method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_net_worth', arguments: { holdings: false } })),
+      })).body).result
+      expect(res.isError).toBeUndefined()
+    })
+
+    it('gives each open Account its newest Holdings that still count, largest value first, missing values null', async () => {
+      files()
+      const { result, error } = await tool('get_net_worth', { holdings: true })
+      expect(error).toBeUndefined()
+      const of = (id: string) => result.accounts.find((a: { id: string }) => a.id === id).holdings
+      expect(of('k401')).toEqual({
+        date: '2026-09-15',
+        items: [
+          { name: 'BIG FUND', symbol: 'BIG', quantity: 10, price: 20_000, value: 200_000, costBasis: 150_000 },
+          { name: 'SMALL FUND', symbol: 'SML', quantity: 10, price: 6_400, value: 64_000, costBasis: null },
+          { name: 'Pending activity', symbol: null, quantity: null, price: null, value: 1_000, costBasis: null },
+          { name: 'Unreadable', symbol: 'UNR', quantity: 10, price: null, value: null, costBasis: null },
+        ],
+      })
+      expect(of('kBrokerage')).toEqual({ date: '2026-10-20', items: [{ name: 'CORE', symbol: 'SPAXX', quantity: 10, price: 1_232.705, value: 12_327.05, costBasis: null }] })
+      // Typed over by Brandon, so its record no longer counts; none ever for the house or the mortgage.
+      expect(of('kCash')).toBeNull()
+      expect(of('kHouse')).toBeNull()
+      expect(of('kMortgage')).toBeNull()
+      // Everything else is as without holdings.
+      const plain = (await tool('get_net_worth', {})).result
+      expect({ ...result, accounts: result.accounts.map((a: Record<string, unknown>) => { const { holdings: _holdings, ...rest } = a; return rest }) }).toEqual(plain)
+    })
+
+    it('leaves out a record that no longer counts, and gives Closed Accounts none', async () => {
+      files()
+      const text = JSON.stringify((await tool('get_net_worth', { holdings: true })).result)
+      expect(text).not.toMatch(/STALE|TYPED OVER|CLOSED FUND/)
+      const { result } = await tool('get_net_worth', { holdings: true })
+      expect(result.closedAccounts).toEqual([{ id: 'kOld', name: 'Old IRA', kind: 'retirement', heldAt: 'Vanguard', closedOn: '2026-09-15' }])
+    })
+
+    it('refuses holdings that isn’t true or false, and other unknown arguments still', async () => {
+      for (const value of ['true', 1, 0, null, 'yes', {}]) expect((await tool('get_net_worth', { holdings: value })).error).toBe('holdings must be true or false.')
+      expect((await tool('get_net_worth', { holdings: true, account: 'k401' })).error).toBe('Unknown field: account')
+    })
+
+    it('needs no new permission: a key with get_net_worth reads them, one without is refused', async () => {
+      files()
+      const as = (scopes: string[]) => async (args: Record<string, unknown>) => JSON.parse((await handleRequest(
+        { ...store, authenticate: async () => ({ name: 'Limited', scopes: scopes as typeof TOOL_SCOPES[number][] }) },
+        { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_net_worth', arguments: args })) },
+      )).body)
+      const reader = await as(['get_net_worth'])({ holdings: true })
+      expect(reader.result.structuredContent.accounts[0].holdings.date).toBe('2026-09-15')
+      for (const scopes of [['record_balance'], [...DEFAULT_SCOPES]]) expect((await as(scopes)({ holdings: true })).error.message).toMatch(/does not allow/)
+    })
+
+    it('says Holdings are as of their day, not live prices', async () => {
+      const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools
+      const t = tools.find((t: { name: string }) => t.name === 'get_net_worth')
+      expect(t.description).toMatch(/as of the day/i)
+      expect(t.description).toMatch(/not live prices/i)
+      expect(t.inputSchema.properties.holdings.type).toBe('boolean')
+    })
+
+    it('never shows a Fidelity account number, in get_net_worth or record_balance', async () => {
+      files()
+      // Numbers as a file gives them, and as a link row would hold them; none are in any record an agent tool reads.
+      const numbers = ['Z00000001', 'Z00000002', '88800401', '0001', '0401']
+      const results = [
+        (await tool('get_net_worth', { holdings: true })).result,
+        (await tool('get_net_worth', {})).result,
+        (await tool('record_balance', {})).result,
+        (await tool('record_balance', { account: 'kBrokerage', amount: 12_400 })).result,
+      ]
+      for (const r of results) {
+        const text = JSON.stringify(r)
+        for (const n of numbers) expect(text).not.toContain(n)
+        expect(text).not.toMatch(/accountNumber|fidelityLink|ignored|link/i)
+      }
+    })
   })
 })

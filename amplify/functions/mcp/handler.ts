@@ -19,7 +19,7 @@ import type { GraphQLQuery } from 'aws-amplify/api'
 import { createKeyAuthenticator } from './access'
 import type { HomeFactStore, VendorStore } from './homeProfile'
 import type { NetWorthStore } from './netWorth'
-import { accountsFromRows, balanceFromRow, saveBalanceRow } from '../../../src/lib/netWorthRows'
+import { accountsFromRows, balanceFromRow, holdingsFromRow, saveBalanceRow } from '../../../src/lib/netWorthRows'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -183,6 +183,9 @@ const netWorth: NetWorthStore = {
   async deleteHoldings(id) {
     const res = await client.models.NetWorthHoldings.delete({ id })
     if (res.errors) throw new Error(`Delete failed: ${JSON.stringify(res.errors)}`)
+  },
+  async holdings() {
+    return (await listAll((nextToken) => client.models.NetWorthHoldings.list({ limit: PAGE_SIZE, nextToken }))).map(holdingsFromRow)
   },
 }
 
