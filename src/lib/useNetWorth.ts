@@ -5,6 +5,7 @@ import { backendConfigured, client } from './backend'
 import { dataSession, readCached, writeCached } from './dataCache'
 import { dropsHoldings, newestHoldings } from './holdings'
 import { accountLabel, type AccountFields } from './netWorth'
+import { withoutLink } from './fidelityLinks'
 import type { UploadWrite } from './fidelityUpload'
 import { accountsFromRows, balanceFromRow, holdingsFromRow, linkFromRow, saveBalanceRow, saveHoldingsRow, saveLinkRow } from './netWorthRows'
 import { PAGE_SIZE, paged } from './pageSize'
@@ -42,10 +43,16 @@ export type NetWorthApi = {
   /** Deletes an Account, then (once that has saved) its Balances, Holdings and Fidelity link. A failed delete puts it back with the red message. */
   deleteAccount: (id: string) => void
   /**
-   * Saves a Fidelity file's review (`uploadWrites`): per row its link, then (once that has saved) its Holdings, then its
-   * Balance. Rows are independent: one that fails is named in the red message and the others stand.
+   * Saves a Fidelity file's review (`uploadWrites`): per row its new Account (when it's new), then once that has saved
+   * its link, then once that has saved its Holdings, then its Balance; an ignored row only its link. Rows are
+   * independent: one that fails is named in the red message and the others stand.
    */
   importFidelity: (writes: UploadWrite[]) => void
+  /**
+   * Removes a Fidelity link (an Account's Remove link) or an ignore (the review's Stop ignoring): only the link record
+   * goes, so the next upload asks where that Fidelity account goes. Shown at once; put back with the red message if it fails.
+   */
+  removeLink: (link: FidelityLink) => void
 }
 
 const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() })
@@ -95,6 +102,8 @@ function useLocalNetWorth(): NetWorthApi {
       setLinks((prev) => prev.filter((l) => l.accountId !== id))
     }, []),
     importFidelity: useCallback((writes: UploadWrite[]) => {
+      const made = writes.flatMap((w) => (w.createAccount && w.account ? [stamp(w.account)] : []))
+      setAccounts((prev) => [...prev, ...made])
       const linked = writes.flatMap((w) => (w.link ? [stamp(w.link.link)] : []))
       const recorded = writes.flatMap((w) => (w.balance ? [stamp(w.balance.balance)] : []))
       const kept = writes.flatMap((w) => (w.holdings ? [stamp(w.holdings.record)] : []))
@@ -102,6 +111,7 @@ function useLocalNetWorth(): NetWorthApi {
       setHoldings((prev) => [...prev.filter((r) => !kept.some((k) => k.id === r.id)), ...kept])
       setBalances((prev) => [...prev.filter((b) => !recorded.some((r) => r.id === b.id)), ...recorded])
     }, []),
+    removeLink: useCallback((link: FidelityLink) => setLinks((prev) => withoutLink(prev, link.id)), []),
   }
 }
 
@@ -327,12 +337,14 @@ function useBackendNetWorth(): NetWorthApi {
 
   const importFidelity = useCallback(
     (writes: UploadWrite[]) => {
-      for (const { account, link, holdings: kept, balance } of writes) {
+      for (const { account, createAccount, link, holdings: kept, balance } of writes) {
+        // Named by its Account, else (Ignore) by Fidelity's name for it; never by its number.
+        const label = account ? accountLabel(account) : accountLabel({ name: link?.link.name ?? 'the account' })
         // Its Holdings before its Balance, so the Balance never shows without what it's made of.
         const saveBalanceOf = () => {
-          if (!balance) return
+          if (!account || !balance) return
           if (!kept) return void writeBalanceOf(account, balance.balance, balance.replaces)
-          void writeHoldings(kept.record.id, stamp(kept.record), `save the Holdings for “${accountLabel(account)}”`, () =>
+          void writeHoldings(kept.record.id, stamp(kept.record), `save the Holdings for “${label}”`, () =>
             saveHoldingsRow(kept.record, kept.exists, { create: (row) => client!.models.NetWorthHoldings.create(row), update: (row) => client!.models.NetWorthHoldings.update(row) }),
             { creates: !kept.exists },
           ).then((ok) => {
@@ -341,20 +353,40 @@ function useBackendNetWorth(): NetWorthApi {
             void writeBalanceOf(account, balance.balance, balance.replaces)
           })
         }
-        if (!link) {
-          saveBalanceOf()
+        // The link first, so a Balance never lands without the choice that put it there being remembered.
+        const saveLinkThenBalance = () => {
+          if (!link) return saveBalanceOf()
+          void writeLink(link.link.id, stamp(link.link), `save the Fidelity link for “${label}”`, () =>
+            saveLinkRow(link.link, link.exists, { create: (row) => client!.models.FidelityLink.create(row), update: (row) => client!.models.FidelityLink.update(row) }),
+            { creates: !link.exists },
+          ).then((ok) => {
+            if (ok) saveBalanceOf()
+          })
+        }
+        if (!createAccount || !account) {
+          saveLinkThenBalance()
           continue
         }
-        // The link first, so a Balance never lands without the choice that put it there being remembered.
-        void writeLink(link.link.id, stamp(link.link), `save the Fidelity link for “${accountLabel(account)}”`, () =>
-          saveLinkRow(link.link, link.exists, { create: (row) => client!.models.FidelityLink.create(row), update: (row) => client!.models.FidelityLink.update(row) }),
-          { creates: !link.exists },
-        ).then((ok) => {
-          if (ok) saveBalanceOf()
+        // A new Account first: when it fails, no link or Balance is left behind.
+        const { id, name, kind, heldAt, updateEvery } = account
+        void writeAccount(id, stamp(account), `add “${label}”`, () => client!.models.NetWorthAccount.create({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null }), {
+          creates: true,
+        }).then((ok) => {
+          if (ok) saveLinkThenBalance()
         })
       }
     },
-    [writeBalanceOf, writeLink, writeHoldings],
+    [writeAccount, writeBalanceOf, writeLink, writeHoldings],
+  )
+
+  const removeLink = useCallback(
+    (link: FidelityLink) => {
+      const account = link.ignored ? undefined : accountList.find((a) => a.id === link.accountId)
+      // Named by its Account, else by Fidelity's name for it; never by its number.
+      const action = link.ignored || !account ? `stop ignoring “${accountLabel({ name: link.name })}”` : `remove the Fidelity link for “${accountLabel(account)}”`
+      void writeLink(link.id, null, action, () => client!.models.FidelityLink.delete({ id: link.id }))
+    },
+    [accountList, writeLink],
   )
 
   // The newest set per Account is saved on the device (once the Balances it's checked against are in).
@@ -377,6 +409,7 @@ function useBackendNetWorth(): NetWorthApi {
     setClosed,
     deleteAccount,
     importFidelity,
+    removeLink,
   }
 }
 

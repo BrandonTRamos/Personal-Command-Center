@@ -166,6 +166,11 @@
 .account-lifecycle .btn { min-height: 44px; }
 .account-lifecycle-actions { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
 .account-lifecycle-actions .link-btn { min-height: 44px; font-size: 14px; }
+/* The Account's Fidelity link (Import from Fidelity), above Close and Delete. */
+.account-fidelity-link { padding-top: 14px; border-top: 1px solid var(--divider); }
+.account-fidelity-link .btn { min-height: 44px; }
+.account-fidelity-line { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.account-fidelity-name { font-weight: 600; overflow-wrap: anywhere; }
 /* The header's Hide amounts button beside +. */
 .nw-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
@@ -206,6 +211,13 @@
 .fr-section .field-hint { margin: 0; }
 .fr-plain-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .fr-plain-list li { display: flex; flex-direction: column; gap: 2px; }
+.fr-plain-list li.fr-ignored { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.fr-ignored-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.fr-unignore { flex: 0 0 auto; width: auto; min-height: 44px; padding: 0 16px; font-size: 14px; }
+.fr-new { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9rem); gap: 8px; margin-left: 30px; }
+.fr-new .field { min-height: 44px; }
+.fr-new .field-hint { grid-column: 1 / -1; margin: 0; }
+.fr-mark.account-error { color: var(--danger); }
 
 /* Holdings (Fidelity file, issue 04): a day's Holdings in the Account sheet and in an opened Balance history entry. */
 .holdings { display: flex; flex-direction: column; gap: 6px; }

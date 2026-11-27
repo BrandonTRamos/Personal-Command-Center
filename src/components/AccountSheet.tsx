@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type KeyboardEvent, type SubmitEvent } from 'react'
-import type { Account, AccountKind, Balance, HoldingsRecord, UpdateRhythm } from '../data/types'
+import type { Account, AccountKind, Balance, FidelityLink, HoldingsRecord, UpdateRhythm } from '../data/types'
 import { addDays, fromISODate, toISODate } from '../lib/dates'
 import {
   ACCOUNT_HELD_AT_MAX,
@@ -23,6 +23,7 @@ import {
 import { holdingsSection, replacesText } from '../lib/holdings'
 import { useSheet } from '../lib/useSheet'
 import { BalanceHistory } from './BalanceHistory'
+import { FidelityLinkSection } from './FidelityLinkSection'
 import { HoldingsList } from './HoldingsList'
 import { Money } from './Money'
 
@@ -49,6 +50,9 @@ type Props = {
   onSetClosed: (id: string, closedOn: string | null) => void
   /** Asks before deleting the Account and its Balances. */
   onDelete: (account: Account) => void
+  /** The Account's Fidelity link (`accountLink`), shown masked with Remove link; none for an unlinked Account. */
+  link?: FidelityLink
+  onRemoveLink?: (link: FidelityLink) => void
   onClose: () => void
 }
 
@@ -57,7 +61,7 @@ type Props = {
  * (today unless another day is picked), the Balance history, then its details. Changing the Kind says first that the
  * Account's whole history moves to the other group. At the bottom, Close account (on a day) or Reopen, and Delete.
  */
-export function AccountSheet({ account, accounts, balances, holdings = [], onLoadHoldings, today, hidden = false, onAdd, onUpdate, onBalance, onDeleteBalance, onSetClosed, onDelete, onClose }: Props) {
+export function AccountSheet({ account, accounts, balances, holdings = [], onLoadHoldings, today, hidden = false, onAdd, onUpdate, onBalance, onDeleteBalance, onSetClosed, onDelete, link, onRemoveLink, onClose }: Props) {
   const sheetRef = useSheet(onClose)
   const id = useId()
   const [name, setName] = useState(account?.name ?? '')
@@ -188,6 +192,7 @@ export function AccountSheet({ account, accounts, balances, holdings = [], onLoa
           <span className="field-hint">Marked Out of date when its balance is older than this.</span>
         </div>
 
+        {account && link && onRemoveLink && <FidelityLinkSection account={account} link={link} onRemove={onRemoveLink} />}
         {account && <AccountLifecycle account={account} accounts={accounts} balances={balances} today={today} onSetClosed={onSetClosed} onDelete={() => onDelete(account)} />}
 
         {shownError && (

@@ -10,15 +10,15 @@ Follow the spec's Links section.
 
 **Status:** ready-for-agent
 
-- [ ] A linked Account's sheet shows "Fidelity ••" and the number's last four characters, with Fidelity's name for the account; an unlinked Account shows nothing
-- [ ] Remove link asks first, then removes only the link: the Account, its Balances and its "Fidelity file" labels are unchanged
-- [ ] After a link is removed, the next upload treats that Fidelity account as unlinked, and the Account is offered as a place for it again
-- [ ] A Closed Account's sheet shows its link and can remove it
-- [ ] "Stop ignoring" on an ignored Fidelity account moves it into the review's rows at once, unlinked, without closing the review
-- [ ] Both changes show at once and are undone with the red message if saving fails
-- [ ] The full account number is never shown
-- [ ] The browser check covers removing a link and bringing back an ignored account
-- [ ] `AGENTS.md`, `docs/architecture.html` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] A linked Account's sheet shows "Fidelity ••" and the number's last four characters, with Fidelity's name for the account; an unlinked Account shows nothing
+- [x] Remove link asks first, then removes only the link: the Account, its Balances and its "Fidelity file" labels are unchanged
+- [x] After a link is removed, the next upload treats that Fidelity account as unlinked, and the Account is offered as a place for it again
+- [x] A Closed Account's sheet shows its link and can remove it
+- [x] "Stop ignoring" on an ignored Fidelity account moves it into the review's rows at once, unlinked, without closing the review
+- [x] Both changes show at once and are undone with the red message if saving fails
+- [x] The full account number is never shown
+- [x] The browser check covers removing a link and bringing back an ignored account
+- [x] `AGENTS.md`, `docs/architecture.html` and `CHANGELOG.md` are updated as the Working preferences in `AGENTS.md` require
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
