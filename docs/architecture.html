@@ -472,7 +472,7 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',

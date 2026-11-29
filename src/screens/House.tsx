@@ -23,7 +23,7 @@ import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import '../house.css'
 
 type View = 'upcoming' | 'checklist' | 'history' | 'home'
-const VIEWS: [View, string][] = [['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History'], ['home', 'Home']]
+const VIEWS: [View, string][] = [['home', 'Home'], ['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History']]
 type Filter = 'active' | 'needs' | 'archived'
 
 type Props = {

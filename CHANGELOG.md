@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-11-29
+
+### Changed
+- The Home tab is now first on the House page on your phone and computer.
+
 ## 2026-11-26
 
 ### Added
