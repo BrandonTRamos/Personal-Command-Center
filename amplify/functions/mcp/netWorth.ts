@@ -2,8 +2,10 @@
 // record_balance never returns a dollar amount: a key with only that permission can't learn Brandon's figures. Reading
 // them is get_net_worth, its own permission (both opt-in, OPT_IN_SCOPES in agent-keys/policy.ts).
 import type { Account, Balance, HoldingsRecord } from '../../../src/data/types'
+import { isISODate } from '../../../src/lib/dates'
 import { byValue, dropsHoldings, newestHoldings } from '../../../src/lib/holdings'
 import { balanceOn, byAccountName, closedAccounts, freshness, isClosed, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
+import { historyStart } from '../../../src/lib/netWorthChart'
 import { validateKeys } from './house'
 
 export type NetWorthStore = {
@@ -18,6 +20,8 @@ export type NetWorthStore = {
   deleteHoldings(id: string): Promise<void>
   /** Every Holdings record, read only for get_net_worth with holdings: true. Whether one counts is decided here, not by the store. */
   holdings(): Promise<HoldingsRecord[]>
+  /** The configured Net worth history start date (`YYYY-MM-DD`), or null when unset (start from the first Balance). */
+  startDate(): Promise<string | null>
 }
 
 /** A refusal the agent reads as text (server.ts shows only these and HouseError). */
@@ -124,15 +128,22 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
     throw new NetWorthError(`months must be a whole number from 1 to ${MONTHS_MAX}.`)
   }
   if (args.holdings !== undefined && typeof args.holdings !== 'boolean') throw new NetWorthError('holdings must be true or false.')
-  const [accounts, balances, records] = await Promise.all([store.accounts(), store.balances(), args.holdings ? store.holdings() : undefined])
+  const [accounts, balances, startDate, records] = await Promise.all([
+    store.accounts(),
+    store.balances(),
+    store.startDate(),
+    args.holdings ? store.holdings() : undefined,
+  ])
   // Each Account's newest Holdings that still count for their Balance (holdingsCount), keyed by Account.
   const held = records && new Map(newestHoldings(records, balances).map((r) => [r.accountId, r]))
   const day = netWorthOn(accounts, balances, today)
-  // Before the first Balance nothing is known, so (like the chart) no month end before it is given.
-  const ids = new Set(accounts.map((a) => a.id))
-  const first = balances.filter((b) => ids.has(b.accountId)).map((b) => b.date).sort()[0]
+  // Before the first Balance nothing is known, and never before the configured start date (like the chart, earlier
+  // Balances still carry forward into later dates via netWorthOn).
+  const floor = historyStart(accounts, balances, today, startDate)
+  const historyStartDate = startDate && isISODate(startDate) ? startDate : null
   return {
     asOf: today,
+    startDate: historyStartDate,
     netWorth: day.netWorth,
     assets: day.assets,
     debts: day.debts,
@@ -145,7 +156,7 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
     })),
     closedAccounts: closedAccounts(accounts, today).map((a) => ({ id: a.id, name: a.name, kind: a.kind, heldAt: a.heldAt ?? null, closedOn: a.closedOn! })),
     history: monthEnds(today, months)
-      .filter((date) => first !== undefined && date >= first)
+      .filter((date) => floor !== undefined && date >= floor)
       .map((date) => ({ date, netWorth: netWorthOn(accounts, balances, date).netWorth })),
   }
 }

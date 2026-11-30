@@ -115,6 +115,29 @@
 .nw-chart-dates { display: flex; margin-right: 48px; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .nw-chart-empty { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .nw-periods { margin-top: 8px; }
+.nw-start-date-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 10px 2px 0;
+  border: none;
+  border-top: 1px solid var(--divider);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.nw-start-date-btn:active { opacity: 0.65; }
+.nw-start-date-btn > svg { flex-shrink: 0; color: var(--text-muted); }
+.nw-start-date-value { margin-left: auto; color: var(--text); font-weight: 700; }
+.nw-start-date-clear { align-self: flex-start; min-height: 44px; font-size: 14px; }
+@media (hover: hover) { .nw-start-date-btn:hover { color: var(--text); } }
 
 /* The Account sheet: a Balance's amount and day side by side, and its history. */
 .account-balance-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 10px; }

@@ -293,6 +293,15 @@ export type FidelityLink = {
   updatedAt?: string
 }
 
+/** Single shared row (id "default") for Net worth settings (src/lib/netWorthSettings.ts). */
+export type NetWorthSettings = {
+  id: string
+  /** Earliest day shown in the chart, change line and agent history (`YYYY-MM-DD`), or null for the first Balance. */
+  startDate: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
 /** An HTML briefing an agent published. The page itself is loaded separately (useBriefings `load`). */
 export type Briefing = {
   id: string

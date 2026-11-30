@@ -20,6 +20,7 @@ import { createKeyAuthenticator } from './access'
 import type { HomeFactStore, VendorStore } from './homeProfile'
 import type { NetWorthStore } from './netWorth'
 import { accountsFromRows, balanceFromRow, holdingsFromRow, saveBalanceRow } from '../../../src/lib/netWorthRows'
+import { NET_WORTH_SETTINGS_ID, startDateFromRow } from '../../../src/lib/netWorthSettings'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -186,6 +187,11 @@ const netWorth: NetWorthStore = {
   },
   async holdings() {
     return (await listAll((nextToken) => client.models.NetWorthHoldings.list({ limit: PAGE_SIZE, nextToken }))).map(holdingsFromRow)
+  },
+  async startDate() {
+    const { data, errors } = await client.models.NetWorthSettings.get({ id: NET_WORTH_SETTINGS_ID })
+    if (errors?.length) throw new Error(`Get failed: ${JSON.stringify(errors)}`)
+    return startDateFromRow(data)
   },
 }
 

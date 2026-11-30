@@ -6,8 +6,14 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-11-29
 
+### Added
+- Set a Net worth history start date from the Net worth page ("History starts" at the bottom of the top card). It defaults to Friday, Nov 27, 2026 (when all accounts were entered), so the chart, the "Up/Down … since …" change line and agent Net worth history skip earlier partial-entry days while still carrying forward balances recorded before then. Tap it anytime to pick another day or clear it back to your first balance; the choice syncs across your devices and agents.
+
 ### Changed
 - The Home tab is now first on the House page on your phone and computer.
+
+### Behind the scenes
+- One small new database table (`NetWorthSettings`, a single row) stores the Net worth history start date so the app and MCP agents share it. It costs well under a cent a month.
 
 ## 2026-11-26
 

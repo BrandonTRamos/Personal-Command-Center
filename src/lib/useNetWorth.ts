@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { mockFidelityLinks, mockNetWorth } from '../data/mockNetWorth'
-import type { Account, Balance, FidelityLink, HoldingsRecord } from '../data/types'
+import type { Account, Balance, FidelityLink, HoldingsRecord, NetWorthSettings } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { dropsHoldings } from './holdings'
 import { accountLabel, type AccountFields } from './netWorth'
@@ -8,6 +8,7 @@ import { removeLinkAction, withoutLink } from './fidelityLinks'
 import { saveUpload, type UploadOutcome, type UploadSaves } from './fidelitySave'
 import type { UploadWrite } from './fidelityUpload'
 import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLinkRow } from './netWorthRows'
+import { NET_WORTH_SETTINGS_ID, saveNetWorthSettingsRow, settingsFromRow, startDateFromRow } from './netWorthSettings'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { useHoldings } from './useHoldings'
@@ -57,6 +58,10 @@ export type NetWorthApi = {
    * goes, so the next upload asks where that Fidelity account goes. Shown at once; put back with the red message if it fails.
    */
   removeLink: (link: FidelityLink) => void
+  /** Earliest day shown in the chart, change line and agent history (`YYYY-MM-DD`), or null for the first Balance. */
+  startDate: string | null
+  /** Saves the shared Net worth history start date (`YYYY-MM-DD` or null for the first Balance). */
+  setStartDate: (startDate: string | null) => void
 }
 
 const stamp = <T>(row: T): T => ({ ...row, updatedAt: new Date().toISOString() })
@@ -80,6 +85,7 @@ function useLocalNetWorth(): NetWorthApi {
   const [balances, setBalances] = useState(demo.balances)
   const [links, setLinks] = useState(mockFidelityLinks)
   const [holdings, setHoldings] = useState(demo.holdings)
+  const [startDate, setStartDate] = useState<string | null>(null)
   return {
     accounts,
     balances,
@@ -120,6 +126,8 @@ function useLocalNetWorth(): NetWorthApi {
       [],
     ),
     removeLink: useCallback((link: FidelityLink) => setLinks((prev) => withoutLink(prev, link.id)), []),
+    startDate,
+    setStartDate,
   }
 }
 
@@ -131,9 +139,12 @@ function useBackendNetWorth(): NetWorthApi {
   const balances = useOptimisticList<Balance>(() => savedBalances.saved ?? [])
   const savedLinks = useSavedCopy<FidelityLink>('fidelityLinks')
   const links = useOptimisticList<FidelityLink>(() => savedLinks.saved ?? [])
+  const savedSettings = useSavedCopy<NetWorthSettings>('netWorthSettings')
+  const settings = useOptimisticList<NetWorthSettings>(() => savedSettings.saved ?? [])
   const [accountsReady, setAccountsReady] = useState(savedAccounts.saved !== null)
   const [balancesReady, setBalancesReady] = useState(savedBalances.saved !== null)
   const [linksReady, setLinksReady] = useState(savedLinks.saved !== null)
+  const [settingsReady, setSettingsReady] = useState(savedSettings.saved !== null)
   const resumed = useResumeCount()
 
   const holdings = useHoldings(balances.items, balancesReady)
@@ -193,6 +204,24 @@ function useBackendNetWorth(): NetWorthApi {
     })
     return () => sub.unsubscribe()
   }, [acceptLinks, receiveLinks, resumed])
+
+  const acceptSettings = savedSettings.accept
+  const receiveSettings = settings.receive
+  useEffect(() => {
+    const sub = client!.models.NetWorthSettings.observeQuery(paged()).subscribe({
+      next: ({ items, isSynced }) => {
+        const list = acceptSettings(() => items.filter((r) => r.id === NET_WORTH_SETTINGS_ID).map(settingsFromRow), isSynced)
+        if (!list) return
+        receiveSettings(list)
+        setSettingsReady(true)
+      },
+      error: (err) => {
+        setSettingsReady(true)
+        console.error('Net worth settings subscription failed', err)
+      },
+    })
+    return () => sub.unsubscribe()
+  }, [acceptSettings, receiveSettings, resumed])
 
   const writeAccount = accounts.write
   const accountList = accounts.items
@@ -303,13 +332,31 @@ function useBackendNetWorth(): NetWorthApi {
     [accountList, writeLink],
   )
 
+  const settingsRow = settings.items.find((r) => r.id === NET_WORTH_SETTINGS_ID)
+  const startDate = startDateFromRow(settingsRow)
+  const writeSettings = settings.write
+  const setStartDate = useCallback(
+    (nextDate: string | null) => {
+      const exists = Boolean(settingsRow)
+      const next: NetWorthSettings = { id: NET_WORTH_SETTINGS_ID, startDate: nextDate }
+      void writeSettings(
+        NET_WORTH_SETTINGS_ID,
+        stamp(next),
+        'save the Net worth start date',
+        () => saveNetWorthSettingsRow(next, exists, client!.models.NetWorthSettings),
+        { creates: !exists },
+      )
+    },
+    [settingsRow, writeSettings],
+  )
+
   return {
     accounts: accountList,
     balances: balanceList,
     links: linkList,
     holdings: holdings.items,
     loadHoldings: holdings.load,
-    ready: accountsReady && balancesReady && linksReady,
+    ready: accountsReady && balancesReady && linksReady && settingsReady,
     addAccount,
     updateAccount,
     saveBalance,
@@ -318,6 +365,8 @@ function useBackendNetWorth(): NetWorthApi {
     deleteAccount,
     importFidelity,
     removeLink,
+    startDate,
+    setStartDate,
   }
 }
 

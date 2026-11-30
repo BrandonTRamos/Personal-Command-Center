@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { axisMoney, changeLine, chartGeometry, nearestPoint, netWorthChange, netWorthChart, periodStart, pointLabel, type ChartPoint } from './netWorthChart'
+import { axisMoney, changeLine, chartGeometry, historyStart, nearestPoint, netWorthChange, netWorthChart, periodStart, pointLabel, type ChartPoint } from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (accountId: string, date: string, amount: number): Balance => ({ id: `${accountId}:${date}`, accountId, date, amount })
@@ -62,6 +62,123 @@ describe('netWorthChart', () => {
     const steady = [balance('k', '2025-01-01', 100_000), balance('k', '2026-06-01', 100_000)]
     const points = netWorthChart([...accounts, late], [...steady, balance('h', '2025-01-01', 400_000)], '1y', today)
     expect(points.map((p) => p.netWorth)).toEqual([500_000, 500_000, 500_000])
+  })
+
+  describe('with a tracking start date', () => {
+    it('starts on the configured start date while carrying forward earlier Balances (Nov 26-27 setup)', () => {
+      const nov29 = '2026-11-29'
+      const setupAccounts = [
+        account({ id: 'a1', name: '401k', kind: 'retirement' }),
+        account({ id: 'a2', name: 'Checking', kind: 'cash' }),
+        account({ id: 'a3', name: 'Brokerage', kind: 'investments' }),
+      ]
+      const setupBalances = [
+        balance('a1', '2026-11-26', 2_000_000),
+        balance('a2', '2026-11-26', 156_980.2),
+        balance('a3', '2026-11-27', 224_518.35),
+        balance('a2', '2026-11-28', 157_980.2),
+      ]
+      // Without startDate, the chart starts on Nov 26 and shows an artificial jump when a3 is added on Nov 27.
+      const withoutFloor = netWorthChart(setupAccounts, setupBalances, '1y', nov29)
+      expect(withoutFloor[0]).toEqual({ date: '2026-11-26', netWorth: 2_156_980.2 })
+
+      // With startDate = 2026-11-27, Nov 26 is omitted as a point, but a1 and a2 carry forward into Nov 27.
+      for (const period of ['3m', '1y', 'all'] as const) {
+        const points = netWorthChart(setupAccounts, setupBalances, period, nov29, '2026-11-27')
+        expect(points).toEqual([
+          { date: '2026-11-27', netWorth: 2_381_498.55 },
+          { date: '2026-11-28', netWorth: 2_382_498.55 },
+          { date: '2026-11-29', netWorth: 2_382_498.55 },
+        ])
+        expect(changeLine(netWorthChange(points), nov29)).toBe('Up $1,000 (0%) since Nov 27')
+      }
+    })
+
+    it('lets shorter periods start after startDate while clamping longer periods and All to startDate', () => {
+      const later = '2027-06-01'
+      const multiBalances = [
+        balance('k', '2026-11-26', 100_000),
+        balance('k', '2026-11-27', 120_000),
+        balance('k', '2027-02-01', 125_000),
+        balance('k', '2027-04-01', 130_000),
+      ]
+      expect(netWorthChart(accounts, multiBalances, '3m', later, '2026-11-27')).toEqual([
+        { date: '2027-03-01', netWorth: 125_000 },
+        { date: '2027-04-01', netWorth: 130_000 },
+        { date: '2027-06-01', netWorth: 130_000 },
+      ])
+      expect(netWorthChart(accounts, multiBalances, '1y', later, '2026-11-27').map((p) => p.date)).toEqual([
+        '2026-11-27',
+        '2027-02-01',
+        '2027-04-01',
+        '2027-06-01',
+      ])
+      expect(netWorthChart(accounts, multiBalances, 'all', later, '2026-11-27').map((p) => p.date)).toEqual([
+        '2026-11-27',
+        '2027-02-01',
+        '2027-04-01',
+        '2027-06-01',
+      ])
+    })
+
+    it('never starts before the first Balance when all Balances are after startDate', () => {
+      const dec15 = '2026-12-15'
+      const afterStart = [balance('k', '2026-12-01', 100_000), balance('k', '2026-12-10', 105_000)]
+      for (const period of ['3m', '1y', 'all'] as const) {
+        expect(netWorthChart(accounts, afterStart, period, dec15, '2026-11-27')).toEqual([
+          { date: '2026-12-01', netWorth: 100_000 },
+          { date: '2026-12-10', netWorth: 105_000 },
+          { date: dec15, netWorth: 105_000 },
+        ])
+      }
+    })
+
+    it('degrades gracefully to a single point (no change line) when startDate is today or later', () => {
+      for (const startDate of [today, '2026-12-01']) {
+        for (const period of ['3m', '1y', 'all'] as const) {
+          const points = netWorthChart(accounts, balances, period, today, startDate)
+          expect(points).toEqual([{ date: today, netWorth: 82_000 }])
+          expect(netWorthChange(points)).toBeNull()
+          expect(changeLine(netWorthChange(points), today)).toBe('')
+        }
+      }
+    })
+
+    it('carries forward earlier Balances when startDate is after all Balances but before today', () => {
+      const nov29 = '2026-11-29'
+      const onlyNov26 = [balance('k', '2026-11-26', 250_000)]
+      const points = netWorthChart(accounts, onlyNov26, '1y', nov29, '2026-11-27')
+      expect(points).toEqual([
+        { date: '2026-11-27', netWorth: 250_000 },
+        { date: nov29, netWorth: 250_000 },
+      ])
+      expect(changeLine(netWorthChange(points), nov29)).toBe('No change since Nov 27')
+    })
+
+    it('stays a single point at today when there are no Balances at all', () => {
+      expect(netWorthChart(accounts, [], '1y', '2026-11-29', '2026-11-27')).toEqual([{ date: '2026-11-29', netWorth: 0 }])
+      expect(historyStart(accounts, [], '2026-11-29', '2026-11-27')).toBeUndefined()
+    })
+
+    it('leaves out closing days earlier than startDate while keeping ones after it', () => {
+      const closedBefore = account({ id: 'old', name: 'Old', kind: 'cash', closedOn: '2026-09-15' })
+      const closedAfter = account({ id: 'recent', name: 'Recent', kind: 'cash', closedOn: '2026-11-10' })
+      const b = [
+        balance('k', '2026-08-01', 100_000),
+        balance('old', '2026-08-01', 5_000),
+        balance('recent', '2026-08-01', 10_000),
+      ]
+      expect(netWorthChart([...accounts, closedBefore, closedAfter], b, 'all', today, '2026-10-01')).toEqual([
+        { date: '2026-10-01', netWorth: 110_000 },
+        { date: '2026-11-10', netWorth: 100_000 },
+        { date: today, netWorth: 100_000 },
+      ])
+    })
+
+    it('ignores null, undefined or invalid startDate', () => {
+      expect(netWorthChart(accounts, balances, 'all', today, null)).toEqual(netWorthChart(accounts, balances, 'all', today))
+      expect(netWorthChart(accounts, balances, 'all', today, 'not-a-date')).toEqual(netWorthChart(accounts, balances, 'all', today))
+    })
   })
 })
 
