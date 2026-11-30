@@ -20,6 +20,7 @@ const accountRows = new Map<string, Account>()
 const balanceRows = new Map<string, Balance>()
 const holdingsRows = new Map<string, HoldingsRecord>()
 let holdingsDeleteFails = false
+let netWorthStartDate: string | null = null
 const store: Store = {
   netWorth: {
     accounts: async () => [...accountRows.values()],
@@ -30,6 +31,7 @@ const store: Store = {
       holdingsRows.delete(id)
     },
     holdings: async () => [...holdingsRows.values()],
+    startDate: async () => netWorthStartDate,
   },
   vendors: {
     list: async () => [...vendorRows.values()],
@@ -137,6 +139,7 @@ beforeEach(() => {
   balanceRows.clear()
   holdingsRows.clear()
   holdingsDeleteFails = false
+  netWorthStartDate = null
   notes = []
   followUps = []
   orders = []
@@ -1235,9 +1238,35 @@ describe('get_net_worth', () => {
 
   it('defaults to 24 months, leaving out month ends before the first Balance', async () => {
     const { result } = await tool('get_net_worth', {})
+    expect(result.startDate).toBeNull()
     expect(result.history.map((h: { date: string }) => h.date)).toEqual([
       '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30',
     ])
+    expect(result.history[0]).toEqual({ date: '2026-01-31', netWorth: 612_000 })
+  })
+
+  it('omits month ends before the configured startDate while still carrying forward earlier Balances', async () => {
+    netWorthStartDate = '2026-08-15'
+    const { result } = await tool('get_net_worth', {})
+    expect(result.startDate).toBe('2026-08-15')
+    // Jul 31 and earlier are omitted; Aug 31 still carries forward kHouse (Jan 10) and kOld (Aug 1).
+    expect(result.history).toEqual([
+      { date: '2026-08-31', netWorth: 913_250 },
+      { date: '2026-09-30', netWorth: 461_999.75 },
+    ])
+    const chart = netWorthChart([...accountRows.values()], [...balanceRows.values()], 'all', '2026-10-20', netWorthStartDate)
+    const shared = chart.filter(p => result.history.some((h: { date: string }) => h.date === p.date))
+    expect(shared.map(p => p.date)).toEqual(['2026-08-31', '2026-09-30'])
+    for (const p of shared) expect(result.history.find((h: { date: string }) => h.date === p.date).netWorth).toBe(p.netWorth)
+  })
+
+  it('returns empty history when startDate is after the latest month end, and never starts before the first Balance', async () => {
+    netWorthStartDate = '2026-10-01'
+    expect((await tool('get_net_worth', {})).result.history).toEqual([])
+    // When startDate is earlier than the first Balance (2026-01-10), earlier month ends are still omitted.
+    netWorthStartDate = '2025-06-01'
+    const { result } = await tool('get_net_worth', {})
+    expect(result.startDate).toBe('2025-06-01')
     expect(result.history[0]).toEqual({ date: '2026-01-31', netWorth: 612_000 })
   })
 

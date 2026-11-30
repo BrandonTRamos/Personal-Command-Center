@@ -4,10 +4,11 @@ import { AccountSheet } from '../components/AccountSheet'
 import { holdingsCount } from '../lib/holdings'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
-import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { ArrowUpRightIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
 import { Money } from '../components/Money'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
+import { NetWorthStartDateSheet } from '../components/NetWorthStartDateSheet'
 import type { Account, Balance, NewTask, Task } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { checkUploadDay, savedMessage, type UploadWrite } from '../lib/fidelityUpload'
@@ -30,6 +31,7 @@ import {
   type KindShare,
 } from '../lib/netWorth'
 import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
+import { chartEmptyMessage, startDateLabel } from '../lib/netWorthSettings'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
@@ -60,6 +62,8 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   const editAccount = editing?.id ? api.accounts.find((a) => a.id === editing.id) : undefined
   // The Account waiting on Delete's confirmation.
   const [deleting, setDeleting] = useState<Account | null>(null)
+  // The history start date sheet.
+  const [editingStartDate, setEditingStartDate] = useState(false)
 
   const day = useMemo(() => netWorthOn(api.accounts, api.balances, today), [api.accounts, api.balances, today])
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD)
@@ -73,7 +77,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     setHidden(next)
     setAnnounced(next ? 'Amounts hidden' : 'Amounts shown')
   }
-  const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today), [api.accounts, api.balances, period, today])
+  const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today, api.startDate), [api.accounts, api.balances, period, today, api.startDate])
   const change = changeLine(netWorthChange(points), today, hidden)
   const count = api.accounts.length
   const closed = useMemo(() => closedAccounts(api.accounts, today), [api.accounts, today])
@@ -191,7 +195,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   <Money amount={day.netWorth} hidden={hidden} />
                 </strong>
                 {change && <span className="nw-change">{change}</span>}
-                {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} /> : <p className="nw-chart-empty">Record a balance for an earlier day to see how your Net worth changes.</p>}
+                {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} /> : <p className="nw-chart-empty">{chartEmptyMessage(api.startDate, today)}</p>}
                 {points.length > 1 && (
                   <div className="segmented three nw-periods" role="group" aria-label="Period">
                     {PERIODS.map((p) => (
@@ -215,6 +219,12 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                     </strong>
                   </div>
                 </div>
+                <button type="button" className="nw-start-date-btn" onClick={() => setEditingStartDate(true)}>
+                  <CalendarIcon size={15} />
+                  <span>History starts</span>
+                  <span className="nw-start-date-value">{startDateLabel(api.startDate, today)}</span>
+                  <ChevronRightIcon size={16} />
+                </button>
               </section>
               {day.shares.length > 0 && <KindBar shares={day.shares} />}
               {needsUpdating && (
@@ -340,6 +350,14 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             setDeleting(null)
           }}
           onClose={() => setDeleting(null)}
+        />
+      )}
+      {editingStartDate && (
+        <NetWorthStartDateSheet
+          startDate={api.startDate}
+          today={today}
+          onSave={api.setStartDate}
+          onClose={() => setEditingStartDate(false)}
         />
       )}
     </>

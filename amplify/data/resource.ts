@@ -302,6 +302,18 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  /**
+   * Single row (id "default"): shared settings for the Net worth page and MCP get_net_worth.
+   * `startDate` (`YYYY-MM-DD`, today or earlier) is the earliest day shown in the chart, change line and agent history
+   * (Balances recorded earlier still carry forward). Missing row = DEFAULT_NET_WORTH_START_DATE; null on an existing
+   * row = cleared (start from the earliest Balance). Rules: src/lib/netWorthSettings.ts.
+   */
+  NetWorthSettings: a
+    .model({
+      startDate: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()]),
+
   /** A labelled link button on a brief item. */
   BriefLink: a.customType({
     label: a.string().required(),

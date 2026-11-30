@@ -1,7 +1,7 @@
 // Net worth over time: the chart's periods and points, the change line, and the chart's geometry and readout.
 // Pure (no DOM or AWS imports), next to the rules in netWorth.ts; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, Balance } from '../data/types'
-import { fromISODate } from './dates'
+import { fromISODate, isISODate } from './dates'
 import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
 import { netWorthOn } from './netWorth'
 
@@ -32,15 +32,36 @@ export function periodStart(period: Exclude<Period, 'all'>, today: string): stri
 }
 
 /**
- * The chart's points: the start of the period, each day in it on which a Balance was recorded or an Account was
- * Closed, and today, each with
- * Net worth on that day (each Account at its latest Balance up to then). Joined by straight lines.
+ * The earliest day history can begin: the first Balance on or before `today` (never before anything is known), raised
+ * to `startDate` when set. Undefined when there are no Balances on or before `today` for any known Account.
+ * Balances recorded earlier than `startDate` still carry forward into `startDate` and later via `netWorthOn`.
  */
-export function netWorthChart(accounts: Account[], balances: Balance[], period: Period, today: string): ChartPoint[] {
+export function historyStart(accounts: Account[], balances: Balance[], today: string, startDate?: string | null): string | undefined {
+  const ids = new Set(accounts.map((a) => a.id))
+  let first: string | undefined
+  for (const b of balances) if (ids.has(b.accountId) && b.date <= today && (!first || b.date < first)) first = b.date
+  if (!first) return undefined
+  return startDate && isISODate(startDate) && startDate > first ? startDate : first
+}
+
+/**
+ * The chart's points: the start of the period, each day in it on which a Balance was recorded or an Account was
+ * Closed, and today, each with Net worth on that day (each Account at its latest Balance up to then). Joined by
+ * straight lines. When `startDate` is set, no period starts before it (Balances recorded earlier still carry forward);
+ * a `startDate` on or after `today` clamps to `today` (a single point).
+ */
+export function netWorthChart(
+  accounts: Account[],
+  balances: Balance[],
+  period: Period,
+  today: string,
+  startDate?: string | null,
+): ChartPoint[] {
   const ids = new Set(accounts.map((a) => a.id))
   const dates = balances.filter((b) => ids.has(b.accountId) && b.date <= today).map((b) => b.date)
-  // Before the first Balance nothing is known, so no period starts earlier than it ("All" starts there).
-  const first = dates.reduce((min, d) => (d < min ? d : min), today)
+  // Before the first Balance nothing is known (and never before a configured start date), so no period starts earlier.
+  const floor = historyStart(accounts, balances, today, startDate)
+  const first = floor && floor < today ? floor : today
   const start = period === 'all' ? first : [periodStart(period, today), first].sort()[1]
   // A closing day is a point too, so the line drops on it rather than sloping down from the Balance before.
   const closings = accounts.flatMap((a) => (a.closedOn && a.closedOn <= today ? [a.closedOn] : []))

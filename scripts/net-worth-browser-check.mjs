@@ -139,6 +139,44 @@ for (const scheme of ['light', 'dark']) {
     const back3 = new Date(now.getFullYear(), now.getMonth() - 3, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth() - 2, 0).getDate()))
     assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
     await periods.getByRole('button', { name: '1 year' }).click()
+
+    // History start date: clamps all periods while keeping earlier Balances carried forward; today degrades gracefully; clearing restores the first Balance.
+    const startBtn = page.locator('.nw-start-date-btn')
+    assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), 'First balance')
+    await startBtn.click()
+    let startSheet = page.getByRole('dialog', { name: 'History start date' })
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    await startSheet.getByLabel('Start date').fill(iso(tomorrow))
+    await startSheet.getByText('The start date can’t be in the future.').waitFor()
+    assert.equal(await startSheet.getByRole('button', { name: 'Save' }).isDisabled(), true)
+    const customStart = new Date(now.getFullYear(), now.getMonth() - 1, 15)
+    const customStartLabel = short(customStart, customStart.getFullYear() !== now.getFullYear())
+    await startSheet.getByLabel('Start date').fill(iso(customStart))
+    await page.screenshot({ path: `${output}/start-date-sheet-${width}-${scheme}.png` })
+    await startSheet.getByRole('button', { name: 'Save' }).click()
+    await startSheet.waitFor({ state: 'detached' })
+    assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), customStartLabel)
+    for (const label of ['3 months', '1 year', 'All']) {
+      await periods.getByRole('button', { name: label }).click()
+      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${customStartLabel}`), `${label} clamped to start date`)
+    }
+    // Setting start date to today hides the chart/change line cleanly and keeps the button accessible.
+    await startBtn.click()
+    startSheet = page.getByRole('dialog', { name: 'History start date' })
+    await startSheet.getByLabel('Start date').fill(iso(now))
+    await startSheet.getByRole('button', { name: 'Save' }).click()
+    await startSheet.waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.nw-change').count(), 0, 'no change line on a single day')
+    await page.getByText('Your history starts today. Changes will show once another day passes, or pick an earlier start date.').waitFor()
+    // Clear back to First balance.
+    await startBtn.click()
+    startSheet = page.getByRole('dialog', { name: 'History start date' })
+    await startSheet.getByRole('button', { name: 'Use first balance instead' }).click()
+    await startSheet.getByRole('button', { name: 'Save' }).click()
+    await startSheet.waitFor({ state: 'detached' })
+    assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), 'First balance')
+    await periods.getByRole('button', { name: '1 year' }).click()
+    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'back to first Balance')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
 
     // Hide amounts: the button says what a tap will do, the change is announced, and it's remembered after a reload.
@@ -728,4 +766,4 @@ for (const scheme of ['light', 'dark']) {
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')

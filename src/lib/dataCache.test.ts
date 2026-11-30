@@ -94,17 +94,21 @@ describe('saved copies of Today data', () => {
     expect(storage.has('cc-data-vendors')).toBe(false)
   })
 
-  it('keeps Net worth Accounts and Balances on the device and deletes them at sign-out', () => {
+  it('keeps Net worth Accounts, Balances and Settings on the device and deletes them at sign-out', () => {
     const account = { id: 'a1', name: 'Fidelity 401k', kind: 'retirement' }
     const balance = { id: 'a1:2026-11-26', accountId: 'a1', date: '2026-11-26', amount: 268400.5 }
+    const settings = { id: 'default', startDate: '2026-11-27' }
     cache.writeCached('netWorthAccounts', [account], cache.dataSession())
     cache.writeCached('netWorthBalances', [balance], cache.dataSession())
+    cache.writeCached('netWorthSettings', [settings], cache.dataSession())
     cache.flushDataCache()
     expect(cache.readCached('netWorthAccounts')).toEqual([account])
     expect(cache.readCached('netWorthBalances')).toEqual([balance])
+    expect(cache.readCached('netWorthSettings')).toEqual([settings])
     cache.clearDataCache()
     expect(storage.has('cc-data-netWorthAccounts')).toBe(false)
     expect(storage.has('cc-data-netWorthBalances')).toBe(false)
+    expect(storage.has('cc-data-netWorthSettings')).toBe(false)
   })
 
   it('ignores copies saved before Home facts were added (format 1)', () => {

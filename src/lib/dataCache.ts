@@ -2,9 +2,9 @@
 // a cold start can show them straight away while the live queries load. Like briefingCache, saved copies belong to the
 // signed-in session: signing out (or losing the session) deletes them and stops late writes from putting them back.
 
-export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders' | 'homeFacts' | 'vendors' | 'netWorthAccounts' | 'netWorthBalances' | 'fidelityLinks' | 'netWorthHoldings'
+export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders' | 'homeFacts' | 'vendors' | 'netWorthAccounts' | 'netWorthBalances' | 'fidelityLinks' | 'netWorthHoldings' | 'netWorthSettings'
 
-const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders', 'homeFacts', 'vendors', 'netWorthAccounts', 'netWorthBalances', 'fidelityLinks', 'netWorthHoldings']
+const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders', 'homeFacts', 'vendors', 'netWorthAccounts', 'netWorthBalances', 'fidelityLinks', 'netWorthHoldings', 'netWorthSettings']
 /** Bump when a saved shape changes, so an older copy is ignored rather than misread. */
 const VERSION = 2
 /** Live updates can come in bursts; save the latest list once things settle. */
