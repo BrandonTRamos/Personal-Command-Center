@@ -101,6 +101,8 @@ All eight functions run on Node.js 24 after one ordinary deploy, and nothing els
 
 **The build stays on Node.js 22.** The pipeline's own Node.js version, the npm 10 lockfile rule and local tooling are unchanged. So the pipeline's tests run on Node.js 22 while the functions run on 24; the one-time Node.js 24 test run covers that for this change.
 
+**The tickets end at a branch that is ready to merge.** They cover only what can be finished on an integration branch before the merge: the rule and its tests, the definitions, the checks that need no deploy, and the documents. The production deploy, the checks against AWS and Brandon's own checks are the manager's, after the merge, from the two checklists under Further Notes. No ticket waits on them.
+
 **Deploying is the ordinary pipeline.** The manager merges the pull request to `main` with a normal merge (it changes backend code, so never `[skip-cd]`). CloudFormation changes each function's runtime in place. Schedules keep firing through the change; a run in progress finishes on the old runtime.
 
 **Rolling back.**
@@ -143,22 +145,10 @@ The precedent also tests that its Node.js version file matches the backend's ver
 
 **Synthesized metadata of the real backend (a check, not a unit test).** Synthesize the real backend locally as the production branch, without deploying, and list every Lambda function's identity and runtime. Compare with the before list under Further Notes. Expected: the same 13 identities, the eight on `nodejs24.x`, the five unchanged, and no other difference between the before and after templates than those eight runtimes and the `data` template's address. A small read-only script kept with the repo's other check scripts makes this repeatable; its output goes in the pull request. It is not a Vitest test because it needs Amplify's deploy context and about a minute of bundling. It makes no AWS calls.
 
-**Deployed metadata (after the deploy).** Against AWS, read-only:
+**After the merge: not tickets.** The tickets end at a branch that is ready to merge. Everything that needs the production deploy, AWS's own records or Brandon is not a ticket; it is in two checklists under Further Notes:
 
-- the build succeeded and the backend's stacks finished updating
-- the app has no function on `nodejs22.x`: twelve on `nodejs24.x` and one on `python3.13`, the same 13 names and identities as before, each active with its last update successful
-- functions that run by themselves are seen starting on Node.js 24 in their logs, with no errors since the deploy: `notify` (every 5 minutes) and `calendar-sync` (every 10 minutes), which also proves their secrets load, and `aws-monitor` (the deploy's own status change triggers it)
-- `mcp` answers at its address without a key the way it should: the request is refused as unauthorized (401), and its log shows a Node.js 24 start. No key is used or needed for this
-
-**Left to the end, because they need Brandon** (one pass, after everything above is green):
-
-- Settings > Agent keys lists the keys (`agent-keys`)
-- complete a repeating task and see the next occurrence, then Undo (`task-repeat`)
-- open the AWS page and tap Refresh (`aws-monitor` through the app)
-- Calendar > Sync now (`calendar-sync` through the app)
-- a push notification arrives (`notify` sending for real)
-- an agent makes one MCP call with its key (`mcp` end to end)
-- `cleanup` is checked from its log after its next nightly run; no action needed
+- **Post-merge checklist**, the manager's: the build and stacks, the deployed runtimes, and each function seen running on Node.js 24. All read-only, none of it needs Brandon.
+- **Deferred checklist**, Brandon's: the things only he can do in the app, in one pass, once the post-merge checklist is green.
 
 Not tested: the branch linker actually running on Node.js 24. Amplify calls it only when the branch's backend is first linked or is deleted, so this deploy does not run it. The evidence is that its handler has the shape Node.js 24 accepts, and that TinCan/Podcasts deploys with the same function on Node.js 24.
 
@@ -210,19 +200,36 @@ CDK_CONTEXT_JSON='{"amplify-backend-namespace":"d2bie18ezxg8tg","amplify-backend
 
 Every `*.template.json` in that folder is then read for resources of type `AWS::Lambda::Function` and their `Runtime`. Run it once on `main` (before) and once on the branch (after) and compare. As a by-product it writes the function environment files the backend type check needs locally.
 
-### Checking AWS after the deploy
+### Post-merge checklist (the manager)
 
-Read-only. One command at a time.
+Not tickets. The manager merges the pull request to `main` with a normal merge (never `[skip-cd]`: it changes backend code) and then owns these. All read-only against AWS, one command at a time. `<name>` is a function's full name from the list command.
 
-```
-aws amplify list-jobs --app-id d2bie18ezxg8tg --branch-name main --region us-east-1 --max-items 3
-aws cloudformation describe-stacks --region us-east-1 --stack-name amplify-d2bie18ezxg8tg-main-branch-6a562b4f52 --query "Stacks[0].StackStatus"
-aws lambda list-functions --region us-east-1 --query "Functions[?contains(FunctionName,'d2bie18ezxg8tg')].[FunctionName,Runtime]" --output text
-aws lambda get-function-configuration --region us-east-1 --function-name <name> --query "[Runtime,State,LastUpdateStatus]"
-aws logs filter-log-events --region us-east-1 --log-group-name /aws/lambda/<name> --filter-pattern "INIT_START" --start-time <deploy time in ms> --limit 2
-```
+- [ ] The build succeeded: `aws amplify list-jobs --app-id d2bie18ezxg8tg --branch-name main --region us-east-1 --max-items 3`
+- [ ] The backend stack finished updating (`UPDATE_COMPLETE`): `aws cloudformation describe-stacks --region us-east-1 --stack-name amplify-d2bie18ezxg8tg-main-branch-6a562b4f52 --query "Stacks[0].StackStatus"`
+- [ ] No function of this app is on `nodejs22.x`: twelve on `nodejs24.x`, one on `python3.13`, the same 13 names as before: `aws lambda list-functions --region us-east-1 --query "Functions[?contains(FunctionName,'d2bie18ezxg8tg')].[FunctionName,Runtime]" --output text`
+- [ ] Each of the eight is active with its last update successful: `aws lambda get-function-configuration --region us-east-1 --function-name <name> --query "[Runtime,State,LastUpdateStatus]"`
+- [ ] The identities are unchanged: each function's `aws:cloudformation:logical-id` tag (`aws lambda get-function`) matches the table above
+- [ ] `notify` has started on Node.js 24 and run without error (within about 5 minutes; this also proves its secret loads): `aws logs filter-log-events --region us-east-1 --log-group-name /aws/lambda/<name> --filter-pattern "INIT_START" --start-time <deploy time in ms> --limit 2`. The line names the runtime: `INIT_START Runtime Version: nodejs:24...`
+- [ ] `calendar-sync` the same (within about 10 minutes; proves its secrets load)
+- [ ] `aws-monitor` the same (the deploy's own status change triggers it)
+- [ ] `mcp` refuses a request with no key as unauthorized (401) at its address, and its log then shows a Node.js 24 start. No key is used
+- [ ] No errors on the eight since the deploy (the Lambda `Errors` metric, or their logs)
+- [ ] `cleanup` has started on Node.js 24 and run without error after its next nightly run (midnight UTC)
+- [ ] `task-repeat` and `agent-keys` show a Node.js 24 start in their logs once something has used them (they wait on the deferred checklist if nothing has)
 
-A function's log line at start-up names its runtime: `INIT_START Runtime Version: nodejs:22...` today, `nodejs:24...` after. The function's CloudFormation identity is in its `aws:cloudformation:logical-id` tag (`aws lambda get-function`).
+If any of these fails: roll back as under Implementation Decisions (a revert pull request), and do not change a runtime by hand.
+
+### Deferred checklist (needs Brandon)
+
+Not tickets. One pass, after the post-merge checklist is green. The manager decides when to ask.
+
+- [ ] Settings > Agent keys lists the keys (`agent-keys`)
+- [ ] Complete a repeating task and see the next occurrence, then Undo (`task-repeat`)
+- [ ] Open the AWS page and tap Refresh (`aws-monitor` through the app)
+- [ ] Calendar > Sync now (`calendar-sync` through the app)
+- [ ] A push notification arrives (`notify` sending for real)
+- [ ] An agent makes one MCP call with its key (`mcp` end to end)
+- [ ] Optional: the sandbox's two old Node.js 22 functions. Redeploy the sandbox from a branch with the rule, delete it, or leave it (open point 1)
 
 ### Evidence that the approach works elsewhere
 
