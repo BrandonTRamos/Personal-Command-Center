@@ -1,6 +1,6 @@
 # Lambda functions on Node.js 24
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tickets:** `issues/01-every-backend-function-is-raised-to-node-24.md`, then `issues/02-show-what-the-deploy-would-change.md`. They end at a branch that is ready to merge. What comes after the merge is the manager's, in the Post-merge and Deferred checklists under Further Notes.
 

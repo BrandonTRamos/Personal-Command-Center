@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { differenceLine, lambdaFunctions, olderNode, templateDifferences } from './templates'
+import { differenceLine, functionLine, functionsOnOlderNode, lambdaFunctions, templateDifferences } from './templates'
 
 /** A CloudFormation template holding these resources. */
 function template(resources: Record<string, { Type: string; Properties?: Record<string, unknown> }>) {
@@ -32,11 +32,21 @@ describe('functions on an older Node.js', () => {
   const at = (identity: string, runtime?: string) => ({ template: 'root.template.json', identity, runtime })
 
   it('names each function on a Node.js older than the version', () => {
-    expect(olderNode([at('mcp', 'nodejs22.x'), at('notify', 'nodejs24.x'), at('linker', 'nodejs18.x')], 24)).toEqual([at('mcp', 'nodejs22.x'), at('linker', 'nodejs18.x')])
+    expect(functionsOnOlderNode([at('mcp', 'nodejs22.x'), at('notify', 'nodejs24.x'), at('linker', 'nodejs18.x')], 24)).toEqual([at('mcp', 'nodejs22.x'), at('linker', 'nodejs18.x')])
   })
 
   it('finds none when every function is on that version, a newer one or another language', () => {
-    expect(olderNode([at('notify', 'nodejs24.x'), at('next', 'nodejs26.x'), at('deploy', 'python3.13'), at('image')], 24)).toEqual([])
+    expect(functionsOnOlderNode([at('notify', 'nodejs24.x'), at('next', 'nodejs26.x'), at('deploy', 'python3.13'), at('image')], 24)).toEqual([])
+  })
+})
+
+describe('a function, as the check prints it', () => {
+  it('gives its identity, runtime and template, the identity padded to a column width', () => {
+    expect(functionLine({ template: 'data.nested.template.json', identity: 'mcp', runtime: 'nodejs24.x' }, 6)).toBe('mcp     nodejs24.x  data.nested.template.json')
+  })
+
+  it('leaves the identity as it is without a width, and says when there is no runtime', () => {
+    expect(functionLine({ template: 'root.template.json', identity: 'image', runtime: undefined })).toBe('image  (no runtime)  root.template.json')
   })
 })
 

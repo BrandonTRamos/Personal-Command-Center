@@ -7,7 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-01
 
 ### Behind the scenes
-- The app's behind-the-scenes functions (notifications, calendar sync, repeating tasks, the AWS page, agent keys, the agents' connection and the nightly cleanup, plus one of Amplify's own) move from Node.js 22 to Node.js 24 at the next deploy, ahead of AWS retiring Node.js 22. Nothing else about them changes, nothing in the app looks or works differently, and the bill should stay the same. Any function added later starts on Node.js 24 by itself. A new check, run before merging, builds the backend on the computer without deploying it and lists every function with its Node.js version, which confirmed that this change moves only those functions' Node.js version and nothing else.
+- The app's behind-the-scenes functions (notifications, calendar sync, repeating tasks, the AWS page, agent keys, the agents' connection and the nightly cleanup, plus one of Amplify's own) move from Node.js 22 to Node.js 24 at the next deploy, ahead of AWS retiring Node.js 22. Nothing else about them changes, nothing in the app looks or works differently, and the bill should stay the same. Any function added later starts on Node.js 24 by itself.
+- A new check, run before merging, builds the backend on the computer without deploying it and lists every function with its Node.js version, which confirmed that this change moves only those functions' Node.js version and nothing else.
 
 ## 2026-11-29
 

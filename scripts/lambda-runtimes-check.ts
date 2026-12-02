@@ -32,7 +32,7 @@ import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BACKEND_NODE_VERSION } from '../amplify/runtime/runtime'
-import { differenceLine, lambdaFunctions, olderNode, templateDifferences, type Templates } from '../amplify/runtime/templates'
+import { differenceLine, functionLine, functionsOnOlderNode, lambdaFunctions, runtimeText, templateDifferences, type Templates } from '../amplify/runtime/templates'
 
 /** Production's backend identity (Amplify app d2bie18ezxg8tg, branch main), as the pipeline gives it. */
 const PRODUCTION_CONTEXT = { 'amplify-backend-namespace': 'd2bie18ezxg8tg', 'amplify-backend-name': 'main', 'amplify-backend-type': 'branch' }
@@ -79,9 +79,9 @@ function list(label: string, templates: Templates): void {
   const functions = lambdaFunctions(templates)
   const width = Math.max(...functions.map((fn) => fn.identity.length))
   console.log(`\n${label}: ${functions.length} Lambda functions`)
-  for (const fn of functions) console.log(`  ${fn.identity.padEnd(width)}  ${fn.runtime ?? '(no runtime)'}  ${fn.template}`)
+  for (const fn of functions) console.log(`  ${functionLine(fn, width)}`)
   const counts = new Map<string, number>()
-  for (const fn of functions) counts.set(fn.runtime ?? '(no runtime)', (counts.get(fn.runtime ?? '(no runtime)') ?? 0) + 1)
+  for (const fn of functions) counts.set(runtimeText(fn), (counts.get(runtimeText(fn)) ?? 0) + 1)
   console.log(`  By runtime: ${[...counts].map(([runtime, count]) => `${count} ${runtime}`).join(', ')}`)
 }
 
@@ -89,10 +89,10 @@ function list(label: string, templates: Templates): void {
 function check(folder: string): void {
   const templates = readTemplates(folder)
   list(folder, templates)
-  const older = olderNode(lambdaFunctions(templates), BACKEND_NODE_VERSION)
+  const older = functionsOnOlderNode(lambdaFunctions(templates), BACKEND_NODE_VERSION)
   if (older.length) {
     console.error(`\nFAIL: ${older.length} on a Node.js older than ${BACKEND_NODE_VERSION}:`)
-    for (const fn of older) console.error(`  ${fn.identity}  ${fn.runtime}  ${fn.template}`)
+    for (const fn of older) console.error(`  ${functionLine(fn)}`)
     process.exit(1)
   }
   console.log(`\nOK: no function is on a Node.js older than ${BACKEND_NODE_VERSION}.`)

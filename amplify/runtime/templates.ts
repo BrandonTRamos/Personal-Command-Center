@@ -38,11 +38,21 @@ export function lambdaFunctions(templates: Templates): LambdaFunction[] {
 }
 
 /** The functions on a Node.js older than `version` (a major version, such as `BACKEND_NODE_VERSION`); other languages never are. */
-export function olderNode(functions: LambdaFunction[], version: number): LambdaFunction[] {
+export function functionsOnOlderNode(functions: LambdaFunction[], version: number): LambdaFunction[] {
   return functions.filter((fn) => {
     const major = nodeMajor(fn.runtime)
     return major !== undefined && major < version
   })
+}
+
+/** A function's runtime as the check prints it, `(no runtime)` when it has none. */
+export function runtimeText(fn: LambdaFunction): string {
+  return fn.runtime ?? '(no runtime)'
+}
+
+/** One function as a line of the check's output: `<identity>  <runtime>  <template>`, the identity padded to `width`. */
+export function functionLine(fn: LambdaFunction, width = 0): string {
+  return `${fn.identity.padEnd(width)}  ${runtimeText(fn)}  ${fn.template}`
 }
 
 /** One difference between two builds: the template, where in it (keys and array positions), and the value before and after (undefined = not there). */
