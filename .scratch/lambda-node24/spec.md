@@ -2,6 +2,8 @@
 
 **Status:** ready-for-agent
 
+**Tickets:** `issues/01-every-backend-function-is-raised-to-node-24.md`, then `issues/02-show-what-the-deploy-would-change.md`. They end at a branch that is ready to merge. What comes after the merge is the manager's, in the Post-merge and Deferred checklists under Further Notes.
+
 Scoped 2026-12-01. Decisions already made by Brandon and the manager: this is a Lambda runtime upgrade only; anything that needs Brandon is left to the end; the manager merges. The approach for Amplify's own branch linker follows the working precedent in the TinCan/Podcasts repo (its spec `.scratch/tincan-node-24/spec.md` and its backend Node version rule, both on that repo's `main`).
 
 ## Problem Statement
@@ -230,6 +232,17 @@ Not tickets. One pass, after the post-merge checklist is green. The manager deci
 - [ ] A push notification arrives (`notify` sending for real)
 - [ ] An agent makes one MCP call with its key (`mcp` end to end)
 - [ ] Optional: the sandbox's two old Node.js 22 functions. Redeploy the sandbox from a branch with the rule, delete it, or leave it (open point 1)
+
+### The precedent to port
+
+The rule and its tests come from the TinCan/Podcasts repo (`BrandonTRamos/Podcasts` on GitHub; on Brandon's machine at `/home/brandon/Documents/Repo/Podcasts`), on its `main` at commit `2beddf5` (2026-12-01):
+
+- the rule: `amplify/runtime/runtime.ts` (`BACKEND_NODE_VERSION`, `raiseNodeVersion`)
+- its tests: `amplify/runtime/runtime.test.ts`, with the small made-up-function helper `amplify/test/lambda.ts`
+- how it is applied: one call on the backend's root stack in `amplify/backend.ts`, straight after the backend is defined
+- its own spec and tickets: `.scratch/tincan-node-24/`
+
+Read them from that commit (`git show <commit>:<path>`) and not from a checkout that may have moved on. Leave out the precedent's test that compares the backend's version with a Node.js version file; this repo has none.
 
 ### Evidence that the approach works elsewhere
 
