@@ -16,10 +16,14 @@
 //   npx tsx scripts/lambda-runtimes-check.ts --compare <before folder> <after folder>
 //       List both builds' functions and every difference between their templates.
 //
-// To see what a branch would change: build `main` (a `git worktree add` of it outside
-// this checkout, with its own `npx -y npm@10 ci`) with --repo, build the branch, then
-// --compare the two folders. As a by-product the build writes the checkout's
-// .amplify/generated/env files (gitignored), which the backend type check needs locally.
+// To see what a branch would change, build both from the same folder: make a temporary
+// `git worktree add --detach <folder> origin/main` outside this checkout and
+// `npx -y npm@10 ci` in it, build it with --repo <folder>, `git checkout --detach <branch>`
+// there and build it again, then --compare the two output folders and remove the
+// worktree. Builds from different folders also differ in every function's Code.S3Key:
+// the bundled code is the same, but its source map records the path to the checkout.
+// As a by-product the build writes the checkout's .amplify/generated/env files
+// (gitignored), which the backend type check needs locally.
 // Rules: amplify/runtime/templates.ts (tested in templates.test.ts).
 
 import { spawnSync } from 'node:child_process'
