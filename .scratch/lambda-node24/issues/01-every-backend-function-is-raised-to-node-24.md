@@ -14,18 +14,20 @@ Do not deploy anything, the sandbox included. The production deploy and every ch
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One backend module holds the backend's Node.js version (24) and the rule, and the backend definition applies the rule once to the backend's root stack
-- [ ] The rule raises a function on a Node.js older than 24 to Node.js 24, and leaves alone a function on Node.js 24, on a newer Node.js, or on another language; it never lowers one
-- [ ] It covers functions in nested stacks, functions made after it is applied, and functions made as raw resources, so Amplify's branch linker handler is covered without naming it
-- [ ] It changes only the runtime: the same resources with the same identities come out with and without it
-- [ ] Tests assert each of the cases listed under "One new seam" in the spec's Testing Decisions, on the synthesized template of a made-up stack, and run as part of `npm test`
-- [ ] The seven function definitions name no runtime, and the backend's version is written in one place only
-- [ ] No handler, dependency, lockfile, pipeline or build setting is changed
-- [ ] `AGENTS.md` says how functions get their Node.js version, tells the New function checklist not to put a runtime on a function definition, and says the build stays on Node.js 22
-- [ ] `CHANGELOG.md` has a plain-language line under Behind the scenes for today's date
-- [ ] The architecture diagrams are checked: they name no runtime and no service changed, so they are left alone (update them if that turns out to be wrong)
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] One backend module holds the backend's Node.js version (24) and the rule, and the backend definition applies the rule once to the backend's root stack
+- [x] The rule raises a function on a Node.js older than 24 to Node.js 24, and leaves alone a function on Node.js 24, on a newer Node.js, or on another language; it never lowers one
+- [x] It covers functions in nested stacks, functions made after it is applied, and functions made as raw resources, so Amplify's branch linker handler is covered without naming it
+- [x] It changes only the runtime: the same resources with the same identities come out with and without it
+- [x] Tests assert each of the cases listed under "One new seam" in the spec's Testing Decisions, on the synthesized template of a made-up stack, and run as part of `npm test`
+- [x] The seven function definitions name no runtime, and the backend's version is written in one place only
+- [x] No handler, dependency, lockfile, pipeline or build setting is changed
+- [x] `AGENTS.md` says how functions get their Node.js version, tells the New function checklist not to put a runtime on a function definition, and says the build stays on Node.js 22
+- [x] `CHANGELOG.md` has a plain-language line under Behind the scenes for today's date
+- [x] The architecture diagrams are checked: they name no runtime and no service changed, so they are left alone (update them if that turns out to be wrong)
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+2026-12-01: done on integration branch lambda-node24-implementation

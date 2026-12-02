@@ -9,7 +9,6 @@ import { defineFunction, secret } from '@aws-amplify/backend'
 export const notify = defineFunction({
   name: 'notify',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 60,
   memoryMB: 256,
   schedule: 'every 5m',

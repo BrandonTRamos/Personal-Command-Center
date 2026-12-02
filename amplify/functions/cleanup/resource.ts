@@ -10,7 +10,6 @@ import { defineFunction } from '@aws-amplify/backend'
 export const cleanup = defineFunction({
   name: 'cleanup',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 120,
   schedule: 'every day',
   resourceGroupName: 'data',

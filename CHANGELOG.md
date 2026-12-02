@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-01
+
+### Behind the scenes
+- The app's behind-the-scenes functions (notifications, calendar sync, repeating tasks, the AWS page, agent keys, the agents' connection and the nightly cleanup, plus one of Amplify's own) move from Node.js 22 to Node.js 24 at the next deploy, ahead of AWS retiring Node.js 22. Nothing else about them changes, nothing in the app looks or works differently, and the bill should stay the same. Any function added later starts on Node.js 24 by itself.
+
 ## 2026-11-29
 
 ### Added
