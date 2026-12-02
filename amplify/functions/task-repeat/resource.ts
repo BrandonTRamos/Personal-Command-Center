@@ -8,7 +8,6 @@ import { defineFunction } from '@aws-amplify/backend'
 export const taskRepeat = defineFunction({
   name: 'task-repeat',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 30,
   resourceGroupName: 'data',
   environment: {

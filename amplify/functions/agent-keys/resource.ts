@@ -4,7 +4,6 @@ import { defineFunction } from '@aws-amplify/backend'
 export const agentKeys = defineFunction({
   name: 'agent-keys',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 15,
   resourceGroupName: 'data',
 })

@@ -16,8 +16,12 @@ import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
 import { notify } from './functions/notify/resource'
 import { taskRepeat } from './functions/task-repeat/resource'
+import { raiseNodeVersion } from './runtime/runtime'
 
 const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat, awsMonitor })
+
+// Functions' Node version: see amplify/runtime/runtime.ts.
+raiseNodeVersion(backend.stack)
 
 // One tag on everything the backend creates, for Billing > Cost allocation tags and Cost Explorer. The Amplify Hosting
 // app isn't created here; it carries the same tag, set by hand (AGENTS.md, Cost tracking).

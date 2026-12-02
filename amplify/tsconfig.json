@@ -12,5 +12,6 @@
     "paths": {
       "$amplify/*": ["../.amplify/generated/*"]
     }
-  }
+  },
+  "include": ["**/*", "../scripts/lambda-runtimes-check.ts"]
 }

@@ -7,7 +7,6 @@ import { defineFunction, secret } from '@aws-amplify/backend'
 export const calendarSync = defineFunction({
   name: 'calendar-sync',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 120,
   memoryMB: 256,
   schedule: 'every 10m',

@@ -7,7 +7,6 @@ import { defineFunction } from '@aws-amplify/backend'
 export const mcp = defineFunction({
   name: 'mcp',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 20,
   memoryMB: 256,
   resourceGroupName: 'data',

@@ -16,17 +16,19 @@ Do not deploy anything, the sandbox included. Do not tick the spec's Post-merge 
 
 **Blocked by:** 01 (the after list needs the rule in place)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A read-only check builds the real backend locally as the production branch and lists every Lambda function's identity and runtime; it deploys nothing and makes no AWS calls
-- [ ] It fails, naming the function, when any function is on a Node.js older than the backend's version, and passes when none is
-- [ ] Given two builds, it lists every difference between their templates
-- [ ] On the branch, the list matches the After column of the spec's table: the same 13 identities, eight raised to `nodejs24.x`, four unchanged on `nodejs24.x`, one on `python3.13`
-- [ ] Compared with a build from `main`, the only differences are the eight runtimes and the `data` nested stack's template address; anything else is a finding to fix or explain before the pull request is ready
-- [ ] The existing test suite passes when run once on Node.js 24, with no assertion changed; a failure that happens only on Node.js 24 is fixed at its cause and described in the pull request
-- [ ] The pull request description has: the before and after function lists, the comparison's result, the Node.js 24 test result, the infrastructure and cost statement from the spec, a note that it is merged normally (never `[skip-cd]`), and a pointer to the spec's Post-merge and Deferred checklists
-- [ ] `AGENTS.md` names the check and when to run it
-- [ ] The spec's Post-merge and Deferred checklists are left unticked
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] A read-only check builds the real backend locally as the production branch and lists every Lambda function's identity and runtime; it deploys nothing and makes no AWS calls
+- [x] It fails, naming the function, when any function is on a Node.js older than the backend's version, and passes when none is
+- [x] Given two builds, it lists every difference between their templates
+- [x] On the branch, the list matches the After column of the spec's table: the same 13 identities, eight raised to `nodejs24.x`, four unchanged on `nodejs24.x`, one on `python3.13`
+- [x] Compared with a build from `main`, the only differences are the eight runtimes and the `data` nested stack's template address; anything else is a finding to fix or explain before the pull request is ready
+- [x] The existing test suite passes when run once on Node.js 24, with no assertion changed; a failure that happens only on Node.js 24 is fixed at its cause and described in the pull request
+- [x] The pull request description has: the before and after function lists, the comparison's result, the Node.js 24 test result, the infrastructure and cost statement from the spec, a note that it is merged normally (never `[skip-cd]`), and a pointer to the spec's Post-merge and Deferred checklists
+- [x] `AGENTS.md` names the check and when to run it
+- [x] The spec's Post-merge and Deferred checklists are left unticked
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+2026-12-01: done on integration branch lambda-node24-implementation (branch node24-02), for PR https://github.com/BrandonTRamos/Personal-Command-Center/pull/73. The check is `scripts/lambda-runtimes-check.ts` (rules in `amplify/runtime/templates.ts`). Branch: 13 functions, 12 `nodejs24.x`, 1 `python3.13`. Against `main` built from the same folder: 9 differences, the eight runtimes and the `data` template address. Built from different folders, the seven app functions' `Code.S3Key` also differs: their `index.mjs` is identical and only the source map's paths to the checkout differ (explained in the script and `AGENTS.md`). Full suite on Node.js v24.23.0: 81 files, 1,314 tests pass.

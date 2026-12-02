@@ -11,7 +11,6 @@ import { defineFunction } from '@aws-amplify/backend'
 export const awsMonitor = defineFunction({
   name: 'aws-monitor',
   entry: './handler.ts',
-  runtime: 22,
   timeoutSeconds: 60,
   memoryMB: 256,
   // Once a day: two Cost Explorer requests ($0.01 each), plus two for each Refresh that fetches costs.
