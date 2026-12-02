@@ -53,7 +53,7 @@ function nodeRuntime(major: number): string {
 }
 
 /** The Node.js major version of a Lambda runtime name such as `nodejs22.x`, or undefined for another language. */
-function nodeMajor(runtime: unknown): number | undefined {
+export function nodeMajor(runtime: unknown): number | undefined {
   const major = Number(/\d+/.exec(String(runtime))?.[0])
   return Number.isInteger(major) && runtime === nodeRuntime(major) ? major : undefined
 }
