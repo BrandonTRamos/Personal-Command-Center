@@ -3,8 +3,29 @@ import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
 import { type Cleared, snoozedLabel, snoozeOptions } from '../lib/briefActions'
-import { ArrowUpRightIcon, CheckSquareIcon, ClockIcon, MoreIcon } from './Icons'
+import { ArrowUpRightIcon, CheckIcon, CheckSquareIcon, ClockIcon, MoreIcon } from './Icons'
+import { Logo } from './Logo'
 import { useSheet } from '../lib/useSheet'
+
+/** Header row of the brief card: radar icon, title, and (when all clear) how many items were cleared today. */
+export function BriefHead({ count, doneCount }: { count: number; doneCount: number }) {
+  const clear = count === 0
+  return (
+    <div className="brief-head">
+      <Logo size={clear ? 26 : 32} className="brief-logo" />
+      <h2>
+        Your brief ·{' '}
+        {clear ? 'all clear' : `${count} ${count === 1 ? 'thing needs' : 'things need'} you`}
+      </h2>
+      {clear && doneCount > 0 && (
+        <span className="brief-done">
+          <CheckIcon size={14} strokeWidth={2.5} />
+          {doneCount} done
+        </span>
+      )}
+    </div>
+  )
+}
 
 /** Checkbox that clears a brief item. The item leaves the brief right away; Undo covers misclicks. */
 export function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {

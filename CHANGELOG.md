@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-02
+
+### Changed
+- Once today's brief is all clear, the brief card now collapses into a slimmer single-row green-edged bar ("Your brief · all clear") showing how many brief items you've cleared today (like "✓ 3 done") on both your phone and computer.
+
 ## 2026-12-01
 
 ### Behind the scenes

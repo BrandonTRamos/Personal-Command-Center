@@ -5,7 +5,6 @@ import { LaterButton } from '../components/LaterButton'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
-import { Logo } from '../components/Logo'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, mergedAttr } from '../lib/calendars'
@@ -14,7 +13,7 @@ import { dayPhrase, dayTitle, shownDay, tasksOn } from '../lib/dayView'
 import { isOutOfOffice } from '../lib/daySummary'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useNow } from '../lib/now'
-import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
+import { BriefActionSheet, BriefCheck, BriefHead, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -84,7 +83,7 @@ export function TodayDesktop({
     setSlide(next > offset ? 'next' : 'prev')
     setOffset(next)
   }
-  const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
+  const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
@@ -137,31 +136,25 @@ export function TodayDesktop({
         </div>
       </header>
 
-      <section className="brief" aria-label="Your brief">
-        <div className="brief-head">
-          <Logo size={32} className="brief-logo" />
-          <h2>
-            Your brief ·{' '}
-            {brief.length === 0
-              ? 'all clear'
-              : `${brief.length} ${brief.length === 1 ? 'thing needs' : 'things need'} you`}
-          </h2>
-        </div>
-        <ul className="brief-list">
-          {brief.map((b) => (
-            <li key={b.id}>
-              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              <div className="brief-body">
-                <span>
-                  <Linkify text={b.text} />
-                </span>
-                <BriefLinks links={b.links} />
-              </div>
-              <span className="brief-src">{sourceLabel(b.source)}</span>
-              <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
-            </li>
-          ))}
-        </ul>
+      <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
+        <BriefHead count={brief.length} doneCount={doneCount} />
+        {brief.length > 0 && (
+          <ul className="brief-list">
+            {brief.map((b) => (
+              <li key={b.id}>
+                <BriefCheck text={b.text} onDone={() => complete(b.id)} />
+                <div className="brief-body">
+                  <span>
+                    <Linkify text={b.text} />
+                  </span>
+                  <BriefLinks links={b.links} />
+                </div>
+                <span className="brief-src">{sourceLabel(b.source)}</span>
+                <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
         <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
 

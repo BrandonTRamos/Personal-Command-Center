@@ -33,6 +33,10 @@
   --brief-check: #8b8b84;
   --brief-rule: #34342f;
   --brief-action: #f4b08a;
+  /* Slim all-clear brief bar (dark radar surface tinted and edged in radar green in both themes). */
+  --brief-clear-bg: color-mix(in srgb, var(--icon-green) 9%, var(--brief-bg));
+  --brief-clear-border: color-mix(in srgb, var(--icon-green) 55%, var(--brief-bg));
+  --brief-clear-done: #7fe3ae;
   --danger-bg: #fbeceb;
   --empty-border: #d6d6d0;
   --shadow: rgba(0, 0, 0, 0.08);
@@ -839,6 +843,53 @@ textarea.note-field { min-height: 180px; }
 
 /* Same charcoal as the card, so only the radar shows. Pulled left to line up with the checkboxes below. */
 .brief-logo { flex-shrink: 0; margin: -8px 0 -8px -6px; }
+
+/* Slim bar once today's brief is clear: compact single row with radar badge and cleared count. */
+.brief[data-clear='true'] {
+  background: var(--brief-clear-bg);
+  border: 1.5px solid var(--brief-clear-border);
+  border-radius: 18px;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.brief[data-clear='true'] .brief-head {
+  gap: 10px;
+}
+
+.brief[data-clear='true'] .brief-logo {
+  margin: 0;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--icon-green) 32%, transparent);
+}
+
+.brief[data-clear='true'] .brief-head h2 {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--brief-text);
+}
+
+.brief-done {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brief-clear-done);
+  white-space: nowrap;
+}
+
+.brief[data-clear='true'] .brief-undo {
+  padding-top: 8px;
+}
+
+.brief[data-clear='true'] .brief-undo button {
+  margin: -10px 0;
+}
 
 .brief-list {
   list-style: none;
