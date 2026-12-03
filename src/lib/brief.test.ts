@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
-import { briefDayFilter, onBriefDay, showingNow } from './briefDay'
+import { briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 
@@ -27,6 +27,17 @@ describe('which items are on a day’s brief', () => {
     expect(showingNow({ date: 'd', completedAt: now }, now)).toBe(false)
     expect(showingNow({ date: 'd', snoozedUntil: '2026-10-22T16:00:00.000Z' }, now)).toBe(false)
     expect(showingNow({ date: 'd', snoozedUntil: '2026-10-22T14:00:00.000Z' }, now)).toBe(true)
+  })
+
+  it('counts only cleared items on that day’s brief', () => {
+    const items = [
+      { date: '2026-10-22', completedAt: '2026-10-22T13:00:00.000Z' }, // done today
+      { date: '2026-10-21', snoozedUntil: '2026-10-22T12:00:00.000Z', completedAt: '2026-10-22T14:00:00.000Z' }, // snoozed into today, then done
+      { date: '2026-10-22' }, // still open
+      { date: '2026-10-22', snoozedUntil: '2026-10-23T12:00:00.000Z' }, // snoozed to tomorrow, not done
+      { date: '2026-10-21', snoozedUntil: '2026-10-22T02:00:00.000Z', completedAt: '2026-10-22T02:30:00.000Z' }, // yesterday's (10 PM NY)
+    ]
+    expect(doneOnBriefDay(items, '2026-10-22', ny)).toBe(2)
   })
 })
 

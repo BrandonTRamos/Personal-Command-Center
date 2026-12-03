@@ -2,7 +2,6 @@ import { useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
 import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
-import { Logo } from '../components/Logo'
 import { NavTitle } from '../components/NavTitle'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
@@ -14,7 +13,7 @@ import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useInView } from '../lib/useInView'
-import { BriefActionSheet, BriefCheck, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
+import { BriefActionSheet, BriefCheck, BriefHead, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -81,7 +80,7 @@ export function Today({
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const { brief, cleared, complete, makeTask, snooze, undo } = briefApi
+  const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
   const justDone = useJustDone()
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
@@ -192,34 +191,28 @@ export function Today({
         </div>
       )}
 
-      <section className="brief" aria-label="Your brief">
-        <div className="brief-head">
-          <Logo size={32} className="brief-logo" />
-          <h2>
-            Your brief ·{' '}
-            {brief.length === 0
-              ? 'all clear'
-              : `${brief.length} ${brief.length === 1 ? 'thing needs' : 'things need'} you`}
-          </h2>
-        </div>
-        <ul className="brief-list">
-          {brief.map((b, i) => (
-            <li key={b.id}>
-              <span className="brief-num" aria-hidden="true">
-                {i + 1}
-              </span>
-              <div className="brief-body">
-                <span className="brief-source">{b.source}</span>
-                <span>
-                  <Linkify text={b.text} />
+      <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
+        <BriefHead count={brief.length} doneCount={doneCount} />
+        {brief.length > 0 && (
+          <ul className="brief-list">
+            {brief.map((b, i) => (
+              <li key={b.id}>
+                <span className="brief-num" aria-hidden="true">
+                  {i + 1}
                 </span>
-                <BriefLinks links={b.links} />
-              </div>
-              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
-            </li>
-          ))}
-        </ul>
+                <div className="brief-body">
+                  <span className="brief-source">{b.source}</span>
+                  <span>
+                    <Linkify text={b.text} />
+                  </span>
+                  <BriefLinks links={b.links} />
+                </div>
+                <BriefCheck text={b.text} onDone={() => complete(b.id)} />
+                <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
         <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
 

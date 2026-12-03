@@ -4,7 +4,7 @@ import type { NewTask, Summary } from '../data/types'
 import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
-import { briefDayFilter, onBriefDay, showingNow } from './briefDay'
+import { briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
 import { toISODate } from './dates'
 import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
@@ -14,6 +14,8 @@ import { useSavedCopy } from './useSavedCopy'
 export type Brief = {
   /** Items showing now: today's and any snoozed into today, not checked off or still snoozed. Oldest first. */
   brief: Summary[]
+  /** How many items on today's brief have been cleared (checked off or made into a task). */
+  doneCount: number
   /** The item taken off most recently, kept for a few seconds so it can be undone. */
   cleared: Cleared | null
   complete: (id: string) => void
@@ -112,7 +114,8 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   }, [cleared, forget, patch, tasks])
 
   const brief = useMemo(() => visible(items, now), [items, now])
-  return { brief, cleared, complete, makeTask, snooze, undo }
+  const doneCount = useMemo(() => doneOnBriefDay(items, toISODate(now), localDate), [items, now])
+  return { brief, doneCount, cleared, complete, makeTask, snooze, undo }
 }
 
 // Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
@@ -209,7 +212,8 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
   }, [cleared, forget, tasks, write])
 
   const brief = useMemo(() => visible(items, now), [items, now])
-  return { brief, cleared, complete, makeTask, snooze, undo }
+  const doneCount = useMemo(() => doneOnBriefDay(items, toISODate(now), localDate), [items, now])
+  return { brief, doneCount, cleared, complete, makeTask, snooze, undo }
 }
 
 /** Today's agent-written brief items, and what can be done with them. */

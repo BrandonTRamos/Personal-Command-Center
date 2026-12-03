@@ -28,3 +28,8 @@ export function onBriefDay(item: Item, day: string, localDate: (iso: string) => 
 
 /** Whether it's showing right now: not checked off, and not snoozed past `now` (ISO). */
 export const showingNow = (item: Item, now: string) => !item.completedAt && (!item.snoozedUntil || item.snoozedUntil <= now)
+
+/** How many items on `day`'s brief have been cleared (checked off or made into a task). */
+export function doneOnBriefDay(items: Item[], day: string, localDate: (iso: string) => string): number {
+  return items.filter((item) => onBriefDay(item, day, localDate) && Boolean(item.completedAt)).length
+}

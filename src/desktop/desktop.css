@@ -234,6 +234,24 @@
   gap: 18px;
 }
 
+.dt-app .brief[data-clear='true'] {
+  padding: 12px 18px;
+  border-radius: 18px;
+  gap: 12px;
+}
+
+.dt-app .brief[data-clear='true'] .brief-head h2 {
+  font-size: 15px;
+}
+
+.dt-app .brief[data-clear='true'] .brief-done {
+  font-size: 14px;
+}
+
+.dt-app .brief[data-clear='true'] .brief-undo button {
+  margin: -6px 0;
+}
+
 .dt-app .brief-list { gap: 12px; }
 
 /* Lined up with the first line of text, so items with link buttons under them keep their check and label at the top. */

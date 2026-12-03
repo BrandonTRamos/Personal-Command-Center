@@ -368,7 +368,7 @@ const FEATURES = [
       'An agent calls add_summary on the MCP endpoint with its key.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
       'The open app gets it over its live subscription and shows it on the brief.',
-      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it.',
+      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a slim green-edged "all clear" bar with today\'s cleared count (doneOnBriefDay).',
     ],
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/lib/briefDay.ts'],
   },
