@@ -8,6 +8,7 @@ import UserNotifications
 /// `NotificationsPlugin` is how JavaScript reaches it. Never log an address or what a notification says.
 final class Push: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Push()
+    let deliberatelyBroken: Int = "not a number" // throwaway check: this PR must go red
 
     /// Hands a tap's address to the page now open, and says whether one was listening. Set by the current window's
     /// plugin. Used on the main queue only.
