@@ -5,6 +5,7 @@ import { clearBriefingCache } from '../lib/briefingCache'
 import { clearDataCache } from '../lib/dataCache'
 import { disablePush } from '../lib/push'
 import { signOutWithCleanup } from '../lib/signOutCleanup'
+import { connectedIphoneSession } from '../native/sessionState'
 
 const clearPrivateData = async () => {
   clearDataCache()
@@ -21,7 +22,13 @@ export function SignOutButton() {
     setBusy(true)
     setError(false)
     try {
-      await signOutWithCleanup({ clearPrivateData, disablePush, signOut })
+      if (import.meta.env.MODE === 'iphone') {
+        const session = connectedIphoneSession()
+        if (session) await session.signOut({ clearPrivateData, disablePush })
+        else await signOutWithCleanup({ clearPrivateData, disablePush, signOut })
+      } else {
+        await signOutWithCleanup({ clearPrivateData, disablePush, signOut })
+      }
     } catch {
       setError(true)
       setBusy(false)

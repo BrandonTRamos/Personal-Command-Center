@@ -1,5 +1,6 @@
 import type { NativeBridge } from './bridge'
 import { capacitorNotifications } from './capacitorNotifications'
+import { capacitorTokens } from './capacitorTokens'
 import { capacitorUpdates } from './capacitorUpdates'
 
 /**
@@ -10,6 +11,7 @@ import { capacitorUpdates } from './capacitorUpdates'
 export function capacitorBridge(): NativeBridge {
   return {
     notifications: capacitorNotifications(),
+    tokens: capacitorTokens(),
     updates: capacitorUpdates(),
   }
 }

@@ -1,4 +1,5 @@
 import type { NativeNotifications } from './notifications'
+import type { NativeTokens } from './tokens'
 import type { NativeUpdates } from './updates'
 
 /**
@@ -9,5 +10,9 @@ import type { NativeUpdates } from './updates'
  */
 export interface NativeBridge {
   notifications: NativeNotifications
+  tokens: NativeTokens
   updates: NativeUpdates
 }
+
+/** What the rest of the app may reach: `tokens` stays with the sign-in rule alone. */
+export type AppNativeBridge = Omit<NativeBridge, 'tokens'>
