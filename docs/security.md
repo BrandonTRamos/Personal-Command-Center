@@ -40,6 +40,12 @@ Every briefing begins with a trusted CSP before any untrusted markup. The iframe
 
 Run `npm run test:browser` with Chromium installed (`npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`) to exercise the actual renderer and CSP in a browser. The test intercepts all fixture network traffic and uses no AWS credentials. After deployment, verify the response headers on the Amplify URL; local checks cannot prove hosting configuration has rolled out.
 
+## iPhone app
+
+The iPhone app bundles the web code, so hosting headers never reach it. Its page carries the same content security policy as a `<meta>` tag, read from `customHttp.yml` when it is built (`scripts/iphone/page.ts`), so changing the host policy changes both. A page's own policy can't hold `frame-ancestors`, `report-uri` or `sandbox`, so those are left out; nothing can frame the app's page inside the shell, which is what `frame-ancestors` and `X-Frame-Options` guard against on the web. HSTS, nosniff and the other response headers have no equivalent for bundled files. Briefings keep the same sandboxed `srcdoc` frame and their own policy. Capacitor's logging is off (`loggingBehavior: none`), so the bridge doesn't write calls or their data to the device log. The iPhone build has no service worker.
+
+Signing: the Apple certificate, profile and upload key are secrets in the `iphone-release` GitHub environment, usable only from `main` and `t3/*` and only by the signing job, which runs no npm. The pull request workflow names no secret or environment, since it runs code from forks. Nothing Apple-related, or that identifies the Apple account, is committed (`.gitignore` covers signing files as a safety net); the signing settings come from variables at build time. Signed builds stay off until `IPHONE_RELEASE_READY` is `true`. Production's configuration, which the build reads from the live site, holds no secrets.
+
 ## Dependency maintenance
 
 Use npm 10 for lockfile edits and validate with `npx -y npm@10 ci --dry-run`. The checked-in overrides patch Handlebars, Immutable 3, Lodash, MySQL2 and serialize-javascript without forcing a new major API. Reassess/remove overrides as upstream Amplify releases adopt the fixes.

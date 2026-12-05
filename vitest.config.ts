@@ -5,7 +5,7 @@ process.env.TZ = 'America/New_York'
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts', 'amplify/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'amplify/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
     // rrule's CommonJS build has no named exports for Node's ESM loader; let Vite load its ESM build instead.
     server: { deps: { inline: ['rrule'] } },

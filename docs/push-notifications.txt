@@ -76,3 +76,51 @@ TROUBLESHOOTING
   wasn't committed; an error about VAPID_PRIVATE_KEY means step 2 is missing.
 - To make new keys: node scripts/setup-push.mjs --replace, update the secret, push, then turn
   notifications off and on again on each device.
+
+
+APPLE'S PUSH KEY (iPHONE APP)
+-----------------------------
+The iPhone app (Command) can't use web push: its notifications come through Apple's push service.
+Sending to it needs a push key from Apple's developer site, plus two IDs. Until ticket 07 they are only
+used by the test script below; ticket 07 puts them into Amplify's secrets for the notify function.
+None of them goes in the repo or in chat, the IDs included (the repo is public).
+
+Make the key (once):
+  1. developer.apple.com > Account > Certificates, Identifiers & Profiles > Keys > the + button.
+  2. Name it "Command Center push". Tick Apple Push Notifications service (APNs) and click Configure:
+     choose "Sandbox & Production" if asked, and limit it to the team (or to the Command Center app,
+     com.brandontramos.commandcenter, if that's offered and you prefer). Continue, then Register.
+  3. Note the Key ID shown on that page (10 characters).
+  4. Click Download. APPLE LETS YOU DOWNLOAD IT ONLY ONCE. The file is AuthKey_<Key ID>.p8.
+  5. Keep it beside the iPhone signing files, readable only by you:
+       mv ~/Downloads/AuthKey_*.p8 ~/.config/command-center-iphone/push-key.p8
+       chmod 600 ~/.config/command-center-iphone/push-key.p8
+     (Not api-key.p8 in the same folder: that's the TestFlight upload key, a different key.)
+     Back the folder up somewhere private, as the README says. Never copy it into the repo.
+  6. Your Team ID is under Account > Membership details (10 characters).
+
+The key doesn't expire and works for every app in the account. Apple allows only a couple of push keys
+per account at once, so reuse this one rather than making another.
+
+Send a test notification (ticket 05):
+  1. In the iPhone app: Settings > iPhone app diagnostics > Ask to notify, then Allow. Copy the Apple
+     push address it shows, and get it to the computer (it isn't secret like the key, but don't post it).
+  2. From the repo root:
+       npx tsx scripts/iphone/send-test-push.ts
+     It asks for the address, the key file (Enter takes push-key.p8 above), the Key ID and the Team ID.
+     Optional: --title "…" --body "…" --url /?page=orders --tag test --badge 3 (0 clears the badge),
+     and --sandbox for a build run from Xcode (TestFlight builds use production, the default).
+  3. It says what Apple answered:
+     - Accepted: Apple will deliver it.
+     - Address gone: the app was removed or its notifications turned off. Get a new address.
+     - Key refused: wrong key file, Key ID or Team ID, or the key was revoked.
+     - Address refused: not an address for this app on that push service (often production vs sandbox).
+     It saves nothing and never prints the key or the address. A second notification with the same
+     --tag replaces the first on the phone.
+
+Replace the key (lost, leaked, or you want a new one):
+  1. Make a new key as above, and keep it as push-key.p8 in place of the old file.
+  2. Once ticket 07 is in: update the Amplify secrets that hold the key and its Key ID, and start a
+     test notification to check.
+  3. Revoke the old key: Keys > the old key > Revoke. Do this straight away if it leaked. Notifications
+     signed with a revoked key are refused ("Key refused"), so update the secrets first if you can.

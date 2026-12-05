@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-iphone
 dist-ssr
 *.local
 
@@ -39,4 +40,17 @@ dev-dist
 *.cer
 *.key
 *.mobileprovision
+*.pfx
+*.pem
+*.crt
+*.csr
+*.certSigningRequest
+*.provisionprofile
+*.keychain
+*.keychain-db
+*.ipa
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+ExportOptions.plist
 Portfolio_Positions*.csv

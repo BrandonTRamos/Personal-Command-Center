@@ -17,6 +17,10 @@ frontend:
     build:
       commands:
         - npm run build
+        # Says which commit's backend is live, and which page went out with it, for signed iPhone builds
+        # (scripts/iphone/deployed.ts) and the iPhone app's new-version check. Never stops the deploy: without
+        # it, only they fail. AWS_COMMIT_ID won't do: it is "HEAD" when a deploy is run again.
+        - (echo "$(git rev-parse HEAD) $(sha256sum < dist/index.html | cut -c 1-64)" > dist/deployed-commit.txt) || true
   artifacts:
     baseDirectory: dist
     files:

@@ -28,3 +28,8 @@ customHeaders:
     headers:
       - key: Cache-Control
         value: 'no-cache'
+  # Names the deployed commit (amplify.yml); signed iPhone builds wait for it, so it must never be a stale copy.
+  - pattern: '/deployed-commit.txt'
+    headers:
+      - key: Cache-Control
+        value: 'no-cache'

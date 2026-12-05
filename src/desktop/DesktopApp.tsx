@@ -270,7 +270,9 @@ export function DesktopApp({
           <BriefingsDesktop api={briefings} selectedId={briefingId} onSelect={onBriefing} onDelete={setDeleteBriefingId} />
         )}
       </main>
-      <UpdateBanner />
+      {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts). The mode is
+          checked here, not through a shared constant, so the bundler leaves the banner out of its build. */}
+      {import.meta.env.MODE !== 'iphone' && <UpdateBanner />}
       <SaveErrorToast />
       {searching && (
         <Suspense fallback={null}>

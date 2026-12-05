@@ -261,7 +261,9 @@ function App() {
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
-      <UpdateBanner />
+      {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts). The mode is
+          checked here, not through a shared constant, so the bundler leaves the banner out of its build. */}
+      {import.meta.env.MODE !== 'iphone' && <UpdateBanner />}
       <SaveErrorToast />
       {page === 'aws' && (
         <Suspense fallback={null}>

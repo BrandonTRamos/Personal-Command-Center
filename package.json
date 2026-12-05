@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:iphone": "tsc -b && vite build --mode iphone",
+    "sync:iphone": "npm run build:iphone && cap sync ios",
     "lint": "oxlint",
     "test": "vitest run",
     "test:browser": "node scripts/security-browser-check.mjs",
@@ -13,6 +15,7 @@
   },
   "dependencies": {
     "@aws-amplify/ui-react": "^6.15.7",
+    "@capacitor/core": "^8.6.3",
     "@fontsource-variable/manrope": "^5.3.0",
     "aws-amplify": "^6.22.2",
     "react": "^19.3.1",
@@ -26,6 +29,8 @@
     "@aws-sdk/client-cost-explorer": "^3.1154.0",
     "@aws-sdk/client-dynamodb": "^3.1154.0",
     "@aws-sdk/client-ec2": "^3.1154.0",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

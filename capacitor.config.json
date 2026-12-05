@@ -1,0 +1,16 @@
+{
+  "appId": "com.brandontramos.commandcenter",
+  "appName": "Command",
+  "webDir": "dist-iphone",
+  "loggingBehavior": "none",
+  "ios": {
+    "handleApplicationNotifications": false
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.4"
+      }
+    }
+  }
+}
