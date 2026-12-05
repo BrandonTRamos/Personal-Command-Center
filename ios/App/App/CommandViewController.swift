@@ -5,5 +5,6 @@ import Capacitor
 class CommandViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NotificationsPlugin())
+        bridge?.registerPluginInstance(UpdatesPlugin())
     }
 }

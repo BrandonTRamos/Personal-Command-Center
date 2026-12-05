@@ -9,6 +9,7 @@ import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { TabBar } from './components/TabBar'
 import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
+import { BuildBanner } from './components/BuildBanner'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, houseFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
@@ -261,9 +262,10 @@ function App() {
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
-      {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts). The mode is
-          checked here, not through a shared constant, so the bundler leaves the banner out of its build. */}
-      {import.meta.env.MODE !== 'iphone' && <UpdateBanner />}
+      {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts), so it shows the
+          build banner instead of the Refresh banner. The mode is checked here, not through a shared constant, so the
+          Web app's build folds this to <UpdateBanner /> and stays byte for byte the same. */}
+      {import.meta.env.MODE !== 'iphone' ? <UpdateBanner /> : <BuildBanner />}
       <SaveErrorToast />
       {page === 'aws' && (
         <Suspense fallback={null}>

@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-05
 
+### Added
+- The iPhone app now tells you when a newer version has been deployed ("A newer version is ready · Open TestFlight"), checked when you open it, when you return to it, and every 30 minutes while it's open. Tapping it opens TestFlight so updating is two taps. Hand-built test branches and offline checks show nothing, and the web app is unchanged.
+
 ### Behind the scenes
 - Merging a notes-only change no longer cancels an iPhone build still running from an earlier merge.
 - The iPhone setup script and the go-public script now show each step's instructions first, then open its web page only when you press Enter, and no longer freeze after opening a page on Linux.
