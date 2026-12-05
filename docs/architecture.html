@@ -238,8 +238,8 @@ const COMPONENTS = [
   },
   {
     id: 'iphone', name: 'iPhone app', sub: 'Capacitor shell · same screens', group: 'frontend', col: 2, row: 1,
-    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App. Notifications don\'t reach it yet.',
-    files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts'],
+    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App. It reaches native code only through the native bridge (src/native/), over our own Swift plugins; the first, notifications, asks to notify, gives the phone\'s Apple push address, the tap it was opened from and sets the icon badge. The notify function doesn\'t send to it yet: only a test push sent by hand (scripts/iphone/send-test-push.ts).',
+    files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts', 'src/native/'],
   },
   {
     id: 'actions', name: 'GitHub Actions', sub: 'iPhone builds · signing', group: 'outside', col: 3, row: 1,

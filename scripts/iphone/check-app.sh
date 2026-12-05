@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks a built App.app, on macOS: that it is Command, for iPhone only, from
 # iOS 27, in portrait, with the radar icon and the web code, its page carrying
-# the content security policy, no service worker or manifest, and Capacitor's
-# logging off.
+# the content security policy, no service worker or manifest, Capacitor's
+# logging off, and Capacitor leaving notifications to our own Swift.
 #
 #   scripts/iphone/check-app.sh path/to/App.app
 set -euo pipefail
@@ -38,6 +38,7 @@ same 'the page' present "$(has public/index.html)"
 same "the page's content security policy" present "$(in_page '<meta http-equiv="Content-Security-Policy"')"
 same 'the shell configuration' present "$(has capacitor.config.json)"
 same "Capacitor's logging" none "$(shell loggingBehavior)"
+same "Capacitor's own notification handling (ours is Push.swift)" false "$(shell ios.handleApplicationNotifications)"
 same 'the service worker' absent "$(has public/sw.js)"
 same 'the web app manifest' absent "$(has public/manifest.webmanifest)"
 exit "$failed"

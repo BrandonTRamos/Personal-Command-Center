@@ -116,6 +116,12 @@ PLIST
   xcodebuild -exportArchive -quiet -archivePath "$WORK/App.xcarchive" \
     -exportOptionsPlist "$WORK/ExportOptions.plist" -exportPath "$WORK/export"
   scripts/iphone/check-app.sh "$WORK/App.xcarchive/Products/Applications/App.app"
+  # Push reaches a TestFlight build only through Apple's production service (ios/App/App/App.entitlements).
+  # A warning, not a failure: the check itself hasn't been tried on the runner yet.
+  local aps
+  aps=$(codesign -d --entitlements - --xml "$WORK/App.xcarchive/Products/Applications/App.app" 2>/dev/null |
+    plutil -extract aps-environment raw -o - - 2>/dev/null || echo none)
+  if [[ "$aps" == production ]]; then echo 'ok: push is signed for production'; else echo "::warning::The signed app's aps-environment is '$aps', not production"; fi
   echo "Signed build $BUILD_NUMBER."
 }
 

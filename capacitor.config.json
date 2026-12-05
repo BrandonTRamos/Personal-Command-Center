@@ -3,6 +3,9 @@
   "appName": "Command",
   "webDir": "dist-iphone",
   "loggingBehavior": "none",
+  "ios": {
+    "handleApplicationNotifications": false
+  },
   "experimental": {
     "ios": {
       "spm": {

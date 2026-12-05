@@ -21,7 +21,7 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 - `build:iphone` is `vite build --mode iphone`. It leaves out the service worker, the home-screen install pieces (manifest and icons) and the "new version" banner, and puts the live site's content security policy into the page itself. `npm run build`, the web app's build, is unchanged byte for byte.
 - Sync writes `ios/App/CapApp-SPM/Package.swift`, which is committed: after changing a Capacitor package or the minimum iOS version, run `npm run sync:iphone` and commit the result. Pull requests fail if it is out of date. The rest of what sync writes is git-ignored.
 - Add npm packages by the repo's rule (AGENTS.md, Dependencies), and check that the lockfile only gains entries.
-- The Swift is in `ios/App/App/` (just Capacitor's start-up for now), and only the cloud builds compile it.
+- The Swift is in `ios/App/App/` (Capacitor's start-up and our own notifications plugin), and only the cloud builds compile it. The web code reaches it only through the native bridge (`src/native/`). No npm plugin goes into the signed build.
 
 ### Builds
 
@@ -62,6 +62,10 @@ scripts/iphone/setup.sh
 The script keeps the key, certificate, profile and API key in `~/.config/command-center-iphone/`, readable only by you. **Back that folder up somewhere private. Never copy it into the repo.** `.gitignore` covers these kinds of file as a safety net.
 
 `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist` (the app only uses exempt encryption, such as HTTPS), so TestFlight doesn't ask about it for each build.
+
+### A test push (Brandon)
+
+Apple's push key and a script that sends one notification straight to the phone, before the notify function sends to it: see "Apple's push key" in [`docs/push-notifications.txt`](docs/push-notifications.txt). In short: make the key once on Apple's developer site and keep it as `~/.config/command-center-iphone/push-key.p8`; in the app, Settings > iPhone app diagnostics > Ask to notify, then Copy the address; then `npx tsx scripts/iphone/send-test-push.ts`.
 
 ### Renewing
 

@@ -9,6 +9,10 @@ import { readBuild } from './buildClient.ts'
 
 /** What the Refresh banner says (src/components/UpdateBanner.tsx). */
 const REFRESH_BANNER = 'A new version is available'
+/** The heading of the iPhone app's diagnostics row (src/components/NativeDiagnostics.tsx, ticket 05). */
+const DIAGNOSTICS = 'iPhone app diagnostics'
+/** Capacitor's way to a Swift plugin, and a call only the notifications part makes (src/native/capacitorNotifications.ts). */
+const NATIVE = ['registerPlugin', 'openedFrom']
 
 interface Built {
   files: string[]
@@ -62,6 +66,16 @@ describe('the iPhone app', () => {
   it('turns Capacitor’s logging off, so no sign-in token is printed', () => {
     expect(JSON.parse(readFileSync('capacitor.config.json', 'utf8')).loggingBehavior).toBe('none')
   })
+
+  it('has the native bridge and the diagnostics row in Settings', () => {
+    expect(iphone.scripts.includes(DIAGNOSTICS)).toBe(true)
+    for (const text of NATIVE) expect(iphone.scripts.includes(text)).toBe(true)
+  })
+
+  // Push.swift takes notifications instead, from before launching ends, so a cold launch's tap isn't lost.
+  it('leaves notifications to our own Swift, not Capacitor', () => {
+    expect(JSON.parse(readFileSync('capacitor.config.json', 'utf8')).ios.handleApplicationNotifications).toBe(false)
+  })
 })
 
 describe('the Web app', () => {
@@ -75,6 +89,12 @@ describe('the Web app', () => {
     expect(web.page).toContain('rel="manifest"')
     expect(web.page).toContain('rel="apple-touch-icon"')
     expect(web.scripts.includes(REFRESH_BANNER)).toBe(true)
+  })
+
+  it('has no native code, and no diagnostics row', () => {
+    expect(web.scripts.includes(DIAGNOSTICS)).toBe(false)
+    for (const text of NATIVE) expect(web.scripts.includes(text)).toBe(false)
+    expect(web.files.filter((name) => /capacitor/i.test(name))).toEqual([])
   })
 
   it('takes its policy from the hosting headers, not from the page', () => {
