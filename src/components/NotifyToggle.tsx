@@ -6,7 +6,7 @@ import { BellIcon } from './Icons'
 const LABEL: Record<Exclude<PushState, 'unavailable'>, string> = {
   on: 'Notifications on',
   off: 'Notifications off',
-  blocked: 'Notifications blocked in settings',
+  blocked: import.meta.env.MODE === 'iphone' ? 'Notifications blocked' : 'Notifications blocked in settings',
   unverified: 'Unable to verify notifications',
 }
 
@@ -75,10 +75,22 @@ export function NotifyToggle({
         <BellIcon size={18} />
         {labelled && <span>{LABEL[state]}</span>}
       </button>
-      {error && (
-        <span className="notify-error" role="alert">
-          {error}
-        </span>
+      {import.meta.env.MODE === 'iphone' ? (
+        state === 'blocked' ? (
+          <span className="settings-hint">Allow notifications for Command in the iPhone's Settings.</span>
+        ) : (
+          error && (
+            <span className="notify-error" role="alert">
+              {error}
+            </span>
+          )
+        )
+      ) : (
+        error && (
+          <span className="notify-error" role="alert">
+            {error}
+          </span>
+        )
       )}
     </span>
   )

@@ -26,11 +26,15 @@ time, and pick how long before events reminders arrive (5 min to 1 hour). These 
 is APP_TIMEZONE in amplify/functions/notify/resource.ts.
 
 How it works
-- A phone or browser subscribes under Settings > Notifications > This device.
-  Each subscribed device is saved in the PushDevice table.
-- amplify/functions/notify runs every 5 minutes, decides what's due (plan.ts) and sends it with the
-  web-push library. NotificationLog remembers what was sent, so nothing goes out twice.
-- public/push-sw.js (loaded by the service worker) shows the notification and opens the app on tap.
+- A browser or the iPhone app subscribes under Settings > Notifications > This device.
+  Each subscribed device is saved in the PushDevice table with its kind ('web' or 'apple'; older
+  browser rows with no kind default to 'web').
+- amplify/functions/notify runs every 5 minutes, decides what's due (plan.ts) and hands it to
+  delivery (deliver.ts), which sends to browsers via web-push and to the iPhone app straight to
+  Apple's push service (APNs) over HTTP/2 (appleSender.ts / apple.ts / appleHttp.ts).
+  NotificationLog remembers what was sent, so nothing goes out twice.
+- In browsers, public/push-sw.js (loaded by the service worker) shows the notification and opens
+  the app on tap. In the iPhone app, Push.swift handles notifications natively.
 - Devices that are gone (app removed, permission revoked) are dropped automatically.
 
 
@@ -80,10 +84,10 @@ TROUBLESHOOTING
 
 APPLE'S PUSH KEY (iPHONE APP)
 -----------------------------
-The iPhone app (Command) can't use web push: its notifications come through Apple's push service.
-Sending to it needs a push key from Apple's developer site, plus two IDs. Until ticket 07 they are only
-used by the test script below; ticket 07 puts them into Amplify's secrets for the notify function.
-None of them goes in the repo or in chat, the IDs included (the repo is public).
+The iPhone app (Command) can't use web push: its notifications come straight from amplify/functions/notify
+through Apple's production push service (APNs). Sending to it needs a push key from Apple's developer
+site plus two IDs, stored in Amplify Hosting > Secrets. None of them goes in the repo or in chat, the
+IDs included (the repo is public).
 
 Make the key (once):
   1. developer.apple.com > Account > Certificates, Identifiers & Profiles > Keys > the + button.
@@ -102,25 +106,37 @@ Make the key (once):
 The key doesn't expire and works for every app in the account. Apple allows only a couple of push keys
 per account at once, so reuse this one rather than making another.
 
-Send a test notification (ticket 05):
-  1. In the iPhone app: Settings > iPhone app diagnostics > Ask to notify, then Allow. Copy the Apple
-     push address it shows, and get it to the computer (it isn't secret like the key, but don't post it).
-  2. From the repo root:
-       npx tsx scripts/iphone/send-test-push.ts
-     It asks for the address, the key file (Enter takes push-key.p8 above), the Key ID and the Team ID.
-     Optional: --title "…" --body "…" --url /?page=orders --tag test --badge 3 (0 clears the badge),
-     and --sandbox for a build run from Xcode (TestFlight builds use production, the default).
-  3. It says what Apple answered:
-     - Accepted: Apple will deliver it.
-     - Address gone: the app was removed or its notifications turned off. Get a new address.
-     - Key refused: wrong key file, Key ID or Team ID, or the key was revoked.
-     - Address refused: not an address for this app on that push service (often production vs sandbox).
-     It saves nothing and never prints the key or the address. A second notification with the same
-     --tag replaces the first on the phone.
+Store the secrets in Amplify (once):
+  Amplify Hosting > Secrets is a single-line input, so encode the .p8 file as one line of base64
+  before pasting (notify accepts multiline PEM, \n-escaped PEM, or base64-encoded .p8):
+    base64 -w0 ~/.config/command-center-iphone/push-key.p8
+    (on macOS: base64 -i ~/.config/command-center-iphone/push-key.p8 | tr -d '\n')
+
+  In Amplify console > Personal-Command-Center > Hosting > Secrets > Manage secrets, add:
+    APPLE_PUSH_KEY       the one-line base64 string from above (or the .p8 PEM text)
+    APPLE_PUSH_KEY_ID    your 10-character Key ID
+    APPLE_PUSH_TEAM_ID   your 10-character Team ID
+  Click Save. Secrets are read at runtime, so no redeploy is needed once the backend has these secret
+  references. While unset (e.g. sandbox, or before setup), notify skips iPhone-app devices (logged once
+  per run) and web push is unaffected.
+
+Turn notifications on in the iPhone app:
+  1. Open Command on your iPhone > tap the gear on Today to open Settings.
+  2. Under Notifications, tap "Notifications off" next to This device, then Allow.
+     It changes to "Notifications on" and saves an Apple PushDevice row.
+  3. If blocked, go to the iPhone's Settings > Command > Notifications and turn Allow Notifications on.
+
+Send a test notification by hand (optional troubleshooting):
+  From the repo root (with a device push address):
+    npx tsx scripts/iphone/send-test-push.ts
+  It asks for the address, the key file (Enter takes push-key.p8 above), the Key ID and the Team ID.
+  Optional: --title "…" --body "…" --url /?page=orders --tag test --badge 3 (0 clears the badge),
+  and --sandbox for a build run from Xcode (TestFlight builds use production, the default).
+  It saves nothing and never prints the key or the address.
 
 Replace the key (lost, leaked, or you want a new one):
   1. Make a new key as above, and keep it as push-key.p8 in place of the old file.
-  2. Once ticket 07 is in: update the Amplify secrets that hold the key and its Key ID, and start a
-     test notification to check.
+  2. Update APPLE_PUSH_KEY (re-encoded as base64) and APPLE_PUSH_KEY_ID in Amplify Hosting > Secrets,
+     and test with a task reminder.
   3. Revoke the old key: Keys > the old key > Revoke. Do this straight away if it leaked. Notifications
      signed with a revoked key are refused ("Key refused"), so update the secrets first if you can.

@@ -7,7 +7,6 @@ import { mcpUrl } from '../lib/backend'
 import { useAgentKeys, type NewKey } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
 import { useSheet } from '../lib/useSheet'
-import { NativeDiagnostics } from './NativeDiagnostics'
 import { NotifyToggle } from './NotifyToggle'
 import { SignOutButton } from './SignOutButton'
 import { DEFAULT_SCOPES, TOOL_SCOPES, type ToolScope } from '../../amplify/functions/agent-keys/policy'
@@ -26,17 +25,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <h2>Settings</h2>
-        {/* The iPhone app's diagnostics row (ticket 05; ticket 07 removes it). Written out as a choice between two
-            whole children, not `&&`, which leaves a `false` behind: the Web app's build stays byte for byte the same
-            (docs/iphone/README.md, "The web build"). */}
-        {import.meta.env.MODE === 'iphone' ? (
-          <>
-            <NotificationSection />
-            <NativeDiagnostics />
-          </>
-        ) : (
-          <NotificationSection />
-        )}
+        <NotificationSection />
         <AgentKeySection />
         <SignOutButton />
         <div className="sheet-actions">
@@ -239,7 +228,7 @@ const SCOPE_LABELS: Record<ToolScope, string> = {
 const expiryDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 /** A read-only value with a Copy button; the text can also be selected by hand if copying is blocked. */
-export function CopyField({ label, value }: { label: string; value: string }) {
+function CopyField({ label, value }: { label: string; value: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState(false)
   const copy = async () => {

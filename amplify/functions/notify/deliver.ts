@@ -11,8 +11,28 @@ export type Message = Pick<Note, 'title' | 'body' | 'url' | 'tag'> & { badge: nu
 /** A browser registered for web push. `badge` is its icon badge count for this run. */
 export type WebPushDevice = { id: string; kind: 'web'; badge: number; endpoint: string; p256dh: string; auth: string }
 
-/** Every kind of device. A new kind (an Apple device, ticket 07) joins this union and gets its own sender. */
-export type Device = WebPushDevice
+/** The iPhone app registered for Apple push. `badge` is its icon badge count for this run. */
+export type AppleDevice = { id: string; kind: 'apple'; badge: number; address: string }
+
+/** Every kind of device. Each kind has its own sender. */
+export type Device = WebPushDevice | AppleDevice
+
+/** A stored `PushDevice` row: older browser rows have no `kind`, which means `'web'`. */
+export type DeviceRecord = {
+  id: string
+  kind?: 'web' | 'apple' | null
+  endpoint: string
+  p256dh?: string | null
+  auth?: string | null
+}
+
+/** Turns a stored `PushDevice` row into a deliverable device, or null if required fields are missing. */
+export function deviceFromRecord(record: DeviceRecord, badge: number): Device | null {
+  if (!record.endpoint) return null
+  if (record.kind === 'apple') return { id: record.id, kind: 'apple', badge, address: record.endpoint }
+  if (!record.p256dh || !record.auth) return null
+  return { id: record.id, kind: 'web', badge, endpoint: record.endpoint, p256dh: record.p256dh, auth: record.auth }
+}
 
 /**
  * How one send went: delivered, the push service says the address is gone for good (the device is forgotten), or
@@ -22,8 +42,8 @@ export type SendResult = { ok: true } | { ok: false; gone: boolean; reason: stri
 
 export type Sender<D extends Device> = (device: D, message: Message) => Promise<SendResult>
 
-/** One sender per kind of device. */
-export type Senders = { [K in Device['kind']]: Sender<Extract<Device, { kind: K }>> }
+/** One sender per kind of device. Omit a kind whose secrets aren't configured to skip its devices for the run. */
+export type Senders = { [K in Device['kind']]?: Sender<Extract<Device, { kind: K }>> }
 
 export type DeliveryInput = {
   notes: Note[]
@@ -35,11 +55,28 @@ export type DeliveryInput = {
   forget: (device: Device) => Promise<void>
   /** Logs a failure that keeps the device. */
   report: (device: Device, reason: string) => void
+  /** Called once per run for each kind of device skipped because no sender was configured for it. */
+  skip?: (kind: Device['kind'], count: number) => void
+}
+
+function sendOne(senders: Senders, device: Device, message: Message): Promise<SendResult> {
+  switch (device.kind) {
+    case 'web':
+      return senders.web!(device, message)
+    case 'apple':
+      return senders.apple!(device, message)
+  }
 }
 
 export async function deliver(input: DeliveryInput): Promise<{ sent: number }> {
   const { notes, senders } = input
-  let devices = input.devices
+  const skipped = new Map<Device['kind'], number>()
+  let devices = input.devices.filter((d) => {
+    if (senders[d.kind]) return true
+    skipped.set(d.kind, (skipped.get(d.kind) ?? 0) + 1)
+    return false
+  })
+  for (const [kind, count] of skipped) input.skip?.(kind, count)
   let sent = 0
   for (const note of notes) {
     // The log key is ours, not the device's.
@@ -48,7 +85,7 @@ export async function deliver(input: DeliveryInput): Promise<{ sent: number }> {
     const results = await Promise.all(
       devices.map(async (d): Promise<boolean> => {
         const message: Message = { ...shown, badge: d.badge }
-        const result: SendResult = await senders[d.kind](d, message).catch((err: unknown) => ({ ok: false, gone: false, reason: String(err) }))
+        const result: SendResult = await sendOne(senders, d, message).catch((err: unknown) => ({ ok: false, gone: false, reason: String(err) }))
         if (result.ok) return true
         if (!result.gone) {
           input.report(d, result.reason)

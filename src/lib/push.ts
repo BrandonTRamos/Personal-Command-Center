@@ -3,10 +3,20 @@ import { backendConfigured, client } from './backend'
 import { PAGE_SIZE } from './pageSize'
 import { cleanupPushDevice } from './pushCleanup'
 import { enableDevice, markSeen, readPushState, type PushState, type Subscription } from './pushRegistration'
+import {
+  appleRegistrationDeps,
+  cleanupApplePush,
+  enableApplePush,
+  localApplePushStorage,
+  markAppleDeviceSeen,
+  readApplePushState,
+} from '../native/applePush'
+import { waitForBridge } from '../native/bridgeState'
 
 export type { PushState } from './pushRegistration'
 
 export function pushAvailable(): boolean {
+  if (import.meta.env.MODE === 'iphone') return backendConfigured
   return (
     backendConfigured &&
     Boolean(VAPID_PUBLIC_KEY) &&
@@ -19,6 +29,7 @@ export function pushAvailable(): boolean {
 /** Why this device can't turn notifications on, for the Settings sheet. */
 export function pushUnavailableReason(): string {
   if (!backendConfigured) return 'Not available in demo mode.'
+  if (import.meta.env.MODE === 'iphone') return 'Notifications are unavailable right now.'
   if (!VAPID_PUBLIC_KEY) return 'Not set up yet: see docs/push-notifications.txt.'
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !('PushManager' in window)) {
     return 'On iPhone, open Command Center from your home screen to turn these on.'
@@ -95,8 +106,46 @@ function registrationDeps(session = pushGeneration) {
   }
 }
 
+/** The native bridge and data client, for the rules in pushRegistration.ts in the iPhone app. */
+function appleDeps(notifications: Awaited<ReturnType<typeof waitForBridge>>['notifications'], session = pushGeneration) {
+  return appleRegistrationDeps({
+    notifications,
+    storage: localApplePushStorage(),
+    isCurrent: () => session === pushGeneration,
+    findDevice: async (endpoint: string) => {
+      const res = await client!.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } }, limit: PAGE_SIZE })
+      if (res.errors?.length) throw new Error(`Could not look up this device: ${JSON.stringify(res.errors)}`)
+      return res.data[0]?.id ?? null
+    },
+    createDevice: async (sub: Subscription) => {
+      const res = await client!.models.PushDevice.create({
+        kind: 'apple',
+        endpoint: sub.endpoint,
+        userAgent: navigator.userAgent.slice(0, 200),
+      })
+      if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
+      return res.data.id
+    },
+    checked: (state: PushState) => {
+      for (const listener of listeners) listener(state)
+    },
+    recordSeen: async (id: string) => {
+      const res = await client!.models.PushDevice.update({ id, seenAt: new Date().toISOString() })
+      return Boolean(res.data)
+    },
+  })
+}
+
 /** On only when this device is subscribed and registered; a lost registration is restored here (no prompt). */
 export async function pushState(): Promise<PushState> {
+  if (import.meta.env.MODE === 'iphone') {
+    if (!backendConfigured) return 'unavailable'
+    const { notifications } = await waitForBridge()
+    const deps = appleDeps(notifications)
+    const result = await readApplePushState(notifications, deps, { available: true })
+    if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
+    return result.state
+  }
   const available = pushAvailable()
   const deps = registrationDeps()
   const result = await readPushState(deps, { available, permission: available ? Notification.permission : 'default' })
@@ -109,6 +158,14 @@ export async function pushState(): Promise<PushState> {
  * fails the subscription is removed again and it throws; the toggle then shows ENABLE_FAILED.
  */
 export async function enablePush(): Promise<PushState> {
+  if (import.meta.env.MODE === 'iphone') {
+    const session = pushGeneration
+    const { notifications } = await waitForBridge()
+    const deps = appleDeps(notifications, session)
+    const result = await enableApplePush(notifications, deps)
+    if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
+    return result.state
+  }
   const session = pushGeneration
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
@@ -123,6 +180,14 @@ export async function enablePush(): Promise<PushState> {
  * server dropped this device's registration while the browser is still subscribed, registers it again.
  */
 export async function markDeviceSeen(): Promise<void> {
+  if (import.meta.env.MODE === 'iphone') {
+    if (!backendConfigured) return
+    const { notifications } = await waitForBridge()
+    const deps = appleDeps(notifications)
+    const id = await markAppleDeviceSeen(notifications, deps, deviceId)
+    if (deps.isCurrent()) deviceId = id
+    return
+  }
   if (!pushAvailable() || Notification.permission !== 'granted') return
   const deps = registrationDeps()
   const id = await markSeen(deps, deviceId)
@@ -132,6 +197,22 @@ export async function markDeviceSeen(): Promise<void> {
 async function cleanupDevice(remote: boolean): Promise<void> {
   pushGeneration += 1
   deviceId = null
+  if (import.meta.env.MODE === 'iphone') {
+    const { notifications } = await waitForBridge()
+    await cleanupApplePush(
+      {
+        notifications,
+        storage: localApplePushStorage(),
+        removeRemote: async (endpoint) => {
+          if (!client) return
+          const { data } = await client.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } } })
+          await Promise.allSettled(data.map((device) => client!.models.PushDevice.delete({ id: device.id })))
+        },
+      },
+      remote,
+    )
+    return
+  }
   await cleanupPushDevice({
     getRegistration: async () => 'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined,
     removeRemote: async (endpoint) => {

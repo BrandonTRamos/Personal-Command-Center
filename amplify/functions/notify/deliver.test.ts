@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { deliver, type Device, type Message, type SendResult } from './deliver'
+import { deliver, deviceFromRecord, type AppleDevice, type Device, type Message, type SendResult, type Senders, type WebPushDevice } from './deliver'
 import type { Note } from './plan'
 
 const note = (key: string): Note => ({ key, title: `Title ${key}`, body: `Body ${key}`, url: `/?note=${key}`, tag: `note:${key}` })
-const device = (id: string, badge = 0): Device => ({ id, kind: 'web', badge, endpoint: `https://push/${id}`, p256dh: 'p', auth: 'a' })
+const device = (id: string, badge = 0): WebPushDevice => ({ id, kind: 'web', badge, endpoint: `https://push/${id}`, p256dh: 'p', auth: 'a' })
+const iphone = (id: string, badge = 0): AppleDevice => ({ id, kind: 'apple', badge, address: id.replace(/[^0-9a-f]/gi, '').padEnd(64, 'a') })
 
 /** A stand-in web push sender: records what each device was sent, and answers with `result` for that device. */
 function standIn(result: (device: Device) => SendResult = () => ({ ok: true })) {
@@ -113,5 +114,127 @@ describe('deliver', () => {
     expect(got).toEqual([])
     expect(logged).toEqual([])
     expect(outcome).toEqual({ sent: 0 })
+  })
+})
+
+async function runBoth(notes: Note[], devices: Device[], senders: Senders) {
+  const logged: string[] = []
+  const forgotten: string[] = []
+  const failures: string[] = []
+  const skipped: string[] = []
+  const outcome = await deliver({
+    notes,
+    devices,
+    senders,
+    markSent: async (n) => void logged.push(n.key),
+    forget: async (d) => void forgotten.push(d.id),
+    report: (d, reason) => failures.push(`${d.id}: ${reason}`),
+    skip: (kind, count) => skipped.push(`${kind}:${count}`),
+  })
+  return { outcome, logged, forgotten, failures, skipped }
+}
+
+describe('deliver across web and Apple devices', () => {
+  it('sends each device through its own kind of sender, with its own badge', async () => {
+    const web = standIn()
+    const apple = standIn()
+    const { outcome, logged } = await runBoth([note('a')], [device('laptop', 1), iphone('phone', 4)], { web: web.send, apple: apple.send })
+    expect(web.got).toEqual([{ device: 'laptop', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 1 } }])
+    expect(apple.got).toEqual([{ device: 'phone', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 4 } }])
+    expect(outcome).toEqual({ sent: 1 })
+    expect(logged).toEqual(['a'])
+  })
+
+  it('counts as sent when either kind delivered, and one kind failing leaves the other delivered', async () => {
+    const webFail = standIn(() => ({ ok: false, gone: false, reason: '503 Web push down' }))
+    const appleOk = standIn()
+    const first = await runBoth([note('a')], [device('laptop'), iphone('phone')], { web: webFail.send, apple: appleOk.send })
+    expect(first.outcome).toEqual({ sent: 1 })
+    expect(first.logged).toEqual(['a'])
+    expect(first.failures).toEqual(['laptop: 503 Web push down'])
+    expect(appleOk.got.map((g) => g.device)).toEqual(['phone'])
+
+    const webOk = standIn()
+    const appleFail = standIn(() => ({ ok: false, gone: false, reason: '503 ServiceUnavailable' }))
+    const second = await runBoth([note('b')], [device('laptop'), iphone('phone')], { web: webOk.send, apple: appleFail.send })
+    expect(second.outcome).toEqual({ sent: 1 })
+    expect(second.logged).toEqual(['b'])
+    expect(second.failures).toEqual(['phone: 503 ServiceUnavailable'])
+    expect(webOk.got.map((g) => g.device)).toEqual(['laptop'])
+  })
+
+  it('forgets an Apple device whose address is gone, and sends it nothing more', async () => {
+    const web = standIn()
+    const apple = standIn((d) => (d.id === 'old-phone' ? { ok: false, gone: true, reason: '410 Unregistered' } : { ok: true }))
+    const { outcome, logged, forgotten, failures } = await runBoth(
+      [note('a'), note('b')],
+      [device('laptop'), iphone('old-phone'), iphone('new-phone')],
+      { web: web.send, apple: apple.send },
+    )
+    expect(outcome).toEqual({ sent: 2 })
+    expect(logged).toEqual(['a', 'b'])
+    expect(forgotten).toEqual(['old-phone'])
+    expect(failures).toEqual([])
+    expect(apple.got.filter((g) => g.device === 'old-phone')).toHaveLength(1)
+    expect(apple.got.filter((g) => g.device === 'new-phone')).toHaveLength(2)
+  })
+
+  it('skips Apple devices only, reported once per run, when no Apple sender is configured', async () => {
+    const web = standIn()
+    const { outcome, logged, forgotten, failures, skipped } = await runBoth(
+      [note('a'), note('b')],
+      [device('laptop'), iphone('phone-1'), iphone('phone-2')],
+      { web: web.send },
+    )
+    expect(outcome).toEqual({ sent: 2 })
+    expect(logged).toEqual(['a', 'b'])
+    expect(web.got.map((g) => g.device)).toEqual(['laptop', 'laptop'])
+    expect(forgotten).toEqual([])
+    expect(failures).toEqual([])
+    expect(skipped).toEqual(['apple:2'])
+  })
+
+  it('delivers to iPhone-app devices alone, with no browser devices or web sender', async () => {
+    const apple = standIn()
+    const { outcome, logged, skipped } = await runBoth([note('a')], [iphone('phone', 2)], { apple: apple.send })
+    expect(outcome).toEqual({ sent: 1 })
+    expect(logged).toEqual(['a'])
+    expect(apple.got).toEqual([{ device: 'phone', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 2 } }])
+    expect(skipped).toEqual([])
+  })
+})
+
+describe('deviceFromRecord', () => {
+  it('reads older web records with no kind as web push devices', () => {
+    expect(deviceFromRecord({ id: 'old', endpoint: 'https://push/1', p256dh: 'p', auth: 'a' }, 3)).toEqual({
+      id: 'old',
+      kind: 'web',
+      badge: 3,
+      endpoint: 'https://push/1',
+      p256dh: 'p',
+      auth: 'a',
+    })
+  })
+
+  it('reads explicit web and Apple records', () => {
+    expect(deviceFromRecord({ id: 'w', kind: 'web', endpoint: 'https://push/2', p256dh: 'p2', auth: 'a2' }, 0)).toEqual({
+      id: 'w',
+      kind: 'web',
+      badge: 0,
+      endpoint: 'https://push/2',
+      p256dh: 'p2',
+      auth: 'a2',
+    })
+    expect(deviceFromRecord({ id: 'a', kind: 'apple', endpoint: 'ab'.repeat(32), p256dh: null, auth: null }, 5)).toEqual({
+      id: 'a',
+      kind: 'apple',
+      badge: 5,
+      address: 'ab'.repeat(32),
+    })
+  })
+
+  it('ignores incomplete records', () => {
+    expect(deviceFromRecord({ id: 'bad-web', kind: 'web', endpoint: 'https://push/3', p256dh: null, auth: 'a' }, 0)).toBeNull()
+    expect(deviceFromRecord({ id: 'bad-apple', kind: 'apple', endpoint: '', p256dh: null, auth: null }, 0)).toBeNull()
   })
 })

@@ -38,9 +38,27 @@ export function appleRequest(message: AppleMessage, { topic, now }: { topic: str
   const payload = JSON.stringify({
     // Without a sound iOS shows the notification silently.
     aps: { alert: { title: message.title, body: message.body }, badge: message.badge, sound: 'default' },
-    url: message.url,
+    url: appleUrl(message.url),
   })
   return { headers, payload }
+}
+
+/**
+ * The tap address the iPhone app accepts: a path and query starting with `/` (never `//`). `plan.ts` builds full web
+ * URLs (`https://.../?page=orders`), while `Push.swift` only takes relative paths. Anything else opens Today (`/`).
+ */
+export function appleUrl(url: string): string {
+  const trimmed = url.trim()
+  if (!trimmed) return '/'
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
+  if (!/^https?:\/\//i.test(trimmed)) return '/'
+  try {
+    const parsed = new URL(trimmed)
+    const relative = `${parsed.pathname || '/'}${parsed.search}`
+    return relative.startsWith('/') && !relative.startsWith('//') ? relative : '/'
+  } catch {
+    return '/'
+  }
 }
 
 /**
