@@ -39,4 +39,6 @@ An agent may sit with him, read each result back, and record the outcome here. I
 - **Item 1, real calendar event titles.** Replaced in the tree with made-up titles that keep each test's meaning (the merge tests, the demo data, a code comment and a changelog line; PR #76). PR #62's description was edited on GitHub. GitHub keeps a description's edit history, so Brandon can delete the old revision from it in the browser before the flip. The commit messages that carry them are accepted in the history.
 - **Item 2, the shared family calendar's ID, and the house upkeep sheet.** Brandon says both are private. No code change. Still to check before the flip: "Make available to public" is off for the family calendar in Google Calendar, and the sheet isn't shared as "Anyone with the link".
 
-The first box stays unticked: the two checks above, deleting PR #62's old description revision, and items 4 to 7 (item 7, the `.gitignore` safety net, isn't added yet) are still open or not yet Brandon's recorded choice.
+- **Item 7, `.gitignore`.** Added from now on: `.env` files, signing files and Fidelity downloads (PR #76).
+
+The first box stays unticked: the two checks above, deleting PR #62's old description revision, and Brandon's choice on items 4 to 6 (recommended: accept) are still open.

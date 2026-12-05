@@ -29,3 +29,14 @@ amplify_outputs*
 .amplify
 .npm
 dev-dist
+
+# Never committed (AGENTS.md, Working preferences): secrets, Apple signing files, Fidelity downloads
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.cer
+*.key
+*.mobileprovision
+Portfolio_Positions*.csv
