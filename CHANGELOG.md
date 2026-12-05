@@ -6,7 +6,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-05
 
+### Added
+- Notifications now reach the iPhone app (Command): turn the existing Notifications switch on in Settings, and every notification Command Center sends (morning brief, event and task reminders, waiting follow-ups, new briefings, order updates, House bookings, research and answers, failed builds) arrives through Apple's push service, even with the phone locked and the app closed. Desktop browser notifications carry on untouched, and the temporary iPhone diagnostics section in Settings is gone.
+
 ### Behind the scenes
+- The existing `PushDevice` table gains a device kind (`web` or `apple`) and makes the web-only key fields optional so existing browsers keep receiving and older Web app versions can still register; the `notify` function gains three Amplify secrets for Apple's push key and IDs (`APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID`) and calls Apple's push service directly over HTTP/2. No new AWS table, function or service, and no added cost (Apple charges nothing for push).
 - Merging a notes-only change no longer cancels an iPhone build still running from an earlier merge.
 - The iPhone setup script and the go-public script now show each step's instructions first, then open its web page only when you press Enter, and no longer freeze after opening a page on Linux.
 - A first piece of the iPhone app's own notification code: it can ask to notify, get the phone's address for Apple's push service, notice which notification opened the app, and set the number on its icon. A temporary section in the iPhone app's Settings shows these, and a script on the computer sends one test notification straight to Apple, so Apple's notifications can be tried on the phone before the app sends them for real. The web app is exactly as it was. Costs nothing: Apple charges nothing for push, and nothing changes in AWS.

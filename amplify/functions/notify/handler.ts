@@ -11,7 +11,9 @@ import { settingsForRun } from '../../../src/lib/notificationSettings'
 import { fromStoredApp } from '../aws-monitor/amplify'
 import { badgeCount, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
-import { deliver } from './deliver'
+import { deliver, deviceFromRecord, type Device, type Senders } from './deliver'
+import { postToApple } from './appleHttp'
+import { appleConfig, appleSender, createTokenCache } from './appleSender'
 import { webPushSender } from './webPush'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -20,6 +22,16 @@ const client = generateClient<Schema>({ authMode: 'iam' })
 
 const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
 const APP_URL = process.env.APP_URL ?? ''
+const APPLE_PUSH_TOPIC = process.env.APPLE_PUSH_TOPIC ?? 'com.brandontramos.commandcenter'
+
+/** Reused across warm Lambda invocations so Apple never sees too-frequent provider token updates. */
+const appleTokenCache = createTokenCache()
+
+function skipMessage(kind: Device['kind'], count: number): string {
+  const label = kind === 'apple' ? 'Apple push' : 'Web push'
+  const noun = kind === 'apple' ? 'iPhone-app' : 'browser'
+  return `Notifications: ${label} is not configured; skipping ${count} ${noun} device(s)`
+}
 
 async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>) {
   const items: T[] = []
@@ -34,10 +46,40 @@ async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nex
 }
 
 export const handler = async () => {
-  if (!VAPID_PUBLIC_KEY) return { skipped: 'push is not set up (run scripts/setup-push.mjs)' }
-  const devices = await listAll((nextToken) => client.models.PushDevice.list({ limit: PAGE_SIZE, nextToken }))
-  if (devices.length === 0) return { skipped: 'no devices have notifications turned on' }
-  webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY)
+  const rawDevices = await listAll((nextToken) => client.models.PushDevice.list({ limit: PAGE_SIZE, nextToken }))
+  if (rawDevices.length === 0) return { skipped: 'no devices have notifications turned on' }
+
+  let webReady = false
+  if (VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+    try {
+      webpush.setVapidDetails(APP_URL, VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY)
+      webReady = true
+    } catch {
+      // Unset or placeholder VAPID_PRIVATE_KEY: skip web push without blocking Apple push.
+    }
+  }
+  const apple = appleConfig({
+    key: env.APPLE_PUSH_KEY,
+    keyId: env.APPLE_PUSH_KEY_ID,
+    teamId: env.APPLE_PUSH_TEAM_ID,
+    topic: APPLE_PUSH_TOPIC,
+  })
+  const senders: Senders = {
+    ...(webReady ? { web: webPushSender((subscription, payload, options) => webpush.sendNotification(subscription, payload, options)) } : {}),
+    ...(apple ? { apple: appleSender(apple, postToApple, { cache: appleTokenCache }) } : {}),
+  }
+
+  const parsed = rawDevices.flatMap((row) => {
+    const device = deviceFromRecord(row, 0)
+    return device ? [{ row, device }] : []
+  })
+  const deliverable = parsed.filter(({ device }) => Boolean(senders[device.kind]))
+  if (deliverable.length === 0) {
+    const skipped = new Map<Device['kind'], number>()
+    for (const { device } of parsed) skipped.set(device.kind, (skipped.get(device.kind) ?? 0) + 1)
+    for (const [kind, count] of skipped) console.log(skipMessage(kind, count))
+    return { skipped: !webReady && !apple ? 'push is not set up (see docs/push-notifications.txt)' : 'no configured push service for registered devices' }
+  }
 
   const now = new Date()
   const { date } = localNow(now, TIMEZONE)
@@ -141,17 +183,15 @@ export const handler = async () => {
   // when a notification arrives, so every notification carries it.
   const badgeItems = { brief, tasks, briefings }
 
+  const devices = parsed.map(({ row, device }) => ({
+    ...device,
+    badge: badgeCount(row.seenAt ?? row.createdAt, badgeItems),
+  }))
+
   const { sent } = await deliver({
     notes,
-    devices: devices.map((d) => ({
-      id: d.id,
-      kind: 'web' as const,
-      badge: badgeCount(d.seenAt ?? d.createdAt, badgeItems),
-      endpoint: d.endpoint,
-      p256dh: d.p256dh,
-      auth: d.auth,
-    })),
-    senders: { web: webPushSender((subscription, payload, options) => webpush.sendNotification(subscription, payload, options)) },
+    devices,
+    senders,
     markSent: async (note) => {
       await client.models.NotificationLog.create({ id: note.key, sentAt: now.toISOString() })
     },
@@ -159,7 +199,8 @@ export const handler = async () => {
       await client.models.PushDevice.delete({ id: d.id })
     },
     report: (d, reason) => console.error('Push failed', d.id, reason),
+    skip: (kind, count) => console.log(skipMessage(kind, count)),
   })
-  console.log(`Notifications: ${sent} of ${notes.length} sent to ${devices.length} device(s)`)
-  return { sent, planned: notes.length, devices: devices.length }
+  console.log(`Notifications: ${sent} of ${notes.length} sent to ${deliverable.length} device(s)`)
+  return { sent, planned: notes.length, devices: deliverable.length }
 }

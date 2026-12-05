@@ -46,6 +46,8 @@ The iPhone app bundles the web code, so hosting headers never reach it. Its page
 
 Signing: the Apple certificate, profile and upload key are secrets in the `iphone-release` GitHub environment, usable only from `main` and `t3/*` and only by the signing job, which runs no npm. The pull request workflow names no secret or environment, since it runs code from forks. Nothing Apple-related, or that identifies the Apple account, is committed (`.gitignore` covers signing files as a safety net); the signing settings come from variables at build time. Signed builds stay off until `IPHONE_RELEASE_READY` is `true`. Production's configuration, which the build reads from the live site, holds no secrets.
 
+Apple push notifications: `notify` calls Apple's production push service (`api.push.apple.com`) directly over HTTP/2 (`appleHttp.ts`), signed with a short-lived ES256 provider JWT cached for 40 minutes across warm Lambda invocations (`appleSender.ts`). The push key and IDs (`APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID`) live only in Amplify Hosting > Secrets and are never committed or logged; unset or placeholder values disable Apple delivery only (logged once per run without printing any value). No push key, provider token, ID or device push address is written to logs or failure messages (errors are redacted before reporting), and tap URLs sent to Apple are stripped to relative paths (`/` or `/?...`) matching `Push.swift`'s validation.
+
 ## Dependency maintenance
 
 Use npm 10 for lockfile edits and validate with `npx -y npm@10 ci --dry-run`. The checked-in overrides patch Handlebars, Immutable 3, Lodash, MySQL2 and serialize-javascript without forcing a new major API. Reassess/remove overrides as upstream Amplify releases adopt the fixes.

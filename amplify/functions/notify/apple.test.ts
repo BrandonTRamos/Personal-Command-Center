@@ -28,6 +28,18 @@ describe('appleRequest', () => {
     expect(JSON.parse(appleRequest({ ...message, badge: 0 }, { topic, now }).payload).aps.badge).toBe(0)
   })
 
+  it('strips the origin from full URLs so Push.swift accepts the tap target, and rejects protocol-relative or bad URLs', () => {
+    const urlFor = (url: string) => JSON.parse(appleRequest({ ...message, url }, { topic, now }).payload).url
+    expect(urlFor('https://main.d2bie18ezxg8tg.amplifyapp.com')).toBe('/')
+    expect(urlFor('https://main.d2bie18ezxg8tg.amplifyapp.com/')).toBe('/')
+    expect(urlFor('https://main.d2bie18ezxg8tg.amplifyapp.com/?page=orders')).toBe('/?page=orders')
+    expect(urlFor('https://main.d2bie18ezxg8tg.amplifyapp.com/?briefing=b%201')).toBe('/?briefing=b%201')
+    expect(urlFor('/?note=n1')).toBe('/?note=n1')
+    expect(urlFor('//evil.example/?page=orders')).toBe('/')
+    expect(urlFor('javascript:alert(1)')).toBe('/')
+    expect(urlFor('')).toBe('/')
+  })
+
   it("carries nothing it wasn't given: no address, key or ID", () => {
     const address = 'a'.repeat(64)
     const key = '-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----'

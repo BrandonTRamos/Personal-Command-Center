@@ -238,7 +238,7 @@ const COMPONENTS = [
   },
   {
     id: 'iphone', name: 'iPhone app', sub: 'Capacitor shell · same screens', group: 'frontend', col: 2, row: 1,
-    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App. It reaches native code only through the native bridge (src/native/), over our own Swift plugins; the first, notifications, asks to notify, gives the phone\'s Apple push address, the tap it was opened from and sets the icon badge. The notify function doesn\'t send to it yet: only a test push sent by hand (scripts/iphone/send-test-push.ts).',
+    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App. It reaches native code only through the native bridge (src/native/), over our own Swift plugins; Settings > Notifications registers the phone as an Apple PushDevice row so every notification from notify reaches it through Apple\'s push service.',
     files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts', 'src/native/'],
   },
   {
@@ -283,8 +283,8 @@ const COMPONENTS = [
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
-    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings, failed Amplify builds; it reads Vendor names for bookings and AmplifyApp rows for builds), then hands it to delivery (deliver.ts), which sends it to every subscribed device with its own badge count through a sender for each kind of device (web push for now, webPush.ts), logs it only once a device got it so nothing goes twice and a failed send is tried again next run, and forgets a device whose address the push service says is gone. If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/handler.ts'],
+    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings, failed Amplify builds; it reads Vendor names for bookings and AmplifyApp rows for builds), then hands it to delivery (deliver.ts), which sends it to every subscribed device with its own badge count through a sender for each kind of device (webPush.ts for browsers, appleSender.ts straight to Apple APNs for the iPhone app), logs it only once at least one device got it so nothing goes twice and a failed send is tried again next run, and forgets a device whose address the push service says is gone. Unset or placeholder Apple secrets skip iPhone-app devices only (logged once per run). If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
     id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
@@ -318,13 +318,13 @@ const COMPONENTS = [
   },
   {
     id: 'testPush', name: 'Test push script', sub: 'by hand · Brandon\'s computer', group: 'outside', col: 3, row: 5,
-    desc: 'scripts/iphone/send-test-push.ts, run by Brandon: asks for the phone\'s Apple push address (copied from the iPhone app\'s diagnostics row), the push key\'s file and IDs, sends one notification straight to Apple\'s push service and says what Apple answered in plain words. Saves and prints no key, token or address. Until the notify function sends to the iPhone app (ticket 07), this is the only sender.',
+    desc: 'scripts/iphone/send-test-push.ts, run by Brandon for optional troubleshooting: asks for a phone\'s Apple push address, the push key\'s file and IDs, sends one notification straight to Apple\'s push service and says what Apple answered in plain words. Saves and prints no key, token or address.',
     files: ['scripts/iphone/send-test-push.ts', 'amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts'],
   },
   {
     id: 'apns', name: 'Apple push', sub: 'APNs · to the iPhone app', group: 'outside', col: 5, row: 5,
-    desc: 'Apple\'s push service, which carries notifications to the iPhone app, even with the app closed: one HTTP/2 request per notification, shown a provider token signed with the push key (.p8). A TestFlight build uses the production service. Today only the test push script sends to it; ticket 07 makes the notify function its sender, as web push is for the App.',
-    files: ['amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts', 'docs/push-notifications.txt', 'ios/App/App/Push.swift'],
+    desc: 'Apple\'s push service, which carries notifications straight from the notify function to the iPhone app, even with the app closed: one HTTP/2 request per notification, shown a cached ES256 provider token signed with the push key (.p8) from Amplify Secrets (APPLE_PUSH_KEY, APPLE_PUSH_KEY_ID, APPLE_PUSH_TEAM_ID). TestFlight builds use the production service.',
+    files: ['amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts', 'docs/push-notifications.txt', 'ios/App/App/Push.swift'],
   },
   {
     id: 'awsMonitor', name: 'aws-monitor', sub: 'Lambda · AWS page', group: 'compute', col: 4, row: 1,
@@ -363,6 +363,7 @@ const EDGES = [
   { from: 'notify', to: 'appsync', label: 'read · log sends' },
   { from: 'cleanup', to: 'appsync', label: 'delete old rows' },
   { from: 'notify', to: 'webpush', label: 'send (VAPID)' },
+  { from: 'notify', to: 'apns', label: 'send (APNs)' },
   { from: 'appsync', to: 'awsMonitor', label: 'live check', labelAt: [870, 262] },
   { from: 'awsMonitor', to: 'appsync', label: 'instances · apps · costs', labelAt: [858, 234] },
   { from: 'awsMonitor', to: 'awsApis', label: 'describe · start/stop · costs', labelAt: [1015, 127] },
@@ -381,8 +382,8 @@ const EDGES = [
 const FEATURES = [
   {
     id: 'iphone-app', area: 'Platform', name: 'iPhone app builds',
-    what: 'The same app, bundled in a native shell named Command, built and signed in the cloud and installed on Brandon\'s iPhone through TestFlight. It reaches the phone\'s own features through the native bridge; only a test push sent by hand reaches it so far.',
-    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync', 'testPush>apns'],
+    what: 'The same app, bundled in a native shell named Command, built and signed in the cloud and installed on Brandon\'s iPhone through TestFlight. It reaches the phone\'s own features through the native bridge, and notifications reach it straight from notify through Apple\'s push service.',
+    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync', 'notify>apns', 'testPush>apns'],
     extra: [],
     flow: [
       'vite build --mode iphone builds the web code without the service worker, the home-screen install pieces and the Refresh banner, and puts the live site\'s content security policy in the page. The Web app\'s build is unchanged, byte for byte.',
@@ -391,10 +392,10 @@ const FEATURES = [
       'A build of main waits for the deploy: amplify.yml publishes deployed-commit.txt (the commit and its page\'s SHA-256), and the build goes ahead only when that commit has the same backend as this one and building the Web app from this commit gives the live page. It then reads production\'s configuration out of the live app\'s scripts, so it needs no AWS access.',
       'A t3/* branch\'s signed build doesn\'t wait: it takes production\'s current configuration and warns, in the run\'s log and summary, that the backend wasn\'t checked against the branch.',
       'TestFlight installs the build on the phone. It signs in with the same Cognito account and talks to the same AppSync API as the App.',
-      'The app reaches native code only through the native bridge (src/native/bridge.ts): main.tsx loads its Capacitor half with import() in the iPhone build only, over our own Swift plugins. Its first part, notifications, asks to notify, gives the phone\'s Apple push address, the tap the app was opened from (Push.swift is the notification centre\'s delegate from launch) and each tap while open, and sets the icon badge. Settings shows it in an iPhone-only diagnostics row.',
-      'scripts/iphone/send-test-push.ts, run by Brandon with the address from that row and Apple\'s push key, sends one notification straight to Apple\'s push service (apple.ts makes the request, appleHttp.ts sends it), which delivers it to the phone. Ticket 07 makes the notify function the sender.',
+      'The app reaches native code only through the native bridge (src/native/bridge.ts): main.tsx loads its Capacitor half with import() in the iPhone build only, over our own Swift plugins. Settings > Notifications uses src/native/applePush.ts over Push.swift to ask permission, register with Apple and save an Apple PushDevice row.',
+      'notify sends every planned notification to Apple PushDevice rows through appleSender.ts (reusing apple.ts and appleHttp.ts with a 40-minute cached ES256 provider token from Amplify Secrets), while web push continues unchanged for browsers.',
     ],
-    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
+    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
@@ -871,30 +872,30 @@ const FEATURES = [
   // Notifications
   {
     id: 'push-setup', area: 'Notifications', name: 'Turning notifications on',
-    what: 'Settings > Notifications subscribes this device and picks what to send.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'webpush>pwa'],
+    what: 'Settings > Notifications subscribes this browser or the iPhone app and picks what to send.',
+    edges: ['pwa>appsync', 'iphone>appsync', 'appsync>dynamodb', 'webpush>pwa'],
     flow: [
-      'The browser subscribes with the VAPID public key and the push service returns an endpoint.',
-      'The app saves it as a PushDevice row; choices go in NotificationSettings.',
+      'Browsers subscribe with the VAPID public key (web push); the iPhone app asks iOS for permission and registers through the native bridge (src/native/applePush.ts) to get its Apple push address.',
+      'The app saves it as a PushDevice row with its kind (web or apple; older browser rows with no kind default to web); choices go in NotificationSettings.',
       'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
-      'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh subscription and is registered again by itself while the app is open, with no prompt.',
+      'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh registration and is saved again by itself while the app is open, with no prompt.',
       'Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
       'Loading those choices: saved values, the defaults only when the server confirms there is no row, or "Couldn\'t load" with Try again (loadOutcome). Saving updates or creates, switching to the other if the row appeared or vanished meanwhile.',
       'notify reads the same row by the same rule (settingsForRun): if the read fails, that run sends and logs nothing instead of using the defaults, and the next run tries again.',
     ],
-    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts', 'amplify/functions/notify/handler.ts'],
+    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/native/applePush.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
     id: 'morning-push', area: 'Notifications', name: 'Morning brief & event reminders',
     what: 'A push at the brief time, and before each timed event.',
-    edges: ['scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'notify reads settings, the brief, tasks and events, plans what is due now and skips anything already in NotificationLog.',
-      'Delivery (deliver.ts) sends each planned notification to every device through that kind of device\'s sender (web push), logs it once a device got it and forgets devices whose address is gone; one device failing doesn\'t stop the others.',
+      'Delivery (deliver.ts) sends each planned notification to every device through that kind of device\'s sender (web push for browsers, Apple APNs for the iPhone app), logs it once at least one device got it and forgets devices whose address is gone; one device or kind failing doesn\'t stop the others.',
       'The morning brief starts with today\'s birthdays ("🎂 Mom’s birthday"); holidays stay out.',
-      'The service worker shows the notification and opens the app when tapped.',
+      'In browsers the service worker shows the notification and opens the app when tapped; on iPhone Push.swift delivers it natively.',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'public/push-sw.js'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/appleSender.ts', 'public/push-sw.js'],
   },
   {
     id: 'briefing-push', area: 'Notifications', name: 'New briefing alerts',
