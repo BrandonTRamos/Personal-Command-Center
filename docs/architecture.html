@@ -233,8 +233,23 @@ const COMPONENTS = [
   },
   {
     id: 'github', name: 'GitHub', sub: 'push to main deploys', group: 'outside', col: 5, row: 0,
-    desc: 'The code. Amplify watches main through the Amplify GitHub App, so a push to main starts a deploy.',
+    desc: 'The code, in a public repo. Amplify watches main through the Amplify GitHub App, so a push to main starts a deploy. Pull requests and pushes to main also start the iPhone app\'s workflows in GitHub Actions.',
     files: ['CHANGELOG.md'],
+  },
+  {
+    id: 'iphone', name: 'iPhone app', sub: 'Capacitor shell · same screens', group: 'frontend', col: 2, row: 1,
+    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App. Notifications don\'t reach it yet.',
+    files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts'],
+  },
+  {
+    id: 'actions', name: 'GitHub Actions', sub: 'iPhone builds · signing', group: 'outside', col: 3, row: 1,
+    desc: 'Builds the iPhone app on GitHub\'s macOS runners (free for a public repo). Every pull request compiles it unsigned, with no secrets. A push to main that deploys, a schedule twice a month and a build started by hand (from main or a t3/* branch) sign it with secrets kept in the iphone-release environment and upload it to TestFlight. A build of main first waits until the live site\'s deployed-commit.txt shows this commit is deployed, then reads production\'s configuration back out of the live app\'s scripts.',
+    files: ['.github/workflows/iphone.yml', '.github/workflows/iphone-release.yml', '.github/workflows/iphone-web.yml', 'scripts/iphone/'],
+  },
+  {
+    id: 'testflight', name: 'TestFlight', sub: 'Apple · delivers builds', group: 'outside', col: 1, row: 0,
+    desc: 'Apple\'s beta delivery. Each signed build goes to an internal group with only Brandon in it, and installs on his iPhone without App Review. A build lasts 90 days.',
+    files: ['scripts/iphone/release.sh', 'scripts/iphone/setup.sh'],
   },
   {
     id: 'mcp', name: 'MCP endpoint', sub: 'Lambda · Function URL', group: 'compute', col: 0, row: 1,
@@ -343,10 +358,30 @@ const EDGES = [
   { from: 'awsMonitor', to: 'awsApis', label: 'describe · start/stop · costs', labelAt: [1015, 127] },
   { from: 'awsApis', to: 'awsMonitor', label: 'EC2 · deploy events', labelAt: [1125, 226] },
   { from: 'webpush', to: 'pwa', label: 'deliver to device', via: [[1215, 572], [1215, 8], [740, 8]] },
+  { from: 'github', to: 'actions', label: 'pull requests · main', via: [[1080, 84], [1080, 132], [760, 132]], labelAt: [985, 132] },
+  { from: 'actions', to: 'hosting', label: 'deployed commit', via: [[800, 150], [800, 118], [860, 118]], labelAt: [800, 122] },
+  { from: 'actions', to: 'testflight', label: 'signed build', via: [[680, 150], [680, 118], [300, 118]], labelAt: [540, 118] },
+  { from: 'testflight', to: 'iphone', label: 'installs', labelAt: [400, 140] },
+  { from: 'iphone', to: 'cognito', label: 'sign in', labelAt: [415, 197] },
+  { from: 'iphone', to: 'appsync', label: 'same data API', labelAt: [515, 247] },
 ]
 
 // `edges` are from>to pairs from EDGES; the boxes they touch light up, plus any listed in `extra`.
 const FEATURES = [
+  {
+    id: 'iphone-app', area: 'Platform', name: 'iPhone app builds',
+    what: 'The same app, bundled in a native shell named Command, built and signed in the cloud and installed on Brandon\'s iPhone through TestFlight. Notifications don\'t reach it yet.',
+    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync'],
+    extra: [],
+    flow: [
+      'vite build --mode iphone builds the web code without the service worker, the home-screen install pieces and the Refresh banner, and puts the live site\'s content security policy in the page. The Web app\'s build is unchanged, byte for byte.',
+      'Every pull request builds that on Linux, syncs it into the native project (ios/) and compiles the app unsigned on a macOS runner, then checks its name, bundle ID, iPhone only, iOS 27, portrait, icon and contents. No secrets.',
+      'A push to main (not a notes-only [skip-cd] merge), the 1st and 15th of each month, or a build started by hand from main or a t3/* branch signs it with the iphone-release environment\'s secrets and uploads it to TestFlight. The build number is the workflow run\'s.',
+      'A build of main waits for the deploy: amplify.yml publishes deployed-commit.txt (the commit and its page\'s SHA-256), and the build goes ahead only when that commit has the same backend as this one and building the Web app from this commit gives the live page. It then reads production\'s configuration out of the live app\'s scripts, so it needs no AWS access.',
+      'TestFlight installs the build on the phone. It signs in with the same Cognito account and talks to the same AppSync API as the App.',
+    ],
+    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'amplify.yml', 'customHttp.yml'],
+  },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
     what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More opens Notes, Orders, House and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',

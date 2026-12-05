@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Behind the scenes
+- The groundwork for an iPhone app, Command: the same app, wrapped in a native shell, built and signed by GitHub in the cloud and delivered through TestFlight. It turns on once you've run the setup script for the Apple side (see the README's "iPhone app"). Notifications don't work in it yet. The web app is exactly as it was. Costs nothing: GitHub's build machines are free for a public repo, TestFlight is free, and nothing changes in AWS.
+- Each deploy now publishes a small file naming the version it deployed, so iPhone builds can wait until the live site matches the code they're built from.
 - The repo now refuses to track key files, signing files, settings files with secrets and Fidelity downloads by accident.
 - Example amounts and calendar titles used in tests, the demo and the notes are now made up, ahead of the code being made public. Nothing in the app looks or works differently.
 - The part of notifications that does the sending is now its own piece with tests, ready for the iPhone app to be added as a second way of delivering them. The same notifications still go to the same devices at the same times, with two small differences: a phone or browser whose notification address is gone is skipped for the rest of that run instead of being tried again for each notification, and a failure while forgetting such a device is noted in the log instead of stopping the rest of the run.
