@@ -2,6 +2,20 @@
 
 Brandon's personal command center: his day, calendar, tasks, notes, orders, home upkeep and AWS account, with outside agents reading and writing parts of it.
 
+## Clients
+
+**Web app**:
+Command Center running in a browser. Brandon's client at a computer.
+_Avoid_: Site, desktop app, PWA
+
+**iPhone app**:
+Command Center as an app built for iOS and installed on Brandon's own iPhone, not offered to anyone else.
+_Avoid_: Native app, mobile app, iOS app, desktop app
+
+**Installed web app**:
+The Web app added to the iPhone's home screen.
+_Avoid_: PWA, home-screen app, phone app
+
 ## House
 
 **Job**:
