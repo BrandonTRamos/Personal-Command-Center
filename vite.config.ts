@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readBuildInfo } from './scripts/iphone/buildInfo.ts'
 import { pagePolicy, withoutHomeScreenTags, withPolicy } from './scripts/iphone/page.ts'
 
 /** `vite build --mode iphone` builds what the iPhone app's native shell bundles (README, "iPhone app"). */
@@ -36,6 +37,10 @@ export default defineConfig(({ mode }) =>
         ],
         // Holds the service worker's push handlers and the home-screen icons, none of which the shell uses.
         publicDir: false,
+        define: {
+          // Records this build's commit and whether it came from `main` for the iPhone build banner.
+          __IPHONE_BUILD__: JSON.stringify(readBuildInfo()),
+        },
         build: { outDir: 'dist-iphone' },
       }
     : {

@@ -8,6 +8,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Added
 - Notifications now reach the iPhone app (Command): turn the existing Notifications switch on in Settings, and every notification Command Center sends (morning brief, event and task reminders, waiting follow-ups, new briefings, order updates, House bookings, research and answers, failed builds) arrives through Apple's push service, even with the phone locked and the app closed. Desktop browser notifications carry on untouched, and the temporary iPhone diagnostics section in Settings is gone.
+- The iPhone app now tells you when a newer version has been deployed ("A newer version is ready · Open TestFlight"), checked when you open it, when you return to it, and every 30 minutes while it's open. Tapping it opens TestFlight so updating is two taps. Hand-built test branches and offline checks show nothing, and the web app is unchanged.
 
 ### Behind the scenes
 - The existing `PushDevice` table gains a device kind (`web` or `apple`) and makes the web-only key fields optional so existing browsers keep receiving and older Web app versions can still register; the `notify` function gains three Amplify secrets for Apple's push key and IDs (`APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID`) and calls Apple's push service directly over HTTP/2. No new AWS table, function or service, and no added cost (Apple charges nothing for push).

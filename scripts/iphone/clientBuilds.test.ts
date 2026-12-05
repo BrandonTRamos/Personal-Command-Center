@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -9,10 +10,12 @@ import { readBuild } from './buildClient.ts'
 
 /** What the Refresh banner says (src/components/UpdateBanner.tsx). */
 const REFRESH_BANNER = 'A new version is available'
+/** What the iPhone app's build banner says (src/components/BuildBanner.tsx). */
+const BUILD_BANNER = ['A newer version is ready', 'Open TestFlight']
 /** The heading of ticket 05's temporary diagnostics row, removed in ticket 07. */
 const DIAGNOSTICS = 'iPhone app diagnostics'
-/** Capacitor's way to a Swift plugin, and a call only the notifications part makes (src/native/capacitorNotifications.ts). */
-const NATIVE = ['registerPlugin', 'openedFrom']
+/** Capacitor's way to a Swift plugin, and calls only the native bridge makes. */
+const NATIVE = ['registerPlugin', 'openedFrom', 'deployedCommit', 'openTestFlight']
 /** Words only the iPhone app's notifications UI uses, from modules the Web build must drop. */
 const IPHONE_NOTIFY_WORDS = ["Allow notifications for Command in the iPhone's Settings.", 'cc-apple-push']
 
@@ -53,8 +56,11 @@ describe('the iPhone app', () => {
     expect(iphone.page).not.toMatch(/rel="(manifest|icon|apple-touch-icon)"/)
   })
 
-  it('has no Refresh banner', () => {
+  it('has the build banner and its commit, and no Refresh banner', () => {
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
     expect(iphone.scripts.includes(REFRESH_BANNER)).toBe(false)
+    for (const text of BUILD_BANNER) expect(iphone.scripts.includes(text), text).toBe(true)
+    expect(iphone.scripts.includes(head)).toBe(true)
   })
 
   // Hosting headers don't reach bundled files, so the page carries the live site's policy itself (docs/security.md).
@@ -96,9 +102,10 @@ describe('the Web app', () => {
     expect(web.scripts.includes(REFRESH_BANNER)).toBe(true)
   })
 
-  it('has no native code, and no diagnostics row', () => {
+  it('has no native code, no build banner and no diagnostics row', () => {
     expect(web.scripts.includes(DIAGNOSTICS)).toBe(false)
-    for (const text of NATIVE) expect(web.scripts.includes(text)).toBe(false)
+    for (const text of BUILD_BANNER) expect(web.scripts.includes(text), text).toBe(false)
+    for (const text of NATIVE) expect(web.scripts.includes(text), text).toBe(false)
     expect(web.files.filter((name) => /capacitor/i.test(name))).toEqual([])
   })
 

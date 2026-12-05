@@ -18,6 +18,7 @@
 		E120D951B17748AE9A3C841F /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF0EB693ECE543F082171DBA /* Push.swift */; };
 		69F09C7B4DF54EF68950DDC0 /* NotificationsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 538FA7586DF04228BD77C1A2 /* NotificationsPlugin.swift */; };
 		311AB55D5B3449558849AF21 /* CommandViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB2806F449354010AECF51E0 /* CommandViewController.swift */; };
+		5F9232D7DFAA42E6BA96B851 /* UpdatesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CFEE9AD9D74620924640BD /* UpdatesPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,6 +35,7 @@
 		DF0EB693ECE543F082171DBA /* Push.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Push.swift; sourceTree = "<group>"; };
 		538FA7586DF04228BD77C1A2 /* NotificationsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsPlugin.swift; sourceTree = "<group>"; };
 		BB2806F449354010AECF51E0 /* CommandViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandViewController.swift; sourceTree = "<group>"; };
+		31CFEE9AD9D74620924640BD /* UpdatesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -79,6 +81,7 @@
 				DF0EB693ECE543F082171DBA /* Push.swift */,
 				538FA7586DF04228BD77C1A2 /* NotificationsPlugin.swift */,
 				BB2806F449354010AECF51E0 /* CommandViewController.swift */,
+				31CFEE9AD9D74620924640BD /* UpdatesPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -168,6 +171,7 @@
 				E120D951B17748AE9A3C841F /* Push.swift in Sources */,
 				69F09C7B4DF54EF68950DDC0 /* NotificationsPlugin.swift in Sources */,
 				311AB55D5B3449558849AF21 /* CommandViewController.swift in Sources */,
+				5F9232D7DFAA42E6BA96B851 /* UpdatesPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
