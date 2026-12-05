@@ -34,7 +34,7 @@ Follow TinCan's ticket 01 and its notes for agents (the Podcasts repo: `docs/iph
 
 - [x] The iPhone build has no service worker, no web app manifest and no Refresh banner, and its page carries the content security policy; tests check each of these on the built files
 - [x] The Web app's built files are identical before and after this ticket, apart from the new published file
-- [ ] A pull request that breaks the Swift goes red, and the log names the file and line
+- [x] A pull request that breaks the Swift goes red, and the log names the file and line
 - [x] The unsigned build is checked on the runner: its name, bundle ID, iPhone only, minimum iOS, icon, and that the web code is inside
 - [ ] A signed build is made from `main` by hand, from a push to `main`, and from a branch; a notes-only merge makes none; a pull request can't reach the signing secrets
 - [x] The deploy publishes the commit it deployed, always served fresh, and a signed build waits for or refuses a deploy that doesn't match it
@@ -79,3 +79,11 @@ Run from the merged `main` (PR #78), with the fixes from `t3/setup-open-url-no-w
 - Amplify's `npm ci` with the new lockfile: deploy 138 (PR #78's merge) succeeded.
 
 Still open: a signed build from a push to `main` and from a `t3/*` branch, a `[skip-cd]` merge making none, and a pull request with broken Swift going red.
+
+### 2026-12-05: Builds from a push and a branch; broken Swift goes red
+
+- **Push to `main`**: merging PR #79 started iPhone release run 3 on its own. It didn't wait: the commit differed from the deployed one only in scripts and notes, so the deploy check passed at once. Build 3.1 reached TestFlight about 4 minutes after the merge.
+- **A `t3/*` branch by hand**: run 4, from the throwaway branch `t3/iphone-branch-build-check` (identical to `main`), signed and uploaded as build 4.1. Its log and summary carry the "Backend not checked" warning. Branch deleted.
+- **Broken Swift in a pull request**: throwaway draft PR #80 added a type error to `Push.swift`. The iPhone check's Compile (unsigned) job failed with `ios/App/App/Push.swift:11:35: error: cannot convert value of type 'String' to specified type 'Int'`. No signed build ran for it. PR closed and branch deleted.
+
+Left: a notes-only `[skip-cd]` merge makes no signed build. This PR is notes-only and is merged with `[skip-cd]` to check it.
