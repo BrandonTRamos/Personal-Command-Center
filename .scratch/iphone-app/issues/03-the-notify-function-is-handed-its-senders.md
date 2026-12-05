@@ -20,14 +20,18 @@ This keeps its value if the gate (ticket 06) fails: sending gets tests for the f
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Delivery is a rule with no AWS or web push imports: it is handed its senders, the log and the way to forget a device
-- [ ] The notify function passes it the real web push sender and behaves as before
-- [ ] Tests, with stand-in senders: every device gets every notification; each device's badge count is its own; one device failing leaves the others delivered and the notification logged; none delivered means not logged; a gone address forgets the device; another failure keeps it; no devices sends nothing
-- [ ] What is sent to web push is unchanged: the same title, body, tap address, tag, badge and 15-minute expiry
-- [ ] The planning tests pass unchanged
-- [ ] `AGENTS.md` and `docs/architecture.html` describe delivery where they describe the notify function; `CHANGELOG.md` has a line under Behind the scenes
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] Delivery is a rule with no AWS or web push imports: it is handed its senders, the log and the way to forget a device
+- [x] The notify function passes it the real web push sender and behaves as before
+- [x] Tests, with stand-in senders: every device gets every notification; each device's badge count is its own; one device failing leaves the others delivered and the notification logged; none delivered means not logged; a gone address forgets the device; another failure keeps it; no devices sends nothing
+- [x] What is sent to web push is unchanged: the same title, body, tap address, tag, badge and 15-minute expiry
+- [x] The planning tests pass unchanged
+- [x] `AGENTS.md` and `docs/architecture.html` describe delivery where they describe the notify function; `CHANGELOG.md` has a line under Behind the scenes
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+2026-12-05: done in PR #76 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/76).
+
+Delivery is `amplify/functions/notify/deliver.ts` (`deliver({ notes, devices, senders, markSent, forget, report })`), the web push sender `amplify/functions/notify/webPush.ts`; tests beside them. One small difference from before: a device forgotten during a run is sent nothing more that run, and a failed forget is logged instead of ending the run.

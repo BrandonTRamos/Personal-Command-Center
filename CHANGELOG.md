@@ -4,6 +4,13 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-05
+
+### Behind the scenes
+- The repo now refuses to track key files, signing files, settings files with secrets and Fidelity downloads by accident.
+- Example amounts and calendar titles used in tests, the demo and the notes are now made up, ahead of the code being made public. Nothing in the app looks or works differently.
+- The part of notifications that does the sending is now its own piece with tests, ready for the iPhone app to be added as a second way of delivering them. The same notifications still go to the same devices at the same times, with two small differences: a phone or browser whose notification address is gone is skipped for the rest of that run instead of being tried again for each notification, and a failure while forgetting such a device is noted in the log instead of stopping the rest of the run.
+
 ## 2026-12-02
 
 ### Changed
@@ -60,7 +67,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-11-24
 
 ### Fixed
-- Two unrelated all-day events on different calendars no longer show as one just because their titles share a small word. A coworker's "Out of office" and a family "Track out day" were merged over the word "out"; filler words like out, off and all, and out-of-office words like office, OOO and PTO, no longer count as a match.
+- Two unrelated all-day events on different calendars no longer show as one just because their titles share a small word. A coworker's "Out of office" and a family "Night out" were merged over the word "out"; filler words like out, off and all, and out-of-office words like office, OOO and PTO, no longer count as a match.
 - On your computer, a booked House job could be moved to Waiting with the stopwatch on its Tasks row, which took it off Today on its appointment day. Booked jobs no longer show the stopwatch, and moving a House job to Waiting or back to open from a task row now follows the same checks as its details (an archived job, or one waiting to be retried, is refused with the usual red message).
 - Undo after Make it a task always brings the note or brief item back and removes the task, even on a slow connection. Before, tapping Undo before the task had saved could hide a note for good, or leave a brief item checked off, with no task either.
 - The sign-in screen no longer comes up blank after an update. If it can't load (say you were signed out after a new version went out), the app switches to the new version and reloads by itself, once. If it still can't load, or you're offline, it says so with a Try again button.

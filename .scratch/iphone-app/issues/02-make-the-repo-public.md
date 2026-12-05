@@ -23,7 +23,7 @@ An agent may sit with him, read each result back, and record the outcome here. I
 
 **Status:** ready-for-human
 
-- [ ] Brandon has read ticket 01's findings, and anything it recommended removing has been dealt with or accepted, with the choice recorded here
+- [x] Brandon has read ticket 01's findings, and anything it recommended removing has been dealt with or accepted, with the choice recorded here
 - [ ] Every setting above that can be set while private was set, and read back, before the repo was made public
 - [ ] Brandon made the repo public
 - [ ] Secret scanning and push protection were turned on straight afterwards, and their first scan raised nothing, or what it raised was dealt with
@@ -32,3 +32,15 @@ An agent may sit with him, read each result back, and record the outcome here. I
 - [ ] The date, and each setting's final value, are recorded under `## Comments`
 
 ## Comments
+
+### 2026-12-05: Brandon's decisions on ticket 01's findings
+
+- **Item 3, money figures that may be real.** Brandon doesn't know whether the three amounts came from his real file, so they are treated as real. Replaced from now on with made-up amounts of the same shape in the Fidelity spec, the made-up file, the tests and code comments (PR #76). The history is accepted as it is: no rewrite.
+- **Item 1, real calendar event titles.** Replaced in the tree with made-up titles that keep each test's meaning (the merge tests, the demo data, a code comment and a changelog line; PR #76). PR #62's description was edited on GitHub. GitHub keeps a description's edit history, Brandon deleted the old revision from it on 2026-12-05. The commit messages that carry them are accepted in the history.
+- **Item 2, the shared family calendar's ID, and the house upkeep sheet.** Brandon says both are private. No code change. Brandon checked both on 2026-12-05: the sheet's General access is Restricted, and "Make available to public" is off for the family calendar.
+
+- **Item 7, `.gitignore`.** Added from now on: `.env` files, signing files and Fidelity downloads (PR #76).
+
+- **Items 4 to 6** (his finances described in general terms, Claude Code session links in commit messages, other projects' names in cost tags). Accepted as recommended.
+
+Every finding is now dealt with or accepted, so the first box is ticked.

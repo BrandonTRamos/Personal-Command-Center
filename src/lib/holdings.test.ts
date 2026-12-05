@@ -41,8 +41,8 @@ describe('the Account sheet\'s Holdings section', () => {
   const OCT = rec('aBrok', '2026-10-31', [item('FIDELITY 500 INDEX', 'FXAIX', 9_000)])
   const NOV = rec('aBrok', '2026-11-20', [
     item('CASH', 'SPAXX', 500, { costBasis: null }),
-    item('APPLE INC', 'AAPL', 3_000, { quantity: 12.5, price: 240, costBasis: 2_736.05 }),
-    item('FIDELITY 500 INDEX', 'FXAIX', 6_200, { quantity: 1_234.567891, price: 5.02, costBasis: 6_419.6 }),
+    item('APPLE INC', 'AAPL', 3_000, { quantity: 12.5, price: 240, costBasis: 2_851.5 }),
+    item('FIDELITY 500 INDEX', 'FXAIX', 6_200, { quantity: 1_234.567891, price: 5.02, costBasis: 6_387.4 }),
     item('Pending activity', '', -100),
     item('GIFT', 'GFT', 400, { quantity: 4, costBasis: 0 }),
   ])
@@ -53,8 +53,8 @@ describe('the Account sheet\'s Holdings section', () => {
     expect(section?.heading).toBe('Holdings · Nov 20')
     expect(section?.updatedSince).toBeNull()
     expect(section?.lines).toEqual([
-      { name: 'FIDELITY 500 INDEX', symbol: 'FXAIX', quantity: '1,234.567891', value: '$6,200', share: '62%', gain: { text: '-$219.60', loss: true } },
-      { name: 'APPLE INC', symbol: 'AAPL', quantity: '12.5', value: '$3,000', share: '30%', gain: { text: '+$263.95', loss: false } },
+      { name: 'FIDELITY 500 INDEX', symbol: 'FXAIX', quantity: '1,234.567891', value: '$6,200', share: '62%', gain: { text: '-$187.40', loss: true } },
+      { name: 'APPLE INC', symbol: 'AAPL', quantity: '12.5', value: '$3,000', share: '30%', gain: { text: '+$148.50', loss: false } },
       { name: 'CASH', symbol: 'SPAXX', quantity: null, value: '$500', share: '5%', gain: null },
       // A cost basis of zero isn't a known one, so no gain.
       { name: 'GIFT', symbol: 'GFT', quantity: '4', value: '$400', share: '4%', gain: null },

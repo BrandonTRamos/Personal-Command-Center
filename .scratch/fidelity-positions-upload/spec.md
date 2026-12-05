@@ -98,7 +98,7 @@ Facts from Brandon's file of 2026-11-26 (`Portfolio_Positions_Nov-26-2026.csv`),
 
 - A header row of 16 columns: Account number, Account name, Symbol, Description, Quantity, Last price, Last price change, Current value, Today's gain/loss dollar, Today's gain/loss percent, Total gain/loss dollar, Total gain/loss percent, Percent of account, Cost basis total, Average cost basis, Type.
 - One row per Holding. Rows end with an extra comma, so they have one more field than the header. The file may start with a byte order mark.
-- Money is written `$3258.88`, `+$263.95`, `-$219.60`; `--` and an empty field mean none. Accept thousands commas too.
+- Money is written like `$4172.36`, `+$148.50`, `-$187.40` (made-up amounts in the file's shape); `--` and an empty field mean none. Accept thousands commas too.
 - Cash rows (`SPAXX**`, `CORE**`, `USD***`) have no quantity, price or cost basis, only a value. One row (the RHRP account) has no symbol.
 - Account names can carry marks such as `®`.
 - After the rows: a blank line, quoted paragraphs of legal text, and a last line `"Date downloaded Nov-26-2026 10:05 p.m ET"`.

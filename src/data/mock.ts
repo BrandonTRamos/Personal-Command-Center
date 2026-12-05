@@ -175,8 +175,8 @@ export function mockEvents(now: Date): CalendarEvent[] {
     { id: 'e-tue-3', date: at(1), time: '5:30 PM', start: 1050, end: 1080, title: 'Daycare pickup', where: 'Daycare', calendar: 'Family', allDay: false },
     standup(2),
     // The same event on two calendars, with different titles: shown as one (src/lib/mergeEvents.ts).
-    { id: 'outlook:install:wed', date: at(2), time: '4:30 – 5:20 PM', start: 990, end: 1040, title: 'Operations Role Install', where: 'Microsoft Teams Meeting', calendar: 'Work', allDay: false, meetingUrl: 'https://teams.microsoft.com/l/meetup-join/demo' },
-    { id: 'e-wed-install', date: at(2), time: '4:30 – 5:30 PM', start: 990, end: 1050, title: 'Brandon Install', where: '', calendar: 'Family', allDay: false },
+    { id: 'outlook:kickoff:wed', date: at(2), time: '4:30 – 5:20 PM', start: 990, end: 1040, title: 'Harbor Project Kickoff', where: 'Microsoft Teams Meeting', calendar: 'Work', allDay: false, meetingUrl: 'https://teams.microsoft.com/l/meetup-join/demo' },
+    { id: 'e-wed-kickoff', date: at(2), time: '4:30 – 5:30 PM', start: 990, end: 1050, title: 'Brandon Kickoff', where: '', calendar: 'Family', allDay: false },
     { id: 'e-wed-1', date: at(2), time: '5:30 – 6:30 PM', start: 1050, end: 1110, title: 'Gym', where: 'Downtown', calendar: 'Personal', allDay: false },
     standup(3),
     { id: 'outlook:e-thu-1', date: at(3), time: '11:00 AM – 12:00 PM', start: 660, end: 720, title: 'Vendor demo', where: 'Zoom', calendar: 'Work', allDay: false },
