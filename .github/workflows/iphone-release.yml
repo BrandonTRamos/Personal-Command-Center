@@ -20,10 +20,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: iphone-release-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   web:
     name: Web code
@@ -36,6 +32,11 @@ jobs:
       endsWith(github.event.head_commit.message, fromJSON('"[skip-cd]\n"')))) &&
       (github.ref == 'refs/heads/main' ||
       (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/t3/')))
+    # Concurrency is per job, not per run: a run whose jobs are skipped (a [skip-cd] merge) must not cancel an
+    # earlier merge's build still in progress. A newer build of the same ref still replaces an older one.
+    concurrency:
+      group: iphone-release-web-${{ github.ref }}
+      cancel-in-progress: true
     permissions:
       contents: read
     uses: ./.github/workflows/iphone-web.yml
@@ -51,6 +52,9 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     environment: iphone-release
+    concurrency:
+      group: iphone-release-sign-${{ github.ref }}
+      cancel-in-progress: true
     permissions:
       contents: read
     # No npm and no bundler from here on: this job only compiles and signs.
