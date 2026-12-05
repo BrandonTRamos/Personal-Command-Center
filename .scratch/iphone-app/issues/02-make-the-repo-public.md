@@ -37,7 +37,7 @@ An agent may sit with him, read each result back, and record the outcome here. I
 
 - **Item 3, money figures that may be real.** Brandon doesn't know whether the three amounts came from his real file, so they are treated as real. Replaced from now on with made-up amounts of the same shape in the Fidelity spec, the made-up file, the tests and code comments (PR #76). The history is accepted as it is: no rewrite.
 - **Item 1, real calendar event titles.** Replaced in the tree with made-up titles that keep each test's meaning (the merge tests, the demo data, a code comment and a changelog line; PR #76). PR #62's description was edited on GitHub. GitHub keeps a description's edit history, so Brandon can delete the old revision from it in the browser before the flip. The commit messages that carry them are accepted in the history.
-- **Item 2, the shared family calendar's ID, and the house upkeep sheet.** Brandon says both are private. No code change. Still to check before the flip: "Make available to public" is off for the family calendar in Google Calendar, and the sheet isn't shared as "Anyone with the link".
+- **Item 2, the shared family calendar's ID, and the house upkeep sheet.** Brandon says both are private. No code change. Brandon checked the sheet on 2026-12-05: its General access is Restricted. Still to check before the flip: "Make available to public" is off for the family calendar in Google Calendar.
 
 - **Item 7, `.gitignore`.** Added from now on: `.env` files, signing files and Fidelity downloads (PR #76).
 
