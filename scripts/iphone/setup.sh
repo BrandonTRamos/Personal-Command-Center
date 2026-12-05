@@ -403,12 +403,15 @@ if [[ -z "$(_existing API_KEY_ID || true)" && -f "$TINCAN_KEEP/api-key.p8" ]] &&
   write_env API_KEY_ID "$(tincan_answer API_KEY_ID || true)"
   write_env API_ISSUER_ID "$(tincan_answer API_ISSUER_ID || true)"
 fi
-open_url "https://appstoreconnect.apple.com/access/integrations/api"
-say "Users and Access → Integrations → App Store Connect API → Team Keys."
-say "Using a key you already have, with its file? Press Enter at each question."
-step "Otherwise click Generate API Key (or +). Name: Command builds. Access: Developer, and nothing else."
-note "Developer is the narrowest role that can upload a build."
-step "Click Download API Key. Apple allows that only once. The file is AuthKey_….p8"
+if [[ -n "$(_existing API_KEY_ID || true)" && -f "$KEEP/api-key.p8" ]]; then
+  say "An upload key is already saved. Press Enter at each question to keep it."
+else
+  open_url "https://appstoreconnect.apple.com/access/integrations/api"
+  say "Users and Access → Integrations → App Store Connect API → Team Keys."
+  step "Click Generate API Key (or +). Name: Command builds. Access: Developer, and nothing else."
+  note "Developer is the narrowest role that can upload a build."
+  step "Click Download API Key. Apple allows that only once. The file is AuthKey_….p8"
+fi
 while true; do
   ask_file API_KEY_FILE "Path of the .p8 file:"
   if grep -q 'BEGIN PRIVATE KEY' "$API_KEY_FILE"; then break; fi

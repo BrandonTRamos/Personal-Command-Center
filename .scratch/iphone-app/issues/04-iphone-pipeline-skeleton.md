@@ -38,7 +38,7 @@ Follow TinCan's ticket 01 and its notes for agents (the Podcasts repo: `docs/iph
 - [ ] The unsigned build is checked on the runner: its name, bundle ID, iPhone only, minimum iOS, icon, and that the web code is inside
 - [ ] A signed build is made from `main` by hand, from a push to `main`, and from a branch; a notes-only merge makes none; a pull request can't reach the signing secrets
 - [ ] The deploy publishes the commit it deployed, always served fresh, and a signed build waits for or refuses a deploy that doesn't match it
-- [ ] The setup script was tried with stand-ins, then run by Brandon; the certificate's and profile's expiry dates are recorded under `## Comments`
+- [x] The setup script was tried with stand-ins, then run by Brandon; the certificate's and profile's expiry dates are recorded under `## Comments`
 - [ ] Brandon installed a build from TestFlight, opened it, signed in with his authenticator code and saw Today. Recorded under `## Comments` with the build number and the minutes from starting the build to opening it
 - [ ] Capacitor was added by the repo's rule for dependencies, and Amplify's install still works with the new lockfile
 - [x] `README.md` has an iPhone app section: how it is built and released, Brandon's manual steps, and how to renew what expires
@@ -62,3 +62,10 @@ Left for Brandon, in order:
 3. Start a signed build by hand from `main`, install it from TestFlight, sign in with the authenticator code and see Today. Record the build number and the minutes from starting the build to opening it.
 4. Check a build from a push to `main`, one by hand from a `t3/*` branch, and that a `[skip-cd]` merge makes none.
 5. Open a throwaway pull request that breaks the Swift, to see it go red with the file and line.
+
+### 2026-12-05: Brandon ran the setup script
+
+Run from the merged `main` (PR #78), with the fixes from `t3/setup-open-url-no-wait` (each step's instructions now show before its page opens; the opener no longer freezes on Linux). It reused TinCan's upload key and signing certificate, registered `com.brandontramos.commandcenter` with Push Notifications, created the app record (named "Command Center BR": "Command Center" is taken on the App Store; the home-screen name is still Command), made the profile, and set the six secrets and `IPHONE_RELEASE_READY`.
+
+- Certificate good until 2027-11-29
+- Profile good until 2027-11-29
