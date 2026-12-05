@@ -1,6 +1,7 @@
 import type { NativeBridge } from '../native/bridge'
 import { FakeNativeNotifications } from './fakeNativeNotifications'
 import { FakeNativeTokens } from './fakeNativeTokens'
+import { FakeNativeUpdates } from './fakeNativeUpdates'
 
 /**
  * Stands in for the iPhone's native code, whose state outlasts the page. Each part is a fake of its own, for the test
@@ -9,11 +10,17 @@ import { FakeNativeTokens } from './fakeNativeTokens'
 export class FakeNativeBridge {
   readonly notifications: FakeNativeNotifications
   readonly tokens: FakeNativeTokens
+  readonly updates: FakeNativeUpdates
   #endPage = () => {}
 
-  constructor(notifications = new FakeNativeNotifications(), tokens = new FakeNativeTokens()) {
+  constructor(
+    notifications = new FakeNativeNotifications(),
+    tokens = new FakeNativeTokens(),
+    updates = new FakeNativeUpdates(),
+  ) {
     this.notifications = notifications
     this.tokens = tokens
+    this.updates = updates
   }
 
   /**
@@ -30,6 +37,7 @@ export class FakeNativeBridge {
     return {
       notifications: this.notifications.forPage(page),
       tokens: this.tokens.forPage(page),
+      updates: this.updates.forPage(page),
     }
   }
 
@@ -44,6 +52,6 @@ export class FakeNativeBridge {
    */
   endApp(): FakeNativeBridge {
     this.#endPage()
-    return new FakeNativeBridge(this.notifications, this.tokens)
+    return new FakeNativeBridge(this.notifications, this.tokens, this.updates)
   }
 }

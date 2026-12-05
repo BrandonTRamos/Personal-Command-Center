@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-05
 
+### Added
+- The iPhone app now tells you when a newer version has been deployed ("A newer version is ready · Open TestFlight"), checked when you open it, when you return to it, and every 30 minutes while it's open. Tapping it opens TestFlight so updating is two taps. Hand-built test branches and offline checks show nothing, and the web app is unchanged.
+
 ### Behind the scenes
 - The iPhone app now keeps your sign-in in the iPhone's keychain instead of web storage, so you stay signed in across restarts, updates and long breaks for the full 30 days even if iOS clears web storage. Updating from an earlier build moves your existing sign-in automatically once, an unreadable keychain opens the app on your saved copies without clearing them, and signing out removes the keychain item first and stays signed in with an error if that can't be confirmed. The Web app is completely unchanged.
 - Merging a notes-only change no longer cancels an iPhone build still running from an earlier merge.
