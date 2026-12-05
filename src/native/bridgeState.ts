@@ -2,8 +2,9 @@ import type { NativeBridge } from './bridge'
 import { followTaps } from './diagnostics'
 
 /**
- * The native bridge the iPhone app is running with, connected by `main.tsx` as the app starts; never in the Web app.
- * For ticket 05's diagnostics row. Taps are followed from the start, so the one the app was opened from is caught.
+ * Holds the native bridge the iPhone app is running with, connected by `main.tsx` as the app starts (never in the Web
+ * app), and the last notification tap's address. For ticket 05's diagnostics row. Taps are followed from the start, so
+ * the one the app was opened from is caught.
  */
 let connected: NativeBridge | null = null
 let lastTap: string | null = null

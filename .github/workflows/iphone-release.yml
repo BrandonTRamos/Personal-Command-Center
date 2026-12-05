@@ -27,10 +27,13 @@ concurrency:
 jobs:
   web:
     name: Web code
-    # A notes-only merge ([skip-cd], AGENTS.md) deploys nothing, so it builds nothing either.
+    # A notes-only merge deploys nothing, so it builds nothing either. Amplify skips a commit whose message ends with
+    # [skip-cd] (AGENTS.md), so this does the same: ends with it, or with it and the one line end a message can keep.
     if: >-
       vars.IPHONE_RELEASE_READY == 'true' &&
-      !(github.event_name == 'push' && contains(github.event.head_commit.message, '[skip-cd]')) &&
+      !(github.event_name == 'push' &&
+      (endsWith(github.event.head_commit.message, '[skip-cd]') ||
+      endsWith(github.event.head_commit.message, fromJSON('"[skip-cd]\n"')))) &&
       (github.ref == 'refs/heads/main' ||
       (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/t3/')))
     permissions:
@@ -39,16 +42,12 @@ jobs:
     with:
       production: true
       # A t3/* branch is never deployed, so there is nothing to wait for.
-      this-commit: ${{ github.ref == 'refs/heads/main' }}
+      wait-until-deployed: ${{ github.ref == 'refs/heads/main' }}
 
   release:
     name: Sign and upload
+    # Skipped whenever the web job is, so it needs no condition of its own.
     needs: web
-    if: >-
-      vars.IPHONE_RELEASE_READY == 'true' &&
-      !(github.event_name == 'push' && contains(github.event.head_commit.message, '[skip-cd]')) &&
-      (github.ref == 'refs/heads/main' ||
-      (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/t3/')))
     runs-on: xcode-27
     timeout-minutes: 60
     environment: iphone-release

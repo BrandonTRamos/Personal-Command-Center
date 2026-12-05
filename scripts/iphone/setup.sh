@@ -208,7 +208,8 @@ finish() {
 
 umask 077
 REPO=BrandonTRamos/Personal-Command-Center
-BUNDLE_ID=com.brandontramos.commandcenter
+# The app's bundle ID, from capacitor.config.json (appId); checked once python3 is known to be here.
+BUNDLE_ID=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["appId"])' "$(dirname "$0")/../../capacitor.config.json" 2>/dev/null || true)
 ENVIRONMENT=iphone-release
 READY=IPHONE_RELEASE_READY
 KEEP="${XDG_CONFIG_HOME:-$HOME/.config}/command-center-iphone"
@@ -313,6 +314,7 @@ stage "Check this computer"
 for tool in gh openssl python3 curl base64; do
   command -v "$tool" >/dev/null 2>&1 || stop "$tool is not installed."
 done
+[[ -n "$BUNDLE_ID" ]] || stop "Couldn't read the bundle ID (appId) from capacitor.config.json."
 gh auth status >/dev/null 2>&1 || stop "Sign in to GitHub first: gh auth login"
 [[ "$(gh api "repos/$REPO" --jq .permissions.admin)" == true ]] || stop "This GitHub account is not an admin of $REPO."
 mkdir -p "$KEEP"

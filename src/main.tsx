@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { backendConfigured } from './lib/backend'
-import { connectNativeBridge } from './native/connected'
+import { connectNativeBridge } from './native/bridgeState'
 import { splashLoaded } from './lib/splash'
 import { SignedIn } from './SignedIn'
 

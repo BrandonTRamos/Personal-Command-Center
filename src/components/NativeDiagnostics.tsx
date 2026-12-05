@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { connectedBridge, lastNotificationTap, onNativeChange } from '../native/connected'
-import { askToNotify, briefingCacheWords, permissionWords, type Asked } from '../native/diagnostics'
+import { connectedBridge, lastNotificationTap, onNativeChange } from '../native/bridgeState'
+import { askToNotify, badgeClearedWords, briefingCacheWords, currentPermission, permissionLine, tapLine, type Asked } from '../native/diagnostics'
 import type { Permission } from '../native/notifications'
 import { CopyField } from './SettingsSheet'
 
@@ -28,32 +28,20 @@ export function NativeDiagnostics() {
 
   useEffect(() => {
     let live = true
-    void bridge?.notifications.permission().then(
-      ({ permission }) => live && setPermission(permission),
-      () => live && setPermission('unknown'),
-    )
+    if (bridge) void currentPermission(bridge.notifications).then((answer) => live && setPermission(answer))
     return () => void (live = false)
   }, [bridge])
 
   const ask = async () => {
     if (!bridge) return
     setBusy(true)
-    try {
-      const result = await askToNotify(bridge.notifications)
-      setAsked(result)
-      setPermission(result.permission)
-    } catch {
-      setAsked({ permission: permission ?? 'unknown', error: 'iOS didn’t answer' })
-    } finally {
-      setBusy(false)
-    }
+    const result = await askToNotify(bridge.notifications, permission)
+    setAsked(result)
+    setPermission(result.permission)
+    setBusy(false)
   }
 
-  const clearBadge = () =>
-    bridge?.notifications.setBadge({ count: 0 }).then(
-      () => setBadge('Cleared'),
-      () => setBadge('Couldn’t clear it'),
-    )
+  const clearBadge = () => bridge && badgeClearedWords(bridge.notifications).then(setBadge)
 
   return (
     <section className="settings-section" aria-label="iPhone app diagnostics">
@@ -62,7 +50,7 @@ export function NativeDiagnostics() {
       <div className="settings-row">
         <div>
           <div className="settings-label">Notifications</div>
-          <div className="settings-hint">{permission ? permissionWords(permission) : 'Checking…'}</div>
+          <div className="settings-hint">{permissionLine(permission)}</div>
         </div>
         <button type="button" className="btn" disabled={!bridge || busy} onClick={() => void ask()}>
           {busy ? 'Asking…' : 'Ask to notify'}
@@ -73,7 +61,7 @@ export function NativeDiagnostics() {
       <div className="settings-row">
         <div>
           <div className="settings-label">Last tap</div>
-          <div className="settings-hint">{tap ?? 'None since the app opened'}</div>
+          <div className="settings-hint">{tapLine(tap)}</div>
         </div>
       </div>
       <div className="settings-row">

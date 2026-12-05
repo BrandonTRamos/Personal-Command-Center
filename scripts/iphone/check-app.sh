@@ -22,10 +22,12 @@ same() {
 info() { plutil -extract "$1" raw -o - "$app/Info.plist" 2>/dev/null || echo none; }
 has() { [[ -e "$app/$1" ]] && echo present || echo absent; }
 in_page() { grep -qF "$1" "$app/public/index.html" 2>/dev/null && echo present || echo absent; }
+# The bundle ID it should have: appId in the repo's capacitor.config.json.
+bundle_id=$(plutil -extract appId raw -o - "$(dirname "$0")/../../capacitor.config.json")
 shell() { plutil -extract "$1" raw -o - "$app/capacitor.config.json" 2>/dev/null || echo none; }
 
 same 'the name' Command "$(info CFBundleDisplayName)"
-same 'the bundle ID' com.brandontramos.commandcenter "$(info CFBundleIdentifier)"
+same 'the bundle ID' "$bundle_id" "$(info CFBundleIdentifier)"
 same 'the minimum iOS' 27.0 "$(info MinimumOSVersion)"
 same 'the number of device families' 1 "$(info UIDeviceFamily)"
 same 'the device family (1 is iPhone)' 1 "$(info UIDeviceFamily.0)"

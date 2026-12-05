@@ -18,8 +18,8 @@ import { APPLE_HOSTS, answerInWords, appleAnswer, applePath, appleProviderToken,
 import { postToApple } from '../../amplify/functions/notify/appleHttp.ts'
 
 /** Where the push key is kept, beside the signing files (README, "Setting up signed builds"; not `api-key.p8`, the upload key). */
-const KEEP = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'command-center-iphone')
-const PUSH_KEY = join(KEEP, 'push-key.p8')
+const KEYS_FOLDER = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'command-center-iphone')
+const PUSH_KEY = join(KEYS_FOLDER, 'push-key.p8')
 
 async function main() {
   const { values } = parseArgs({
@@ -50,7 +50,7 @@ async function main() {
     address = (await ask("The phone's address (Settings > iPhone app diagnostics > Copy)")).replace(/[\s<>]/g, '')
     applePath(address)
     keyPath = expandHome(await ask("Where Apple's push key (.p8) is kept", existsSync(PUSH_KEY) ? PUSH_KEY : ''))
-    if (!keyPath) throw new Error(`No key file given. It's normally in ${KEEP} (docs/push-notifications.txt).`)
+    if (!keyPath) throw new Error(`No key file given. It's normally in ${KEYS_FOLDER} (docs/push-notifications.txt).`)
     keyId = await ask("The key's ID (10 characters, on Apple's Keys page)", /AuthKey_([A-Z0-9]{10})\.p8$/.exec(keyPath)?.[1] ?? '')
     teamId = await ask('Your team ID (10 characters, Membership details on the developer site)')
     if (!/^[A-Z0-9]{10}$/.test(keyId) || !/^[A-Z0-9]{10}$/.test(teamId)) throw new Error('The key ID and team ID are 10 capital letters and digits each.')

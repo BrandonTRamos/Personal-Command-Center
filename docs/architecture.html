@@ -188,7 +188,7 @@
     <main class="main">
       <div class="card diagram">
         <p class="scroll-hint">Scroll the diagram sideways to see all of it.</p>
-        <svg id="diagram" viewBox="0 0 1230 620" role="img" aria-label="Architecture diagram"></svg>
+        <svg id="diagram" viewBox="0 0 1230 750" role="img" aria-label="Architecture diagram"></svg>
       </div>
       <section class="card detail" id="detail" aria-live="polite"></section>
     </main>
@@ -198,8 +198,8 @@
 <script>
 // ---------------------------------------------------------------------------------------------------------------
 // Content. Update these lists whenever features or architecture change (AGENTS.md, Working preferences).
-// Grid: columns 0-5, rows 0-4, top to bottom: the app and agents · sign-in and the agents' door · data · background
-// functions · timers and outside services. `span` makes a node wider (AppSync is the bar every data call goes through).
+// Grid: columns 0-5, rows 0-5, top to bottom: the app and agents · sign-in and the agents' door · data · background
+// functions · timers and outside services · Apple push. `span` makes a node wider (AppSync is the bar every data call goes through).
 // ---------------------------------------------------------------------------------------------------------------
 
 const GROUPS = {
@@ -317,6 +317,16 @@ const COMPONENTS = [
     files: ['docs/push-notifications.txt', 'src/lib/push.ts'],
   },
   {
+    id: 'testPush', name: 'Test push script', sub: 'by hand · Brandon\'s computer', group: 'outside', col: 3, row: 5,
+    desc: 'scripts/iphone/send-test-push.ts, run by Brandon: asks for the phone\'s Apple push address (copied from the iPhone app\'s diagnostics row), the push key\'s file and IDs, sends one notification straight to Apple\'s push service and says what Apple answered in plain words. Saves and prints no key, token or address. Until the notify function sends to the iPhone app (ticket 07), this is the only sender.',
+    files: ['scripts/iphone/send-test-push.ts', 'amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts'],
+  },
+  {
+    id: 'apns', name: 'Apple push', sub: 'APNs · to the iPhone app', group: 'outside', col: 5, row: 5,
+    desc: 'Apple\'s push service, which carries notifications to the iPhone app, even with the app closed: one HTTP/2 request per notification, shown a provider token signed with the push key (.p8). A TestFlight build uses the production service. Today only the test push script sends to it; ticket 07 makes the notify function its sender, as web push is for the App.',
+    files: ['amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts', 'docs/push-notifications.txt', 'ios/App/App/Push.swift'],
+  },
+  {
     id: 'awsMonitor', name: 'aws-monitor', sub: 'Lambda · AWS page', group: 'compute', col: 4, row: 1,
     desc: 'Behind the AWS page. Checks every region\'s EC2 instances and their status checks when the app calls checkAws (on open and every 30 s while the page shows, every 5 s while one is changing), checks every region\'s Amplify apps and their recent deploys in the same pass, starts, stops or reboots a tagged instance when the app calls controlEc2, refreshes one instance or one app when EventBridge reports an EC2 state change or an Amplify deploy status change, and once a day (6 AM New York time) sweeps both and fetches daily costs by service and project (the project cost allocation tag, in the same query) and the month\'s forecast from Cost Explorer. Writes Ec2Instance and AmplifyApp rows and the AwsCost row through AppSync so open pages update live.',
     files: ['amplify/functions/aws-monitor/handler.ts', 'amplify/functions/aws-monitor/ec2.ts', 'amplify/functions/aws-monitor/amplify.ts', 'amplify/functions/aws-monitor/costs.ts'],
@@ -364,23 +374,27 @@ const EDGES = [
   { from: 'testflight', to: 'iphone', label: 'installs', labelAt: [400, 140] },
   { from: 'iphone', to: 'cognito', label: 'sign in', labelAt: [415, 197] },
   { from: 'iphone', to: 'appsync', label: 'same data API', labelAt: [515, 247] },
+  { from: 'testPush', to: 'apns', label: 'one test push (HTTP/2)' },
 ]
 
 // `edges` are from>to pairs from EDGES; the boxes they touch light up, plus any listed in `extra`.
 const FEATURES = [
   {
     id: 'iphone-app', area: 'Platform', name: 'iPhone app builds',
-    what: 'The same app, bundled in a native shell named Command, built and signed in the cloud and installed on Brandon\'s iPhone through TestFlight. Notifications don\'t reach it yet.',
-    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync'],
+    what: 'The same app, bundled in a native shell named Command, built and signed in the cloud and installed on Brandon\'s iPhone through TestFlight. It reaches the phone\'s own features through the native bridge; only a test push sent by hand reaches it so far.',
+    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync', 'testPush>apns'],
     extra: [],
     flow: [
       'vite build --mode iphone builds the web code without the service worker, the home-screen install pieces and the Refresh banner, and puts the live site\'s content security policy in the page. The Web app\'s build is unchanged, byte for byte.',
       'Every pull request builds that on Linux, syncs it into the native project (ios/) and compiles the app unsigned on a macOS runner, then checks its name, bundle ID, iPhone only, iOS 27, portrait, icon and contents. No secrets.',
       'A push to main (not a notes-only [skip-cd] merge), the 1st and 15th of each month, or a build started by hand from main or a t3/* branch signs it with the iphone-release environment\'s secrets and uploads it to TestFlight. The build number is the workflow run\'s.',
       'A build of main waits for the deploy: amplify.yml publishes deployed-commit.txt (the commit and its page\'s SHA-256), and the build goes ahead only when that commit has the same backend as this one and building the Web app from this commit gives the live page. It then reads production\'s configuration out of the live app\'s scripts, so it needs no AWS access.',
+      'A t3/* branch\'s signed build doesn\'t wait: it takes production\'s current configuration and warns, in the run\'s log and summary, that the backend wasn\'t checked against the branch.',
       'TestFlight installs the build on the phone. It signs in with the same Cognito account and talks to the same AppSync API as the App.',
+      'The app reaches native code only through the native bridge (src/native/bridge.ts): main.tsx loads its Capacitor half with import() in the iPhone build only, over our own Swift plugins. Its first part, notifications, asks to notify, gives the phone\'s Apple push address, the tap the app was opened from (Push.swift is the notification centre\'s delegate from launch) and each tap while open, and sets the icon badge. Settings shows it in an iPhone-only diagnostics row.',
+      'scripts/iphone/send-test-push.ts, run by Brandon with the address from that row and Apple\'s push key, sends one notification straight to Apple\'s push service (apple.ts makes the request, appleHttp.ts sends it), which delivers it to the phone. Ticket 07 makes the notify function the sender.',
     ],
-    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'amplify.yml', 'customHttp.yml'],
+    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
@@ -1080,7 +1094,7 @@ const FEATURES = [
 // ---------------------------------------------------------------------------------------------------------------
 
 const COLS = [30, 230, 430, 630, 830, 1030]
-const ROWS = [20, 150, 280, 410, 540]
+const ROWS = [20, 150, 280, 410, 540, 670]
 const W = 170
 const H = 64
 const NS = 'http://www.w3.org/2000/svg'

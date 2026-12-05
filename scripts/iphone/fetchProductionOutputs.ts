@@ -3,9 +3,9 @@
 // nothing, when the Web app can't be read or holds no configuration, or the
 // file is already here.
 //
-//   node scripts/iphone/fetchProductionOutputs.ts [--this-commit]
+//   node scripts/iphone/fetchProductionOutputs.ts [--wait-until-deployed]
 //
-// --this-commit also waits until what the Web app serves shows that production,
+// --wait-until-deployed also waits until what the Web app serves shows that production,
 // its backend included, is this commit, or differs from it in nothing deployed
 // (see deployed.ts). It needs a checkout with its history.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -57,7 +57,7 @@ async function waitForThisCommit() {
 // On a developer's machine that file is their sandbox's.
 if (existsSync(OUTPUTS)) throw new Error(`${OUTPUTS} is already here, and would be overwritten`)
 
-if (process.argv.includes('--this-commit')) {
+if (process.argv.includes('--wait-until-deployed')) {
   await waitForThisCommit()
   console.log(`Production is this commit, or differs from it in nothing deployed. Wrote ${OUTPUTS}.`)
 } else {

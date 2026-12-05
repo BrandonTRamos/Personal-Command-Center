@@ -11,7 +11,7 @@ on:
         description: Build with production's configuration, and fail without it
         type: boolean
         default: false
-      this-commit:
+      wait-until-deployed:
         description: With production, also wait until production is this commit, its backend included
         type: boolean
         default: false
@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
           # The wait for this commit finds the deployed one in the history (0 is all of it).
-          fetch-depth: ${{ !inputs.this-commit && 1 || 0 }}
+          fetch-depth: ${{ !inputs.wait-until-deployed && 1 || 0 }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           # As Amplify's build (amplify.yml).
@@ -40,7 +40,14 @@ jobs:
         run: git diff --exit-code package-lock.json
       - name: Get production's configuration
         if: inputs.production
-        run: node scripts/iphone/fetchProductionOutputs.ts ${{ inputs.this-commit && '--this-commit' || '' }}
+        run: node scripts/iphone/fetchProductionOutputs.ts ${{ inputs.wait-until-deployed && '--wait-until-deployed' || '' }}
+      # A t3/* branch's signed build: production's backend may not have this branch's changes.
+      - name: Warn that the backend isn't checked
+        if: inputs.production && !inputs.wait-until-deployed
+        run: |
+          message="This build uses production's current configuration and backend, without checking that they match this branch. A change to the backend (amplify/, src/lib, src/data) on this branch isn't deployed, so the app may not work with it."
+          echo "::warning title=Backend not checked::$message"
+          printf '### Backend not checked\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
       - name: Build the web code and sync it into the native project
         run: npm run sync:iphone
       - name: Committed native project is what sync makes

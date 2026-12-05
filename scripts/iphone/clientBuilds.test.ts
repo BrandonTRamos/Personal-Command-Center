@@ -13,10 +13,14 @@ const REFRESH_BANNER = 'A new version is available'
 const DIAGNOSTICS = 'iPhone app diagnostics'
 /** Capacitor's way to a Swift plugin, and a call only the notifications part makes (src/native/capacitorNotifications.ts). */
 const NATIVE = ['registerPlugin', 'openedFrom']
+/** Words only the iPhone app's diagnostics show (src/native/diagnostics.ts), from modules the Web build must drop. */
+const DIAGNOSTICS_WORDS = ['Allowed quietly', 'None since the app opened', 'Apple gave no push address']
 
 interface Built {
   files: string[]
   page: string
+  /** Each text file's contents (the folder is gone once read). */
+  texts: Record<string, string>
   /** Everything the page can run, as one text. Too long to print: assert on `includes`, not `toContain`. */
   scripts: string
 }
@@ -26,7 +30,8 @@ function readClient(outDir: string): Built {
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name).slice(outDir.length + 1))
   const read = (name: string) => readFileSync(join(outDir, name), 'utf8')
-  return { files, page: read('index.html'), scripts: files.filter((name) => name.endsWith('.js')).map(read).join('\n') }
+  const texts = Object.fromEntries(files.filter((name) => /\.(html|js|css|json|webmanifest|svg)$/.test(name)).map((name) => [name, read(name)]))
+  return { files, texts, page: read('index.html'), scripts: files.filter((name) => name.endsWith('.js')).map(read).join('\n') }
 }
 
 // Vitest sets NODE_ENV to "test", which would build the app in development mode.
@@ -97,10 +102,21 @@ describe('the Web app', () => {
     expect(web.files.filter((name) => /capacitor/i.test(name))).toEqual([])
   })
 
+  // The cheap part of "the Web build is unchanged by the iPhone work" (docs/iphone/README.md, "The web build"). Every
+  // iPhone-only branch is a written-out `import.meta.env.MODE === 'iphone'`, which the Web build folds away: one that
+  // isn't folded (a shared constant, a helper) leaves the word in its scripts.
+  it('folds away every check for the iPhone build, and drops the modules only it uses', () => {
+    for (const name of web.files) expect(readText(web, name).includes('iphone'), name).toBe(false)
+    for (const words of DIAGNOSTICS_WORDS) expect(web.scripts.includes(words), words).toBe(false)
+    expect(web.files.filter((name) => /bridge|native|diagnostics/i.test(name))).toEqual([])
+  })
+
   it('takes its policy from the hosting headers, not from the page', () => {
     expect(web.page).not.toContain('Content-Security-Policy')
   })
 })
+
+const readText = (built: Built, name: string) => built.texts[name] ?? ''
 
 /** The policy customHttp.yml has hosting send with every page of the live site. */
 function liveSitePolicy(): string {

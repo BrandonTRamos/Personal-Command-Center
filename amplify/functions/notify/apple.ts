@@ -8,15 +8,17 @@
  * Apple's reference: https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns
  */
 import { createHash, createPrivateKey, sign } from 'node:crypto'
+// `.js` names the .ts file for both tsconfig.node.json (nodenext) and amplify/tsconfig.json (bundler).
+import { PUSH_TTL_SECONDS } from './pushExpiry.js'
 
-/** What one device is sent for one notification (as `Message` in `deliver.ts`). */
+/**
+ * What one device is sent for one notification: the same shape as `Message` in `deliver.ts`, which isn't imported
+ * because `deliver.ts` reaches `plan.ts` and the app's code, which tsconfig.node.json (nodenext) can't check.
+ */
 export type AppleMessage = { title: string; body: string; url: string; tag: string; badge: number }
 
 /** Apple's two push services. A TestFlight or App Store build uses production; one run from Xcode uses the sandbox. */
 export const APPLE_HOSTS = { production: 'api.push.apple.com', sandbox: 'api.sandbox.push.apple.com' } as const
-
-/** An undelivered notification expires after 15 minutes, as web push's do (`PUSH_TTL_SECONDS`). */
-export const APPLE_EXPIRY_SECONDS = 15 * 60
 
 /** Apple's limit on `apns-collapse-id`, the tag that lets a newer notification replace an older one. */
 export const APPLE_TAG_BYTES = 64
@@ -31,9 +33,10 @@ export function appleRequest(message: AppleMessage, { topic, now }: { topic: str
     'apns-topic': topic,
     'apns-priority': '10',
     'apns-collapse-id': appleTag(message.tag),
-    'apns-expiration': String(Math.floor(now.getTime() / 1000) + APPLE_EXPIRY_SECONDS),
+    'apns-expiration': String(Math.floor(now.getTime() / 1000) + PUSH_TTL_SECONDS),
   }
   const payload = JSON.stringify({
+    // Without a sound iOS shows the notification silently.
     aps: { alert: { title: message.title, body: message.body }, badge: message.badge, sound: 'default' },
     url: message.url,
   })

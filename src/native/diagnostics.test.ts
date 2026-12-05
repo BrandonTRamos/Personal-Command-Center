@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FakeNativeBridge } from '../test/fakeNativeBridge'
-import { askToNotify, briefingCacheWords, followTaps, permissionWords } from './diagnostics'
+import { allowsNotifying, askToNotify, badgeClearedWords, briefingCacheWords, currentPermission, followTaps, permissionLine, permissionWords, tapLine } from './diagnostics'
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -77,6 +77,12 @@ describe('askToNotify', () => {
     })
   })
 
+  it("says iOS didn't answer, keeping what it said before, when asking fails", async () => {
+    const notifications = { ...new FakeNativeBridge().openPage().notifications, requestPermission: () => Promise.reject(new Error('no')) }
+    expect(await askToNotify(notifications, 'not-asked')).toEqual({ permission: 'not-asked', error: 'iOS didn’t answer' })
+    expect(await askToNotify(notifications, null)).toEqual({ permission: 'unknown', error: 'iOS didn’t answer' })
+  })
+
   it('asks iOS only once', async () => {
     const native = new FakeNativeBridge()
     await askToNotify(native.openPage().notifications)
@@ -92,6 +98,55 @@ describe('permissionWords', () => {
     expect(permissionWords('denied')).toBe('Not allowed: change it in the iPhone’s Settings > Command > Notifications')
     expect(permissionWords('not-asked')).toBe('Not asked yet')
     expect(permissionWords('provisional')).toBe('Allowed quietly')
+  })
+})
+
+describe('allowsNotifying', () => {
+  it('counts quiet notifications as allowed', () => {
+    expect(allowsNotifying('granted')).toBe(true)
+    expect(allowsNotifying('provisional')).toBe(true)
+    expect(allowsNotifying('ephemeral')).toBe(true)
+    expect(allowsNotifying('denied')).toBe(false)
+    expect(allowsNotifying('not-asked')).toBe(false)
+    expect(allowsNotifying('unknown')).toBe(false)
+  })
+})
+
+describe('permissionLine', () => {
+  it('says Checking until iOS has answered', () => {
+    expect(permissionLine(null)).toBe('Checking…')
+    expect(permissionLine('ephemeral')).toBe('Allowed quietly')
+  })
+})
+
+describe('currentPermission', () => {
+  it('is what iOS says, or unknown when it gives no answer', async () => {
+    const native = new FakeNativeBridge()
+    native.notifications.permission = 'denied'
+    expect(await currentPermission(native.openPage().notifications)).toBe('denied')
+    const failing = { ...native.openPage().notifications, permission: () => Promise.reject(new Error('no')) }
+    expect(await currentPermission(failing)).toBe('unknown')
+  })
+})
+
+describe('badgeClearedWords', () => {
+  it('clears the badge and says so', async () => {
+    const native = new FakeNativeBridge()
+    native.notifications.badge = 3
+    expect(await badgeClearedWords(native.openPage().notifications)).toBe('Cleared')
+    expect(native.notifications.badge).toBe(0)
+  })
+
+  it("says when it couldn't", async () => {
+    const failing = { ...new FakeNativeBridge().openPage().notifications, setBadge: () => Promise.reject(new Error('no')) }
+    expect(await badgeClearedWords(failing)).toBe('Couldn’t clear it')
+  })
+})
+
+describe('tapLine', () => {
+  it('is the last tap, or says there has been none', () => {
+    expect(tapLine('/?page=orders')).toBe('/?page=orders')
+    expect(tapLine(null)).toBe('None since the app opened')
   })
 })
 

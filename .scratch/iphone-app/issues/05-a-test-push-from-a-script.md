@@ -32,7 +32,7 @@ Follow TinCan's notes on adding a Swift plugin and adding to the native bridge. 
 - [x] The rule for what is sent to Apple has tests: title, body, tap address, tag, badge, a 15-minute expiry, and a tag longer than Apple allows
 - [ ] The script sends a notification to an address given to it, reports what Apple answered in plain words (accepted, address gone, key refused), and leaves nothing behind
 - [x] No token, key or push address is written to a log or committed, and the tests check that the rule's output carries none it wasn't given
-- [ ] The Swift compiles in the pull request's check
+- [x] The Swift compiles in the pull request's check
 - [x] The push notifications guide says how the key is made, where Brandon keeps it, and how to replace it
 - [ ] The notes under `docs/iphone/` say what was found: which of Apple's push services a TestFlight build uses, and anything about tags, badges or taps that the docs didn't say
 - [x] `AGENTS.md` describes the native bridge; `CHANGELOG.md` has a line under Behind the scenes
@@ -53,3 +53,8 @@ Left for Brandon and the pull request:
 - The push key: make it and keep it as the guide says (`docs/push-notifications.txt`, "Apple's push key").
 - Which push service a TestFlight build uses: expected to be production (the docs and the entitlement say so), confirmed only when the script's notification arrives (ticket 06). Then tick the `docs/iphone/` box.
 - Whether the signed build's entitlement is production: `release.sh` now warns if not; look for "ok: push is signed for production" in the signed build's log.
+
+### 2026-12-05: the Swift compiles (agent)
+
+- Pull request #78's iPhone workflow (run 47562472835) compiled this ticket's Swift, unsigned, on the `xcode-27` runner, with no errors.
+- Review fixes (branch `t3/spec5-review-fixes`): `src/native/connected.ts` is now `src/native/bridgeState.ts`, with tests; the diagnostics row's fallbacks moved into `src/native/diagnostics.ts`, with tests; `apple.ts` takes its 15-minute expiry from `pushExpiry.ts`, shared with web push.

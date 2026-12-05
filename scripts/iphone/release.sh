@@ -15,7 +15,8 @@ set -euo pipefail
 umask 077
 
 cd "$(dirname "$0")/../.."
-BUNDLE_ID=com.brandontramos.commandcenter
+# The app's bundle ID (appId in capacitor.config.json).
+BUNDLE_ID=$(plutil -extract appId raw -o - capacitor.config.json)
 WORK="${RUNNER_TEMP:?run this on a GitHub Actions runner}/iphone-release"
 KEYCHAIN="$WORK/signing.keychain-db"
 PROFILES="${HOME:?}/Library/Developer/Xcode/UserData/Provisioning Profiles"

@@ -29,10 +29,30 @@ export function followTaps(notifications: NativeNotifications, listener: (url: s
 
 export type Asked = { permission: Permission; address?: string; error?: string }
 
-/** Asks to notify (iOS asks only the first time) and, when allowed, for the phone's Apple push address. */
-export async function askToNotify(notifications: NativeNotifications): Promise<Asked> {
-  const { permission } = await notifications.requestPermission()
-  if (permission !== 'granted' && permission !== 'provisional' && permission !== 'ephemeral') return { permission }
+/** Whether iOS lets the app notify: `provisional` and `ephemeral` do, quietly. */
+export const allowsNotifying = (permission: Permission) =>
+  permission === 'granted' || permission === 'provisional' || permission === 'ephemeral'
+
+/** What iOS says now, or `unknown` when native code doesn't answer. */
+export function currentPermission(notifications: NativeNotifications): Promise<Permission> {
+  return notifications.permission().then(
+    ({ permission }) => permission,
+    () => 'unknown' as const,
+  )
+}
+
+/**
+ * Asks to notify (iOS asks only the first time) and, when allowed, for the phone's Apple push address. `current` is
+ * what iOS said before, kept when asking fails.
+ */
+export async function askToNotify(notifications: NativeNotifications, current: Permission | null = null): Promise<Asked> {
+  let permission: Permission
+  try {
+    ;({ permission } = await notifications.requestPermission())
+  } catch {
+    return { permission: current ?? 'unknown', error: 'iOS didn’t answer' }
+  }
+  if (!allowsNotifying(permission)) return { permission }
   try {
     const { address } = await notifications.register()
     return { permission, address }
@@ -42,19 +62,30 @@ export async function askToNotify(notifications: NativeNotifications): Promise<A
 }
 
 export function permissionWords(permission: Permission): string {
+  if (permission === 'granted') return 'Allowed'
+  if (allowsNotifying(permission)) return 'Allowed quietly'
   switch (permission) {
-    case 'granted':
-      return 'Allowed'
     case 'denied':
       return 'Not allowed: change it in the iPhone’s Settings > Command > Notifications'
     case 'not-asked':
       return 'Not asked yet'
-    case 'provisional':
-    case 'ephemeral':
-      return 'Allowed quietly'
-    case 'unknown':
+    default:
       return 'Unknown'
   }
+}
+
+/** The row's line for the permission: `null` until iOS has answered. */
+export const permissionLine = (permission: Permission | null) => (permission ? permissionWords(permission) : 'Checking…')
+
+/** The row's line for the last tap's address. */
+export const tapLine = (tap: string | null) => tap ?? 'None since the app opened'
+
+/** Clears the icon's badge, and says whether it did. */
+export function badgeClearedWords(notifications: NativeNotifications): Promise<string> {
+  return notifications.setBadge({ count: 0 }).then(
+    () => 'Cleared',
+    () => 'Couldn’t clear it',
+  )
 }
 
 /**
