@@ -30,7 +30,7 @@ Follow TinCan's ticket 01 and its notes for agents (the Podcasts repo: `docs/iph
 
 **Blocked by:** 02 (the builds are free only once the repo is public)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The iPhone build has no service worker, no web app manifest and no Refresh banner, and its page carries the content security policy; tests check each of these on the built files
 - [x] The Web app's built files are identical before and after this ticket, apart from the new published file
@@ -95,3 +95,7 @@ PR #81 was merged from GitHub's merge box without the tag (the title line wasn't
 ### 2026-12-05: `[skip-cd]` checked, and a fix it showed up
 
 PR #82 (notes only) was merged from the terminal with a `[skip-cd]` subject: no Amplify build, and its iPhone release run (6) was skipped. But that skipped run cancelled run 5, PR #81's build, still in progress: the workflow-level concurrency group took in runs whose jobs were all skipped. So a notes-only merge soon after a real one could have stopped the real one's build reaching TestFlight. Fixed by moving the concurrency groups onto the two jobs (`t3/iphone-release-concurrency`), which a skipped run never starts. A pull request can't reach the signing secrets: `iphone.yml` names no secret or environment, and throwaway PR #80 ran no signed build. Every box an agent can check is now ticked.
+
+### 2026-12-05: done (agent)
+
+Every box is ticked: Brandon's setup, signed builds to TestFlight from a push to `main`, by hand and from a `t3/*` branch, the deploy check, a broken Swift change going red (PR #80), `[skip-cd]` merges starting no build, and a skipped release run no longer cancelling a running one (PR #83).
