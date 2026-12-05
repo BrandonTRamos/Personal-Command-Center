@@ -1,13 +1,20 @@
 import type { NativeBridge } from '../native/bridge'
 import { FakeNativeNotifications } from './fakeNativeNotifications'
+import { FakeNativeTokens } from './fakeNativeTokens'
 
 /**
  * Stands in for the iPhone's native code, whose state outlasts the page. Each part is a fake of its own, for the test
- * to drive (a tap, a refusal) and read (the badge, how often iOS asked).
+ * to drive (a tap, a refusal) and read (the badge, how often iOS asked, what is in the keychain).
  */
 export class FakeNativeBridge {
-  readonly notifications = new FakeNativeNotifications()
+  readonly notifications: FakeNativeNotifications
+  readonly tokens: FakeNativeTokens
   #endPage = () => {}
+
+  constructor(notifications = new FakeNativeNotifications(), tokens = new FakeNativeTokens()) {
+    this.notifications = notifications
+    this.tokens = tokens
+  }
 
   /**
    * Connects a page to native code, in place of the one before. The one before is cut off, as when iOS ends the web
@@ -20,6 +27,23 @@ export class FakeNativeBridge {
       page.open = false
       this.notifications.forgetListeners()
     }
-    return { notifications: this.notifications.forPage(page) }
+    return {
+      notifications: this.notifications.forPage(page),
+      tokens: this.tokens.forPage(page),
+    }
+  }
+
+  /** iOS ends the web process. Native code carries on. */
+  endPage() {
+    this.#endPage()
+  }
+
+  /**
+   * The app ends, and its page with it: iOS ends it, the person swipes it away, or the phone restarts. Returns native
+   * code as the next launch finds it, keeping what is stored on the phone.
+   */
+  endApp(): FakeNativeBridge {
+    this.#endPage()
+    return new FakeNativeBridge(this.notifications, this.tokens)
   }
 }

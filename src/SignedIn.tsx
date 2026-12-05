@@ -9,6 +9,7 @@ import { clearDataCache, resumeDataCache } from './lib/dataCache'
 import { clearLocalPush } from './lib/push'
 import type { SignInLoad } from './lib/signInLoad'
 import { loadSignInScreen } from './lib/signInRecovery'
+import { connectedIphoneSession } from './native/sessionState'
 
 /**
  * Shows the app when signed in, otherwise the sign-in screen. Checking the session is local and quick, and the
@@ -19,7 +20,9 @@ export function SignedIn() {
 
   useEffect(() => {
     const session = createAuthSession({
-      currentUser: getCurrentUser,
+      currentUser: import.meta.env.MODE === 'iphone'
+        ? () => connectedIphoneSession()?.currentUser() ?? getCurrentUser()
+        : getCurrentUser,
       onState: (next) => {
         if (next === 'out') hideSplash()
         setState(next)

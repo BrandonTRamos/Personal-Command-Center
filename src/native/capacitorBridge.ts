@@ -1,5 +1,6 @@
 import type { NativeBridge } from './bridge'
 import { capacitorNotifications } from './capacitorNotifications'
+import { capacitorTokens } from './capacitorTokens'
 
 /**
  * The native bridge over our Swift plugins. Only this and the files it is made from import `@capacitor/core`, and
@@ -9,5 +10,6 @@ import { capacitorNotifications } from './capacitorNotifications'
 export function capacitorBridge(): NativeBridge {
   return {
     notifications: capacitorNotifications(),
+    tokens: capacitorTokens(),
   }
 }

@@ -1,16 +1,16 @@
-import type { NativeBridge } from './bridge'
+import type { AppNativeBridge } from './bridge'
 import { followTaps } from './diagnostics'
 
 /**
- * Holds the native bridge the iPhone app is running with, connected by `main.tsx` as the app starts (never in the Web
- * app), and the last notification tap's address. For ticket 05's diagnostics row. Taps are followed from the start, so
- * the one the app was opened from is caught.
+ * Holds the native bridge the iPhone app is running with, connected as the app starts (never in the Web app), and the
+ * last notification tap's address. The bridge's `tokens` part is taken out before it reaches here, so only the sign-in
+ * rule can touch it. Taps are followed from the start, so the one the app was opened from is caught.
  */
-let connected: NativeBridge | null = null
+let connected: AppNativeBridge | null = null
 let lastTap: string | null = null
 const listeners = new Set<() => void>()
 
-export function connectNativeBridge(bridge: NativeBridge) {
+export function connectNativeBridge(bridge: AppNativeBridge) {
   connected = bridge
   followTaps(bridge.notifications, (url) => {
     lastTap = url

@@ -11,8 +11,8 @@ import { readBuild } from './buildClient.ts'
 const REFRESH_BANNER = 'A new version is available'
 /** The heading of the iPhone app's diagnostics row (src/components/NativeDiagnostics.tsx, ticket 05). */
 const DIAGNOSTICS = 'iPhone app diagnostics'
-/** Capacitor's way to a Swift plugin, and a call only the notifications part makes (src/native/capacitorNotifications.ts). */
-const NATIVE = ['registerPlugin', 'openedFrom']
+/** Capacitor's way to a Swift plugin, and calls only the native notifications and keychain parts make. */
+const NATIVE = ['registerPlugin', 'openedFrom', 'The keychain can’t be read']
 /** Words only the iPhone app's diagnostics show (src/native/diagnostics.ts), from modules the Web build must drop. */
 const DIAGNOSTICS_WORDS = ['Allowed quietly', 'None since the app opened', 'Apple gave no push address']
 
@@ -108,7 +108,7 @@ describe('the Web app', () => {
   it('folds away every check for the iPhone build, and drops the modules only it uses', () => {
     for (const name of web.files) expect(readText(web, name).includes('iphone'), name).toBe(false)
     for (const words of DIAGNOSTICS_WORDS) expect(web.scripts.includes(words), words).toBe(false)
-    expect(web.files.filter((name) => /bridge|native|diagnostics/i.test(name))).toEqual([])
+    expect(web.files.filter((name) => /bridge|native|diagnostics|iphoneStart|iphoneSession|sessionState/i.test(name))).toEqual([])
   })
 
   it('takes its policy from the hosting headers, not from the page', () => {

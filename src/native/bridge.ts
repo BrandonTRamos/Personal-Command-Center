@@ -1,4 +1,5 @@
 import type { NativeNotifications } from './notifications'
+import type { NativeTokens } from './tokens'
 
 /**
  * The iPhone app's one way to native code: nothing else in the app touches it. `capacitorBridge.ts` makes it over our
@@ -8,4 +9,8 @@ import type { NativeNotifications } from './notifications'
  */
 export interface NativeBridge {
   notifications: NativeNotifications
+  tokens: NativeTokens
 }
+
+/** What the rest of the app may reach: `tokens` stays with the sign-in rule alone. */
+export type AppNativeBridge = Omit<NativeBridge, 'tokens'>

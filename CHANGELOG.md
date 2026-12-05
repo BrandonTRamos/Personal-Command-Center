@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Behind the scenes
+- The iPhone app now keeps your sign-in in the iPhone's keychain instead of web storage, so you stay signed in across restarts, updates and long breaks for the full 30 days even if iOS clears web storage. Updating from an earlier build moves your existing sign-in automatically once, an unreadable keychain opens the app on your saved copies without clearing them, and signing out removes the keychain item first and stays signed in with an error if that can't be confirmed. The Web app is completely unchanged.
 - Merging a notes-only change no longer cancels an iPhone build still running from an earlier merge.
 - The iPhone setup script and the go-public script now show each step's instructions first, then open its web page only when you press Enter, and no longer freeze after opening a page on Linux.
 - A first piece of the iPhone app's own notification code: it can ask to notify, get the phone's address for Apple's push service, notice which notification opened the app, and set the number on its icon. A temporary section in the iPhone app's Settings shows these, and a script on the computer sends one test notification straight to Apple, so Apple's notifications can be tried on the phone before the app sends them for real. The web app is exactly as it was. Costs nothing: Apple charges nothing for push, and nothing changes in AWS.
