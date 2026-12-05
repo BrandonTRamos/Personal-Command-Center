@@ -1,5 +1,6 @@
 import type { NativeBridge } from '../native/bridge'
 import { FakeNativeNotifications } from './fakeNativeNotifications'
+import { FakeNativeUpdates } from './fakeNativeUpdates'
 
 /**
  * Stands in for the iPhone's native code, whose state outlasts the page. Each part is a fake of its own, for the test
@@ -7,6 +8,7 @@ import { FakeNativeNotifications } from './fakeNativeNotifications'
  */
 export class FakeNativeBridge {
   readonly notifications = new FakeNativeNotifications()
+  readonly updates = new FakeNativeUpdates()
   #endPage = () => {}
 
   /**
@@ -20,6 +22,9 @@ export class FakeNativeBridge {
       page.open = false
       this.notifications.forgetListeners()
     }
-    return { notifications: this.notifications.forPage(page) }
+    return {
+      notifications: this.notifications.forPage(page),
+      updates: this.updates.forPage(page),
+    }
   }
 }

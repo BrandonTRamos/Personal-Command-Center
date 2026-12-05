@@ -1,4 +1,5 @@
 import type { NativeNotifications } from './notifications'
+import type { NativeUpdates } from './updates'
 
 /**
  * The iPhone app's one way to native code: nothing else in the app touches it. `capacitorBridge.ts` makes it over our
@@ -8,4 +9,5 @@ import type { NativeNotifications } from './notifications'
  */
 export interface NativeBridge {
   notifications: NativeNotifications
+  updates: NativeUpdates
 }
