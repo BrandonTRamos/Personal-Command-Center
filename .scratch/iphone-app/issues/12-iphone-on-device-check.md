@@ -15,6 +15,7 @@ The gate's checks again (ticket 06), on the finished app:
 - Sign in. Every screen opens with real data. A change made on the desktop shows without doing anything
 - A briefing renders. A link in it, a Gmail link and a Vendor's phone number each leave the app
 - It opens in airplane mode on the saved day
+- Still in airplane mode, a briefing read before opens (not tried at the gate, ticket 06; if it fails, write the ticket to keep saved briefings in native storage, which blocks this one)
 
 Notifications:
 
