@@ -7,7 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Behind the scenes
-- The part of notifications that does the sending is now its own tested piece, ready for the iPhone app to be added as a second way of delivering them. Nothing changes: the same notifications reach the same devices at the same times.
+- The part of notifications that does the sending is now its own piece with tests, ready for the iPhone app to be added as a second way of delivering them. The same notifications still go to the same devices at the same times, with two small differences: a phone or browser whose notification address is gone is skipped for the rest of that run instead of being tried again for each notification, and a failure while forgetting such a device is noted in the log instead of stopping the rest of the run.
 
 ## 2026-12-02
 

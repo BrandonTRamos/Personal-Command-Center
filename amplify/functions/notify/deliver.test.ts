@@ -15,8 +15,16 @@ function standIn(result: (device: Device) => SendResult = () => ({ ok: true })) 
   return { got, send }
 }
 
-/** Runs delivery with stand-ins for the log, forgetting a device and reporting a failure. */
-async function run(notes: Note[], devices: Device[], send: (d: Device, m: Message) => Promise<SendResult>) {
+/**
+ * Runs delivery with stand-ins for the log, forgetting a device and reporting a failure. `forget` replaces the
+ * stand-in that records forgotten devices.
+ */
+async function run(
+  notes: Note[],
+  devices: Device[],
+  send: (d: Device, m: Message) => Promise<SendResult>,
+  forget?: (d: Device) => Promise<void>,
+) {
   const logged: string[] = []
   const forgotten: string[] = []
   const failures: string[] = []
@@ -27,9 +35,11 @@ async function run(notes: Note[], devices: Device[], send: (d: Device, m: Messag
     markSent: async (n) => {
       logged.push(n.key)
     },
-    forget: async (d) => {
-      forgotten.push(d.id)
-    },
+    forget:
+      forget ??
+      (async (d) => {
+        forgotten.push(d.id)
+      }),
     report: (d, reason) => failures.push(`${d.id}: ${reason}`),
   })
   return { outcome, logged, forgotten, failures }
@@ -89,19 +99,8 @@ describe('deliver', () => {
       if (d.id === 'removed') return { ok: false, gone: true, reason: '404' }
       return { ok: true }
     }
-    const logged: string[] = []
-    const failures: string[] = []
-    const outcome = await deliver({
-      notes: [note('a')],
-      devices: [device('broken'), device('removed'), device('phone')],
-      senders: { web: send },
-      markSent: async (n) => {
-        logged.push(n.key)
-      },
-      forget: async () => {
-        throw new Error('delete refused')
-      },
-      report: (d, reason) => failures.push(`${d.id}: ${reason}`),
+    const { outcome, logged, failures } = await run([note('a')], [device('broken'), device('removed'), device('phone')], send, async () => {
+      throw new Error('delete refused')
     })
     expect(outcome).toEqual({ sent: 1 })
     expect(logged).toEqual(['a'])

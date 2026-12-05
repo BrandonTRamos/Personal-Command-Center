@@ -9,11 +9,18 @@
 # a setting that is already right is left alone. The script never makes the repo public itself:
 # that one step can't be undone, so Brandon does it in the browser when the script asks.
 #
-# Needs: gh signed in as the repo's owner (an admin), and the AWS CLI signed in to the account
-# that holds the Amplify app. Changes nothing in AWS except the Amplify branches' PR previews.
+# Needs: bash 4.4 or newer (macOS ships 3.2: brew install bash), gh signed in as the repo's
+# owner (an admin), and the AWS CLI signed in to the account that holds the Amplify app.
+# Changes nothing in AWS except the Amplify branches' PR previews.
 #
-# The wizard library below is the one TinCan's setup script uses (Podcasts repo,
-# scripts/iphone/setup.sh), without the .env and secret helpers this script doesn't need.
+# Written as a small terminal wizard: a banner, then numbered stages, each explaining what it
+# does before it does it, with a pause or a yes/no question between them.
+
+if [[ -z "${BASH_VERSINFO:-}" ]] || (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) )); then
+  echo "This script needs bash 4.4 or newer (this is ${BASH_VERSION:-not bash})." >&2
+  echo "On macOS: brew install bash, then run it as: \"\$(brew --prefix)/bin/bash\" scripts/go-public.sh" >&2
+  exit 1
+fi
 
 set -euo pipefail
 
@@ -99,17 +106,23 @@ trap 'rm -f "$ERR"' EXIT
 
 stop() { printf '\n'; warn "$1"; note "Nothing after this point was done. Fix it, then run this again."; exit 1; }
 done_or_stop() { confirm "$1" || stop "Stopped here."; }
+# The last failed call's error (GitHub's or AWS's), on one line.
 github_said() { tr '\n' ' ' < "$ERR" | sed 's/ *$//' | cut -c1-300; }
 
-visibility() { gh api "repos/$REPO" --jq .visibility; }
-is_private() { [[ "$(visibility)" != public ]]; }
+visibility() { gh api "repos/$REPO" --jq .visibility 2>"$ERR"; }
+# A failed read stops the script: it is never taken to mean "private".
+is_private() {
+  local v
+  v=$(visibility) || stop "Couldn't read the repo's visibility ($(github_said))."
+  [[ "$v" != public ]]
+}
 
 # put_json METHOD PATH JSON sends JSON to the GitHub API; its error, if any, is left in $ERR.
 put_json() { gh api -X "$1" "$2" --input - <<< "$3" >/dev/null 2>"$ERR"; }
 
 # ── Each setting: a read that prints its current value, the value wanted, and a write.
 
-token_now()  { gh api "repos/$REPO/actions/permissions/workflow" --jq '"\(.default_workflow_permissions) \(.can_approve_pull_request_reviews)"'; }
+token_now()  { gh api "repos/$REPO/actions/permissions/workflow" --jq '"\(.default_workflow_permissions) \(.can_approve_pull_request_reviews)"' 2>"$ERR"; }
 TOKEN_WANT='read false'
 token_set()  { put_json PUT "repos/$REPO/actions/permissions/workflow" '{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}'; }
 
@@ -140,22 +153,23 @@ ruleset_set() {
   else put_json POST "repos/$REPO/rulesets" "$RULESET_JSON"; fi
 }
 
-scanning_now() { gh api "repos/$REPO" --jq '"\(.security_and_analysis.secret_scanning.status) \(.security_and_analysis.secret_scanning_push_protection.status)"'; }
+scanning_now() { gh api "repos/$REPO" --jq '"\(.security_and_analysis.secret_scanning.status) \(.security_and_analysis.secret_scanning_push_protection.status)"' 2>"$ERR"; }
 SCANNING_WANT='enabled enabled'
 scanning_set() { put_json PATCH "repos/$REPO" '{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}'; }
 
 # ensure LABEL NAME [defer]: reads NAME's setting, and when it isn't right says so, changes it and reads it back.
 # With "defer", a setting GitHub refuses while the repo is private is put off until after the flip.
 ensure() {
-  local label="$1" name="$2" mode="${3:-}" want_var="${2^^}_WANT" want now after
+  local label="$1" name="$2" mode="${3:-}" want_var="${2^^}_WANT" want now after said
   want=${!want_var}
   if ! now=$("${name}_now"); then
+    said=$(github_said)  # before is_private, which makes a call of its own
     if [[ "$mode" == defer ]] && is_private; then
-      warn "$label: GitHub won't show this while the repo is private ($(github_said))."
+      warn "$label: GitHub won't show this while the repo is private ($said)."
       note "  Put off until straight after the repo is public."
       DEFERRED+=("$label|$name"); return 0
     fi
-    stop "$label: couldn't read it ($(github_said))."
+    stop "$label: couldn't read it ($said)."
   fi
   if [[ "$now" == "$want" ]]; then
     ok "$label: already right ($now). Nothing changed."
@@ -164,12 +178,13 @@ ensure() {
   say "$label is now: $now"
   say "Changing it to: $want"
   if ! "${name}_set"; then
+    said=$(github_said)
     if [[ "$mode" == defer ]] && is_private; then
-      warn "$label: GitHub refused this while the repo is private ($(github_said))."
+      warn "$label: GitHub refused this while the repo is private ($said)."
       note "  Put off until straight after the repo is public."
       DEFERRED+=("$label|$name"); return 0
     fi
-    stop "$label: GitHub refused the change ($(github_said))."
+    stop "$label: GitHub refused the change ($said)."
   fi
   after=$("${name}_now") || stop "$label: changed, but couldn't read it back ($(github_said))."
   [[ "$after" == "$want" ]] || stop "$label: read back as \"$after\", not \"$want\"."
@@ -177,10 +192,24 @@ ensure() {
   CHANGED+=("$label → $after"); RESULTS+=("$label: $after")
 }
 
-# Amplify: every branch's PR previews, one "branch True|False" a line.
+# recheck LABEL NAME: reads NAME's setting again and stops unless it is still what it was set to.
+recheck() {
+  local label="$1" name="$2" want_var="${2^^}_WANT" now
+  now=$("${name}_now") || stop "$label: couldn't read it ($(github_said))."
+  [[ "$now" == "${!want_var}" ]] || stop "$label: reads \"$now\", not \"${!want_var}\": it changed since it was set."
+  ok "$label: $now"
+}
+
+is_deferred() { # is_deferred NAME
+  local entry
+  for entry in "${DEFERRED[@]}"; do [[ "${entry##*|}" == "$1" ]] && return 0; done
+  return 1
+}
+
+# Amplify: every branch's PR previews, one "branch True|False" a line; its error, if any, in $ERR.
 amplify_previews() {
   aws amplify list-branches --app-id "$APP_ID" --region "$REGION" \
-    --query 'branches[].[branchName,enablePullRequestPreview]' --output text
+    --query 'branches[].[branchName,enablePullRequestPreview]' --output text 2>"$ERR"
 }
 
 run_wizard() {
@@ -192,10 +221,14 @@ banner "Command Center: make the repo public"
 stage "Check this computer"
 for tool in gh aws; do command -v "$tool" >/dev/null 2>&1 || stop "$tool is not installed."; done
 gh auth status >/dev/null 2>&1 || stop "Sign in to GitHub first: gh auth login"
-[[ "$(gh api "repos/$REPO" --jq .permissions.admin)" == true ]] || stop "This GitHub account is not an admin of $REPO."
+local admin
+admin=$(gh api "repos/$REPO" --jq .permissions.admin 2>"$ERR") || stop "Couldn't read $REPO ($(github_said))."
+[[ "$admin" == true ]] || stop "This GitHub account is not an admin of $REPO."
 aws sts get-caller-identity >/dev/null 2>&1 || stop "Sign in to AWS first (aws sso login, or your usual profile)."
 aws amplify get-app --app-id "$APP_ID" --region "$REGION" >/dev/null 2>&1 || stop "Can't see the Amplify app $APP_ID in $REGION with these AWS credentials."
-say "GitHub and AWS access are fine. The repo is $(visibility) now."
+local vis
+vis=$(visibility) || stop "Couldn't read the repo's visibility ($(github_said))."
+say "GitHub and AWS access are fine. The repo is $vis now."
 pause "Press Enter to go on."
 
 # ── 2 ─────────────────────────────────────────────────────────────────────
@@ -218,14 +251,19 @@ say "Workflows from any outside contributor's pull request wait for your approva
 ensure "Approval for outsiders' pull request workflows" approval defer
 say "In a public repo, GitHub never hands secrets to workflows from a fork's pull request,"
 say "except through pull_request_target or workflow_run triggers. Checking main's workflows for them:"
-local workflows risky=""
-if workflows=$(gh api "repos/$REPO/contents/.github/workflows?ref=main" --jq '.[].path' 2>/dev/null); then
-  for path in $workflows; do
-    if gh api "repos/$REPO/contents/$path?ref=main" --jq .content | base64 -d 2>/dev/null | grep -qE 'pull_request_target|workflow_run'; then
-      risky+=" $path"
-    fi
-  done
+local workflows path encoded decoded risky=""
+# Only a 404 means main has no workflows folder; any other failure stops here.
+if ! workflows=$(gh api "repos/$REPO/contents/.github/workflows?ref=main" --jq '.[].path' 2>"$ERR"); then
+  grep -q 'HTTP 404' "$ERR" || stop "Couldn't read main's workflows ($(github_said))."
+  workflows=""
 fi
+while read -r path; do
+  [[ -n "$path" ]] || continue
+  encoded=$(gh api "repos/$REPO/contents/$path?ref=main" --jq .content 2>"$ERR") ||
+    stop "Couldn't read $path ($(github_said))."
+  decoded=$(printf '%s' "$encoded" | base64 -d 2>"$ERR") || stop "Couldn't decode $path ($(github_said))."
+  if [[ "$decoded" =~ pull_request_target|workflow_run ]]; then risky+=" $path"; fi
+done <<< "$workflows"
 [[ -z "$risky" ]] || stop "These workflows use pull_request_target or workflow_run, which can hand secrets to a fork:$risky"
 ok "No workflow on main uses pull_request_target or workflow_run."
 RESULTS+=("Workflows using pull_request_target or workflow_run: none")
@@ -244,7 +282,8 @@ pause "Press Enter to go on."
 stage "GitHub: Issues, the wiki and discussions"
 say "Anyone can write in these once the repo is public. They are turned off unless you keep one."
 local state issues wiki discussions
-state=$(gh api "repos/$REPO" --jq '"\(.has_issues) \(.has_wiki) \(.has_discussions)"')
+state=$(gh api "repos/$REPO" --jq '"\(.has_issues) \(.has_wiki) \(.has_discussions)"' 2>"$ERR") ||
+  stop "Couldn't read whether Issues, the wiki and discussions are on ($(github_said))."
 read -r issues wiki discussions <<< "$state"
 set_feature() { # set_feature KEY LABEL CURRENT
   local key="$1" label="$2" current="$3" after
@@ -256,7 +295,7 @@ set_feature() { # set_feature KEY LABEL CURRENT
   fi
   say "Turning $label off."
   put_json PATCH "repos/$REPO" "{\"$key\":false}" || stop "$label: GitHub refused ($(github_said))."
-  after=$(gh api "repos/$REPO" --jq ".$key")
+  after=$(gh api "repos/$REPO" --jq ".$key" 2>"$ERR") || stop "$label: changed, but couldn't read it back ($(github_said))."
   [[ "$after" == false ]] || stop "$label: read back as $after."
   ok "$label: read back as off."
   CHANGED+=("$label → off"); RESULTS+=("$label: off")
@@ -272,13 +311,15 @@ say "Amplify's pull request previews would build an outsider's pull request with
 say "settings. Each branch's previews are turned off; production deploys from main are untouched."
 local auto
 auto=$(aws amplify get-app --app-id "$APP_ID" --region "$REGION" \
-  --query 'app.[enableAutoBranchCreation,autoBranchCreationConfig.enablePullRequestPreview]' --output text)
+  --query 'app.[enableAutoBranchCreation,autoBranchCreationConfig.enablePullRequestPreview]' --output text 2>"$ERR") ||
+  stop "Amplify: couldn't read the app's settings ($(github_said))."
 if [[ "$auto" == True*True* ]]; then
   stop "Automatic branch creation is on with pull request previews. In the Amplify console, open
   the app → Hosting → Branch auto-detection (or App settings → General), turn previews off for
   new branches, then run this again."
 fi
-local branch preview after any=""
+local branch preview after previews any=""
+previews=$(amplify_previews) || stop "Amplify: couldn't read the app's branches ($(github_said))."
 while read -r branch preview; do
   [[ -n "$branch" ]] || continue
   any=1
@@ -287,31 +328,29 @@ while read -r branch preview; do
   else
     say "Amplify branch $branch: previews are on. Turning them off."
     aws amplify update-branch --app-id "$APP_ID" --branch-name "$branch" --region "$REGION" \
-      --no-enable-pull-request-preview >/dev/null || stop "Amplify refused the change for $branch."
+      --no-enable-pull-request-preview >/dev/null 2>"$ERR" || stop "Amplify refused the change for $branch ($(github_said))."
     after=$(aws amplify get-branch --app-id "$APP_ID" --branch-name "$branch" --region "$REGION" \
-      --query branch.enablePullRequestPreview --output text)
+      --query branch.enablePullRequestPreview --output text 2>"$ERR") ||
+      stop "Amplify branch $branch: changed, but couldn't read it back ($(github_said))."
     [[ "$after" == False ]] || stop "Amplify branch $branch: previews read back as $after."
     ok "Amplify branch $branch: previews read back as off."
     CHANGED+=("Amplify $branch previews → off")
   fi
   RESULTS+=("Amplify pull request previews on $branch: off")
-done <<< "$(amplify_previews)"
+done <<< "$previews"
 [[ -n "$any" ]] || stop "Amplify lists no branches for $APP_ID; expected main."
 pause "Press Enter to go on."
 
 # ── 8 ─────────────────────────────────────────────────────────────────────
 stage "Read everything back before the flip"
-[[ "$(token_now)" == "$TOKEN_WANT" ]] || stop "The default workflow token changed since stage 3."
-ok "Default workflow token: $TOKEN_WANT"
+recheck "Default workflow token" token
 local entry
 for entry in "Approval for outsiders' pull request workflows|approval" "Ruleset on main|ruleset"; do
-  local name="${entry##*|}" want_var
-  if printf '%s\n' "${DEFERRED[@]}" | grep -q "|$name\$"; then continue; fi
-  want_var="${name^^}_WANT"
-  [[ "$("${name}_now")" == "${!want_var}" ]] || stop "${entry%%|*} changed since it was set."
-  ok "${entry%%|*}: ${!want_var}"
+  is_deferred "${entry##*|}" || recheck "${entry%%|*}" "${entry##*|}"
 done
-[[ -z "$(amplify_previews | awk '$2 == "True"')" ]] || stop "An Amplify branch has pull request previews on again."
+previews=$(amplify_previews) || stop "Amplify: couldn't read the app's branches ($(github_said))."
+[[ -n "$previews" ]] || stop "Amplify lists no branches for $APP_ID; expected main."
+[[ -z "$(awk '$2 == "True"' <<< "$previews")" ]] || stop "An Amplify branch has pull request previews on again."
 ok "Amplify pull request previews: off on every branch"
 if (( ${#DEFERRED[@]} )); then
   say "Put off until straight after the flip:"
@@ -330,7 +369,7 @@ if is_private; then
   step "Read GitHub's warnings and confirm."
   while is_private; do
     pause "Press Enter once GitHub says the repo is public."
-    is_private && warn "GitHub still says the repo is $(visibility)."
+    if is_private; then warn "GitHub still says the repo isn't public."; fi
   done
   CHANGED+=("Visibility → public, $(date +%F)")
 fi

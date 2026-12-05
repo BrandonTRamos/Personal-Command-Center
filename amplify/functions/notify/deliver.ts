@@ -5,8 +5,8 @@
  */
 import type { Note } from './plan'
 
-/** What one device is sent for one notification: the badge is that device's own count. */
-export type Message = { title: string; body: string; url: string; tag: string; badge: number }
+/** What one device is sent for one notification: what the note shows, plus that device's own badge count. */
+export type Message = Pick<Note, 'title' | 'body' | 'url' | 'tag'> & { badge: number }
 
 /** A browser registered for web push. `badge` is its icon badge count for this run. */
 export type WebPushDevice = { id: string; kind: 'web'; badge: number; endpoint: string; p256dh: string; auth: string }
@@ -42,10 +42,12 @@ export async function deliver(input: DeliveryInput): Promise<{ sent: number }> {
   let devices = input.devices
   let sent = 0
   for (const note of notes) {
+    // The log key is ours, not the device's.
+    const { key: _key, ...shown } = note
     const gone = new Set<string>()
     const results = await Promise.all(
       devices.map(async (d): Promise<boolean> => {
-        const message = { title: note.title, body: note.body, url: note.url, tag: note.tag, badge: d.badge }
+        const message: Message = { ...shown, badge: d.badge }
         const result: SendResult = await senders[d.kind](d, message).catch((err: unknown) => ({ ok: false, gone: false, reason: String(err) }))
         if (result.ok) return true
         if (!result.gone) {

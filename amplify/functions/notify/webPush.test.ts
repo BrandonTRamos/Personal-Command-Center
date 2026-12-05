@@ -35,4 +35,29 @@ describe('webPushSender', () => {
     const send = webPushSender(() => Promise.reject({ statusCode: 500, body: 'Server error' }))
     expect(await send(phone, message)).toEqual({ ok: false, gone: false, reason: '500 Server error' })
   })
+
+  it("words a failure with no status by its message, never as [object Object]", async () => {
+    const reasonFor = async (thrown: unknown) => {
+      const result = await webPushSender(() => Promise.reject(thrown))(phone, message)
+      return result.ok ? null : result.reason
+    }
+    expect(await reasonFor(new Error('socket hang up'))).toBe('socket hang up')
+    expect(await reasonFor('timed out')).toBe('timed out')
+    expect(await reasonFor({ code: 'ECONNRESET', endpoint: phone.endpoint, keys: { auth: phone.auth } })).toBe('unknown error')
+    expect(await reasonFor(undefined)).toBe('unknown error')
+  })
+
+  it("never puts the device's push address or keys in the reason", async () => {
+    const thrown = [
+      new Error(`Request to https://push/phone failed (key ${phone.p256dh}, auth ${phone.auth})`),
+      { statusCode: 400, body: `Bad subscription https://push/phone` },
+    ]
+    for (const e of thrown) {
+      const result = await webPushSender(() => Promise.reject(e))(phone, message)
+      expect(result.ok).toBe(false)
+      const reason = result.ok ? '' : result.reason
+      for (const secret of [phone.endpoint, 'key ' + phone.p256dh, phone.auth]) expect(reason).not.toContain(secret)
+      expect(reason).toContain('[hidden]')
+    }
+  })
 })
