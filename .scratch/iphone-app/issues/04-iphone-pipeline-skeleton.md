@@ -86,4 +86,8 @@ Still open: a signed build from a push to `main` and from a `t3/*` branch, a `[s
 - **A `t3/*` branch by hand**: run 4, from the throwaway branch `t3/iphone-branch-build-check` (identical to `main`), signed and uploaded as build 4.1. Its log and summary carry the "Backend not checked" warning. Branch deleted.
 - **Broken Swift in a pull request**: throwaway draft PR #80 added a type error to `Push.swift`. The iPhone check's Compile (unsigned) job failed with `ios/App/App/Push.swift:11:35: error: cannot convert value of type 'String' to specified type 'Int'`. No signed build ran for it. PR closed and branch deleted.
 
-Left: a notes-only `[skip-cd]` merge makes no signed build. This PR is notes-only and is merged with `[skip-cd]` to check it.
+Left: a notes-only `[skip-cd]` merge makes no signed build.
+
+### 2026-12-05: The `[skip-cd]` check
+
+PR #81 was merged from GitHub's merge box without the tag (the title line wasn't edited), so it deployed (Amplify build 140) and made a signed build (run 5): harmless, the same app. This PR is notes-only and was merged from the terminal with `gh pr merge --subject "… [skip-cd]" --body ""` to check that a tagged merge makes neither. Its result is recorded in the next PR that touches this ticket.
