@@ -79,7 +79,7 @@ The rule for what is never committed is now in `AGENTS.md` (Working preferences)
 
 Tried with stand-ins only: stub `gh`, `aws` and `xdg-open` first on `PATH`, keeping a fake repo and Amplify app in a file outside the repo and logging every call; the real GitHub and AWS were never called. Run 1 started from a private repo with every setting wrong (and GitHub refusing the approval setting and the ruleset while private): it changed the workflow token, turned Issues off and Amplify's previews off, read each back, waited for the (stand-in) flip, then turned on secret scanning and push protection and set the two put-off settings, reading each back. Run 2 on the result made no write at all ("already right" for every setting) and left the stand-in state byte for byte as it was. Not run for real.
 
-**Safe to make public?** Yes, once Brandon has answered item 3 and edited PR #62's description: no secret or anything that gives access is in the history or on GitHub, and everything else is either accepted by ADR 0004 or personal detail of low harm.
+**Safe to make public?** Yes. Brandon answered item 3 on 2026-12-05 (treated as real and replaced from now on; see ticket 02's comments) and PR #62's description has been edited: no secret or anything that gives access is in the history or on GitHub, and everything else is either accepted by ADR 0004 or personal detail of low harm.
 
 ### 2026-12-05: review follow-up
 

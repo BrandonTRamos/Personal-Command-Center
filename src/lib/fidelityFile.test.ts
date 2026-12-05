@@ -27,7 +27,7 @@ describe('readFidelityFile', () => {
       ['Z00000002', 'ROTH IRA', 26519.75],
       ['Z00000003', 'Health Savings Account', 11307.1],
       ['88800401', 'MADE-UP CO 401(K) PLAN', 191397.94],
-      ['Z00000005', 'Cash Management (Individual)', 3258.88],
+      ['Z00000005', 'Cash Management (Individual)', 4172.36],
       ['Z00000006', 'RHRP®', 2100],
       ['Z00000007', 'Traditional IRA', 1787.7],
     ])
@@ -39,7 +39,7 @@ describe('readFidelityFile', () => {
     const brokerage = accounts[0].holdings
     expect(brokerage[0]).toEqual({ name: 'HELD IN MONEY MARKET', symbol: 'SPAXX', quantity: null, price: null, value: 1204.5, costBasis: null })
     expect(brokerage[1]).toEqual({ name: 'FIDELITY 500 INDEX FUND', symbol: 'FXAIX', quantity: 25.5, price: 210.4, value: 5365.2, costBasis: 4800 })
-    expect(brokerage[2]).toMatchObject({ symbol: 'ACME', costBasis: 6064.4 })
+    expect(brokerage[2]).toMatchObject({ symbol: 'ACME', costBasis: 6032.2 })
     expect(accounts[3].holdings[0]).toMatchObject({ quantity: 5301.882, value: 191397.94, costBasis: 150000 })
     expect(accounts[5].holdings).toEqual([{ name: 'RETIREE HEALTH REIMBURSEMENT', symbol: '', quantity: null, price: null, value: 2100, costBasis: null }])
     expect(accounts[6].holdings[1]).toEqual({ name: 'US DOLLAR', symbol: 'USD', quantity: null, price: null, value: -12.3, costBasis: null })

@@ -261,7 +261,7 @@ describe('what Save writes', () => {
     // Each new Account's first Balance comes with that day's Holdings (checked in the Holdings tests below).
     expect(writes.filter((w) => w.createAccount).map((w) => [w.holdings?.record.id, w.holdings?.record.total])).toEqual([
       ['new-1:2026-11-26', 11_307.1],
-      ['new-2:2026-11-26', 3_258.88],
+      ['new-2:2026-11-26', 4_172.36],
     ])
     expect(writes.filter((w) => w.createAccount).map(({ holdings: _h, ...w }) => w)).toEqual([
       {
@@ -276,7 +276,7 @@ describe('what Save writes', () => {
         account: { id: 'new-2', name: 'Cash Management (Individual)', kind: 'cash', heldAt: 'Fidelity' },
         createAccount: true,
         link: { link: { id: 'Z00000005', accountId: 'new-2', name: 'Cash Management (Individual)' }, exists: false },
-        balance: { balance: { id: 'new-2:2026-11-26', accountId: 'new-2', date: DAY, amount: 3_258.88, source: FIDELITY_FILE }, replaces: undefined },
+        balance: { balance: { id: 'new-2:2026-11-26', accountId: 'new-2', date: DAY, amount: 4_172.36, source: FIDELITY_FILE }, replaces: undefined },
       },
     ])
     expect(savedMessage(allSaved(writes), DAY, TODAY)).toBe('Updated 4 accounts from Fidelity · Nov 26')
@@ -324,7 +324,7 @@ describe('what Save writes', () => {
       ['Roth IRA', 26_519.75, 26_519.75],
       ['Health Savings Account', 11_307.1, 11_307.1],
       ['401k', 191_397.94, 191_397.94],
-      ['Cash Management (Individual)', 3_258.88, 3_258.88],
+      ['Cash Management (Individual)', 4_172.36, 4_172.36],
       ['Traditional IRA', 1_787.7, 1_787.7],
     ])
   })
@@ -435,7 +435,7 @@ describe('a row’s Holdings in the review', () => {
     ])
     expect(reviewHoldings(FILE.accounts[1])[0].quantity).toBe('1,210.334')
     // The same line as the Account sheet's: its share of the account and its gain.
-    expect(reviewHoldings(FILE.accounts[0])[2]).toMatchObject({ share: '47.4%', gain: { text: '-$219.60', loss: true } })
+    expect(reviewHoldings(FILE.accounts[0])[2]).toMatchObject({ share: '47.4%', gain: { text: '-$187.40', loss: true } })
   })
 
   it('hides quantities and values while amounts are hidden, with the Account sheet’s dots', () => {

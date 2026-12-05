@@ -18,8 +18,8 @@ const ev = (id: string, calendar: CalendarName, title: string, start: number, en
 })
 
 // The real case: a work invite and the family-calendar copy of it, with different titles and end times.
-const work = ev('outlook:AB12:20261111T163000', 'Work', 'Operations Role Install', 990, 1040, { meetingUrl: 'https://teams.microsoft.com/l/meetup-join/x' })
-const family = ev('fam@group:k3j_20261111T213000Z', 'Family', 'Brandon Install', 990, 1050, { link: 'https://calendar.google.com/e', where: 'Office' })
+const work = ev('outlook:AB12:20261111T163000', 'Work', 'Harbor Project Kickoff', 990, 1040, { meetingUrl: 'https://teams.microsoft.com/l/meetup-join/x' })
+const family = ev('fam@group:k3j_20261111T213000Z', 'Family', 'Brandon Kickoff', 990, 1050, { link: 'https://calendar.google.com/e', where: 'Office' })
 // A series key for an event id (titles only matter on holiday calendars).
 const key = (id: string, title = 'Event') => seriesKey({ id, title })
 
@@ -27,14 +27,14 @@ const trash = ev('fam@group:trash_20261111T000000Z', 'Family', 'Trash Night', 11
 
 describe('merging the same event across calendars', () => {
   it('compares titles by meaningful words', () => {
-    expect(similarTitles('Operations Role Install', 'Brandon Install')).toBe(true)
+    expect(similarTitles('Harbor Project Kickoff', 'Brandon Kickoff')).toBe(true)
     expect(similarTitles('Dentist', 'dentist ')).toBe(true)
     expect(similarTitles('Team sync', 'Family sync')).toBe(false)
     expect(similarTitles('Brandon 1:1', 'Brandon dentist')).toBe(false)
-    expect(similarTitles('Soccer games', 'Lorelai soccer game')).toBe(true)
-    expect(similarTitles('Alejandro - Out Of Office', 'Track out day Cary school of gymnastics')).toBe(false)
-    expect(similarTitles('OOO - Julian', 'Alejandro - Out Of Office')).toBe(false)
-    expect(similarTitles('Julian PTO', 'Julian out')).toBe(true)
+    expect(similarTitles('Soccer games', 'Team Comet soccer game')).toBe(true)
+    expect(similarTitles('Zed - Out Of Office', 'Night out at Fictionville tumbling school')).toBe(false)
+    expect(similarTitles('OOO - Quill', 'Zed - Out Of Office')).toBe(false)
+    expect(similarTitles('Quill PTO', 'Quill out')).toBe(true)
   })
 
   it('finds the series of an occurrence', () => {
@@ -110,22 +110,22 @@ describe('merging the same event across calendars', () => {
     const out = mergeEvents([work, family, trash], [])
     expect(out).toHaveLength(2)
     const merged = out[0]
-    expect(merged.title).toBe('Operations Role Install')
+    expect(merged.title).toBe('Harbor Project Kickoff')
     expect(merged.calendar).toBe('Work')
     expect([merged.start, merged.end, merged.time]).toEqual([990, 1050, '4:30 – 5:30 PM'])
     expect(merged.where).toBe('Office')
     expect(merged.meetingUrl).toBe('https://teams.microsoft.com/l/meetup-join/x')
     expect(merged.link).toBe('https://calendar.google.com/e')
     expect(merged.copies?.map((c) => [c.calendar, c.title])).toEqual([
-      ['Work', 'Operations Role Install'],
-      ['Family', 'Brandon Install'],
+      ['Work', 'Harbor Project Kickoff'],
+      ['Family', 'Brandon Kickoff'],
     ])
     expect(out[1]).toBe(trash)
   })
 
   it('prefers Personal over the shared Family calendar, and merges three copies', () => {
-    const personal = ev('me@gmail.com:p1', 'Personal', 'Install day', 990, 1020)
-    expect(mergeEvents([family, personal], [])[0].title).toBe('Install day')
+    const personal = ev('me@gmail.com:p1', 'Personal', 'Kickoff day', 990, 1020)
+    expect(mergeEvents([family, personal], [])[0].title).toBe('Kickoff day')
     const all = mergeEvents([family, personal, work], [])
     expect(all).toHaveLength(1)
     expect(all[0].copies?.map((c) => c.calendar)).toEqual(['Work', 'Personal', 'Family'])
@@ -155,7 +155,7 @@ describe('merging the same event across calendars', () => {
     const personal = ev('me@gmail.com:p2', 'Personal', 'Gym', 1100, 1160)
     // Offers events on calendars the event isn't on yet, nearest in time first.
     expect(mergeCandidates(merged, [merged, trash, personal]).map((e) => e.title)).toEqual(['Gym'])
-    expect(mergeCandidates(work, [work, trash, family]).map((e) => e.title)).toEqual(['Brandon Install', 'Trash Night'])
+    expect(mergeCandidates(work, [work, trash, family]).map((e) => e.title)).toEqual(['Brandon Kickoff', 'Trash Night'])
   })
 })
 

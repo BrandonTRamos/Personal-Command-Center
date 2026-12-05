@@ -1217,9 +1217,9 @@ describe('get_net_worth', () => {
   })
 
   it('reports a Balance read from Fidelity’s file as recorded by “Fidelity file”', async () => {
-    put('kCash', '2026-10-19', 3_258.88, 'Fidelity file')
+    put('kCash', '2026-10-19', 4_172.36, 'Fidelity file')
     const { result } = await tool('get_net_worth', {})
-    expect(result.accounts.find((a: { id: string }) => a.id === 'kCash')).toMatchObject({ balance: 3_258.88, date: '2026-10-19', recordedBy: 'Fidelity file' })
+    expect(result.accounts.find((a: { id: string }) => a.id === 'kCash')).toMatchObject({ balance: 4_172.36, date: '2026-10-19', recordedBy: 'Fidelity file' })
   })
 
   it('gives Net worth at each of the last months month ends, oldest first, agreeing with the page\'s chart', async () => {
@@ -1347,7 +1347,7 @@ describe('get_net_worth', () => {
       put('kBrokerage', '2026-10-20', 12_327.05, 'Fidelity file')
       record('kBrokerage', '2026-10-20', 12_327.05, [fund('CORE', 'SPAXX', 12_327.05)])
       put('kCash', '2026-10-19', 3_000)
-      record('kCash', '2026-10-19', 3_258.88, [fund('TYPED OVER', 'TOV', 3_258.88)])
+      record('kCash', '2026-10-19', 4_172.36, [fund('TYPED OVER', 'TOV', 4_172.36)])
       put('kOld', '2026-09-01', 41_000, 'Fidelity file')
       record('kOld', '2026-09-01', 41_000, [fund('CLOSED FUND', 'CLS', 41_000)])
     }

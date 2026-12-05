@@ -82,7 +82,7 @@ function parseCsv(text: string): string[][] {
 
 const blank = (record: string[]) => record.every((f) => !f.trim())
 
-/** A number as Fidelity writes it: `$3258.88`, `+$263.95`, `-$219.60`, `$-1.00`, `1,210.334`; `--` or empty = none. */
+/** A number as Fidelity writes it: `$4172.36`, `+$148.50`, `-$187.40`, `$-1.00`, `1,210.334`; `--` or empty = none. */
 function parseNumber(raw: string | undefined): number | null | undefined {
   const text = (raw ?? '').trim()
   if (!text || text === '--') return null

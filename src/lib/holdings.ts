@@ -55,7 +55,7 @@ export type HoldingLine = {
 const quantityFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
 const percentFormat = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
 
-/** A signed dollar change: "+$263.95", "-$219.60", "$0". */
+/** A signed dollar change: "+$148.50", "-$187.40", "$0". */
 const signed = (centsValue: number) => (centsValue > 0 ? '+' : centsValue < 0 ? '-' : '') + formatMoney(Math.abs(centsValue) / 100)
 
 /** A day's Holdings largest value first (unreadable last), then by name: the Account sheet's order and the agent tool's. */
