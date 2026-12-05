@@ -1,0 +1,49 @@
+# 04: iPhone pipeline skeleton
+
+**Spec:** `.scratch/iphone-app/spec.md` ("Shape", "Security in the shell", "Delivery"). Terms in capitals are defined in `GLOSSARY.md`.
+
+**What to build:** Today's Web app, unchanged, opens on Brandon's iPhone as the iPhone app: bundled in a native shell, built and signed in the cloud, delivered through TestFlight. Nothing native yet beyond the shell. Notifications don't work in it, and that is expected.
+
+Follow TinCan's ticket 01 and its notes for agents (the Podcasts repo: `docs/iphone/`, especially the notes on Capacitor and Swift and on builds and signing). They settle most of what this ticket would otherwise have to find out: sync running on Linux, the lockfile trap, signing with no Mac, the runner to use, the keychain on the runner, how the upload works. Start from its workflows and scripts and adapt them. Check its versions and links again before relying on them.
+
+**The iPhone build** of the web code:
+
+- Leaves out the service worker, the home-screen install pieces and the Refresh banner
+- Carries the live site's content security policy in the page itself, since hosting headers don't apply to bundled files. Read `docs/security.md` first, and keep briefings as closed off as they are now
+- Has Capacitor's logging off
+- The Web app's build is byte for byte what it was before this ticket
+
+**The shell**: name Command, bundle ID `com.brandontramos.commandcenter`, the radar icon, a launch screen in the app's background colour, iPhone only, iOS 27 as the minimum, portrait. Notifications are turned on for the bundle ID before its profile is made, so that ticket 05 needs no new profile.
+
+**The pipeline**:
+
+- Every pull request compiles the iPhone app, unsigned, with no secrets
+- Signed builds run on a push to `main`, twice a month on a schedule, and when Brandon starts one by hand from `main` or a branch. Never on `pull_request`. A notes-only merge (`[skip-cd]`) makes none
+- Signing secrets live in a GitHub environment limited to `main` and a branch pattern, chosen here to fit how branches are named in this repo
+- The build takes production's configuration from the live site, and goes ahead only when it matches what is deployed. For that the deploy publishes a small file naming the commit it deployed, as TinCan's does. Ticket 11 uses the same file
+- The build number comes from the workflow run
+- Nothing Apple-related, and nothing that identifies the Apple account, is committed
+
+**Brandon's part**, walked through by a setup script in the form of TinCan's: a new app in Apple's portal, its bundle ID with notifications on, its profile, and the secrets put into the GitHub environment. Preference: sign with the certificate TinCan already uses. Fallback: a new one. The script is tried with stand-ins before he runs it.
+
+**Infrastructure:** GitHub Actions workflows and one GitHub environment with secrets. One small file more published by each deploy. A new app in Apple's developer account. No AWS resource is added or changed. Cost: none (public-repo runners and TestFlight are free; the developer programme fee is already paid).
+
+**Blocked by:** 02 (the builds are free only once the repo is public)
+
+**Status:** ready-for-agent
+
+- [ ] The iPhone build has no service worker, no web app manifest and no Refresh banner, and its page carries the content security policy; tests check each of these on the built files
+- [ ] The Web app's built files are identical before and after this ticket, apart from the new published file
+- [ ] A pull request that breaks the Swift goes red, and the log names the file and line
+- [ ] The unsigned build is checked on the runner: its name, bundle ID, iPhone only, minimum iOS, icon, and that the web code is inside
+- [ ] A signed build is made from `main` by hand, from a push to `main`, and from a branch; a notes-only merge makes none; a pull request can't reach the signing secrets
+- [ ] The deploy publishes the commit it deployed, always served fresh, and a signed build waits for or refuses a deploy that doesn't match it
+- [ ] The setup script was tried with stand-ins, then run by Brandon; the certificate's and profile's expiry dates are recorded under `## Comments`
+- [ ] Brandon installed a build from TestFlight, opened it, signed in with his authenticator code and saw Today. Recorded under `## Comments` with the build number and the minutes from starting the build to opening it
+- [ ] Capacitor was added by the repo's rule for dependencies, and Amplify's install still works with the new lockfile
+- [ ] `README.md` has an iPhone app section: how it is built and released, Brandon's manual steps, and how to renew what expires
+- [ ] Notes for agents are started under `docs/iphone/`, with what this ticket found that the code doesn't show, and a pointer to TinCan's for the rest
+- [ ] `AGENTS.md`, `docs/architecture.html`, `docs/architecture.svg` and `docs/security.md` are up to date; `CHANGELOG.md` has its lines
+- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
