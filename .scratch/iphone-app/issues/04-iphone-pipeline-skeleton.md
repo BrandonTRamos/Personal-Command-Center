@@ -35,12 +35,12 @@ Follow TinCan's ticket 01 and its notes for agents (the Podcasts repo: `docs/iph
 - [x] The iPhone build has no service worker, no web app manifest and no Refresh banner, and its page carries the content security policy; tests check each of these on the built files
 - [x] The Web app's built files are identical before and after this ticket, apart from the new published file
 - [ ] A pull request that breaks the Swift goes red, and the log names the file and line
-- [ ] The unsigned build is checked on the runner: its name, bundle ID, iPhone only, minimum iOS, icon, and that the web code is inside
+- [x] The unsigned build is checked on the runner: its name, bundle ID, iPhone only, minimum iOS, icon, and that the web code is inside
 - [ ] A signed build is made from `main` by hand, from a push to `main`, and from a branch; a notes-only merge makes none; a pull request can't reach the signing secrets
-- [ ] The deploy publishes the commit it deployed, always served fresh, and a signed build waits for or refuses a deploy that doesn't match it
+- [x] The deploy publishes the commit it deployed, always served fresh, and a signed build waits for or refuses a deploy that doesn't match it
 - [x] The setup script was tried with stand-ins, then run by Brandon; the certificate's and profile's expiry dates are recorded under `## Comments`
-- [ ] Brandon installed a build from TestFlight, opened it, signed in with his authenticator code and saw Today. Recorded under `## Comments` with the build number and the minutes from starting the build to opening it
-- [ ] Capacitor was added by the repo's rule for dependencies, and Amplify's install still works with the new lockfile
+- [x] Brandon installed a build from TestFlight, opened it, signed in with his authenticator code and saw Today. Recorded under `## Comments` with the build number and the minutes from starting the build to opening it
+- [x] Capacitor was added by the repo's rule for dependencies, and Amplify's install still works with the new lockfile
 - [x] `README.md` has an iPhone app section: how it is built and released, Brandon's manual steps, and how to renew what expires
 - [x] Notes for agents are started under `docs/iphone/`, with what this ticket found that the code doesn't show, and a pointer to TinCan's for the rest
 - [x] `AGENTS.md`, `docs/architecture.html`, `docs/architecture.svg` and `docs/security.md` are up to date; `CHANGELOG.md` has its lines
@@ -69,3 +69,13 @@ Run from the merged `main` (PR #78), with the fixes from `t3/setup-open-url-no-w
 
 - Certificate good until 2027-11-29
 - Profile good until 2027-11-29
+
+### 2026-12-05: First signed build, on the phone
+
+- Started by hand from `main` at 20:39 UTC: iPhone release run 2, build **2.1** (commit bb06ae7, PR #78's merge). Web code 1 min, sign and upload 2.5 min.
+- The web job's deploy check passed: "Production is this commit, or differs from it in nothing deployed." `deployed-commit.txt` is live, names bb06ae7, and is served with `Cache-Control: no-cache`. The wait and refuse paths are covered by `scripts/iphone/deployed.test.ts`; they haven't been seen on a real run yet.
+- Brandon installed it from TestFlight, opened Command, signed in with his authenticator code and saw Today at about 20:56 UTC: **about 17 minutes** from starting the build to opening it.
+- PR #78's unsigned compile (iPhone run 47563802467) ran `check-app.sh` on the runner and passed.
+- Amplify's `npm ci` with the new lockfile: deploy 138 (PR #78's merge) succeeded.
+
+Still open: a signed build from a push to `main` and from a `t3/*` branch, a `[skip-cd]` merge making none, and a pull request with broken Swift going red.
