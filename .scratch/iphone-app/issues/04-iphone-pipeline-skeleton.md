@@ -36,7 +36,7 @@ Follow TinCan's ticket 01 and its notes for agents (the Podcasts repo: `docs/iph
 - [x] The Web app's built files are identical before and after this ticket, apart from the new published file
 - [x] A pull request that breaks the Swift goes red, and the log names the file and line
 - [x] The unsigned build is checked on the runner: its name, bundle ID, iPhone only, minimum iOS, icon, and that the web code is inside
-- [ ] A signed build is made from `main` by hand, from a push to `main`, and from a branch; a notes-only merge makes none; a pull request can't reach the signing secrets
+- [x] A signed build is made from `main` by hand, from a push to `main`, and from a branch; a notes-only merge makes none; a pull request can't reach the signing secrets
 - [x] The deploy publishes the commit it deployed, always served fresh, and a signed build waits for or refuses a deploy that doesn't match it
 - [x] The setup script was tried with stand-ins, then run by Brandon; the certificate's and profile's expiry dates are recorded under `## Comments`
 - [x] Brandon installed a build from TestFlight, opened it, signed in with his authenticator code and saw Today. Recorded under `## Comments` with the build number and the minutes from starting the build to opening it
@@ -91,3 +91,7 @@ Left: a notes-only `[skip-cd]` merge makes no signed build.
 ### 2026-12-05: The `[skip-cd]` check
 
 PR #81 was merged from GitHub's merge box without the tag (the title line wasn't edited), so it deployed (Amplify build 140) and made a signed build (run 5): harmless, the same app. This PR is notes-only and was merged from the terminal with `gh pr merge --subject "… [skip-cd]" --body ""` to check that a tagged merge makes neither. Its result is recorded in the next PR that touches this ticket.
+
+### 2026-12-05: `[skip-cd]` checked, and a fix it showed up
+
+PR #82 (notes only) was merged from the terminal with a `[skip-cd]` subject: no Amplify build, and its iPhone release run (6) was skipped. But that skipped run cancelled run 5, PR #81's build, still in progress: the workflow-level concurrency group took in runs whose jobs were all skipped. So a notes-only merge soon after a real one could have stopped the real one's build reaching TestFlight. Fixed by moving the concurrency groups onto the two jobs (`t3/iphone-release-concurrency`), which a skipped run never starts. A pull request can't reach the signing secrets: `iphone.yml` names no secret or environment, and throwaway PR #80 ran no signed build. Every box an agent can check is now ticked.
