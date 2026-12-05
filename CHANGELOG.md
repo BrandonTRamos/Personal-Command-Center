@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-05
+
+### Behind the scenes
+- The part of notifications that does the sending is now its own tested piece, ready for the iPhone app to be added as a second way of delivering them. Nothing changes: the same notifications reach the same devices at the same times.
+
 ## 2026-12-02
 
 ### Changed
