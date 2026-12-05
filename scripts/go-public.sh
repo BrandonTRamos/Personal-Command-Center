@@ -54,6 +54,7 @@ banner() {
 }
 
 stage() {
+  _open_pending
   _clear
   _STAGE_INDEX=$((_STAGE_INDEX + 1))
   printf '\n%s%s▸ Stage %s/%s · %s%s\n' "$BOLD" "$BLUE" "$_STAGE_INDEX" "$TOTAL_STAGES" "$1" "$RESET"
@@ -65,34 +66,50 @@ note() { printf '  %s%s%s\n' "$DIM" "$1" "$RESET"; }
 warn() { printf '  %s⚠ %s%s\n' "$YELLOW" "$1" "$RESET"; }
 ok()   { printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$1"; }
 
-# open_url URL opens it in the human's browser, cross-platform incl. WSL.
-# The opener runs in the background, detached: on Linux, xdg-open waits until
-# the browser exits when it had to start the browser, which froze the wizard.
+# open_url URL names a page for this step. Nothing opens yet: the page is
+# listed, and the step's instructions print first. The next question (or a
+# new stage) asks for Enter, then opens every listed page. The opener runs
+# detached, since on Linux xdg-open waits until the browser exits when it had
+# to start the browser.
+_PENDING_URLS=()
 open_url() {
-  local url="$1" opener=""
-  printf '  %s↗ opening%s %s\n' "$GREEN" "$RESET" "$url"
+  _PENDING_URLS+=("$1")
+  printf '  %s↗ page:%s %s\n' "$GREEN" "$RESET" "$1"
+}
+
+# _open_pending asks for Enter, then opens the pages open_url listed.
+_open_pending() {
+  (( ${#_PENDING_URLS[@]} )) || return 0
+  local url opener="" n=${#_PENDING_URLS[@]}
+  printf '\n  %sRead the steps above, then press Enter to open %s in your browser.%s ' \
+    "$DIM" "$( (( n == 1 )) && echo "the page" || echo "the $n pages")" "$RESET"
+  read -r _ || true
   for opener in wslview explorer.exe xdg-open open; do
     command -v "$opener" >/dev/null 2>&1 && break
     opener=""
   done
-  if [[ -z "$opener" ]]; then
-    warn "couldn't open a browser, so visit it manually: $url"
-    return 0
-  fi
-  if command -v setsid >/dev/null 2>&1; then
-    setsid "$opener" "$url" >/dev/null 2>&1 < /dev/null &
-  else
-    nohup "$opener" "$url" >/dev/null 2>&1 < /dev/null &
-  fi
-  disown 2>/dev/null || true
+  for url in "${_PENDING_URLS[@]}"; do
+    if [[ -z "$opener" ]]; then
+      warn "couldn't open a browser, so visit it manually: $url"
+    elif command -v setsid >/dev/null 2>&1; then
+      setsid "$opener" "$url" >/dev/null 2>&1 < /dev/null &
+    else
+      nohup "$opener" "$url" >/dev/null 2>&1 < /dev/null &
+    fi
+  done
+  disown -a 2>/dev/null || true
+  _PENDING_URLS=()
+  printf '\n'
 }
 
 pause() {
+  _open_pending
   printf '  %s%s%s ' "$DIM" "${1:-Press Enter to continue}" "$RESET"
   read -r _ || true
 }
 
 confirm() {
+  _open_pending
   local reply=""
   printf '  %s? %s [y/N] ' "$YELLOW" "$1"
   read -r reply || true
