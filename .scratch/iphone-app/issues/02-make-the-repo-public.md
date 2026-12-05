@@ -24,12 +24,12 @@ An agent may sit with him, read each result back, and record the outcome here. I
 **Status:** ready-for-human
 
 - [x] Brandon has read ticket 01's findings, and anything it recommended removing has been dealt with or accepted, with the choice recorded here
-- [ ] Every setting above that can be set while private was set, and read back, before the repo was made public
-- [ ] Brandon made the repo public
-- [ ] Secret scanning and push protection were turned on straight afterwards, and their first scan raised nothing, or what it raised was dealt with
+- [x] Every setting above that can be set while private was set, and read back, before the repo was made public
+- [x] Brandon made the repo public
+- [x] Secret scanning and push protection were turned on straight afterwards, and their first scan raised nothing, or what it raised was dealt with
 - [ ] The Amplify connection still deploys: the next ordinary merge to `main` deployed as usual
-- [ ] `AGENTS.md` says that the repo is public
-- [ ] The date, and each setting's final value, are recorded under `## Comments`
+- [x] `AGENTS.md` says that the repo is public
+- [x] The date, and each setting's final value, are recorded under `## Comments`
 
 ## Comments
 
@@ -44,3 +44,17 @@ An agent may sit with him, read each result back, and record the outcome here. I
 - **Items 4 to 6** (his finances described in general terms, Claude Code session links in commit messages, other projects' names in cost tags). Accepted as recommended.
 
 Every finding is now dealt with or accepted, so the first box is ticked.
+
+### 2026-12-05: The repo is public
+
+Brandon ran `scripts/go-public.sh`, which set each setting while the repo was private, read it back, waited while he made the repo public in the browser, then turned on secret scanning. Read back afterwards from GitHub and Amplify:
+
+- Visibility: public
+- Workflows from outside contributors' pull requests: need approval for all external contributors (`all_external_contributors`); GitHub gives workflows from forks no secrets
+- Workflow token default: read-only; workflows can't approve pull requests
+- Ruleset "main only through pull requests": active on `main`, no bypass; changes only through a pull request (0 approvals required, since he's the only maintainer), no force pushes, no deletion
+- Amplify: pull request previews off on `main`, no automatic branch builds
+- Secret scanning: on. Push protection: on. First scan: no open alerts
+- Issues: kept on. Wiki and discussions: off
+
+PR #76 merged before the flip and deployed (build 137, succeeded). The fifth box waits for the next ordinary merge to `main` after the flip to deploy as usual.
