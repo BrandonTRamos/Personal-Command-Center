@@ -32,4 +32,6 @@ This keeps its value if the gate (ticket 06) fails: sending gets tests for the f
 
 ## Comments
 
-2026-12-05: implemented on t3/implement-spec-4; PR to follow. Delivery is `amplify/functions/notify/deliver.ts` (`deliver({ notes, devices, senders, markSent, forget, report })`), the web push sender `amplify/functions/notify/webPush.ts`; tests beside them. One small difference from before: a device forgotten during a run is sent nothing more that run, and a failed forget is logged instead of ending the run.
+2026-12-05: done in PR #76 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/76).
+
+Delivery is `amplify/functions/notify/deliver.ts` (`deliver({ notes, devices, senders, markSent, forget, report })`), the web push sender `amplify/functions/notify/webPush.ts`; tests beside them. One small difference from before: a device forgotten during a run is sent nothing more that run, and a failed forget is logged instead of ending the run.

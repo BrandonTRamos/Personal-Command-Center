@@ -16,7 +16,7 @@ The ticket also writes the script that walks Brandon through the settings in tic
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A named secret scanner, with its version, has been run over every commit reachable from any branch or pull request, and its result is recorded under `## Comments`
 - [x] Every image ever committed has been looked at, and each group is described in a line (what it shows, demo data or real)
@@ -80,3 +80,5 @@ The rule for what is never committed is now in `AGENTS.md` (Working preferences)
 Tried with stand-ins only: stub `gh`, `aws` and `xdg-open` first on `PATH`, keeping a fake repo and Amplify app in a file outside the repo and logging every call; the real GitHub and AWS were never called. Run 1 started from a private repo with every setting wrong (and GitHub refusing the approval setting and the ruleset while private): it changed the workflow token, turned Issues off and Amplify's previews off, read each back, waited for the (stand-in) flip, then turned on secret scanning and push protection and set the two put-off settings, reading each back. Run 2 on the result made no write at all ("already right" for every setting) and left the stand-in state byte for byte as it was. Not run for real.
 
 **Safe to make public?** Yes, once Brandon has answered item 3 and edited PR #62's description: no secret or anything that gives access is in the history or on GitHub, and everything else is either accepted by ADR 0004 or personal detail of low harm.
+
+2026-12-05: done in PR #76 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/76).
