@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Behind the scenes
+- The iPhone setup script and the go-public script now show each step's instructions first, then open its web page only when you press Enter, and no longer freeze after opening a page on Linux.
 - A first piece of the iPhone app's own notification code: it can ask to notify, get the phone's address for Apple's push service, notice which notification opened the app, and set the number on its icon. A temporary section in the iPhone app's Settings shows these, and a script on the computer sends one test notification straight to Apple, so Apple's notifications can be tried on the phone before the app sends them for real. The web app is exactly as it was. Costs nothing: Apple charges nothing for push, and nothing changes in AWS.
 - The groundwork for an iPhone app, Command: the same app, wrapped in a native shell, built and signed by GitHub in the cloud and delivered through TestFlight. It turns on once you've run the setup script for the Apple side (see the README's "iPhone app"). Notifications don't work in it yet. The web app is exactly as it was. Costs nothing: GitHub's build machines are free for a public repo, TestFlight is free, and nothing changes in AWS.
 - Each deploy now publishes a small file naming the version it deployed, so iPhone builds can wait until the live site matches the code they're built from.

@@ -21,13 +21,13 @@ An agent may sit with him, read each result back, and record the outcome here. I
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Brandon has read ticket 01's findings, and anything it recommended removing has been dealt with or accepted, with the choice recorded here
 - [x] Every setting above that can be set while private was set, and read back, before the repo was made public
 - [x] Brandon made the repo public
 - [x] Secret scanning and push protection were turned on straight afterwards, and their first scan raised nothing, or what it raised was dealt with
-- [ ] The Amplify connection still deploys: the next ordinary merge to `main` deployed as usual
+- [x] The Amplify connection still deploys: the next ordinary merge to `main` deployed as usual
 - [x] `AGENTS.md` says that the repo is public
 - [x] The date, and each setting's final value, are recorded under `## Comments`
 
@@ -58,3 +58,7 @@ Brandon ran `scripts/go-public.sh`, which set each setting while the repo was pr
 - Issues: kept on. Wiki and discussions: off
 
 PR #76 merged before the flip and deployed (build 137, succeeded). The fifth box waits for the next ordinary merge to `main` after the flip to deploy as usual.
+
+### 2026-12-05: Amplify still deploys
+
+PR #78 was the first ordinary merge to `main` after the flip. Amplify deployed it as usual (build 138, succeeded). Every box is ticked; done in the PR that fixes the setup script (`t3/setup-open-url-no-wait`).

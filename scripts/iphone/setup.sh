@@ -50,6 +50,7 @@ banner() {
 # stage "Name" clears the screen, then announces a stage and shows progress.
 # Clearing keeps only the current step on screen.
 stage() {
+  _open_pending
   _clear
   _STAGE_INDEX=$((_STAGE_INDEX + 1))
   printf '\n%s%s▸ Stage %s/%s · %s%s\n' \
@@ -63,26 +64,52 @@ step() { printf '  %s•%s %s\n' "$BLUE" "$RESET" "$1"; }
 note() { printf '  %s%s%s\n' "$DIM" "$1" "$RESET"; }
 warn() { printf '  %s⚠ %s%s\n' "$YELLOW" "$1" "$RESET"; }
 
-# open_url URL opens it in the human's browser, cross-platform incl. WSL.
+# open_url URL names a page for this step. Nothing opens yet: the page is
+# listed, and the step's instructions print first. The next question (or a
+# new stage) asks for Enter, then opens every listed page. The opener runs
+# detached, since on Linux xdg-open waits until the browser exits when it had
+# to start the browser.
+_PENDING_URLS=()
 open_url() {
-  local url="$1"
-  printf '  %s↗ opening%s %s\n' "$GREEN" "$RESET" "$url"
-  { if   command -v wslview     >/dev/null 2>&1; then wslview "$url"
-    elif command -v explorer.exe >/dev/null 2>&1; then explorer.exe "$url"
-    elif command -v xdg-open    >/dev/null 2>&1; then xdg-open "$url"
-    elif command -v open        >/dev/null 2>&1; then open "$url"
-    else false; fi
-  } >/dev/null 2>&1 || warn "couldn't open a browser, so visit it manually: $url"
+  _PENDING_URLS+=("$1")
+  printf '  %s↗ page:%s %s\n' "$GREEN" "$RESET" "$1"
+}
+
+# _open_pending asks for Enter, then opens the pages open_url listed.
+_open_pending() {
+  (( ${#_PENDING_URLS[@]} )) || return 0
+  local url opener="" n=${#_PENDING_URLS[@]}
+  printf '\n  %sRead the steps above, then press Enter to open %s in your browser.%s ' \
+    "$DIM" "$( (( n == 1 )) && echo "the page" || echo "the $n pages")" "$RESET"
+  read -r _ || true
+  for opener in wslview explorer.exe xdg-open open; do
+    command -v "$opener" >/dev/null 2>&1 && break
+    opener=""
+  done
+  for url in "${_PENDING_URLS[@]}"; do
+    if [[ -z "$opener" ]]; then
+      warn "couldn't open a browser, so visit it manually: $url"
+    elif command -v setsid >/dev/null 2>&1; then
+      setsid "$opener" "$url" >/dev/null 2>&1 < /dev/null &
+    else
+      nohup "$opener" "$url" >/dev/null 2>&1 < /dev/null &
+    fi
+  done
+  disown -a 2>/dev/null || true
+  _PENDING_URLS=()
+  printf '\n'
 }
 
 # pause "msg" waits for the human to confirm they've done the manual part.
 pause() {
+  _open_pending
   printf '  %s%s%s ' "$DIM" "${1:-Press Enter to continue}" "$RESET"
   read -r _ || true
 }
 
 # confirm "question" is a y/N gate; returns success on yes.
 confirm() {
+  _open_pending
   local reply=""
   printf '  %s? %s [y/N] ' "$YELLOW" "$1"
   read -r reply || true
@@ -107,6 +134,7 @@ _existing() {
 # a default on re-runs (Enter keeps it). Visible input (non-secret), edited
 # with Readline. Fails at EOF with no input.
 ask() {
+  _open_pending
   local key="$1" prompt="$2" current input s=$'\001' e=$'\002' p rc=0
   current=$(_existing "$key" || true)
   # Readline needs the colour codes wrapped in \001..\002 to place the cursor.
@@ -120,6 +148,7 @@ ask() {
 
 # ask_secret KEY "Prompt" is like ask, but input is hidden.
 ask_secret() {
+  _open_pending
   local key="$1" prompt="$2" current input rc=0
   current=$(_existing "$key" || true)
   if [[ -n "$current" ]]; then
@@ -374,12 +403,15 @@ if [[ -z "$(_existing API_KEY_ID || true)" && -f "$TINCAN_KEEP/api-key.p8" ]] &&
   write_env API_KEY_ID "$(tincan_answer API_KEY_ID || true)"
   write_env API_ISSUER_ID "$(tincan_answer API_ISSUER_ID || true)"
 fi
-open_url "https://appstoreconnect.apple.com/access/integrations/api"
-say "Users and Access → Integrations → App Store Connect API → Team Keys."
-say "Using a key you already have, with its file? Press Enter at each question."
-step "Otherwise click Generate API Key (or +). Name: Command builds. Access: Developer, and nothing else."
-note "Developer is the narrowest role that can upload a build."
-step "Click Download API Key. Apple allows that only once. The file is AuthKey_….p8"
+if [[ -n "$(_existing API_KEY_ID || true)" && -f "$KEEP/api-key.p8" ]]; then
+  say "An upload key is already saved. Press Enter at each question to keep it."
+else
+  open_url "https://appstoreconnect.apple.com/access/integrations/api"
+  say "Users and Access → Integrations → App Store Connect API → Team Keys."
+  step "Click Generate API Key (or +). Name: Command builds. Access: Developer, and nothing else."
+  note "Developer is the narrowest role that can upload a build."
+  step "Click Download API Key. Apple allows that only once. The file is AuthKey_….p8"
+fi
 while true; do
   ask_file API_KEY_FILE "Path of the .p8 file:"
   if grep -q 'BEGIN PRIVATE KEY' "$API_KEY_FILE"; then break; fi
