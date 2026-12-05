@@ -11,6 +11,8 @@ import { settingsForRun } from '../../../src/lib/notificationSettings'
 import { fromStoredApp } from '../aws-monitor/amplify'
 import { badgeCount, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
+import { deliver } from './deliver'
+import { webPushSender } from './webPush'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
 Amplify.configure(resourceConfig, libraryOptions)
@@ -139,29 +141,25 @@ export const handler = async () => {
   // when a notification arrives, so every notification carries it.
   const badgeItems = { brief, tasks, briefings }
 
-  let sent = 0
-  for (const note of notes) {
-    const delivered = await Promise.all(
-      devices.map((d) => {
-        const badge = badgeCount(d.seenAt ?? d.createdAt, badgeItems)
-        const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag, badge })
-        return webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: 900 }).then(
-          () => true,
-          async (err: { statusCode?: number; body?: string }) => {
-            // 404/410: the browser dropped this subscription (app removed, permission revoked); forget it.
-            if (err.statusCode === 404 || err.statusCode === 410) await client.models.PushDevice.delete({ id: d.id })
-            else console.error('Push failed', d.id, err.statusCode, err.body)
-            return false
-          },
-        )
-      }),
-    )
-    // Only mark it sent if at least one device got it; otherwise the next run tries again.
-    if (delivered.some(Boolean)) {
+  const { sent } = await deliver({
+    notes,
+    devices: devices.map((d) => ({
+      id: d.id,
+      kind: 'web' as const,
+      badge: badgeCount(d.seenAt ?? d.createdAt, badgeItems),
+      endpoint: d.endpoint,
+      p256dh: d.p256dh,
+      auth: d.auth,
+    })),
+    senders: { web: webPushSender((subscription, payload, options) => webpush.sendNotification(subscription, payload, options)) },
+    markSent: async (note) => {
       await client.models.NotificationLog.create({ id: note.key, sentAt: now.toISOString() })
-      sent++
-    }
-  }
+    },
+    forget: async (d) => {
+      await client.models.PushDevice.delete({ id: d.id })
+    },
+    report: (d, reason) => console.error('Push failed', d.id, reason),
+  })
   console.log(`Notifications: ${sent} of ${notes.length} sent to ${devices.length} device(s)`)
   return { sent, planned: notes.length, devices: devices.length }
 }

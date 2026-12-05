@@ -268,8 +268,8 @@ const COMPONENTS = [
   },
   {
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
-    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings, failed Amplify builds; it reads Vendor names for bookings and AmplifyApp rows for builds), sends it to every subscribed device with its badge count, and logs it so nothing goes twice. If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts'],
+    desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings, failed Amplify builds; it reads Vendor names for bookings and AmplifyApp rows for builds), then hands it to delivery (deliver.ts), which sends it to every subscribed device with its own badge count through a sender for each kind of device (web push for now, webPush.ts), logs it only once a device got it so nothing goes twice and a failed send is tried again next run, and forgets a device whose address the push service says is gone. If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
     id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
@@ -841,10 +841,11 @@ const FEATURES = [
     edges: ['scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
     flow: [
       'notify reads settings, the brief, tasks and events, plans what is due now and skips anything already in NotificationLog.',
+      'Delivery (deliver.ts) sends each planned notification to every device through that kind of device\'s sender (web push), logs it once a device got it and forgets devices whose address is gone; one device failing doesn\'t stop the others.',
       'The morning brief starts with today\'s birthdays ("🎂 Mom’s birthday"); holidays stay out.',
       'The service worker shows the notification and opens the app when tapped.',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'public/push-sw.js'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'public/push-sw.js'],
   },
   {
     id: 'briefing-push', area: 'Notifications', name: 'New briefing alerts',
