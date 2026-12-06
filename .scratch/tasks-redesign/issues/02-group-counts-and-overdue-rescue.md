@@ -15,10 +15,10 @@
 
 **Status:** open
 
-- [ ] `movableOverdueTasks` in `src/lib/tasks.ts` includes ordinary overdue tasks and unbooked House jobs and excludes booked House jobs (`bookingState: 'booked'`), waiting, completed, and undated tasks, with unit tests in `src/lib/tasks.test.ts`
-- [ ] Every group header on phone Tasks renders `{g.name} · {g.items.length}` inside `.group-head-row`
-- [ ] `Move to Today` appears on the `Overdue` group header only when visible non-booked overdue tasks exist, moves only the visible non-booked overdue tasks to today, and never silently unbooks a Booked House job
-- [ ] Tapping `Move to Today` shows an 8-second `role="status"` Undo bar (`Moved “…” to Today` / `Moved N overdue tasks to Today`) whose `Undo` button restores every moved task's original `due` date
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
-- [ ] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `movableOverdueTasks` in `src/lib/tasks.ts` includes ordinary overdue tasks and unbooked House jobs and excludes booked House jobs (`bookingState: 'booked'`), waiting, completed, and undated tasks, with unit tests in `src/lib/tasks.test.ts`
+- [x] Every group header on phone Tasks renders `{g.name} · {g.items.length}` inside `.group-head-row`
+- [x] `Move to Today` appears on the `Overdue` group header only when visible non-booked overdue tasks exist, moves only the visible non-booked overdue tasks to today, and never silently unbooks a Booked House job
+- [x] Tapping `Move to Today` shows an 8-second `role="status"` Undo bar (`Moved “…” to Today` / `Moved N overdue tasks to Today`) whose `Undo` button restores every moved task's original `due` date
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
+- [x] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass

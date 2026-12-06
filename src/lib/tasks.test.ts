@@ -13,6 +13,7 @@ import {
   matchCategory,
   matchesSearch,
   matchesTaskFilter,
+  movableOverdueTasks,
   sameTaskFilter,
   taskFilterChips,
   nextOf,
@@ -496,5 +497,25 @@ describe('sameTaskFilter', () => {
     expect(sameTaskFilter(high, null)).toBe(false)
     expect(sameTaskFilter({ kind: 'category', value: 'Home' }, { kind: 'category', value: 'Family' })).toBe(false)
     expect(sameTaskFilter(high, { kind: 'category', value: 'high' })).toBe(false)
+  })
+})
+
+describe('movableOverdueTasks', () => {
+  const late = '2026-10-19'
+  it('keeps ordinary overdue tasks and House jobs that are not booked', () => {
+    const plain = task({ id: 'a', due: late })
+    const toBook = task({ id: 'b', due: late, maintenanceId: 'b', bookingState: 'to_book' })
+    const job = task({ id: 'c', due: late, maintenanceId: 'c' })
+    expect(movableOverdueTasks([plain, toBook, job]).map((t) => t.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('leaves out Booked House jobs, so a bulk move never clears an appointment', () => {
+    const booked = task({ id: 'b', due: late, dueTime: '09:00', maintenanceId: 'b', bookingState: 'booked' })
+    expect(movableOverdueTasks([task({ id: 'a', due: late }), booked]).map((t) => t.id)).toEqual(['a'])
+  })
+  it('leaves out waiting, completed and undated tasks', () => {
+    const waiting = task({ id: 'w', due: late, waitingSince: '2026-10-15T12:00:00.000Z' })
+    const done = task({ id: 'd', due: late, done: true })
+    const undated = task({ id: 'u', due: null })
+    expect(movableOverdueTasks([waiting, done, undated])).toEqual([])
   })
 })

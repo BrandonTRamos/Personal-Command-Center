@@ -14,6 +14,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The brief's header shows how many items you've cleared today ("1 done ✓") as soon as you clear one, not only once everything is clear.
 - On the phone's Tasks screen, the Upcoming and Waiting tabs now show how many tasks are in each ("Upcoming 9", "Waiting 2"), and Completed is now called Done so all three fit on a small phone.
 - On the phone's Tasks screen, the search box is gone (the round search button at the top already finds tasks). In its place, a row of one-tap filters: All, High (when you have High-priority tasks) and each of your categories. Tap one to see only those tasks, tap it again or All to see everything. Dragging tasks into a new order works when All is selected.
+- On the phone's Tasks screen, each group's heading now says how many tasks are in it ("OVERDUE · 1", "TODAY · 3"), and Overdue has a "Move to Today" button that moves all the overdue tasks you can see to today in one tap, with Undo for 8 seconds. House jobs with a booked appointment stay where they are, so their booking is never cleared by accident.
 
 ### Fixed
 - In demo mode, Undo after snoozing a brief item now brings it back.

@@ -1093,6 +1093,50 @@ textarea.note-field { min-height: 180px; }
 .group-head[data-overdue='true'] { color: var(--danger); }
 .group-head[data-follow-up='true'] { color: var(--link); }
 
+/* Phone Tasks: a group's heading with its count, and Move to Today on the right of Overdue's. */
+.group-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.overdue-rescue {
+  position: relative;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--link) 12%, var(--card));
+  color: var(--link);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 28px to see, 44px to tap. */
+.overdue-rescue::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
+/* Move to Today's Undo, a card above the groups. */
+.task-undo.rescue-undo {
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  font-weight: 700;
+}
+
+/* Only the title shrinks (with an ellipsis from .task-undo span); the words around it stay whole. */
+.task-undo .rescue-undo-text { display: flex; min-width: 0; }
+.task-undo .rescue-undo-title { min-width: 0; }
+
 /* A dot beside a segment's label (Waiting, when something is due a follow-up). */
 .segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
