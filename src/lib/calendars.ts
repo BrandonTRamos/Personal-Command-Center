@@ -38,3 +38,11 @@ export function matchesCalendarFilter(event: Pick<CalendarEvent, 'calendar' | 'c
   const copies = event.copies?.length ? event.copies : [event]
   return copies.some((c) => c.calendar === filter)
 }
+
+/** Short label naming a merged event's calendars (e.g. "Work + Family", or "Work + 2" for 3+), or null when unmerged. */
+export function mergedLabel(e: Pick<CalendarEvent, 'copies'>): string | null {
+  if (!e.copies || e.copies.length < 2) return null
+  const unique = [...new Set(e.copies.map((c) => c.calendar))]
+  if (unique.length < 2) return null
+  return unique.length === 2 ? `${unique[0]} + ${unique[1]}` : `${unique[0]} + ${unique.length - 1}`
+}

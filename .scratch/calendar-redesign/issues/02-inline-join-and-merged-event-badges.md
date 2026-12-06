@@ -14,12 +14,12 @@
 
 **Status:** open
 
-- [ ] `mergedLabel` in `src/lib/calendars.ts` returns `null` for unmerged events, `"<First> + <Second>"` for 2 distinct calendars, `"<First> + <N>"` for 3+, and deduplicates repeated calendar names, with unit tests in `src/lib/calendars.test.ts`
-- [ ] Timed event blocks use valid accessible markup (no `<a>` nested inside `<button>`); tapping `Join ↗` opens `meetingUrl` via `linkAttrs(e.meetingUrl, isAppleMobile())` without opening `EventSheet`, while tapping anywhere else on the block opens `EventSheet`
-- [ ] `Join ↗` and the merged-calendar badge are hidden on short (`< 50 min`) and narrow (overlapping side-by-side) blocks; when a block has both `meetingUrl` and `copies.length > 1`, `Join ↗` takes the top-right slot
-- [ ] Long event titles truncate cleanly with ellipsis before `Join ↗` or the merged badge instead of colliding
+- [x] `mergedLabel` in `src/lib/calendars.ts` returns `null` for unmerged events, `"<First> + <Second>"` for 2 distinct calendars, `"<First> + <N>"` for 3+, and deduplicates repeated calendar names, with unit tests in `src/lib/calendars.test.ts`
+- [x] Timed event blocks use valid accessible markup (no `<a>` nested inside `<button>`); tapping `Join ↗` opens `meetingUrl` via `linkAttrs(e.meetingUrl, isAppleMobile())` without opening `EventSheet`, while tapping anywhere else on the block opens `EventSheet`
+- [x] `Join ↗` and the merged-calendar badge are hidden on short (`< 50 min`) and narrow (overlapping side-by-side) blocks; when a block has both `meetingUrl` and `copies.length > 1`, `Join ↗` takes the top-right slot
+- [x] Long event titles truncate cleanly with ellipsis before `Join ↗` or the merged badge instead of colliding
 - [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/calendar-redesign/mockup.png`
-- [ ] `AGENTS.md` (Calendar section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `AGENTS.md` (Calendar section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments

@@ -6,7 +6,9 @@ import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Ic
 import { useNow } from '../lib/now'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { syncPillLabel, type SyncState } from '../lib/events'
-import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr } from '../lib/calendars'
+import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr, mergedLabel } from '../lib/calendars'
+import { linkAttrs } from '../lib/links'
+import { isAppleMobile } from '../lib/platform'
 import { useSyncNow } from '../lib/useEvents'
 import {
   addDays,
@@ -266,20 +268,42 @@ export function Calendar({ events, sync, initialDay }: Props) {
           <div className="cal-events">
             {timed.map((e) => {
               const slot = slots.get(e.id)
+              const isShort = e.end - e.start < 50
+              const isNarrow = (slot?.cols ?? 1) > 1
+              const showJoin = Boolean(e.meetingUrl) && !isShort && !isNarrow
+              const badge = !showJoin && !isShort && !isNarrow ? mergedLabel(e) : null
               return (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="cal-ev"
-                  data-short={e.end - e.start < 50}
-                  data-narrow={(slot?.cols ?? 1) > 1}
-                  {...mergedAttr(e)}
-                  style={{ ...blockStyle(e, 0, 23, slot, 0, 3, 24), ...eventColors(e) } as CSSProperties}
-                  onClick={() => setOpenEvent(e)}
-                >
-                  <span className="cal-ev-title">{e.title}</span>
-                  <span className="cal-ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
-                </button>
+                <div key={e.id} className="cal-ev-wrap" style={blockStyle(e, 0, 23, slot, 0, 3, 24)}>
+                  <button
+                    type="button"
+                    className="cal-ev"
+                    data-short={isShort}
+                    data-narrow={isNarrow}
+                    data-has-join={showJoin || undefined}
+                    {...mergedAttr(e)}
+                    style={eventColors(e) as CSSProperties}
+                    onClick={() => setOpenEvent(e)}
+                  >
+                    {badge ? (
+                      <span className="cal-ev-head">
+                        <span className="cal-ev-title">{e.title}</span>
+                        <span className="cal-ev-merged">{badge}</span>
+                      </span>
+                    ) : (
+                      <span className="cal-ev-title">{e.title}</span>
+                    )}
+                    <span className="cal-ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
+                  </button>
+                  {showJoin && e.meetingUrl && (
+                    <a
+                      className="cal-ev-join"
+                      {...linkAttrs(e.meetingUrl, isAppleMobile())}
+                      aria-label={`Join ${e.title}`}
+                    >
+                      Join ↗
+                    </a>
+                  )}
+                </div>
               )
             })}
             {nowAt !== null && <div className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
