@@ -251,6 +251,23 @@ export async function markAppleDeviceSeen(
   return markSeen(deps, cachedId)
 }
 
+/**
+ * One app-open or visibility change on the iPhone: clears the icon badge while the app is visible, and records the
+ * visit on this phone's PushDevice row through the existing `markSeen` rule. Clearing the badge still finishes when
+ * recording fails (offline), and a badge error never blocks recording.
+ */
+export async function recordAppleVisit(
+  notifications: Pick<NativeNotifications, 'setBadge'>,
+  { visible, markSeen }: { visible: boolean; markSeen: () => Promise<void> },
+): Promise<void> {
+  const clear = visible ? notifications.setBadge({ count: 0 }).catch(() => {}) : undefined
+  try {
+    await markSeen()
+  } finally {
+    await clear
+  }
+}
+
 export async function cleanupApplePush(
   {
     notifications,
