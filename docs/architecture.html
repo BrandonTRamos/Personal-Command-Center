@@ -399,15 +399,16 @@ const FEATURES = [
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More opens Notes, House, Orders, Net worth and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
     edges: [],
     extra: ['pwa'],
     flow: [
       'Mobile and desktop use separate tab lists. Briefings has its unread dot, and More a dot while a note\'s research or an answer is unopened.',
       'Notes, House, Orders and Net worth keep More selected (mobileTabOf in tabs.ts, also when opened from a push, the research pill or Search) and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
+      'The hub\'s tiles come from moreHub.ts (pure, tested): Notes and House from what App already has loaded; Orders, Net worth and AWS from the copies saved on the device (useMoreCache.ts reads dataCache once), so More makes no request of its own and never runs the AWS check (each cost fetch is a $0.01 Cost Explorer request). A tile with nothing saved yet describes its page instead. Net worth shows only how many Accounts and how many are out of date, never an amount.',
       'Navigation runs locally; Notes, Orders, House and AWS keep their own data paths and lazy-loaded screens.',
     ],
-    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/App.tsx', 'src/screens/Notes.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
+    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/lib/moreHub.ts', 'src/lib/useMoreCache.ts', 'src/App.tsx', 'src/screens/Notes.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
   },
   // Today
   {

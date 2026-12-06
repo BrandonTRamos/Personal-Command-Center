@@ -27,10 +27,10 @@
 
 **Status:** open
 
-- [ ] `src/lib/moreHub.ts` implements all 5 pure summary functions with thorough unit tests in `src/lib/moreHub.test.ts` (including explicit assertions that `netWorthHubSummary` never outputs `$` or any balance amount)
-- [ ] `More.tsx` renders the 2×2 Bento grid (**Notes**, **House**, **Orders**, **Net worth**) and full-width **AWS dashboard** card using live `App.tsx` state for Notes/House and `dataCache`/demo snapshots for Orders/Net worth/AWS
-- [ ] Visiting `More` triggers zero `checkAws` calls and displays zero Net worth dollar amounts
-- [ ] Every destination card keeps `.more-link`, falls back cleanly when uncached, and `scripts/net-worth-browser-check.mjs` passes at 390px and 1280px
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
-- [ ] `AGENTS.md` (More section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `src/lib/moreHub.ts` implements all 5 pure summary functions with thorough unit tests in `src/lib/moreHub.test.ts` (including explicit assertions that `netWorthHubSummary` never outputs `$` or any balance amount)
+- [x] `More.tsx` renders the 2×2 Bento grid (**Notes**, **House**, **Orders**, **Net worth**) and full-width **AWS dashboard** card using live `App.tsx` state for Notes/House and `dataCache`/demo snapshots for Orders/Net worth/AWS
+- [x] Visiting `More` triggers zero `checkAws` calls and displays zero Net worth dollar amounts
+- [x] Every destination card keeps `.more-link`, falls back cleanly when uncached, and `scripts/net-worth-browser-check.mjs` passes at 390px and 1280px
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
+- [x] `AGENTS.md` (More section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
