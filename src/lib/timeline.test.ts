@@ -157,4 +157,28 @@ describe('timeline', () => {
       height: 'calc(20% - 4px)',
     })
   })
+
+  it('preserves exact free time after a 15-minute event while clearing its 24px minimum block height', () => {
+    const [gap] = freeGaps([
+      event({ id: 'standup', start: 9 * 60 + 30, end: 9 * 60 + 45 }),
+      event({ id: 'review', start: 14 * 60, end: 15 * 60 }),
+    ])
+    const expectedVisualStart = 9 * 60 + 30 + Math.ceil((24 / 56) * 60)
+    expect(gap).toEqual({
+      start: 9 * 60 + 45,
+      end: 14 * 60,
+      minutes: 255,
+      visualStart: expectedVisualStart,
+    })
+    expect(gapLabel(gap.minutes)).toBe('Free · 4h 15m')
+    expect(gapStyle(gap)).toEqual({
+      top: `calc(${(expectedVisualStart / 1440) * 100}% + 4px)`,
+      height: `calc(${((14 * 60 - expectedVisualStart) / 1440) * 100}% - 8px)`,
+    })
+    // Clamped safely when visualStart reaches gap.end
+    expect(gapStyle({ start: 10 * 60, end: 10 * 60 + 10, minutes: 10, visualStart: 10 * 60 + 20 })).toEqual({
+      top: `calc(${((10 * 60 + 10) / 1440) * 100}% + 4px)`,
+      height: '0px',
+    })
+  })
 })

@@ -15,13 +15,14 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] `freeGaps` and `gapLabel` in `src/lib/timeline.ts` are pure (no DOM imports) and unit-tested in `src/lib/timeline.test.ts`: empty / single event returns `[]`; gaps `< 60` min omitted; `>= 60` min included; overlapping events merged before computing gaps; back-to-back events emit no gap; `gapLabel` formats exact hours and hours + minutes cleanly
 - [x] Focus-gap boxes render strictly between visible timed events with `4px` vertical inset, `pointer-events: none`, and `aria-hidden="true"`, updating live when the calendar filter changes
 - [x] `↑ Back to now` / `↓ Back to now` appears only on Today when `.cal-now` scrolls out of view, hides when `.cal-now` is visible or on other days, sits cleanly above `--tabbar-clear`, and smoothly scrolls back to now on tap
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/calendar-redesign/mockup.png`
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/calendar-redesign/mockup.png`
 - [x] `AGENTS.md` (Calendar section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments
+- 2026-12-05: Built in PR #90 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/90).

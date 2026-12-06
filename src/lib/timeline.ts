@@ -125,26 +125,39 @@ export function scrollTarget(events: CalendarEvent[], isToday: boolean, now: Dat
   return first === null ? 8 * 60 : Math.max(0, first - 30)
 }
 
-export type FreeGap = { start: number; end: number; minutes: number }
+/** Minimum rendered event height (24px at 56px/hr) in minutes, so focus gaps clear short blocks. */
+const MIN_GAP_BLOCK_MINUTES = Math.ceil((24 / 56) * 60)
+
+export type FreeGap = {
+  start: number
+  end: number
+  minutes: number
+  /** Visual top in minutes when the preceding event's minimum rendered height extends past `start`. */
+  visualStart?: number
+}
 
 /** Open stretches of at least `minMinutes` strictly between visible timed events on a day. */
 export function freeGaps(events: CalendarEvent[], minMinutes = 60): FreeGap[] {
-  const intervals: { start: number; end: number }[] = []
+  const intervals: { start: number; end: number; visualEnd: number }[] = []
   for (const e of events) {
     if (e.allDay) continue
     const start = Math.max(0, e.start)
     const end = Math.min(1440, e.end)
-    if (end > start) intervals.push({ start, end })
+    if (end > start) {
+      const visualEnd = Math.min(1440, Math.max(end, start + MIN_GAP_BLOCK_MINUTES))
+      intervals.push({ start, end, visualEnd })
+    }
   }
   if (intervals.length < 2) return []
   intervals.sort((a, b) => a.start - b.start || a.end - b.end)
 
-  const merged: { start: number; end: number }[] = [intervals[0]]
+  const merged: { start: number; end: number; visualEnd: number }[] = [intervals[0]]
   for (let i = 1; i < intervals.length; i++) {
     const cur = intervals[i]
     const prev = merged[merged.length - 1]
     if (cur.start <= prev.end) {
       prev.end = Math.max(prev.end, cur.end)
+      prev.visualEnd = Math.max(prev.visualEnd, cur.visualEnd)
     } else {
       merged.push(cur)
     }
@@ -155,7 +168,10 @@ export function freeGaps(events: CalendarEvent[], minMinutes = 60): FreeGap[] {
     const start = merged[i - 1].end
     const end = merged[i].start
     const minutes = end - start
-    if (minutes >= minMinutes) gaps.push({ start, end, minutes })
+    if (minutes >= minMinutes) {
+      const visualStart = Math.min(end, merged[i - 1].visualEnd)
+      gaps.push(visualStart > start ? { start, end, minutes, visualStart } : { start, end, minutes })
+    }
   }
   return gaps
 }
@@ -171,8 +187,10 @@ export function gapLabel(minutes: number): string {
 /** Position of a focus-gap box inside a timeline spanning `firstHour`..`lastHour`, inset vertically by `inset` px. */
 export function gapStyle(gap: FreeGap, firstHour = 0, lastHour = 23, inset = 4): CSSProperties {
   const total = (lastHour - firstHour + 1) * 60
+  const topStart = Math.min(gap.end, Math.max(gap.start, gap.visualStart ?? gap.start))
+  const span = Math.max(0, gap.end - topStart)
   return {
-    top: `calc(${((gap.start - firstHour * 60) / total) * 100}% + ${inset}px)`,
-    height: `calc(${(gap.minutes / total) * 100}% - ${inset * 2}px)`,
+    top: `calc(${((topStart - firstHour * 60) / total) * 100}% + ${inset}px)`,
+    height: span > 0 ? `calc(${(span / total) * 100}% - ${inset * 2}px)` : '0px',
   }
 }
