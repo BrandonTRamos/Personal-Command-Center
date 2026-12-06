@@ -269,3 +269,59 @@ describe('notesSummary', () => {
     expect(notesSummary([ready('a'), note({ id: 'b', research: true })], [])).toBe('2 notes · 1 research ready')
   })
 })
+
+// Layout: Research Dossiers and the compact grid (notes redesign 03).
+import { followUpCount, isDossierNote, layoutNotes, shortNoteDay } from './notes'
+
+describe('isDossierNote', () => {
+  it('makes a dossier of a note with findings, a long note or one with many lines', () => {
+    expect(isDossierNote(note({ text: 'Tires?', findings: 'All-seasons are fine.' }))).toBe(true)
+    expect(isDossierNote(note({ text: 'x'.repeat(221) }))).toBe(true)
+    expect(isDossierNote(note({ text: 'a\nb\nc\nd\ne' }))).toBe(true)
+  })
+
+  it('keeps short notes compact, research requested or not', () => {
+    expect(isDossierNote(note({ text: 'x'.repeat(220) }))).toBe(false)
+    expect(isDossierNote(note({ text: `  ${'x'.repeat(220)}  ` }))).toBe(false)
+    expect(isDossierNote(note({ text: 'a\nb\nc\nd' }))).toBe(false)
+    expect(isDossierNote(note({ text: 'Heat pump or furnace?', research: true }))).toBe(false)
+  })
+})
+
+describe('layoutNotes', () => {
+  const dossier = (id: string) => note({ id, text: 'Tires?', findings: 'Fine.' })
+  const short = (id: string) => note({ id, text: 'Short' })
+  const ids = (items: ReturnType<typeof layoutNotes>) =>
+    items.map((item) => (item.kind === 'dossier' ? item.note.id : item.notes.map((n) => n.id)))
+
+  it('keeps the order, grouping short notes that sit together', () => {
+    const list = [short('a'), dossier('b'), short('c'), short('d'), short('e'), dossier('f'), short('g')]
+    expect(ids(layoutNotes(list))).toEqual([['a'], 'b', ['c', 'd', 'e'], 'f', ['g']])
+    expect(layoutNotes(list)[0]).toEqual({ kind: 'compact-row', notes: [list[0]] })
+    expect(layoutNotes(list)[1]).toEqual({ kind: 'dossier', note: list[1] })
+  })
+
+  it('handles only dossiers, only short notes and none', () => {
+    expect(ids(layoutNotes([dossier('a'), dossier('b')]))).toEqual(['a', 'b'])
+    expect(ids(layoutNotes([short('a'), short('b')]))).toEqual([['a', 'b']])
+    expect(layoutNotes([])).toEqual([])
+  })
+})
+
+describe('shortNoteDay', () => {
+  const now = new Date('2026-11-12T15:00:00-05:00')
+  it('says the day a note was written, briefly', () => {
+    expect(shortNoteDay('2026-11-12T09:14:00-05:00', now)).toBe('Today')
+    expect(shortNoteDay('2026-11-11T23:59:00-05:00', now)).toBe('Yesterday')
+    expect(shortNoteDay('2026-10-19T08:00:00-04:00', now)).toBe('Mon, Oct 19')
+    expect(shortNoteDay(undefined, now)).toBe('')
+  })
+})
+
+describe('followUpCount', () => {
+  it('counts follow-up questions for the findings line, nothing with none', () => {
+    expect(followUpCount(0)).toBe('')
+    expect(followUpCount(1)).toBe('1 follow-up')
+    expect(followUpCount(3)).toBe('3 follow-ups')
+  })
+})

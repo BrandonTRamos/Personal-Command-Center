@@ -653,7 +653,6 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
 .note-task-btn:active { opacity: 0.6; }
 textarea.note-field { min-height: 180px; }
 .note-make-task { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; }
-.notes-desktop .note-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
 /* Research: the switch in the sheet, the tag while waiting, and the agent's findings under the note. */
 .note-research-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .note-research-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -713,6 +712,121 @@ textarea.note-field { min-height: 180px; }
 .note-ask .field { flex: 1; min-width: 0; }
 .note-ask .btn { flex: none; padding: 0 18px; }
 .note-card .note-ask { padding-bottom: 4px; }
+
+/* Research Dossiers (notes with findings, or long notes) at full width, and short notes packed two to a row. */
+.note-dossier { gap: 10px; padding: 14px 14px 2px; }
+.note-dossier .row-open { gap: 8px; }
+.note-dossier-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.note-dossier-head .note-new { flex: none; margin-top: 2px; }
+.note-dossier .note-text { font-size: 14.5px; color: var(--text-2); }
+.note-dossier .note-text[data-clamp='short'] { -webkit-line-clamp: 4; }
+.note-dossier .note-findings { gap: 4px; }
+.note-dossier .note-findings-who { flex-wrap: wrap; }
+.note-findings-meta { min-width: 0; }
+.note-findings-who .note-new { margin-left: auto; }
+.note-dossier .note-findings-text.clamped { -webkit-line-clamp: 5; }
+.note-dossier .note-foot { border-top: 0; }
+.note-dossier .note-follow-ups { gap: 6px; }
+.note-dossier .note-question-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; }
+.note-dossier .note-follow-up .note-findings-text.clamped { -webkit-line-clamp: 3; font-size: 13.5px; }
+.note-dossier .note-task-btn { gap: 5px; }
+/* The Ask strip on a Dossier: one slim bordered row, Ask in the link colour at its end. */
+.note-ask-compact {
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.note-ask-compact:focus-within { border-color: var(--link); }
+.note-ask-compact .field {
+  height: 42px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 16px; /* avoids iOS zoom-on-focus */
+  box-shadow: none;
+}
+.note-ask-compact .field:focus { outline: none; box-shadow: none; }
+.note-ask-compact .field::placeholder { font-size: 14px; }
+.note-ask-send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 800;
+}
+.note-ask-send:disabled { opacity: 0.5; }
+.note-ask-send:not(:disabled):active { opacity: 0.6; }
+.note-card .note-ask-compact { padding-bottom: 0; }
+.note-compact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.note-mini { display: flex; min-width: 0; min-height: 116px; padding: 12px; }
+.note-mini:has(.row-open:active) { background: var(--press); }
+.note-mini:has(.row-open:focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
+.note-mini .row-open { justify-content: flex-start; align-items: flex-start; gap: 6px; min-height: 0; outline: none; }
+.note-mini-tag {
+  --badge-color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--chip);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.note-mini-tag svg { flex-shrink: 0; }
+.note-mini-tag[data-tone='busy'] {
+  --badge-color: var(--busy);
+  background: color-mix(in srgb, var(--badge-color) 16%, var(--card));
+  color: color-mix(in srgb, var(--badge-color) var(--badge-ink-share), var(--text));
+}
+.note-mini-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.note-mini-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-mini-text[data-untitled='true'] { -webkit-line-clamp: 4; color: var(--text); }
+/* Desktop: one grid, Dossiers two columns wide and the compact cards filling single columns in order. */
+.notes-desktop .note-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+}
+.notes-desktop .note-compact-grid { display: contents; }
+.notes-desktop .note-dossier { grid-column: span 2; }
 
 /* Compact title: a slim frosted bar with the screen's name, faded in once the large title scrolls away (iOS style).
    Positioned against .main, so it stays put while the screen scrolls under it. */

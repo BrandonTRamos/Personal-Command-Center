@@ -220,3 +220,49 @@ export function notesSummary(notes: Note[], followUps: NoteFollowUp[]): string {
   const pending = notes.filter((n) => researchState(n) === 'requested').length
   return pending > 0 ? `${base} · ${pending} researching` : base
 }
+
+// Layout: Research Dossiers and the compact grid (notes redesign 03).
+
+/** Text longer than this (trimmed) makes a note a full-width Dossier card. */
+const DOSSIER_TEXT = 220
+/** As many line breaks as this make a note a Dossier too. */
+const DOSSIER_LINE_BREAKS = 4
+
+/**
+ * Whether a note gets a full-width Dossier card: it has findings, or its text is long (over 220 characters, or 4 or
+ * more line breaks). Other notes go in the compact grid.
+ */
+export function isDossierNote(note: Pick<Note, 'findings' | 'text'>): boolean {
+  if (note.findings) return true
+  if (note.text.trim().length > DOSSIER_TEXT) return true
+  return (note.text.match(/\n/g)?.length ?? 0) >= DOSSIER_LINE_BREAKS
+}
+
+/** What the Notes list renders: a full-width Dossier card, or a run of short notes packed into the compact grid. */
+export type NoteLayoutItem = { kind: 'dossier'; note: Note } | { kind: 'compact-row'; notes: Note[] }
+
+/**
+ * The notes (newest first) as Dossier cards and compact rows: each Dossier note on its own, each run of short notes
+ * between them as one compact row, so the order stays exactly as given.
+ */
+export function layoutNotes(notes: Note[]): NoteLayoutItem[] {
+  const items: NoteLayoutItem[] = []
+  for (const note of notes) {
+    const last = items[items.length - 1]
+    if (isDossierNote(note)) items.push({ kind: 'dossier', note })
+    else if (last?.kind === 'compact-row') last.notes.push(note)
+    else items.push({ kind: 'compact-row', notes: [note] })
+  }
+  return items
+}
+
+/** A compact card's day for a note of Brandon's: "Today", "Yesterday", "Mon, Oct 19", or '' with no date. */
+export function shortNoteDay(iso: string | undefined, now: Date): string {
+  return iso ? dayLabel(new Date(iso), now) : ''
+}
+
+/** The Dossier's findings line adds "1 follow-up" / "3 follow-ups" ('' with none). */
+export function followUpCount(count: number): string {
+  if (count <= 0) return ''
+  return `${count} ${count === 1 ? 'follow-up' : 'follow-ups'}`
+}
