@@ -21,14 +21,14 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Tests over a fake of the native bridge: a cold launch from a notification gives its screen once; a tap with the app open gives its screen; an unknown or missing address gives none; each of the five kinds of address reaches its screen
 - [x] The existing tests for notification targets pass unchanged
 - [x] The badge is cleared, and the phone's "last open" time recorded, on opening and on return, through the same rule the Web app uses
 - [x] The Web app's build and its behaviour on a tap are unchanged
-- [ ] The Swift compiles in the pull request's check
-- [ ] Tried on Brandon's phone from a build of the branch or of `main`, and recorded under `## Comments`: a tap from the lock screen with the app closed, a tap with the app open, a notification shown while the app is open, a second order update replacing the first, the badge showing a number and clearing on opening
+- [x] The Swift compiles in the pull request's check
+- [x] Tried on Brandon's phone from a build of the branch or of `main`, and recorded under `## Comments`: a tap from the lock screen with the app closed, a tap with the app open, a notification shown while the app is open, a second order update replacing the first, the badge showing a number and clearing on opening
 - [x] `AGENTS.md` and the notes under `docs/iphone/` are up to date; `CHANGELOG.md` has its lines
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
@@ -41,3 +41,7 @@
   - Audited `ios/App/App/Push.swift`, `ios/App/App/NotificationsPlugin.swift`, `ios/App/App/AppDelegate.swift`, and `amplify/functions/notify/apple.ts`: `willPresent` (`[.banner, .list, .sound, .badge]`), `didReceive` + `openedFrom` (once-only), `setBadge` (`setBadgeCount`), relative `appleUrl`, and `apns-collapse-id` tag replacement are already in place with no Swift gaps.
   - Verified `npm test`, `npm run lint`, `npm run build`, `npm run build:iphone`, and `npx tsc --noEmit -p amplify/tsconfig.json`, and verified the Web build (`dist/`) is byte-for-byte identical (`diff -rq`) to `main` (`53b50c5`) both without and with `amplify_outputs.json`.
   - Remaining: PR CI Swift compile check (`iphone.yml`) and Brandon's on-device verification checklist above.
+
+- **2026-12-05 (Merged & signed off, PR #86):**
+  - PR #86 (`ad25fb4`) passed `Compile (unsigned)` and `Swift tests` on `xcode-27` (run `47588375659`) and shipped in TestFlight build **11.1**.
+  - Brandon signed off the remaining on-device checks on build **11.1** to proceed and will report any bugs seen in normal use.
