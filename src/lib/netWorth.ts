@@ -1,7 +1,7 @@
 // Net worth: every rule for Accounts and Balances, shared by the app and (later) the agent tools. No DOM or AWS imports.
 // Terms (Account, Kind, Asset / Debt, Balance) are defined in GLOSSARY.md; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, AccountKind, Balance, NewTask, Task, UpdateRhythm } from '../data/types'
-import { addDays, dayDiff, fromISODate, isISODate, toISODate } from './dates'
+import { addDays, dayDiff, fromISODate, isISODate, monthsBefore, toISODate } from './dates'
 import { deviceFlag, type FlagStore } from './deviceFlag'
 import { messageLabel } from './messageLabel'
 
@@ -146,6 +146,9 @@ const withCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 
  */
 export const formatMoney = (amount: number) => (Number.isInteger(amount) ? dollars : withCents).format(amount)
 
+/** What a hidden amount shows instead (Hide amounts, hideAmounts.ts). */
+export const HIDDEN_AMOUNT = '••••'
+
 const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 /** "Oct 15", or "Oct 15, 2025" when it isn't this year. */
@@ -237,6 +240,30 @@ export function balanceOn(accountId: string, balances: Balance[], day: string): 
   let latest: Balance | undefined
   for (const b of balances) if (b.accountId === accountId && b.date <= day && (!latest || b.date > latest.date)) latest = b
   return latest
+}
+
+/** An Account's change over the last month, and whether that's good news for Brandon. */
+export type AccountDelta = { amount: number; tone: 'good' | 'bad' | 'flat' }
+
+/**
+ * The change from the Balance in force a month ago (`monthsBefore`) to the one in force today. None for a Closed
+ * Account, or when either is missing or they're the same Balance (nothing recorded in the last month).
+ */
+export function accountMonthlyDelta(account: Account, balances: Balance[], today: string): AccountDelta | null {
+  if (isClosed(account, today)) return null
+  const latest = balanceOn(account.id, balances, today)
+  const prior = balanceOn(account.id, balances, monthsBefore(today, 1))
+  if (!latest || !prior || prior.id === latest.id) return null
+  const amount = Math.round((latest.amount - prior.amount) * 100) / 100
+  const better = isDebt(account.kind) ? amount < 0 : amount > 0
+  return { amount, tone: amount === 0 ? 'flat' : better ? 'good' : 'bad' }
+}
+
+/** "+$2,180 (1M)", "-$620 (1M)", "$0 (1M)"; dots alone while amounts are hidden, so neither sign nor size shows. */
+export function formatAccountDelta(delta: AccountDelta, hidden = false): string {
+  if (hidden) return `${HIDDEN_AMOUNT} (1M)`
+  if (delta.amount === 0) return '$0 (1M)'
+  return `${delta.amount > 0 ? '+' : '-'}${formatMoney(Math.abs(delta.amount))} (1M)`
 }
 
 export type AccountRow = { account: Account; balance: Balance | undefined }

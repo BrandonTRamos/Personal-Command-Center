@@ -1,7 +1,7 @@
 // Net worth over time: the chart's periods and points, the change line, and the chart's geometry and readout.
 // Pure (no DOM or AWS imports), next to the rules in netWorth.ts; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, Balance } from '../data/types'
-import { fromISODate, isISODate } from './dates'
+import { fromISODate, isISODate, monthsBefore } from './dates'
 import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
 import { netWorthOn } from './netWorth'
 
@@ -15,16 +15,6 @@ export const PERIODS: readonly { id: Period; label: string; shortLabel: string }
 export const DEFAULT_PERIOD: Period = '1y'
 
 export type ChartPoint = { date: string; netWorth: number }
-
-/** The same day `months` earlier, clamped to the end of a shorter month (3 months before May 31 is Feb 28). */
-function monthsBefore(date: string, months: number): string {
-  const [y, m, d] = date.split('-').map(Number)
-  const total = y * 12 + (m - 1) - months
-  const year = Math.floor(total / 12)
-  const month = (total % 12) + 1
-  const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`
-}
 
 /** When a period nominally starts: 3 months or a year before today; "All" has no start of its own. */
 export function periodStart(period: Exclude<Period, 'all'>, today: string): string {

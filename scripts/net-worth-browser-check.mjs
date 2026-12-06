@@ -3,11 +3,13 @@
 // Account with a first Balance, a duplicate name refused, recording and correcting today's Balance, the Kind-change
 // warning, search's page entry, and no dollar amount on Today; the chart (a year by default, the change line, the
 // readout on hover or touch, the period switch), a backdated Balance and a future one refused, and the Balance history
-// (newest first, corrected and deleted); Out of date (the demo's stale Student loan, the count, a rhythm changing it)
+// (newest first, corrected and deleted); each row's 1-month change (green or red by what it means for a Debt or an
+// Asset, none on the stale Student loan or a Closed row, right-aligned under the Balance at 375 and 390px); Out of date
+// (the demo's stale Student loan, the count, a rhythm changing it)
 // and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); at phone
 // and desktop widths in both themes; Closed Accounts (the collapsed Closed list, earlier Balances only, a reused name
 // blocking Reopen, Delete's confirmation, reopening and closing again, a rollover leaving the figure level); Hide amounts (dots for every figure on the page, the chart's scale and readout and
-// an Account's history, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
+// an Account's history, the rows' 1-month changes muted dots, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
 // still shows; remembered after a reload, and working when the browser won't store it); Import from Fidelity (a wrong
 // file refused, the made-up positions file's review with a linked row, a name match and an account placed by hand, its
 // Holdings, Hide amounts in the review, a new Account with its Kind changed, a name clash holding Save, Ignore, saving
@@ -50,6 +52,39 @@ const openNetWorth = async (page, desktop) => {
   await page.locator('.net-worth .nw-figure').waitFor()
 }
 
+// An Account row's 1-month change ("+$2,180 (1M)", "-$620 (1M)", "$0 (1M)").
+const DELTA = /^([+-]\$[\d,]+(\.\d\d)?|\$0) \(1M\)$/
+/**
+ * The rows' 1-month changes: on Accounts updated this month (the 401k up, the Mortgage paid down, both good news), none
+ * on the stale Student loan, and each sitting under its Balance, right-aligned with it and never cut off.
+ */
+async function assertDeltas(page) {
+  const row = (name) => page.locator('.nw-row').filter({ has: page.locator('.nw-row-name', { hasText: new RegExp(`^${name}$`) }) })
+  for (const [name, sign, tone] of [['401k', '+', 'good'], ['Mortgage', '-', 'good']]) {
+    const delta = row(name).locator('.nw-row-delta')
+    const text = await delta.innerText()
+    assert.match(text, DELTA, `${name}'s 1-month change`)
+    assert.ok(text.startsWith(sign), `${name} ${sign === '+' ? 'grew' : 'was paid down'}: ${text}`)
+    assert.equal(await delta.getAttribute('data-tone'), tone, `${name}'s change is good news`)
+  }
+  assert.equal(await row('Student loan').locator('.nw-row-delta').count(), 0, 'no change on the stale Student loan')
+  for (const figures of await page.locator('.nw-row-figures').all()) {
+    const delta = figures.locator('.nw-row-delta')
+    if (!(await delta.count())) continue
+    const amountText = await figures.locator('.nw-row-amount').textContent()
+    const tone = await delta.getAttribute('data-tone')
+    const text = await delta.innerText()
+    // Green or red by what the change means: a Debt's row says "owed" for screen readers.
+    const debt = amountText.includes('owed')
+    if (text.startsWith('$0')) assert.equal(tone, 'flat')
+    else assert.equal(tone, text.startsWith('+') !== debt ? 'good' : 'bad', `tone of ${text}`)
+    const [a, d] = [await figures.locator('.nw-row-amount').boundingBox(), await delta.boundingBox()]
+    assert.ok(d.y >= a.y + a.height - 1, 'the change sits under the Balance')
+    assert.ok(Math.abs(a.x + a.width - (d.x + d.width)) < 1, 'right-aligned with the Balance')
+    assert.ok(await delta.evaluate((n) => n.scrollWidth <= n.clientWidth), `not cut off: ${text}`)
+  }
+}
+
 /** With amounts hidden: no dollar figure anywhere on the page, the chart's scale and readout, or an Account's sheet. */
 async function assertHidden(page, desktop) {
   const text = await page.locator('.net-worth').innerText()
@@ -63,6 +98,14 @@ async function assertHidden(page, desktop) {
   assert.match(await page.locator('.nw-change').getAttribute('aria-label'), /^(Up|Down) •••• (\(\d+(\.\d)?%\) )?since |^No change since /)
   // The Debts tile keeps its ratio: a percentage, no amount.
   assert.match(await page.locator('.nw-total > span').nth(1).innerText(), /^Debts · \d+% ratio$/)
+  // Each row's 1-month change is dots in muted ink, neither green nor red, with words for screen readers.
+  const deltas = page.locator('.nw-row-delta')
+  assert.ok((await deltas.count()) > 0, 'the 1-month changes are still there')
+  for (const delta of await deltas.all()) {
+    assert.equal(await delta.getAttribute('data-tone'), 'muted')
+    assert.equal(await delta.locator('[aria-hidden="true"]').innerText(), `${DOTS} (1M)`)
+    assert.equal(await delta.locator('.sr-only').textContent(), '1-month change hidden')
+  }
   // Still there: the line, the bar and its percentages, names, dates and the Out of date mark.
   assert.equal(await page.locator('.nw-line').count(), 1)
   assert.equal(await page.locator('.nw-bar span').count(), 4)
@@ -120,6 +163,7 @@ for (const scheme of ['light', 'dark']) {
     const [assetsTile, debtsTile] = (await page.locator('.nw-total strong').allInnerTexts()).map(money)
     assert.deepEqual([assetsTile, debtsTile], [assets, debts], 'Assets and Debts match the groups')
     assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([assetsTile, -debtsTile]), 'Net worth is Assets minus Debts')
+    await assertDeltas(page)
     assert.equal(await page.locator('.nw-bar span').count(), 4, 'The bar has the four Asset Kinds, not Debt')
 
     // The chart: a year by default, starting at the demo's first Balance (11 months back), with the change line.
@@ -279,6 +323,7 @@ for (const scheme of ['light', 'dark']) {
       await closedList.locator('summary').click()
       const oldRow = closedList.locator('.nw-row').filter({ hasText: 'Old checking' })
       assert.match(await oldRow.innerText(), new RegExp(`City Credit Union · Cash · ${closedText}`))
+      assert.equal(await closedList.locator('.nw-row-delta').count(), 0, 'no 1-month change on a Closed Account')
       await page.screenshot({ path: `${output}/closed-list-${width}-${scheme}.png`, fullPage: true })
       const figureStart = money(await page.locator('.nw-figure-amount').innerText())
 
@@ -812,10 +857,11 @@ for (const [width, height] of [[390, 844], [375, 812]]) {
   const periods = await page.getByRole('group', { name: 'Period' }).boundingBox()
   assert.ok(Math.abs(figure.y + figure.height / 2 - (periods.y + periods.height / 2)) < 8, 'the switch sits beside the figure')
   assert.equal((await page.locator('.net-worth').evaluate((el) => el.scrollWidth > el.clientWidth)), false, 'no sideways scroll')
+  await assertDeltas(page)
   await page.screenshot({ path: `${output}/hero-${width}x${height}.png` })
   await context.close()
 }
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All beside the figure, the arrowed change line, the Debts ratio, the bar inside the card) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All beside the figure, the arrowed change line, the Debts ratio, the bar inside the card) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 1-month changes on updated rows (none on the stale Student loan or Closed rows, dots under Hide amounts); Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')

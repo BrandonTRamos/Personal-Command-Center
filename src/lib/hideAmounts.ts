@@ -1,10 +1,10 @@
 // Hide amounts on the Net worth page: every dollar figure swapped for dots, so the page can be opened on a shared
 // screen. Pure apart from the device's saved choice; the spec is .scratch/net-worth-tracker/spec.md.
 import { deviceFlag, type FlagStore } from './deviceFlag'
-import { formatMoney } from './netWorth'
+import { formatMoney, HIDDEN_AMOUNT } from './netWorth'
 
-/** What a hidden amount shows instead. */
-export const HIDDEN_AMOUNT = '••••'
+// Kept in netWorth.ts (which formats the 1-month change) so the two modules don't import each other.
+export { HIDDEN_AMOUNT }
 
 /** An amount as the page shows it: dollars, or dots while amounts are hidden. */
 export const shownMoney = (amount: number, hidden: boolean) => (hidden ? HIDDEN_AMOUNT : formatMoney(amount))

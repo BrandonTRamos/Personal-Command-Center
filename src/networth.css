@@ -81,8 +81,17 @@
 .nw-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .nw-row-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nw-row-meta { font-size: 12px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-row-figures { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
 .nw-row-amount { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .nw-row-amount[data-empty='true'] { color: var(--text-muted); }
+/* The 1-month change under the Balance: green when it's good news (an Asset up, a Debt paid down), deepened in Light
+   like the change line so 12px text stays readable; red when bad; muted when flat or hidden. */
+.nw-row-delta { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.nw-row-delta[data-tone='good'] { color: color-mix(in srgb, var(--ok) 78%, var(--text)); }
+.nw-row-delta[data-tone='bad'] { color: var(--danger); }
+.nw-row-delta[data-tone='flat'],
+.nw-row-delta[data-tone='muted'] { color: var(--text-muted); }
+:root[data-theme='dark'] .nw-row-delta[data-tone='good'] { color: var(--ok); }
 
 /* The Account sheet. */
 .account-current { display: flex; flex-direction: column; gap: 2px; margin-top: -4px; }

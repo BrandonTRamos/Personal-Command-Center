@@ -15,11 +15,13 @@ import { checkUploadDay, savedMessage, type UploadWrite } from '../lib/fidelityU
 import { readFidelityFile, type FidelityFile } from '../lib/fidelityFile'
 import { readAmountsHidden, saveAmountsHidden, toggleLabel } from '../lib/hideAmounts'
 import {
+  accountMonthlyDelta,
   accountStatus,
   closedAccounts,
   closedLine,
   debtRatioLabel,
   deleteAccountMessage,
+  formatAccountDelta,
   isDebt,
   kindLabel,
   kindShortLabel,
@@ -450,11 +452,13 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
 
 /**
  * An Account: its name, where it's held and when its Balance was last updated (or, on a line of its own, the Out of
- * date mark with that date, or No balance yet, both with a marker), then the Balance.
+ * date mark with that date, or No balance yet, both with a marker), then the Balance with its 1-month change under it
+ * (`accountMonthlyDelta`; none when nothing was recorded in the last month), dots while amounts are hidden.
  */
 function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: AccountRow; balances: Balance[]; today: string; hidden: boolean; onOpen: () => void }) {
   const { account, balance } = row
   const status = accountStatus(account, balances, today)
+  const delta = accountMonthlyDelta(account, balances, today)
   return (
     <button type="button" className="nw-row" onClick={onOpen}>
       <span className="nw-row-text">
@@ -475,9 +479,23 @@ function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: Accou
           </span>
         )}
       </span>
-      <span className="nw-row-amount" data-empty={!balance}>
-        {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}
-        {balance && isDebt(account.kind) && <span className="sr-only"> owed</span>}
+      <span className="nw-row-figures">
+        <span className="nw-row-amount" data-empty={!balance}>
+          {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}
+          {balance && isDebt(account.kind) && <span className="sr-only"> owed</span>}
+        </span>
+        {delta && (
+          <span className="nw-row-delta" data-tone={hidden ? 'muted' : delta.tone}>
+            {hidden ? (
+              <>
+                <span aria-hidden="true">{formatAccountDelta(delta, true)}</span>
+                <span className="sr-only">1-month change hidden</span>
+              </>
+            ) : (
+              formatAccountDelta(delta)
+            )}
+          </span>
+        )}
       </span>
       <ChevronRightIcon size={16} />
     </button>

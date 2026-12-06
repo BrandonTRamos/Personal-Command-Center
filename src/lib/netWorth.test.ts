@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { FIDELITY_FILE, accountChanged, accountLabel, debtRatioLabel, kindShortLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { FIDELITY_FILE, accountChanged, accountLabel, accountMonthlyDelta, formatAccountDelta, debtRatioLabel, kindShortLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -382,5 +382,71 @@ describe('debtRatioLabel', () => {
 describe('kindShortLabel', () => {
   it('shortens each Kind for the phone’s bar key', () => {
     expect(['retirement', 'investments', 'cash', 'property', 'debt'].map((k) => kindShortLabel(k as Account['kind']))).toEqual(['Retire', 'Inv', 'Cash', 'Prop', 'Debt'])
+  })
+})
+
+describe('accountMonthlyDelta', () => {
+  const today = '2026-12-06'
+
+  it('is the change since the Balance a month ago, good when an Asset grows', () => {
+    const k401 = account({ id: 'k' })
+    const balances = [balance({ accountId: 'k', date: '2026-11-01', amount: 206_240 }), balance({ accountId: 'k', date: '2026-12-01', amount: 208_420 })]
+    expect(accountMonthlyDelta(k401, balances, today)).toEqual({ amount: 2_180, tone: 'good' })
+  })
+
+  const monthly = (kind: Account['kind'], before: number, now: number) =>
+    accountMonthlyDelta(account({ id: 'x', kind }), [balance({ accountId: 'x', date: '2026-11-01', amount: before }), balance({ accountId: 'x', date: '2026-12-01', amount: now })], today)
+
+  it('is bad when an Asset falls', () => {
+    expect(monthly('investments', 12_410, 12_000)).toEqual({ amount: -410, tone: 'bad' })
+  })
+
+  it('is good when a Debt is paid down and bad when it grows', () => {
+    expect(monthly('debt', 281_620, 281_000)).toEqual({ amount: -620, tone: 'good' })
+    expect(monthly('debt', 20_000, 20_300)).toEqual({ amount: 300, tone: 'bad' })
+  })
+
+  it('is flat across two Balances with the same amount', () => {
+    expect(monthly('cash', 5_000, 5_000)).toEqual({ amount: 0, tone: 'flat' })
+    expect(monthly('debt', 5_000, 5_000)).toEqual({ amount: 0, tone: 'flat' })
+  })
+
+  it('rounds to whole cents', () => {
+    expect(monthly('cash', 100.1, 100.3)).toEqual({ amount: 0.2, tone: 'good' })
+  })
+
+  it('is none for an Account with no Balance recorded in the last month', () => {
+    const loan = account({ id: 'l', kind: 'debt' })
+    expect(accountMonthlyDelta(loan, [balance({ accountId: 'l', date: '2026-09-01', amount: 9_000 }), balance({ accountId: 'l', date: '2026-10-01', amount: 8_800 })], today)).toBeNull()
+  })
+
+  it('is none with only a Balance from this month, or none at all', () => {
+    const fresh = account({ id: 'n' })
+    expect(accountMonthlyDelta(fresh, [balance({ accountId: 'n', date: '2026-11-20', amount: 1_000 })], today)).toBeNull()
+    expect(accountMonthlyDelta(fresh, [], today)).toBeNull()
+  })
+
+  it('is none for a Closed Account', () => {
+    const old = account({ id: 'o', closedOn: '2026-12-02' })
+    expect(accountMonthlyDelta(old, [balance({ accountId: 'o', date: '2026-11-01', amount: 1_000 }), balance({ accountId: 'o', date: '2026-12-01', amount: 1_200 })], today)).toBeNull()
+  })
+})
+
+describe('formatAccountDelta', () => {
+  it('signs the change and marks it as a month', () => {
+    expect(formatAccountDelta({ amount: 2_180, tone: 'good' })).toBe('+$2,180 (1M)')
+    expect(formatAccountDelta({ amount: -410, tone: 'bad' })).toBe('-$410 (1M)')
+    expect(formatAccountDelta({ amount: -620, tone: 'good' })).toBe('-$620 (1M)')
+    expect(formatAccountDelta({ amount: 300, tone: 'bad' })).toBe('+$300 (1M)')
+    expect(formatAccountDelta({ amount: 12.5, tone: 'good' })).toBe('+$12.50 (1M)')
+  })
+
+  it('shows no sign for no change', () => {
+    expect(formatAccountDelta({ amount: 0, tone: 'flat' })).toBe('$0 (1M)')
+  })
+
+  it('shows only dots when amounts are hidden, with no sign or dollar', () => {
+    expect(formatAccountDelta({ amount: -620, tone: 'good' }, true)).toBe('•••• (1M)')
+    expect(formatAccountDelta({ amount: 2_180, tone: 'good' }, true)).toBe('•••• (1M)')
   })
 })

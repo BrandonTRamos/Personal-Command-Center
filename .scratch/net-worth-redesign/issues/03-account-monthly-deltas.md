@@ -19,13 +19,13 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
-- [ ] `monthsBefore` is shared from `src/lib/dates.ts` with unit tests covering year boundaries and shorter/leap-year month clamping
-- [ ] `accountMonthlyDelta` and `formatAccountDelta` in `src/lib/netWorth.ts` cover Asset gain (`good`), Asset drop (`bad`), Debt paydown (`good`), Debt increase (`bad`), flat (`$0 (1M)`), stale/single-balance/closed (`null`), and `hidden = true` (`•••• (1M)` with zero `$`), with unit tests in `src/lib/netWorth.test.ts`
-- [ ] `AccountRowButton` renders `.nw-row-delta` beneath `.nw-row-amount` inside `.nw-row-figures` without altering `.nw-row-amount`'s text content
-- [ ] Under `Hide amounts`, every visible delta masks to `•••• (1M)` in muted ink with screen-reader text `"1-month change hidden"` and zero `$` characters anywhere on `.net-worth`
-- [ ] `scripts/net-worth-browser-check.mjs` verifies 1M deltas appear on updated accounts (e.g. `401k`, `Mortgage`), are omitted on stale `Student loan`, and mask cleanly under `Hide amounts`
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
-- [ ] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `monthsBefore` is shared from `src/lib/dates.ts` with unit tests covering year boundaries and shorter/leap-year month clamping
+- [x] `accountMonthlyDelta` and `formatAccountDelta` in `src/lib/netWorth.ts` cover Asset gain (`good`), Asset drop (`bad`), Debt paydown (`good`), Debt increase (`bad`), flat (`$0 (1M)`), stale/single-balance/closed (`null`), and `hidden = true` (`•••• (1M)` with zero `$`), with unit tests in `src/lib/netWorth.test.ts`
+- [x] `AccountRowButton` renders `.nw-row-delta` beneath `.nw-row-amount` inside `.nw-row-figures` without altering `.nw-row-amount`'s text content
+- [x] Under `Hide amounts`, every visible delta masks to `•••• (1M)` in muted ink with screen-reader text `"1-month change hidden"` and zero `$` characters anywhere on `.net-worth`
+- [x] `scripts/net-worth-browser-check.mjs` verifies 1M deltas appear on updated accounts (e.g. `401k`, `Mortgage`), are omitted on stale `Student loan`, and mask cleanly under `Hide amounts`
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
+- [x] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
