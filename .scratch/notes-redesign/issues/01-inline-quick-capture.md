@@ -19,7 +19,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
 - [x] `notesSummary` in `src/lib/notes.ts` handles 0/1/N notes, unseen findings, unseen single answer, and pending researching counts, with unit tests in `src/lib/notes.test.ts`
 - [x] `Notes.tsx` header subtitle renders `notesSummary(api.notes, api.followUps)` when `api.ready`
@@ -28,3 +28,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
 - [x] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Done in PR #101 (https://github.com/BrandonTRamos/personal-command-center/pull/101), with review fixes folded in.

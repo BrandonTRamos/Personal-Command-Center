@@ -20,7 +20,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] `noteBucket`, `noteFilterChips`, and `matchesNoteFilter` in `src/lib/notes.ts` handle empty/single-bucket lists, unseen `Ready` highlight, and keeping an emptied active chip visible, with unit tests in `src/lib/notes.test.ts`
 - [x] `.note-filters` renders `All`, `Ready`, `Pending`, and `Scratch` with live counts, hides automatically when all notes sit in one bucket, and toggles back to `All` on re-tap
@@ -29,3 +29,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
 - [x] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Done in PR #101 (https://github.com/BrandonTRamos/personal-command-center/pull/101), with review fixes folded in.
