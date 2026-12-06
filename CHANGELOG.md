@@ -12,6 +12,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Today's Up next card now has its calendar's colour down its left edge, names the calendar beside the time and place, and marks the current time in the accent colour.
 - On the phone, each brief item now has Make task and Snooze buttons right under it instead of the "⋯" menu. Make task turns it into a task due today in one tap, and Snooze shows its choices (1h, 6 PM, Tomorrow 8 AM) in place; both can be undone for 8 seconds. Items are split by thin lines, the check-off circle sits on the right, and the numbers are gone.
 - The brief's header shows how many items you've cleared today ("1 done ✓") as soon as you clear one, not only once everything is clear.
+- On the phone's Tasks screen, the Upcoming and Waiting tabs now show how many tasks are in each ("Upcoming 9", "Waiting 2"), and Completed is now called Done so all three fit on a small phone.
+- On the phone's Tasks screen, the search box is gone (the round search button at the top already finds tasks). In its place, a row of one-tap filters: All, High (when you have High-priority tasks) and each of your categories. Tap one to see only those tasks, tap it again or All to see everything. Dragging tasks into a new order works when All is selected.
 
 ### Fixed
 - In demo mode, Undo after snoozing a brief item now brings it back.

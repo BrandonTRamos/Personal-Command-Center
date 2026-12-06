@@ -10,13 +10,25 @@ import { RepeatTag } from '../components/RepeatTag'
 import { NavTitle } from '../components/NavTitle'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
-import { TaskSearch } from '../components/TaskSearch'
 import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
-import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortCompleted, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
+import {
+  GROUP_ORDER,
+  groupOf,
+  isOverdue,
+  matchesTaskFilter,
+  oneDayLater,
+  sameTaskFilter,
+  sortCompleted,
+  sortTasks,
+  taskFilterChips,
+  taskMeta,
+  taskNotes,
+  type TaskQuickFilter,
+} from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 
@@ -84,8 +96,13 @@ export function Tasks({
   allCompleted,
   onLoadCompleted,
 }: Props) {
-  const [filter, setFilter] = useState<Filter>('upcoming')
-  const [query, setQuery] = useState('')
+  const [filter, setFilterState] = useState<Filter>('upcoming')
+  // One quick filter chip (High or a category) at a time; null = All. Each tab starts on All.
+  const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>(null)
+  const setFilter = (next: Filter) => {
+    setFilterState(next)
+    setQuickFilter(null)
+  }
   // Once the header's + scrolls away, a floating one takes over at the bottom.
   const [addRef, addInView] = useInView<HTMLButtonElement>()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
@@ -105,10 +122,15 @@ export function Tasks({
     .filter(Boolean)
     .join(' · ')
 
-  const found = (list: Task[]) => list.filter((t) => matchesSearch(t, query, now))
+  const completed = tasks.filter((t) => t.done)
+  const chips = taskFilterChips(filter === 'done' ? completed : filter === 'waiting' ? waiting : open)
+  // Tapping the active chip (or All) goes back to All.
+  const pickChip = (next: TaskQuickFilter) => setQuickFilter(sameTaskFilter(next, quickFilter) ? null : next)
+
+  const found = (list: Task[]) => list.filter((t) => matchesTaskFilter(t, quickFilter))
   const groups =
     filter === 'done'
-      ? [{ name: 'Done', items: sortCompleted(found(tasks.filter((t) => t.done))) }]
+      ? [{ name: 'Done', items: sortCompleted(found(completed)) }]
       : filter === 'waiting'
         ? waitingGroups(found(waiting), today)
         : GROUP_ORDER.map((name) => ({
@@ -145,14 +167,15 @@ export function Tasks({
         </div>
       </header>
 
-      <TaskSearch value={query} onChange={setQuery} />
-
-      <div className="segmented three" role="group" aria-label="Filter">
+      {/* No search box here: the round search button above searches tasks with everything else. */}
+      <div className="segmented three task-tabs" role="group" aria-label="Filter">
         <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
           Upcoming
+          {open.length > 0 && <span className="seg-count">{open.length}</span>}
         </button>
         <button type="button" aria-pressed={filter === 'waiting'} onClick={() => setFilter('waiting')}>
           Waiting
+          {waiting.length > 0 && <span className="seg-count">{waiting.length}</span>}
           {followUps > 0 && (
             <>
               <span className="bf-tab-dot" aria-hidden="true" />
@@ -168,9 +191,26 @@ export function Tasks({
             onLoadCompleted()
           }}
         >
-          Completed
+          Done
         </button>
       </div>
+
+      {chips.length > 0 && (
+        <div className="task-filters" role="group" aria-label="Filter tasks">
+          {chips.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="task-filter"
+              data-tone={c.tone}
+              aria-pressed={sameTaskFilter(c.filter, quickFilter)}
+              onClick={() => pickChip(c.filter)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Only once every completed task is loaded, so "all" means all. */}
       {showDone && allCompleted && tasks.some((t) => t.done) && (
@@ -185,12 +225,12 @@ export function Tasks({
             <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
               {g.name}
             </h2>
-            {/* Touch and hold a row to drag it within its group (Upcoming only, and not while searching, where the
-                list is only part of the group). The order is shared with Today. */}
+            {/* Touch and hold a row to drag it within its group (Upcoming only, and not while a filter chip is on,
+                where the list is only part of the group). The order is shared with Today. */}
             <ReorderList
               items={g.items}
               className="card list"
-              enabled={filter === 'upcoming' && !query.trim()}
+              enabled={filter === 'upcoming' && quickFilter === null}
               onReorder={onReorder}
               row={(t, reorder) => (
                 <SwipeRow
@@ -216,11 +256,17 @@ export function Tasks({
             />
           </section>
         ))}
-        {visible.length === 0 && (allCompleted || !showDone) && (
+        {visible.length === 0 && quickFilter !== null && (
+          <div className="empty task-filter-empty">
+            No {quickFilter.kind === 'priority' ? 'High-priority' : quickFilter.value} tasks here.{' '}
+            <button type="button" className="link" onClick={() => setQuickFilter(null)}>
+              Show all
+            </button>
+          </div>
+        )}
+        {visible.length === 0 && quickFilter === null && (allCompleted || !showDone) && (
           <div className="empty">
-            {query.trim()
-              ? `No ${filter === 'upcoming' ? '' : `${filter === 'done' ? 'completed' : 'waiting'} `}tasks match “${query.trim()}”.`
-              : filter === 'done'
+            {filter === 'done'
                 ? 'Nothing completed yet.'
                 : filter === 'waiting'
                   ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'

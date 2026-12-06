@@ -768,10 +768,11 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Overdue / Today / Tomorrow / This week … groups, and a search box matching every word. On the phone each row is the title, a quiet details line and the due date in a chip on the right; tapping it opens the task.',
+    what: 'Overdue / Today / Tomorrow / This week … groups. Desktop has a search box matching every word; the phone has Upcoming / Waiting / Done tabs with counts and one-tap All, High and category filter chips. On the phone each row is the title, a quiet details line and the due date in a chip on the right; tapping it opens the task.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'Grouping, sorting and search all happen in the app over the live Task list.',
+      'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',
+      'Phone filter chips (taskFilterChips / matchesTaskFilter): All, High when the tab has a High-priority task, and each category in use; one at a time, reset on switching tabs. Drag to reorder pauses while one is on.',
       'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).',
       'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
       'Desktop Quick add: its Due date follows today (moving on at midnight while the tab stays open) until a date is picked (quickAddDue).',

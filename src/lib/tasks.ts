@@ -280,6 +280,45 @@ export function taskCategories(tasks: { category?: string | null }[]): string[] 
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
 }
 
+/** A one-tap filter on the phone's Tasks screen: High priority, or one category. null = All. */
+export type TaskQuickFilter = null | { kind: 'priority'; value: 'high' } | { kind: 'category'; value: string }
+
+export type TaskFilterChip = {
+  id: string
+  label: string
+  filter: TaskQuickFilter
+  tone?: 'danger'
+}
+
+/** The filter chips for a tab's tasks: All, High when any task is High priority, then each category in use.
+    None when there's nothing to filter by. */
+export function taskFilterChips(tasks: Task[]): TaskFilterChip[] {
+  const hasHigh = tasks.some((t) => priorityOf(t) === 'high')
+  const categories = taskCategories(tasks)
+  if (!hasHigh && categories.length === 0) return []
+  return [
+    { id: 'all', label: 'All', filter: null },
+    ...(hasHigh
+      ? [{ id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' } as const]
+      : []),
+    ...categories.map((c) => ({ id: `cat:${c.toLowerCase()}`, label: c, filter: { kind: 'category' as const, value: c } })),
+  ]
+}
+
+/** Whether a task shows under a quick filter (categories compared ignoring case and spacing). */
+export function matchesTaskFilter(task: Task, filter: TaskQuickFilter): boolean {
+  if (!filter) return true
+  if (filter.kind === 'priority') return priorityOf(task) === 'high'
+  return cleanCategory(task.category)?.toLowerCase() === cleanCategory(filter.value)?.toLowerCase()
+}
+
+/** Whether two quick filters are the same (categories ignoring case), to mark the active chip. */
+export function sameTaskFilter(a: TaskQuickFilter, b: TaskQuickFilter): boolean {
+  if (!a || !b) return a === b
+  if (a.kind !== b.kind) return false
+  return a.value.toLowerCase() === b.value.toLowerCase()
+}
+
 /** A category to store: tidied, and spelled like an existing one that differs only in case ("home" → "Home"). */
 export function matchCategory(raw: string | null | undefined, existing: string[]): string | undefined {
   const name = cleanCategory(raw)

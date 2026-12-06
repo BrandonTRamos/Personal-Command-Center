@@ -12,6 +12,9 @@ import {
   oneDayLater,
   matchCategory,
   matchesSearch,
+  matchesTaskFilter,
+  sameTaskFilter,
+  taskFilterChips,
   nextOf,
   occurrenceAfter,
   skipNext,
@@ -431,5 +434,67 @@ describe('deleteTaskMessage', () => {
     const gone = '“Water plants” will be permanently removed. This can\'t be undone.'
     expect(deleteTaskMessage({ ...plants, repeat: undefined }, now)).toBe(gone)
     expect(deleteTaskMessage({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, now)).toBe(gone)
+  })
+})
+
+describe('quick filter chips', () => {
+  it('offers no chips when no task has a category or High priority', () => {
+    expect(taskFilterChips([])).toEqual([])
+    expect(taskFilterChips([task({}), task({ priority: 'low' }), task({ priority: 'normal', category: ' ' })])).toEqual([])
+  })
+
+  it('offers All, High, then each category once in alphabetical order', () => {
+    const chips = taskFilterChips([
+      task({ category: 'home' }),
+      task({ priority: 'high', category: 'Errands' }),
+      task({ category: 'Home' }),
+      task({}),
+    ])
+    expect(chips).toEqual([
+      { id: 'all', label: 'All', filter: null },
+      { id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' },
+      { id: 'cat:errands', label: 'Errands', filter: { kind: 'category', value: 'Errands' } },
+      { id: 'cat:home', label: 'home', filter: { kind: 'category', value: 'home' } },
+    ])
+  })
+
+  it('leaves out High when no task is High priority, and categories when none are in use', () => {
+    expect(taskFilterChips([task({ category: 'Family' })]).map((c) => c.label)).toEqual(['All', 'Family'])
+    expect(taskFilterChips([task({ priority: 'high' })]).map((c) => c.label)).toEqual(['All', 'High'])
+  })
+})
+
+describe('matchesTaskFilter', () => {
+  it('matches every task with no filter', () => {
+    expect(matchesTaskFilter(task({}), null)).toBe(true)
+    expect(matchesTaskFilter(task({ priority: 'low', category: 'Home' }), null)).toBe(true)
+  })
+
+  it('High matches only High-priority tasks', () => {
+    const high = { kind: 'priority', value: 'high' } as const
+    expect(matchesTaskFilter(task({ priority: 'high' }), high)).toBe(true)
+    expect(matchesTaskFilter(task({ priority: 'normal' }), high)).toBe(false)
+    expect(matchesTaskFilter(task({}), high)).toBe(false)
+  })
+
+  it('a category matches it in any case or spacing, and nothing else', () => {
+    const home = { kind: 'category', value: 'Home' } as const
+    expect(matchesTaskFilter(task({ category: 'Home' }), home)).toBe(true)
+    expect(matchesTaskFilter(task({ category: ' home ' }), home)).toBe(true)
+    expect(matchesTaskFilter(task({ category: 'Errands' }), home)).toBe(false)
+    expect(matchesTaskFilter(task({}), home)).toBe(false)
+  })
+})
+
+describe('sameTaskFilter', () => {
+  const high = { kind: 'priority', value: 'high' } as const
+  it('tells which chip is the active one', () => {
+    expect(sameTaskFilter(null, null)).toBe(true)
+    expect(sameTaskFilter(high, { kind: 'priority', value: 'high' })).toBe(true)
+    expect(sameTaskFilter({ kind: 'category', value: 'Home' }, { kind: 'category', value: 'home' })).toBe(true)
+    expect(sameTaskFilter(null, high)).toBe(false)
+    expect(sameTaskFilter(high, null)).toBe(false)
+    expect(sameTaskFilter({ kind: 'category', value: 'Home' }, { kind: 'category', value: 'Family' })).toBe(false)
+    expect(sameTaskFilter(high, { kind: 'category', value: 'high' })).toBe(false)
   })
 })
