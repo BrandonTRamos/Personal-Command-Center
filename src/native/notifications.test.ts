@@ -76,17 +76,23 @@ describe('followTaps', () => {
 })
 
 describe('unregister and removeDelivered', () => {
-  it('unregisters from Apple push and drops any pending tap', async () => {
+  it('saves the registered address across relaunches and clears it on unregister alongside any pending tap', async () => {
     const native = new FakeNativeBridge()
     const page = native.openPage()
+    expect(await page.notifications.savedAddress()).toEqual({ address: null })
     await page.notifications.register()
     native.notifications.tap('/?note=n1')
     expect(native.notifications.registered).toBe(true)
+    expect(await page.notifications.savedAddress()).toEqual({ address: 'f'.repeat(64) })
 
-    await page.notifications.unregister()
+    const relaunched = native.endApp().openPage()
+    expect(await relaunched.notifications.savedAddress()).toEqual({ address: 'f'.repeat(64) })
+
+    await relaunched.notifications.unregister()
     expect(native.notifications.registered).toBe(false)
     expect(native.notifications.unregistrations).toBe(1)
-    expect(await page.notifications.openedFrom()).toEqual({})
+    expect(await relaunched.notifications.savedAddress()).toEqual({ address: null })
+    expect(await relaunched.notifications.openedFrom()).toEqual({})
   })
 
   it('removes delivered notifications from the lock screen and Notification Centre', async () => {

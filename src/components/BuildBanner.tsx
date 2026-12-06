@@ -2,14 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { connectedBridge, onNativeChange } from '../native/bridgeState'
 import { currentBuild } from '../native/buildInfo'
 import { watchForNewerBuild } from '../native/buildUpdate'
-
-function onDocumentVisible(check: () => void): () => void {
-  const listener = () => {
-    if (document.visibilityState === 'visible') check()
-  }
-  document.addEventListener('visibilitychange', listener)
-  return () => document.removeEventListener('visibilitychange', listener)
-}
+import { onDocumentVisible } from '../native/visibility'
 
 /**
  * "A newer version is ready" banner for the iPhone app, in the Refresh banner's place (`src/components/UpdateBanner.tsx`).

@@ -9,6 +9,8 @@ export interface NativeNotifications {
   requestPermission(): Promise<{ permission: Permission }>
   /** The phone's Apple push address. Rejects (`NOT_REGISTERED`) when Apple gives none. */
   register(): Promise<{ address: string }>
+  /** The last registered Apple push address kept outside web storage, or null once unregistered / never enabled. */
+  savedAddress(): Promise<{ address: string | null }>
   /** Stops receiving remote notifications from Apple on this phone. */
   unregister(): Promise<void>
   /**

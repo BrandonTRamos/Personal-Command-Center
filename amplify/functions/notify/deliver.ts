@@ -68,14 +68,24 @@ function sendOne(senders: Senders, device: Device, message: Message): Promise<Se
   }
 }
 
+/** Splits devices into those with a configured sender and a per-kind count of those skipped. */
+export function partitionDevices<T extends { kind: Device['kind'] }>(
+  devices: readonly T[],
+  senders: Senders,
+): { deliverable: T[]; skipped: Map<Device['kind'], number> } {
+  const deliverable: T[] = []
+  const skipped = new Map<Device['kind'], number>()
+  for (const device of devices) {
+    if (senders[device.kind]) deliverable.push(device)
+    else skipped.set(device.kind, (skipped.get(device.kind) ?? 0) + 1)
+  }
+  return { deliverable, skipped }
+}
+
 export async function deliver(input: DeliveryInput): Promise<{ sent: number }> {
   const { notes, senders } = input
-  const skipped = new Map<Device['kind'], number>()
-  let devices = input.devices.filter((d) => {
-    if (senders[d.kind]) return true
-    skipped.set(d.kind, (skipped.get(d.kind) ?? 0) + 1)
-    return false
-  })
+  const { deliverable, skipped } = partitionDevices(input.devices, senders)
+  let devices = deliverable
   for (const [kind, count] of skipped) input.skip?.(kind, count)
   let sent = 0
   for (const note of notes) {

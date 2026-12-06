@@ -13,6 +13,7 @@ public class NotificationsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "permission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "register", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "savedAddress", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "unregister", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openedFrom", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBadge", returnType: CAPPluginReturnPromise),
@@ -59,6 +60,12 @@ public class NotificationsPlugin: CAPPlugin, CAPBridgedPlugin {
                     call.reject("Apple gave no push address: \(error.localizedDescription)", "NOT_REGISTERED")
                 }
             }
+        }
+    }
+
+    @objc func savedAddress(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["address": Push.shared.savedAddress() ?? NSNull()])
         }
     }
 

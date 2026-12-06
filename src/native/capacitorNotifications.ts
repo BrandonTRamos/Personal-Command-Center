@@ -12,6 +12,7 @@ export function capacitorNotifications(): NativeNotifications {
     permission: () => plugin.permission(),
     requestPermission: () => plugin.requestPermission(),
     register: () => plugin.register(),
+    savedAddress: () => plugin.savedAddress(),
     unregister: () => plugin.unregister(),
     openedFrom: () => plugin.openedFrom(),
     onTap: (listener) => {

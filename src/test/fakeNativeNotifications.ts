@@ -10,6 +10,8 @@ export class FakeNativeNotifications {
   asked = 0
   /** The address Apple gives, or null when it gives none (as without the push entitlement). */
   address: string | null = 'f'.repeat(64)
+  /** The last registered address mirrored in UserDefaults, surviving web-storage eviction until `unregister()`. */
+  persistedAddress: string | null = null
   /** Whether the phone is currently registered for remote notifications with Apple. */
   registered = false
   /** How many times the address was asked for. */
@@ -53,12 +55,15 @@ export class FakeNativeNotifications {
         this.registrations += 1
         if (this.address === null) throw Object.assign(new Error('Apple gave no push address'), { code: 'NOT_REGISTERED' })
         this.registered = true
+        this.persistedAddress = this.address
         return { address: this.address }
       },
+      savedAddress: async () => (page.open ? { address: this.persistedAddress } : gone()),
       unregister: async () => {
         if (!page.open) return gone()
         this.unregistrations += 1
         this.registered = false
+        this.persistedAddress = null
         this.#pendingTap = null
       },
       openedFrom: async () => {

@@ -238,8 +238,8 @@ const COMPONENTS = [
   },
   {
     id: 'iphone', name: 'iPhone app', sub: 'Capacitor shell · same screens', group: 'frontend', col: 2, row: 1,
-    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App. It reaches native code only through the native bridge (src/native/), over our own Swift plugins; Settings > Notifications registers the phone as an Apple PushDevice row so every notification from notify reaches it through Apple\'s push service.',
-    files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts', 'src/native/'],
+    desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App, keeps Cognito tokens in the iPhone keychain (TokenItem.swift / TokensPlugin.swift / iphoneSession.ts), checks deployed-commit.txt natively to show a TestFlight update banner (UpdatesPlugin.swift / BuildBanner.tsx), and reaches native code only through the native bridge (src/native/, started via main.tsx → iphoneStart.ts) over our own Swift plugins. Notifications register as an Apple PushDevice row, route cold and live taps to their screens (notificationTaps.ts), clear the icon badge on open/return, track address rotation and clean up completely on sign-out.',
+    files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts', 'src/native/', 'src/components/BuildBanner.tsx'],
   },
   {
     id: 'actions', name: 'GitHub Actions', sub: 'iPhone builds · signing', group: 'outside', col: 3, row: 1,
@@ -392,10 +392,10 @@ const FEATURES = [
       'A build of main waits for the deploy: amplify.yml publishes deployed-commit.txt (the commit and its page\'s SHA-256), and the build goes ahead only when that commit has the same backend as this one and building the Web app from this commit gives the live page. It then reads production\'s configuration out of the live app\'s scripts, so it needs no AWS access.',
       'A t3/* branch\'s signed build doesn\'t wait: it takes production\'s current configuration and warns, in the run\'s log and summary, that the backend wasn\'t checked against the branch.',
       'TestFlight installs the build on the phone. It signs in with the same Cognito account and talks to the same AppSync API as the App.',
-      'The app reaches native code only through the native bridge (src/native/bridge.ts): main.tsx loads its Capacitor half with import() in the iPhone build only, over our own Swift plugins. Settings > Notifications uses src/native/applePush.ts over Push.swift to ask permission, register with Apple and save an Apple PushDevice row.',
-      'notify sends every planned notification to Apple PushDevice rows through appleSender.ts (reusing apple.ts and appleHttp.ts with a 40-minute cached ES256 provider token from Amplify Secrets), while web push continues unchanged for browsers.',
+      'The app reaches native code only through the native bridge (src/native/bridge.ts): main.tsx loads src/native/iphoneStart.ts with import() in the iPhone build only, which connects the Capacitor bridge over our own Swift plugins, strips tokens before sharing the rest through bridgeState.ts, and wires iphoneSession.ts into Cognito before mounting SignedIn. Settings > Notifications uses src/native/applePush.ts over Push.swift to ask permission, register with Apple, keep the PushDevice row current across address rotations, and clean up on sign-out.',
+      'notify sends every planned notification to Apple PushDevice rows through appleSender.ts (reusing apple.ts and appleHttp.ts with a 40-minute cached ES256 provider token from Amplify Secrets), while web push continues unchanged for browsers. Taps route to their screens via notificationTaps.ts, opening or returning clears the icon badge, and BuildBanner.tsx checks deployed-commit.txt natively to offer Open TestFlight.',
     ],
-    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
+    files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'src/components/BuildBanner.tsx', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
@@ -606,7 +606,7 @@ const FEATURES = [
   {
     id: 'house-waiting', area: 'House', name: 'Waiting on someone, for a job',
     what: 'A House job can wait on someone (a Vendor\'s reply, a quote), with who and an optional follow-up day, from its details, using the same fields as the task sheet. House rows and the details say "Waiting on Lawn Doctor · 3 days". Like any waiting task it leaves Today and Tasks for the Waiting tab, comes back on Today on its follow-up day with a push, and stays in House. Marking it Booked ends the waiting; its next occurrence starts open.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'scheduler>notify', 'notify>webpush', 'webpush>pwa'],
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'scheduler>notify', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'setMaintenanceWaiting writes waitingSince, waitingOn and followUp (checkWaiting in waiting.ts) on the job\'s open occurrence, version-checked; archived, pending and Booked jobs are refused. A job\'s task row (desktop stopwatch, the Waiting tab\'s swipe back to open) goes through it too (setWaiting in useTasks), and the stopwatch isn\'t offered on a Booked job (canMoveToWaiting in booking.ts).',
       'regularTasks keeps a waiting open occurrence in Today and Tasks (even with no due date), where the ordinary waiting rules apply: off Upcoming, on the Waiting tab, back on Today on its follow-up day.',
@@ -787,7 +787,7 @@ const FEATURES = [
   {
     id: 'waiting', area: 'Tasks', name: 'Waiting on & follow-ups',
     what: 'Tasks waiting on someone else: their own tab, off Today, reminder paused; back on Today with a push on the follow-up day.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'agents>mcp', 'mcp>appsync'],
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns', 'agents>mcp', 'mcp>appsync'],
     flow: [
       'The task sheet\'s Status switch (or the stopwatch button on desktop task rows) writes waitingSince, waitingOn and followUp on the Task; a House job\'s row goes through the House waiting action instead, and a Booked job\'s row has no stopwatch.',
       'notify skips the due-time reminder of a waiting task, and on its follow-up day sends a push at the morning brief time.',
@@ -798,7 +798,7 @@ const FEATURES = [
   {
     id: 'reminders', area: 'Tasks', name: 'Due times & task reminders',
     what: 'A task can have a time, and a push some minutes/hours before or at a set time.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['pwa>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'The app saves dueTime and remindBefore / remindAt on the Task.',
       'notify runs every 5 minutes and sends each reminder on the run nearest its time (logged so it goes once).',
@@ -872,18 +872,19 @@ const FEATURES = [
   // Notifications
   {
     id: 'push-setup', area: 'Notifications', name: 'Turning notifications on',
-    what: 'Settings > Notifications subscribes this browser or the iPhone app and picks what to send.',
+    what: 'Settings > Notifications subscribes this browser or the iPhone app, keeps registrations healthy across rotations and clears them on sign-out.',
     edges: ['pwa>appsync', 'iphone>appsync', 'appsync>dynamodb', 'webpush>pwa'],
     flow: [
-      'Browsers subscribe with the VAPID public key (web push); the iPhone app asks iOS for permission and registers through the native bridge (src/native/applePush.ts) to get its Apple push address.',
+      'Browsers subscribe with the VAPID public key (web push); the iPhone app asks iOS for permission and registers through the native bridge (src/native/applePush.ts over Push.swift / NotificationsPlugin.swift) to get its Apple push address, mirroring the last registered address in UserDefaults so iOS evicting web storage never loses notification state.',
       'The app saves it as a PushDevice row with its kind (web or apple; older browser rows with no kind default to web); choices go in NotificationSettings.',
       'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
-      'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh registration and is saved again by itself while the app is open, with no prompt.',
-      'Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
+      'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh registration and is saved again by itself while the app is open, with no prompt. On iPhone, each open and Settings check also checks Apple\'s current push address and updates the single existing PushDevice row in place if it rotated.',
+      'Revoked iOS permission reports "Notifications blocked" (including to an open toggle). Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
+      'Turning off or signing out removes the server PushDevice row (bounded at 1500 ms so a slow network never stalls sign-out), clears local state and the mirrored UserDefaults address, unregisters from Apple, clears the badge, and removes delivered notifications from the lock screen and Notification Centre (local-only on confirmed session loss).',
       'Loading those choices: saved values, the defaults only when the server confirms there is no row, or "Couldn\'t load" with Try again (loadOutcome). Saving updates or creates, switching to the other if the row appeared or vanished meanwhile.',
       'notify reads the same row by the same rule (settingsForRun): if the read fails, that run sends and logs nothing instead of using the defaults, and the next run tries again.',
     ],
-    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/native/applePush.ts', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts', 'amplify/functions/notify/handler.ts'],
+    files: ['src/components/NotifyToggle.tsx', 'src/lib/push.ts', 'src/lib/pushRegistration.ts', 'src/lib/pushCleanup.ts', 'src/native/applePush.ts', 'ios/App/App/Push.swift', 'ios/App/App/NotificationsPlugin.swift', 'src/lib/notificationSettings.ts', 'src/lib/useNotificationSettings.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
     id: 'morning-push', area: 'Notifications', name: 'Morning brief & event reminders',
@@ -893,60 +894,60 @@ const FEATURES = [
       'notify reads settings, the brief, tasks and events, plans what is due now and skips anything already in NotificationLog.',
       'Delivery (deliver.ts) sends each planned notification to every device through that kind of device\'s sender (web push for browsers, Apple APNs for the iPhone app), logs it once at least one device got it and forgets devices whose address is gone; one device or kind failing doesn\'t stop the others.',
       'The morning brief starts with today\'s birthdays ("🎂 Mom’s birthday"); holidays stay out.',
-      'In browsers the service worker shows the notification and opens the app when tapped; on iPhone Push.swift delivers it natively.',
+      'In browsers the service worker shows the notification and opens the app when tapped; on iPhone Push.swift delivers it natively and notificationTaps.ts routes taps to the target screen.',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/appleSender.ts', 'public/push-sw.js'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/appleSender.ts', 'public/push-sw.js', 'src/native/notificationTaps.ts'],
   },
   {
     id: 'briefing-push', area: 'Notifications', name: 'New briefing alerts',
     what: 'Optional push when an agent publishes a briefing, opening it.',
-    edges: ['agents>mcp', 'mcp>appsync', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
-    flow: ['notify announces briefings published in the last hour; tapping opens /?briefing=<id>.'],
-    files: ['src/lib/openFromNotification.ts'],
+    edges: ['agents>mcp', 'mcp>appsync', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
+    flow: ['notify announces briefings published in the last hour; tapping opens /?briefing=<id> (in the iPhone app, Push.swift hands the tap to notificationTaps.ts on cold launch or while open without reloading).'],
+    files: ['src/lib/openFromNotification.ts', 'src/native/notificationTaps.ts'],
   },
   {
     id: 'order-push', area: 'Notifications', name: 'Order updates',
     what: 'A push when an agent adds an order or changes its status ("Out for delivery: Running shoes" · "Nike · Arriving today"), opening Orders. Your own changes in the app aren\'t pushed. On by default; Settings > Notifications > Order updates.',
-    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'add_order and update_order (on a status change) stamp the Order with statusAt and statusBy = the agent; the app clears statusBy when you change a status yourself.',
       'notify lists orders whose status changed in the last hour and pushes each one with a statusBy, once per status and time (NotificationLog key order:<id>:<status>:<statusAt>). The arrival line uses the app\'s day (arrivalTiming), since the function runs in UTC.',
-      'Tapping opens /?page=orders; a newer update to the same order replaces the earlier notification (tag order:<id>).',
+      'Tapping opens /?page=orders (routed via notificationTaps.ts on iPhone); a newer update to the same order replaces the earlier notification (tag order:<id>).',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'amplify/functions/mcp/server.ts'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/native/notificationTaps.ts', 'amplify/functions/mcp/server.ts'],
   },
   {
     id: 'booking-push', area: 'Notifications', name: 'House bookings',
     what: 'A push when an agent marks a House job Booked ("Booked: Clean the gutters" · "Lawn Doctor · Tue, Nov 24, 9:00 AM"), opening that job in House. Your own bookings in the app, To book and cleared bookings aren\'t pushed. On by default; Settings > Notifications > Bookings.',
-    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'book_house (state booked) writes the appointment as the open occurrence\'s due date and time, with bookingBy = the agent and bookingAt; any booking change in the app clears bookingBy.',
       'notify reads the open Tasks it already lists and the Vendor table, and pushes each Booked maintenance occurrence with a bookingBy and a bookingAt in the last hour, once per booking change (NotificationLog key booked:<occurrence id>:<bookingAt>). The wording (bookingNote) names the Vendor when there is one and the year only when it isn\'t the app\'s.',
-      'Tapping opens /?house=<Job id>: House with that job\'s details once it has loaded, from a cold launch or with the app open (tag booked:<Job id>, so a rebooking replaces the earlier notification).',
+      'Tapping opens /?house=<Job id>: House with that job\'s details once it has loaded, from a cold launch or with the app open (routed via notificationTaps.ts on iPhone; tag booked:<Job id>, so a rebooking replaces the earlier notification).',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/screens/House.tsx', 'src/lib/maintenance.ts', 'src/components/SettingsSheet.tsx'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/native/notificationTaps.ts', 'src/screens/House.tsx', 'src/lib/maintenance.ts', 'src/components/SettingsSheet.tsx'],
   },
   {
     id: 'build-push', area: 'Notifications', name: 'Failed builds',
     what: 'A push when an Amplify build fails ("Build failed: Command Center" · "main · PR #62 · t3/fix-event-merge · Build #58"), on the production branch or any other branch, opening the AWS page. A failure already followed by a successful deploy isn\'t pushed. On by default; Settings > Notifications > Failed builds.',
-    edges: ['awsApis>awsMonitor', 'awsMonitor>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['awsApis>awsMonitor', 'awsMonitor>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'aws-monitor keeps AmplifyApp rows current: a us-east-1 deploy change arrives through EventBridge within seconds; other regions update on the AWS page\'s live check or the daily sweep.',
       'notify lists the AmplifyApp rows and pushes each FAILED job that ended in the last 12 hours (BUILD_WINDOW, longer than the others so late-noticed failures in other regions still come through): production-branch failures newer than its latest successful deploy, and other branches\' latest deploy when it failed (failedBuilds). Once per job (NotificationLog key build:<app>:<branch>:<job>).',
-      'Tapping opens /?page=aws; a newer failure on the same app and branch replaces the earlier notification (tag build:<app>:<branch>).',
+      'Tapping opens /?page=aws (routed via notificationTaps.ts on iPhone); a newer failure on the same app and branch replaces the earlier notification (tag build:<app>:<branch>).',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/amplifyApps.ts', 'src/lib/openFromNotification.ts', 'src/components/SettingsSheet.tsx'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/amplifyApps.ts', 'src/lib/openFromNotification.ts', 'src/native/notificationTaps.ts', 'src/components/SettingsSheet.tsx'],
   },
   {
     id: 'research-push', area: 'Notifications', name: 'Research and answers',
     what: 'A push when an agent posts research findings on a note ("Research ready: Winter tires") or answers a follow-up question ("Answer ready: …"), with the first line of what it wrote, opening that note. On by default; Settings > Notifications > Research and answers.',
-    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'scheduler>notify', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
       'post_research stamps researchedAt on the Note, or answeredAt on the NoteFollowUp it answers.',
       'notify lists notes researched and follow-ups answered in the last hour and pushes each once (NotificationLog keys research:<noteId>:<researchedAt> and answer:<id>:<answeredAt>), skipping notes made into tasks.',
-      'Tapping opens /?note=<id>, which opens Notes with that note\'s sheet (tag note:<id>, so a newer one replaces the older).',
+      'Tapping opens /?note=<id>, which opens Notes with that note\'s sheet (routed via notificationTaps.ts on iPhone; tag note:<id>, so a newer one replaces the older).',
     ],
-    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/screens/Notes.tsx'],
+    files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/handler.ts', 'src/lib/openFromNotification.ts', 'src/native/notificationTaps.ts', 'src/screens/Notes.tsx'],
   },
   {
     id: 'research-pill', area: 'Today', name: 'Research ready pill',
@@ -962,12 +963,12 @@ const FEATURES = [
   {
     id: 'badge', area: 'Notifications', name: 'App icon badge',
     what: 'How many things agents added since the app was last open on that device.',
-    edges: ['pwa>appsync', 'appsync>dynamodb', 'notify>appsync', 'notify>webpush', 'webpush>pwa'],
+    edges: ['pwa>appsync', 'iphone>appsync', 'appsync>dynamodb', 'notify>appsync', 'notify>webpush', 'webpush>pwa', 'notify>apns'],
     flow: [
-      'Opening the app clears the badge and records seenAt on its PushDevice row (registering the device again if the row is gone).',
+      'Opening or returning to the app clears the icon badge (navigator.clearAppBadge on the web; recordAppleVisit calling NotificationsPlugin.swift setBadge({ count: 0 }) on iPhone, even while offline) and records seenAt on its PushDevice row (registering the device again if the row is gone).',
       'Each push carries that device\'s count, since a closed app\'s badge only changes when a notification arrives.',
     ],
-    files: ['src/lib/badge.ts', 'amplify/functions/notify/plan.ts'],
+    files: ['src/lib/badge.ts', 'src/native/applePush.ts', 'ios/App/App/NotificationsPlugin.swift', 'amplify/functions/notify/plan.ts'],
   },
 
   // AWS
@@ -1048,20 +1049,26 @@ const FEATURES = [
   // Platform
   {
     id: 'sign-in', area: 'Platform', name: 'Sign-in',
-    what: 'One account with required authenticator-app MFA; the sign-in screen loads only when signed out.',
-    edges: ['pwa>cognito', 'cognito>appsync'],
-    flow: ['Cognito enrolls/checks TOTP before issuing tokens for AppSync. The tokens last 24 hours (the refresh token 30 days), so a launch within a day of the last one needs no token refresh first. Settings > Account signs out, removes cached briefings, tasks, brief and events, and disables push on this device. Temporary network errors retain offline access.', 'The sign-in screen is not precached. If its file can\'t load (an older version still running after a deploy), the app lets a waiting service worker take over and reloads once by itself; otherwise, or offline, it shows a Try again message.'],
-    files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/lib/signInLoad.ts', 'src/lib/signInRecovery.ts', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'amplify/auth/resource.ts'],
+    what: 'One account with required authenticator-app MFA; the sign-in screen loads only when signed out. The iPhone app keeps tokens in the iPhone keychain so sign-in survives web-storage eviction.',
+    edges: ['pwa>cognito', 'iphone>cognito', 'cognito>appsync'],
+    flow: [
+      'Cognito enrolls/checks TOTP before issuing tokens for AppSync. The tokens last 24 hours (the refresh token 30 days), so a launch within a day of the last one needs no token refresh first. Settings > Account signs out, removes cached briefings, tasks, brief and events, and disables push on this device. Temporary network errors retain offline access.',
+      'In the iPhone app, iphoneStart.ts binds Cognito\'s token storage to iphoneSession.ts over TokenItem.swift / TokensPlugin.swift (one device-only keychain item, never iCloud), migrates any earlier web-storage tokens once (write, read back, compare, remove), opens on saved copies with backoff retry if the keychain is unreadable, and on sign-out empties the keychain first (confirmed by read-back) before clearing caches, push and Cognito.',
+      'The sign-in screen is not precached. If its file can\'t load (an older version still running after a deploy), the app lets a waiting service worker take over and reloads once by itself; otherwise, or offline, it shows a Try again message.',
+    ],
+    files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/lib/signInLoad.ts', 'src/lib/signInRecovery.ts', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'src/native/iphoneStart.ts', 'src/native/iphoneSession.ts', 'ios/App/App/TokenItem.swift', 'ios/App/App/TokensPlugin.swift', 'amplify/auth/resource.ts'],
   },
   {
     id: 'deploy', area: 'Platform', name: 'Deploys & update banner',
-    what: 'Push to main deploys; devices show "A new version is available · Refresh".',
+    what: 'Push to main deploys; the Web app shows "A new version is available · Refresh" and the iPhone app shows "A newer version is ready · Open TestFlight".',
     edges: ['github>hosting', 'hosting>pwa'],
+    extra: ['iphone'],
     flow: [
-      'Amplify Hosting runs tests, deploys the backend, then builds and serves the app.',
-      'The service worker finds the new version (every 30 min and on resume) and waits for Refresh.',
+      'Amplify Hosting runs tests, deploys the backend, builds and serves the app, and publishes deployed-commit.txt (<commit> <sha256 of index.html>).',
+      'In the Web app, the service worker finds the new version (every 30 min and on resume) and waits for Refresh (UpdateBanner.tsx).',
+      'In the iPhone app, BuildBanner.tsx checks deployed-commit.txt natively via UpdatesPlugin.swift (hardcoded URL, no cache, no CORS/CSP change) on open, return, and every 30 min against the build\'s deployed commit (scripts/iphone/buildInfo.ts), and opens TestFlight on tap.',
     ],
-    files: ['amplify.yml', 'src/components/UpdateBanner.tsx', 'CHANGELOG.md'],
+    files: ['amplify.yml', 'src/components/UpdateBanner.tsx', 'src/components/BuildBanner.tsx', 'src/native/buildUpdate.ts', 'scripts/iphone/buildInfo.ts', 'ios/App/App/UpdatesPlugin.swift', 'CHANGELOG.md'],
   },
   {
     id: 'live-offline', area: 'Platform', name: 'Live data & offline',

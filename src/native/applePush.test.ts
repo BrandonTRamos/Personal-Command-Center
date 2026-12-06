@@ -39,7 +39,10 @@ function phoneWorld({
 } = {}) {
   const native = new FakeNativeBridge()
   native.notifications.permission = permission
-  if (storedAddress) native.notifications.address = storedAddress
+  if (storedAddress) {
+    native.notifications.address = storedAddress
+    native.notifications.persistedAddress = storedAddress
+  }
   const page = native.openPage()
   const storage = memoryStorage(
     storedAddress ? (storedDeviceId ? { address: storedAddress, deviceId: storedDeviceId } : { address: storedAddress }) : null,
@@ -561,6 +564,99 @@ describe('Apple push registration over the native bridge', () => {
       },
     })
     expect(state.seen).toEqual(['device-0'])
+  })
+})
+
+describe('surviving iOS web-storage eviction via native savedAddress', () => {
+  it('keeps Settings on and re-hydrates local storage when web storage was evicted', async () => {
+    const address = 'a'.repeat(64)
+    const { native, page, storage, state, deps } = phoneWorld()
+    native.notifications.address = address
+    expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
+
+    // iOS evicts web storage while the keychain keeps Brandon signed in and UserDefaults keeps the push address.
+    storage.clear()
+    expect(storage.value).toBeNull()
+
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(storage.value).toEqual({ address, deviceId: 'device-0' })
+    expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: address }])
+  })
+
+  it('still clears the icon badge and records seenAt when web storage was evicted', async () => {
+    const address = 'b'.repeat(64)
+    const { native, page, storage, state, deps } = phoneWorld()
+    native.notifications.address = address
+    expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
+
+    storage.clear()
+    native.notifications.badge = 3
+
+    let cachedId: string | null = null
+    await recordAppleVisit(page.notifications, {
+      visible: true,
+      markSeen: async () => {
+        cachedId = await markAppleDeviceSeen(page.notifications, deps, cachedId)
+      },
+    })
+
+    expect(native.notifications.badge).toBe(0)
+    expect(cachedId).toBe('device-0')
+    expect(state.seen).toEqual(['device-0'])
+    expect(storage.value).toEqual({ address, deviceId: 'device-0' })
+  })
+
+  it('restores a dropped server row without prompting when web storage was evicted', async () => {
+    const oldAddress = 'c'.repeat(64)
+    const newAddress = 'd'.repeat(64)
+    const { native, page, storage, state, deps } = phoneWorld()
+    native.notifications.address = oldAddress
+    expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(native.notifications.asked).toBe(1)
+
+    // Both web storage and the server row are gone, and Apple gives a fresh address.
+    storage.clear()
+    state.rows = []
+    native.notifications.address = newAddress
+
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(native.notifications.asked).toBe(1)
+    expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: newAddress }])
+    expect(storage.value).toEqual({ address: newAddress, deviceId: 'device-0' })
+  })
+
+  it('still removes the server row and clears native savedAddress on sign-out after web storage was evicted', async () => {
+    const address = 'e'.repeat(64)
+    const { native, page, storage, state, deps, removeRemote } = phoneWorld()
+    native.notifications.address = address
+    expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
+
+    storage.clear()
+    native.notifications.badge = 2
+    native.notifications.delivered = 3
+
+    await cleanupApplePush({ notifications: page.notifications, storage, removeRemote }, true)
+
+    expect(state.removed).toEqual([{ endpoint: address, deviceId: undefined }])
+    expect(state.rows).toEqual([])
+    expect(native.notifications.registered).toBe(false)
+    expect(native.notifications.badge).toBe(0)
+    expect(native.notifications.delivered).toBe(0)
+    expect(await page.notifications.savedAddress()).toEqual({ address: null })
+    // Signing back in later stays off rather than re-hydrating.
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+  })
+
+  it('stays off after explicit disable or session loss even when local storage is empty', async () => {
+    const address = '9'.repeat(64)
+    const { native, page, storage, deps, removeRemote } = phoneWorld()
+    native.notifications.address = address
+    expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
+
+    await cleanupApplePush({ notifications: page.notifications, storage, removeRemote }, false)
+    expect(storage.value).toBeNull()
+    expect(await page.notifications.savedAddress()).toEqual({ address: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
   })
 })
 

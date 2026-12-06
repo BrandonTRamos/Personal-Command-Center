@@ -219,7 +219,7 @@ async function cleanupDevice(remote: boolean): Promise<void> {
           const ids = new Set<string>()
           if (storedId) ids.add(storedId)
           if (endpoint) {
-            const { data } = await client.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } } })
+            const { data } = await client.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } }, limit: PAGE_SIZE })
             for (const device of data) ids.add(device.id)
           }
           await Promise.allSettled([...ids].map((id) => client!.models.PushDevice.delete({ id })))

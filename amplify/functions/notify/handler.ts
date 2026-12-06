@@ -11,7 +11,7 @@ import { settingsForRun } from '../../../src/lib/notificationSettings'
 import { fromStoredApp } from '../aws-monitor/amplify'
 import { badgeCount, localNow, ORDER_WINDOW, plan, RESEARCH_WINDOW, type PlanAnswer } from './plan'
 import { VAPID_PUBLIC_KEY } from './vapid-public-key'
-import { deliver, deviceFromRecord, type Device, type Senders } from './deliver'
+import { deliver, deviceFromRecord, partitionDevices, type Device, type Senders } from './deliver'
 import { postToApple } from './appleHttp'
 import { appleConfig, appleSender, createTokenCache } from './appleSender'
 import { webPushSender } from './webPush'
@@ -71,13 +71,11 @@ export const handler = async () => {
 
   const parsed = rawDevices.flatMap((row) => {
     const device = deviceFromRecord(row, 0)
-    return device ? [{ row, device }] : []
+    return device ? [{ row, device, kind: device.kind }] : []
   })
-  const deliverable = parsed.filter(({ device }) => Boolean(senders[device.kind]))
+  const { deliverable, skipped } = partitionDevices(parsed, senders)
+  for (const [kind, count] of skipped) console.log(skipMessage(kind, count))
   if (deliverable.length === 0) {
-    const skipped = new Map<Device['kind'], number>()
-    for (const { device } of parsed) skipped.set(device.kind, (skipped.get(device.kind) ?? 0) + 1)
-    for (const [kind, count] of skipped) console.log(skipMessage(kind, count))
     return { skipped: !webReady && !apple ? 'push is not set up (see docs/push-notifications.txt)' : 'no configured push service for registered devices' }
   }
 
@@ -183,7 +181,7 @@ export const handler = async () => {
   // when a notification arrives, so every notification carries it.
   const badgeItems = { brief, tasks, briefings }
 
-  const devices = parsed.map(({ row, device }) => ({
+  const devices = deliverable.map(({ row, device }) => ({
     ...device,
     badge: badgeCount(row.seenAt ?? row.createdAt, badgeItems),
   }))

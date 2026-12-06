@@ -10,7 +10,9 @@ import {
   type SignInOutput,
 } from 'aws-amplify/auth'
 import type { KeyValueStorageInterface } from 'aws-amplify/utils'
+import { createSerialQueue } from './serialize'
 import type { NativeTokens } from './tokens'
+import { onDocumentVisible } from './visibility'
 
 /** By Amplify's own keys, whichever they are. */
 type Tokens = Record<string, string>
@@ -28,9 +30,6 @@ interface Item {
 
 /** What the keys of all of Amplify's tokens start with. */
 const TOKEN_KEY = 'CognitoIdentityServiceProvider.'
-
-/** The item can be read, but this version of the app doesn't know what it says. */
-class NotUnderstood extends Error {}
 
 /** How long native code has to answer. The app opens on its saved copies if it takes longer. */
 const ANSWER_MS = 3_000
@@ -118,7 +117,7 @@ export function createIphoneSession(native: NativeTokens, options: IphoneSession
   let retry: ReturnType<typeof setTimeout> | undefined
   let disposed = false
 
-  const inTurn = queueOfActs()
+  const inTurn = createSerialQueue()
   /**
    * From when Brandon asks to sign out until he next signs in, nothing is saved, even if it fails: that could put
    * back what it did remove. Once it is done, Amplify can't store anything either.
@@ -179,9 +178,8 @@ export function createIphoneSession(native: NativeTokens, options: IphoneSession
         toCopy = Object.keys(tokens).length > 0
       }
       accepted = { ...tokens }
-    } catch (error) {
+    } catch {
       // Error is never logged: it might come from a host or storage error carrying context.
-      void (error instanceof NotUnderstood)
       if (!disposed) {
         retry = setTimeout(() => {
           retry = undefined
@@ -334,7 +332,7 @@ export function createIphoneSession(native: NativeTokens, options: IphoneSession
 
   const stopVisible = options.onVisible
     ? options.onVisible(onReturn)
-    : subscribeDocumentVisibility(onReturn)
+    : onDocumentVisible(onReturn)
 
   async function opened(): Promise<Tokens> {
     if (!(await open()) || !tokens) throw new Error('The keychain can’t be read')
@@ -392,15 +390,6 @@ export function createIphoneSession(native: NativeTokens, options: IphoneSession
   }
 }
 
-function subscribeDocumentVisibility(onReturn: () => void): () => void {
-  if (typeof document === 'undefined') return () => {}
-  const listener = () => {
-    if (document.visibilityState === 'visible') onReturn()
-  }
-  document.addEventListener('visibilitychange', listener)
-  return () => document.removeEventListener('visibilitychange', listener)
-}
-
 const toItem = (item: Omit<Item, 'version'>) => JSON.stringify({ version: 1, ...item } satisfies Item)
 
 const refreshTokens = (tokens: Tokens) =>
@@ -408,16 +397,6 @@ const refreshTokens = (tokens: Tokens) =>
 
 /** Whether each of `some` is among `all`, and the same. */
 const holds = (all: Tokens, some: Tokens) => Object.entries(some).every(([key, token]) => all[key] === token)
-
-/** Returns what does one thing at a time, in the order given. */
-function queueOfActs() {
-  let last: Promise<unknown> = Promise.resolve()
-  return <T>(act: () => Promise<T>): Promise<T> => {
-    const done = last.then(act)
-    last = done.catch(() => {})
-    return done
-  }
-}
 
 /** Rejects if there is no answer in time. */
 function inTime<T>(answer: Promise<T>): Promise<T> {
@@ -435,7 +414,7 @@ function fromItem(text: string): Item {
   } catch {
     // Not JSON.
   }
-  throw new NotUnderstood()
+  throw new Error('Not understood')
 }
 
 /** Whether this version of the app knows what it holds. A later one may have written it. */

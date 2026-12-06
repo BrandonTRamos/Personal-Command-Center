@@ -2,8 +2,9 @@
  * Hands iOS's native notifications answers to the existing device registration (`src/lib/pushRegistration.ts`) and
  * cleanup (`src/lib/pushCleanup.ts`) rules. On iOS, permission stays `'granted'` even after Brandon turns
  * notifications off in Command's Settings, so this keeps a tiny local record (`{ address, deviceId }`, cleared on
- * off / sign-out / failed turn-on) to act as the local subscription and to update the single existing `PushDevice`
- * row in place whenever Apple rotates the phone's push address.
+ * off / sign-out / failed turn-on) mirrored with native `UserDefaults` (`savedAddress`, surviving iOS web-storage
+ * eviction) to act as the local subscription and to update the single existing `PushDevice` row in place whenever
+ * Apple rotates the phone's push address.
  */
 import { cleanupPushDevice } from '../lib/pushCleanup'
 import {
@@ -16,6 +17,7 @@ import {
   type Subscription,
 } from '../lib/pushRegistration'
 import { allowsNotifying, toNotificationPermission, type NativeNotifications } from './notifications'
+import { createSerialQueue, type SerialQueue } from './serialize'
 
 export type StoredApplePush = {
   address: string
@@ -80,12 +82,32 @@ export type AppleRegistrationDeps = RegistrationDeps & {
   syncAddress: () => Promise<void>
 }
 
-let addressSyncQueue: Promise<unknown> | null = null
+let addressSyncQueue: SerialQueue | null = null
 
 function serializeAddressSync<T>(work: () => Promise<T>): Promise<T> {
-  const run = (addressSyncQueue ?? Promise.resolve()).then(work, work)
-  addressSyncQueue = run.catch(() => undefined)
-  return run
+  return (addressSyncQueue ??= createSerialQueue())(work)
+}
+
+function readNativeAddress(notifications: Pick<NativeNotifications, 'savedAddress'>): Promise<string | null> {
+  return notifications.savedAddress().then(
+    (res) => (typeof res?.address === 'string' && res.address.length > 0 ? res.address : null),
+    () => null,
+  )
+}
+
+async function storedOrSaved(
+  storage: ApplePushStorage,
+  notifications: Pick<NativeNotifications, 'savedAddress'>,
+  isCurrent: () => boolean,
+): Promise<StoredApplePush | null> {
+  const local = storage.get()
+  if (local) return local
+  if (!isCurrent()) return null
+  const address = await readNativeAddress(notifications)
+  if (!address || !isCurrent()) return null
+  const hydrated: StoredApplePush = { address }
+  storage.set(hydrated)
+  return hydrated
 }
 
 export function appleRegistrationDeps({
@@ -112,16 +134,18 @@ export function appleRegistrationDeps({
     endpoint: address,
     keys: {},
     unsubscribe: async () => {
-      if (storage.get()?.address !== address) return false
+      const current = storage.get()
+      if (current && current.address !== address) return false
       storage.clear()
+      await notifications.unregister().catch(() => undefined)
       return true
     },
   })
 
   const syncAddress = async (): Promise<void> => {
     if (!isCurrent()) return
-    const before = storage.get()
-    if (!before) return
+    const before = await storedOrSaved(storage, notifications, isCurrent)
+    if (!before || !isCurrent()) return
     const fresh = await notifications.register().then(
       ({ address }) => address,
       () => null,
@@ -186,7 +210,7 @@ export function appleRegistrationDeps({
       return ok
     },
     getSubscription: async () => {
-      const stored = storage.get()
+      const stored = await storedOrSaved(storage, notifications, isCurrent)
       return stored ? toSubscription(stored.address) : null
     },
     subscribe: async () => {
@@ -282,20 +306,23 @@ export async function cleanupApplePush(
   },
   remote: boolean,
 ): Promise<void> {
-  const stored = storage.get()
-  const storedDeviceId = stored?.deviceId ?? deviceId ?? undefined
+  const local = storage.get()
+  const storedDeviceId = local?.deviceId ?? deviceId ?? undefined
   await cleanupPushDevice(
     {
       getRegistration: async () => ({
         pushManager: {
-          getSubscription: async () => ({
-            endpoint: stored?.address ?? '',
-            unsubscribe: async () => {
-              storage.clear()
-              await notifications.unregister()
-              return true
-            },
-          }),
+          getSubscription: async () => {
+            const address = local?.address ?? (await readNativeAddress(notifications))
+            return {
+              endpoint: address ?? '',
+              unsubscribe: async () => {
+                storage.clear()
+                await notifications.unregister()
+                return true
+              },
+            }
+          },
         },
         getNotifications: async () => {
           await notifications.removeDelivered()
