@@ -37,7 +37,14 @@ export function Briefings({ api, onOpen }: Props) {
             {unread ? `${unread} unread · ` : ''}Kept for {KEEP_DAYS} days
           </div>
         </div>
-        <SearchButton />
+        <div className="screen-top-actions">
+          {unread > 0 && (
+            <button type="button" className="bf-mark-all" onClick={api.markAllRead}>
+              Mark all read
+            </button>
+          )}
+          <SearchButton />
+        </div>
       </header>
 
       {hero && <BriefingHero briefing={hero} preview={previews.get(previewKey(hero))} onOpen={() => onOpen(hero.id)} />}

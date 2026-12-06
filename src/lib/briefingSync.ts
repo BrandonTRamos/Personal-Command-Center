@@ -64,6 +64,15 @@ export function readLocally(s: BriefingSync, b: Briefing, readAt: string): Brief
   return { ...s, reads: { ...s.reads, [b.id]: { readAt, publishedAt: b.publishedAt, status: 'waiting' } } }
 }
 
+/** Mark all read: every unread briefing still shown, sent and kept on the device like reading each one. */
+export function readAllLocally(s: BriefingSync, readAt: string): BriefingSync {
+  const unread = s.base.filter((b) => !b.readAt && !pendingRead(s, b) && !s.deleting.includes(b.id))
+  if (!unread.length) return s
+  const reads = { ...s.reads }
+  for (const b of unread) reads[b.id] = { readAt, publishedAt: b.publishedAt, status: 'waiting' }
+  return { ...s, reads }
+}
+
 /** Reads to send now. */
 export const readsToSend = (s: BriefingSync): { id: string; readAt: string }[] =>
   Object.entries(s.reads)

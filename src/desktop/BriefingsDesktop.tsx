@@ -33,6 +33,13 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
           </div>
           <h1 className="title">Briefings</h1>
         </div>
+        {unread > 0 && (
+          <div className="dt-actions">
+            <button type="button" className="pill" onClick={api.markAllRead}>
+              Mark all read
+            </button>
+          </div>
+        )}
       </header>
 
       {briefings.length === 0 ? (
