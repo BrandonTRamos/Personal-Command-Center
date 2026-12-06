@@ -22,10 +22,10 @@
 
 **Status:** open
 
-- [ ] `noteBucket`, `noteFilterChips`, and `matchesNoteFilter` in `src/lib/notes.ts` handle empty/single-bucket lists, unseen `Ready` highlight, and keeping an emptied active chip visible, with unit tests in `src/lib/notes.test.ts`
-- [ ] `.note-filters` renders `All`, `Ready`, `Pending`, and `Scratch` with live counts, hides automatically when all notes sit in one bucket, and toggles back to `All` on re-tap
-- [ ] Quick-capturing a note outside the active filter resets the filter to `All` so the new note appears immediately
-- [ ] Emptying an active filtered bucket (via `Make task` or delete) keeps the active chip visible and shows an empty state with a working `Show all` button
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
-- [ ] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `noteBucket`, `noteFilterChips`, and `matchesNoteFilter` in `src/lib/notes.ts` handle empty/single-bucket lists, unseen `Ready` highlight, and keeping an emptied active chip visible, with unit tests in `src/lib/notes.test.ts`
+- [x] `.note-filters` renders `All`, `Ready`, `Pending`, and `Scratch` with live counts, hides automatically when all notes sit in one bucket, and toggles back to `All` on re-tap
+- [x] Quick-capturing a note outside the active filter resets the filter to `All` so the new note appears immediately
+- [x] Emptying an active filtered bucket (via `Make task` or delete) keeps the active chip visible and shows an empty state with a working `Show all` button
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
+- [x] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass

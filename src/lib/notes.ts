@@ -266,3 +266,49 @@ export function followUpCount(count: number): string {
   if (count <= 0) return ''
   return `${count} ${count === 1 ? 'follow-up' : 'follow-ups'}`
 }
+
+/** The Notes screen's status chips: every note, or one bucket. */
+export type NoteFilter = 'all' | 'ready' | 'pending' | 'scratch'
+
+export type NoteFilterChip = {
+  id: NoteFilter
+  label: string
+  count: number
+  /** True on Ready while a note has findings or a follow-up answer not yet opened. */
+  highlight?: boolean
+}
+
+const BUCKETS: { id: Exclude<NoteFilter, 'all'>; label: string }[] = [
+  { id: 'ready', label: 'Ready' },
+  { id: 'pending', label: 'Pending' },
+  { id: 'scratch', label: 'Scratch' },
+]
+
+/** Which chip a note sits under: research findings (ready), research asked for (pending), or neither (scratch). */
+export function noteBucket(note: Pick<Note, 'research' | 'findings'>): Exclude<NoteFilter, 'all'> {
+  const state = researchState(note)
+  return state === 'done' ? 'ready' : state === 'requested' ? 'pending' : 'scratch'
+}
+
+/** Whether a note shows under a chip. */
+export function matchesNoteFilter(note: Pick<Note, 'research' | 'findings'>, filter: NoteFilter): boolean {
+  return filter === 'all' || noteBucket(note) === filter
+}
+
+/**
+ * The chip strip: All, then each bucket that has notes, with counts. None while every note sits in one bucket (the
+ * chips would add nothing), unless a bucket's chip is on: then it stays, even emptied, so it can be seen and cleared.
+ */
+export function noteFilterChips(notes: Note[], followUps: NoteFollowUp[], active: NoteFilter = 'all'): NoteFilterChip[] {
+  const counts = { ready: 0, pending: 0, scratch: 0 }
+  for (const n of notes) counts[noteBucket(n)]++
+  const used = BUCKETS.filter((b) => counts[b.id] > 0).length
+  if (used <= 1 && active === 'all') return []
+  const highlight = newResearch(notes, followUps).length > 0
+  return [
+    { id: 'all', label: 'All', count: notes.length },
+    ...BUCKETS.filter((b) => counts[b.id] > 0 || b.id === active).map(
+      (b): NoteFilterChip => ({ ...b, count: counts[b.id], ...(b.id === 'ready' && highlight ? { highlight } : {}) }),
+    ),
+  ]
+}
