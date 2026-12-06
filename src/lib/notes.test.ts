@@ -3,10 +3,14 @@ import type { Note, NoteFollowUp } from '../data/types'
 import {
   answerMeta, askedMeta, askLabel, canAskFollowUp, checkFindings, checkNote, checkQuestion, findingsMeta, followUpQueue,
   followUpRefusal, followUpsOf, latestResearchAt, newResearch, newResearchLabel, noteLabel, noteMeta, researchQueue, researchRefusal,
-  researchState, shownNotes, taskFromNote,
+  matchesNoteFilter, noteBucket, noteFilterChips, notesSummary, researchState, shownNotes, taskFromNote,
+  filterForNewNote, followUpCount, isDossierNote, layoutNotes, shortNoteDay,
 } from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
+/** A note whose findings are back (and, unless `researchSeenAt` is given, not yet opened). */
+const readyNote = (id: string, over: Partial<Note> = {}) =>
+  note({ id, research: true, findings: 'Found it', researchedAt: '2026-11-20T10:00:00.000Z', ...over })
 
 describe('checkNote', () => {
   it('trims, and drops an empty title', () => {
@@ -228,4 +232,173 @@ describe('new research (Today pill)', () => {
     expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T09:00:00.000Z')])).toBe('2026-11-20T10:00:00.000Z')
     expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2026-11-20T12:00:00.000Z')
   })
+})
+
+describe('notesSummary', () => {
+  const asked = (id: string, noteId: string, answeredAt?: string): NoteFollowUp => ({
+    id,
+    noteId,
+    question: 'And?',
+    createdAt: '2026-11-20T11:00:00.000Z',
+    ...(answeredAt ? { answer: 'Yes', answeredBy: 'Research agent', answeredAt } : {}),
+  })
+
+  it('counts the notes', () => {
+    expect(notesSummary([], [])).toBe('0 notes')
+    expect(notesSummary([note({ id: 'a' })], [])).toBe('1 note')
+    expect(notesSummary([note({ id: 'a' }), note({ id: 'b' })], [])).toBe('2 notes')
+  })
+
+  it('says when research is ready to read', () => {
+    const list = [readyNote('a'), note({ id: 'b' }), note({ id: 'c' }), note({ id: 'd' }), note({ id: 'e' })]
+    expect(notesSummary(list, [])).toBe('5 notes · 1 research ready')
+    expect(notesSummary([readyNote('a'), readyNote('b'), note({ id: 'c' })], [])).toBe('3 notes · 2 research ready')
+  })
+
+  it('says "answer ready" when the one new thing is an answer', () => {
+    const seen = readyNote('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    expect(notesSummary([seen, note({ id: 'b' })], [asked('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2 notes · 1 answer ready')
+  })
+
+  it('counts research still being worked on when nothing new is ready', () => {
+    const seen = readyNote('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    const list = [seen, note({ id: 'b', research: true }), note({ id: 'c', research: true }), note({ id: 'd' }), note({ id: 'e' })]
+    expect(notesSummary(list, [asked('q1', 'a')])).toBe('5 notes · 2 researching')
+    expect(notesSummary([seen, note({ id: 'b' })], [])).toBe('2 notes')
+  })
+
+  it('puts ready research ahead of research being worked on', () => {
+    expect(notesSummary([readyNote('a'), note({ id: 'b', research: true })], [])).toBe('2 notes · 1 research ready')
+  })
+})
+
+describe('isDossierNote', () => {
+  it('makes a dossier of a note with findings, a long note or one with many lines', () => {
+    expect(isDossierNote(note({ text: 'Tires?', findings: 'All-seasons are fine.' }))).toBe(true)
+    expect(isDossierNote(note({ text: 'x'.repeat(221) }))).toBe(true)
+    expect(isDossierNote(note({ text: 'a\nb\nc\nd\ne' }))).toBe(true)
+  })
+
+  it('keeps short notes compact, research requested or not', () => {
+    expect(isDossierNote(note({ text: 'x'.repeat(220) }))).toBe(false)
+    expect(isDossierNote(note({ text: `  ${'x'.repeat(220)}  ` }))).toBe(false)
+    expect(isDossierNote(note({ text: 'a\nb\nc\nd' }))).toBe(false)
+    expect(isDossierNote(note({ text: 'Heat pump or furnace?', research: true }))).toBe(false)
+  })
+})
+
+describe('layoutNotes', () => {
+  const dossier = (id: string) => note({ id, text: 'Tires?', findings: 'Fine.' })
+  const short = (id: string) => note({ id, text: 'Short' })
+  const ids = (items: ReturnType<typeof layoutNotes>) =>
+    items.map((item) => (item.kind === 'dossier' ? item.note.id : item.notes.map((n) => n.id)))
+
+  it('keeps the order, grouping short notes that sit together', () => {
+    const list = [short('a'), dossier('b'), short('c'), short('d'), short('e'), dossier('f'), short('g')]
+    expect(ids(layoutNotes(list))).toEqual([['a'], 'b', ['c', 'd', 'e'], 'f', ['g']])
+    expect(layoutNotes(list)[0]).toEqual({ kind: 'compact-row', notes: [list[0]] })
+    expect(layoutNotes(list)[1]).toEqual({ kind: 'dossier', note: list[1] })
+  })
+
+  it('handles only dossiers, only short notes and none', () => {
+    expect(ids(layoutNotes([dossier('a'), dossier('b')]))).toEqual(['a', 'b'])
+    expect(ids(layoutNotes([short('a'), short('b')]))).toEqual([['a', 'b']])
+    expect(layoutNotes([])).toEqual([])
+  })
+})
+
+describe('shortNoteDay', () => {
+  const now = new Date('2026-11-12T15:00:00-05:00')
+  it('says the day a note was written, briefly', () => {
+    expect(shortNoteDay('2026-11-12T09:14:00-05:00', now)).toBe('Today')
+    expect(shortNoteDay('2026-11-11T23:59:00-05:00', now)).toBe('Yesterday')
+    expect(shortNoteDay('2026-10-19T08:00:00-04:00', now)).toBe('Mon, Oct 19')
+    expect(shortNoteDay(undefined, now)).toBe('')
+  })
+})
+
+describe('followUpCount', () => {
+  it('counts follow-up questions for the findings line, nothing with none', () => {
+    expect(followUpCount(0)).toBe('')
+    expect(followUpCount(1)).toBe('1 follow-up')
+    expect(followUpCount(3)).toBe('3 follow-ups')
+  })
+})
+
+describe('note status filters', () => {
+  const pending = (id: string) => note({ id, research: true })
+  const scratch = (id: string) => note({ id })
+
+  it('puts each note in one bucket: ready findings, pending research, or scratch', () => {
+    expect(noteBucket(readyNote('a'))).toBe('ready')
+    expect(noteBucket(pending('b'))).toBe('pending')
+    expect(noteBucket(scratch('c'))).toBe('scratch')
+    // Findings kept after Research was switched off still count as ready.
+    expect(noteBucket(note({ id: 'd', research: false, findings: 'Old findings' }))).toBe('ready')
+  })
+
+  it('matches a note against a filter', () => {
+    expect(matchesNoteFilter(readyNote('a'), 'all')).toBe(true)
+    expect(matchesNoteFilter(readyNote('a'), 'ready')).toBe(true)
+    expect(matchesNoteFilter(readyNote('a'), 'pending')).toBe(false)
+    expect(matchesNoteFilter(pending('b'), 'pending')).toBe(true)
+    expect(matchesNoteFilter(scratch('c'), 'scratch')).toBe(true)
+    expect(matchesNoteFilter(scratch('c'), 'ready')).toBe(false)
+    // What quick capture has before the note exists: just whether Research is on.
+    expect(matchesNoteFilter({ research: true }, 'pending')).toBe(true)
+    expect(matchesNoteFilter({ research: false }, 'pending')).toBe(false)
+    expect(matchesNoteFilter({ research: false }, 'scratch')).toBe(true)
+  })
+
+  it('hides the chips while every note sits in one bucket', () => {
+    expect(noteFilterChips([], [])).toEqual([])
+    expect(noteFilterChips([scratch('a'), scratch('b')], [])).toEqual([])
+    expect(noteFilterChips([pending('a')], [])).toEqual([])
+  })
+
+  it('lists All and each bucket in use, with counts', () => {
+    const seen = { researchSeenAt: '2026-11-20T10:00:00.000Z' }
+    const list = [readyNote('a', seen), pending('b'), scratch('c'), scratch('d'), scratch('e')]
+    expect(noteFilterChips(list, [])).toEqual([
+      { id: 'all', label: 'All', count: 5 },
+      { id: 'ready', label: 'Ready', count: 1 },
+      { id: 'pending', label: 'Pending', count: 1 },
+      { id: 'scratch', label: 'Scratch', count: 3 },
+    ])
+    expect(noteFilterChips([pending('b'), scratch('c')], []).map((c) => c.id)).toEqual(['all', 'pending', 'scratch'])
+  })
+
+  it('marks Ready while findings or an answer have not been opened', () => {
+    const chips = noteFilterChips([readyNote('a'), scratch('b')], [])
+    expect(chips.find((c) => c.id === 'ready')).toEqual({ id: 'ready', label: 'Ready', count: 1, highlight: true })
+    const seen = readyNote('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    expect(noteFilterChips([seen, scratch('b')], []).find((c) => c.id === 'ready')?.highlight).toBeUndefined()
+    const answered: NoteFollowUp = { id: 'q1', noteId: 'a', question: 'And?', answer: 'Yes', answeredAt: '2026-11-20T12:00:00.000Z' }
+    expect(noteFilterChips([seen, scratch('b')], [answered]).find((c) => c.id === 'ready')?.highlight).toBe(true)
+  })
+
+  it('keeps the chip that is on, even once its last note has gone', () => {
+    // The one pending note was made into a task: only scratch notes are left, but Pending is still on.
+    expect(noteFilterChips([scratch('a'), scratch('b')], [], 'pending')).toEqual([
+      { id: 'all', label: 'All', count: 2 },
+      { id: 'pending', label: 'Pending', count: 0 },
+      { id: 'scratch', label: 'Scratch', count: 2 },
+    ])
+    expect(noteFilterChips([], [], 'ready')).toEqual([
+      { id: 'all', label: 'All', count: 0 },
+      { id: 'ready', label: 'Ready', count: 0 },
+    ])
+  })
+
+  it('keeps the chip that is on after adding a note it shows, else goes back to All', () => {
+    // Quick capture and the + sheet both add a note with no findings: Research on is pending, off is scratch.
+    expect(filterForNewNote('all', { research: true })).toBe('all')
+    expect(filterForNewNote('pending', { research: true })).toBe('pending')
+    expect(filterForNewNote('scratch', { research: false })).toBe('scratch')
+    expect(filterForNewNote('ready', { research: true })).toBe('all')
+    expect(filterForNewNote('ready', { research: false })).toBe('all')
+    expect(filterForNewNote('pending', { research: false })).toBe('all')
+    expect(filterForNewNote('scratch', { research: true })).toBe('all')
+  })
+
 })

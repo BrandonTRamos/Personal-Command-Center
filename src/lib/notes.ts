@@ -207,3 +207,116 @@ export function newResearchLabel(items: NewResearch[]): string {
   if (items.length === 1) return items[0].kind === 'answer' ? 'Answer ready' : 'Research ready'
   return `${items.length} research updates`
 }
+
+/**
+ * The Notes header: "5 notes", then what needs a look: "· 2 research ready" ("· 1 answer ready" when the one new thing
+ * is a follow-up answer), else "· 1 researching" while research is still being worked on.
+ */
+export function notesSummary(notes: Note[], followUps: NoteFollowUp[]): string {
+  const base = `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`
+  const fresh = newResearch(notes, followUps)
+  if (fresh.length === 1 && fresh[0].kind === 'answer') return `${base} · 1 answer ready`
+  if (fresh.length > 0) return `${base} · ${fresh.length} research ready`
+  const pending = notes.filter((n) => researchState(n) === 'requested').length
+  return pending > 0 ? `${base} · ${pending} researching` : base
+}
+
+// Layout: Research Dossiers and the compact grid (notes redesign 03).
+
+/** Text longer than this (trimmed) makes a note a full-width Dossier card. */
+const DOSSIER_TEXT = 220
+/** As many line breaks as this make a note a Dossier too. */
+const DOSSIER_LINE_BREAKS = 4
+
+/**
+ * Whether a note gets a full-width Dossier card: it has findings, or its text is long (over 220 characters, or 4 or
+ * more line breaks). Other notes go in the compact grid.
+ */
+export function isDossierNote(note: Pick<Note, 'findings' | 'text'>): boolean {
+  if (note.findings) return true
+  if (note.text.trim().length > DOSSIER_TEXT) return true
+  return (note.text.match(/\n/g)?.length ?? 0) >= DOSSIER_LINE_BREAKS
+}
+
+/** What the Notes list renders: a full-width Dossier card, or a run of short notes packed into the compact grid. */
+export type NoteLayoutItem = { kind: 'dossier'; note: Note } | { kind: 'compact-row'; notes: Note[] }
+
+/**
+ * The notes (newest first) as Dossier cards and compact rows: each Dossier note on its own, each run of short notes
+ * between them as one compact row, so the order stays exactly as given.
+ */
+export function layoutNotes(notes: Note[]): NoteLayoutItem[] {
+  const items: NoteLayoutItem[] = []
+  for (const note of notes) {
+    const last = items[items.length - 1]
+    if (isDossierNote(note)) items.push({ kind: 'dossier', note })
+    else if (last?.kind === 'compact-row') last.notes.push(note)
+    else items.push({ kind: 'compact-row', notes: [note] })
+  }
+  return items
+}
+
+/** A compact card's day for a note of Brandon's: "Today", "Yesterday", "Mon, Oct 19", or '' with no date. */
+export function shortNoteDay(iso: string | undefined, now: Date): string {
+  return iso ? dayLabel(new Date(iso), now) : ''
+}
+
+/** The Dossier's findings line adds "1 follow-up" / "3 follow-ups" ('' with none). */
+export function followUpCount(count: number): string {
+  if (count <= 0) return ''
+  return `${count} ${count === 1 ? 'follow-up' : 'follow-ups'}`
+}
+
+/** The Notes screen's status chips: every note, or one bucket. */
+export type NoteFilter = 'all' | 'ready' | 'pending' | 'scratch'
+
+export type NoteFilterChip = {
+  id: NoteFilter
+  label: string
+  count: number
+  /** True on Ready while a note has findings or a follow-up answer not yet opened. */
+  highlight?: boolean
+}
+
+const BUCKETS: { id: Exclude<NoteFilter, 'all'>; label: string }[] = [
+  { id: 'ready', label: 'Ready' },
+  { id: 'pending', label: 'Pending' },
+  { id: 'scratch', label: 'Scratch' },
+]
+
+/** Which chip a note sits under: research findings (ready), research asked for (pending), or neither (scratch). */
+export function noteBucket(note: Pick<Note, 'research' | 'findings'>): Exclude<NoteFilter, 'all'> {
+  const state = researchState(note)
+  return state === 'done' ? 'ready' : state === 'requested' ? 'pending' : 'scratch'
+}
+
+/** Whether a note shows under a chip. */
+export function matchesNoteFilter(note: Pick<Note, 'research' | 'findings'>, filter: NoteFilter): boolean {
+  return filter === 'all' || noteBucket(note) === filter
+}
+
+/**
+ * The chip to show after adding a note (quick capture or the + sheet): the one that's on while it shows the new note,
+ * else All, so the note just added is never hidden. A new note has no findings, so only Research decides its bucket.
+ */
+export function filterForNewNote(filter: NoteFilter, note: Pick<Note, 'research'>): NoteFilter {
+  return matchesNoteFilter(note, filter) ? filter : 'all'
+}
+
+/**
+ * The chip strip: All, then each bucket that has notes, with counts. None while every note sits in one bucket (the
+ * chips would add nothing), unless a bucket's chip is on: then it stays, even emptied, so it can be seen and cleared.
+ */
+export function noteFilterChips(notes: Note[], followUps: NoteFollowUp[], active: NoteFilter = 'all'): NoteFilterChip[] {
+  const counts = { ready: 0, pending: 0, scratch: 0 }
+  for (const n of notes) counts[noteBucket(n)]++
+  const used = BUCKETS.filter((b) => counts[b.id] > 0).length
+  if (used <= 1 && active === 'all') return []
+  const highlight = newResearch(notes, followUps).length > 0
+  return [
+    { id: 'all', label: 'All', count: notes.length },
+    ...BUCKETS.filter((b) => counts[b.id] > 0 || b.id === active).map(
+      (b): NoteFilterChip => ({ ...b, count: counts[b.id], ...(b.id === 'ready' && highlight ? { highlight } : {}) }),
+    ),
+  ]
+}

@@ -25,11 +25,15 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
-- [ ] `isDossierNote`, `layoutNotes`, and `shortNoteDay` in `src/lib/notes.ts` preserve newest-first order and partition findings/long notes vs. contiguous short notes cleanly, with unit tests in `src/lib/notes.test.ts`
-- [ ] Full-width `.note-dossier` cards display `New findings` / `New answer` when unseen, follow-up counts in findings meta, working inline `<AskFollowUp />`, and slim `Make task` footer (with 8s Undo intact)
-- [ ] Short pending and scratch notes pack into `.note-compact-grid` (2 columns on phone, responsive on desktop) with `Researching`, agent source, or short date tags, opening `NoteSheet` on tap while keeping `<Linkify>` links clickable
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
-- [ ] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `isDossierNote`, `layoutNotes`, and `shortNoteDay` in `src/lib/notes.ts` preserve newest-first order and partition findings/long notes vs. contiguous short notes cleanly, with unit tests in `src/lib/notes.test.ts`
+- [x] Full-width `.note-dossier` cards display `New findings` / `New answer` when unseen, follow-up counts in findings meta, working inline `<AskFollowUp />`, and slim `Make task` footer (with 8s Undo intact)
+- [x] Short pending and scratch notes pack into `.note-compact-grid` (2 columns on phone, responsive on desktop) with `Researching`, agent source, or short date tags, opening `NoteSheet` on tap while keeping `<Linkify>` links clickable
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
+- [x] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Done in PR #101 (https://github.com/BrandonTRamos/personal-command-center/pull/101), with review fixes folded in.

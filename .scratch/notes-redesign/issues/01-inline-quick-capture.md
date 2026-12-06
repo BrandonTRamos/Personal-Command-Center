@@ -19,12 +19,16 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
-- [ ] `notesSummary` in `src/lib/notes.ts` handles 0/1/N notes, unseen findings, unseen single answer, and pending researching counts, with unit tests in `src/lib/notes.test.ts`
-- [ ] `Notes.tsx` header subtitle renders `notesSummary(api.notes, api.followUps)` when `api.ready`
-- [ ] `.note-capture` renders directly under the header on phone and desktop with `"Jot a note or question…"`, 1-tap `✦ Research` (`aria-pressed`), and conditional `Add` button
-- [ ] Submitting via Enter or `Add` creates the note via `api.add` with the selected `research` flag, clears input, and resets the toggle; `+` still opens `NoteSheet`
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
-- [ ] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `notesSummary` in `src/lib/notes.ts` handles 0/1/N notes, unseen findings, unseen single answer, and pending researching counts, with unit tests in `src/lib/notes.test.ts`
+- [x] `Notes.tsx` header subtitle renders `notesSummary(api.notes, api.followUps)` when `api.ready`
+- [x] `.note-capture` renders directly under the header on phone and desktop with `"Jot a note or question…"`, 1-tap `✦ Research` (`aria-pressed`), and conditional `Add` button
+- [x] Submitting via Enter or `Add` creates the note via `api.add` with the selected `research` flag, clears input, and resets the toggle; `+` still opens `NoteSheet`
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/notes-redesign/mockup.png`
+- [x] `AGENTS.md` (Notes section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Done in PR #101 (https://github.com/BrandonTRamos/personal-command-center/pull/101), with review fixes folded in.

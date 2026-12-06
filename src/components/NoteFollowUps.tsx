@@ -42,9 +42,17 @@ export function FollowUpThread({ followUps, now, clamped = false }: { followUps:
 
 /**
  * "Ask Research agent a follow-up…" and Ask. Not a form of its own, since the note sheet is one: Enter asks instead of
- * saving the sheet.
+ * saving the sheet. `compact` (a Dossier card): one slim strip, the agent named in the placeholder.
  */
-export function AskFollowUp({ note, onAsk }: { note: Pick<Note, 'researchSource'> & { id: string }; onAsk: (question: string) => void }) {
+export function AskFollowUp({
+  note,
+  onAsk,
+  compact = false,
+}: {
+  note: Pick<Note, 'researchSource'> & { id: string }
+  onAsk: (question: string) => void
+  compact?: boolean
+}) {
   const [question, setQuestion] = useState('')
   const check = checkQuestion(question)
   const ask = () => {
@@ -59,20 +67,21 @@ export function AskFollowUp({ note, onAsk }: { note: Pick<Note, 'researchSource'
   }
   const label = askLabel(note)
   return (
-    <div className="note-ask">
+    <div className={compact ? 'note-ask note-ask-compact' : 'note-ask'}>
       <input
         className="field"
         type="text"
         enterKeyHint="send"
-        placeholder="Ask a follow-up…"
+        placeholder={compact ? `${label}…` : 'Ask a follow-up…'}
         aria-label={label}
         maxLength={QUESTION_MAX}
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
         onKeyDown={onKeyDown}
       />
-      <button type="button" className="btn primary" disabled={!check.ok} onClick={ask}>
+      <button type="button" className={compact ? 'note-ask-send' : 'btn primary'} disabled={!check.ok} onClick={ask}>
         Ask
+        {compact && <span aria-hidden="true">↵</span>}
       </button>
     </div>
   )

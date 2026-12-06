@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
+import { CheckSquareIcon, ChevronLeftIcon, HourglassIcon, PlusIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
@@ -11,18 +11,29 @@ import { NoteSheet } from '../components/NoteSheet'
 import { toISODate } from '../lib/dates'
 import {
   canAskFollowUp,
+  checkNote,
+  filterForNewNote,
   findingsMeta,
+  followUpCount,
   followUpsOf,
   latestResearchAt,
+  layoutNotes,
+  matchesNoteFilter,
   newResearch,
   noteLabel,
   noteMeta,
+  NOTE_TEXT_MAX,
+  noteFilterChips,
+  notesSummary,
   researchState,
+  shortNoteDay,
   taskFromNote,
+  type NewResearch,
+  type NoteFilter,
 } from '../lib/notes'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
-import type { NotesApi } from '../lib/useNotes'
+import type { NoteFields, NotesApi } from '../lib/useNotes'
 import { SearchButton } from '../components/SearchButton'
 
 type Props = {
@@ -67,7 +78,8 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   const deleteNote = api.notes.find((n) => n.id === deleteId)
   // Notes with findings or answers not yet opened ("New"; Today's pill). Opening one marks it seen, and so does an
   // answer arriving while it's open.
-  const unseen = new Set(newResearch(api.notes, api.followUps).map((r) => r.note.id))
+  // Which kind of new thing each note has, for its "New findings" / "New answer" pill.
+  const unseen = new Map(newResearch(api.notes, api.followUps).map((r) => [r.note.id, r.kind]))
   const { markSeen } = api
   const openId = editNote?.id
   const seenUpTo = editNote && unseen.has(editNote.id) ? latestResearchAt(editNote, followUpsOf(editNote.id, api.followUps)) : undefined
@@ -109,8 +121,35 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     setMoved(null)
   }
 
-  const count = api.notes.length
-  const summary = api.ready ? `${count} ${count === 1 ? 'note' : 'notes'}` : 'Loading…'
+  // Status chips (All, Ready, Pending, Scratch): one at a time; tapping the one that's on, or All, goes back to All.
+  const [filter, setFilter] = useState<NoteFilter>('all')
+  const chips = noteFilterChips(api.notes, api.followUps, filter)
+  const visible = api.notes.filter((n) => matchesNoteFilter(n, filter))
+  const filterLabel = chips.find((c) => c.id === filter)?.label ?? ''
+  // The visible notes as Dossier cards and runs of compact cards.
+  const blocks = layoutNotes(visible)
+  const summary = api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'
+
+  // Adds a note (quick capture or the + sheet) and shows it: back to All when the chip that's on would hide it.
+  const addNote = (fields: NoteFields) => {
+    api.add(fields)
+    setFilter((on) => filterForNewNote(on, fields))
+  }
+
+  // Quick capture: a one-line note (or research question) without opening the sheet.
+  const [draft, setDraft] = useState('')
+  const [draftResearch, setDraftResearch] = useState(false)
+  const captureRef = useRef<HTMLInputElement>(null)
+  const submitCapture = (event: FormEvent) => {
+    event.preventDefault()
+    const checked = checkNote({ text: draft })
+    if (!checked.ok) return
+    addNote({ text: checked.text, research: draftResearch })
+    setDraft('')
+    setDraftResearch(false)
+    // Add disappears with the text, so keep focus (and the phone keyboard) in the box for the next one.
+    captureRef.current?.focus()
+  }
 
   return (
     <>
@@ -138,6 +177,53 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
           </div>
         </header>
 
+        <form className="note-capture" onSubmit={submitCapture}>
+          <input
+            ref={captureRef}
+            className="note-capture-input"
+            type="text"
+            placeholder="Jot a note or question…"
+            aria-label="Quick capture note"
+            maxLength={NOTE_TEXT_MAX}
+            enterKeyHint="done"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            type="button"
+            className="note-capture-research"
+            aria-pressed={draftResearch}
+            onClick={() => setDraftResearch((on) => !on)}
+          >
+            <SparkIcon size={13} />
+            Research
+          </button>
+          {draft.trim().length > 0 && (
+            <button type="submit" className="note-capture-add">
+              Add
+            </button>
+          )}
+        </form>
+
+        {chips.length > 0 && (
+          <div className="note-filters" role="group" aria-label="Filter notes">
+            {chips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                className="note-filter"
+                aria-pressed={filter === chip.id}
+                data-highlight={chip.highlight && filter !== chip.id ? 'true' : undefined}
+                onClick={() => setFilter(chip.id === 'all' || chip.id === filter ? 'all' : chip.id)}
+              >
+                {chip.highlight && filter !== chip.id && <span className="note-filter-dot" aria-hidden="true" />}
+                {chip.label}
+                <span className="note-filter-count">{chip.count}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {moved && (
           <div className="task-undo" role="status">
             <span>Moved to Tasks: “{noteLabel(moved.note)}”</span>
@@ -147,40 +233,40 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
           </div>
         )}
 
-        {count > 0 ? (
+        {visible.length > 0 ? (
           <div className="note-list">
-            {api.notes.map((note) => (
-              <article key={note.id} className="card note-card" aria-label={noteLabel(note)}>
-                <RowOpen onOpen={() => setEditing({ id: note.id })}>
-                  {note.title && <h2 className="note-title">{note.title}</h2>}
-                  <p className="note-text">
-                    <Linkify text={note.text} />
-                  </p>
-                  <NoteResearch note={note} followUps={followUpsOf(note.id, api.followUps)} now={now} isNew={unseen.has(note.id)} />
-                </RowOpen>
-                {canAskFollowUp(note) && <AskFollowUp note={note} onAsk={(question) => api.ask(note.id, question)} />}
-                <footer className="note-foot">
-                  <span className="note-meta">
-                    {note.source && <SparkIcon size={13} />}
-                    {noteMeta(note, now)}
-                  </span>
-                  <button
-                    type="button"
-                    className="note-task-btn"
-                    aria-label={`Make “${noteLabel(note)}” a task`}
-                    onClick={() => makeTask(note)}
-                  >
-                    <CheckSquareIcon size={16} />
-                    Make it a task
-                  </button>
-                </footer>
-              </article>
-            ))}
+            {blocks.map((block) =>
+              block.kind === 'dossier' ? (
+                <NoteDossier
+                  key={block.note.id}
+                  note={block.note}
+                  followUps={followUpsOf(block.note.id, api.followUps)}
+                  now={now}
+                  unseen={unseen.get(block.note.id)}
+                  onOpen={() => setEditing({ id: block.note.id })}
+                  onAsk={(question) => api.ask(block.note.id, question)}
+                  onMakeTask={() => makeTask(block.note)}
+                />
+              ) : (
+                <div key={`row:${block.notes[0].id}`} className="note-compact-grid">
+                  {block.notes.map((note) => (
+                    <NoteMini key={note.id} note={note} now={now} onOpen={() => setEditing({ id: note.id })} />
+                  ))}
+                </div>
+              ),
+            )}
+          </div>
+        ) : filter !== 'all' ? (
+          <div className="empty note-filter-empty">
+            No {filterLabel} notes.{' '}
+            <button type="button" className="link" onClick={() => setFilter('all')}>
+              Show all
+            </button>
           </div>
         ) : (
           api.ready && (
             <div className="empty">
-              No notes yet. Tap + to write one; agents can add them too.
+              No notes yet. Jot one above, or tap + for a longer one; agents can add them too.
             </div>
           )
         )}
@@ -190,7 +276,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         <NoteSheet
           key={editing.id ?? 'new'}
           note={editNote}
-          onSave={(fields) => (editNote ? api.update(editNote.id, fields) : api.add(fields))}
+          onSave={(fields) => (editNote ? api.update(editNote.id, fields) : addNote(fields))}
           onClose={() => setEditing(null)}
           followUps={editNote ? followUpsOf(editNote.id, api.followUps) : undefined}
           onAsk={editNote ? (question) => api.ask(editNote.id, question) : undefined}
@@ -244,39 +330,112 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
 }
 
 /**
- * Under a note's text: "Research requested" while an agent hasn't answered, then its findings (first lines) and the
- * latest follow-up question (all of them are in the sheet).
+ * A full-width card for a note with findings or a long note: title and "New findings" / "New answer", the text's first
+ * lines, the findings with who posted them and how many follow-ups there are, the latest follow-up, the Ask strip
+ * (outside the tap-to-open area) and a slim footer with Make task.
  */
-function NoteResearch({ note, followUps, now, isNew }: { note: Note; followUps: NoteFollowUp[]; now: Date; isNew: boolean }) {
+function NoteDossier({
+  note,
+  followUps,
+  now,
+  unseen,
+  onOpen,
+  onAsk,
+  onMakeTask,
+}: {
+  note: Note
+  followUps: NoteFollowUp[]
+  now: Date
+  unseen?: NewResearch['kind']
+  onOpen: () => void
+  onAsk: (question: string) => void
+  onMakeTask: () => void
+}) {
   const state = researchState(note)
-  if (state === 'none') return null
-  if (state === 'requested') {
-    return (
-      <span className="note-research-tag">
-        <SearchIcon size={13} />
-        Research requested
-      </span>
-    )
-  }
-  const earlier = followUps.length - 1
+  const pill = unseen && <span className="note-new">{unseen === 'answer' ? 'New answer' : 'New findings'}</span>
+  const count = followUpCount(followUps.length)
   return (
-    <>
-      <div className="note-findings">
-        <span className="note-findings-who">
-          <SearchIcon size={13} />
-          {findingsMeta(note, now)}
-          {isNew && <span className="note-new">New</span>}
-        </span>
-        <p className="note-findings-text clamped">
-          <Linkify text={note.findings!} />
+    <article className="card note-dossier" aria-label={noteLabel(note)}>
+      <RowOpen onOpen={onOpen}>
+        {note.title && (
+          <div className="note-dossier-head">
+            <h2 className="note-title">{note.title}</h2>
+            {pill}
+          </div>
+        )}
+        <p className="note-text" data-clamp={state === 'done' ? 'short' : undefined}>
+          <Linkify text={note.text} />
         </p>
-      </div>
-      {earlier > 0 && (
-        <span className="note-follow-ups-more">
-          {earlier} earlier {earlier === 1 ? 'question' : 'questions'}
+        {state === 'requested' && (
+          <span className="note-research-tag">
+            <HourglassIcon size={13} />
+            Research requested
+          </span>
+        )}
+        {state === 'done' && (
+          <div className="note-findings">
+            <span className="note-findings-who">
+              <SparkIcon size={13} />
+              <span className="note-findings-meta">
+                {findingsMeta(note, now)}
+                {count && ` · ${count}`}
+              </span>
+              {!note.title && pill}
+            </span>
+            <p className="note-findings-text clamped">
+              <Linkify text={note.findings!} />
+            </p>
+          </div>
+        )}
+        {state === 'done' && <FollowUpThread followUps={followUps.slice(-1)} now={now} clamped />}
+      </RowOpen>
+      {canAskFollowUp(note) && <AskFollowUp note={note} onAsk={onAsk} compact />}
+      <footer className="note-foot">
+        <span className="note-meta">
+          {note.source && <SparkIcon size={13} />}
+          {noteMeta(note, now)}
         </span>
-      )}
-      <FollowUpThread followUps={followUps.slice(-1)} now={now} clamped />
-    </>
+        <button type="button" className="note-task-btn" aria-label={`Make “${noteLabel(note)}” a task`} onClick={onMakeTask}>
+          <CheckSquareIcon size={15} />
+          Make task
+        </button>
+      </footer>
+    </article>
+  )
+}
+
+/**
+ * A short note in the 2-column grid: a tag (Researching, the agent that added it, or the day), the title and the text's
+ * first lines. Tapping it opens the note's sheet (edit, Make it a task, Delete); links in it still open on their own.
+ */
+function NoteMini({ note, now, onOpen }: { note: Note; now: Date; onOpen: () => void }) {
+  const requested = researchState(note) === 'requested'
+  const day = shortNoteDay(note.createdAt, now)
+  return (
+    <article className="card note-mini" aria-label={noteLabel(note)}>
+      <RowOpen onOpen={onOpen}>
+        {requested ? (
+          <span className="note-mini-tag" data-tone="busy">
+            <HourglassIcon size={12} />
+            <span className="note-mini-tag-label">Researching</span>
+          </span>
+        ) : note.source ? (
+          <span className="note-mini-tag" data-tone="muted">
+            <SparkIcon size={12} />
+            <span className="note-mini-tag-label">{note.source}</span>
+          </span>
+        ) : (
+          day && (
+            <span className="note-mini-tag" data-tone="muted">
+              <span className="note-mini-tag-label">{day}</span>
+            </span>
+          )
+        )}
+        {note.title && <h2 className="note-mini-title">{note.title}</h2>}
+        <p className="note-mini-text" data-untitled={note.title ? undefined : 'true'}>
+          <Linkify text={note.text} />
+        </p>
+      </RowOpen>
+    </article>
   )
 }
