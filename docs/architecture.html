@@ -457,14 +457,16 @@ const FEATURES = [
     files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/lib/links.ts', 'src/screens/Today.tsx'],
   },
   {
-    id: 'day-switcher', area: 'Today', name: 'Swipe between days',
-    what: 'Swipe (phone) or arrows (desktop) to see another day\'s events and tasks; back to today on reopen.',
+    id: 'day-switcher', area: 'Today', name: 'Day Stepper & swipe between days',
+    what: 'On the phone, a Day Stepper above the day\'s cards (Today, Tomorrow · Sun, arrows, + Add task) or a sideways swipe shows another day\'s tasks and events, Tasks first; arrows on desktop. Back to today on reopen.',
     edges: [], extra: ['pwa'],
     flow: [
       'Entirely in the app: it already holds every task and synced event, so stepping days is just a different filter.',
+      'The stepper\'s pills and arrows come from dayStepperModel (dayView.ts) and set the same day offset the swipe steps, so the two always agree.',
+      '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
     ],
-    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts'],
+    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/screens/Today.tsx'],
   },
   {
     id: 'today-tasks', area: 'Today', name: 'Task checklist & swipe to complete',

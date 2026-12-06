@@ -1,15 +1,15 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
-import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
+import { CalendarIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { SettingsSheet } from '../components/SettingsSheet'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { useNow } from '../lib/now'
-import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
-import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
+import { addDays, greeting, headerDate, toISODate } from '../lib/dates'
+import { dayPhrase, dayStepperModel, dayTitle, eventsOn, shownDay, tasksOn, type DayStepperModel } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useInView } from '../lib/useInView'
 import { BriefActionSheet, BriefCheck, BriefHead, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
@@ -235,67 +235,19 @@ export function Today({
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
 
       <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
-        <div className="section-head">
-          <h2>
-            {title}
-            {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
-          </h2>
-          {!isToday && (
-            <button type="button" className="link" onClick={() => setOffset(0)}>
-              Back to today
-            </button>
-          )}
-        </div>
+        <DayStepper model={dayStepperModel(now, offset)} onChoose={setOffset}>
+          <button
+            type="button"
+            className="day-step-add"
+            aria-label={isToday ? 'Add task' : `Add task for ${title}`}
+            onClick={() => onAdd(isToday ? undefined : dayKey)}
+          >
+            <PlusIcon size={15} strokeWidth={2.5} />
+            Add task
+          </button>
+        </DayStepper>
 
-        <section className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
-          <div className="home-card-head">
-            <h3>Schedule</h3>
-            <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
-              Calendar
-              <ChevronRightIcon size={14} />
-            </button>
-          </div>
-          {dayEvents.length ? (
-            <div className="sched">
-              {dayEvents.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="sched-row"
-                  {...mergedAttr(e)}
-                  style={eventColors(e) as CSSProperties}
-                  onClick={() => setOpenEvent(e)}
-                >
-                  <span className="sched-time">{listTime(e)}</span>
-                  <span className="sched-bar" aria-hidden="true" />
-                  <span className="sched-text">
-                    <span className="sched-title">{e.title}</span>
-                    {e.where && <span className="sched-where">{e.where}</span>}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="home-empty">
-              {isToday ? 'Nothing else scheduled today.' : `Nothing scheduled ${dayPhrase(day, now)}.`}
-            </div>
-          )}
-        </section>
-
-        <section className="card home-card" aria-label={`Tasks ${dayPhrase(day, now)}`}>
-          <div className="home-card-head">
-            <h3>
-              Tasks{list.length > 0 && <span className="home-count">{list.length}</span>}
-            </h3>
-            <button
-              type="button"
-              className="icon-ghost"
-              aria-label={isToday ? 'Add task' : `Add task for ${title}`}
-              onClick={() => onAdd(isToday ? undefined : dayKey)}
-            >
-              <PlusIcon />
-            </button>
-          </div>
+        <section className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
           {list.length ? (
             // Touch and hold a row to drag it to another place; the Tasks tab shows the same order.
             <ReorderList
@@ -343,6 +295,42 @@ export function Today({
             All tasks
           </button>
         </section>
+
+        <section className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
+          <div className="home-card-head">
+            <h3>Schedule</h3>
+            <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
+              Calendar
+              <ChevronRightIcon size={14} />
+            </button>
+          </div>
+          {dayEvents.length ? (
+            <div className="sched">
+              {dayEvents.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="sched-row"
+                  {...mergedAttr(e)}
+                  style={eventColors(e) as CSSProperties}
+                  onClick={() => setOpenEvent(e)}
+                >
+                  <span className="sched-time">{listTime(e)}</span>
+                  <span className="sched-bar" aria-hidden="true" />
+                  <span className="sched-text">
+                    <span className="sched-title">{e.title}</span>
+                    {e.where && <span className="sched-where">{e.where}</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="home-empty">
+              {isToday ? 'Nothing else scheduled today.' : `Nothing scheduled ${dayPhrase(day, now)}.`}
+            </div>
+          )}
+        </section>
+
       </DaySwipe>
       {openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && (
@@ -372,6 +360,56 @@ export function Today({
           }}
         />
       )}
+    </div>
+  )
+}
+
+/**
+ * Today and the shown day as pills, with arrows to step past them, and an action on the right. Swiping the day's cards
+ * sideways steps the same offset, so the two always agree.
+ */
+function DayStepper({
+  model,
+  onChoose,
+  children,
+}: {
+  model: DayStepperModel
+  onChoose: (offset: number) => void
+  children: ReactNode
+}) {
+  const { prevOffset, nextOffset, pills } = model
+  return (
+    <div className="day-stepper">
+      <div className="day-step-days" role="group" aria-label="Choose day">
+        {pills.map((p) => (
+          <span key={p.offset} className="day-step-slot">
+            {p.active && prevOffset !== null && (
+              <button
+                type="button"
+                className="day-step-arrow"
+                aria-label="Previous day"
+                onClick={() => onChoose(prevOffset)}
+              >
+                <ChevronLeftIcon size={14} strokeWidth={2.5} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="day-step-pill"
+              aria-pressed={p.active}
+              onClick={() => onChoose(p.offset)}
+            >
+              {p.label}
+            </button>
+          </span>
+        ))}
+        {nextOffset !== null && (
+          <button type="button" className="day-step-arrow" aria-label="Next day" onClick={() => onChoose(nextOffset)}>
+            <ChevronRightIcon size={14} strokeWidth={2.5} />
+          </button>
+        )}
+      </div>
+      {children}
     </div>
   )
 }

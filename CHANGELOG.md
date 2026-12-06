@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-06
 
 ### Changed
+- On the phone, Today now has a day bar above its cards: Today, Tomorrow and arrows to step through days, in step with swiping sideways, and a "+ Add task" button that adds a task due on the day shown. The day's tasks now come first, with the schedule right below them, so today's tasks show without scrolling as far.
 - On the phone, Today's top is tighter: the date and greeting share one small line ("SAT, DEC 5 · GOOD MORNING"), and only the Settings and Search buttons sit beside it. The Light / Dark / System choice moved to a new Appearance switch at the top of Settings.
 - Today's Up next card now has its calendar's colour down its left edge, names the calendar beside the time and place, and marks the current time in the accent colour.
 

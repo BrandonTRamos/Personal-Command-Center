@@ -576,19 +576,10 @@ textarea.note-field { min-height: 180px; }
 .stack-20 { gap: 20px; }
 .stack-22 { gap: 22px; }
 
-.screen-head,
-.section-head {
+.screen-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-}
-
-.screen-head { align-items: flex-start; }
-.section-head.center { align-items: center; }
-
-.section-head h2 {
-  font-size: 18px;
-  font-weight: 700;
+  align-items: flex-start;
 }
 
 .section-actions {
@@ -3293,6 +3284,79 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .brief-list li .brief-check { margin: -6px -8px -6px 0; }
+
+/* Day Stepper above Today's day cards: Today and the shown day as pills, arrows to step on, + Add task on the right. */
+.day-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.day-step-days,
+.day-step-slot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-step-pill,
+.day-step-arrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.day-step-pill { padding: 0 11px; }
+.day-step-arrow { width: 30px; color: var(--text); }
+
+.day-step-pill[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* 44px-tall tap areas without making the row taller. */
+.day-step-pill::after,
+.day-step-arrow::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.day-step-add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-right: -4px;
+  padding: 0 4px;
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The Tasks card has no heading of its own: the stepper above names the day and adds tasks. */
+.home-tasks { padding-top: 4px; }
 
 /* Schedule and Tasks cards for the shown day. */
 .home-card {
