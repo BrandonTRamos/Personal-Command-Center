@@ -204,8 +204,17 @@
 .nw-stale { display: flex; align-items: center; gap: 4px; color: var(--text); font-weight: 700; }
 .nw-stale svg { flex-shrink: 0; }
 .nw-stale-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.nw-needs-update { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--chip); font-size: 14px; font-weight: 700; }
+/* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update →). */
+.nw-needs-update {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 44px; margin: 0; padding: 10px 14px; border-radius: 14px;
+  background: var(--danger-bg); border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); color: var(--danger);
+  font: inherit; font-size: 13px; font-weight: 800; text-align: left; cursor: pointer;
+}
+.nw-needs-update-text { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nw-needs-update-text > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nw-needs-update svg { flex-shrink: 0; }
+.nw-needs-update-cta { flex-shrink: 0; }
 
 /* The monthly reminder offer. */
 .nw-reminder { display: flex; flex-direction: column; gap: 12px; padding: 16px; }

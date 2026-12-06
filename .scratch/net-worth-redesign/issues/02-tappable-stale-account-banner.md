@@ -22,12 +22,12 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
-- [ ] `staleAge` and `staleBanner` in `src/lib/netWorth.ts` handle none/closed, 1 out-of-date account (`d`/`mo`/`yr` age buckets), 1 missing-balance account, and 2+ stale accounts (deterministic oldest/no-balance target), with unit tests in `src/lib/netWorthOutOfDate.test.ts`
-- [ ] Static `<p className="nw-needs-update">` is replaced by a full-width danger-tinted `<button className="nw-needs-update">` (`min-height: 44px`) with clock icon, `stale.label`, and `Update →`
-- [ ] Tapping the banner opens `AccountSheet` directly for `stale.accountId` (e.g. demo `Student loan`), and saving a current balance updates/clears the banner immediately
-- [ ] `scripts/net-worth-browser-check.mjs` is updated to assert the single-stale (`Student loan out of date (2 mo)`) and multi-stale (`2 accounts need updating`) banner text and verify clicking the banner opens `Student loan`'s `AccountSheet`
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
-- [ ] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `staleAge` and `staleBanner` in `src/lib/netWorth.ts` handle none/closed, 1 out-of-date account (`d`/`mo`/`yr` age buckets), 1 missing-balance account, and 2+ stale accounts (deterministic oldest/no-balance target), with unit tests in `src/lib/netWorthOutOfDate.test.ts`
+- [x] Static `<p className="nw-needs-update">` is replaced by a full-width danger-tinted `<button className="nw-needs-update">` (`min-height: 44px`) with clock icon, `stale.label`, and `Update →`
+- [x] Tapping the banner opens `AccountSheet` directly for `stale.accountId` (e.g. demo `Student loan`), and saving a current balance updates/clears the banner immediately
+- [x] `scripts/net-worth-browser-check.mjs` is updated to assert the single-stale (`Student loan out of date (2 mo)`) and multi-stale (`2 accounts need updating`) banner text and verify clicking the banner opens `Student loan`'s `AccountSheet`
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
+- [x] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
