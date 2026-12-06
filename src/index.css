@@ -373,6 +373,63 @@ h2 {
 .more-aws-dot[data-tone='busy'] { background: var(--busy); }
 .more-aws-dot[data-tone='danger'] { background: var(--danger); }
 
+/* Under the hub: Notifications & Settings, Appearance and Calendar sync, one card of 48px rows (mockup.png). */
+.more-body { display: flex; flex-direction: column; gap: 14px; }
+.more-util { display: flex; flex-direction: column; overflow: hidden; }
+.more-util-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.more-util-row + .more-util-row { border-top: 1px solid var(--divider); }
+button.more-util-row:active:not(:disabled) { background: var(--press); }
+button.more-util-row:disabled { cursor: default; }
+button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: var(--radius); }
+.more-util-label { min-width: 0; font-size: 14px; font-weight: 700; }
+.more-util-value {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  margin-right: -4px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Auto | Light | Dark: a small switch in the row, each segment's touch area stretched to the row's height. */
+.segmented.more-theme-seg { flex-shrink: 0; gap: 2px; padding: 2px; border-radius: 9px; }
+.segmented.more-theme-seg button {
+  position: relative;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.segmented.more-theme-seg button::after { content: ''; position: absolute; inset: -12px 0; }
+.more-theme-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.more-sync-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.more-sync-status[data-tone='ok'] { color: color-mix(in srgb, var(--ok) 80%, var(--text)); }
+.more-sync-status[data-tone='error'] { color: var(--danger); }
+
 .more-back { align-self: flex-start; gap: 2px; min-height: 44px; margin: -12px 0 8px -6px; }
 
 /* ---------- Orders (More > Orders) ---------- */

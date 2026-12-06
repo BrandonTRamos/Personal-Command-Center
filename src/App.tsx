@@ -249,7 +249,17 @@ function App() {
           />
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
-        {(page === 'more' || page === 'aws') && <More onNavigate={goTo} notes={notesApi.notes} followUps={notesApi.followUps} allTasks={allTasks} />}
+        {(page === 'more' || page === 'aws') && (
+          <More
+            onNavigate={goTo}
+            notes={notesApi.notes}
+            followUps={notesApi.followUps}
+            allTasks={allTasks}
+            onOpenSettings={() => setSettingsOpen(true)}
+            sync={sync}
+            now={now}
+          />
+        )}
         {page === 'notes' && (
           <Suspense fallback={<div className="screen">Loading notes…</div>}>
             <Notes api={notesApi} tasks={briefTasks} categories={categories} openNoteId={noteId} onOpened={noteOpened} onBack={() => goTo('more')} />

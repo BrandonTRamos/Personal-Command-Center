@@ -61,10 +61,18 @@ let pushGeneration = 0
 
 const listeners = new Set<(state: PushState) => void>()
 
-/** Lets an open toggle follow what the app-open update finds: on, off, or unable to verify while offline. */
+/**
+ * Lets an open toggle (and More's Notifications & Settings row) follow what the app-open update finds (on, off, or
+ * unable to verify while offline) and what the Settings toggle turns on or off.
+ */
 export function onPushStateChange(listener: (state: PushState) => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+function announce(state: PushState): PushState {
+  for (const listener of listeners) listener(state)
+  return state
 }
 
 /** The browser and the data client, for the rules in pushRegistration.ts. Work for `session` stops once it changes. */
@@ -173,15 +181,15 @@ export async function enablePush(): Promise<PushState> {
     const deps = appleDeps(notifications, session)
     const result = await enableApplePush(notifications, deps)
     if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
-    return result.state
+    return announce(result.state)
   }
   const session = pushGeneration
   const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
+  if (permission !== 'granted') return announce(permission === 'denied' ? 'blocked' : 'off')
   const deps = registrationDeps(session)
   const result = await enableDevice(deps)
   if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
-  return result.state
+  return announce(result.state)
 }
 
 /**
@@ -248,5 +256,5 @@ export function clearLocalPush(): Promise<void> {
 
 export async function disablePush(): Promise<PushState> {
   await cleanupDevice(true)
-  return 'off'
+  return announce('off')
 }

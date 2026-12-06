@@ -26,10 +26,10 @@
 
 **Status:** open
 
-- [ ] `More.tsx` renders the 3-row `.more-util` card below the AWS dashboard card
-- [ ] `Notifications & Settings` reflects live device push state (`Push on` / `Push off` / `Settings`, updating when toggled in Settings) and opens `SettingsSheet`
-- [ ] `Appearance` renders a 1-tap `Auto | Light | Dark` segmented switch (`useThemePref` / `setThemePref`) that switches themes immediately and fits cleanly on one line at 375px with ≥ 44px touch height
-- [ ] `Calendar sync` displays live `syncNowLabel` status with `.sync-dot` and triggers `syncNow()` on tap without duplicating `UpdateBanner` / `BuildBanner` polling
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
-- [ ] `AGENTS.md` (More section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `More.tsx` renders the 3-row `.more-util` card below the AWS dashboard card
+- [x] `Notifications & Settings` reflects live device push state (`Push on` / `Push off` / `Settings`, updating when toggled in Settings) and opens `SettingsSheet`
+- [x] `Appearance` renders a 1-tap `Auto | Light | Dark` segmented switch (`useThemePref` / `setThemePref`) that switches themes immediately and fits cleanly on one line at 375px with ≥ 44px touch height
+- [x] `Calendar sync` displays live `syncNowLabel` status with `.sync-dot` and triggers `syncNow()` on tap without duplicating `UpdateBanner` / `BuildBanner` polling
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
+- [x] `AGENTS.md` (More section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass

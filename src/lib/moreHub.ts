@@ -8,6 +8,7 @@ import { maintenanceGroups, maintenanceSections } from './maintenance'
 import { isClosed, staleBanner } from './netWorth'
 import { newResearch, researchQueue, shownNotes } from './notes'
 import { ordersSummary, outstandingGroups } from './orders'
+import type { PushState } from './pushRegistration'
 
 export type HubBadgeTone = 'danger' | 'ok' | 'busy' | 'neutral'
 export type HubBadge = { label: string; tone: HubBadgeTone }
@@ -125,4 +126,14 @@ export function awsHubSummary(instances: Instance[] | null, apps: AmplifyApp[] |
 
   if (!parts.length) return AWS_FALLBACK
   return { subtitle: parts.join(' · '), tone: danger ? 'danger' : busy ? 'busy' : 'ok' }
+}
+
+/**
+ * The Notifications & Settings row's value: this device's push state in two words, or just "Settings" while it's
+ * being checked (null), can't be verified or isn't possible here (demo mode, a browser without push).
+ */
+export function pushRowLabel(state: PushState | null): string {
+  if (state === 'on') return 'Push on'
+  if (state === 'off' || state === 'blocked') return 'Push off'
+  return 'Settings'
 }

@@ -269,3 +269,30 @@ export function syncPillLabel(
   const full = syncNowLabel(sync, now, press)
   return { text: syncPillText(sync, now, press), tone: full.tone, label: full.text }
 }
+
+function syncRowText(sync: SyncState, now: Date, press: { syncing: boolean; failed: boolean }): string {
+  if (press.syncing) return 'Syncing…'
+  if (press.failed) return 'Sync failed'
+  switch (sync.kind) {
+    case 'error':
+      return 'Sync error'
+    case 'waiting':
+      return 'Waiting for first sync'
+    case 'demo':
+      return 'Demo data'
+    case 'ok': {
+      const short = shortAgo(sync.syncedAt, now)
+      return short === 'now' ? 'Up to date' : `Synced ${short} ago`
+    }
+  }
+}
+
+/** The Calendar sync row on More: a few words beside the dot, with the full status line as its accessible label. */
+export function syncRowLabel(
+  sync: SyncState,
+  now: Date,
+  press: { syncing: boolean; failed: boolean },
+): { text: string; tone: 'ok' | 'error' | 'idle'; label: string } {
+  const full = syncNowLabel(sync, now, press)
+  return { text: syncRowText(sync, now, press), tone: full.tone, label: full.text }
+}

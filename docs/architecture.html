@@ -399,16 +399,17 @@ const FEATURES = [
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
-    edges: [],
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). Under them a utility card: Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
+    edges: ['pwa>appsync', 'appsync>calendarSync'],
     extra: ['pwa'],
     flow: [
       'Mobile and desktop use separate tab lists. Briefings has its unread dot, and More a dot while a note\'s research or an answer is unopened.',
       'Notes, House, Orders and Net worth keep More selected (mobileTabOf in tabs.ts, also when opened from a push, the research pill or Search) and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
-      'The hub\'s tiles come from moreHub.ts (pure, tested): Notes and House from what App already has loaded; Orders, Net worth and AWS from the copies saved on the device (useMoreCache.ts reads dataCache once), so More makes no request of its own and never runs the AWS check (each cost fetch is a $0.01 Cost Explorer request). A tile with nothing saved yet describes its page instead. Net worth shows only how many Accounts and how many are out of date, never an amount.',
+      'The hub\'s tiles come from moreHub.ts (pure, tested): Notes and House from what App already has loaded; Orders, Net worth and AWS from the copies saved on the device (useMoreCache.ts reads dataCache once), so the tiles make no request of their own and never run the AWS check (each cost fetch is a $0.01 Cost Explorer request). A tile with nothing saved yet describes its page instead. Net worth shows only how many Accounts and how many are out of date, never an amount.',
+      'The utility card: Notifications & Settings reads this device\'s push state through push.ts when More opens (pushState, the same check Settings makes; Web push or Apple push) and follows it (onPushStateChange, which the Settings toggle now announces too), shown by pushRowLabel ("Push on", "Push off", else "Settings"). Appearance writes the theme with setThemePref. Calendar sync shows syncRowLabel ("Synced 2m ago", "Up to date", "Syncing…") and a tap runs useSyncNow, the syncCalendars mutation that starts calendar-sync. App updates stay with the Refresh / TestFlight banners.',
       'Navigation runs locally; Notes, Orders, House and AWS keep their own data paths and lazy-loaded screens.',
     ],
-    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/lib/moreHub.ts', 'src/lib/useMoreCache.ts', 'src/App.tsx', 'src/screens/Notes.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
+    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/lib/moreHub.ts', 'src/lib/useMoreCache.ts', 'src/lib/events.ts', 'src/lib/push.ts', 'src/lib/theme.ts', 'src/App.tsx', 'src/screens/Notes.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
   },
   // Today
   {

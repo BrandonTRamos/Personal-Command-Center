@@ -29,6 +29,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On the phone's Today screen, the day bar's arrows and the × that closes the snooze choices are easier to tap: each now answers to a full fingertip-sized area around it.
 
 ### Added
+- On the phone, More now ends with a small settings card: Notifications & Settings says whether notifications are on for this phone ("Push on" / "Push off") and opens Settings; Appearance switches between Auto, Light and Dark in one tap; and Calendar sync shows when the calendars last synced ("Synced 2m ago") and syncs them again when tapped.
 - When the event on Up next has a call link, a `Join Meet ↗` / `Join Zoom ↗` / `Join Teams ↗` button sits right on the card, so you can join in one tap; tapping anywhere else on the card still opens the event's details.
 
 ## 2026-12-05

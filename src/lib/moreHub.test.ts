@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Note, NoteFollowUp, Order, Task } from '../data/types'
 import type { AmplifyApp, DeployJob } from './amplifyApps'
 import type { CostSnapshot, Instance } from './aws'
-import { awsHubSummary, houseHubSummary, netWorthHubSummary, notesHubSummary, ordersHubSummary } from './moreHub'
+import { awsHubSummary, houseHubSummary, netWorthHubSummary, notesHubSummary, ordersHubSummary, pushRowLabel } from './moreHub'
 
 const note = (over: Partial<Note>): Note => ({ id: over.id ?? 'n', text: 'x', ...over })
 
@@ -234,5 +234,22 @@ describe('awsHubSummary', () => {
     expect(awsHubSummary([inst({})], null, null)).toEqual({ subtitle: '1/1 EC2 up', tone: 'ok' })
     expect(awsHubSummary(null, null, cost())).toEqual({ subtitle: '$24.80 MTD', tone: 'ok' })
     expect(awsHubSummary(null, [], cost({ asOf: null, days: [] }))).toEqual({ subtitle: 'Instances, apps and costs', tone: 'muted' })
+  })
+})
+
+describe('pushRowLabel', () => {
+  it('says whether push is on or off for this device', () => {
+    expect(pushRowLabel('on')).toBe('Push on')
+    expect(pushRowLabel('off')).toBe('Push off')
+  })
+
+  it('counts notifications blocked on the device as off', () => {
+    expect(pushRowLabel('blocked')).toBe('Push off')
+  })
+
+  it('just says Settings while checking, when it can’t be verified or isn’t available here', () => {
+    expect(pushRowLabel(null)).toBe('Settings')
+    expect(pushRowLabel('unverified')).toBe('Settings')
+    expect(pushRowLabel('unavailable')).toBe('Settings')
   })
 })
