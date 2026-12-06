@@ -49,7 +49,7 @@ export type BriefingsApi = {
 
 function useLocalBriefings(): BriefingsApi {
   const [items, setItems] = useState<Briefing[]>(() => mockBriefings(new Date()))
-  const load = useCallback(async (b: Briefing) => mockBriefingHtml(b.id), [])
+  const load = useCallback(async (b: Briefing) => mockBriefingHtml(b.id, b.title), [])
   const markRead = useCallback(
     (id: string) => setItems((prev) => prev.map((b) => (b.id === id ? { ...b, readAt: new Date().toISOString() } : b))),
     [],

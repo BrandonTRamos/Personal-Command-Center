@@ -868,8 +868,9 @@ const FEATURES = [
       'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access. The same trusted head keeps text at the page\'s own size when an iPhone is turned (text-size-adjust), so it isn\'t left enlarged after landscape.',
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
       'Opening one marks it read at once; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
+      'On the phone the screen leads with a hero card for the newest unread briefing (else the newest), with its category, a read time and the opening lines, worked out on the device from the page already saved for offline reading (briefingPreview, useBriefingPreviews): no extra requests and no schema change.',
     ],
-    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts'],
+    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/useBriefingPreviews.ts', 'src/components/BriefingParts.tsx'],
   },
   {
     id: 'briefing-expiry', area: 'Briefings', name: 'Briefings kept 3 days',

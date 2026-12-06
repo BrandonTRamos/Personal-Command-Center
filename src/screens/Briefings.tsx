@@ -1,6 +1,7 @@
-import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
+import { BriefingHero, BriefingRow, BriefingTabs } from '../components/BriefingParts'
 import { NavTitle } from '../components/NavTitle'
-import { groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
+import { featuredBriefing, groupBriefings, KEEP_DAYS, previewKey, splitBriefings } from '../lib/briefings'
+import { useBriefingPreviews } from '../lib/useBriefingPreviews'
 import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import { useInView } from '../lib/useInView'
@@ -12,13 +13,15 @@ type Props = {
   onOpen: (id: string) => void
 }
 
-/** The newest few briefings, then the older ones under a tab per category, by day. */
+/** The briefing to read first on a card of its own, then the next few, then the older ones under a tab per category, by day. */
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const { briefings, emptyText } = api
   const unread = briefings.filter((b) => !b.readAt).length
-  const { latest, tabs } = splitBriefings(briefings)
+  const previews = useBriefingPreviews(briefings, api.load)
+  const hero = featuredBriefing(briefings)
+  const { latest, tabs } = splitBriefings(briefings.filter((b) => b.id !== hero?.id))
   const [tab, setTab] = useBriefingTab(tabs)
   const older = tabs.some((t) => t.items.length > 0)
 
@@ -36,6 +39,8 @@ export function Briefings({ api, onOpen }: Props) {
         </div>
         <SearchButton />
       </header>
+
+      {hero && <BriefingHero briefing={hero} preview={previews.get(previewKey(hero))} onOpen={() => onOpen(hero.id)} />}
 
       {latest.length > 0 && (
         <section className="stack-6" aria-label="Latest">

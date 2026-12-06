@@ -1,8 +1,15 @@
 import type { CSSProperties } from 'react'
 import type { Briefing } from '../data/types'
-import { briefingMeta, briefingTime, categoryLabel, type BriefingTab } from '../lib/briefings'
+import {
+  briefingMeta,
+  briefingTime,
+  categoryLabel,
+  dayLabel,
+  type BriefingPreview,
+  type BriefingTab,
+} from '../lib/briefings'
 import { useNow } from '../lib/now'
-import { ChevronRightIcon, NewspaperIcon } from './Icons'
+import { ChevronRightIcon, NewspaperIcon, SparkIcon } from './Icons'
 
 type RowProps = {
   briefing: Briefing
@@ -32,6 +39,49 @@ export function BriefingRow({ briefing: b, selected, showCategory, onOpen }: Row
         </span>
       </span>
       {!b.readAt && <span className="sr-only">Unread</span>}
+    </button>
+  )
+}
+
+/**
+ * Briefings screen: the briefing it leads with (`featuredBriefing`) on the brief's dark card, with its category, read
+ * time and opening lines once its page has loaded.
+ */
+export function BriefingHero({
+  briefing: b,
+  preview,
+  onOpen,
+}: {
+  briefing: Briefing
+  preview?: BriefingPreview
+  onOpen: () => void
+}) {
+  const now = useNow()
+  const unread = !b.readAt
+  const category = categoryLabel(b.category)
+  const state = unread ? 'Unread' : 'Latest'
+  return (
+    <button type="button" className="bf-hero" data-unread={unread} onClick={onOpen}>
+      <span className="bf-hero-top">
+        <span className="bf-hero-state">
+          {unread && <span className="bf-hero-dot" aria-hidden="true" />}
+          {category ? `${state} · ${category}` : state}
+        </span>
+        {preview?.readMinutes != null && <span className="bf-hero-rt">{preview.readMinutes} min read</span>}
+      </span>
+      <span className="bf-hero-title">{b.title}</span>
+      {preview?.deck && <span className="bf-hero-deck">{preview.deck}</span>}
+      <span className="bf-hero-foot">
+        <span className="bf-hero-meta">
+          <SparkIcon size={12} />
+          <span>
+            {b.source} · {dayLabel(new Date(b.publishedAt), now)}, {briefingTime(b)}
+          </span>
+        </span>
+        <span className="bf-hero-cta" aria-hidden="true">
+          Read →
+        </span>
+      </span>
     </button>
   )
 }

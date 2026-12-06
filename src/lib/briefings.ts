@@ -114,3 +114,99 @@ export function groupBriefings(list: Briefing[], now: Date): { label: string; it
 }
 
 export const newestFirst = (a: Briefing, b: Briefing) => b.publishedAt.localeCompare(a.publishedAt)
+
+/** What a list or the hero card can say about a briefing before it's opened, read from its saved page. */
+export type BriefingPreview = {
+  /** The opening prose as plain text, cut on a word to about 160 characters; '' when the page has none. */
+  deck: string
+  /** Minutes to read at about 220 words a minute (at least 1), or null under 20 words. */
+  readMinutes: number | null
+}
+
+/** Previews are per page: a briefing republished under the same id (same agent and key) gets a new one. */
+export const previewKey = (b: Briefing) => `${b.id}@${b.publishedAt}`
+
+const WORDS_PER_MINUTE = 220
+const DECK_LENGTH = 160
+/** A cut on a word ending earlier than this cuts mid-word instead, so a deck isn't left short by one long word. */
+const DECK_MIN = 100
+
+/** The text, or its first 160 characters or so ending on a whole word and an ellipsis. */
+function deckOf(text: string): string {
+  if (text.length <= DECK_LENGTH) return text
+  // Up to one character past the limit, so a word ending right at it is kept.
+  const space = text.lastIndexOf(' ', DECK_LENGTH)
+  const cut = text.slice(0, space > DECK_MIN ? space : DECK_LENGTH)
+  return `${cut.replace(/[\s,;:]+$/, '')}…`
+}
+const MIN_WORDS = 20
+
+// Parts of a page that aren't prose: their contents go too, not just the tags.
+const NOT_PROSE = /<!--[\s\S]*?(?:-->|$)|<(head|style|script|noscript|svg)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi
+
+// Tags that start a new line on the page, so the words either side of them stay apart. Other tags join up ("<b>Up</b>date").
+const BLOCK_TAG =
+  /<\/?(?:address|article|aside|blockquote|br|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|td|th|tr|ul)\b[^>]*>/gi
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  middot: '·',
+  bull: '•',
+}
+
+/** "&amp;" → "&", "&#39;" → "'", "&#x2603;" → "☃"; unknown names stay as written. One pass, so "&amp;lt;" → "&lt;". */
+function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
+    if (name[0] === '#') {
+      const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
+    }
+    return ENTITIES[name.toLowerCase()] ?? whole
+  })
+}
+
+/** Markup to plain text with single spaces. */
+const plainText = (html: string) =>
+  decodeEntities(html.replace(BLOCK_TAG, ' ').replace(/<[^>]*>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** Letters and digits only, lower case: "Markets: Digest!" and "markets digest" are the same. */
+const sameWords = (a: string, b: string) => {
+  const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+  return key(a) === key(b)
+}
+
+// The first <h1> or <h2> on the page, with only markup before it.
+const LEADING_HEADING = /^((?:\s|<[^>]*>)*)<(h[12])\b[^>]*>([\s\S]*?)<\/\2\s*>/i
+
+/** A plain-text deck and read time from a briefing's HTML. Plain string work: nothing in the page runs. */
+export function briefingPreview(html: string, title?: string): BriefingPreview {
+  let body = html.replace(NOT_PROSE, ' ')
+  const heading = LEADING_HEADING.exec(body)
+  if (title && heading && sameWords(plainText(heading[3]), title)) body = heading[1] + ' ' + body.slice(heading[0].length)
+  const text = plainText(body)
+  const words = text.split(' ').filter(Boolean).length
+  return {
+    deck: deckOf(text),
+    readMinutes: words >= MIN_WORDS ? Math.max(1, Math.round(words / WORDS_PER_MINUTE)) : null,
+  }
+}
+
+/** The briefing the Briefings screen leads with: the newest unread one, else the newest, else none. */
+export function featuredBriefing(list: Briefing[]): Briefing | null {
+  const sorted = [...list].sort(newestFirst)
+  return sorted.find((b) => !b.readAt) ?? sorted[0] ?? null
+}

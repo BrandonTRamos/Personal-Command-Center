@@ -2562,6 +2562,91 @@ button.event-chip { border-left: 4px solid var(--c); }
 .bf-row[data-unread='true'] .bf-title { font-weight: 800; }
 .bf-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
 
+/* Briefings screen: the briefing to read first, on the brief's dark card. */
+.bf-hero {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--brief-border);
+  border-radius: var(--radius);
+  background: var(--brief-bg);
+  color: var(--brief-text);
+  text-align: left;
+}
+
+.bf-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bf-hero-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--brief-label);
+}
+
+.bf-hero[data-unread='true'] .bf-hero-state { color: var(--brief-action); }
+
+.bf-hero-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.bf-hero-rt { flex-shrink: 0; color: var(--brief-text); }
+
+.bf-hero-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.bf-hero-deck {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--brief-label);
+}
+
+.bf-hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--brief-rule);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bf-hero-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--brief-label);
+}
+
+.bf-hero-meta svg { flex-shrink: 0; }
+.bf-hero-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bf-hero-cta { flex-shrink: 0; font-size: 13px; color: var(--brief-text); }
+
 /* Today screen: newest unread briefing. */
 .bf-latest {
   width: 100%;
@@ -3103,6 +3188,9 @@ button.event-chip { border-left: 4px solid var(--c); }
 /* Press feedback: a row highlights while it's held, cards give a little, buttons dim. */
 .swipe-content:has(.row-open:active, .task-row-due:active) { background: color-mix(in srgb, var(--card), var(--text) 5%); }
 .bf-row:active { opacity: 0.6; }
+.bf-hero { transition: transform 120ms ease; }
+.bf-hero:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) { .bf-hero { transition: none; } .bf-hero:active { transform: none; } }
 .event-chip { transition: transform 120ms ease; }
 .event-chip:active { transform: scale(0.98); }
 .icon-btn:active,
