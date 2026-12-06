@@ -1,9 +1,16 @@
-import { BriefingHero, BriefingRow, BriefingTabs } from '../components/BriefingParts'
+import { useState } from 'react'
+import { BriefingCategoryPills, BriefingHero, BriefingRow } from '../components/BriefingParts'
 import { NavTitle } from '../components/NavTitle'
-import { featuredBriefing, groupBriefings, KEEP_DAYS, previewKey, splitBriefings } from '../lib/briefings'
+import {
+  briefingCategoryTabs,
+  featuredBriefing,
+  groupBriefings,
+  KEEP_DAYS,
+  previewKey,
+  type BriefingCategoryFilter,
+} from '../lib/briefings'
 import { useBriefingPreviews } from '../lib/useBriefingPreviews'
 import { useNow } from '../lib/now'
-import { useBriefingTab } from '../lib/useBriefingTab'
 import { useInView } from '../lib/useInView'
 import type { BriefingsApi } from '../lib/useBriefings'
 import { SearchButton } from '../components/SearchButton'
@@ -13,7 +20,7 @@ type Props = {
   onOpen: (id: string) => void
 }
 
-/** The briefing to read first on a card of its own, then the next few, then the older ones under a tab per category, by day. */
+/** The briefing to read first on a card of its own, then the rest under All / category pills, by day. */
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
@@ -21,9 +28,10 @@ export function Briefings({ api, onOpen }: Props) {
   const unread = briefings.filter((b) => !b.readAt).length
   const previews = useBriefingPreviews(briefings, api.load)
   const hero = featuredBriefing(briefings)
-  const { latest, tabs } = splitBriefings(briefings.filter((b) => b.id !== hero?.id))
-  const [tab, setTab] = useBriefingTab(tabs)
-  const older = tabs.some((t) => t.items.length > 0)
+  const tabs = briefingCategoryTabs(briefings, hero?.id)
+  const [picked, setPicked] = useState<BriefingCategoryFilter>('all')
+  // All when nothing else is picked, or the picked one has gone (Other, once its last briefing expires).
+  const tab = tabs.find((t) => t.id === picked) ?? tabs[0]
 
   return (
     <div className="screen stack-20">
@@ -42,37 +50,31 @@ export function Briefings({ api, onOpen }: Props) {
 
       {hero && <BriefingHero briefing={hero} preview={previews.get(previewKey(hero))} onOpen={() => onOpen(hero.id)} />}
 
-      {latest.length > 0 && (
-        <section className="stack-6" aria-label="Latest">
-          <h2 className="group-head">Latest</h2>
-          <div className="card bf-list">
-            {latest.map((b) => (
-              <BriefingRow key={b.id} briefing={b} showCategory onOpen={() => onOpen(b.id)} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {older && (
+      {/* With only one briefing the hero shows it all. */}
+      {briefings.length > 1 && (
         <section className="stack-16" aria-label="By category">
-          <BriefingTabs tabs={tabs} active={tab} onChange={setTab} />
+          <BriefingCategoryPills tabs={tabs} active={tab.id} onChange={setPicked} />
           {groupBriefings(tab.items, now).map((g) => (
             <section key={g.label} className="stack-6" aria-label={g.label}>
               <h2 className="group-head">{g.label}</h2>
               <div className="card bf-list">
                 {g.items.map((b) => (
-                  <BriefingRow key={b.id} briefing={b} onOpen={() => onOpen(b.id)} />
+                  <BriefingRow
+                    key={b.id}
+                    briefing={b}
+                    showCategory={tab.id === 'all'}
+                    preview={previews.get(previewKey(b))}
+                    onOpen={() => onOpen(b.id)}
+                  />
                 ))}
               </div>
             </section>
           ))}
-          {tab.items.length === 0 && <div className="empty">No other {tab.label.toLowerCase()} briefings.</div>}
+          {tab.items.length === 0 && <div className="empty">No {tab.label.toLowerCase()} briefings yet.</div>}
         </section>
       )}
 
-      {briefings.length === 0 && (
-        <div className="empty">{emptyText}</div>
-      )}
+      {briefings.length === 0 && <div className="empty">{emptyText}</div>}
     </div>
   )
 }

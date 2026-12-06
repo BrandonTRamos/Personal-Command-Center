@@ -5,6 +5,8 @@ import {
   briefingTime,
   categoryLabel,
   dayLabel,
+  type BriefingCategoryFilter,
+  type BriefingCategoryTab,
   type BriefingPreview,
   type BriefingTab,
 } from '../lib/briefings'
@@ -14,13 +16,15 @@ import { ChevronRightIcon, NewspaperIcon, SparkIcon } from './Icons'
 type RowProps = {
   briefing: Briefing
   selected?: boolean
-  /** Put the category before the agent (in Latest, where briefings of every kind are mixed). */
+  /** Put the category before the agent (where briefings of every kind are mixed). */
   showCategory?: boolean
+  /** Opening lines and read time, once its page has loaded; left out until then. */
+  preview?: BriefingPreview
   onOpen: () => void
 }
 
-/** One briefing in a list: unread dot, title, agent and time. */
-export function BriefingRow({ briefing: b, selected, showCategory, onOpen }: RowProps) {
+/** One briefing in a list: unread dot, title, its opening lines, then category, agent, time and read time. */
+export function BriefingRow({ briefing: b, selected, showCategory, preview, onOpen }: RowProps) {
   const category = showCategory ? categoryLabel(b.category) : undefined
   return (
     <button
@@ -33,9 +37,12 @@ export function BriefingRow({ briefing: b, selected, showCategory, onOpen }: Row
       <span className="bf-dot" aria-hidden="true" />
       <span className="bf-text">
         <span className="bf-title">{b.title}</span>
+        {preview?.deck && <span className="bf-snippet">{preview.deck}</span>}
         <span className="bf-meta">
           {category && `${category} · `}
+          <SparkIcon size={11} />
           {b.source} · {briefingTime(b)}
+          {preview?.readMinutes != null && ` · ${preview.readMinutes} min`}
         </span>
       </span>
       {!b.readAt && <span className="sr-only">Unread</span>}
@@ -86,7 +93,7 @@ export function BriefingHero({
   )
 }
 
-/** News / Film / Social / Personal switch for the briefings under Latest, with a dot on tabs holding unread ones. */
+/** Desktop: News / Film / Social / Personal switch for the briefings under Latest, with a dot on tabs holding unread ones. */
 export function BriefingTabs({
   tabs,
   active,
@@ -107,6 +114,42 @@ export function BriefingTabs({
         <button key={t.id} type="button" aria-pressed={t.id === active.id} onClick={() => onChange(t.id)}>
           {t.label}
           {t.unread > 0 && (
+            <>
+              <span className="bf-tab-dot" aria-hidden="true" />
+              <span className="sr-only">, {t.unread} unread</span>
+            </>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Briefings screen, under the hero card: All / News / Film / Social / Personal (and Other while it has something)
+ * pills that scroll sideways, one picked at a time; a dot on the others while they hold unread briefings.
+ */
+export function BriefingCategoryPills({
+  tabs,
+  active,
+  onChange,
+}: {
+  tabs: BriefingCategoryTab[]
+  active: BriefingCategoryFilter
+  onChange: (id: BriefingCategoryFilter) => void
+}) {
+  return (
+    <div className="bf-cats" role="group" aria-label="Category">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className="bf-cat"
+          aria-pressed={t.id === active}
+          onClick={() => onChange(t.id)}
+        >
+          {t.label}
+          {t.id !== active && t.unread > 0 && (
             <>
               <span className="bf-tab-dot" aria-hidden="true" />
               <span className="sr-only">, {t.unread} unread</span>

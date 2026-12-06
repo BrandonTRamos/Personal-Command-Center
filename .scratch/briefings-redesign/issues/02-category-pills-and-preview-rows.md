@@ -27,10 +27,10 @@
 
 **Status:** open
 
-- [ ] `briefingCategoryTabs` in `src/lib/briefings.ts` excludes `heroId` from `All`, includes all matching briefings in specific category tabs, excludes `heroId` from pill unread counts, and only appends `Other` when needed, with unit tests in `src/lib/briefings.test.ts`
-- [ ] Phone `Briefings.tsx` renders `BriefingCategoryPills` below `BriefingHero` (omitted when only 1 briefing exists) and groups the active tab's items by day with zero hero duplication on `All`
-- [ ] `BriefingRow` renders top-aligned unread dots, softer read titles, 2-line preview snippets, spark source icon, and compact read-time when previews are available (gracefully omitted while loading)
-- [ ] `BriefingsDesktop.tsx` remains split-pane and renders cleanly with optional row previews
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/briefings-redesign/mockup.png`
-- [ ] `AGENTS.md` (Briefings section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `briefingCategoryTabs` in `src/lib/briefings.ts` excludes `heroId` from `All`, includes all matching briefings in specific category tabs, excludes `heroId` from pill unread counts, and only appends `Other` when needed, with unit tests in `src/lib/briefings.test.ts`
+- [x] Phone `Briefings.tsx` renders `BriefingCategoryPills` below `BriefingHero` (omitted when only 1 briefing exists) and groups the active tab's items by day with zero hero duplication on `All`
+- [x] `BriefingRow` renders top-aligned unread dots, softer read titles, 2-line preview snippets, spark source icon, and compact read-time when previews are available (gracefully omitted while loading)
+- [x] `BriefingsDesktop.tsx` remains split-pane and renders cleanly with optional row previews
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/briefings-redesign/mockup.png`
+- [x] `AGENTS.md` (Briefings section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass

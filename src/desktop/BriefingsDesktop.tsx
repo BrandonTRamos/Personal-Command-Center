@@ -1,8 +1,9 @@
 import { BriefingFrame } from '../components/BriefingFrame'
 import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
 import { TrashIcon } from '../components/Icons'
-import { briefingMeta, groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
+import { briefingMeta, groupBriefings, KEEP_DAYS, previewKey, splitBriefings } from '../lib/briefings'
 import { useNow } from '../lib/now'
+import { useBriefingPreviews } from '../lib/useBriefingPreviews'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import type { BriefingsApi } from '../lib/useBriefings'
 
@@ -19,6 +20,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
   const now = useNow()
   const { briefings, emptyText } = api
   const unread = briefings.filter((b) => !b.readAt).length
+  const previews = useBriefingPreviews(briefings, api.load)
   const selected = briefings.find((b) => b.id === selectedId) ?? briefings[0]
   const { latest, tabs } = splitBriefings(briefings)
   const [tab, setTab] = useBriefingTab(tabs)
@@ -47,6 +49,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
                   key={b.id}
                   briefing={b}
                   showCategory
+                  preview={previews.get(previewKey(b))}
                   selected={b.id === selected?.id}
                   onOpen={() => onSelect(b.id)}
                 />
@@ -62,6 +65,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
                       <BriefingRow
                         key={b.id}
                         briefing={b}
+                        preview={previews.get(previewKey(b))}
                         selected={b.id === selected?.id}
                         onOpen={() => onSelect(b.id)}
                       />

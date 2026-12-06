@@ -210,3 +210,45 @@ export function featuredBriefing(list: Briefing[]): Briefing | null {
   const sorted = [...list].sort(newestFirst)
   return sorted.find((b) => !b.readAt) ?? sorted[0] ?? null
 }
+
+/** Which pill is picked under the Briefings screen's hero card. */
+export type BriefingCategoryFilter = 'all' | BriefingCategory | typeof OTHER.id
+
+export type BriefingCategoryTab = {
+  id: BriefingCategoryFilter
+  label: string
+  items: Briefing[]
+  unread: number
+}
+
+/**
+ * The Briefings screen's pills under the hero card: All (everything but the hero, which sits just above), then a tab
+ * per category with every briefing in it, the hero too, so a category never looks empty while it has one, and Other
+ * only while something has no known category. Newest first. A tab's unread count leaves the hero out, so its dot only shows for unread briefings below the hero.
+ */
+export function briefingCategoryTabs(list: Briefing[], heroId?: string): BriefingCategoryTab[] {
+  const sorted = [...list].sort(newestFirst)
+  const tab = (id: BriefingCategoryFilter, label: string, items: Briefing[]): BriefingCategoryTab => ({
+    id,
+    label,
+    items,
+    unread: items.filter((b) => !b.readAt && b.id !== heroId).length,
+  })
+  const tabs = [
+    tab(
+      'all',
+      'All',
+      sorted.filter((b) => b.id !== heroId),
+    ),
+    ...BRIEFING_CATEGORIES.map((c) =>
+      tab(
+        c.id,
+        c.label,
+        sorted.filter((b) => b.category === c.id),
+      ),
+    ),
+  ]
+  const other = sorted.filter((b) => !b.category || !isBriefingCategory(b.category))
+  if (other.length) tabs.push(tab(OTHER.id, OTHER.label, other))
+  return tabs
+}

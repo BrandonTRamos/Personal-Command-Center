@@ -1488,9 +1488,10 @@ textarea.note-field { min-height: 180px; }
 .segmented button[aria-pressed='true'] .seg-count { color: var(--text-muted); }
 
 /* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways. Notes' status
-   chips (All, Ready, Pending, Scratch) share these rules. */
+   chips (All, Ready, Pending, Scratch) and Briefings' category pills (All, News, Film, …) share these rules. */
 .task-filters,
-.note-filters {
+.note-filters,
+.bf-cats {
   /* A scroll box in the screen's flex column would otherwise shrink to nothing when the list is long. */
   flex: none;
   display: flex;
@@ -1504,9 +1505,11 @@ textarea.note-field { min-height: 180px; }
   padding: 6px 20px;
 }
 .task-filters::-webkit-scrollbar,
-.note-filters::-webkit-scrollbar { display: none; }
+.note-filters::-webkit-scrollbar,
+.bf-cats::-webkit-scrollbar { display: none; }
 .task-filter,
-.note-filter {
+.note-filter,
+.bf-cat {
   position: relative;
   flex-shrink: 0;
   display: inline-flex;
@@ -1524,15 +1527,18 @@ textarea.note-field { min-height: 180px; }
   white-space: nowrap;
 }
 .task-filter::after,
-.note-filter::after {
+.note-filter::after,
+.bf-cat::after {
   content: '';
   position: absolute;
   inset: -6px 0;
 }
 .task-filter:active,
-.note-filter:active { opacity: 0.6; }
+.note-filter:active,
+.bf-cat:active { opacity: 0.6; }
 .task-filter[aria-pressed='true'],
-.note-filter[aria-pressed='true'] {
+.note-filter[aria-pressed='true'],
+.bf-cat[aria-pressed='true'] {
   border-color: transparent;
   background: var(--ink);
   color: var(--on-ink);
@@ -2505,7 +2511,10 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .bf-list { padding: 0 14px; }
 
-/* Category tabs under Latest: one column per tab, labels kept on one line. */
+/* Phone category pills: the dot sits after the label. Narrower padding so All to Personal fit one line at 375px. */
+.bf-cat { gap: 5px; padding: 0 11px; }
+
+/* Desktop category tabs under Latest: one column per tab, labels kept on one line. */
 .bf-tabs { grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); }
 
 .bf-tabs button {
@@ -2541,10 +2550,13 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .bf-row:last-child { border-bottom: none; }
 
+/* Level with the title's first line, however many lines the row runs to. */
 .bf-dot {
+  align-self: flex-start;
   width: 8px;
   height: 8px;
   flex-shrink: 0;
+  margin-top: 7px;
   border-radius: 50%;
 }
 
@@ -2561,6 +2573,19 @@ button.event-chip { border-left: 4px solid var(--c); }
 .bf-title { font-size: 15px; font-weight: 600; line-height: 1.35; }
 .bf-row[data-unread='true'] .bf-title { font-weight: 800; }
 .bf-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.bf-meta svg { margin-right: 3px; vertical-align: -1px; }
+
+/* A row's opening lines from its page. */
+.bf-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
 
 /* Briefings screen: the briefing to read first, on the brief's dark card. */
 .bf-hero {
