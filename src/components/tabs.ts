@@ -1,10 +1,10 @@
-import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, WrenchIcon } from './Icons'
+import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, NotesIcon, WrenchIcon } from './Icons'
 
 export type Tab = 'today' | 'calendar' | 'tasks' | 'house' | 'briefings'
 
-/** Desktop pages; mobile reaches Notes, Orders, Net worth, House and AWS through More. */
+/** Desktop pages; mobile has Notes and House as tabs and reaches Orders, Net worth and AWS through More. */
 export type Page = Tab | 'aws' | 'notes' | 'orders' | 'netWorth'
-export type MobileTab = Exclude<Tab, 'house'> | 'more'
+export type MobileTab = Tab | 'notes' | 'more'
 
 const PRIMARY_TABS = [
   { id: 'today', label: 'Today', Icon: HomeIcon },
@@ -13,14 +13,14 @@ const PRIMARY_TABS = [
 ] as const
 const BRIEFINGS_TAB = { id: 'briefings', label: 'Briefings', Icon: NewspaperIcon } as const
 
-export const TABS = [
-  ...PRIMARY_TABS,
-  { id: 'house', label: 'House', Icon: WrenchIcon },
-  BRIEFINGS_TAB,
-] as const
+const HOUSE_TAB = { id: 'house', label: 'House', Icon: WrenchIcon } as const
+
+export const TABS = [...PRIMARY_TABS, HOUSE_TAB, BRIEFINGS_TAB] as const
 
 export const MOBILE_TABS = [
   ...PRIMARY_TABS,
   BRIEFINGS_TAB,
+  { id: 'notes', label: 'Notes', Icon: NotesIcon },
+  HOUSE_TAB,
   { id: 'more', label: 'More', Icon: MoreIcon },
 ] as const

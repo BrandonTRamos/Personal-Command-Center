@@ -12,8 +12,8 @@ const page = await context.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 const nav = name => page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name, exact: true })
-// On the phone House sits under More.
-const openHouse = async () => { await nav('More').click(); await page.locator('.more-link').filter({ hasText: 'House' }).click() }
+// On the phone House has its own tab.
+const openHouse = () => nav('House').click()
 const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
 const alarm = 'Test smoke and carbon monoxide alarms'

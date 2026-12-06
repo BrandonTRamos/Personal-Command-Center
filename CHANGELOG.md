@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-05
 
+### Changed
+- On the phone, Notes and House are now tabs in the bottom bar (Notes gets a dot when research or an answer is waiting), and More keeps Orders, Net worth and the AWS dashboard. Search moved from beside the tab bar to the top right of Today, next to Settings and the theme picker.
+
 ### Added
 - The iPhone app now keeps its notification registration right automatically and cleans up completely on sign-out: if the server drops the phone it re-registers without prompting, if Apple changes the phone's push address it updates the single existing record in place, if you turn notifications off in iOS Settings or go offline the switch reflects it honestly ("Notifications blocked" or "Unable to verify"), and signing out (or losing your session) unregisters the phone with Apple, clears the badge, and removes delivered notifications from the lock screen and Notification Centre without waiting on a slow connection. Signing back in leaves notifications off until you turn them on again.
 - Tapping a notification in the iPhone app now opens the screen it is about — a briefing, a note, Orders, a House job or the AWS page — both on a cold launch (once, so reopening later doesn't repeat it) and while the app is already open without reloading. Opening or returning to the iPhone app also clears the icon badge and records the visit so the next badge count starts fresh. The Web app is unchanged.

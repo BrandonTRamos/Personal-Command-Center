@@ -467,7 +467,11 @@ for (const scheme of ['light', 'dark']) {
 
       // Search offers the page and no Accounts.
       if (desktop) await page.getByRole('button', { name: /^Search/ }).click()
-      else await page.getByRole('button', { name: 'Search' }).click()
+      else {
+        // On the phone, search is at the top of Today.
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Today', exact: true }).click()
+        await page.getByRole('button', { name: 'Search' }).click()
+      }
       await page.keyboard.type('checking')
       await page.waitForTimeout(300)
       const results = page.getByRole('listbox', { name: 'Results' })
