@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NotesIcon, PlusIcon } from '../components/Icons'
@@ -20,6 +20,7 @@ import {
   groupOf,
   isOverdue,
   matchesTaskFilter,
+  movableOverdueTasks,
   oneDayLater,
   sameTaskFilter,
   sortCompleted,
@@ -33,6 +34,12 @@ import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
+
+/** How long Move to Today's Undo stays up, like the other Undo messages. */
+const RESCUE_UNDO_MS = 8000
+
+/** What Move to Today moved: each task's date before, and the day it went to, so Undo can put it back. */
+type Rescued = { to: string; items: { id: string; title: string; due: string }[] }
 
 /** An open task's due date sits in a chip at the right of its row. An agent's note ("3 emails") takes the date's
     place in the details instead, as do done and waiting tasks' status lines. */
@@ -149,6 +156,30 @@ export function Tasks({
     return { label: later.label, onSwipe: () => onReschedule(t.id, later.due) }
   }
 
+  // Move to Today on the Overdue heading: every overdue task showing under the chip, except Booked House jobs
+  // (moving one clears its appointment, which asks first), then an Undo for 8 seconds that puts the dates back.
+  const overdueGroup = filter === 'upcoming' ? visible.find((g) => g.name === 'Overdue') : undefined
+  const movableOverdue = overdueGroup ? movableOverdueTasks(overdueGroup.items) : []
+  const [rescued, setRescued] = useState<Rescued | null>(null)
+  const rescueTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(rescueTimer.current), [])
+  const rescueOverdue = (items: Task[]) => {
+    const moved = items.map((t) => ({ id: t.id, title: t.title, due: t.due! }))
+    moved.forEach((m) => onReschedule(m.id, today))
+    window.clearTimeout(rescueTimer.current)
+    setRescued({ to: today, items: moved })
+    rescueTimer.current = window.setTimeout(() => setRescued(null), RESCUE_UNDO_MS)
+  }
+  const undoRescue = () => {
+    window.clearTimeout(rescueTimer.current)
+    // Only tasks still open on the day they were moved to: one completed or moved again since keeps that change.
+    rescued?.items.forEach((m) => {
+      const t = tasks.find((x) => x.id === m.id)
+      if (t && !t.done && t.due === rescued.to) onReschedule(m.id, m.due)
+    })
+    setRescued(null)
+  }
+
   return (
     <div className="screen stack-18">
       <NavTitle title="Tasks" shown={!titleInView} />
@@ -219,12 +250,35 @@ export function Tasks({
         </button>
       )}
 
+      {rescued && (
+        <div className="task-undo rescue-undo" role="status">
+          {/* A long title is cut short, never "to Today". */}
+          {rescued.items.length === 1 ? (
+            <span className="rescue-undo-text">
+              Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to Today
+            </span>
+          ) : (
+            <span>Moved {rescued.items.length} overdue tasks to Today</span>
+          )}
+          <button type="button" onClick={undoRescue}>
+            Undo
+          </button>
+        </div>
+      )}
+
       <div className="stack-16">
         {visible.map((g) => (
           <section key={g.name} className="stack-6">
-            <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
-              {g.name}
-            </h2>
+            <div className="group-head-row">
+              <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
+                {g.name} · {g.items.length}
+              </h2>
+              {g.name === 'Overdue' && movableOverdue.length > 0 && (
+                <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>
+                  Move to Today
+                </button>
+              )}
+            </div>
             {/* Touch and hold a row to drag it within its group (Upcoming only, and not while a filter chip is on,
                 where the list is only part of the group). The order is shared with Today. */}
             <ReorderList

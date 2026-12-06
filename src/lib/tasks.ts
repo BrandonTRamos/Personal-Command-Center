@@ -1,4 +1,5 @@
 import type { Priority, Task } from '../data/types'
+import { isBooked } from './booking'
 import { addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 import { nextOccurrence, ruleLabel, type NextOccurrenceOptions } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
@@ -353,6 +354,14 @@ export function searchText(task: Task, now: Date): string {
     .filter(Boolean)
     .join('\n')
     .toLowerCase()
+}
+
+/**
+ * The tasks of an Overdue group that Move to Today may move: open, not waiting, dated, and not a Booked
+ * House job (moving one clears its appointment, so it stays put for Brandon to move on its own).
+ */
+export function movableOverdueTasks(items: Task[]): Task[] {
+  return items.filter((t) => !t.done && !isWaiting(t) && !!t.due && !isBooked(t))
 }
 
 /** True when every word of `query` appears somewhere in the task (title, notes, category, agent, priority...). */
