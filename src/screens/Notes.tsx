@@ -12,6 +12,7 @@ import { toISODate } from '../lib/dates'
 import {
   canAskFollowUp,
   checkNote,
+  filterForNewNote,
   findingsMeta,
   followUpCount,
   followUpsOf,
@@ -32,7 +33,7 @@ import {
 } from '../lib/notes'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
-import type { NotesApi } from '../lib/useNotes'
+import type { NoteFields, NotesApi } from '../lib/useNotes'
 import { SearchButton } from '../components/SearchButton'
 
 type Props = {
@@ -129,6 +130,12 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   const blocks = layoutNotes(visible)
   const summary = api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'
 
+  // Adds a note (quick capture or the + sheet) and shows it: back to All when the chip that's on would hide it.
+  const addNote = (fields: NoteFields) => {
+    api.add(fields)
+    setFilter((on) => filterForNewNote(on, fields))
+  }
+
   // Quick capture: a one-line note (or research question) without opening the sheet.
   const [draft, setDraft] = useState('')
   const [draftResearch, setDraftResearch] = useState(false)
@@ -137,9 +144,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     event.preventDefault()
     const checked = checkNote({ text: draft })
     if (!checked.ok) return
-    api.add({ text: checked.text, research: draftResearch })
-    // Show the new note: back to All when the chip that's on would hide it.
-    if (!matchesNoteFilter({ research: draftResearch }, filter)) setFilter('all')
+    addNote({ text: checked.text, research: draftResearch })
     setDraft('')
     setDraftResearch(false)
     // Add disappears with the text, so keep focus (and the phone keyboard) in the box for the next one.
@@ -271,7 +276,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         <NoteSheet
           key={editing.id ?? 'new'}
           note={editNote}
-          onSave={(fields) => (editNote ? api.update(editNote.id, fields) : api.add(fields))}
+          onSave={(fields) => (editNote ? api.update(editNote.id, fields) : addNote(fields))}
           onClose={() => setEditing(null)}
           followUps={editNote ? followUpsOf(editNote.id, api.followUps) : undefined}
           onAsk={editNote ? (question) => api.ask(editNote.id, question) : undefined}
@@ -350,7 +355,7 @@ function NoteDossier({
   const pill = unseen && <span className="note-new">{unseen === 'answer' ? 'New answer' : 'New findings'}</span>
   const count = followUpCount(followUps.length)
   return (
-    <article className="card note-card note-dossier" aria-label={noteLabel(note)}>
+    <article className="card note-dossier" aria-label={noteLabel(note)}>
       <RowOpen onOpen={onOpen}>
         {note.title && (
           <div className="note-dossier-head">
@@ -412,17 +417,17 @@ function NoteMini({ note, now, onOpen }: { note: Note; now: Date; onOpen: () => 
         {requested ? (
           <span className="note-mini-tag" data-tone="busy">
             <HourglassIcon size={12} />
-            Researching
+            <span className="note-mini-tag-label">Researching</span>
           </span>
         ) : note.source ? (
           <span className="note-mini-tag" data-tone="muted">
             <SparkIcon size={12} />
-            {note.source}
+            <span className="note-mini-tag-label">{note.source}</span>
           </span>
         ) : (
           day && (
             <span className="note-mini-tag" data-tone="muted">
-              {day}
+              <span className="note-mini-tag-label">{day}</span>
             </span>
           )
         )}

@@ -296,6 +296,14 @@ export function matchesNoteFilter(note: Pick<Note, 'research' | 'findings'>, fil
 }
 
 /**
+ * The chip to show after adding a note (quick capture or the + sheet): the one that's on while it shows the new note,
+ * else All, so the note just added is never hidden. A new note has no findings, so only Research decides its bucket.
+ */
+export function filterForNewNote(filter: NoteFilter, note: Pick<Note, 'research'>): NoteFilter {
+  return matchesNoteFilter(note, filter) ? filter : 'all'
+}
+
+/**
  * The chip strip: All, then each bucket that has notes, with counts. None while every note sits in one bucket (the
  * chips would add nothing), unless a bucket's chip is on: then it stays, even emptied, so it can be seen and cleared.
  */
