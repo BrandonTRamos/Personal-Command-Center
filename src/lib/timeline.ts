@@ -124,3 +124,46 @@ export function scrollTarget(events: CalendarEvent[], isToday: boolean, now: Dat
   }
   return first === null ? 8 * 60 : Math.max(0, first - 30)
 }
+
+export type FreeGap = { start: number; end: number; minutes: number }
+
+/** Open stretches of at least `minMinutes` strictly between visible timed events on a day. */
+export function freeGaps(events: CalendarEvent[], minMinutes = 60): FreeGap[] {
+  const intervals: { start: number; end: number }[] = []
+  for (const e of events) {
+    if (e.allDay) continue
+    const start = Math.max(0, e.start)
+    const end = Math.min(1440, e.end)
+    if (end > start) intervals.push({ start, end })
+  }
+  if (intervals.length < 2) return []
+  intervals.sort((a, b) => a.start - b.start || a.end - b.end)
+
+  const merged: { start: number; end: number }[] = [intervals[0]]
+  for (let i = 1; i < intervals.length; i++) {
+    const cur = intervals[i]
+    const prev = merged[merged.length - 1]
+    if (cur.start <= prev.end) {
+      prev.end = Math.max(prev.end, cur.end)
+    } else {
+      merged.push(cur)
+    }
+  }
+
+  const gaps: FreeGap[] = []
+  for (let i = 1; i < merged.length; i++) {
+    const start = merged[i - 1].end
+    const end = merged[i].start
+    const minutes = end - start
+    if (minutes >= minMinutes) gaps.push({ start, end, minutes })
+  }
+  return gaps
+}
+
+/** Label for an open focus block on the day timeline, e.g. "Free · 1h", "Free · 1h 55m". */
+export function gapLabel(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `Free · ${m}m`
+  return m === 0 ? `Free · ${h}h` : `Free · ${h}h ${m}m`
+}

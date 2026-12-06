@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { DaySwipe } from '../components/DaySwipe'
 import { EventSheet } from '../components/EventSheet'
 import { SyncStatus } from '../components/SyncStatus'
@@ -20,7 +20,16 @@ import {
   weekdayLong,
   weekdayShort,
 } from '../lib/dates'
-import { blockStyle, hourLabel, hoursBetween, layoutDay, nowPercent, scrollTarget } from '../lib/timeline'
+import {
+  blockStyle,
+  freeGaps,
+  gapLabel,
+  hourLabel,
+  hoursBetween,
+  layoutDay,
+  nowPercent,
+  scrollTarget,
+} from '../lib/timeline'
 import { SearchButton } from '../components/SearchButton'
 
 type Props = {
@@ -51,6 +60,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const screenRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
+  const nowRef = useRef<HTMLDivElement>(null)
+  const [nowDir, setNowDir] = useState<'up' | 'down' | null>(null)
 
   const todayKey = toISODate(now)
   const selectedKey = toISODate(selected)
@@ -67,12 +78,14 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const timed = dayEvents.filter((e) => !e.allDay)
   const hiddenByFilter = calendarFilter !== null && allDayEvents.length > 0 && dayEvents.length === 0
   const slots = layoutDay(timed)
+  const gaps = freeGaps(timed)
   const nowAt = isToday ? nowPercent(now, 0, 23) : null
   const pill = syncPillLabel(sync, now, { syncing: syncControl.syncing, failed: syncControl.failed })
 
   const select = (day: Date) => {
     const next = startOfDay(day)
     if (toISODate(startOfWeek(next)) !== toISODate(weekStart)) setSlide(next > selected ? 'next' : 'prev')
+    setNowDir(null)
     setSelected(next)
   }
 
@@ -109,6 +122,63 @@ export function Calendar({ events, sync, initialDay }: Props) {
     const headHeight = headRef.current?.offsetHeight ?? 0
     screen.scrollTo({ top: Math.max(0, gridTop + (target.current / 60) * HOUR - headHeight - 12) })
   }, [scrollKey])
+
+  // On Today, track whether the current-time line is scrolled above or below the visible timeline band so the
+  // floating "Back to now" pill appears only when needed.
+  useEffect(() => {
+    if (!isToday || nowAt === null) return
+    const screen = screenRef.current
+    if (!screen) return
+
+    const measure = () => {
+      const nowEl = nowRef.current
+      if (!nowEl) {
+        setNowDir(null)
+        return
+      }
+      const screenRect = screen.getBoundingClientRect()
+      const headHeight = headRef.current?.offsetHeight ?? 0
+      // `.screen` sets `padding-bottom: calc(var(--tabbar-clear) + 24px)`.
+      const paddingBottom = parseFloat(getComputedStyle(screen).paddingBottom) || 0
+      const tabbarClear = Math.max(0, paddingBottom - 24)
+      const visibleTop = screenRect.top + headHeight
+      const visibleBottom = screenRect.top + screen.clientHeight - tabbarClear
+      const nowY = nowEl.getBoundingClientRect().top
+      const next: 'up' | 'down' | null = nowY < visibleTop ? 'up' : nowY > visibleBottom ? 'down' : null
+      setNowDir((cur) => (cur === next ? cur : next))
+    }
+
+    const raf = requestAnimationFrame(measure)
+    screen.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro) {
+      ro.observe(screen)
+      if (headRef.current) ro.observe(headRef.current)
+    }
+    return () => {
+      cancelAnimationFrame(raf)
+      screen.removeEventListener('scroll', measure)
+      window.removeEventListener('resize', measure)
+      ro?.disconnect()
+    }
+  }, [isToday, nowAt, scrollKey])
+
+  const backToNow = () => {
+    const screen = screenRef.current
+    const grid = gridRef.current
+    if (!screen || !grid) return
+    const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
+    const headHeight = headRef.current?.offsetHeight ?? 0
+    const nowMinutes = now.getHours() * 60 + now.getMinutes()
+    const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth'
+    screen.scrollTo({
+      top: Math.max(0, gridTop + (nowMinutes / 60) * HOUR - headHeight - 60),
+      behavior,
+    })
+  }
 
   return (
     <div ref={screenRef} className="screen cal-screen">
@@ -264,6 +334,19 @@ export function Calendar({ events, sync, initialDay }: Props) {
             </div>
           ))}
           <div className="cal-events">
+            {gaps.map((g) => (
+              <div
+                key={`${g.start}-${g.end}`}
+                className="cal-gap"
+                style={{
+                  top: `calc(${(g.start / 1440) * 100}% + 4px)`,
+                  height: `calc(${(g.minutes / 1440) * 100}% - 8px)`,
+                }}
+                aria-hidden="true"
+              >
+                <span>{gapLabel(g.minutes)}</span>
+              </div>
+            ))}
             {timed.map((e) => {
               const slot = slots.get(e.id)
               return (
@@ -282,7 +365,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
                 </button>
               )
             })}
-            {nowAt !== null && <div className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
+            {nowAt !== null && <div ref={nowRef} className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
           </div>
         </div>
       </DaySwipe>
@@ -293,6 +376,13 @@ export function Calendar({ events, sync, initialDay }: Props) {
           Open in Google Calendar
         </a>
       </div>
+
+      {isToday && nowAt !== null && nowDir && (
+        <button type="button" className="cal-now-pill" onClick={backToNow}>
+          <span aria-hidden="true">{nowDir === 'up' ? '↑' : '↓'}</span>
+          <span>Back to now</span>
+        </button>
+      )}
 
       {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
     </div>
