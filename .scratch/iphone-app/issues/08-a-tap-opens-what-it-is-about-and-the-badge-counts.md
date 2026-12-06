@@ -23,13 +23,21 @@
 
 **Status:** ready-for-agent
 
-- [ ] Tests over a fake of the native bridge: a cold launch from a notification gives its screen once; a tap with the app open gives its screen; an unknown or missing address gives none; each of the five kinds of address reaches its screen
-- [ ] The existing tests for notification targets pass unchanged
-- [ ] The badge is cleared, and the phone's "last open" time recorded, on opening and on return, through the same rule the Web app uses
-- [ ] The Web app's build and its behaviour on a tap are unchanged
+- [x] Tests over a fake of the native bridge: a cold launch from a notification gives its screen once; a tap with the app open gives its screen; an unknown or missing address gives none; each of the five kinds of address reaches its screen
+- [x] The existing tests for notification targets pass unchanged
+- [x] The badge is cleared, and the phone's "last open" time recorded, on opening and on return, through the same rule the Web app uses
+- [x] The Web app's build and its behaviour on a tap are unchanged
 - [ ] The Swift compiles in the pull request's check
 - [ ] Tried on Brandon's phone from a build of the branch or of `main`, and recorded under `## Comments`: a tap from the lock screen with the app closed, a tap with the app open, a notification shown while the app is open, a second order update replacing the first, the badge showing a number and clearing on opening
-- [ ] `AGENTS.md` and the notes under `docs/iphone/` are up to date; `CHANGELOG.md` has its lines
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] `AGENTS.md` and the notes under `docs/iphone/` are up to date; `CHANGELOG.md` has its lines
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+- **2026-12-05 (Linux implementation & verification):**
+  - Added `src/native/notificationTaps.ts` (`followNotificationTargets` over `followTaps` + `targetIn`, plus `useNativeOpenFromNotification`) and `src/native/notificationTaps.test.ts` over `FakeNativeBridge` covering cold-launch once-only routing, live taps without reload, all five target kinds (`briefing`, `note`, `orders`, `house`, `aws`), missing/root/unknown/off-origin addresses doing nothing, and cleanup preserving later taps for the next page.
+  - Wired `useNativeOpenFromNotification` in `src/App.tsx` behind a literal `import.meta.env.MODE === 'iphone'` check without modifying `src/lib/openFromNotification.ts` or its tests.
+  - Added `recordAppleVisit` in `src/native/applePush.ts` (tested in `src/native/applePush.test.ts` over `FakeNativeBridge`) and wired it into `useBadgeSeen` (`src/lib/badge.ts`) behind a literal `import.meta.env.MODE === 'iphone'` check so opening, returning from the background, and the 60-second visible interval clear the icon badge (`setBadge({ count: 0 })`) and record `seenAt` through `markDeviceSeen()` (`markSeen`), while leaving records `seenAt` without touching the badge and offline clearing still completes.
+  - Audited `ios/App/App/Push.swift`, `ios/App/App/NotificationsPlugin.swift`, `ios/App/App/AppDelegate.swift`, and `amplify/functions/notify/apple.ts`: `willPresent` (`[.banner, .list, .sound, .badge]`), `didReceive` + `openedFrom` (once-only), `setBadge` (`setBadgeCount`), relative `appleUrl`, and `apns-collapse-id` tag replacement are already in place with no Swift gaps.
+  - Verified `npm test`, `npm run lint`, `npm run build`, `npm run build:iphone`, and `npx tsc --noEmit -p amplify/tsconfig.json`, and verified the Web build (`dist/`) is byte-for-byte identical (`diff -rq`) to `main` (`53b50c5`) both without and with `amplify_outputs.json`.
+  - Remaining: PR CI Swift compile check (`iphone.yml`) and Brandon's on-device verification checklist above.

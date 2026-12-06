@@ -115,7 +115,7 @@ describe('the Web app', () => {
   it('folds away every check for the iPhone build, and drops the modules only it uses', () => {
     for (const name of web.files) expect(readText(web, name).includes('iphone'), name).toBe(false)
     for (const words of IPHONE_NOTIFY_WORDS) expect(web.scripts.includes(words), words).toBe(false)
-    expect(web.files.filter((name) => /bridge|native|diagnostics|applePush|iphoneStart|iphoneSession|sessionState/i.test(name))).toEqual([])
+    expect(web.files.filter((name) => /bridge|native|diagnostics|applePush|notificationTaps|iphoneStart|iphoneSession|sessionState/i.test(name))).toEqual([])
   })
 
   it('takes its policy from the hosting headers, not from the page', () => {

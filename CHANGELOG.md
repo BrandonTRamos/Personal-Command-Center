@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Added
+- Tapping a notification in the iPhone app now opens the screen it is about — a briefing, a note, Orders, a House job or the AWS page — both on a cold launch (once, so reopening later doesn't repeat it) and while the app is already open without reloading. Opening or returning to the iPhone app also clears the icon badge and records the visit so the next badge count starts fresh. The Web app is unchanged.
 - Notifications now reach the iPhone app (Command): turn the existing Notifications switch on in Settings, and every notification Command Center sends (morning brief, event and task reminders, waiting follow-ups, new briefings, order updates, House bookings, research and answers, failed builds) arrives through Apple's push service, even with the phone locked and the app closed. Desktop browser notifications carry on untouched, and the temporary iPhone diagnostics section in Settings is gone.
 - The iPhone app now tells you when a newer version has been deployed ("A newer version is ready · Open TestFlight"), checked when you open it, when you return to it, and every 30 minutes while it's open. Tapping it opens TestFlight so updating is two taps. Hand-built test branches and offline checks show nothing, and the web app is unchanged.
 
