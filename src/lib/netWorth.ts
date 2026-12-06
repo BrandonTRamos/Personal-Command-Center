@@ -361,6 +361,39 @@ export function needsUpdatingLabel(accounts: Account[], balances: Balance[], tod
   return count === 1 ? '1 account needs updating' : `${count} accounts need updating`
 }
 
+/** How old a stale Balance is, for the banner: "40d" under 45 days, "2 mo" under a year, then "1 yr". */
+export function staleAge(ageDays: number): string {
+  if (ageDays >= 365) return `${Math.round(ageDays / 365)} yr`
+  if (ageDays >= 45) return `${Math.round(ageDays / 30)} mo`
+  return `${ageDays}d`
+}
+
+/** The page's tappable needs-updating banner: how many need it, which Account a tap opens, and what it says. */
+export type StaleBanner = { count: number; accountId: string; label: string }
+
+export function staleBanner(accounts: Account[], balances: Balance[], today: string): StaleBanner | null {
+  const stale = accounts
+    .filter((a) => !isClosed(a, today) && ['out_of_date', 'no_balance'].includes(freshness(a, balances, today)))
+    // No Balance yet sorts as '' (before every date), then the oldest Balance, then Kind, then name.
+    .map((account) => ({ account, latest: balanceOn(account.id, balances, today) }))
+    .sort(
+      (a, b) =>
+        (a.latest?.date ?? '').localeCompare(b.latest?.date ?? '') ||
+        KINDS.indexOf(a.account.kind) - KINDS.indexOf(b.account.kind) ||
+        byAccountName(a.account, b.account),
+    )
+  if (!stale.length) return null
+  const [{ account, latest }] = stale
+  const name = account.name.trim()
+  const label =
+    stale.length > 1
+      ? `${stale.length} accounts need updating`
+      : !latest
+        ? `${name} has no balance yet`
+        : `${name} out of date (${staleAge(dayDiff(fromISODate(latest.date), fromISODate(today)))})`
+  return { count: stale.length, accountId: account.id, label }
+}
+
 /** The page's Closed list: the Accounts Closed by today, most recently closed first, then by name. */
 export const closedAccounts = (accounts: Account[], today: string) =>
   accounts.filter((a) => isClosed(a, today)).sort((a, b) => b.closedOn!.localeCompare(a.closedOn!) || byAccountName(a, b))

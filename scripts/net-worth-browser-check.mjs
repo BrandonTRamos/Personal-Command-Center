@@ -5,7 +5,8 @@
 // readout on hover or touch, the period switch), a backdated Balance and a future one refused, and the Balance history
 // (newest first, corrected and deleted); each row's 1-month change (green or red by what it means for a Debt or an
 // Asset, none on the stale Student loan or a Closed row, right-aligned under the Balance at 375 and 390px); Out of date
-// (the demo's stale Student loan, the count, a rhythm changing it)
+// (the demo's stale Student loan, the count, a rhythm changing it; the needs-updating banner naming it, a tap opening
+// the oldest one's sheet, and recording a Balance moving it on)
 // and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); at phone
 // and desktop widths in both themes; Closed Accounts (the collapsed Closed list, earlier Balances only, a reused name
 // blocking Reopen, Delete's confirmation, reopening and closing again, a rollover leaving the figure level); Hide amounts (dots for every figure on the page, the chart's scale and readout and
@@ -40,6 +41,23 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const short = (d, withYear) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) })
 
 const DOTS = '••••'
+// The needs-updating banner's words ("Student loan out of date (2 mo)"), and that it says Update → and is a 44px button.
+const STALE_LOAN = (() => {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  // The demo's Student loan last had a Balance on the 1st two months ago.
+  const days = Math.round((today - new Date(now.getFullYear(), now.getMonth() - 2, 1)) / 86_400_000)
+  return `Student loan out of date (${days >= 365 ? `${Math.round(days / 365)} yr` : days >= 45 ? `${Math.round(days / 30)} mo` : `${days}d`})`
+})()
+async function bannerSays(page, label) {
+  const banner = page.locator('button.nw-needs-update')
+  assert.equal((await banner.locator('.nw-needs-update-text').innerText()).trim(), label)
+  assert.equal((await banner.locator('.nw-needs-update-cta').innerText()).trim(), 'Update →')
+  assert.equal(await banner.locator('svg').count(), 1, 'a clock, not colour alone')
+  assert.ok((await banner.boundingBox()).height >= 44, 'a 44px touch target')
+  assert.equal(await banner.evaluate((n) => n.scrollWidth <= n.clientWidth), true, 'fits its width')
+  return banner
+}
 // What's on screen, without the words only a screen reader hears.
 const seen = (t) => t.replace(/\s*(Amount hidden|owed)\s*/gi, '').trim()
 const openNetWorth = async (page, desktop) => {
@@ -268,7 +286,10 @@ for (const scheme of ['light', 'dark']) {
 
     // Out of date: the demo's Student loan stopped two months ago; it's marked (icon and words) and counted, and
     // still counts at its last Balance (the Debt subtotal above came from the rows).
-    assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating')
+    const banner = await bannerSays(page, STALE_LOAN)
+    // Tapping the banner opens that Account's sheet, with no scrolling down to Debt.
+    await banner.click()
+    await page.getByRole('dialog', { name: 'Student loan' }).getByRole('button', { name: 'Cancel', exact: true }).click()
     const stale = page.locator('.nw-row').filter({ hasText: 'Student loan' })
     assert.match(await stale.locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
     assert.equal(await stale.locator('.nw-stale svg').count(), 1, 'a marker, not colour alone')
@@ -371,7 +392,9 @@ for (const scheme of ['light', 'dark']) {
       await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
       assert.equal(await page.locator('.nw-closed').count(), 0, 'no Closed list with none closed')
       assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureStart, last]))
-      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '2 accounts need updating')
+      // Two to update: the banner counts them and opens the one with the oldest Balance (Old checking).
+      await (await bannerSays(page, '2 accounts need updating')).click()
+      await page.getByRole('dialog', { name: 'Old checking' }).getByRole('button', { name: 'Cancel', exact: true }).click()
       await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).click()
       sheet = page.getByRole('dialog', { name: 'Old checking' })
       await sheet.getByRole('button', { name: 'Close account…' }).click()
@@ -383,7 +406,7 @@ for (const scheme of ['light', 'dark']) {
       await sheet.getByRole('button', { name: 'Reopen account' }).waitFor()
       await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
       assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'counts as nothing from today')
-      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating', 'a Closed Account never needs updating')
+      await bannerSays(page, STALE_LOAN) // a Closed Account never needs updating
 
       // A rollover: closing the 401k and recording its amount on the Roth IRA the same day leaves the figure level.
       if (now.getDate() !== 1) {
@@ -862,6 +885,35 @@ for (const [width, height] of [[390, 844], [375, 812]]) {
   await context.close()
 }
 
+// The needs-updating banner moves on as Balances are recorded: a new Account with no Balance comes first, then the
+// stale Student loan, then nothing.
+for (const [scheme, width] of [['light', 390], ['dark', 1280]]) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(base)
+  await openNetWorth(page, width >= 900)
+  await page.getByRole('button', { name: 'New account' }).click()
+  let sheet = page.getByRole('dialog', { name: 'New account' })
+  await sheet.getByLabel(/^Name/).fill('Car loan')
+  await sheet.getByRole('radio', { name: 'Debt' }).click()
+  await sheet.getByRole('button', { name: 'Add account' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  await (await bannerSays(page, '2 accounts need updating')).click()
+  sheet = page.getByRole('dialog', { name: 'Car loan' })
+  await sheet.getByLabel('Update balance').fill('12,000')
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  await page.screenshot({ path: `${output}/stale-banner-${width}-${scheme}.png` })
+  await (await bannerSays(page, STALE_LOAN)).click()
+  sheet = page.getByRole('dialog', { name: 'Student loan' })
+  await sheet.getByLabel('Update balance').fill(String(money(await sheet.locator('.account-current-amount').innerText())))
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.nw-needs-update').count(), 0, 'gone once every Account is up to date')
+  await context.close()
+}
+
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All beside the figure, the arrowed change line, the Debts ratio, the bar inside the card) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 1-month changes on updated rows (none on the stale Student loan or Closed rows, dots under Hide amounts); Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All beside the figure, the arrowed change line, the Debts ratio, the bar inside the card) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark, the needs-updating banner naming the account and opening the oldest one’s sheet, moving on as balances are recorded, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 1-month changes on updated rows (none on the stale Student loan or Closed rows, dots under Hide amounts); Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')

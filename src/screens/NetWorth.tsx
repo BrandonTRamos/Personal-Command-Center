@@ -25,12 +25,12 @@ import {
   isDebt,
   kindLabel,
   kindShortLabel,
-  needsUpdatingLabel,
   netWorthOn,
   offersReminder,
   readReminderOff,
   reminderTask,
   saveReminderOff,
+  staleBanner,
   type AccountRow,
   type KindShare,
 } from '../lib/netWorth'
@@ -96,7 +96,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
       ? `${open} ${open === 1 ? 'account' : 'accounts'}${closed.length ? ` · ${closed.length} closed` : ''}`
       : 'Add what you own and owe'
 
-  const needsUpdating = useMemo(() => needsUpdatingLabel(api.accounts, api.balances, today), [api.accounts, api.balances, today])
+  const stale = useMemo(() => staleBanner(api.accounts, api.balances, today), [api.accounts, api.balances, today])
   const [reminderOff, setReminderOff] = useState(readReminderOff)
   // Once added: when the new task is due, until the page is left (or its save fails).
   const [reminderAdded, setReminderAdded] = useState<string | null>(null)
@@ -267,11 +267,16 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   <ChevronRightIcon size={16} />
                 </button>
               </section>
-              {needsUpdating && (
-                <p className="nw-needs-update">
-                  <ClockIcon size={16} />
-                  {needsUpdating}
-                </p>
+              {stale && (
+                <button type="button" className="nw-needs-update" onClick={() => setEditing({ id: stale.accountId })}>
+                  <span className="nw-needs-update-text">
+                    <ClockIcon size={15} strokeWidth={2.3} />
+                    <span>{stale.label}</span>
+                  </span>
+                  <span className="nw-needs-update-cta" aria-hidden="true">
+                    Update →
+                  </span>
+                </button>
               )}
               {importNote && <ImportNote note={importNote} />}
               {offerReminder && <ReminderOffer onAccept={remindMonthly} onDecline={notNow} />}

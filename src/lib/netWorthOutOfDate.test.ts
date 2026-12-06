@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Task } from '../data/types'
 import { ruleLabel, upcoming } from './repeat'
-import { accountStatus, checkAccount, freshness, needsUpdatingLabel, netWorthOn, offersReminder, readReminderOff, reminderTask, rhythmOf, saveReminderOff } from './netWorth'
+import { accountStatus, checkAccount, freshness, needsUpdatingLabel, netWorthOn, offersReminder, readReminderOff, reminderTask, rhythmOf, saveReminderOff, staleAge, staleBanner } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -93,6 +93,71 @@ describe('what needs updating', () => {
 
   it('still counts an Out of date Account toward Net worth at its last Balance', () => {
     expect(netWorthOn(accounts, balances, today).netWorth).toBe(605_000)
+  })
+})
+
+const newAccount = (id: string, name: string) => account({ id, name, kind: 'cash' })
+
+describe('the stale banner', () => {
+  it('words an age in days under 45, months under a year, then years', () => {
+    expect(staleAge(36)).toBe('36d')
+    expect(staleAge(44)).toBe('44d')
+    expect(staleAge(45)).toBe('2 mo')
+    expect(staleAge(61)).toBe('2 mo')
+    expect(staleAge(364)).toBe('12 mo')
+    expect(staleAge(365)).toBe('1 yr')
+    expect(staleAge(800)).toBe('2 yr')
+  })
+
+  const today = '2026-12-06'
+  const loan = account({ id: 'sl', name: 'Student loan ', kind: 'debt' })
+  const k401 = account({ id: 'k', name: '401k' })
+
+  it('shows nothing when every open Account is current, whatever Closed ones look like', () => {
+    const closed = account({ id: 'old', name: 'Old checking', kind: 'cash', closedOn: '2026-07-15' })
+    const balances = [balance({ accountId: 'k', date: '2026-12-01', amount: 1 }), balance({ accountId: 'old', date: '2026-01-01', amount: 1 })]
+    expect(staleBanner([k401, closed], balances, today)).toBeNull()
+    expect(staleBanner([], [], today)).toBeNull()
+  })
+
+  it('names a single Out of date Account and how old its Balance is', () => {
+    const balances = [balance({ accountId: 'k', date: '2026-12-01', amount: 1 }), balance({ accountId: 'sl', date: '2026-10-01', amount: 1 })]
+    expect(staleBanner([k401, loan], balances, today)).toEqual({ count: 1, accountId: 'sl', label: 'Student loan out of date (2 mo)' })
+    const recent = [balance({ accountId: 'sl', date: '2026-10-27', amount: 1 })]
+    expect(staleBanner([loan], recent, today)?.label).toBe('Student loan out of date (40d)')
+    const old = [balance({ accountId: 'sl', date: '2025-11-01', amount: 1 })]
+    expect(staleBanner([loan], old, today)?.label).toBe('Student loan out of date (1 yr)')
+  })
+
+  it('names a single Account with no Balance yet', () => {
+    const newLoan = account({ id: 'n', name: 'New loan', kind: 'debt' })
+    const balances = [balance({ accountId: 'k', date: '2026-12-01', amount: 1 })]
+    expect(staleBanner([k401, newLoan], balances, today)).toEqual({ count: 1, accountId: 'n', label: 'New loan has no balance yet' })
+  })
+
+  describe('with several to update', () => {
+    const checking = account({ id: 'c', name: 'Checking', kind: 'cash' })
+    const savings = account({ id: 's', name: 'Savings', kind: 'cash' })
+    const ira = account({ id: 'i', name: 'IRA' })
+
+    it('counts them and opens the one with the oldest Balance', () => {
+      const balances = [balance({ accountId: 'sl', date: '2026-10-01', amount: 1 }), balance({ accountId: 'c', date: '2026-09-01', amount: 1 })]
+      expect(staleBanner([loan, checking], balances, today)).toEqual({ count: 2, accountId: 'c', label: '2 accounts need updating' })
+    })
+
+    it('opens one with no Balance yet before any Out of date one', () => {
+      const newLoan = account({ id: 'n', name: 'New loan', kind: 'debt' })
+      const balances = [balance({ accountId: 'c', date: '2025-01-01', amount: 1 })]
+      expect(staleBanner([checking, newLoan], balances, today)?.accountId).toBe('n')
+    })
+
+    it('breaks a tie on the same day by Kind, then by name', () => {
+      const day = '2026-09-01'
+      const balances = [savings, checking, ira].map((a) => balance({ accountId: a.id, date: day, amount: 1 }))
+      expect(staleBanner([savings, checking, ira], balances, today)).toEqual({ count: 3, accountId: 'i', label: '3 accounts need updating' })
+      expect(staleBanner([savings, checking], balances, today)?.accountId).toBe('c')
+      expect(staleBanner([savings, newAccount('z', 'Zed'), newAccount('a2', 'Ace')], balances, today)?.accountId).toBe('a2')
+    })
   })
 })
 
