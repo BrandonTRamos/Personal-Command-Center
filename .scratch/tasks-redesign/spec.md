@@ -1,6 +1,6 @@
 # Phone Tasks screen improvements
 
-**Status:** draft
+**Status:** done
 
 ## Visual Reference
 

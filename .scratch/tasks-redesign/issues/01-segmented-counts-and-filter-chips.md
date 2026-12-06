@@ -14,13 +14,17 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
-- [ ] `taskFilterChips`, `matchesTaskFilter`, and `sameTaskFilter` in `src/lib/tasks.ts` handle empty/no-metadata lists, `All`, `High`, and case-insensitive categories, with unit tests in `src/lib/tasks.test.ts`
-- [ ] Phone `Tasks.tsx` segmented switch shows `Upcoming <N>`, `Waiting <N>` (plus follow-up dot when `followUps > 0`), and `Done`, fitting cleanly with zero wrap at 375px width
-- [ ] Duplicate `<TaskSearch />` is removed from phone `Tasks.tsx` (still present in `src/desktop/TasksDesktop.tsx`), and global `<SearchButton />` stays working in `.screen-top-actions`
-- [ ] `.task-filters` renders `All`, optional `High`, and sorted categories, hides completely when a tab has no categories or High-priority tasks, toggles back to `All` on re-tap, and resets when switching tabs
-- [ ] Drag-to-reorder (`ReorderList`) works on unfiltered `Upcoming` and pauses automatically while a filter chip is active; an empty filtered result offers a working `Show all` button
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
-- [ ] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `taskFilterChips`, `matchesTaskFilter`, and `sameTaskFilter` in `src/lib/tasks.ts` handle empty/no-metadata lists, `All`, `High`, and case-insensitive categories, with unit tests in `src/lib/tasks.test.ts`
+- [x] Phone `Tasks.tsx` segmented switch shows `Upcoming <N>`, `Waiting <N>` (plus follow-up dot when `followUps > 0`), and `Done`, fitting cleanly with zero wrap at 375px width
+- [x] Duplicate `<TaskSearch />` is removed from phone `Tasks.tsx` (still present in `src/desktop/TasksDesktop.tsx`), and global `<SearchButton />` stays working in `.screen-top-actions`
+- [x] `.task-filters` renders `All`, optional `High`, and sorted categories, hides completely when a tab has no categories or High-priority tasks, toggles back to `All` on re-tap, and resets when switching tabs
+- [x] Drag-to-reorder (`ReorderList`) works on unfiltered `Upcoming` and pauses automatically while a filter chip is active; an empty filtered result offers a working `Show all` button
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
+- [x] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Built on `t3/tasks-redesign` and shipped in PR #95 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/95).

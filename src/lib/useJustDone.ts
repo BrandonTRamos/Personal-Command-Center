@@ -3,23 +3,29 @@ import type { Task } from '../data/types'
 
 const UNDO_MS = 8000
 
-/** The task just ticked off on Today, kept for a few seconds so it can be undone after it leaves the list. */
-export function useJustDone() {
-  const [task, setTask] = useState<Task | null>(null)
+/** Something just changed, kept for a few seconds so it can be undone (the Undo bar shows while it's set). */
+export function useUndoWindow<T>() {
+  const [value, setValue] = useState<T | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const remember = useCallback((t: Task) => {
+  const remember = useCallback((next: T) => {
     window.clearTimeout(timer.current)
-    setTask(t)
-    timer.current = window.setTimeout(() => setTask(null), UNDO_MS)
+    setValue(next)
+    timer.current = window.setTimeout(() => setValue(null), UNDO_MS)
   }, [])
 
   const forget = useCallback(() => {
     window.clearTimeout(timer.current)
-    setTask(null)
+    setValue(null)
   }, [])
 
+  return { value, remember, forget }
+}
+
+/** The task just ticked off on Today, kept for a few seconds so it can be undone after it leaves the list. */
+export function useJustDone() {
+  const { value: task, remember, forget } = useUndoWindow<Task>()
   return { task, remember, forget }
 }

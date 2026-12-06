@@ -1,4 +1,5 @@
 import type { Priority, Task } from '../data/types'
+import { isBooked } from './booking'
 import { addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 import { nextOccurrence, ruleLabel, type NextOccurrenceOptions } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
@@ -280,6 +281,51 @@ export function taskCategories(tasks: { category?: string | null }[]): string[] 
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
 }
 
+/** A one-tap filter on the phone's Tasks screen: High priority, or one category. null = All. */
+export type TaskQuickFilter = null | { kind: 'priority'; value: 'high' } | { kind: 'category'; value: string }
+
+export type TaskFilterChip = {
+  id: string
+  label: string
+  filter: TaskQuickFilter
+  tone?: 'danger'
+}
+
+/** The filter chips for a tab's tasks: All, High when any task is High priority, then each category in use.
+    None when there's nothing to filter by. The `active` filter keeps its chip even once no task is left under it,
+    so it still shows pressed and can be cleared. */
+export function taskFilterChips(tasks: Task[], active: TaskQuickFilter = null): TaskFilterChip[] {
+  const hasHigh = active?.kind === 'priority' || tasks.some((t) => priorityOf(t) === 'high')
+  const categories = taskCategories(active?.kind === 'category' ? [...tasks, { category: active.value }] : tasks)
+  if (!hasHigh && categories.length === 0) return []
+  return [
+    { id: 'all', label: 'All', filter: null },
+    ...(hasHigh
+      ? [{ id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' } as const]
+      : []),
+    ...categories.map((c) => ({ id: `cat:${c.toLowerCase()}`, label: c, filter: { kind: 'category' as const, value: c } })),
+  ]
+}
+
+/** A category filter's value as categories are compared: tidied and lower-cased ('' when empty). */
+const categoryKey = (raw: string | null | undefined) => cleanCategory(raw)?.toLowerCase() ?? ''
+
+/** Whether a task shows under a quick filter (categories compared ignoring case and spacing; an empty one matches
+    nothing). */
+export function matchesTaskFilter(task: Task, filter: TaskQuickFilter): boolean {
+  if (!filter) return true
+  if (filter.kind === 'priority') return priorityOf(task) === 'high'
+  const target = categoryKey(filter.value)
+  return target !== '' && categoryKey(task.category) === target
+}
+
+/** Whether two quick filters are the same (categories as `matchesTaskFilter` compares them), to mark the active chip. */
+export function sameTaskFilter(a: TaskQuickFilter, b: TaskQuickFilter): boolean {
+  if (!a || !b) return a === b
+  if (a.kind !== b.kind) return false
+  return a.kind === 'priority' || categoryKey(a.value) === categoryKey(b.value)
+}
+
 /** A category to store: tidied, and spelled like an existing one that differs only in case ("home" → "Home"). */
 export function matchCategory(raw: string | null | undefined, existing: string[]): string | undefined {
   const name = cleanCategory(raw)
@@ -314,6 +360,23 @@ export function searchText(task: Task, now: Date): string {
     .filter(Boolean)
     .join('\n')
     .toLowerCase()
+}
+
+/**
+ * The tasks of an Overdue group that Move to Today may move: open, not waiting, dated, and not a Booked
+ * House job (moving one clears its appointment, so it stays put for Brandon to move on its own).
+ */
+export function movableOverdueTasks(items: Task[]): Task[] {
+  return items.filter((t) => !t.done && !isWaiting(t) && !!t.due && !isBooked(t))
+}
+
+/** Which tasks Move to Today's Undo puts back on their old day: only those still open, not waiting and not Booked on
+    the day they were moved to `to`, so a task completed, moved again, set to waiting or booked since keeps that. */
+export function restorableRescued<M extends { id: string }>(moved: M[], tasks: Task[], to: string): M[] {
+  return moved.filter((m) => {
+    const t = tasks.find((x) => x.id === m.id)
+    return !!t && !t.done && t.due === to && !isWaiting(t) && !isBooked(t)
+  })
 }
 
 /** True when every word of `query` appears somewhere in the task (title, notes, category, agent, priority...). */

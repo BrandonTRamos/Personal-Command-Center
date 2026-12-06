@@ -10,17 +10,36 @@ import { RepeatTag } from '../components/RepeatTag'
 import { NavTitle } from '../components/NavTitle'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
-import { TaskSearch } from '../components/TaskSearch'
 import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
+import { useUndoWindow } from '../lib/useJustDone'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
-import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortCompleted, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
+import {
+  GROUP_ORDER,
+  groupOf,
+  isOverdue,
+  matchesTaskFilter,
+  movableOverdueTasks,
+  oneDayLater,
+  priorityOf,
+  restorableRescued,
+  sameTaskFilter,
+  sortCompleted,
+  sortTasks,
+  taskFilterChips,
+  taskMeta,
+  taskNotes,
+  type TaskQuickFilter,
+} from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
+
+/** What Move to Today moved: each task's date before, and the day it went to, so Undo can put it back. */
+type Rescued = { to: string; items: { id: string; title: string; due: string }[] }
 
 /** An open task's due date sits in a chip at the right of its row. An agent's note ("3 emails") takes the date's
     place in the details instead, as do done and waiting tasks' status lines. */
@@ -84,8 +103,13 @@ export function Tasks({
   allCompleted,
   onLoadCompleted,
 }: Props) {
-  const [filter, setFilter] = useState<Filter>('upcoming')
-  const [query, setQuery] = useState('')
+  const [filter, setFilterState] = useState<Filter>('upcoming')
+  // One quick filter chip (High or a category) at a time; null = All. Each tab starts on All.
+  const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>(null)
+  const setFilter = (next: Filter) => {
+    setFilterState(next)
+    setQuickFilter(null)
+  }
   // Once the header's + scrolls away, a floating one takes over at the bottom.
   const [addRef, addInView] = useInView<HTMLButtonElement>()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
@@ -105,10 +129,16 @@ export function Tasks({
     .filter(Boolean)
     .join(' · ')
 
-  const found = (list: Task[]) => list.filter((t) => matchesSearch(t, query, now))
+  const completed = tasks.filter((t) => t.done)
+  // The active chip stays (pressed) even once nothing is left under it, so it can be seen and cleared.
+  const chips = taskFilterChips(filter === 'done' ? completed : filter === 'waiting' ? waiting : open, quickFilter)
+  // Tapping the active chip (or All) goes back to All.
+  const pickChip = (next: TaskQuickFilter) => setQuickFilter(sameTaskFilter(next, quickFilter) ? null : next)
+
+  const found = (list: Task[]) => list.filter((t) => matchesTaskFilter(t, quickFilter))
   const groups =
     filter === 'done'
-      ? [{ name: 'Done', items: sortCompleted(found(tasks.filter((t) => t.done))) }]
+      ? [{ name: 'Done', items: sortCompleted(found(completed)) }]
       : filter === 'waiting'
         ? waitingGroups(found(waiting), today)
         : GROUP_ORDER.map((name) => ({
@@ -125,6 +155,22 @@ export function Tasks({
     if (isWaiting(t)) return { label: 'Open', onSwipe: () => onSetWaiting(t.id, null) }
     const later = oneDayLater(t, now)
     return { label: later.label, onSwipe: () => onReschedule(t.id, later.due) }
+  }
+
+  // Move to Today on the Overdue heading: every overdue task showing under the chip, except Booked House jobs
+  // (moving one clears its appointment, which asks first), then an Undo for 8 seconds that puts the dates back.
+  const overdueGroup = filter === 'upcoming' ? visible.find((g) => g.name === 'Overdue') : undefined
+  const movableOverdue = overdueGroup ? movableOverdueTasks(overdueGroup.items) : []
+  const { value: rescued, remember: rememberRescued, forget: forgetRescued } = useUndoWindow<Rescued>()
+  const rescueOverdue = (items: Task[]) => {
+    const moved = items.map((t) => ({ id: t.id, title: t.title, due: t.due! }))
+    moved.forEach((m) => onReschedule(m.id, today))
+    rememberRescued({ to: today, items: moved })
+  }
+  const undoRescue = () => {
+    // Only tasks still open, not waiting and not Booked on the day they were moved to: a change since is kept.
+    if (rescued) restorableRescued(rescued.items, tasks, rescued.to).forEach((m) => onReschedule(m.id, m.due))
+    forgetRescued()
   }
 
   return (
@@ -145,14 +191,15 @@ export function Tasks({
         </div>
       </header>
 
-      <TaskSearch value={query} onChange={setQuery} />
-
-      <div className="segmented three" role="group" aria-label="Filter">
+      {/* No search box here: the round search button above searches tasks with everything else. */}
+      <div className="segmented three task-tabs" role="group" aria-label="Filter">
         <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
           Upcoming
+          {open.length > 0 && <span className="seg-count">{open.length}</span>}
         </button>
         <button type="button" aria-pressed={filter === 'waiting'} onClick={() => setFilter('waiting')}>
           Waiting
+          {waiting.length > 0 && <span className="seg-count">{waiting.length}</span>}
           {followUps > 0 && (
             <>
               <span className="bf-tab-dot" aria-hidden="true" />
@@ -168,9 +215,26 @@ export function Tasks({
             onLoadCompleted()
           }}
         >
-          Completed
+          Done
         </button>
       </div>
+
+      {chips.length > 0 && (
+        <div className="task-filters" role="group" aria-label="Filter tasks">
+          {chips.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="task-filter"
+              data-tone={c.tone}
+              aria-pressed={sameTaskFilter(c.filter, quickFilter)}
+              onClick={() => pickChip(c.filter)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Only once every completed task is loaded, so "all" means all. */}
       {showDone && allCompleted && tasks.some((t) => t.done) && (
@@ -179,23 +243,46 @@ export function Tasks({
         </button>
       )}
 
+      {rescued && (
+        <div className="task-undo rescue-undo" role="status">
+          {/* A long title is cut short, never "to Today". */}
+          {rescued.items.length === 1 ? (
+            <span className="rescue-undo-text">
+              Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to Today
+            </span>
+          ) : (
+            <span>Moved {rescued.items.length} overdue tasks to Today</span>
+          )}
+          <button type="button" onClick={undoRescue}>
+            Undo
+          </button>
+        </div>
+      )}
+
       <div className="stack-16">
         {visible.map((g) => (
           <section key={g.name} className="stack-6">
-            <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
-              {g.name}
-            </h2>
-            {/* Touch and hold a row to drag it within its group (Upcoming only, and not while searching, where the
-                list is only part of the group). The order is shared with Today. */}
+            <div className="group-head-row">
+              <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
+                {g.name} · {g.items.length}
+              </h2>
+              {g.name === 'Overdue' && movableOverdue.length > 0 && (
+                <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>
+                  Move to Today
+                </button>
+              )}
+            </div>
+            {/* Touch and hold a row to drag it within its group (Upcoming only, and not while a filter chip is on,
+                where the list is only part of the group). The order is shared with Today. */}
             <ReorderList
               items={g.items}
               className="card list"
-              enabled={filter === 'upcoming' && !query.trim()}
+              enabled={filter === 'upcoming' && quickFilter === null}
               onReorder={onReorder}
               row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}
-                  className="row task-row"
+                  className={!t.done && priorityOf(t) === 'high' ? 'row task-row task-row-high' : 'row task-row'}
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
                   left={leftAction(t)}
                   reorder={reorder}
@@ -216,11 +303,17 @@ export function Tasks({
             />
           </section>
         ))}
-        {visible.length === 0 && (allCompleted || !showDone) && (
+        {visible.length === 0 && quickFilter !== null && (allCompleted || !showDone) && (
+          <div className="empty task-filter-empty">
+            No {quickFilter.kind === 'priority' ? 'High-priority' : quickFilter.value} tasks here.{' '}
+            <button type="button" className="link" onClick={() => setQuickFilter(null)}>
+              Show all
+            </button>
+          </div>
+        )}
+        {visible.length === 0 && quickFilter === null && (allCompleted || !showDone) && (
           <div className="empty">
-            {query.trim()
-              ? `No ${filter === 'upcoming' ? '' : `${filter === 'done' ? 'completed' : 'waiting'} `}tasks match “${query.trim()}”.`
-              : filter === 'done'
+            {filter === 'done'
                 ? 'Nothing completed yet.'
                 : filter === 'waiting'
                   ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
