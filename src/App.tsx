@@ -9,12 +9,14 @@ import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { TabBar } from './components/TabBar'
 import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
+import { BuildBanner } from './components/BuildBanner'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { briefingFromUrl, houseFromUrl, noteFromUrl, targetFromUrl, useOpenFromNotification } from './lib/openFromNotification'
 import { useBriefings } from './lib/useBriefings'
 import { useCalendarSync, useEvents } from './lib/useEvents'
 import { useBadgeSeen } from './lib/badge'
+import { useNativeOpenFromNotification } from './native/notificationTaps'
 import { useNow } from './lib/now'
 import { useIsDesktop } from './lib/useIsDesktop'
 import type { SearchTarget } from './lib/search'
@@ -90,7 +92,11 @@ function App() {
   const sync = useCalendarSync()
   const desktop = useIsDesktop()
   const briefings = useBriefings()
-  useOpenFromNotification((target) => {
+  // In the iPhone app, taps arrive through the native bridge instead of the service worker. The mode is checked here
+  // literally so the Web app's build folds straight to `useOpenFromNotification` and stays byte for byte the same.
+  const useNotificationTaps =
+    import.meta.env.MODE === 'iphone' ? useNativeOpenFromNotification : useOpenFromNotification
+  useNotificationTaps((target) => {
     if ('page' in target) return setTab(target.page)
     if ('note' in target) {
       setNoteId(target.note)
@@ -261,9 +267,10 @@ function App() {
       </main>
       <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
-      {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts). The mode is
-          checked here, not through a shared constant, so the bundler leaves the banner out of its build. */}
-      {import.meta.env.MODE !== 'iphone' && <UpdateBanner />}
+      {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts), so it shows the
+          build banner instead of the Refresh banner. The mode is checked here, not through a shared constant, so the
+          Web app's build folds this to <UpdateBanner /> and stays byte for byte the same. */}
+      {import.meta.env.MODE !== 'iphone' ? <UpdateBanner /> : <BuildBanner />}
       <SaveErrorToast />
       {page === 'aws' && (
         <Suspense fallback={null}>

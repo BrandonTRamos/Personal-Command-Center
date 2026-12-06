@@ -12,6 +12,8 @@ export function capacitorNotifications(): NativeNotifications {
     permission: () => plugin.permission(),
     requestPermission: () => plugin.requestPermission(),
     register: () => plugin.register(),
+    savedAddress: () => plugin.savedAddress(),
+    unregister: () => plugin.unregister(),
     openedFrom: () => plugin.openedFrom(),
     onTap: (listener) => {
       const added = plugin.addListener('tap', listener)
@@ -20,5 +22,6 @@ export function capacitorNotifications(): NativeNotifications {
       return () => void added.then((handle) => handle.remove(), () => {})
     },
     setBadge: (options) => plugin.setBadge(options),
+    removeDelivered: () => plugin.removeDelivered(),
   }
 }

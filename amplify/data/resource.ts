@@ -370,12 +370,16 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
 
-  /** A browser or home-screen install that gets push notifications. */
+  /** A browser (web push) or the iPhone app (Apple push) that gets push notifications. */
   PushDevice: a
     .model({
+      /** 'web' (default when unset on older rows) or 'apple'. */
+      kind: a.enum(['web', 'apple']),
+      /** Web push subscription URL (`kind: 'web'`) or Apple push address hex (`kind: 'apple'`). */
       endpoint: a.string().required(),
-      p256dh: a.string().required(),
-      auth: a.string().required(),
+      /** Web push keys; present on `kind: 'web'` rows, omitted on `kind: 'apple'`. */
+      p256dh: a.string(),
+      auth: a.string(),
       userAgent: a.string(),
       /** Last time the app was open on this device. Its icon badge counts what agents added after this. */
       seenAt: a.datetime(),

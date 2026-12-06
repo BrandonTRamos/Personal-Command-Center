@@ -23,13 +23,25 @@ TinCan's ticket 15 did this, with the same sign-in library. Read its notes on st
 
 **Status:** ready-for-agent
 
-- [ ] The native bridge has a token part, our own Swift, and only the sign-in rule uses it
-- [ ] Tests, with the sign-in library's real code over a fake keychain and a fake sign-in service: signed in across a relaunch with web storage emptied; the one-time move, with the app ending at each step; a keychain that can't be read opening the app on its saved copies with nothing cleared; then read after all; signing out at each step; signing out when the keychain can't be written
-- [ ] The tests make their own tokens, which can't be taken for real ones, and check that no token or username reaches a log
-- [ ] The Web app still keeps its sign-in where it does today, and its build is unchanged
+- [x] The native bridge has a token part, our own Swift, and only the sign-in rule uses it
+- [x] Tests, with the sign-in library's real code over a fake keychain and a fake sign-in service: signed in across a relaunch with web storage emptied; the one-time move, with the app ending at each step; a keychain that can't be read opening the app on its saved copies with nothing cleared; then read after all; signing out at each step; signing out when the keychain can't be written
+- [x] The tests make their own tokens, which can't be taken for real ones, and check that no token or username reaches a log
+- [x] The Web app still keeps its sign-in where it does today, and its build is unchanged
 - [ ] The Swift compiles in the pull request's check
 - [ ] Tried on Brandon's phone and recorded under `## Comments`: updated from a build before this one without being signed out; still signed in after a force-quit and after a restart of the phone; sign out, then sign in again
-- [ ] `docs/security.md` says where the sign-in is kept on the iPhone app and what signing out does; the notes under `docs/iphone/` say what was found here that TinCan's don't; `AGENTS.md` and `CHANGELOG.md` are up to date
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] `docs/security.md` says where the sign-in is kept on the iPhone app and what signing out does; the notes under `docs/iphone/` say what was found here that TinCan's don't; `AGENTS.md` and `CHANGELOG.md` are up to date
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+### 2026-12-05 — Implemented and verified on Linux (awaiting PR CI Swift compile/tests + on-device check)
+- **Built**:
+  - Native bridge token part (`src/native/tokens.ts`, `src/native/capacitorTokens.ts`, `src/native/bridge.ts`, `src/native/capacitorBridge.ts`, `src/test/fakeNativeTokens.ts`, `src/test/fakeNativeBridge.ts`). `src/native/iphoneStart.ts` strips `tokens` from the bridge before connecting `AppNativeBridge` to `src/native/bridgeState.ts`, so only `src/native/iphoneSession.ts` can touch `bridge.tokens`.
+  - Own Swift keychain implementation (`ios/App/App/TokenItem.swift`, `ios/App/App/TokensPlugin.swift`, registered in `ios/App/App/CommandViewController.swift`, added to `ios/App/App.xcodeproj/project.pbxproj`) using `com.brandontramos.commandcenter.sign-in` / `tokens`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`, atomic update-or-add, and locked-device `errSecItemNotFound` protection, plus macOS XCTests (`ios/App/AppTests/TokenItemTests.swift`, `AppTests` target, shared schemes, and `Swift tests` job in `.github/workflows/iphone.yml`).
+  - iPhone keychain sign-in rule (`src/native/iphoneSession.ts`, `src/native/sessionState.ts`) wired into `src/main.tsx` (sets `cognitoUserPoolsTokenProvider.setKeyValueStorage` after `backend.ts`'s `Amplify.configure` and before mounting `<SignedIn />`), `src/SignedIn.tsx` (unreadable keychain resolves `{ status: 'unconfirmed' }` so saved copies stay intact and nothing is wiped; recovery triggers re-check and live query reload), `src/SignInScreen.tsx` (`<Authenticator>` `services` covering password + TOTP MFA), and `src/components/SignOutButton.tsx` (empties keychain in one write + read-back first, then web storage, then clears private data & push while tokens remain in memory, then revokes at Cognito; failure keeps the user signed in with nothing wiped).
+  - 52 new Vitest tests (`src/native/iphoneSession.test.ts` + `src/native/iphoneStart.test.ts`) running real `aws-amplify` / `@aws-amplify/auth` + `createAuthSession` over `FakeNativeBridge` and `FakeCognito` (with synthetic tokens and console log leak assertions), plus `scripts/iphone/clientBuilds.test.ts` guards.
+  - Updated `docs/security.md`, `docs/iphone/sign-in.md`, `docs/iphone/README.md`, `AGENTS.md`, and `CHANGELOG.md`.
+- **Verified on Linux**: `npm test`, `npm run lint`, `npm run build`, `npm run build:iphone`, `npm run sync:iphone` (no tracked diff under `ios/`), `npx tsc --noEmit -p amplify/tsconfig.json`, `project.pbxproj` parse check (`App`, `AppTests`), and byte-for-byte `diff -rq` of Web `dist/` against `main` (`53b50c5`) both without and with `amplify_outputs.json`.
+- **Remaining**:
+  - PR CI macOS `xcode-27` compile + `Swift tests` (`TokenItemTests`).
+  - On-device check on Brandon's phone: upgrade from a pre-keychain build without being signed out; stay signed in across force-quit and phone restart; sign out and sign in again.
