@@ -11,7 +11,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] Open High-priority tasks on phone `Tasks.tsx` render the 3px left `var(--danger)` bar (`.task-row-high`), while Normal, Low, and Done tasks do not
 - [x] The accent bar slides smoothly with the row during swipe-right (`Done`), swipe-left (`Tomorrow`/`Next day`/`Open`), and long-press drag-to-reorder without clipping card corners
@@ -19,3 +19,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
 - [x] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Built on `t3/tasks-redesign` and shipped in PR #95 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/95).

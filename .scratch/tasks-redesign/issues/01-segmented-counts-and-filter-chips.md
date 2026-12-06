@@ -14,7 +14,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
 - [x] `taskFilterChips`, `matchesTaskFilter`, and `sameTaskFilter` in `src/lib/tasks.ts` handle empty/no-metadata lists, `All`, `High`, and case-insensitive categories, with unit tests in `src/lib/tasks.test.ts`
 - [x] Phone `Tasks.tsx` segmented switch shows `Upcoming <N>`, `Waiting <N>` (plus follow-up dot when `followUps > 0`), and `Done`, fitting cleanly with zero wrap at 375px width
@@ -24,3 +24,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
 - [x] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Built on `t3/tasks-redesign` and shipped in PR #95 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/95).

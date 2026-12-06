@@ -13,7 +13,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] `movableOverdueTasks` in `src/lib/tasks.ts` includes ordinary overdue tasks and unbooked House jobs and excludes booked House jobs (`bookingState: 'booked'`), waiting, completed, and undated tasks, with unit tests in `src/lib/tasks.test.ts`
 - [x] Every group header on phone Tasks renders `{g.name} · {g.items.length}` inside `.group-head-row`
@@ -22,3 +22,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/tasks-redesign/mockup.png`
 - [x] `AGENTS.md` (Tasks section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+- 2026-12-06: Built on `t3/tasks-redesign` and shipped in PR #95 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/95).
