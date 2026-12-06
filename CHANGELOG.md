@@ -4,6 +4,15 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-06
+
+### Changed
+- On the phone, Today's top is tighter: the date and greeting share one small line ("SAT, DEC 5 · GOOD MORNING"), and only the Settings and Search buttons sit beside it. The Light / Dark / System choice moved to a new Appearance switch at the top of Settings.
+- Today's Up next card now has its calendar's colour down its left edge, names the calendar beside the time and place, and marks the current time in the accent colour.
+
+### Added
+- When the event on Up next has a call link, a `Join Meet ↗` / `Join Zoom ↗` / `Join Teams ↗` button sits right on the card, so you can join in one tap; tapping anywhere else on the card still opens the event's details.
+
 ## 2026-12-05
 
 ### Changed

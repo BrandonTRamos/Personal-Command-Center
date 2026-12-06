@@ -4,7 +4,6 @@ import { EventSheet } from '../components/EventSheet'
 import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { SettingsSheet } from '../components/SettingsSheet'
-import { ThemeSelect } from '../components/ThemeSelect'
 import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
@@ -26,7 +25,9 @@ import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { ResearchChip } from '../components/ResearchChip'
 import type { NewResearch } from '../lib/notes'
-import { countdown, dayHeadline, firstToStart, isOutOfOffice, upNext } from '../lib/daySummary'
+import { countdown, dayHeadline, firstToStart, isOutOfOffice, upNext, upNextMeta } from '../lib/daySummary'
+import { linkAttrs, meetingJoinLabel } from '../lib/links'
+import { isAppleMobile } from '../lib/platform'
 import { clockLabel, hourLabel, listTime } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
 
@@ -124,11 +125,13 @@ export function Today({
   }
 
   return (
-    <div className="screen stack-22">
+    <div className="screen stack-22 today">
       <NavTitle title="Today" shown={!titleInView} />
       <header className="stack-4">
         <div className="screen-top">
-          <div className="eyebrow-date">{headerDate(now)}</div>
+          <div className="eyebrow-date">
+            {headerDate(now)} · {greeting(now)}
+          </div>
           <div className="screen-top-actions">
             <button
               type="button"
@@ -138,11 +141,9 @@ export function Today({
             >
               <SettingsIcon size={18} />
             </button>
-            <ThemeSelect />
             <SearchButton />
           </div>
         </div>
-        <div className="greet">{greeting(now)}, Brandon</div>
         <h1 ref={titleRef} className="title headline">
           {dayHeadline(stats, now)}
         </h1>
@@ -166,21 +167,34 @@ export function Today({
       </header>
 
       {next ? (
-        <button
-          type="button"
-          className="card upnext"
-          {...mergedAttr(next.event)}
-          style={eventColors(next.event) as CSSProperties}
-          onClick={() => setOpenEvent(next.event)}
-        >
-          <span className="upnext-label">
-            <span className="upnext-dot" aria-hidden="true" />
-            {next.now ? `Now · ends ${countdown(next.minutes)}` : `Up next · ${countdown(next.minutes)}`}
-          </span>
-          <span className="upnext-title">{next.event.title}</span>
-          <span className="upnext-meta">{[next.event.time, next.event.where].filter(Boolean).join(' · ')}</span>
-          <MiniDay events={todayEvents} now={now} />
-        </button>
+        // The Join link is the card's sibling, not inside it: a link can't sit in a button.
+        <div className="upnext-wrap">
+          <button
+            type="button"
+            className="card upnext"
+            data-has-join={next.event.meetingUrl ? true : undefined}
+            {...mergedAttr(next.event)}
+            style={eventColors(next.event) as CSSProperties}
+            onClick={() => setOpenEvent(next.event)}
+          >
+            <span className="upnext-label">
+              <span className="upnext-dot" aria-hidden="true" />
+              {next.now ? `Now · ends ${countdown(next.minutes)}` : `Up next · ${countdown(next.minutes)}`}
+            </span>
+            <span className="upnext-title">{next.event.title}</span>
+            <span className="upnext-meta">{upNextMeta(next.event)}</span>
+            <MiniDay events={todayEvents} now={now} />
+          </button>
+          {next.event.meetingUrl && (
+            <a
+              className="upnext-join"
+              {...linkAttrs(next.event.meetingUrl, isAppleMobile())}
+              aria-label={`${meetingJoinLabel(next.event.meetingUrl)}: ${next.event.title}`}
+            >
+              {meetingJoinLabel(next.event.meetingUrl)} ↗
+            </a>
+          )}
+        </div>
       ) : (
         <div className="card upnext upnext-free">
           <span className="upnext-label">Up next</span>

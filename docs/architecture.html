@@ -445,15 +445,16 @@ const FEATURES = [
   },
   {
     id: 'today-events', area: 'Today', name: "Headline, Up next & schedule",
-    what: 'A one-line read on the day with event/task/overdue chips, an "Up next" card with a strip of the coming hours, and a Schedule card listing the day\'s events.',
+    what: 'A one-line read on the day with event/task/overdue chips, an "Up next" card (edged in its calendar\'s colour, with a one-tap Join Meet / Zoom / Teams button when it has a call link) with a strip of the coming hours, and a Schedule card listing the day\'s events.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'calendar-sync copies Google and work Outlook events into the Event table every 10 minutes.',
       'The app reads Event rows (never Google or Outlook directly) and turns them into per-day events.',
       'Today leaves out work out-of-office blocks ("OOO", "Out of office", "PTO"); Calendar still shows them.',
       'Birthdays and holidays are listed in the Schedule card but don\'t count toward the headline or the events chip (isBackground).',
+      'Up next\'s Join button opens the event\'s meeting link straight from the card, named by service (meetingJoinLabel in links.ts); the rest of the card opens the details.',
     ],
-    files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/screens/Today.tsx'],
+    files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/lib/links.ts', 'src/screens/Today.tsx'],
   },
   {
     id: 'day-switcher', area: 'Today', name: 'Swipe between days',
@@ -1085,10 +1086,10 @@ const FEATURES = [
   },
   {
     id: 'look', area: 'Platform', name: 'Look & feel',
-    what: 'Radar launch screen while data loads; System / Light / Dark theme per device; native-style phone chrome (floating frosted tab bar, compact title on scroll, sheets that slide up and close with a swipe down).',
+    what: 'Radar launch screen while data loads; System / Light / Dark theme per device (Settings > Appearance); native-style phone chrome (floating frosted tab bar, compact title on scroll, sheets that slide up and close with a swipe down).',
     edges: [], extra: ['pwa', 'hosting'],
     flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.', 'The launch screen goes once tasks, brief and events are showing: at least 0.6 s, no pause when all came from the saved copy, at most 5 s (splashTiming.ts).', 'Sheets share useSheet: Escape on desktop, swipe down on the phone (rules in sheetDrag.ts).'],
-    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/lib/useSheet.ts', 'src/index.css'],
+    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/lib/useSheet.ts', 'src/index.css'],
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',

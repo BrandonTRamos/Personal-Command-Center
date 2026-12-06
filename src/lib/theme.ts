@@ -3,6 +3,13 @@ import { useSyncExternalStore } from 'react'
 /** "system" follows the device's light/dark setting. */
 export type ThemePref = 'system' | 'light' | 'dark'
 
+/** The choices, in order, for the desktop sidebar's dropdown and Settings' Appearance switch. */
+export const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
 // Also read by the inline script in index.html, which applies the theme before first paint.
 const KEY = 'cc-theme'
 // Matches --bg in each theme, for the browser/status bar colour.

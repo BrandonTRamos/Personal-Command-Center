@@ -1495,9 +1495,6 @@ textarea.field {
   gap: 12px;
 }
 
-/* On the phone the word "Theme" is implied by the control's place in the header. */
-.screen-top .theme-select-label { display: none; }
-
 /* "Delete all completed" on the mobile Tasks screen: normal height, not stretched like the sheet buttons. */
 .clear-done { flex: none; }
 
@@ -3132,12 +3129,15 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 /* ---------- Today (phone): headline, up next, numbered brief, schedule and task cards ---------- */
 
-.greet {
-  margin-top: 2px;
-  font-size: 15px;
+/* Tighter top: date and greeting share one small caps line ("SAT, DEC 5 · GOOD MORNING"). */
+.screen.today { gap: 16px; }
+.screen.today .eyebrow-date {
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text-2);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+.screen.today .stat-chips { margin-top: 8px; }
 
 /* A one-line read on the day ("A busy afternoon."), in place of the greeting as the big title. */
 .title.headline { font-size: 32px; }
@@ -3170,7 +3170,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 .stat-chip[data-tone='new'] { border-color: transparent; background: color-mix(in srgb, var(--link) 12%, var(--card)); color: var(--link); }
 .stat-chip[data-tone='new'] svg { color: var(--link); }
 
-/* "Up next": the event on now or next today, with a strip of the coming hours. */
+/* "Up next": the event on now or next today, with a strip of the coming hours, edged in its calendar's colour. */
 .upnext {
   width: 100%;
   display: flex;
@@ -3181,6 +3181,37 @@ button.event-chip { border-left: 4px solid var(--c); }
   color: var(--text);
   text-align: left;
 }
+.upnext:not(.upnext-free) { border-left: 4px solid var(--c); }
+
+/* The card and its Join link side by side in the markup (a link can't sit inside a button), the link laid over the
+   card's top-right corner. */
+.upnext-wrap { position: relative; }
+.upnext[data-has-join='true'] .upnext-label { padding-right: 112px; }
+
+.upnext-join {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--swipe-later);
+  color: var(--swipe-text);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+/* A 44px-tall tap area without making the pill bigger. */
+.upnext-join::after { content: ''; position: absolute; inset: -8px -6px; }
+.upnext-join:hover { filter: brightness(1.06); }
+.upnext-join:active { transform: scale(0.96); }
+.upnext-join:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .upnext-label {
   display: flex;
@@ -3223,7 +3254,7 @@ button.event-chip { border-left: 4px solid var(--c); }
   width: 3px;
   margin-left: -1px;
   border-radius: 2px;
-  background: var(--text);
+  background: var(--accent);
 }
 
 .mini-hours {
@@ -3334,13 +3365,14 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 /* The colour edge splits between the two calendars. Edges are borders, so the split is drawn as a stripe over a
    transparent border; !important beats the hover rules that reset `background`. */
-:is(.cal-ev, .cal-allday-ev, .ev, .ad-pill)[data-merged] {
+:is(.cal-ev, .cal-allday-ev, .ev, .ad-pill, .upnext)[data-merged] {
   border-left-color: transparent !important;
   background-image: linear-gradient(to bottom, var(--c) 50%, var(--c2) 50%) !important;
   background-size: 3px 100% !important;
   background-repeat: no-repeat !important;
   background-origin: border-box !important;
 }
+.upnext[data-merged] { background-size: 4px 100% !important; }
 .sched-row[data-merged] .sched-bar,
 .mini-ev[data-merged],
 .detail-title[data-merged] .detail-bar {

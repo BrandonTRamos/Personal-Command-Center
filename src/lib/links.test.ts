@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appHref, findLinks, linkAttrs, splitLinks } from './links'
+import { appHref, findLinks, linkAttrs, meetingJoinLabel, splitLinks } from './links'
 
 const hrefs = (t: string) =>
   splitLinks(t)
@@ -68,5 +68,33 @@ describe('appHref', () => {
     })
     expect(linkAttrs('https://mail.google.com/mail/u/0/#inbox', true)).toEqual({ href: 'googlegmail://' })
     expect(linkAttrs('mailto:a@b.com', true)).toEqual({ href: 'mailto:a@b.com' })
+  })
+})
+
+describe('meetingJoinLabel', () => {
+  it.each([
+    ['https://meet.google.com/abc-defg-hij', 'Join Meet'],
+    ['https://zoom.us/j/123', 'Join Zoom'],
+    ['https://us06web.zoom.us/j/123?pwd=x', 'Join Zoom'],
+    ['https://zoom.com/j/123', 'Join Zoom'],
+    ['https://Company.ZOOM.com/j/123', 'Join Zoom'],
+    ['https://teams.microsoft.com/l/meetup-join/19%3ameeting', 'Join Teams'],
+    ['https://teams.live.com/meet/9876', 'Join Teams'],
+    ['https://webex.com/meet/jane', 'Join Webex'],
+    ['https://company.webex.com/company/j.php?MTID=m1', 'Join Webex'],
+    ['https://facetime.apple.com/join#v=1&p=abc', 'Join FaceTime'],
+  ])('names the service for %s', (url, label) => {
+    expect(meetingJoinLabel(url)).toBe(label)
+  })
+
+  it.each([
+    'https://meet.example.com/room',
+    'https://notzoom.us/j/1',
+    'https://zoom.us.evil.com/j/1',
+    'https://teams.microsoft.com.example.net/x',
+    'not a url',
+    '',
+  ])('says just Join for %s', (url) => {
+    expect(meetingJoinLabel(url)).toBe('Join')
   })
 })
