@@ -167,3 +167,12 @@ export function gapLabel(minutes: number): string {
   if (h === 0) return `Free · ${m}m`
   return m === 0 ? `Free · ${h}h` : `Free · ${h}h ${m}m`
 }
+
+/** Position of a focus-gap box inside a timeline spanning `firstHour`..`lastHour`, inset vertically by `inset` px. */
+export function gapStyle(gap: FreeGap, firstHour = 0, lastHour = 23, inset = 4): CSSProperties {
+  const total = (lastHour - firstHour + 1) * 60
+  return {
+    top: `calc(${((gap.start - firstHour * 60) / total) * 100}% + ${inset}px)`,
+    height: `calc(${(gap.minutes / total) * 100}% - ${inset * 2}px)`,
+  }
+}

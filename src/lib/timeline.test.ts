@@ -5,6 +5,7 @@ import {
   clockLabel,
   freeGaps,
   gapLabel,
+  gapStyle,
   hourLabel,
   hourRange,
   layoutDay,
@@ -144,5 +145,16 @@ describe('timeline', () => {
       event({ id: 'after', start: 1500, end: 1600 }),
     ]
     expect(freeGaps(events)).toEqual([{ start: 1 * 60, end: 22 * 60, minutes: 21 * 60 }])
+  })
+
+  it('positions focus gaps inside the timeline with a vertical inset', () => {
+    expect(gapStyle({ start: 12 * 60, end: 13 * 60, minutes: 60 })).toEqual({
+      top: 'calc(50% + 4px)',
+      height: `calc(${(60 / 1440) * 100}% - 8px)`,
+    })
+    expect(gapStyle({ start: 10 * 60, end: 12 * 60, minutes: 120 }, 8, 17, 2)).toEqual({
+      top: 'calc(20% + 2px)',
+      height: 'calc(20% - 4px)',
+    })
   })
 })

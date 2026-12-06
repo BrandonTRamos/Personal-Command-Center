@@ -1,14 +1,11 @@
 // Shows the same event from several calendars (e.g. a work invite copied onto the family calendar) as one.
 // Display only: the calendars and the stored events are untouched. Pure so it can be tested.
 import type { CalendarEvent, CalendarName, EventCopy, EventSpan } from '../data/types'
+import { CALENDAR_PRIORITY } from './calendars'
 import { fromISODate } from './dates'
 import { carriedOver, spanPart, timeRange } from './events'
 
-/**
- * Whose copy gives a merged event its title, place and notes: Work, then Personal, then the shared Family one, then
- * Google's Birthdays and Holidays (so your own title and notes win).
- */
-export const CALENDAR_PRIORITY: CalendarName[] = ['Work', 'Personal', 'Family', 'Birthdays', 'Holidays']
+export { CALENDAR_PRIORITY }
 
 /** A remembered choice for two event series: `same` merges their copies, `false` keeps them apart. */
 export type EventLinkRule = { a: string; b: string; same: boolean }

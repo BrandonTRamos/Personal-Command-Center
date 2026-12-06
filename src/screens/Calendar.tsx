@@ -26,6 +26,7 @@ import {
   blockStyle,
   freeGaps,
   gapLabel,
+  gapStyle,
   hourLabel,
   hoursBetween,
   layoutDay,
@@ -45,6 +46,22 @@ type Props = {
 const HOUR = 56
 const HOURS = hoursBetween(0, 23)
 
+/** Calendar filter remembered across tab switches for this session (resets to All on reload). */
+let sessionCalendarFilter: CalendarName | null = null
+
+/** Scroll `top` that places `minutes` since midnight `margin` px below the sticky header. */
+function timelineScrollTop(
+  screen: HTMLElement,
+  grid: HTMLElement,
+  head: HTMLElement | null,
+  minutes: number,
+  margin: number,
+): number {
+  const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
+  const headHeight = head?.offsetHeight ?? 0
+  return Math.max(0, gridTop + (minutes / 60) * HOUR - headHeight - margin)
+}
+
 /**
  * Day view, like Outlook's on the iPhone: the month, a week strip, the chosen day and its all-day events pinned at the
  * top, then an hour-by-hour timeline that opens near now (today) or the first event. Swipe the strip for another
@@ -57,7 +74,11 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
-  const [calendarFilter, setCalendarFilter] = useState<CalendarName | null>(null)
+  const [calendarFilter, setCalendarFilterState] = useState<CalendarName | null>(sessionCalendarFilter)
+  const setCalendarFilter = (next: CalendarName | null) => {
+    sessionCalendarFilter = next
+    setCalendarFilterState(next)
+  }
   const syncControl = useSyncNow(sync)
   const screenRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLElement>(null)
@@ -73,12 +94,12 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const filteredEvents = calendarFilter ? events.filter((e) => matchesCalendarFilter(e, calendarFilter)) : events
   const hasEvents = new Set(filteredEvents.map((e) => e.date))
 
-  const allDayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
-  const allTimedCount = allDayEvents.filter((e) => !e.allDay).length
-  const dayEvents = calendarFilter ? allDayEvents.filter((e) => matchesCalendarFilter(e, calendarFilter)) : allDayEvents
+  const unfilteredDayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
+  const allTimedCount = unfilteredDayEvents.filter((e) => !e.allDay).length
+  const dayEvents = calendarFilter ? unfilteredDayEvents.filter((e) => matchesCalendarFilter(e, calendarFilter)) : unfilteredDayEvents
   const allDay = dayEvents.filter((e) => e.allDay)
   const timed = dayEvents.filter((e) => !e.allDay)
-  const hiddenByFilter = calendarFilter !== null && allDayEvents.length > 0 && dayEvents.length === 0
+  const hiddenByFilter = calendarFilter !== null && unfilteredDayEvents.length > 0 && dayEvents.length === 0
   const slots = layoutDay(timed)
   const gaps = freeGaps(timed)
   const nowAt = isToday ? nowPercent(now, 0, 23) : null
@@ -120,9 +141,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
     const screen = screenRef.current
     const grid = gridRef.current
     if (!screen || !grid) return
-    const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
-    const headHeight = headRef.current?.offsetHeight ?? 0
-    screen.scrollTo({ top: Math.max(0, gridTop + (target.current / 60) * HOUR - headHeight - 12) })
+    screen.scrollTo({ top: timelineScrollTop(screen, grid, headRef.current, target.current, 12) })
   }, [scrollKey])
 
   // On Today, track whether the current-time line is scrolled above or below the visible timeline band so the
@@ -170,14 +189,12 @@ export function Calendar({ events, sync, initialDay }: Props) {
     const screen = screenRef.current
     const grid = gridRef.current
     if (!screen || !grid) return
-    const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
-    const headHeight = headRef.current?.offsetHeight ?? 0
     const nowMinutes = now.getHours() * 60 + now.getMinutes()
     const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       ? 'auto'
       : 'smooth'
     screen.scrollTo({
-      top: Math.max(0, gridTop + (nowMinutes / 60) * HOUR - headHeight - 60),
+      top: timelineScrollTop(screen, grid, headRef.current, nowMinutes, 60),
       behavior,
     })
   }
@@ -278,7 +295,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
             aria-pressed={calendarFilter === null}
             onClick={() => setCalendarFilter(null)}
           >
-            {calendarFilter === null && allDayEvents.length > 0 ? `All · ${allDayEvents.length}` : 'All'}
+            {calendarFilter === null && unfilteredDayEvents.length > 0 ? `All · ${unfilteredDayEvents.length}` : 'All'}
           </button>
           {CALENDAR_NAMES.map((name) => {
             const active = calendarFilter === name
@@ -288,10 +305,10 @@ export function Calendar({ events, sync, initialDay }: Props) {
                 type="button"
                 className="cal-filter"
                 aria-pressed={active}
-                onClick={() => setCalendarFilter((cur) => (cur === name ? null : name))}
+                onClick={() => setCalendarFilter(active ? null : name)}
               >
                 <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
-                <span>{active && dayEvents.length > 0 ? `${name} · ${dayEvents.length}` : name}</span>
+                <span>{active ? `${name} · ${dayEvents.length}` : name}</span>
               </button>
             )
           })}
@@ -337,15 +354,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
           ))}
           <div className="cal-events">
             {gaps.map((g) => (
-              <div
-                key={`${g.start}-${g.end}`}
-                className="cal-gap"
-                style={{
-                  top: `calc(${(g.start / 1440) * 100}% + 4px)`,
-                  height: `calc(${(g.minutes / 1440) * 100}% - 8px)`,
-                }}
-                aria-hidden="true"
-              >
+              <div key={`${g.start}-${g.end}`} className="cal-gap" style={gapStyle(g)} aria-hidden="true">
                 <span>{gapLabel(g.minutes)}</span>
               </div>
             ))}

@@ -2729,7 +2729,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 .cal-sync-pill::after {
   content: '';
   position: absolute;
-  inset: -6px -4px;
+  inset: -10px -4px;
 }
 .cal-sync-pill[data-tone='ok'] {
   background: color-mix(in srgb, var(--ok) 14%, transparent);
@@ -2763,12 +2763,14 @@ button.event-chip { border-left: 4px solid var(--c); }
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  margin: 0 -20px;
-  padding: 2px 20px 6px;
+  /* Extra vertical padding holds .cal-filter::after's 44px touch target inside the horizontal scroll box without clipping. */
+  margin: -6px -20px -2px;
+  padding: 8px 20px;
 }
 .cal-filters::-webkit-scrollbar { display: none; }
 
 .cal-filter {
+  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -2783,6 +2785,11 @@ button.event-chip { border-left: 4px solid var(--c); }
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+}
+.cal-filter::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
 }
 .cal-filter[aria-pressed='true'] {
   border-color: var(--text);
@@ -2813,12 +2820,18 @@ button.event-chip { border-left: 4px solid var(--c); }
   color: var(--text-muted);
 }
 .cal-filter-reset {
+  position: relative;
   padding: 2px 4px;
   border: none;
   background: none;
   color: var(--link);
   font-size: 12px;
   font-weight: 700;
+}
+.cal-filter-reset::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
 }
 
 /* All-day events: a row above the timeline, labelled in the hour gutter. */
@@ -3013,10 +3026,11 @@ button.event-chip { border-left: 4px solid var(--c); }
   white-space: nowrap;
   transition: transform 120ms ease, filter 120ms ease;
 }
+/* Asymmetric vertical expansion reaches 44px without leaking above the block onto a back-to-back event. */
 .cal-ev-join::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -5px -6px -17px -6px;
 }
 .cal-ev-join:hover { filter: brightness(1.06); }
 .cal-ev-join:active { transform: scale(0.96); }
@@ -3098,6 +3112,11 @@ button.event-chip { border-left: 4px solid var(--c); }
   white-space: nowrap;
   box-shadow: 0 6px 20px var(--shadow);
   transform: translateX(-50%);
+}
+.cal-now-pill::after {
+  content: '';
+  position: absolute;
+  inset: -5px -6px;
 }
 
 .cal-now-pill:active { transform: translateX(-50%) scale(0.97); }

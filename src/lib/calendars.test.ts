@@ -87,6 +87,34 @@ describe('calendars', () => {
     ).toBe('Work + 3')
   })
 
+  it('sorts unsorted copies by calendar priority order in mergedLabel', () => {
+    expect(
+      mergedLabel({
+        copies: [
+          { id: '2', calendar: 'Family', title: 'Kickoff', time: '4:30 – 5:30 PM' },
+          { id: '1', calendar: 'Work', title: 'Kickoff', time: '4:30 – 5:30 PM' },
+        ],
+      }),
+    ).toBe('Work + Family')
+    expect(
+      mergedLabel({
+        copies: [
+          { id: '2', calendar: 'Family', title: 'Farmers market', time: '10:00 – 11:30 AM' },
+          { id: '1', calendar: 'Personal', title: 'Farmers market', time: '10:00 – 11:30 AM' },
+        ],
+      }),
+    ).toBe('Personal + Family')
+    expect(
+      mergedLabel({
+        copies: [
+          { id: '3', calendar: 'Holidays', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
+          { id: '2', calendar: 'Family', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
+          { id: '1', calendar: 'Work', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
+        ],
+      }),
+    ).toBe('Work + 2')
+  })
+
   it('deduplicates repeated calendar names in mergedLabel', () => {
     expect(
       mergedLabel({
