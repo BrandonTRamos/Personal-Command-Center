@@ -4,7 +4,7 @@ import { AccountSheet } from '../components/AccountSheet'
 import { holdingsCount } from '../lib/holdings'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
-import { ArrowUpRightIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon } from '../components/Icons'
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon, UploadIcon } from '../components/Icons'
 import { Money } from '../components/Money'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
@@ -15,22 +15,26 @@ import { checkUploadDay, savedMessage, type UploadWrite } from '../lib/fidelityU
 import { readFidelityFile, type FidelityFile } from '../lib/fidelityFile'
 import { readAmountsHidden, saveAmountsHidden, toggleLabel } from '../lib/hideAmounts'
 import {
+  accountMonthlyDelta,
   accountStatus,
   closedAccounts,
   closedLine,
+  debtRatioLabel,
   deleteAccountMessage,
+  formatAccountDelta,
   isDebt,
   kindLabel,
-  needsUpdatingLabel,
+  kindShortLabel,
   netWorthOn,
   offersReminder,
   readReminderOff,
   reminderTask,
   saveReminderOff,
+  staleBanner,
   type AccountRow,
   type KindShare,
 } from '../lib/netWorth'
-import { changeLine, DEFAULT_PERIOD, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
+import { DEFAULT_PERIOD, heroChange, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
 import { chartEmptyMessage, startDateLabel } from '../lib/netWorthSettings'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
@@ -79,7 +83,10 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     setAnnounced(next ? 'Amounts hidden' : 'Amounts shown')
   }
   const points = useMemo(() => netWorthChart(api.accounts, api.balances, period, today, api.startDate), [api.accounts, api.balances, period, today, api.startDate])
-  const change = changeLine(netWorthChange(points), today, hidden)
+  const change = heroChange(netWorthChange(points), today, hidden)
+  // Hidden: no colour either, so a fall can't show through the dots.
+  const tone = hidden ? 'flat' : (change?.direction ?? 'flat')
+  const debtRatio = debtRatioLabel(day.assets, day.debts)
   const count = api.accounts.length
   const closed = useMemo(() => closedAccounts(api.accounts, today), [api.accounts, today])
   const open = count - closed.length
@@ -89,7 +96,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
       ? `${open} ${open === 1 ? 'account' : 'accounts'}${closed.length ? ` · ${closed.length} closed` : ''}`
       : 'Add what you own and owe'
 
-  const needsUpdating = useMemo(() => needsUpdatingLabel(api.accounts, api.balances, today), [api.accounts, api.balances, today])
+  const stale = useMemo(() => staleBanner(api.accounts, api.balances, today), [api.accounts, api.balances, today])
   const [reminderOff, setReminderOff] = useState(readReminderOff)
   // Once added: when the new task is due, until the page is left (or its save fails).
   const [reminderAdded, setReminderAdded] = useState<string | null>(null)
@@ -149,11 +156,19 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     <>
       {!desktop && <NavTitle title="Net worth" shown={!titleInView} />}
       <div className={desktop ? 'dt-content net-worth net-worth-desktop' : 'screen stack-18 net-worth'}>
-        {!desktop && onBack && (
-          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-            <ChevronLeftIcon size={20} />
-            More
-          </button>
+        {!desktop && (
+          // Back and Search share a slim row above the title, so the title row has room for its three buttons.
+          <div className="nw-top-bar">
+            {onBack ? (
+              <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
+                <ChevronLeftIcon size={20} />
+                More
+              </button>
+            ) : (
+              <span />
+            )}
+            <SearchButton />
+          </div>
         )}
         <header className={desktop ? 'dt-head' : 'screen-head'}>
           <div className="stack-6">
@@ -164,15 +179,29 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             {!desktop && <div className="muted-13">{summary}</div>}
           </div>
           <div className="nw-head-actions">
+            {(api.ready || count > 0) && (
+              <>
+                <button type="button" className="icon-btn outline" aria-label="Import from Fidelity" title="Import from Fidelity" onClick={() => fileInput.current?.click()}>
+                  <UploadIcon size={18} />
+                </button>
+                <input ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="fidelity-file" onChange={(e) => void pickFile(e)} />
+              </>
+            )}
             {count > 0 && (
-              <button type="button" className="icon-btn outline" aria-label={toggleLabel(hidden)} title={toggleLabel(hidden)} onClick={toggleHidden}>
+              <button
+                type="button"
+                className="icon-btn outline"
+                data-active={hidden || undefined}
+                aria-label={toggleLabel(hidden)}
+                title={toggleLabel(hidden)}
+                onClick={toggleHidden}
+              >
                 {hidden ? <EyeIcon /> : <EyeOffIcon />}
               </button>
             )}
             <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
               <PlusIcon />
             </button>
-            <SearchButton />
           </div>
           <span className="sr-only" role="status">
             {announced}
@@ -187,26 +216,35 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             </button>
           </div>
         )}
+        {count === 0 && importNote && <ImportNote note={importNote} />}
 
         {count > 0 && (
           <div className="nw-layout">
             <div className="nw-overview stack-16">
               <section className="card nw-figure" aria-label="Net worth today">
-                <span className="nw-figure-label">Today</span>
-                <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
-                  <Money amount={day.netWorth} hidden={hidden} />
-                </strong>
-                {change && <span className="nw-change">{change}</span>}
-                {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} /> : <p className="nw-chart-empty">{chartEmptyMessage(api.startDate, today)}</p>}
-                {points.length > 1 && (
-                  <div className="segmented three nw-periods" role="group" aria-label="Period">
-                    {PERIODS.map((p) => (
-                      <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
-                        {p.label}
-                      </button>
-                    ))}
+                <div className="nw-hero-header">
+                  <div className="nw-hero-top">
+                    <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
+                      <Money amount={day.netWorth} hidden={hidden} />
+                    </strong>
+                    {points.length > 1 && (
+                      <div className="nw-periods-mini" role="group" aria-label="Period">
+                        {PERIODS.map((p) => (
+                          <button key={p.id} type="button" aria-label={p.label} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
+                            {p.shortLabel}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
+                  {change && (
+                    <span className="nw-change" data-dir={tone}>
+                      <span aria-hidden="true">{change.text}</span>
+                      <span className="sr-only">{change.ariaLabel}</span>
+                    </span>
+                  )}
+                </div>
+                {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} tone={tone} /> : <p className="nw-chart-empty">{chartEmptyMessage(api.startDate, today)}</p>}
                 <div className="nw-totals">
                   <div className="nw-total">
                     <span>Assets</span>
@@ -215,12 +253,13 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                     </strong>
                   </div>
                   <div className="nw-total">
-                    <span>Debts</span>
+                    <span>{debtRatio ? `Debts · ${debtRatio}` : 'Debts'}</span>
                     <strong>
                       <Money amount={day.debts} hidden={hidden} />
                     </strong>
                   </div>
                 </div>
+                {day.shares.length > 0 && <KindBar shares={day.shares} compact={!desktop} />}
                 <button type="button" className="nw-start-date-btn" onClick={() => setEditingStartDate(true)}>
                   <CalendarIcon size={15} />
                   <span>History starts</span>
@@ -228,25 +267,18 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   <ChevronRightIcon size={16} />
                 </button>
               </section>
-              {day.shares.length > 0 && <KindBar shares={day.shares} />}
-              {needsUpdating && (
-                <p className="nw-needs-update">
-                  <ClockIcon size={16} />
-                  {needsUpdating}
-                </p>
-              )}
-              <div className="nw-import stack-6">
-                <button type="button" className="btn nw-import-btn" onClick={() => fileInput.current?.click()}>
-                  <ArrowUpRightIcon size={16} />
-                  Import from Fidelity
+              {stale && (
+                <button type="button" className="nw-needs-update" onClick={() => setEditing({ id: stale.accountId })}>
+                  <span className="nw-needs-update-text">
+                    <ClockIcon size={15} strokeWidth={2.3} />
+                    <span>{stale.label}</span>
+                  </span>
+                  <span className="nw-needs-update-cta" aria-hidden="true">
+                    Update →
+                  </span>
                 </button>
-                <input ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="fidelity-file" onChange={(e) => void pickFile(e)} />
-                {importNote && (
-                  <p className={importNote.error ? 'nw-import-note account-error' : 'nw-import-note'} role={importNote.error ? 'alert' : 'status'}>
-                    {importNote.text}
-                  </p>
-                )}
-              </div>
+              )}
+              {importNote && <ImportNote note={importNote} />}
               {offerReminder && <ReminderOffer onAccept={remindMonthly} onDecline={notNow} />}
               {reminderAdded && !offerReminder && (
                 <p className="nw-reminder-added" role="status">
@@ -366,10 +398,13 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   )
 }
 
-/** How the Assets split across Retirement, Investments, Cash and Property, with a key. Debts aren't in it. */
-function KindBar({ shares }: { shares: KindShare[] }) {
+/**
+ * How the Assets split across Retirement, Investments, Cash and Property, with a key, inside the figure card. Debts
+ * aren't in it. `compact` (the phone) shortens the names so the key fits on one line; screen readers hear them in full.
+ */
+function KindBar({ shares, compact }: { shares: KindShare[]; compact: boolean }) {
   return (
-    <section className="card nw-bar-card" aria-label="Assets by kind">
+    <div className="nw-kinds" role="group" aria-label="Assets by kind">
       <div className="nw-bar" aria-hidden="true">
         {shares.map((s) => (
           <span key={s.kind} data-kind={s.kind} style={{ flexGrow: s.share }} />
@@ -379,12 +414,24 @@ function KindBar({ shares }: { shares: KindShare[] }) {
         {shares.map((s) => (
           <li key={s.kind} data-kind={s.kind}>
             <span className="kind-dot" />
-            <span className="nw-key-name">{kindLabel(s.kind)}</span>
+            {compact && <span className="sr-only">{kindLabel(s.kind)}</span>}
+            <span className="nw-key-name" aria-hidden={compact || undefined}>
+              {compact ? kindShortLabel(s.kind) : kindLabel(s.kind)}
+            </span>
             <span className="nw-key-share">{percent(s.share)}</span>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
+  )
+}
+
+/** What happened to the last Fidelity file: why it was refused (red) or how many Balances it recorded. */
+function ImportNote({ note }: { note: { error: boolean; text: string } }) {
+  return (
+    <p className={note.error ? 'nw-import-note account-error' : 'nw-import-note'} role={note.error ? 'alert' : 'status'}>
+      {note.text}
+    </p>
   )
 }
 
@@ -410,11 +457,13 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
 
 /**
  * An Account: its name, where it's held and when its Balance was last updated (or, on a line of its own, the Out of
- * date mark with that date, or No balance yet, both with a marker), then the Balance.
+ * date mark with that date, or No balance yet, both with a marker), then the Balance with its 1-month change under it
+ * (`accountMonthlyDelta`; none when nothing was recorded in the last month), dots while amounts are hidden.
  */
 function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: AccountRow; balances: Balance[]; today: string; hidden: boolean; onOpen: () => void }) {
   const { account, balance } = row
   const status = accountStatus(account, balances, today)
+  const delta = accountMonthlyDelta(account, balances, today)
   return (
     <button type="button" className="nw-row" onClick={onOpen}>
       <span className="nw-row-text">
@@ -435,9 +484,23 @@ function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: Accou
           </span>
         )}
       </span>
-      <span className="nw-row-amount" data-empty={!balance}>
-        {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}
-        {balance && isDebt(account.kind) && <span className="sr-only"> owed</span>}
+      <span className="nw-row-figures">
+        <span className="nw-row-amount" data-empty={!balance}>
+          {balance ? <Money amount={balance.amount} hidden={hidden} /> : '—'}
+          {balance && isDebt(account.kind) && <span className="sr-only"> owed</span>}
+        </span>
+        {delta && (
+          <span className="nw-row-delta" data-tone={hidden ? 'muted' : delta.tone}>
+            {hidden ? (
+              <>
+                <span aria-hidden="true">{formatAccountDelta(delta, true)}</span>
+                <span className="sr-only">1-month change hidden</span>
+              </>
+            ) : (
+              formatAccountDelta(delta)
+            )}
+          </span>
+        )}
       </span>
       <ChevronRightIcon size={16} />
     </button>

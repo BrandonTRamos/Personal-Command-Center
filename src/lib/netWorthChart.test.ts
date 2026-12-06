@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { axisMoney, changeLine, chartGeometry, historyStart, nearestPoint, netWorthChange, netWorthChart, periodStart, pointLabel, type ChartPoint } from './netWorthChart'
+import { axisMoney, changeLine, chartGeometry, heroChange, historyStart, nearestPoint, netWorthChange, netWorthChart, PERIODS, periodStart, pointLabel, type ChartPoint } from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (accountId: string, date: string, amount: number): Balance => ({ id: `${accountId}:${date}`, accountId, date, amount })
@@ -219,6 +219,60 @@ describe('the change line', () => {
     expect(line(['2026-10-26', 1_000], 1_000)).toBe('No change since Oct 26')
     expect(netWorthChange([{ date: today, netWorth: 1_000 }])).toBeNull()
     expect(changeLine(null, today)).toBe('')
+  })
+})
+
+describe('the period switch', () => {
+  it('has a short label for each period, for the switch beside the figure', () => {
+    expect(PERIODS.map((p) => [p.id, p.label, p.shortLabel])).toEqual([
+      ['3m', '3 months', '3M'],
+      ['1y', '1 year', '1Y'],
+      ['all', 'All', 'All'],
+    ])
+  })
+})
+
+describe('the hero’s change line', () => {
+  it('points up for a rise, with the amount, signed percent and the honest since day', () => {
+    expect(heroChange({ amount: 12_400, percent: 0.025, since: '2026-10-26' }, today)).toEqual({
+      direction: 'up',
+      text: '▲ $12,400 (+2.5%) · since Oct 26',
+      ariaLabel: 'Up $12,400 (2.5%) since Oct 26',
+    })
+  })
+
+  it('points down for a fall, and gives the year when the start isn’t this year', () => {
+    expect(heroChange({ amount: -4_000, percent: -0.01, since: '2025-11-26' }, today)).toEqual({
+      direction: 'down',
+      text: '▼ $4,000 (-1%) · since Nov 26, 2025',
+      ariaLabel: 'Down $4,000 (1%) since Nov 26, 2025',
+    })
+  })
+
+  it('leaves out the percentage when the starting figure is zero or negative', () => {
+    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe('▲ $5,000 · since Oct 26')
+    expect(heroChange({ amount: -5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe('▼ $5,000 · since Oct 26')
+  })
+
+  it('says when nothing changed, and is nothing with only today to compare', () => {
+    expect(heroChange({ amount: 0, percent: 0, since: '2026-10-26' }, today)).toEqual({
+      direction: 'flat',
+      text: 'No change · since Oct 26',
+      ariaLabel: 'No change since Oct 26',
+    })
+    expect(heroChange(null, today)).toBeNull()
+  })
+
+  it('shows dots for the amount with amounts hidden, keeping the percent and the day', () => {
+    const hidden = heroChange({ amount: 7_100, percent: 0.014, since: '2026-09-06' }, today, true)
+    expect(hidden).toEqual({ direction: 'up', text: '▲ •••• (+1.4%) · since Sep 6', ariaLabel: 'Up, amount hidden (1.4%) since Sep 6' })
+    expect(hidden?.text).not.toContain('$')
+  })
+
+  it('says "amount hidden" to screen readers instead of reading out the dots', () => {
+    expect(heroChange({ amount: -4_000, percent: -0.01, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('Down, amount hidden (1%) since Oct 26')
+    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('Up, amount hidden since Oct 26')
+    expect(heroChange({ amount: 0, percent: 0, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('No change since Oct 26')
   })
 })
 

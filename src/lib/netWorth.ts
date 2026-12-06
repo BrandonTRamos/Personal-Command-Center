@@ -1,7 +1,7 @@
 // Net worth: every rule for Accounts and Balances, shared by the app and (later) the agent tools. No DOM or AWS imports.
 // Terms (Account, Kind, Asset / Debt, Balance) are defined in GLOSSARY.md; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, AccountKind, Balance, NewTask, Task, UpdateRhythm } from '../data/types'
-import { addDays, dayDiff, fromISODate, isISODate, toISODate } from './dates'
+import { addDays, dayDiff, fromISODate, isISODate, monthsBefore, toISODate } from './dates'
 import { deviceFlag, type FlagStore } from './deviceFlag'
 import { messageLabel } from './messageLabel'
 
@@ -14,9 +14,19 @@ export const ASSET_KINDS: readonly AccountKind[] = KINDS.filter((k) => k !== 'de
 
 const KIND_LABELS: Record<AccountKind, string> = { retirement: 'Retirement', investments: 'Investments', cash: 'Cash', property: 'Property', debt: 'Debt' }
 export const kindLabel = (kind: AccountKind) => KIND_LABELS[kind]
+/** Short names for the bar's key on the phone, where all four fit on one line (kindLabel everywhere else). */
+export const KIND_SHORT_LABELS: Record<AccountKind, string> = { retirement: 'Retire', investments: 'Inv', cash: 'Cash', property: 'Prop', debt: 'Debt' }
+export const kindShortLabel = (kind: AccountKind) => KIND_SHORT_LABELS[kind]
 export const isKind = (value: unknown): value is AccountKind => typeof value === 'string' && (KINDS as readonly string[]).includes(value)
 /** Debt Accounts are Debts; every other Kind is an Asset. */
 export const isDebt = (kind: AccountKind) => kind === 'debt'
+
+/** Debts as a share of Assets for the Debts tile: "37% ratio". Nothing unless both are above zero. No amount in it, so
+ * it stays shown with Hide amounts on. */
+export function debtRatioLabel(assets: number, debts: number): string | null {
+  if (assets <= 0 || debts <= 0) return null
+  return `${Math.round((debts / assets) * 100)}% ratio`
+}
 
 /** The update rhythms an Account can have, in months, and how old its latest Balance may be before it's Out of date. */
 export const RHYTHMS: readonly UpdateRhythm[] = [1, 3, 6, 12]
@@ -136,6 +146,9 @@ const withCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 
  */
 export const formatMoney = (amount: number) => (Number.isInteger(amount) ? dollars : withCents).format(amount)
 
+/** What a hidden amount shows instead (Hide amounts, hideAmounts.ts). */
+export const HIDDEN_AMOUNT = '••••'
+
 const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 /** "Oct 15", or "Oct 15, 2025" when it isn't this year. */
@@ -229,6 +242,30 @@ export function balanceOn(accountId: string, balances: Balance[], day: string): 
   return latest
 }
 
+/** An Account's change over the last month, and whether that's good news for Brandon. */
+export type AccountDelta = { amount: number; tone: 'good' | 'bad' | 'flat' }
+
+/**
+ * The change from the Balance in force a month ago (`monthsBefore`) to the one in force today. None for a Closed
+ * Account, or when either is missing or they're the same Balance (nothing recorded in the last month).
+ */
+export function accountMonthlyDelta(account: Pick<Account, 'id' | 'kind' | 'closedOn'>, balances: Balance[], today: string): AccountDelta | null {
+  if (isClosed(account, today)) return null
+  const latest = balanceOn(account.id, balances, today)
+  const prior = balanceOn(account.id, balances, monthsBefore(today, 1))
+  if (!latest || !prior || prior.id === latest.id) return null
+  const amount = Math.round((latest.amount - prior.amount) * 100) / 100
+  const better = isDebt(account.kind) ? amount < 0 : amount > 0
+  return { amount, tone: amount === 0 ? 'flat' : better ? 'good' : 'bad' }
+}
+
+/** "+$2,180 (1M)", "-$620 (1M)", "$0 (1M)"; dots alone while amounts are hidden, so neither sign nor size shows. */
+export function formatAccountDelta(delta: AccountDelta, hidden = false): string {
+  if (hidden) return `${HIDDEN_AMOUNT} (1M)`
+  if (delta.amount === 0) return '$0 (1M)'
+  return `${delta.amount > 0 ? '+' : '-'}${formatMoney(Math.abs(delta.amount))} (1M)`
+}
+
 export type AccountRow = { account: Account; balance: Balance | undefined }
 export type KindGroup = { kind: AccountKind; total: number; rows: AccountRow[] }
 export type KindShare = { kind: AccountKind; total: number; share: number }
@@ -303,8 +340,12 @@ export type Freshness = 'current' | 'out_of_date' | 'no_balance' | 'closed'
  * of date ('closed').
  */
 export function freshness(account: Account, balances: Balance[], today: string): Freshness {
+  return freshnessOf(account, balanceOn(account.id, balances, today), today)
+}
+
+/** `freshness` from the Account's latest Balance, already looked up. */
+function freshnessOf(account: Account, latest: Balance | undefined, today: string): Freshness {
   if (isClosed(account, today)) return 'closed'
-  const latest = balanceOn(account.id, balances, today)
   if (!latest) return 'no_balance'
   const age = dayDiff(fromISODate(latest.date), fromISODate(today))
   return age > OUT_OF_DATE_AFTER_DAYS[rhythmOf(account)] ? 'out_of_date' : 'current'
@@ -317,11 +358,49 @@ export function accountStatus(account: Account, balances: Balance[], today: stri
   return { needsUpdate: state === 'out_of_date' || state === 'no_balance', text: state === 'out_of_date' ? `Out of date · ${updated}` : updated }
 }
 
+/** The open Accounts that need updating (Out of date, or no Balance yet), each with its latest Balance. */
+function needingUpdate(accounts: Account[], balances: Balance[], today: string) {
+  return accounts
+    .map((account) => ({ account, latest: balanceOn(account.id, balances, today) }))
+    .filter(({ account, latest }) => ['out_of_date', 'no_balance'].includes(freshnessOf(account, latest, today)))
+}
+
+const accountsNeedUpdating = (count: number) => (count === 1 ? '1 account needs updating' : `${count} accounts need updating`)
+
 /** "2 accounts need updating" (open ones Out of date or with no Balance yet) for the page, or null when none do. */
 export function needsUpdatingLabel(accounts: Account[], balances: Balance[], today: string): string | null {
-  const count = accounts.filter((a) => ['out_of_date', 'no_balance'].includes(freshness(a, balances, today))).length
-  if (!count) return null
-  return count === 1 ? '1 account needs updating' : `${count} accounts need updating`
+  const count = needingUpdate(accounts, balances, today).length
+  return count ? accountsNeedUpdating(count) : null
+}
+
+/** How old a stale Balance is, for the banner: "40d" under 45 days, "2 mo" under a year, then "1 yr". */
+export function staleAge(ageDays: number): string {
+  if (ageDays >= 365) return `${Math.round(ageDays / 365)} yr`
+  if (ageDays >= 45) return `${Math.round(ageDays / 30)} mo`
+  return `${ageDays}d`
+}
+
+/** The page's tappable needs-updating banner: how many need it, which Account a tap opens, and what it says. */
+export type StaleBanner = { count: number; accountId: string; label: string }
+
+export function staleBanner(accounts: Account[], balances: Balance[], today: string): StaleBanner | null {
+  // No Balance yet sorts as '' (before every date), then the oldest Balance, then Kind, then name.
+  const stale = needingUpdate(accounts, balances, today).sort(
+    (a, b) =>
+      (a.latest?.date ?? '').localeCompare(b.latest?.date ?? '') ||
+      KINDS.indexOf(a.account.kind) - KINDS.indexOf(b.account.kind) ||
+      byAccountName(a.account, b.account),
+  )
+  if (!stale.length) return null
+  const [{ account, latest }] = stale
+  const name = account.name.trim()
+  const label =
+    stale.length > 1
+      ? accountsNeedUpdating(stale.length)
+      : !latest
+        ? `${name} has no balance yet`
+        : `${name} out of date (${staleAge(dayDiff(fromISODate(latest.date), fromISODate(today)))})`
+  return { count: stale.length, accountId: account.id, label }
 }
 
 /** The page's Closed list: the Accounts Closed by today, most recently closed first, then by name. */

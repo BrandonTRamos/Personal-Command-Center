@@ -1,30 +1,20 @@
 // Net worth over time: the chart's periods and points, the change line, and the chart's geometry and readout.
 // Pure (no DOM or AWS imports), next to the rules in netWorth.ts; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, Balance } from '../data/types'
-import { fromISODate, isISODate } from './dates'
+import { fromISODate, isISODate, monthsBefore } from './dates'
 import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
-import { netWorthOn } from './netWorth'
+import { formatMoney, netWorthOn } from './netWorth'
 
 export type Period = '3m' | '1y' | 'all'
-/** The period switch, in order; the page opens on a year. */
-export const PERIODS: readonly { id: Period; label: string }[] = [
-  { id: '3m', label: '3 months' },
-  { id: '1y', label: '1 year' },
-  { id: 'all', label: 'All' },
+/** The period switch, in order; the page opens on a year. `shortLabel` is shown beside the figure, `label` read out. */
+export const PERIODS: readonly { id: Period; label: string; shortLabel: string }[] = [
+  { id: '3m', label: '3 months', shortLabel: '3M' },
+  { id: '1y', label: '1 year', shortLabel: '1Y' },
+  { id: 'all', label: 'All', shortLabel: 'All' },
 ]
 export const DEFAULT_PERIOD: Period = '1y'
 
 export type ChartPoint = { date: string; netWorth: number }
-
-/** The same day `months` earlier, clamped to the end of a shorter month (3 months before May 31 is Feb 28). */
-function monthsBefore(date: string, months: number): string {
-  const [y, m, d] = date.split('-').map(Number)
-  const total = y * 12 + (m - 1) - months
-  const year = Math.floor(total / 12)
-  const month = (total % 12) + 1
-  const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`
-}
 
 /** When a period nominally starts: 3 months or a year before today; "All" has no start of its own. */
 export function periodStart(period: Exclude<Period, 'all'>, today: string): string {
@@ -96,14 +86,38 @@ export const chartDay = (date: string, today: string) => (date.slice(0, 4) === t
 
 /**
  * "Up $12,400 (1.5%) since Oct 26", "Down $4,000 since Oct 26" (no percentage from zero or less), "No change since …".
- * With amounts hidden the amount is dots: "Up •••• (1.5%) since Oct 26".
+ * With amounts hidden the amount isn't read out: "Up, amount hidden (1.5%) since Oct 26".
  */
 export function changeLine(change: NetWorthChange | null, today: string, hidden = false): string {
   if (!change) return ''
   const since = `since ${chartDay(change.since, today)}`
   if (change.amount === 0) return `No change ${since}`
   const percent = change.percent === null ? '' : ` (${fPercent.format(Math.abs(change.percent))})`
-  return `${change.amount > 0 ? 'Up' : 'Down'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} ${since}`
+  const amount = hidden ? ', amount hidden' : ` ${formatMoney(Math.abs(change.amount))}`
+  return `${change.amount > 0 ? 'Up' : 'Down'}${amount}${percent} ${since}`
+}
+
+export type ChangeDirection = 'up' | 'down' | 'flat'
+export type HeroChange = {
+  direction: ChangeDirection
+  /** One short line under the figure: "▲ $12,400 (+2.5%) · since Dec 1, 2025". */
+  text: string
+  /** The same in words for screen readers (`changeLine`). */
+  ariaLabel: string
+}
+
+/**
+ * The hero card's change line: an arrow, the amount, the signed percentage (none from zero or less) and the day the
+ * chart starts; "No change · since …". With amounts hidden the amount is dots and the rest stays.
+ */
+export function heroChange(change: NetWorthChange | null, today: string, hidden = false): HeroChange | null {
+  if (!change) return null
+  const since = `since ${chartDay(change.since, today)}`
+  const ariaLabel = changeLine(change, today, hidden)
+  if (change.amount === 0) return { direction: 'flat', text: `No change · ${since}`, ariaLabel }
+  const up = change.amount > 0
+  const percent = change.percent === null ? '' : ` (${up ? '+' : '-'}${fPercent.format(Math.abs(change.percent))})`
+  return { direction: up ? 'up' : 'down', text: `${up ? '▲' : '▼'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} · ${since}`, ariaLabel }
 }
 
 export type ChartGeometry = {

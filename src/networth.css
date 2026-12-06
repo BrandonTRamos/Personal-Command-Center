@@ -11,23 +11,60 @@
 .nw-empty { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .nw-empty p { max-width: 420px; line-height: 1.45; }
 
+/* Good news in green (a rise, an Asset up, a Debt paid down). In Light it's deepened towards the text so 12–13px text
+   stays readable on white; Dark's --ok already is. */
+.net-worth { --nw-good: color-mix(in srgb, var(--ok) 78%, var(--text)); }
+:root[data-theme='dark'] .net-worth { --nw-good: var(--ok); }
+
 .nw-layout { display: flex; flex-direction: column; gap: 18px; }
 
-.nw-figure { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
-.nw-figure-label { font-size: 13px; font-weight: 700; color: var(--text-2); }
-.nw-figure-amount { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.nw-totals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
-.nw-total { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--chip); }
-.nw-total span { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.nw-figure { display: flex; flex-direction: column; gap: 0; padding: 14px 16px 2px; }
+/* The hero's top: the figure with the period switch beside it, and the change line under both on one line. */
+.nw-hero-header { display: flex; flex-direction: column; gap: 4px; }
+/* A figure too wide to share the line puts the switch under it rather than breaking its digits. */
+.nw-hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
+.nw-figure-amount { min-width: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 380px) { .nw-figure-amount { font-size: 32px; } }
+.net-worth-desktop .nw-figure-amount { font-size: 40px; }
+/* 28px pills 8px apart, so each one's touch target can be 44px wide without reaching into its neighbour's. */
+.nw-periods-mini { flex-shrink: 0; display: flex; gap: 8px; padding: 2px; border-radius: 9px; background: var(--segment-bg); }
+.nw-periods-mini button {
+  position: relative;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+/* A 44×44 touch target around each 28px pill: the middle one takes the 8px gaps on both sides, the outer ones reach
+   16px outwards (into the card's padding on the right), so no two overlap. */
+.nw-periods-mini button::after { content: ''; position: absolute; inset: -8px; }
+.nw-periods-mini button:first-child::after { inset: -8px 0 -8px -16px; }
+.nw-periods-mini button:last-child::after { inset: -8px -16px -8px 0; }
+.nw-periods-mini button[aria-pressed='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px var(--shadow); }
+:root[data-theme='dark'] .nw-periods-mini button[aria-pressed='true'] { background: var(--chip); }
+.nw-totals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.nw-total { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 11px; border-radius: 12px; background: var(--chip); }
+.nw-total span { font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nw-total strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-.nw-bar-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-.nw-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
+/* The Asset Kinds' shares, inside the figure card under the totals. */
+.nw-kinds { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.nw-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
 .nw-bar span { flex-basis: 0; min-width: 3px; background: var(--kind-color); }
-.nw-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; padding: 0; list-style: none; }
-.nw-key li { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; }
-.nw-key-name { flex: 1; min-width: 0; color: var(--text-2); }
+.nw-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
+.nw-key li { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.nw-key-name { color: var(--text-2); }
 .nw-key-share { font-weight: 800; font-variant-numeric: tabular-nums; }
+.net-worth-desktop .nw-key { justify-content: flex-start; gap: 6px 16px; }
+.net-worth-desktop .nw-key li { font-size: 13px; }
 
 .nw-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
 .nw-group-name { display: inline-flex; align-items: center; gap: 7px; }
@@ -53,8 +90,16 @@
 .nw-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .nw-row-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nw-row-meta { font-size: 12px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-row-figures { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
 .nw-row-amount { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .nw-row-amount[data-empty='true'] { color: var(--text-muted); }
+/* The 1-month change under the Balance: green when it's good news (an Asset up, a Debt paid down), red when bad, muted
+   when flat or hidden. */
+.nw-row-delta { font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.nw-row-delta[data-tone='good'] { color: var(--nw-good); }
+.nw-row-delta[data-tone='bad'] { color: var(--danger); }
+.nw-row-delta[data-tone='flat'],
+.nw-row-delta[data-tone='muted'] { color: var(--text-muted); }
 
 /* The Account sheet. */
 .account-current { display: flex; flex-direction: column; gap: 2px; margin-top: -4px; }
@@ -89,14 +134,28 @@
 .net-worth-desktop .nw-row:hover { background: var(--press); }
 
 /* Net worth over time: the change line, the chart and the period switch, inside the figure card. */
-.nw-change { font-size: 14px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.nw-chart { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.nw-chart-readout { height: 18px; font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: pre; }
+.nw-change { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Green and red only with amounts shown (hidden is always flat). */
+.nw-change[data-dir='up'] { color: var(--nw-good); }
+.nw-change[data-dir='down'] { color: var(--danger); }
+.nw-change[data-dir='flat'] { color: var(--text-2); }
+.nw-chart { position: relative; display: flex; flex-direction: column; gap: 2px; }
+/* While the chart is read, the readout covers the change line just above it, so it needs no row of its own. */
+.nw-chart-readout { position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; font-size: 13px; font-weight: 700; line-height: 22px; color: var(--text); font-variant-numeric: tabular-nums; white-space: pre; pointer-events: none; }
+.nw-chart-readout:not(:empty) { background: var(--card); }
 /* The gridlines' labels sit in a gutter on the right, clear of the line; a sideways drag reads the chart, an
-   up-and-down one still scrolls the page. */
-.nw-plot { position: relative; height: 150px; margin: 10px 48px 4px 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
+   up-and-down one still scrolls the page. The bottom gridline's label reaches 8px below the plot, so the start and end
+   dates sit clear of it. */
+.nw-plot { position: relative; height: 110px; margin: 14px 48px 12px 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
 .nw-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.net-worth-desktop .nw-plot { height: 136px; }
 .nw-line { fill: none; stroke: var(--text); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+/* The soft fill under the line, tinted by the change: green up, red down, the text colour when flat or hidden. */
+.nw-plot svg { --nw-fill: var(--text); --nw-fill-top: 0.1; }
+.nw-plot svg[data-tone='up'] { --nw-fill: var(--ok); --nw-fill-top: 0.16; }
+.nw-plot svg[data-tone='down'] { --nw-fill: var(--danger); --nw-fill-top: 0.14; }
+.nw-fill-top { stop-color: var(--nw-fill); stop-opacity: var(--nw-fill-top); }
+.nw-fill-bottom { stop-color: var(--nw-fill); stop-opacity: 0; }
 .nw-grid { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px solid var(--divider); pointer-events: none; }
 .nw-grid-label { position: absolute; left: calc(100% + 8px); top: -8px; line-height: 16px; font-size: 11px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .nw-crosshair { position: absolute; top: 0; bottom: 0; left: var(--x); width: 0; border-left: 1px solid var(--text-muted); pointer-events: none; }
@@ -114,15 +173,14 @@
 }
 .nw-chart-dates { display: flex; margin-right: 48px; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .nw-chart-empty { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
-.nw-periods { margin-top: 8px; }
 .nw-start-date-btn {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  margin-top: 12px;
-  padding: 10px 2px 0;
+  margin-top: 10px;
+  padding: 0 2px;
   border: none;
   border-top: 1px solid var(--divider);
   background: none;
@@ -162,8 +220,20 @@
 .nw-stale { display: flex; align-items: center; gap: 4px; color: var(--text); font-weight: 700; }
 .nw-stale svg { flex-shrink: 0; }
 .nw-stale-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.nw-needs-update { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--chip); font-size: 14px; font-weight: 700; }
+/* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update →). */
+.nw-needs-update {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 44px; margin: 0; padding: 10px 14px; border-radius: 14px;
+  background: var(--danger-bg); border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); color: var(--danger);
+  font: inherit; font-size: 13px; font-weight: 800; text-align: left; cursor: pointer;
+}
+/* A long name wraps onto a second line rather than losing "out of date (2 mo)"; the clock and Update → stay on one. */
+.nw-needs-update-text { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nw-needs-update-text > span { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
 .nw-needs-update svg { flex-shrink: 0; }
+.nw-needs-update-cta { flex-shrink: 0; white-space: nowrap; }
+.nw-needs-update:active { opacity: 0.65; }
+@media (hover: hover) { .nw-needs-update:hover { background: color-mix(in srgb, var(--danger) 8%, var(--danger-bg)); } }
 
 /* The monthly reminder offer. */
 .nw-reminder { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
@@ -194,12 +264,20 @@
 .account-fidelity-link .btn { min-height: 44px; }
 .account-fidelity-line { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .account-fidelity-name { font-weight: 600; overflow-wrap: anywhere; }
-/* The header's Hide amounts button beside +. */
-.nw-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* Phone: Back to More and Search on a slim row above the title (the screen's 18px gap is taken back). */
+.nw-top-bar { display: flex; align-items: center; justify-content: space-between; margin: -14px 0 -14px; }
+.nw-top-bar .more-back { margin: 0 0 0 -6px; }
+/* The header's Import from Fidelity, Hide amounts and + buttons; 6px apart on the phone so the title never wraps. */
+.nw-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.net-worth-desktop .nw-head-actions { gap: 8px; }
+.nw-head-actions .icon-btn { cursor: pointer; }
+.nw-head-actions .icon-btn[data-active='true'] {
+  border-color: color-mix(in srgb, var(--ink) 55%, var(--border));
+  background: color-mix(in srgb, var(--ink) 12%, var(--card));
+  color: var(--ink);
+}
 
-/* Import from Fidelity: the button under the figure, and the review sheet. */
-.nw-import-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 14px; }
-.nw-import-btn svg { transform: rotate(-45deg); }
+/* Import from Fidelity: what happened to the last file, and the review sheet. */
 .nw-import-note { margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2); line-height: 1.4; }
 .nw-import-note.account-error { color: var(--danger); }
 .fr-day { margin: -4px 0 0; font-size: 15px; font-weight: 700; color: var(--text-2); }

@@ -3,11 +3,14 @@
 // Account with a first Balance, a duplicate name refused, recording and correcting today's Balance, the Kind-change
 // warning, search's page entry, and no dollar amount on Today; the chart (a year by default, the change line, the
 // readout on hover or touch, the period switch), a backdated Balance and a future one refused, and the Balance history
-// (newest first, corrected and deleted); Out of date (the demo's stale Student loan, the count, a rhythm changing it)
+// (newest first, corrected and deleted); each row's 1-month change (green or red by what it means for a Debt or an
+// Asset, none on the stale Student loan or a Closed row, right-aligned under the Balance at 375 and 390px); Out of date
+// (the demo's stale Student loan, the count, a rhythm changing it; the needs-updating banner naming it, a tap opening
+// the oldest one's sheet, and recording a Balance moving it on)
 // and the monthly reminder (Remind me monthly making the repeating task in Tasks; Not now kept after a reload); at phone
 // and desktop widths in both themes; Closed Accounts (the collapsed Closed list, earlier Balances only, a reused name
 // blocking Reopen, Delete's confirmation, reopening and closing again, a rollover leaving the figure level); Hide amounts (dots for every figure on the page, the chart's scale and readout and
-// an Account's history, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
+// an Account's history, the rows' 1-month changes muted dots, while the bar's percentages, names, dates and Out of date marks stay and a typed Balance
 // still shows; remembered after a reload, and working when the browser won't store it); Import from Fidelity (a wrong
 // file refused, the made-up positions file's review with a linked row, a name match and an account placed by hand, its
 // Holdings, Hide amounts in the review, a new Account with its Kind changed, a name clash holding Save, Ignore, saving
@@ -31,11 +34,39 @@ const money = (text) => Number(text.replace(/[^0-9.-]/g, ''))
 // Adds in whole cents, as the page does.
 const add = (amounts) => amounts.reduce((cents, a) => cents + Math.round(a * 100), 0) / 100
 const KINDS = ['Retirement', 'Investments', 'Cash', 'Property', 'Debt']
-const CHANGE = /^(Up \$[\d,.]+( \(\d+(\.\d)?%\))?|Down \$[\d,.]+( \(\d+(\.\d)?%\))?|No change) since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
+// The hero's change line ("▲ $12,400 (+1.5%) · since Oct 26") and the same in words for screen readers.
+const CHANGE = /^(▲ \$[\d,.]+( \(\+\d+(\.\d)?%\))?|▼ \$[\d,.]+( \(-\d+(\.\d)?%\))?|No change) · since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
+// The change line: what's seen (hidden from screen readers) and the words they hear instead.
+const CHANGE_SHOWN = '.nw-change > [aria-hidden="true"]'
+const CHANGE_SPOKEN = '.nw-change > .sr-only'
+const CHANGE_WORDS = /^(Up \$[\d,.]+( \(\d+(\.\d)?%\))?|Down \$[\d,.]+( \(\d+(\.\d)?%\))?|No change) since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const short = (d, withYear) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) })
 
 const DOTS = '••••'
+// The needs-updating banner's words ("Student loan out of date (2 mo)"), and that it says Update → and is a 44px button.
+const STALE_LOAN = (() => {
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  // The demo's Student loan last had a Balance on the 1st two months ago.
+  const days = Math.round((today - new Date(now.getFullYear(), now.getMonth() - 2, 1)) / 86_400_000)
+  return `Student loan out of date (${days >= 365 ? `${Math.round(days / 365)} yr` : days >= 45 ? `${Math.round(days / 30)} mo` : `${days}d`})`
+})()
+async function bannerSays(page, label) {
+  const banner = page.locator('button.nw-needs-update')
+  assert.equal((await banner.locator('.nw-needs-update-text').innerText()).trim(), label)
+  assert.equal((await banner.locator('.nw-needs-update-cta').innerText()).trim(), 'Update →')
+  assert.equal(await banner.locator('svg').count(), 1, 'a clock, not colour alone')
+  assert.ok((await banner.boundingBox()).height >= 44, 'a 44px touch target')
+  assert.equal(await banner.evaluate((n) => n.scrollWidth <= n.clientWidth), true, 'fits its width')
+  // The words are never cut off (a long name wraps instead), and Update → stays on one line inside the banner.
+  const words = banner.locator('.nw-needs-update-text > span')
+  assert.ok(await words.evaluate((n) => n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1), `not cut off: ${label}`)
+  const cta = await banner.locator('.nw-needs-update-cta').boundingBox()
+  const box = await banner.boundingBox()
+  assert.ok(cta.height < 24 && cta.x + cta.width <= box.x + box.width, 'Update → on one line, inside the banner')
+  return banner
+}
 // What's on screen, without the words only a screen reader hears.
 const seen = (t) => t.replace(/\s*(Amount hidden|owed)\s*/gi, '').trim()
 const openNetWorth = async (page, desktop) => {
@@ -48,6 +79,39 @@ const openNetWorth = async (page, desktop) => {
   await page.locator('.net-worth .nw-figure').waitFor()
 }
 
+// An Account row's 1-month change ("+$2,180 (1M)", "-$620 (1M)", "$0 (1M)").
+const DELTA = /^([+-]\$[\d,]+(\.\d\d)?|\$0) \(1M\)$/
+/**
+ * The rows' 1-month changes: on Accounts updated this month (the 401k up, the Mortgage paid down, both good news), none
+ * on the stale Student loan, and each sitting under its Balance, right-aligned with it and never cut off.
+ */
+async function assertDeltas(page) {
+  const row = (name) => page.locator('.nw-row').filter({ has: page.locator('.nw-row-name', { hasText: new RegExp(`^${name}$`) }) })
+  for (const [name, sign, tone] of [['401k', '+', 'good'], ['Mortgage', '-', 'good']]) {
+    const delta = row(name).locator('.nw-row-delta')
+    const text = await delta.innerText()
+    assert.match(text, DELTA, `${name}'s 1-month change`)
+    assert.ok(text.startsWith(sign), `${name} ${sign === '+' ? 'grew' : 'was paid down'}: ${text}`)
+    assert.equal(await delta.getAttribute('data-tone'), tone, `${name}'s change is good news`)
+  }
+  assert.equal(await row('Student loan').locator('.nw-row-delta').count(), 0, 'no change on the stale Student loan')
+  for (const figures of await page.locator('.nw-row-figures').all()) {
+    const delta = figures.locator('.nw-row-delta')
+    if (!(await delta.count())) continue
+    const amountText = await figures.locator('.nw-row-amount').textContent()
+    const tone = await delta.getAttribute('data-tone')
+    const text = await delta.innerText()
+    // Green or red by what the change means: a Debt's row says "owed" for screen readers.
+    const debt = amountText.includes('owed')
+    if (text.startsWith('$0')) assert.equal(tone, 'flat')
+    else assert.equal(tone, text.startsWith('+') !== debt ? 'good' : 'bad', `tone of ${text}`)
+    const [a, d] = [await figures.locator('.nw-row-amount').boundingBox(), await delta.boundingBox()]
+    assert.ok(d.y >= a.y + a.height - 1, 'the change sits under the Balance')
+    assert.ok(Math.abs(a.x + a.width - (d.x + d.width)) < 1, 'right-aligned with the Balance')
+    assert.ok(await delta.evaluate((n) => n.scrollWidth <= n.clientWidth), `not cut off: ${text}`)
+  }
+}
+
 /** With amounts hidden: no dollar figure anywhere on the page, the chart's scale and readout, or an Account's sheet. */
 async function assertHidden(page, desktop) {
   const text = await page.locator('.net-worth').innerText()
@@ -56,7 +120,19 @@ async function assertHidden(page, desktop) {
   for (const t of await page.locator('.nw-total strong, .nw-subtotal, .nw-row-amount').allInnerTexts()) assert.ok([DOTS, '—'].includes(seen(t)), `hidden: ${t}`)
   const labels = await page.locator('.nw-grid-label').allInnerTexts()
   assert.ok(labels.length > 1 && labels.every((l) => l === DOTS), 'the chart’s scale is dots')
-  assert.match(await page.locator('.nw-change').innerText(), /^(Up|Down) •••• (\(\d+(\.\d)?%\) )?since |^No change since /)
+  assert.match(await page.locator(CHANGE_SHOWN).innerText(), /^[▲▼] •••• (\([+-]\d+(\.\d)?%\) )?· since |^No change · since /)
+  assert.equal(await page.locator('.nw-change').getAttribute('data-dir'), 'flat', 'no green or red while hidden')
+  assert.match(await page.locator(CHANGE_SPOKEN).textContent(), /^(Up|Down), amount hidden (\(\d+(\.\d)?%\) )?since |^No change since /)
+  // The Debts tile keeps its ratio: a percentage, no amount.
+  assert.match(await page.locator('.nw-total > span').nth(1).innerText(), /^Debts · \d+% ratio$/)
+  // Each row's 1-month change is dots in muted ink, neither green nor red, with words for screen readers.
+  const deltas = page.locator('.nw-row-delta')
+  assert.ok((await deltas.count()) > 0, 'the 1-month changes are still there')
+  for (const delta of await deltas.all()) {
+    assert.equal(await delta.getAttribute('data-tone'), 'muted')
+    assert.equal(await delta.locator('[aria-hidden="true"]').innerText(), `${DOTS} (1M)`)
+    assert.equal(await delta.locator('.sr-only').textContent(), '1-month change hidden')
+  }
   // Still there: the line, the bar and its percentages, names, dates and the Out of date mark.
   assert.equal(await page.locator('.nw-line').count(), 1)
   assert.equal(await page.locator('.nw-bar span').count(), 4)
@@ -114,15 +190,36 @@ for (const scheme of ['light', 'dark']) {
     const [assetsTile, debtsTile] = (await page.locator('.nw-total strong').allInnerTexts()).map(money)
     assert.deepEqual([assetsTile, debtsTile], [assets, debts], 'Assets and Debts match the groups')
     assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([assetsTile, -debtsTile]), 'Net worth is Assets minus Debts')
+    await assertDeltas(page)
     assert.equal(await page.locator('.nw-bar span').count(), 4, 'The bar has the four Asset Kinds, not Debt')
 
     // The chart: a year by default, starting at the demo's first Balance (11 months back), with the change line.
     const now = new Date()
     const firstDemo = new Date(now.getFullYear(), now.getMonth() - 11, 1)
     const periods = page.getByRole('group', { name: 'Period' })
-    assert.equal(await periods.getByRole('button', { pressed: true }).innerText(), '1 year', 'the chart opens on a year')
-    assert.match(await page.locator('.nw-change').innerText(), CHANGE)
-    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'a year back, from the first Balance')
+    const pressed = periods.getByRole('button', { pressed: true })
+    assert.deepEqual([await pressed.innerText(), await pressed.getAttribute('aria-label')], ['1Y', '1 year'], 'the chart opens on a year')
+    assert.deepEqual(await periods.getByRole('button').allInnerTexts(), ['3M', '1Y', 'All'], 'the short switch beside the figure')
+    assert.match(await page.locator(CHANGE_SHOWN).innerText(), CHANGE)
+    assert.match(await page.locator(CHANGE_SPOKEN).textContent(), CHANGE_WORDS)
+    assert.equal(await page.locator('.nw-change').getAttribute('data-dir'), (await page.locator(CHANGE_SHOWN).innerText()).startsWith('▲') ? 'up' : 'down')
+    // The Debts tile gives Debts as a share of Assets.
+    assert.equal(await page.locator('.nw-total > span').nth(1).innerText(), `Debts · ${Math.round((debts / assets) * 100)}% ratio`)
+    // The bar and its key sit inside the figure card, with the History starts row last.
+    assert.equal(await page.locator('.nw-figure .nw-bar').count(), 1, 'the bar is in the figure card')
+    assert.equal(await page.locator('.nw-figure > :last-child').getAttribute('class'), 'nw-start-date-btn')
+    // The header: Import from Fidelity, Hide amounts and + (and, on the phone, Search beside Back to More above them),
+    // each 44px square, with the title on one line.
+    const actions = page.locator('.nw-head-actions .icon-btn')
+    assert.deepEqual(await actions.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))), ['Import from Fidelity', 'Hide amounts', 'New account'])
+    for (const b of [...(await actions.all()), ...(desktop ? [] : [page.locator('.nw-top-bar').getByRole('button', { name: 'Search' })])]) {
+      const size = await b.boundingBox()
+      assert.deepEqual([Math.round(size.width), Math.round(size.height)], [44, 44], 'a full touch target')
+    }
+    const title = await page.locator('.net-worth h1').boundingBox()
+    assert.ok(title.height < 45, '“Net worth” on one line')
+    assert.equal(await page.locator('.nw-import-btn').count(), 0, 'no full-width import button under the figure')
+    assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'a year back, from the first Balance')
     // Hovering (or touching) the right end reads today's figure.
     const plot = page.locator('.nw-plot')
     const box = await plot.boundingBox()
@@ -137,7 +234,7 @@ for (const scheme of ['light', 'dark']) {
     // 3 months starts 3 months back.
     await periods.getByRole('button', { name: '3 months' }).click()
     const back3 = new Date(now.getFullYear(), now.getMonth() - 3, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth() - 2, 0).getDate()))
-    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
+    assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
     await periods.getByRole('button', { name: '1 year' }).click()
 
     // History start date: clamps all periods while keeping earlier Balances carried forward; today degrades gracefully; clearing restores the first Balance.
@@ -158,7 +255,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), customStartLabel)
     for (const label of ['3 months', '1 year', 'All']) {
       await periods.getByRole('button', { name: label }).click()
-      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${customStartLabel}`), `${label} clamped to start date`)
+      assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${customStartLabel}`), `${label} clamped to start date`)
     }
     // Setting start date to today hides the chart/change line cleanly and keeps the button accessible.
     await startBtn.click()
@@ -176,12 +273,15 @@ for (const scheme of ['light', 'dark']) {
     await startSheet.waitFor({ state: 'detached' })
     assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), 'First balance')
     await periods.getByRole('button', { name: '1 year' }).click()
-    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'back to first Balance')
+    assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'back to first Balance')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
 
     // Hide amounts: the button says what a tap will do, the change is announced, and it's remembered after a reload.
+    // No aria-pressed: with a label that changes, "Show amounts, pressed" would contradict itself.
+    assert.equal(await page.getByRole('button', { name: 'Hide amounts' }).getAttribute('aria-pressed'), null)
     await page.getByRole('button', { name: 'Hide amounts' }).click()
     assert.equal(await page.getByRole('button', { name: 'Show amounts' }).count(), 1)
+    assert.equal(await page.getByRole('button', { name: 'Show amounts' }).getAttribute('aria-pressed'), null)
     assert.equal(await page.locator('.net-worth [role="status"]').first().innerText(), 'Amounts hidden')
     await assertHidden(page, desktop)
     await page.screenshot({ path: `${output}/hidden-${width}-${scheme}.png`, fullPage: true })
@@ -198,7 +298,10 @@ for (const scheme of ['light', 'dark']) {
 
     // Out of date: the demo's Student loan stopped two months ago; it's marked (icon and words) and counted, and
     // still counts at its last Balance (the Debt subtotal above came from the rows).
-    assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating')
+    const banner = await bannerSays(page, STALE_LOAN)
+    // Tapping the banner opens that Account's sheet, with no scrolling down to Debt.
+    await banner.click()
+    await page.getByRole('dialog', { name: 'Student loan' }).getByRole('button', { name: 'Cancel', exact: true }).click()
     const stale = page.locator('.nw-row').filter({ hasText: 'Student loan' })
     assert.match(await stale.locator('.nw-stale').innerText(), /^Out of date · Updated [A-Z][a-z]{2} 1$/)
     assert.equal(await stale.locator('.nw-stale svg').count(), 1, 'a marker, not colour alone')
@@ -253,6 +356,7 @@ for (const scheme of ['light', 'dark']) {
       await closedList.locator('summary').click()
       const oldRow = closedList.locator('.nw-row').filter({ hasText: 'Old checking' })
       assert.match(await oldRow.innerText(), new RegExp(`City Credit Union · Cash · ${closedText}`))
+      assert.equal(await closedList.locator('.nw-row-delta').count(), 0, 'no 1-month change on a Closed Account')
       await page.screenshot({ path: `${output}/closed-list-${width}-${scheme}.png`, fullPage: true })
       const figureStart = money(await page.locator('.nw-figure-amount').innerText())
 
@@ -300,7 +404,9 @@ for (const scheme of ['light', 'dark']) {
       await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
       assert.equal(await page.locator('.nw-closed').count(), 0, 'no Closed list with none closed')
       assert.equal(money(await page.locator('.nw-figure-amount').innerText()), add([figureStart, last]))
-      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '2 accounts need updating')
+      // Two to update: the banner counts them and opens the one with the oldest Balance (Old checking).
+      await (await bannerSays(page, '2 accounts need updating')).click()
+      await page.getByRole('dialog', { name: 'Old checking' }).getByRole('button', { name: 'Cancel', exact: true }).click()
       await page.getByRole('region', { name: 'Cash', exact: true }).locator('.nw-row').filter({ hasText: 'Old checking' }).click()
       sheet = page.getByRole('dialog', { name: 'Old checking' })
       await sheet.getByRole('button', { name: 'Close account…' }).click()
@@ -312,7 +418,7 @@ for (const scheme of ['light', 'dark']) {
       await sheet.getByRole('button', { name: 'Reopen account' }).waitFor()
       await sheet.getByRole('button', { name: 'Cancel', exact: true }).click()
       assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'counts as nothing from today')
-      assert.equal((await page.locator('.nw-needs-update').innerText()).trim(), '1 account needs updating', 'a Closed Account never needs updating')
+      await bannerSays(page, STALE_LOAN) // a Closed Account never needs updating
 
       // A rollover: closing the 401k and recording its amount on the Roth IRA the same day leaves the figure level.
       if (now.getDate() !== 1) {
@@ -328,7 +434,7 @@ for (const scheme of ['light', 'dark']) {
         await sheet.getByLabel('Update balance').fill(String(add([roth, moved])))
         await sheet.getByRole('button', { name: 'Save' }).click()
         assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'the rollover leaves Net worth level')
-        assert.match(await page.locator('.nw-change').innerText(), CHANGE)
+        assert.match(await page.locator(CHANGE_SHOWN).innerText(), CHANGE)
       }
     }
 
@@ -436,7 +542,7 @@ for (const scheme of ['light', 'dark']) {
       assert.match(await entries.last().innerText(), /\$3,500/)
       await sheet.getByRole('button', { name: 'Cancel' }).click()
       await periods.getByRole('button', { name: 'All' }).click()
-      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(longAgo, true)}`), 'All starts at the backdated Balance')
+      assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(longAgo, true)}`), 'All starts at the backdated Balance')
       // Correcting the latest one changes the figure.
       const figureBefore = money(await page.locator('.nw-figure-amount').innerText())
       await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
@@ -454,7 +560,7 @@ for (const scheme of ['light', 'dark']) {
       await sheet.locator('.balance-editor').getByRole('button', { name: 'Delete' }).click()
       assert.equal(await sheet.locator('.balance-entry').count(), historyCount - 1)
       await sheet.getByRole('button', { name: 'Cancel' }).click()
-      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'All starts at the first remaining Balance')
+      assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'All starts at the first remaining Balance')
       await periods.getByRole('button', { name: '1 year' }).click()
 
       // Changing the Kind says first that the history moves.
@@ -495,6 +601,11 @@ for (const scheme of ['light', 'dark']) {
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(base)
     await openNetWorth(page, desktop)
+
+    // The header's Import from Fidelity button opens the file picker.
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Import from Fidelity', exact: true }).click()
+    assert.equal((await chooser).isMultiple(), false)
 
     // A file that isn't Fidelity's positions file saves nothing and says so.
     await pickPositions(page, 'notes.csv', 'hello,world\n1,2\n')
@@ -764,6 +875,67 @@ for (const scheme of ['light', 'dark']) {
   await context.close()
 }
 
+// The compact hero on a 390×844 phone: with the monthly reminder turned down (its usual state), the Retirement group
+// and its first Account show above the tab bar; at 375px the figure and the switch still share a line.
+for (const [width, height] of [[390, 844], [375, 812]]) {
+  const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'America/New_York' })
+  await context.addInitScript(() => localStorage.setItem('cc-networth-reminder-off', '1'))
+  const page = await context.newPage()
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(base)
+  await openNetWorth(page, false)
+  const tabTop = (await page.locator('.tabbar').boundingBox()).y
+  const head = await page.getByRole('region', { name: 'Retirement', exact: true }).locator('.nw-group-head').boundingBox()
+  const firstRow = await page.getByRole('region', { name: 'Retirement', exact: true }).locator('.nw-row').first().boundingBox()
+  if (width === 390) assert.ok(head.y + head.height <= tabTop && firstRow.y + firstRow.height <= tabTop, `Retirement above the fold (${firstRow.y + firstRow.height} vs ${tabTop})`)
+  const figure = await page.locator('.nw-figure-amount').boundingBox()
+  const periods = await page.getByRole('group', { name: 'Period' }).boundingBox()
+  assert.ok(Math.abs(figure.y + figure.height / 2 - (periods.y + periods.height / 2)) < 8, 'the switch sits beside the figure')
+  assert.equal((await page.locator('.net-worth').evaluate((el) => el.scrollWidth > el.clientWidth)), false, 'no sideways scroll')
+  await assertDeltas(page)
+  await page.screenshot({ path: `${output}/hero-${width}x${height}.png` })
+  await context.close()
+}
+
+// The needs-updating banner moves on as Balances are recorded: a new Account with no Balance comes first, then the
+// stale Student loan, then nothing.
+for (const [scheme, width] of [['light', 375], ['light', 390], ['dark', 1280]]) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(base)
+  await openNetWorth(page, width >= 900)
+  await page.getByRole('button', { name: 'New account' }).click()
+  let sheet = page.getByRole('dialog', { name: 'New account' })
+  await sheet.getByLabel(/^Name/).fill('Car loan')
+  await sheet.getByRole('radio', { name: 'Debt' }).click()
+  await sheet.getByRole('button', { name: 'Add account' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  await (await bannerSays(page, '2 accounts need updating')).click()
+  sheet = page.getByRole('dialog', { name: 'Car loan' })
+  await sheet.getByLabel('Update balance').fill('12,000')
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  await page.screenshot({ path: `${output}/stale-banner-${width}-${scheme}.png` })
+  await (await bannerSays(page, STALE_LOAN)).click()
+  sheet = page.getByRole('dialog', { name: 'Student loan' })
+  await sheet.getByLabel('Update balance').fill(String(money(await sheet.locator('.account-current-amount').innerText())))
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.nw-needs-update').count(), 0, 'gone once every Account is up to date')
+  // A long name wraps onto a second line rather than losing what's wrong with it.
+  await page.getByRole('button', { name: 'New account' }).click()
+  sheet = page.getByRole('dialog', { name: 'New account' })
+  await sheet.getByLabel(/^Name/).fill('High-yield savings at the credit union')
+  await sheet.getByRole('radio', { name: 'Cash' }).click()
+  await sheet.getByRole('button', { name: 'Add account' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  const long = await bannerSays(page, 'High-yield savings at the credit union has no balance yet')
+  if (width < 900) assert.ok((await long.boundingBox()).height > 50, 'two lines on the phone')
+  await page.screenshot({ path: `${output}/stale-banner-long-${width}-${scheme}.png` })
+  await context.close()
+}
+
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark and count, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All beside the figure, the arrowed change line, the Debts ratio, the bar inside the card) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark, the needs-updating banner naming the account and opening the oldest one’s sheet, moving on as balances are recorded, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 1-month changes on updated rows (none on the stale Student loan or Closed rows, dots under Hide amounts); Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')

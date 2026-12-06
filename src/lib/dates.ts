@@ -73,3 +73,13 @@ export function weekRange(start: Date): string {
 }
 /** "Tuesday, Oct 20" */
 export const longDayTitle = (d: Date) => `${weekdayLong(d)}, ${monthDay(d)}`
+
+/** The same day `months` earlier, clamped to the end of a shorter month (3 months before May 31 is Feb 28). */
+export function monthsBefore(date: string, months: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const total = y * 12 + (m - 1) - months
+  const year = Math.floor(total / 12)
+  const month = (total % 12) + 1
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`
+}
