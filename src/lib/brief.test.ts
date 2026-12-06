@@ -54,6 +54,15 @@ describe('snooze', () => {
     expect(snoozeOptions(at(9))[1].until.getHours()).toBe(18)
   })
 
+  it('gives each choice a short chip label beside its full one', () => {
+    expect(snoozeOptions(at(9)).map((o) => [o.shortLabel, o.label])).toEqual([
+      ['1h', 'For an hour'],
+      ['6 PM', 'Until this evening (6 PM)'],
+      ['Tomorrow 8 AM', 'Until tomorrow morning (8 AM)'],
+    ])
+    expect(snoozeOptions(at(17, 30)).map((o) => o.shortLabel)).toEqual(['1h', 'Tomorrow 8 AM'])
+  })
+
   it('means 8 AM the next day for "tomorrow morning", even just before midnight', () => {
     const tomorrow = snoozeOptions(at(23, 50))[1].until
     expect([tomorrow.getDate(), tomorrow.getHours()]).toEqual([23, 8])
@@ -112,6 +121,9 @@ describe('undo', () => {
     expect(undoFields(cleared)).toEqual({ snoozedUntil: null })
     expect(undoneItem(cleared).snoozedUntil).toBeUndefined()
     expect(onToday(undoneItem(cleared))).toBe(true)
+    // Demo mode merges it over the snoozed copy, so it has to clear the snooze, not just leave it out.
+    const snoozed = { ...fresh, snoozedUntil: inAnHour }
+    expect(onToday({ ...snoozed, ...undoneItem(cleared) })).toBe(true)
   })
 
   it('reopens a checked-off item or one made into a task', () => {
