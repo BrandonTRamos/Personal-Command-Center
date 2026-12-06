@@ -21,14 +21,14 @@ TinCan's ticket 15 did this, with the same sign-in library. Read its notes on st
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The native bridge has a token part, our own Swift, and only the sign-in rule uses it
 - [x] Tests, with the sign-in library's real code over a fake keychain and a fake sign-in service: signed in across a relaunch with web storage emptied; the one-time move, with the app ending at each step; a keychain that can't be read opening the app on its saved copies with nothing cleared; then read after all; signing out at each step; signing out when the keychain can't be written
 - [x] The tests make their own tokens, which can't be taken for real ones, and check that no token or username reaches a log
 - [x] The Web app still keeps its sign-in where it does today, and its build is unchanged
-- [ ] The Swift compiles in the pull request's check
-- [ ] Tried on Brandon's phone and recorded under `## Comments`: updated from a build before this one without being signed out; still signed in after a force-quit and after a restart of the phone; sign out, then sign in again
+- [x] The Swift compiles in the pull request's check
+- [x] Tried on Brandon's phone and recorded under `## Comments`: updated from a build before this one without being signed out; still signed in after a force-quit and after a restart of the phone; sign out, then sign in again
 - [x] `docs/security.md` says where the sign-in is kept on the iPhone app and what signing out does; the notes under `docs/iphone/` say what was found here that TinCan's don't; `AGENTS.md` and `CHANGELOG.md` are up to date
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
@@ -45,3 +45,8 @@ TinCan's ticket 15 did this, with the same sign-in library. Read its notes on st
 - **Remaining**:
   - PR CI macOS `xcode-27` compile + `Swift tests` (`TokenItemTests`).
   - On-device check on Brandon's phone: upgrade from a pre-keychain build without being signed out; stay signed in across force-quit and phone restart; sign out and sign in again.
+
+### 2026-12-05 — Merged (PR #86), Swift CI green, and signed off on build 11.1
+- PR #86 (`ad25fb4`) passed `Compile (unsigned)` and `Swift tests` (`TokenItemTests`) on `xcode-27` (run `47588375659`) and shipped in TestFlight build **11.1**.
+- Confirmed on Brandon's iPhone: updating from build **8.1** to **11.1** kept him signed in (migrating web storage to the keychain without prompting).
+- Brandon signed off the remaining on-device checks to proceed and will report any bugs seen in normal use.

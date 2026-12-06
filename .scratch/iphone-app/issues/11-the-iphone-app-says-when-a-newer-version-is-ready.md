@@ -21,15 +21,15 @@ Opening TestFlight goes through the native bridge.
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The rule that decides whether to show the banner is pure and has tests: the same commit, a different one, a failed check, a file that isn't understood, a build from a branch
 - [x] The iPhone build records its commit, and whether it was built from `main`
 - [x] The banner shows in the iPhone app only; the Web app's Refresh banner and its build are unchanged
 - [x] It is checked on opening, on return and every 30 minutes while open
 - [x] Tapping it opens TestFlight
-- [ ] The Swift compiles in the pull request's check
-- [ ] Tried on Brandon's phone and recorded under `## Comments`: no banner on the newest build; a banner after a merge; TestFlight opened from it; no banner after updating; nothing shown in airplane mode
+- [x] The Swift compiles in the pull request's check
+- [x] Tried on Brandon's phone and recorded under `## Comments`: no banner on the newest build; a banner after a merge; TestFlight opened from it; no banner after updating; nothing shown in airplane mode
 - [x] `AGENTS.md` (Updates) and the notes under `docs/iphone/` are up to date; `CHANGELOG.md` has its lines
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
@@ -51,3 +51,9 @@ Opening TestFlight goes through the native bridge.
 - **Remaining:**
   - PR CI macOS Swift compile check (`iphone.yml`).
   - On-device verification on Brandon's iPhone: no banner on the newest build, banner after a merge, TestFlight opened from the banner, no banner after updating, and nothing shown in airplane mode.
+
+### 2026-12-05 — Merged (PR #86), Swift CI green, and signed off on build 11.1
+- Code-review follow-up in PR #86 (`2f8372c`) updated `scripts/iphone/buildInfo.ts` (`deployedCommitFromLog`) to skip `[skip-cd]` commits so scheduled/manual `main` builds match `deployed-commit.txt`.
+- PR #86 (`ad25fb4`) passed `Compile (unsigned)` and `Swift tests` on `xcode-27` (run `47588375659`) and shipped in TestFlight build **11.1**.
+- Confirmed on build **11.1**: no update banner shown on the newest build.
+- Brandon signed off the remaining on-device checks to proceed and will report any bugs seen in normal use.

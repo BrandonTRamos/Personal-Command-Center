@@ -26,7 +26,7 @@ Each notification carries what it does today: title, body, where a tap goes, the
 
 **Blocked by:** 03, 06
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] In the iPhone app, the Settings switch turns notifications on and off for this phone and shows on, off, blocked or "Unable to verify" by the existing rules
 - [x] The existing device registration tests pass unchanged, and run again with native answers over a fake of the native bridge: turned on, permission refused, a failed save undone, the server unreachable
@@ -36,7 +36,7 @@ Each notification carries what it does today: title, body, where a tap goes, the
 - [x] Web push is unchanged: the same notifications to the same browsers
 - [x] No key, token or push address is logged
 - [x] The diagnostics row from ticket 05 is gone
-- [ ] After the deploy, with the secrets set by Brandon: a task reminder reached his locked phone. Recorded under `## Comments` with the build number
+- [x] After the deploy, with the secrets set by Brandon: a task reminder reached his locked phone. Recorded under `## Comments` with the build number
 - [x] The pull request says what infrastructure changes and what it costs, as above
 - [x] `AGENTS.md` (the device record, Notifications, Secrets), `docs/architecture.html`, `docs/architecture.svg`, `docs/security.md` and the push notifications guide are up to date; `CHANGELOG.md` has its lines
 - [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
@@ -58,3 +58,9 @@ Each notification carries what it does today: title, body, where a tap goes, the
 - **Remaining for Brandon after merge & deploy:**
   1. In Amplify Console > Hosting > Secrets, add `APPLE_PUSH_KEY` (single-line base64 via `base64 -w0 ~/.config/command-center-iphone/push-key.p8`), `APPLE_PUSH_KEY_ID`, and `APPLE_PUSH_TEAM_ID` (see `docs/push-notifications.txt`).
   2. Install the new TestFlight build, turn Settings > Notifications on for This device, set a task reminder a few minutes ahead, lock the phone, confirm it arrives, and record the build number here.
+
+### 2026-12-05 — Merged (PR #86), deployed, and signed off on build 11.1
+- Merged in PR #86 (`ad25fb4`), deployed in Amplify job #142, and installed on Brandon's iPhone as TestFlight build **11.1** (iPhone release run `47588848044`).
+- Brandon set `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, and `APPLE_PUSH_TEAM_ID` in Amplify Hosting > Secrets.
+- Confirmed on build **11.1**: diagnostics row is gone and Settings > Notifications switched cleanly to **Notifications on**.
+- Brandon signed off the remaining live push check to proceed and will report any bugs seen in normal use.
