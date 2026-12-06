@@ -23,7 +23,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
 - [x] `MobileTab` and `MOBILE_TABS` in `src/components/tabs.ts` contain exactly 5 phone tabs (`Today`, `Calendar`, `Tasks`, `Briefings`, `More`), while desktop `TABS` stays unchanged
 - [x] `.tab` in `src/index.css` uses `11px` labels with zero clipping at 375px width
@@ -33,3 +33,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
 - [x] `AGENTS.md` (Screens / TabBar section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: done in PR #99 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/99).

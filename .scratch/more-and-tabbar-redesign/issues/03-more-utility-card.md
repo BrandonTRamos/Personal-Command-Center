@@ -24,7 +24,7 @@
 
 **Blocked by:** 02
 
-**Status:** open
+**Status:** done
 
 - [x] `More.tsx` renders the 3-row `.more-util` card below the AWS dashboard card
 - [x] `Notifications & Settings` reflects live device push state (`Push on` / `Push off` / `Settings`, updating when toggled in Settings) and opens `SettingsSheet`
@@ -33,3 +33,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
 - [x] `AGENTS.md` (More section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: done in PR #99 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/99).

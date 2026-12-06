@@ -25,7 +25,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] `src/lib/moreHub.ts` implements all 5 pure summary functions with thorough unit tests in `src/lib/moreHub.test.ts` (including explicit assertions that `netWorthHubSummary` never outputs `$` or any balance amount)
 - [x] `More.tsx` renders the 2×2 Bento grid (**Notes**, **House**, **Orders**, **Net worth**) and full-width **AWS dashboard** card using live `App.tsx` state for Notes/House and `dataCache`/demo snapshots for Orders/Net worth/AWS
@@ -34,3 +34,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
 - [x] `AGENTS.md` (More section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: done in PR #99 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/99).
