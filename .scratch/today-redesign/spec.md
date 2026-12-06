@@ -211,7 +211,7 @@ Reference: Day Stepper + Tasks card (Light), stepped Tomorrow + Schedule below (
 
 ## Build Order
 
-Three vertical issues (to be broken out under `issues/`), each independently deployable and verifiable:
+Three vertical issues under `issues/`, each independently deployable and verifiable:
 
 1. **Tighter Today header, Settings Appearance control, and Up Next inline Join CTA** (`issues/01-header-appearance-and-upnext-join.md`): combined eyebrow, Settings `Appearance` segmented control, `meetingJoinLabel`, `.upnext-wrap` with left calendar stripe and sibling `Join … ↗` link.
 2. **Direct Brief inline pills, inline snooze, and live done count** (`issues/02-brief-inline-pills-and-done-count.md`, independent or after 01): `BriefHead` live `doneCount`, `snoozeOptions` `shortLabel`, phone brief direct `Make task` + inline `Snooze` strip replacing `⋯` and `.brief-num`.
