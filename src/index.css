@@ -2558,6 +2558,51 @@ button.event-chip { border-left: 4px solid var(--c); }
 .brief-more:hover { background: var(--brief-rule); color: var(--brief-text); }
 .brief-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* While items remain, the cleared count sits quietly in the label colour (radar green only once all clear). */
+.brief:not([data-clear='true']) .brief-done { color: var(--brief-label); font-size: 12.5px; }
+
+/* Phone brief: items divided by rules, a round check on the right, and the actions inline under the text. */
+.app .brief-list { gap: 0; }
+.app .brief-list li { padding-top: 12px; border-top: 1px solid var(--brief-rule); }
+.app .brief-list li + li { margin-top: 12px; }
+.app .brief-check input { border-radius: 50%; }
+/* Sentence-case title like the all-clear bar, so the title and the cleared count share one line at 375px. */
+.app .brief-head h2 {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--brief-text);
+}
+
+/* One wrapping row: the agent's links, Make task and Snooze (or the snooze choices and ×). */
+.brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
+.brief-actions .brief-links { display: contents; }
+
+/* Compact 28px pills; the tap area reaches 44px above and below. */
+.brief-pill,
+.brief-actions .brief-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--brief-rule);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.brief-pill { background: var(--brief-rule); color: var(--brief-label); }
+.brief-pill::after,
+.brief-actions .brief-link::after { content: ''; position: absolute; inset: -8px 0; }
+.brief-pill:hover { color: var(--brief-text); }
+.brief-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.brief-pill[data-choice='snooze'] { background: transparent; border-color: var(--brief-action); color: var(--brief-action); }
+.brief-pill-close { width: 28px; padding: 0; background: transparent; }
+
 .brief-sheet .btn { flex: none; }
 .brief-sheet-text { font-size: 15px; line-height: 1.45; color: var(--text); }
 
@@ -3273,16 +3318,7 @@ button.event-chip { border-left: 4px solid var(--c); }
   white-space: nowrap;
 }
 
-/* The brief, numbered like a "daily 5", each item labelled with the agent that wrote it. */
-.brief-num {
-  flex: none;
-  width: 18px;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--brief-action);
-}
-
+/* The brief: each item labelled with the agent that wrote it. */
 .brief-source {
   margin-bottom: -6px;
   font-size: 11px;

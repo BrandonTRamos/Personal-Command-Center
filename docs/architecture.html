@@ -424,14 +424,14 @@ const FEATURES = [
   },
   {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
-    what: 'The "⋯" menu on a brief item: turn it into a task due today, or snooze it, each with Undo.',
+    what: 'On the phone, Make task and Snooze pills under each brief item (Snooze opens its choices inline: 1h, 6 PM, Tomorrow 8 AM); on desktop, the "⋯" menu. Either turns the item into a task due today or snoozes it, each with Undo.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
       'Snooze sets snoozedUntil; briefDay.ts decides which day\'s brief shows it, shared by the app, get_today and notify.',
       'Undo puts the item back as it was (undoFields/undoneItem): undoing a snooze restores any earlier snoozedUntil, so an item carried over from another day stays on today\'s brief.',
     ],
-    files: ['src/lib/briefActions.ts', 'src/lib/briefDay.ts'],
+    files: ['src/lib/briefActions.ts', 'src/lib/briefDay.ts', 'src/components/BriefParts.tsx'],
   },
   {
     id: 'gmail-links', area: 'Today', name: 'Links open the right app',

@@ -12,7 +12,7 @@ import { addDays, dayDiff, greeting, headerDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayTitle, eventsOn, shownDay, tasksOn } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useInView } from '../lib/useInView'
-import { BriefActionSheet, BriefCheck, BriefHead, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
+import { BriefCheck, BriefHead, BriefInlineActions, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -86,9 +86,8 @@ export function Today({
   const justDone = useJustDone()
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
-  // The brief item whose actions (make it a task, snooze) are open.
-  const [actionId, setActionId] = useState<string | null>(null)
-  const actionItem = brief.find((b) => b.id === actionId)
+  // The brief item whose snooze choices are showing inline (one at a time).
+  const [snoozeId, setSnoozeId] = useState<string | null>(null)
   // Events and tasks show today, or another day swiped to (back to today when the app is reopened).
   const [offset, setOffset] = useDayOffset()
   const day = shownDay(now, offset)
@@ -211,20 +210,28 @@ export function Today({
         <BriefHead count={brief.length} doneCount={doneCount} />
         {brief.length > 0 && (
           <ul className="brief-list">
-            {brief.map((b, i) => (
+            {brief.map((b) => (
               <li key={b.id}>
-                <span className="brief-num" aria-hidden="true">
-                  {i + 1}
-                </span>
                 <div className="brief-body">
                   <span className="brief-source">{b.source}</span>
                   <span>
                     <Linkify text={b.text} />
                   </span>
-                  <BriefLinks links={b.links} />
+                  <BriefInlineActions
+                    item={b}
+                    snoozing={snoozeId === b.id}
+                    onSnoozing={(open) => setSnoozeId(open ? b.id : null)}
+                    onTask={() => {
+                      setSnoozeId(null)
+                      makeTask(b.id)
+                    }}
+                    onSnooze={(until) => {
+                      setSnoozeId(null)
+                      snooze(b.id, until)
+                    }}
+                  />
                 </div>
                 <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-                <BriefMore text={b.text} onOpen={() => setActionId(b.id)} />
               </li>
             ))}
           </ul>
@@ -347,20 +354,6 @@ export function Today({
       {openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && (
         <SettingsSheet onClose={() => setSettingsOpen(false)} />
-      )}
-      {actionItem && (
-        <BriefActionSheet
-          item={actionItem}
-          onTask={() => {
-            makeTask(actionItem.id)
-            setActionId(null)
-          }}
-          onSnooze={(until) => {
-            snooze(actionItem.id, until)
-            setActionId(null)
-          }}
-          onClose={() => setActionId(null)}
-        />
       )}
       {withNotes && (
         <NotesSheet
