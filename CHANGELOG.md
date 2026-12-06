@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-06
 
 ### Changed
+- On the phone, the tab bar now has five tabs instead of seven: Today, Calendar, Tasks, Briefings and More, so each one is wider and its label a little larger. Notes and House moved into More, with a "< More" button at the top to go back. While a note has new research or an answer you haven't opened, the dot now shows on More. The desktop sidebar is unchanged.
 - On the phone, Today now has a day bar above its cards: Today, Tomorrow and arrows to step through days, in step with swiping sideways, and a "+ Add task" button that adds a task due on the day shown. The day's tasks now come first, with the schedule right below them, so today's tasks show without scrolling as far.
 - On the phone, Today's top is tighter: the date and greeting share one small line ("SAT, DEC 5 · GOOD MORNING"), and only the Settings and Search buttons sit beside it. The Light / Dark / System choice moved to a new Appearance switch at the top of Settings.
 - Today's Up next card now has its calendar's colour down its left edge, names the calendar beside the time and place, and marks the current time in the accent colour.

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckSquareIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
+import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
@@ -39,12 +39,14 @@ type Props = {
   /** A note to open (from a "Research ready" notification); `onOpened` is called once it's open. */
   openNoteId?: string | null
   onOpened?: () => void
+  /** Phone: back to More, where Notes is reached from. */
+  onBack?: () => void
 }
 
 const UNDO_MS = 8000
 
 /** Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
-export function Notes({ api, tasks, categories, desktop = false, openNoteId, onOpened }: Props) {
+export function Notes({ api, tasks, categories, desktop = false, openNoteId, onOpened, onBack }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The sheet: a new note (null id) or the one being edited.
@@ -114,6 +116,12 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     <>
       {!desktop && <NavTitle title="Notes" shown={!titleInView} />}
       <div className={desktop ? 'dt-content notes-desktop' : 'screen stack-18'}>
+        {!desktop && onBack && (
+          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
+            <ChevronLeftIcon size={20} />
+            More
+          </button>
+        )}
         <header className={desktop ? 'dt-head' : 'screen-head'}>
           <div className="stack-6">
             {desktop && <div className="eyebrow-date">{summary}</div>}

@@ -73,7 +73,7 @@ const openNetWorth = async (page, desktop) => {
   const nav = page.getByRole('navigation', { name: 'Main', exact: true })
   if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
   else {
-    await nav.getByRole('button', { name: 'More', exact: true }).click()
+    await nav.getByRole('button', { name: /^More\b/ }).click()
     await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
   }
   await page.locator('.net-worth .nw-figure').waitFor()
@@ -169,7 +169,7 @@ for (const scheme of ['light', 'dark']) {
 
     if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
     else {
-      await nav.getByRole('button', { name: 'More', exact: true }).click()
+      await nav.getByRole('button', { name: /^More\b/ }).click()
       await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
     }
     await page.locator('.net-worth .nw-figure').waitFor()
@@ -322,7 +322,7 @@ for (const scheme of ['light', 'dark']) {
     for (const amount of amounts) assert.ok(!todayText.includes(amount), `Today doesn't show ${amount}`)
     if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
     else {
-      await nav.getByRole('button', { name: 'More', exact: true }).click()
+      await nav.getByRole('button', { name: /^More\b/ }).click()
       await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
     }
     await page.locator('.net-worth .nw-figure').waitFor()
@@ -334,7 +334,7 @@ for (const scheme of ['light', 'dark']) {
       await page.reload()
       if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
       else {
-        await nav.getByRole('button', { name: 'More', exact: true }).click()
+        await nav.getByRole('button', { name: /^More\b/ }).click()
         await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
       }
       await page.locator('.net-worth .nw-figure').waitFor()
@@ -471,7 +471,7 @@ for (const scheme of ['light', 'dark']) {
       await page.screenshot({ path: `${output}/reminder-task-${width}.png` })
       if (desktop) await nav.getByRole('button', { name: 'Net worth', exact: true }).click()
       else {
-        await nav.getByRole('button', { name: 'More', exact: true }).click()
+        await nav.getByRole('button', { name: /^More\b/ }).click()
         await page.locator('.more-link').filter({ hasText: 'Net worth' }).click()
       }
       await page.locator('.net-worth .nw-figure').waitFor()

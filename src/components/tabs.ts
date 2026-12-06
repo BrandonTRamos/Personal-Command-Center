@@ -1,10 +1,10 @@
-import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, NotesIcon, WrenchIcon } from './Icons'
+import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, WrenchIcon } from './Icons'
 
 export type Tab = 'today' | 'calendar' | 'tasks' | 'house' | 'briefings'
 
-/** Desktop pages; mobile has Notes and House as tabs and reaches Orders, Net worth and AWS through More. */
+/** Desktop pages; the phone reaches Notes, House, Orders, Net worth and AWS through More. */
 export type Page = Tab | 'aws' | 'notes' | 'orders' | 'netWorth'
-export type MobileTab = Tab | 'notes' | 'more'
+export type MobileTab = 'today' | 'calendar' | 'tasks' | 'briefings' | 'more'
 
 const PRIMARY_TABS = [
   { id: 'today', label: 'Today', Icon: HomeIcon },
@@ -17,10 +17,9 @@ const HOUSE_TAB = { id: 'house', label: 'House', Icon: WrenchIcon } as const
 
 export const TABS = [...PRIMARY_TABS, HOUSE_TAB, BRIEFINGS_TAB] as const
 
-export const MOBILE_TABS = [
-  ...PRIMARY_TABS,
-  BRIEFINGS_TAB,
-  { id: 'notes', label: 'Notes', Icon: NotesIcon },
-  HOUSE_TAB,
-  { id: 'more', label: 'More', Icon: MoreIcon },
-] as const
+export const MOBILE_TABS = [...PRIMARY_TABS, BRIEFINGS_TAB, { id: 'more', label: 'More', Icon: MoreIcon }] as const
+
+/** The phone tab a page sits under: every page reached through More keeps More selected. */
+export function mobileTabOf(page: Page | 'more'): MobileTab {
+  return page === 'today' || page === 'calendar' || page === 'tasks' || page === 'briefings' ? page : 'more'
+}

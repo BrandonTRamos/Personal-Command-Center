@@ -260,10 +260,10 @@ h2 {
   border: none;
   background: none;
   color: var(--text-muted);
-  /* Seven tabs share the bar, so labels are iOS's tab-bar size and may run a little past a narrow tab's edge. */
-  font-size: 10px;
+  /* Five tabs share the bar (about 71px each on a 375px phone), so labels fit at 11px with room to spare. */
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: -0.1px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 

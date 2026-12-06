@@ -25,11 +25,11 @@
 
 **Status:** open
 
-- [ ] `MobileTab` and `MOBILE_TABS` in `src/components/tabs.ts` contain exactly 5 phone tabs (`Today`, `Calendar`, `Tasks`, `Briefings`, `More`), while desktop `TABS` stays unchanged
-- [ ] `.tab` in `src/index.css` uses `11px` labels with zero clipping at 375px width
-- [ ] `src/App.tsx` maps `notes`, `house`, `orders`, `netWorth`, and `aws` to the `more` tab, keeps `dots.briefings = unreadBriefings`, and moves the unseen-research dot to `dots.more = research.length > 0`
-- [ ] Phone `Notes.tsx` and `House.tsx` display `< More` (`onBack={() => goTo('more')}`) and return cleanly to `More`; tapping the `More` tab while inside `Notes` or `House` also returns to `More`
-- [ ] `More.tsx` exposes all 5 destinations (`Notes`, `House`, `Orders`, `Net worth`, `AWS dashboard`) with `.more-link` intact
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
-- [ ] `AGENTS.md` (Screens / TabBar section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `MobileTab` and `MOBILE_TABS` in `src/components/tabs.ts` contain exactly 5 phone tabs (`Today`, `Calendar`, `Tasks`, `Briefings`, `More`), while desktop `TABS` stays unchanged
+- [x] `.tab` in `src/index.css` uses `11px` labels with zero clipping at 375px width
+- [x] `src/App.tsx` maps `notes`, `house`, `orders`, `netWorth`, and `aws` to the `more` tab, keeps `dots.briefings = unreadBriefings`, and moves the unseen-research dot to `dots.more = research.length > 0`
+- [x] Phone `Notes.tsx` and `House.tsx` display `< More` (`onBack={() => goTo('more')}`) and return cleanly to `More`; tapping the `More` tab while inside `Notes` or `House` also returns to `More`
+- [x] `More.tsx` exposes all 5 destinations (`Notes`, `House`, `Orders`, `Net worth`, `AWS dashboard`) with `.more-link` intact
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/more-and-tabbar-redesign/mockup.png`
+- [x] `AGENTS.md` (Screens / TabBar section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
