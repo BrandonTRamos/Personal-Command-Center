@@ -1,6 +1,7 @@
 import { VAPID_PUBLIC_KEY } from '../../amplify/functions/notify/vapid-public-key'
 import { backendConfigured, client } from './backend'
 import { PAGE_SIZE } from './pageSize'
+import { followPushState as follow, pushAnnouncer } from './pushAnnounce'
 import { cleanupPushDevice } from './pushCleanup'
 import { enableDevice, markSeen, readPushState, type PushState, type Subscription } from './pushRegistration'
 import {
@@ -59,12 +60,20 @@ function toSubscription(sub: PushSubscription): Subscription {
 let deviceId: string | null = null
 let pushGeneration = 0
 
-const listeners = new Set<(state: PushState) => void>()
+const push = pushAnnouncer()
+const announce = push.announce
 
-/** Lets an open toggle follow what the app-open update finds: on, off, or unable to verify while offline. */
+/**
+ * Lets an open toggle (and More's Notifications & Settings row) follow what the app-open update finds (on, off, or
+ * unable to verify while offline), what a check finds and what the Settings toggle turns on or off.
+ */
 export function onPushStateChange(listener: (state: PushState) => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  return push.listen(listener)
+}
+
+/** Checks this device's push state now, then follows every change; returns a function that stops. */
+export function followPushState(show: (state: PushState) => void): () => void {
+  return follow(pushState, push.listen, show)
 }
 
 /** The browser and the data client, for the rules in pushRegistration.ts. Work for `session` stops once it changes. */
@@ -96,9 +105,7 @@ function registrationDeps(session = pushGeneration) {
       if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
       return res.data.id
     },
-    checked: (state: PushState) => {
-      for (const listener of listeners) listener(state)
-    },
+    checked: announce,
     recordSeen: async (id: string) => {
       const res = await client!.models.PushDevice.update({ id, seenAt: new Date().toISOString() })
       return Boolean(res.data)
@@ -135,9 +142,7 @@ function appleDeps(notifications: Awaited<ReturnType<typeof waitForBridge>>['not
       if (missing || !res.errors?.length) return false
       throw new Error(`Could not update this device: ${JSON.stringify(res.errors)}`)
     },
-    checked: (state: PushState) => {
-      for (const listener of listeners) listener(state)
-    },
+    checked: announce,
     recordSeen: async (id: string) => {
       const res = await client!.models.PushDevice.update({ id, seenAt: new Date().toISOString() })
       return Boolean(res.data)
@@ -147,19 +152,23 @@ function appleDeps(notifications: Awaited<ReturnType<typeof waitForBridge>>['not
 
 /** On only when this device is subscribed and registered; a lost registration is restored here (no prompt). */
 export async function pushState(): Promise<PushState> {
+  // Tells More and an open toggle too, unless something newer was announced while this was out.
+  const mark = push.mark()
   if (import.meta.env.MODE === 'iphone') {
     if (!backendConfigured) return 'unavailable'
     const { notifications } = await waitForBridge()
     const deps = appleDeps(notifications)
     const result = await readApplePushState(notifications, deps, { available: true })
-    if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
-    return result.state
+    if (!deps.isCurrent()) return result.state
+    if (result.deviceId) deviceId = result.deviceId
+    return push.announceUnlessNewer(mark, result.state)
   }
   const available = pushAvailable()
   const deps = registrationDeps()
   const result = await readPushState(deps, { available, permission: available ? Notification.permission : 'default' })
-  if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
-  return result.state
+  if (!deps.isCurrent()) return result.state
+  if (result.deviceId) deviceId = result.deviceId
+  return push.announceUnlessNewer(mark, result.state)
 }
 
 /**
@@ -172,16 +181,20 @@ export async function enablePush(): Promise<PushState> {
     const { notifications } = await waitForBridge()
     const deps = appleDeps(notifications, session)
     const result = await enableApplePush(notifications, deps)
-    if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
-    return result.state
+    // Signed out or turned off meanwhile: the caller still hears the result, but nothing else is told.
+    if (!deps.isCurrent()) return result.state
+    if (result.deviceId) deviceId = result.deviceId
+    return announce(result.state)
   }
   const session = pushGeneration
   const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return permission === 'denied' ? 'blocked' : 'off'
+  const state = permission === 'denied' ? 'blocked' : 'off'
+  if (permission !== 'granted') return session === pushGeneration ? announce(state) : state
   const deps = registrationDeps(session)
   const result = await enableDevice(deps)
-  if (result.deviceId && deps.isCurrent()) deviceId = result.deviceId
-  return result.state
+  if (!deps.isCurrent()) return result.state
+  if (result.deviceId) deviceId = result.deviceId
+  return announce(result.state)
 }
 
 /**
@@ -243,10 +256,12 @@ async function cleanupDevice(remote: boolean): Promise<void> {
 
 /** Also works after credentials disappear; never needs an authenticated backend request. */
 export function clearLocalPush(): Promise<void> {
-  return cleanupDevice(false)
+  const done = cleanupDevice(false)
+  announce('off')
+  return done
 }
 
 export async function disablePush(): Promise<PushState> {
   await cleanupDevice(true)
-  return 'off'
+  return announce('off')
 }

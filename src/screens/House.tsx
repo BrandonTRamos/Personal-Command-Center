@@ -13,7 +13,7 @@ import { anchorFillDue, jobsUsingVendor, maintenanceDate, maintenanceGroups, mai
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
-import { ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { MaintenanceDetails } from '../components/MaintenanceDetails'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
@@ -35,9 +35,11 @@ type Props = {
   /** A Job to open (from a booked push: its id or an occurrence's); `onOpened` is called once it's open. */
   openJobId?: string | null
   onOpened?: () => void
+  /** Phone: back to More, where House is reached from. */
+  onBack?: () => void
 }
 
-export function House({ api, homeFacts, vendors, desktop = false, openJobId, onOpened }: Props) {
+export function House({ api, homeFacts, vendors, desktop = false, openJobId, onOpened, onBack }: Props) {
   const now = useNow()
   const today = toISODate(now)
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
@@ -114,6 +116,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   return <>
     {!desktop && <NavTitle title="Home care" shown={!titleInView} />}
     <div className={desktop ? 'house house-desktop' : 'screen house'}>
+      {!desktop && onBack && <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}><ChevronLeftIcon size={20} />More</button>}
       <header className="house-header"><div><div className="house-eyebrow"><span />Your home</div><h1 ref={titleRef}>Home care</h1><p>A little upkeep. Fewer surprises.</p></div><div className="screen-top-actions">{groups.length > 0 && <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={() => { setView('checklist'); setFilter('needs') }}><PlusIcon size={22} /></button>}<SearchButton /></div></header>
       <div className="house-layout"><div className="house-feed">
         {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: 27 jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import 27 maintenance items'}</button><small>Spring and fall jobs start on April 1 and October 1. Schedule the rest when you’re ready.</small></section> : <>

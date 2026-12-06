@@ -23,6 +23,8 @@
   --ok: #2e9c6a;
   /* Something under way (EC2 starting, an Amplify deploy running): distinct from --ok in both themes. */
   --busy: #f07a3e;
+  /* How much of a tone's colour More's status pills keep in their text (the rest is --text), for 4.5:1 at 11px. */
+  --badge-ink-share: 55%;
   --radius: 16px;
 
   /* Primary buttons, selected days, checkboxes. */
@@ -117,6 +119,7 @@
   --on-danger: #1b0907;
   --ok: #34c77b;
   --busy: #f2b443;
+  --badge-ink-share: 75%;
   --empty-border: #34362f;
   --shadow: rgba(0, 0, 0, 0.5);
   --backdrop: rgba(0, 0, 0, 0.6);
@@ -260,10 +263,10 @@ h2 {
   border: none;
   background: none;
   color: var(--text-muted);
-  /* Seven tabs share the bar, so labels are iOS's tab-bar size and may run a little past a narrow tab's edge. */
-  font-size: 10px;
+  /* Five tabs share the bar (about 66px each on a 375px phone), so labels fit at 11px with room to spare. */
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: -0.1px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
@@ -289,30 +292,148 @@ h2 {
   pointer-events: none;
 }
 
-/* More groups the phone's secondary destinations. */
-.more-list { overflow: hidden; }
+/* More: the phone's hub for every other destination. A 2x2 grid of live tiles, then the AWS card (mockup.png). */
+.more-hub { display: flex; flex-direction: column; gap: 10px; }
+.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
 .more-link {
   display: flex;
-  align-items: center;
-  gap: 14px;
   width: 100%;
-  min-height: 84px;
-  padding: 16px;
+  min-width: 0;
+  padding: 13px 14px;
+  color: var(--text);
+  text-align: left;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+.more-link:active { background: color-mix(in srgb, var(--card), var(--text) 4%); transform: scale(0.985); }
+.more-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .more-link { transition: none; } .more-link:active { transform: none; } }
+
+.more-tile { flex-direction: column; align-items: stretch; gap: 0; min-height: 114px; }
+.more-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+
+/* Each destination's icon, tinted in its own colour (tokens that already differ by theme). */
+.more-tile-ico {
+  --hub-color: var(--text-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hub-color) var(--status-tint), var(--card));
+  color: var(--hub-color);
+}
+.more-tile-ico[data-hub='notes'] { --hub-color: var(--status-out); }
+.more-tile-ico[data-hub='house'] { --hub-color: var(--ok); }
+.more-tile-ico[data-hub='orders'] { --hub-color: var(--status-shipped); }
+.more-tile-ico[data-hub='netWorth'] { --hub-color: var(--status-ordered); }
+.more-tile-ico[data-hub='aws'] { background: var(--chip); color: var(--text-2); }
+
+.more-tile-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.more-tile-sub {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-2);
+}
+
+/* A tile's status pill: text in the tone's colour, deepened towards the text colour so 11px stays readable
+   (--badge-ink-share: at least 4.5:1 for Busy and OK in both themes). */
+.more-badge {
+  --badge-color: var(--text-2);
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--badge-color) 14%, var(--card));
+  color: color-mix(in srgb, var(--badge-color) var(--badge-ink-share), var(--text));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.more-badge[data-tone='danger'] { --badge-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+.more-badge[data-tone='ok'] { --badge-color: var(--ok); }
+.more-badge[data-tone='busy'] { --badge-color: var(--busy); }
+.more-badge[data-tone='neutral'] { background: var(--chip); color: var(--text-2); }
+
+/* The Orders tile's dots: one per status on the way, in that status's colour. */
+.more-order-dots { display: flex; gap: 5px; padding: 6px 2px 0 0; }
+.more-order-dots > span { width: 7px; height: 7px; border-radius: 50%; background: var(--order-color); }
+
+.more-aws { align-items: center; gap: 12px; min-height: 64px; }
+.more-aws-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.more-aws .more-tile-sub { -webkit-line-clamp: 1; }
+.more-aws-dot { flex-shrink: 0; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--text-muted); }
+.more-aws-dot[data-tone='ok'] { background: var(--ok); }
+.more-aws-dot[data-tone='busy'] { background: var(--busy); }
+.more-aws-dot[data-tone='danger'] { background: var(--danger); }
+
+/* Under the hub: Notifications & Settings, Appearance and Calendar sync, one card of 48px rows (mockup.png). */
+.more-body { display: flex; flex-direction: column; gap: 14px; }
+.more-util { display: flex; flex-direction: column; overflow: hidden; }
+.more-util-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
   border: 0;
   background: none;
   color: var(--text);
+  font: inherit;
   text-align: left;
 }
+.more-util-row + .more-util-row { border-top: 1px solid var(--divider); }
+button.more-util-row:active:not(:disabled) { background: var(--press); }
+button.more-util-row:disabled { cursor: default; }
+button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: var(--radius); }
+.more-util-label { min-width: 0; font-size: 14px; font-weight: 700; }
+.more-util-value {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  margin-right: -4px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
 
-.more-link + .more-link { border-top: 1px solid var(--divider); }
-.more-link:active { background: var(--press); }
-.more-link:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 12px; }
-.more-link > svg { flex-shrink: 0; color: var(--text-muted); }
-.more-icon { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: var(--bg); color: var(--text-2); }
-.more-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.more-link-text strong { font-size: 16px; font-weight: 800; }
-.more-link-text > span { font-size: 12px; font-weight: 500; color: var(--text-2); }
+/* Auto | Light | Dark: a small switch in the row, each segment's touch area stretched to the row's height. */
+.segmented.more-theme-seg { flex-shrink: 0; gap: 2px; padding: 2px; border-radius: 9px; }
+.segmented.more-theme-seg button {
+  position: relative;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.segmented.more-theme-seg button::after { content: ''; position: absolute; inset: -12px 0; }
+.more-theme-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.more-sync-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.more-sync-status[data-tone='ok'] { color: color-mix(in srgb, var(--ok) 80%, var(--text)); }
+.more-sync-status[data-tone='error'] { color: var(--danger); }
+
 .more-back { align-self: flex-start; gap: 2px; min-height: 44px; margin: -12px 0 8px -6px; }
 
 /* ---------- Orders (More > Orders) ---------- */

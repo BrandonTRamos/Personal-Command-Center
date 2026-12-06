@@ -12,8 +12,13 @@ const page = await context.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 const nav = name => page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name, exact: true })
-// On the phone House has its own tab.
-const openHouse = () => nav('House').click()
+// On the phone House is reached through More (which stays selected); desktop has it in the sidebar.
+const openHouse = async () => {
+  if (page.viewportSize().width >= 900) return nav('House').click()
+  await nav(/^More\b/).click()
+  await page.locator('.more-link').filter({ hasText: 'House' }).click()
+  assert.equal(await nav(/^More\b/).getAttribute('aria-current'), 'page', 'More stays selected on House')
+}
 const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
 const alarm = 'Test smoke and carbon monoxide alarms'
@@ -381,7 +386,7 @@ try {
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
   assert.equal(await page.locator('.task-row').filter({ hasText: chimney }).count(), 0, 'No longer on the Waiting tab')
-  await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: 'Upcoming', exact: true }).click()
+  await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Upcoming\b/ }).click()
   assert.match(await page.locator('.task-row').filter({ hasText: chimney }).innerText(), /· 10 AM/)
 
   await openHouse()
@@ -543,7 +548,7 @@ try {
         await page.getByRole('button', { name: `Waiting details: ${roof}` }).click()
         await page.getByRole('dialog', { name: `Waiting: ${roof}` }).getByRole('button', { name: 'Back to open', exact: true }).click()
         await page.getByRole('button', { name: `Waiting details: ${roof}` }).waitFor({ state: 'detached' })
-        await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: 'Upcoming', exact: true }).click()
+        await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Upcoming\b/ }).click()
         await nav('House').click()
         assert.doesNotMatch(await row(roof).innerText(), /Waiting/, 'Back to open')
         assert.match(await row(dryer).innerText(), /Booked · /, 'Cancelling keeps the booking')
@@ -576,6 +581,12 @@ try {
   await pushed.getByText(chimney, { exact: true }).first().waitFor()
   assert.match(await pushed.innerText(), /Booked · /)
   await page.screenshot({ path: `${output}/390-push-open.png` })
+  // Opened from a push, House sits under More, and Back to More returns to the hub.
+  assert.equal(await nav(/^More\b/).getAttribute('aria-current'), 'page', 'More stays selected on a pushed House')
+  await page.keyboard.press('Escape')
+  await pushed.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: 'Back to More', exact: true }).click()
+  await page.locator('.more-link').filter({ hasText: 'House' }).waitFor()
 
   // Cold launch from the push: House opens, and the Job's details once its list has loaded (here, after the demo import).
   const cold = await context.newPage()
