@@ -15,14 +15,14 @@
 
 **Status:** open
 
-- [ ] `syncPillLabel` in `src/lib/events.ts` returns compact pill text, tone (`ok` / `error` / `idle`), and full accessible label for `syncing`, `failed`, `error`, `ok` (now / minutes / hours / days), `waiting`, and `demo`, with unit tests in `src/lib/events.test.ts`
-- [ ] `matchesCalendarFilter` in `src/lib/calendars.ts` handles `null` (`All`), single-calendar events, and merged events (`copies`), with unit tests in `src/lib/calendars.test.ts` (and optionally reused by `src/desktop/CalendarDesktop.tsx`)
-- [ ] `.cal-day` shows the day title on the left and the tappable sync pill on the right; tapping triggers `syncNow()`, disables while syncing, and stays in sync with `.cal-foot`'s `SyncStatus`
-- [ ] `.cal-top` fits `"September"` + `Today` + week arrows + Search cleanly with zero overlap at 375px width
-- [ ] `.cal-filters` (`role="group" aria-label="Filter by calendar"`) renders `All` + `CALENDAR_NAMES` chips with `aria-pressed` and calendar colour dots, scrolling horizontally without a visible scrollbar
-- [ ] Filtering updates week-strip dots, `.cal-allday`, and timed blocks; a day with events hidden by the filter shows `"No <Calendar> events this day"` with a working `Show all` button
+- [x] `syncPillLabel` in `src/lib/events.ts` returns compact pill text, tone (`ok` / `error` / `idle`), and full accessible label for `syncing`, `failed`, `error`, `ok` (now / minutes / hours / days), `waiting`, and `demo`, with unit tests in `src/lib/events.test.ts`
+- [x] `matchesCalendarFilter` in `src/lib/calendars.ts` handles `null` (`All`), single-calendar events, and merged events (`copies`), with unit tests in `src/lib/calendars.test.ts` (and optionally reused by `src/desktop/CalendarDesktop.tsx`)
+- [x] `.cal-day` shows the day title on the left and the tappable sync pill on the right; tapping triggers `syncNow()`, disables while syncing, and stays in sync with `.cal-foot`'s `SyncStatus`
+- [x] `.cal-top` fits `"September"` + `Today` + week arrows + Search cleanly with zero overlap at 375px width
+- [x] `.cal-filters` (`role="group" aria-label="Filter by calendar"`) renders `All` + `CALENDAR_NAMES` chips with `aria-pressed` and calendar colour dots, scrolling horizontally without a visible scrollbar
+- [x] Filtering updates week-strip dots, `.cal-allday`, and timed blocks; a day with events hidden by the filter shows `"No <Calendar> events this day"` with a working `Show all` button
 - [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/calendar-redesign/mockup.png`
-- [ ] `AGENTS.md` (Calendar section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `AGENTS.md` (Calendar section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments

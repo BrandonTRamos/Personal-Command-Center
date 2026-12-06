@@ -31,3 +31,10 @@ export function eventColors(e: Pick<CalendarEvent, 'calendar' | 'copies'>): Reco
 
 /** `data-merged` for an event shown from several calendars. */
 export const mergedAttr = (e: Pick<CalendarEvent, 'copies'>) => ({ 'data-merged': e.copies && e.copies.length > 1 ? '' : undefined })
+
+/** Whether an event matches an active calendar filter (`null` matches all calendars; merged events match any copy). */
+export function matchesCalendarFilter(event: Pick<CalendarEvent, 'calendar' | 'copies'>, filter: CalendarName | null): boolean {
+  if (filter === null) return true
+  const copies = event.copies?.length ? event.copies : [event]
+  return copies.some((c) => c.calendar === filter)
+}

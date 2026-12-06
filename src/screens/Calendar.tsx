@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent 
 import { DaySwipe } from '../components/DaySwipe'
 import { EventSheet } from '../components/EventSheet'
 import { SyncStatus } from '../components/SyncStatus'
-import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
-import type { CalendarEvent } from '../data/types'
-import type { SyncState } from '../lib/events'
-import { eventColors, mergedAttr } from '../lib/calendars'
+import type { CalendarEvent, CalendarName } from '../data/types'
+import { syncPillLabel, type SyncState } from '../lib/events'
+import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr } from '../lib/calendars'
+import { useSyncNow } from '../lib/useEvents'
 import {
   addDays,
   fromISODate,
@@ -45,6 +46,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
+  const [calendarFilter, setCalendarFilter] = useState<CalendarName | null>(null)
+  const syncControl = useSyncNow(sync)
   const screenRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -54,13 +57,18 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const isToday = selectedKey === todayKey
   const weekStart = startOfWeek(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const hasEvents = new Set(events.map((e) => e.date))
+  const filteredEvents = calendarFilter ? events.filter((e) => matchesCalendarFilter(e, calendarFilter)) : events
+  const hasEvents = new Set(filteredEvents.map((e) => e.date))
 
-  const dayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
+  const allDayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
+  const allTimedCount = allDayEvents.filter((e) => !e.allDay).length
+  const dayEvents = calendarFilter ? allDayEvents.filter((e) => matchesCalendarFilter(e, calendarFilter)) : allDayEvents
   const allDay = dayEvents.filter((e) => e.allDay)
   const timed = dayEvents.filter((e) => !e.allDay)
+  const hiddenByFilter = calendarFilter !== null && allDayEvents.length > 0 && dayEvents.length === 0
   const slots = layoutDay(timed)
   const nowAt = isToday ? nowPercent(now, 0, 23) : null
+  const pill = syncPillLabel(sync, now, { syncing: syncControl.syncing, failed: syncControl.failed })
 
   const select = (day: Date) => {
     const next = startOfDay(day)
@@ -91,7 +99,8 @@ export function Calendar({ events, sync, initialDay }: Props) {
   useLayoutEffect(() => {
     target.current = scrollTarget(timed, isToday, now)
   })
-  const scrollKey = `${selectedKey}:${timed.length}`
+  // Bound to the unfiltered day's timed count so toggling a calendar filter never re-scrolls the timeline.
+  const scrollKey = `${selectedKey}:${allTimedCount}`
   useLayoutEffect(() => {
     const screen = screenRef.current
     const grid = gridRef.current
@@ -171,14 +180,60 @@ export function Calendar({ events, sync, initialDay }: Props) {
 
         <div className="cal-day">
           <h2>{longDayTitle(selected)}</h2>
-          <span className="muted-13">
-            {dayEvents.length === 0
-              ? 'Nothing scheduled'
-              : dayEvents.length === 1
-                ? '1 event'
-                : `${dayEvents.length} events`}
-          </span>
+          <button
+            type="button"
+            className="cal-sync-pill"
+            data-tone={pill.tone}
+            data-syncing={syncControl.syncing || undefined}
+            disabled={syncControl.syncing}
+            aria-label={pill.label}
+            title={pill.label}
+            onClick={() => void syncControl.syncNow()}
+          >
+            {syncControl.syncing ? (
+              <RefreshIcon size={12} strokeWidth={2.4} />
+            ) : pill.tone !== 'idle' ? (
+              <span className="cal-sync-dot" aria-hidden="true" />
+            ) : null}
+            <span>{pill.text}</span>
+          </button>
         </div>
+
+        <div className="cal-filters" role="group" aria-label="Filter by calendar">
+          <button
+            type="button"
+            className="cal-filter"
+            aria-pressed={calendarFilter === null}
+            onClick={() => setCalendarFilter(null)}
+          >
+            {calendarFilter === null && allDayEvents.length > 0 ? `All · ${allDayEvents.length}` : 'All'}
+          </button>
+          {CALENDAR_NAMES.map((name) => {
+            const active = calendarFilter === name
+            return (
+              <button
+                key={name}
+                type="button"
+                className="cal-filter"
+                aria-pressed={active}
+                onClick={() => setCalendarFilter((cur) => (cur === name ? null : name))}
+              >
+                <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
+                <span>{active && dayEvents.length > 0 ? `${name} · ${dayEvents.length}` : name}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {hiddenByFilter && (
+          <div className="cal-filter-empty" role="status">
+            <span>No {calendarFilter} events this day</span>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="cal-filter-reset" onClick={() => setCalendarFilter(null)}>
+              Show all
+            </button>
+          </div>
+        )}
 
         {allDay.length > 0 && (
           <div className="cal-allday">
@@ -233,7 +288,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
       </DaySwipe>
 
       <div className="cal-foot">
-        <SyncStatus sync={sync} />
+        <SyncStatus sync={sync} control={syncControl} />
         <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
           Open in Google Calendar
         </a>

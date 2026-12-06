@@ -1,18 +1,21 @@
 import { syncNowLabel, type SyncState } from '../lib/events'
 import { useNow } from '../lib/now'
-import { useSyncNow } from '../lib/useEvents'
+import { useSyncNow, type SyncControl } from '../lib/useEvents'
 import { RefreshIcon } from './Icons'
 
 type Props = {
   sync: SyncState
   /** Icon-only button (desktop sidebar). */
   compact?: boolean
+  /** Shared `useSyncNow` state when another control on the same screen also triggers sync. */
+  control?: SyncControl
 }
 
 /** The calendar sync status line ("Synced with Google and Outlook · 2 min ago") with a Sync now button. */
-export function SyncStatus({ sync, compact = false }: Props) {
+export function SyncStatus({ sync, compact = false, control }: Props) {
   const now = useNow()
-  const { syncing, failed, syncNow } = useSyncNow(sync)
+  const own = useSyncNow(sync)
+  const { syncing, failed, syncNow } = control ?? own
   const status = syncNowLabel(sync, now, { syncing, failed })
   return (
     <div className="sync-row">

@@ -214,3 +214,34 @@ export function syncLabel(sync: SyncState, now: Date): { text: string; tone: 'ok
       return { text: `${sync.source === 'outlook' ? 'Outlook' : 'Calendar'} sync failing · started ${ago(sync.since, now)}`, tone: 'error' }
   }
 }
+
+/** "now", "2m", "3h", "2d" */
+function shortAgo(then: Date, now: Date): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - then.getTime()) / 60_000))
+  if (minutes < 1) return 'now'
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  return `${Math.floor(hours / 24)}d`
+}
+
+/** Compact sync pill label for the phone Calendar header, with the full status line as its accessible label. */
+export function syncPillLabel(
+  sync: SyncState,
+  now: Date,
+  press: { syncing: boolean; failed: boolean },
+): { text: string; tone: 'ok' | 'error' | 'idle'; label: string } {
+  const full = syncNowLabel(sync, now, press)
+  if (press.syncing) return { text: 'Syncing…', tone: 'idle', label: full.text }
+  if (press.failed) return { text: 'Sync failed', tone: 'error', label: full.text }
+  switch (sync.kind) {
+    case 'error':
+      return { text: 'Sync error', tone: 'error', label: full.text }
+    case 'waiting':
+      return { text: 'Waiting', tone: 'idle', label: full.text }
+    case 'demo':
+      return { text: 'Demo', tone: 'idle', label: full.text }
+    case 'ok':
+      return { text: `Synced ${shortAgo(sync.syncedAt, now)}`, tone: 'ok', label: full.text }
+  }
+}

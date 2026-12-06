@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, carriedOver, fromOutlook, lastRunOf, spanLabel, syncLabel, syncNowLabel, timeRange, toCalendarEvents, toSyncState } from './events'
+import { ago, carriedOver, fromOutlook, lastRunOf, spanLabel, syncLabel, syncNowLabel, syncPillLabel, timeRange, toCalendarEvents, toSyncState, type SyncState } from './events'
 
 const rec = (o: object) => ({ id: 'x', calendar: 'Work', title: 'T', allDay: false, startsAt: '', endsAt: '', ...o })
 /** Local time on Oct 20, 2026 (or another day). */
@@ -147,5 +147,67 @@ describe('sync status', () => {
     expect(syncNowLabel(before, now, { syncing: true, failed: false }).text).toBe('Syncing calendars…')
     expect(syncNowLabel(before, now, { syncing: false, failed: true }).tone).toBe('error')
     expect(syncNowLabel(before, now, { syncing: false, failed: false })).toEqual(syncLabel(before, now))
+  })
+
+  it('formats syncing and failed pill states', () => {
+    const ok: SyncState = { kind: 'ok', syncedAt: new Date('2026-10-20T11:58:00Z'), outlook: true }
+    expect(syncPillLabel(ok, now, { syncing: true, failed: false })).toEqual({
+      text: 'Syncing…',
+      tone: 'idle',
+      label: 'Syncing calendars…',
+    })
+    expect(syncPillLabel(ok, now, { syncing: false, failed: true })).toEqual({
+      text: 'Sync failed',
+      tone: 'error',
+      label: "Couldn't start a sync. Check your connection.",
+    })
+  })
+
+  it('formats error, waiting, and demo pill states', () => {
+    const idle = { syncing: false, failed: false }
+    expect(syncPillLabel({ kind: 'error', since: new Date('2026-10-20T11:00:00Z'), message: 'gone', source: 'outlook' }, now, idle)).toEqual({
+      text: 'Sync error',
+      tone: 'error',
+      label: 'Outlook sync failing · started 1 hr ago',
+    })
+    expect(syncPillLabel({ kind: 'waiting' }, now, idle)).toEqual({
+      text: 'Waiting',
+      tone: 'idle',
+      label: 'Waiting for first sync',
+    })
+    expect(syncPillLabel({ kind: 'demo' }, now, idle)).toEqual({
+      text: 'Demo',
+      tone: 'idle',
+      label: 'Demo data, not synced',
+    })
+  })
+
+  it('formats ok pill states across seconds, minutes, hours, and days', () => {
+    const idle = { syncing: false, failed: false }
+    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T11:59:30Z') }, now, idle)).toEqual({
+      text: 'Synced now',
+      tone: 'ok',
+      label: 'Synced with Google Calendar · just now',
+    })
+    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T12:01:00Z') }, now, idle)).toEqual({
+      text: 'Synced now',
+      tone: 'ok',
+      label: 'Synced with Google Calendar · just now',
+    })
+    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T11:58:00Z'), outlook: true }, now, idle)).toEqual({
+      text: 'Synced 2m',
+      tone: 'ok',
+      label: 'Synced with Google and Outlook · 2 min ago',
+    })
+    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T09:00:00Z') }, now, idle)).toEqual({
+      text: 'Synced 3h',
+      tone: 'ok',
+      label: 'Synced with Google Calendar · 3 hr ago',
+    })
+    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-18T12:00:00Z') }, now, idle)).toEqual({
+      text: 'Synced 2d',
+      tone: 'ok',
+      label: 'Synced with Google Calendar · 2 days ago',
+    })
   })
 })

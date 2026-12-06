@@ -3,7 +3,7 @@ import { EventDetails } from '../components/EventDetails'
 import { EventMerge } from '../components/EventMerge'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
-import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, mergedAttr } from '../lib/calendars'
+import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr } from '../lib/calendars'
 import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { carriedOver, fromOutlook } from '../lib/events'
 import { useNow } from '../lib/now'
@@ -200,7 +200,7 @@ export function CalendarDesktop({ events }: Props) {
           <section className="card side-card" aria-label="Calendars">
             <div className="side-label">Calendars</div>
             {CALENDAR_NAMES.map((name) => {
-              const count = weekEvents.filter((e) => (e.copies ?? [e]).some((c) => c.calendar === name)).length
+              const count = weekEvents.filter((e) => matchesCalendarFilter(e, name)).length
               return (
                 <label key={name} className="check-row">
                   <input
