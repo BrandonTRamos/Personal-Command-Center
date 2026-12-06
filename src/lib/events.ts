@@ -190,15 +190,30 @@ export function syncNowLabel(
 /** Events copied from the work Outlook calendar (the sync gives their ids this prefix). They have no link to open. */
 export const fromOutlook = (event: { id: string }) => event.id.startsWith('outlook:')
 
+type Elapsed = { unit: 'now' } | { unit: 'minute' | 'hour' | 'day'; count: number }
+
+function elapsedSince(then: Date, now: Date): Elapsed {
+  const minutes = Math.max(0, Math.floor((now.getTime() - then.getTime()) / 60_000))
+  if (minutes < 1) return { unit: 'now' }
+  if (minutes < 60) return { unit: 'minute', count: minutes }
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return { unit: 'hour', count: hours }
+  return { unit: 'day', count: Math.floor(hours / 24) }
+}
+
 /** "just now", "4 min ago", "3 hr ago", "2 days ago" */
 export function ago(then: Date, now: Date): string {
-  const minutes = Math.max(0, Math.floor((now.getTime() - then.getTime()) / 60_000))
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} hr ago`
-  const days = Math.floor(hours / 24)
-  return `${days} ${days === 1 ? 'day' : 'days'} ago`
+  const e = elapsedSince(then, now)
+  switch (e.unit) {
+    case 'now':
+      return 'just now'
+    case 'minute':
+      return `${e.count} min ago`
+    case 'hour':
+      return `${e.count} hr ago`
+    case 'day':
+      return `${e.count} ${e.count === 1 ? 'day' : 'days'} ago`
+  }
 }
 
 /** Status line for the calendar screens. `tone` drives the dot colour. */
@@ -213,4 +228,44 @@ export function syncLabel(sync: SyncState, now: Date): { text: string; tone: 'ok
     case 'error':
       return { text: `${sync.source === 'outlook' ? 'Outlook' : 'Calendar'} sync failing · started ${ago(sync.since, now)}`, tone: 'error' }
   }
+}
+
+/** "now", "2m", "3h", "2d" */
+function shortAgo(then: Date, now: Date): string {
+  const e = elapsedSince(then, now)
+  switch (e.unit) {
+    case 'now':
+      return 'now'
+    case 'minute':
+      return `${e.count}m`
+    case 'hour':
+      return `${e.count}h`
+    case 'day':
+      return `${e.count}d`
+  }
+}
+
+function syncPillText(sync: SyncState, now: Date, press: { syncing: boolean; failed: boolean }): string {
+  if (press.syncing) return 'Syncing…'
+  if (press.failed) return 'Sync failed'
+  switch (sync.kind) {
+    case 'error':
+      return 'Sync error'
+    case 'waiting':
+      return 'Waiting'
+    case 'demo':
+      return 'Demo'
+    case 'ok':
+      return `Synced ${shortAgo(sync.syncedAt, now)}`
+  }
+}
+
+/** Compact sync pill label for the phone Calendar header, with the full status line as its accessible label. */
+export function syncPillLabel(
+  sync: SyncState,
+  now: Date,
+  press: { syncing: boolean; failed: boolean },
+): { text: string; tone: 'ok' | 'error' | 'idle'; label: string } {
+  const full = syncNowLabel(sync, now, press)
+  return { text: syncPillText(sync, now, press), tone: full.tone, label: full.text }
 }

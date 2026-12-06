@@ -1,6 +1,6 @@
 # Phone Calendar screen improvements
 
-**Status:** draft
+**Status:** done (issues 01–03 built in PR #90)
 
 ## Visual Reference
 

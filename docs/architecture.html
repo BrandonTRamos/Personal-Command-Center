@@ -488,18 +488,20 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
+    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip, header sync pill, calendar filter chips, inline Join links and merged-calendar badges, free focus-gap boxes, and a floating Back to now pill; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal, plus every subscribed holiday calendar as Holidays and contacts\' birthdays (birthday events on the primary calendar, or the older Birthdays calendar) as Birthdays.',
       'It writes Event rows and the last sync time or error to CalendarSync, which the status line shows.',
       'It also reads the work Outlook calendar\'s published .ics feed (secret OUTLOOK_ICS_URL), expands repeating meetings and maps them to Work. Ids start with "outlook:" so each source only replaces its own events.',
-      'Sync now calls the syncCalendars mutation, which starts calendar-sync in the background; the button spins until CalendarSync shows a newer run. Only one sync runs at a time.',
+      'Sync now calls the syncCalendars mutation, which starts calendar-sync in the background; the button spins until CalendarSync shows a newer run. Only one sync runs at a time. On the phone, the sticky header sync pill (syncPillLabel in events.ts) shares useSyncNow with the bottom SyncStatus.',
       'The app turns each Event row into per-day entries (events.ts): all-day events on each of their days, and a timed event that runs past midnight on every day it covers ("10:00 PM – Wed 2:00 AM", then "Until 2:00 AM"), up to 31 days. The parts share one series and carry the whole span, so details, merging and Up next treat them as one event (a trip\'s middle day is on now all day, counting down to its real end).',
+      'On the phone, a calendar filter strip (matchesCalendarFilter in calendars.ts, remembered for the session) filters the week-strip dots, all-day row, timed blocks and focus gaps, keeping merged events visible whenever any copy matches.',
+      'Full-width 50m+ timed blocks on the phone show an inline Join ↗ link (when meetingUrl is set) or a merged-calendar badge (mergedLabel in calendars.ts); quiet dashed focus-gap boxes (freeGaps / gapLabel in timeline.ts) mark stretches of 60m+ between consecutive timed events, and a floating Back to now pill appears on Today whenever the current-time line scrolls out of view.',
       'Copy in the event details copies the displayed notes to the browser clipboard as plain text, including line breaks.',
       'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
   },
   {
     id: 'merge-events', area: 'Calendar', name: 'Same event, several calendars',

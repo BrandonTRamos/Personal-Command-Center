@@ -1,12 +1,15 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { DaySwipe } from '../components/DaySwipe'
 import { EventSheet } from '../components/EventSheet'
 import { SyncStatus } from '../components/SyncStatus'
-import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
-import type { CalendarEvent } from '../data/types'
-import type { SyncState } from '../lib/events'
-import { eventColors, mergedAttr } from '../lib/calendars'
+import type { CalendarEvent, CalendarName } from '../data/types'
+import { syncPillLabel, type SyncState } from '../lib/events'
+import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr, mergedLabel } from '../lib/calendars'
+import { linkAttrs } from '../lib/links'
+import { isAppleMobile } from '../lib/platform'
+import { useSyncNow } from '../lib/useEvents'
 import {
   addDays,
   fromISODate,
@@ -19,7 +22,17 @@ import {
   weekdayLong,
   weekdayShort,
 } from '../lib/dates'
-import { blockStyle, hourLabel, hoursBetween, layoutDay, nowPercent, scrollTarget } from '../lib/timeline'
+import {
+  blockStyle,
+  freeGaps,
+  gapLabel,
+  gapStyle,
+  hourLabel,
+  hoursBetween,
+  layoutDay,
+  nowPercent,
+  scrollTarget,
+} from '../lib/timeline'
 import { SearchButton } from '../components/SearchButton'
 
 type Props = {
@@ -33,6 +46,22 @@ type Props = {
 const HOUR = 56
 const HOURS = hoursBetween(0, 23)
 
+/** Calendar filter remembered across tab switches for this session (resets to All on reload). */
+let sessionCalendarFilter: CalendarName | null = null
+
+/** Scroll `top` that places `minutes` since midnight `margin` px below the sticky header. */
+function timelineScrollTop(
+  screen: HTMLElement,
+  grid: HTMLElement,
+  head: HTMLElement | null,
+  minutes: number,
+  margin: number,
+): number {
+  const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
+  const headHeight = head?.offsetHeight ?? 0
+  return Math.max(0, gridTop + (minutes / 60) * HOUR - headHeight - margin)
+}
+
 /**
  * Day view, like Outlook's on the iPhone: the month, a week strip, the chosen day and its all-day events pinned at the
  * top, then an hour-by-hour timeline that opens near now (today) or the first event. Swipe the strip for another
@@ -45,26 +74,41 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
+  const [calendarFilter, setCalendarFilterState] = useState<CalendarName | null>(sessionCalendarFilter)
+  const setCalendarFilter = (next: CalendarName | null) => {
+    sessionCalendarFilter = next
+    setCalendarFilterState(next)
+  }
+  const syncControl = useSyncNow(sync)
   const screenRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
+  const nowRef = useRef<HTMLDivElement>(null)
+  const [nowDir, setNowDir] = useState<'up' | 'down' | null>(null)
 
   const todayKey = toISODate(now)
   const selectedKey = toISODate(selected)
   const isToday = selectedKey === todayKey
   const weekStart = startOfWeek(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const hasEvents = new Set(events.map((e) => e.date))
+  const filteredEvents = calendarFilter ? events.filter((e) => matchesCalendarFilter(e, calendarFilter)) : events
+  const hasEvents = new Set(filteredEvents.map((e) => e.date))
 
-  const dayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
+  const unfilteredDayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
+  const allTimedCount = unfilteredDayEvents.filter((e) => !e.allDay).length
+  const dayEvents = calendarFilter ? unfilteredDayEvents.filter((e) => matchesCalendarFilter(e, calendarFilter)) : unfilteredDayEvents
   const allDay = dayEvents.filter((e) => e.allDay)
   const timed = dayEvents.filter((e) => !e.allDay)
+  const hiddenByFilter = calendarFilter !== null && unfilteredDayEvents.length > 0 && dayEvents.length === 0
   const slots = layoutDay(timed)
+  const gaps = freeGaps(timed)
   const nowAt = isToday ? nowPercent(now, 0, 23) : null
+  const pill = syncPillLabel(sync, now, { syncing: syncControl.syncing, failed: syncControl.failed })
 
   const select = (day: Date) => {
     const next = startOfDay(day)
     if (toISODate(startOfWeek(next)) !== toISODate(weekStart)) setSlide(next > selected ? 'next' : 'prev')
+    setNowDir(null)
     setSelected(next)
   }
 
@@ -91,15 +135,69 @@ export function Calendar({ events, sync, initialDay }: Props) {
   useLayoutEffect(() => {
     target.current = scrollTarget(timed, isToday, now)
   })
-  const scrollKey = `${selectedKey}:${timed.length}`
+  // Bound to the unfiltered day's timed count so toggling a calendar filter never re-scrolls the timeline.
+  const scrollKey = `${selectedKey}:${allTimedCount}`
   useLayoutEffect(() => {
     const screen = screenRef.current
     const grid = gridRef.current
     if (!screen || !grid) return
-    const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
-    const headHeight = headRef.current?.offsetHeight ?? 0
-    screen.scrollTo({ top: Math.max(0, gridTop + (target.current / 60) * HOUR - headHeight - 12) })
+    screen.scrollTo({ top: timelineScrollTop(screen, grid, headRef.current, target.current, 12) })
   }, [scrollKey])
+
+  // On Today, track whether the current-time line is scrolled above or below the visible timeline band so the
+  // floating "Back to now" pill appears only when needed.
+  useEffect(() => {
+    if (!isToday || nowAt === null) return
+    const screen = screenRef.current
+    if (!screen) return
+
+    const measure = () => {
+      const nowEl = nowRef.current
+      if (!nowEl) {
+        setNowDir(null)
+        return
+      }
+      const screenRect = screen.getBoundingClientRect()
+      const headHeight = headRef.current?.offsetHeight ?? 0
+      // `.screen` sets `padding-bottom: calc(var(--tabbar-clear) + 24px)`.
+      const paddingBottom = parseFloat(getComputedStyle(screen).paddingBottom) || 0
+      const tabbarClear = Math.max(0, paddingBottom - 24)
+      const visibleTop = screenRect.top + headHeight
+      const visibleBottom = screenRect.top + screen.clientHeight - tabbarClear
+      const nowY = nowEl.getBoundingClientRect().top
+      const next: 'up' | 'down' | null = nowY < visibleTop ? 'up' : nowY > visibleBottom ? 'down' : null
+      setNowDir((cur) => (cur === next ? cur : next))
+    }
+
+    const raf = requestAnimationFrame(measure)
+    screen.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro) {
+      ro.observe(screen)
+      if (headRef.current) ro.observe(headRef.current)
+    }
+    return () => {
+      cancelAnimationFrame(raf)
+      screen.removeEventListener('scroll', measure)
+      window.removeEventListener('resize', measure)
+      ro?.disconnect()
+    }
+  }, [isToday, nowAt, scrollKey])
+
+  const backToNow = () => {
+    const screen = screenRef.current
+    const grid = gridRef.current
+    if (!screen || !grid) return
+    const nowMinutes = now.getHours() * 60 + now.getMinutes()
+    const behavior: ScrollBehavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth'
+    screen.scrollTo({
+      top: timelineScrollTop(screen, grid, headRef.current, nowMinutes, 60),
+      behavior,
+    })
+  }
 
   return (
     <div ref={screenRef} className="screen cal-screen">
@@ -171,14 +269,60 @@ export function Calendar({ events, sync, initialDay }: Props) {
 
         <div className="cal-day">
           <h2>{longDayTitle(selected)}</h2>
-          <span className="muted-13">
-            {dayEvents.length === 0
-              ? 'Nothing scheduled'
-              : dayEvents.length === 1
-                ? '1 event'
-                : `${dayEvents.length} events`}
-          </span>
+          <button
+            type="button"
+            className="cal-sync-pill"
+            data-tone={pill.tone}
+            data-syncing={syncControl.syncing || undefined}
+            disabled={syncControl.syncing}
+            aria-label={pill.label}
+            title={pill.label}
+            onClick={() => void syncControl.syncNow()}
+          >
+            {syncControl.syncing ? (
+              <RefreshIcon size={12} strokeWidth={2.4} />
+            ) : pill.tone !== 'idle' ? (
+              <span className="cal-sync-dot" aria-hidden="true" />
+            ) : null}
+            <span>{pill.text}</span>
+          </button>
         </div>
+
+        <div className="cal-filters" role="group" aria-label="Filter by calendar">
+          <button
+            type="button"
+            className="cal-filter"
+            aria-pressed={calendarFilter === null}
+            onClick={() => setCalendarFilter(null)}
+          >
+            {calendarFilter === null && unfilteredDayEvents.length > 0 ? `All · ${unfilteredDayEvents.length}` : 'All'}
+          </button>
+          {CALENDAR_NAMES.map((name) => {
+            const active = calendarFilter === name
+            return (
+              <button
+                key={name}
+                type="button"
+                className="cal-filter"
+                aria-pressed={active}
+                onClick={() => setCalendarFilter(active ? null : name)}
+              >
+                <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
+                <span>{active ? `${name} · ${dayEvents.length}` : name}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {hiddenByFilter && (
+          <div className="cal-filter-empty" role="status">
+            <span>No {calendarFilter} events this day</span>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="cal-filter-reset" onClick={() => setCalendarFilter(null)}>
+              Show all
+            </button>
+          </div>
+        )}
 
         {allDay.length > 0 && (
           <div className="cal-allday">
@@ -209,35 +353,69 @@ export function Calendar({ events, sync, initialDay }: Props) {
             </div>
           ))}
           <div className="cal-events">
+            {gaps.map((g) => (
+              <div key={`${g.start}-${g.end}`} className="cal-gap" style={gapStyle(g)} aria-hidden="true">
+                <span>{gapLabel(g.minutes)}</span>
+              </div>
+            ))}
             {timed.map((e) => {
               const slot = slots.get(e.id)
+              const isShort = e.end - e.start < 50
+              const isNarrow = (slot?.cols ?? 1) > 1
+              const showJoin = Boolean(e.meetingUrl) && !isShort && !isNarrow
+              const badge = !showJoin && !isShort && !isNarrow ? mergedLabel(e) : null
               return (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="cal-ev"
-                  data-short={e.end - e.start < 50}
-                  data-narrow={(slot?.cols ?? 1) > 1}
-                  {...mergedAttr(e)}
-                  style={{ ...blockStyle(e, 0, 23, slot, 0, 3, 24), ...eventColors(e) } as CSSProperties}
-                  onClick={() => setOpenEvent(e)}
-                >
-                  <span className="cal-ev-title">{e.title}</span>
-                  <span className="cal-ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
-                </button>
+                <div key={e.id} className="cal-ev-wrap" style={blockStyle(e, 0, 23, slot, 0, 3, 24)}>
+                  <button
+                    type="button"
+                    className="cal-ev"
+                    data-short={isShort}
+                    data-narrow={isNarrow}
+                    data-has-join={showJoin || undefined}
+                    {...mergedAttr(e)}
+                    style={eventColors(e) as CSSProperties}
+                    onClick={() => setOpenEvent(e)}
+                  >
+                    {badge ? (
+                      <span className="cal-ev-head">
+                        <span className="cal-ev-title">{e.title}</span>
+                        <span className="cal-ev-merged">{badge}</span>
+                      </span>
+                    ) : (
+                      <span className="cal-ev-title">{e.title}</span>
+                    )}
+                    <span className="cal-ev-meta">{[e.time, e.where].filter(Boolean).join(' · ')}</span>
+                  </button>
+                  {showJoin && e.meetingUrl && (
+                    <a
+                      className="cal-ev-join"
+                      {...linkAttrs(e.meetingUrl, isAppleMobile())}
+                      aria-label={`Join ${e.title}`}
+                    >
+                      Join ↗
+                    </a>
+                  )}
+                </div>
               )
             })}
-            {nowAt !== null && <div className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
+            {nowAt !== null && <div ref={nowRef} className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
           </div>
         </div>
       </DaySwipe>
 
       <div className="cal-foot">
-        <SyncStatus sync={sync} />
+        <SyncStatus sync={sync} control={syncControl} />
         <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
           Open in Google Calendar
         </a>
       </div>
+
+      {isToday && nowAt !== null && nowDir && (
+        <button type="button" className="cal-now-pill" onClick={backToNow}>
+          <span aria-hidden="true">{nowDir === 'up' ? '↑' : '↓'}</span>
+          <span>Back to now</span>
+        </button>
+      )}
 
       {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
     </div>
