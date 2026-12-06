@@ -1067,6 +1067,20 @@ textarea.note-field { min-height: 180px; }
 }
 .tag.task-row-due[data-overdue='true'] { color: var(--danger); background: var(--danger-bg); }
 .row-compact .task-row-due { max-width: none; }
+/* An open High-priority task gets a short red bar down its left edge, so it stands out in a fast scroll. It's on the
+   row's moving part (.swipe-content), so it slides with a swipe and lifts with a drag; the High tag in the details
+   stays as the text cue. */
+.task-row-high { padding-left: 12px; }
+.task-row-high::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--danger);
+}
 
 .row-text {
   flex: 1;
