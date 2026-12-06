@@ -8,6 +8,7 @@ import {
   deleteStarted,
   emptyBriefingsText,
   readFailed,
+  readAllLocally,
   readLocally,
   readRecorded,
   readsToSave,
@@ -85,6 +86,47 @@ describe('reading a briefing', () => {
     let s = readLocally(briefingSync([older, newer]), older, READ)
     s = received(s, [newer])
     expect(readsToSave(s)).toEqual({})
+  })
+})
+
+describe('marking every briefing read', () => {
+  it('shows every unread briefing read at once and sends each read', () => {
+    const s = readAllLocally(briefingSync([older, newer]), READ)
+    expect(shownBriefings(s).map((b) => [b.id, b.readAt])).toEqual([['b', READ], ['a', READ]])
+    expect(readsToSend(s)).toEqual([{ id: 'a', readAt: READ }, { id: 'b', readAt: READ }])
+  })
+
+  it('leaves already read briefings and ones read moments ago as they were', () => {
+    const EARLIER = '2026-11-15T10:30:00Z'
+    const read = { ...older, readAt: '2026-11-14T09:00:00Z' }
+    let s = readLocally(briefingSync([read, newer]), newer, EARLIER)
+    s = readRecorded(s, 'b') // on its way to the live list
+    expect(readAllLocally(s, READ)).toBe(s)
+    expect(shownBriefings(s).map((b) => b.readAt)).toEqual([EARLIER, '2026-11-14T09:00:00Z'])
+  })
+
+  it('does not send a read for a briefing being deleted', () => {
+    const s = readAllLocally(deleteStarted(briefingSync([older, newer]), 'a'), READ)
+    expect(readsToSend(s)).toEqual([{ id: 'b', readAt: READ }])
+  })
+
+  it('changes nothing when every briefing is already read', () => {
+    const s = briefingSync([{ ...older, readAt: READ }])
+    expect(readAllLocally(s, READ)).toBe(s)
+    expect(readAllLocally(briefingSync([]), READ)).toEqual(briefingSync([]))
+  })
+
+  it('works offline: kept on the device, shown read, and sent again once back online', () => {
+    let s = readAllLocally(briefingSync([older, newer]), READ)
+    s = readFailed(readFailed(s, 'a'), 'b')
+    expect(readsToSave(s)).toEqual({
+      a: { readAt: READ, publishedAt: older.publishedAt },
+      b: { readAt: READ, publishedAt: newer.publishedAt },
+    })
+    expect(readsToSend(s)).toEqual([])
+    s = received(s, [older, newer]) // the server's list, made before the reads reached it
+    expect(shownBriefings(s).every((b) => b.readAt === READ)).toBe(true)
+    expect(readsToSend(s)).toEqual([{ id: 'a', readAt: READ }, { id: 'b', readAt: READ }])
   })
 })
 

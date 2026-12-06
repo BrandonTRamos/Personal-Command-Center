@@ -23,6 +23,7 @@ import {
   deleteSaved,
   deleteStarted,
   readFailed,
+  readAllLocally,
   readLocally,
   readRecorded,
   readsToSave,
@@ -42,6 +43,8 @@ export type BriefingsApi = {
   /** The briefing's HTML. Saved on the device, so briefings opened or prefetched once also work offline. */
   load: (briefing: Briefing) => Promise<string>
   markRead: (id: string) => void
+  /** Marks every unread briefing read at once; offline too (sent once back online, like opening each one). */
+  markAllRead: () => void
   remove: (id: string) => void
 }
 
@@ -54,9 +57,13 @@ function useLocalBriefings(): BriefingsApi {
     (id: string) => setItems((prev) => prev.map((b) => (b.id === id ? { ...b, readAt: new Date().toISOString() } : b))),
     [],
   )
+  const markAllRead = useCallback(() => {
+    const readAt = new Date().toISOString()
+    setItems((prev) => (prev.some((b) => !b.readAt) ? prev.map((b) => (b.readAt ? b : { ...b, readAt })) : prev))
+  }, [])
   const remove = useCallback((id: string) => setItems((prev) => prev.filter((b) => b.id !== id)), [])
   const briefings = useMemo(() => [...items].sort(newestFirst), [items])
-  return { briefings, ready: true, emptyText: emptyBriefingsText({ ready: true, failed: false, online: true }), load, markRead, remove }
+  return { briefings, ready: true, emptyText: emptyBriefingsText({ ready: true, failed: false, online: true }), load, markRead, markAllRead, remove }
 }
 
 function subscribeOnline(listener: () => void) {
@@ -172,6 +179,12 @@ function useBackendBriefings(): BriefingsApi {
     })
   }, [session])
 
+  const markAllRead = useCallback(() => {
+    if (!isBriefingSession(session)) return
+    const readAt = new Date().toISOString()
+    setState((s) => readAllLocally(s, readAt))
+  }, [session])
+
   const remove = useCallback((id: string) => {
     if (!isBriefingSession(session)) return
     const briefing = briefings.find((b) => b.id === id)
@@ -194,7 +207,7 @@ function useBackendBriefings(): BriefingsApi {
     })()
   }, [briefings, session])
 
-  return { briefings, ready, emptyText: emptyBriefingsText({ ready, failed, online }), load, markRead, remove }
+  return { briefings, ready, emptyText: emptyBriefingsText({ ready, failed, online }), load, markRead, markAllRead, remove }
 }
 
 /** HTML briefings published by agents, newest first. Demo briefings without a backend. */

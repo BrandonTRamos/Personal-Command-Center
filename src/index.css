@@ -2509,6 +2509,26 @@ button.event-chip { border-left: 4px solid var(--c); }
   box-sizing: content-box;
 }
 
+/* Mark all read, beside Search while any are unread: a 32px pill, its touch area stretched to 44px. */
+.bf-mark-all {
+  position: relative;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bf-mark-all::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
 .bf-list { padding: 0 14px; }
 
 /* Phone category pills: the dot sits after the label. Narrower padding so All to Personal fit one line at 375px. */
