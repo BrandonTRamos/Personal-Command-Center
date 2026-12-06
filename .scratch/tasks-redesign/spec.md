@@ -197,7 +197,7 @@ Reference: High-priority rows in both phones and Legend #4 in `./mockup.png`.
 
 ## Build Order
 
-Three vertical issues (to be broken out under `issues/`), each independently deployable and verifiable:
+Three vertical issues under `issues/`, each independently deployable and verifiable:
 
 1. **Segmented counts and quick Priority/Category filter chips** (`issues/01-segmented-counts-and-filter-chips.md`): `taskFilterChips`/`matchesTaskFilter`/`sameTaskFilter`, live counts + `Done` label in the segmented switch, remove duplicate `<TaskSearch />` on phone, add `.task-filters` strip and filtered empty state.
 2. **Group counts and Overdue "Move to Today" rescue with Undo** (`issues/02-group-counts-and-overdue-rescue.md`, after 01): `movableOverdueTasks`, `{group} · {count}` headers, `Move to Today` pill on Overdue (excluding booked House jobs), and 8-second Undo banner.
