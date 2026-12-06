@@ -29,12 +29,21 @@ A notification already on its way at sign-out may still show. That is accepted i
 
 **Status:** ready-for-agent
 
-- [ ] The native bridge can unregister the phone and remove delivered notifications
-- [ ] Tests over a fake of the native bridge, using the existing registration and cleanup rules: a lost record restored; a changed address updating the one record; permission taken away; the server unreachable; two checks at once making one record; sign-out removing the record, the registration, the badge and delivered notifications; sign-out with a stalled network; cleanup after the session has gone
-- [ ] The existing registration and cleanup tests pass unchanged, and the Web app's behaviour is unchanged
+- [x] The native bridge can unregister the phone and remove delivered notifications
+- [x] Tests over a fake of the native bridge, using the existing registration and cleanup rules: a lost record restored; a changed address updating the one record; permission taken away; the server unreachable; two checks at once making one record; sign-out removing the record, the registration, the badge and delivered notifications; sign-out with a stalled network; cleanup after the session has gone
+- [x] The existing registration and cleanup tests pass unchanged, and the Web app's behaviour is unchanged
 - [ ] The Swift compiles in the pull request's check
 - [ ] Tried on Brandon's phone and recorded under `## Comments`: off and on again in Settings, then a notification; signed out with one on the lock screen, which goes; signed in again, switch off; turned on, then a notification
-- [ ] `AGENTS.md`, `docs/security.md` (what signing out removes on the iPhone app) and the notes under `docs/iphone/` are up to date; `CHANGELOG.md` has its lines
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] `AGENTS.md`, `docs/security.md` (what signing out removes on the iPhone app) and the notes under `docs/iphone/` are up to date; `CHANGELOG.md` has its lines
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
 
 ## Comments
+
+### 2026-12-05 (Linux implementation & verification)
+- **Native bridge & Swift**: Added `unregister()` and `removeDelivered()` to `NativeNotifications` (`src/native/notifications.ts`, `src/native/capacitorNotifications.ts`, `src/test/fakeNativeNotifications.ts`) and `NotificationsPlugin.swift` / `Push.swift` (`Push.shared.unregister()` runs on the main queue, clears `pendingTap`, fails any in-flight `waitingForAddress`, and calls `UIApplication.shared.unregisterForRemoteNotifications()`; `removeDelivered()` calls `UNUserNotificationCenter.current().removeAllDeliveredNotifications()`).
+- **Registration lifecycle & cleanup (`src/native/applePush.ts`, `src/lib/push.ts`)**:
+  - Local state in `cc-apple-push` now stores `{ address, deviceId }` (backwards-compatible with plain hex strings from ticket 07).
+  - On app-open (`markAppleDeviceSeen`) and Settings check (`readApplePushState`), `syncAddress` checks Apple's current push address and updates the single existing `PushDevice` row in place via a lazy serialized queue when rotated (never creating a second row, including when `cachedId` is set or local storage has no `deviceId` yet).
+  - Reused `src/lib/pushRegistration.ts` and `src/lib/pushCleanup.ts` unchanged (`pushRegistration.test.ts` and `pushCleanup.test.ts` untouched): lost server rows restore without prompting, revoked iOS permission reports `'blocked'` (including to an open Settings toggle via `onPushStateChange`), unreachable server reports `'unverified'` leaving registration untouched, concurrent checks serialize to one record, sign-out deletes the server row within the 1500 ms bound while tokens are still in memory (respecting ticket 10's keychain-first ordering), unregisters with Apple, clears the badge, removes delivered notifications (after unregistering), and clears local state so signing back in leaves notifications off; session loss (`clearLocalPush`) runs the local cleanup with no backend call.
+- **Checks passed on Linux**: `npm test` (95 files, 1497 tests, including 23 tests in `src/native/applePush.test.ts`, 8 in `src/native/notifications.test.ts`, and `scripts/iphone/clientBuilds.test.ts`), `npm run lint`, `npm run build`, `npm run build:iphone`, `npm run sync:iphone`, `npx tsc --noEmit -p amplify/tsconfig.json`, and byte-for-byte Web build diff against `main` (`53b50c5`) — all 42 files identical both without and with `amplify_outputs.json`.
+- **Remaining**: PR CI Swift compile check (`iphone.yml`) and Brandon's on-device check (off/on in Settings + notification, sign-out clearing lock-screen notification, sign-in switch off, turn on + notification).

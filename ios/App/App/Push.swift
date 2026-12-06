@@ -24,10 +24,21 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         return tap
     }
 
+    private struct UnregisteredError: LocalizedError {
+        var errorDescription: String? { "Unregistered for remote notifications" }
+    }
+
     /// Asks iOS for the phone's push address. Called on the main queue. iOS answers through the app delegate.
     func register(_ completion: @escaping (Result<String, Error>) -> Void) {
         waitingForAddress.append(completion)
         UIApplication.shared.registerForRemoteNotifications()
+    }
+
+    /// Stops receiving remote notifications from Apple and clears any pending tap or address wait. Called on the main queue.
+    func unregister() {
+        pendingTap = nil
+        finish(.failure(UnregisteredError()))
+        UIApplication.shared.unregisterForRemoteNotifications()
     }
 
     func registered(_ deviceToken: Data) {

@@ -1,22 +1,30 @@
 /**
- * Hands iOS's native notifications answers to the existing device registration rules (`src/lib/pushRegistration.ts`).
- * On iOS, permission stays `'granted'` even after Brandon turns notifications off in Command's Settings, so this
- * keeps a tiny local record of the registered Apple push address (cleared on off / sign-out / failed turn-on) to
- * act as the local subscription.
+ * Hands iOS's native notifications answers to the existing device registration (`src/lib/pushRegistration.ts`) and
+ * cleanup (`src/lib/pushCleanup.ts`) rules. On iOS, permission stays `'granted'` even after Brandon turns
+ * notifications off in Command's Settings, so this keeps a tiny local record (`{ address, deviceId }`, cleared on
+ * off / sign-out / failed turn-on) to act as the local subscription and to update the single existing `PushDevice`
+ * row in place whenever Apple rotates the phone's push address.
  */
+import { cleanupPushDevice } from '../lib/pushCleanup'
 import {
   enableDevice,
   markSeen,
   readPushState,
+  type PushState,
   type Registration,
   type RegistrationDeps,
   type Subscription,
 } from '../lib/pushRegistration'
 import { allowsNotifying, toNotificationPermission, type NativeNotifications } from './notifications'
 
+export type StoredApplePush = {
+  address: string
+  deviceId?: string
+}
+
 export type ApplePushStorage = {
-  get: () => string | null
-  set: (address: string) => void
+  get: () => StoredApplePush | null
+  set: (record: StoredApplePush) => void
   clear: () => void
 }
 
@@ -26,14 +34,31 @@ export function localApplePushStorage(key = DEFAULT_STORAGE_KEY): ApplePushStora
   return {
     get() {
       try {
-        return localStorage.getItem(key)
+        const raw = localStorage.getItem(key)
+        if (!raw) return null
+        if (raw.startsWith('{')) {
+          const parsed: unknown = JSON.parse(raw)
+          if (
+            typeof parsed === 'object' &&
+            parsed !== null &&
+            typeof (parsed as { address?: unknown }).address === 'string' &&
+            (parsed as { address: string }).address.length > 0
+          ) {
+            const { address, deviceId } = parsed as { address: string; deviceId?: unknown }
+            return typeof deviceId === 'string' && deviceId.length > 0 ? { address, deviceId } : { address }
+          }
+          return null
+        }
+        // Earlier builds stored the raw Apple push address hex directly.
+        return { address: raw }
       } catch {
         return null
       }
     },
-    set(address: string) {
+    set(record: StoredApplePush) {
       try {
-        localStorage.setItem(key, address)
+        const value = record.deviceId ? { address: record.address, deviceId: record.deviceId } : { address: record.address }
+        localStorage.setItem(key, JSON.stringify(value))
       } catch {
         // Storage unavailable: registration still runs, next launch checks again.
       }
@@ -50,6 +75,17 @@ export function localApplePushStorage(key = DEFAULT_STORAGE_KEY): ApplePushStora
 
 export type AppleRegistrationDeps = RegistrationDeps & {
   recordSeen: (id: string) => Promise<boolean>
+  checked: (state: PushState) => void
+  /** Checks Apple's current push address and updates the single existing PushDevice row in place if it rotated. */
+  syncAddress: () => Promise<void>
+}
+
+let addressSyncQueue: Promise<unknown> | null = null
+
+function serializeAddressSync<T>(work: () => Promise<T>): Promise<T> {
+  const run = (addressSyncQueue ?? Promise.resolve()).then(work, work)
+  addressSyncQueue = run.catch(() => undefined)
+  return run
 }
 
 export function appleRegistrationDeps({
@@ -58,6 +94,7 @@ export function appleRegistrationDeps({
   isCurrent,
   findDevice,
   createDevice,
+  updateDevice,
   checked,
   recordSeen,
 }: {
@@ -66,32 +103,95 @@ export function appleRegistrationDeps({
   isCurrent: () => boolean
   findDevice: (endpoint: string) => Promise<string | null>
   createDevice: (sub: Subscription) => Promise<string>
-  checked: (state: 'on' | 'off' | 'unverified') => void
+  /** Updates an existing PushDevice row's endpoint; false when the row no longer exists. Throws when unreachable. */
+  updateDevice: (id: string, endpoint: string) => Promise<boolean>
+  checked: (state: PushState) => void
   recordSeen: (id: string) => Promise<boolean>
 }): AppleRegistrationDeps {
   const toSubscription = (address: string): Subscription => ({
     endpoint: address,
     keys: {},
     unsubscribe: async () => {
-      if (storage.get() !== address) return false
+      if (storage.get()?.address !== address) return false
       storage.clear()
       return true
     },
   })
 
+  const syncAddress = async (): Promise<void> => {
+    if (!isCurrent()) return
+    const before = storage.get()
+    if (!before) return
+    const fresh = await notifications.register().then(
+      ({ address }) => address,
+      () => null,
+    )
+    if (!fresh || !isCurrent()) return
+    if (storage.get()?.address === fresh) return
+
+    await serializeAddressSync(async () => {
+      if (!isCurrent()) return
+      const current = storage.get()
+      if (!current || current.address === fresh) return
+
+      const alreadyNew = await findDevice(fresh)
+      if (!isCurrent()) return
+      if (alreadyNew) {
+        storage.set({ address: fresh, deviceId: alreadyNew })
+        return
+      }
+
+      const existingId = current.deviceId ?? (await findDevice(current.address))
+      if (!isCurrent()) return
+      if (existingId) {
+        const updated = await updateDevice(existingId, fresh)
+        if (!isCurrent()) return
+        if (updated) {
+          storage.set({ address: fresh, deviceId: existingId })
+          return
+        }
+      }
+
+      // The old row was already dropped on the server: move local address forward without a deviceId so the
+      // registration rules create the single fresh row.
+      storage.set({ address: fresh })
+    })
+  }
+
   return {
     isCurrent,
     checked,
-    findDevice,
-    createDevice,
-    recordSeen,
+    syncAddress,
+    findDevice: async (endpoint: string) => {
+      const id = await findDevice(endpoint)
+      if (id && isCurrent() && storage.get()?.address === endpoint) {
+        storage.set({ address: endpoint, deviceId: id })
+      }
+      return id
+    },
+    createDevice: async (sub: Subscription) => {
+      const id = await createDevice(sub)
+      if (isCurrent() && storage.get()?.address === sub.endpoint) {
+        storage.set({ address: sub.endpoint, deviceId: id })
+      }
+      return id
+    },
+    recordSeen: async (id: string) => {
+      const ok = await recordSeen(id)
+      const current = storage.get()
+      if (isCurrent() && current) {
+        if (ok && current.deviceId !== id) storage.set({ address: current.address, deviceId: id })
+        else if (!ok && current.deviceId === id) storage.set({ address: current.address })
+      }
+      return ok
+    },
     getSubscription: async () => {
-      const address = storage.get()
-      return address ? toSubscription(address) : null
+      const stored = storage.get()
+      return stored ? toSubscription(stored.address) : null
     },
     subscribe: async () => {
       const { address } = await notifications.register()
-      storage.set(address)
+      storage.set({ address })
       return toSubscription(address)
     },
   }
@@ -99,7 +199,7 @@ export function appleRegistrationDeps({
 
 export async function readApplePushState(
   notifications: NativeNotifications,
-  deps: RegistrationDeps,
+  deps: AppleRegistrationDeps,
   { available }: { available: boolean },
 ): Promise<Registration> {
   const permission = available
@@ -108,6 +208,13 @@ export async function readApplePushState(
         () => 'default' as const,
       )
     : 'default'
+  if (available && permission === 'granted') {
+    try {
+      await deps.syncAddress()
+    } catch {
+      return { state: 'unverified', deviceId: null }
+    }
+  }
   return readPushState(deps, { available, permission })
 }
 
@@ -126,27 +233,22 @@ export async function markAppleDeviceSeen(
   deps: AppleRegistrationDeps,
   cachedId: string | null,
 ): Promise<string | null> {
-  const allowed = await notifications.permission().then(
-    ({ permission }) => allowsNotifying(permission),
-    () => false,
+  const raw = await notifications.permission().then(
+    ({ permission }) => permission,
+    () => null,
   )
-  if (!allowed) return null
-  return markSeen(deps, cachedId)
-}
-
-/** Remote cleanup is best effort; a stalled connection must not hold sign-out open. */
-async function boundedRemote(work: () => Promise<void>): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    await Promise.race([
-      Promise.resolve().then(work).catch(() => undefined),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, 1500)
-      }),
-    ])
-  } finally {
-    clearTimeout(timer)
+  if (raw === null) return null
+  if (!allowsNotifying(raw)) {
+    if (deps.isCurrent()) deps.checked(raw === 'denied' ? 'blocked' : 'off')
+    return null
   }
+  try {
+    await deps.syncAddress()
+  } catch (err) {
+    if (deps.isCurrent()) deps.checked('unverified')
+    throw err
+  }
+  return markSeen(deps, cachedId)
 }
 
 export async function cleanupApplePush(
@@ -154,16 +256,41 @@ export async function cleanupApplePush(
     notifications,
     storage,
     removeRemote,
+    deviceId,
   }: {
     notifications: NativeNotifications
     storage: ApplePushStorage
-    removeRemote: (endpoint: string) => Promise<void>
+    removeRemote: (target: { endpoint: string; deviceId?: string }) => Promise<void>
+    deviceId?: string | null
   },
   remote: boolean,
 ): Promise<void> {
-  const address = storage.get()
-  storage.clear()
-  const tasks: Promise<unknown>[] = [notifications.setBadge({ count: 0 })]
-  if (remote && address) tasks.push(boundedRemote(() => removeRemote(address)))
-  await Promise.allSettled(tasks)
+  const stored = storage.get()
+  const storedDeviceId = stored?.deviceId ?? deviceId ?? undefined
+  await cleanupPushDevice(
+    {
+      getRegistration: async () => ({
+        pushManager: {
+          getSubscription: async () => ({
+            endpoint: stored?.address ?? '',
+            unsubscribe: async () => {
+              storage.clear()
+              await notifications.unregister()
+              return true
+            },
+          }),
+        },
+        getNotifications: async () => {
+          await notifications.removeDelivered()
+          return []
+        },
+      }),
+      removeRemote: async (endpoint) => {
+        if (!endpoint && !storedDeviceId) return
+        await removeRemote({ endpoint, deviceId: storedDeviceId })
+      },
+      clearBadge: () => notifications.setBadge({ count: 0 }),
+    },
+    remote,
+  )
 }

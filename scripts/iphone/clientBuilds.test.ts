@@ -15,7 +15,7 @@ const BUILD_BANNER = ['A newer version is ready', 'Open TestFlight']
 /** The heading of ticket 05's temporary diagnostics row, removed in ticket 07. */
 const DIAGNOSTICS = 'iPhone app diagnostics'
 /** Capacitor's way to a Swift plugin, and calls only the native bridge makes. */
-const NATIVE = ['registerPlugin', 'openedFrom', 'deployedCommit', 'openTestFlight', 'The keychain can’t be read']
+const NATIVE = ['registerPlugin', 'openedFrom', 'removeDelivered', 'deployedCommit', 'openTestFlight', 'The keychain can’t be read']
 /** Words only the iPhone app's notifications UI uses, from modules the Web build must drop. */
 const IPHONE_NOTIFY_WORDS = ["Allow notifications for Command in the iPhone's Settings.", 'cc-apple-push']
 

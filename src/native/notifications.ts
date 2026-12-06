@@ -9,6 +9,8 @@ export interface NativeNotifications {
   requestPermission(): Promise<{ permission: Permission }>
   /** The phone's Apple push address. Rejects (`NOT_REGISTERED`) when Apple gives none. */
   register(): Promise<{ address: string }>
+  /** Stops receiving remote notifications from Apple on this phone. */
+  unregister(): Promise<void>
   /**
    * The tap the app was opened from, given once: the address it goes to (`/?note=<id>` and so on), or none. A tap that
    * came while no page was listening is kept for this too.
@@ -18,6 +20,8 @@ export interface NativeNotifications {
   onTap(listener: (tap: { url: string }) => void): () => void
   /** The number on the app's icon; 0 clears it. */
   setBadge(options: { count: number }): Promise<void>
+  /** Removes notifications already delivered to the lock screen and Notification Centre. */
+  removeDelivered(): Promise<void>
 }
 
 /** iOS's answer, in its own terms: `provisional` and `ephemeral` notify quietly. */

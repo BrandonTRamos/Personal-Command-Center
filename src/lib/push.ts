@@ -126,6 +126,15 @@ function appleDeps(notifications: Awaited<ReturnType<typeof waitForBridge>>['not
       if (res.errors?.length || !res.data) throw new Error(`Could not save this device: ${JSON.stringify(res.errors)}`)
       return res.data.id
     },
+    updateDevice: async (id: string, endpoint: string) => {
+      const res = await client!.models.PushDevice.update({ id, endpoint })
+      if (res.data) return true
+      const missing = res.errors?.some(
+        (err) => (err as { errorType?: string }).errorType === 'DynamoDB:ConditionalCheckFailedException',
+      )
+      if (missing || !res.errors?.length) return false
+      throw new Error(`Could not update this device: ${JSON.stringify(res.errors)}`)
+    },
     checked: (state: PushState) => {
       for (const listener of listeners) listener(state)
     },
@@ -196,23 +205,31 @@ export async function markDeviceSeen(): Promise<void> {
 
 async function cleanupDevice(remote: boolean): Promise<void> {
   pushGeneration += 1
-  deviceId = null
   if (import.meta.env.MODE === 'iphone') {
+    const previousId = deviceId
+    deviceId = null
     const { notifications } = await waitForBridge()
     await cleanupApplePush(
       {
         notifications,
         storage: localApplePushStorage(),
-        removeRemote: async (endpoint) => {
+        deviceId: previousId,
+        removeRemote: async ({ endpoint, deviceId: storedId }) => {
           if (!client) return
-          const { data } = await client.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } } })
-          await Promise.allSettled(data.map((device) => client!.models.PushDevice.delete({ id: device.id })))
+          const ids = new Set<string>()
+          if (storedId) ids.add(storedId)
+          if (endpoint) {
+            const { data } = await client.models.PushDevice.list({ filter: { endpoint: { eq: endpoint } } })
+            for (const device of data) ids.add(device.id)
+          }
+          await Promise.allSettled([...ids].map((id) => client!.models.PushDevice.delete({ id })))
         },
       },
       remote,
     )
     return
   }
+  deviceId = null
   await cleanupPushDevice({
     getRegistration: async () => 'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined,
     removeRemote: async (endpoint) => {

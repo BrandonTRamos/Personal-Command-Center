@@ -13,8 +13,10 @@ public class NotificationsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "permission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "register", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "unregister", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openedFrom", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setBadge", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setBadge", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "removeDelivered", returnType: CAPPluginReturnPromise)
     ]
 
     /// Takes taps over from the previous window's plugin, if there was one.
@@ -60,6 +62,13 @@ public class NotificationsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func unregister(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            Push.shared.unregister()
+            call.resolve()
+        }
+    }
+
     /// The tap the app was opened from, once. No `url` when there is none.
     @objc func openedFrom(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
@@ -84,6 +93,12 @@ public class NotificationsPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve()
             }
         }
+    }
+
+    /// Removes notifications already delivered to the lock screen and Notification Centre.
+    @objc func removeDelivered(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        call.resolve()
     }
 
     private static func word(_ status: UNAuthorizationStatus) -> String {
