@@ -7,14 +7,12 @@ import type { AmplifyApp } from './amplifyApps'
 import { fromSavedCost, toInstance, type CostSnapshot, type Instance } from './aws'
 import { backendConfigured } from './backend'
 import { readCached } from './dataCache'
-import { toISODate } from './dates'
 import { awsHubSummary, netWorthHubSummary, ordersHubSummary, type AwsHubSummary, type NetWorthHubSummary, type OrdersHubSummary } from './moreHub'
 
 export type MoreCache = { orders: OrdersHubSummary; netWorth: NetWorthHubSummary; aws: AwsHubSummary }
 
 /** What the tiles say from the saved copies (each null when its screen hasn't been opened on this device yet). */
-function fromSavedCopies(now: Date): MoreCache {
-  const today = toISODate(now)
+function fromSavedCopies(today: string): MoreCache {
   const cost = readCached<CostSnapshot>('awsCost')?.[0]
   return {
     orders: ordersHubSummary(readCached<Order>('orders'), today),
@@ -27,18 +25,29 @@ function fromSavedCopies(now: Date): MoreCache {
   }
 }
 
-/** Read once when More opens. */
-export function useMoreCache(): MoreCache {
-  const [cache, setCache] = useState(() => fromSavedCopies(new Date()))
+/**
+ * Read again each time More is shown (`active`; the AWS dashboard opens over it and saves fresh copies) and when the
+ * day changes, so Back from AWS shows what that page just loaded.
+ */
+export function useMoreCache(active: boolean, today: string): MoreCache {
+  const shownOn = active ? today : null
+  const [read, setRead] = useState(() => ({ shownOn, cache: fromSavedCopies(today) }))
+  if (backendConfigured && read.shownOn !== shownOn) {
+    setRead({ shownOn, cache: shownOn === null ? read.cache : fromSavedCopies(today) })
+  }
+  const [demo, setDemo] = useState<MoreCache | null>(null)
+  // Demo mode: the made-up data its screens show, made again when the day changes.
   useEffect(() => {
     if (backendConfigured) return
     let live = true
-    void import('../data/mockMoreHub').then(({ mockMoreCache }) => {
-      if (live) setCache(mockMoreCache(new Date()))
-    })
+    import('../data/mockMoreHub')
+      .then(({ mockMoreCache }) => {
+        if (live) setDemo(mockMoreCache(new Date()))
+      })
+      .catch((err) => console.error('Could not load demo More data', err))
     return () => {
       live = false
     }
-  }, [])
-  return cache
+  }, [today])
+  return demo ?? read.cache
 }

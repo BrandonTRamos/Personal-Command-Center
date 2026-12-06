@@ -23,6 +23,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On Net worth, the "needs updating" notice is now a red banner you can tap. It names the account and how long it's been ("Student loan out of date (2 mo)"), or says how many need updating when there are several, and tapping it opens that account straight away so you can enter a new balance without scrolling down to it. With several, it opens the one to do first (a new account with no balance, then the one updated longest ago); once you save a balance it moves on to the next, and it disappears when everything is up to date.
 
 ### Fixed
+- On the phone's More screen, the AWS dashboard card now shows what the AWS page just loaded when you come back from it, instead of what it said before you opened it.
+- On the phone's More screen, Notifications & Settings now keeps up with Settings: checking again after "Unable to verify", or finding notifications were blocked, updates it straight away, and a slow check when More opens can no longer undo turning notifications on or off.
+- On the phone's More screen, the small orange and green status pills (like "1 researching") are darker in Light mode so they're easier to read.
+- On the phone's More screen, the House tile moves on to the new day at midnight, and Net worth no longer calls every account stale when the phone has saved your accounts but not yet their balances.
+- A note that was still loading when you left Notes no longer pops open the next time you go back to Notes.
 - In demo mode, Undo after snoozing a brief item now brings it back.
 - On Net worth, the 3M / 1Y / All switch is easier to tap (each choice answers to a full fingertip-sized area), the chart's bottom amount no longer runs into the "Today" date under it, and the "needs updating" banner shows a long account name in full on two lines instead of cutting off how long it's been. The banner also dims when you press it.
 - On Net worth, VoiceOver now reads the change line as words ("Up $12,400 (2.5%) since Dec 1", or "Up, amount hidden" with Hide amounts on) instead of reading out arrows and dots, and the Hide amounts button no longer says "pressed" alongside "Show amounts".

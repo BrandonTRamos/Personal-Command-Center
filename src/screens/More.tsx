@@ -6,7 +6,7 @@ import { SearchButton } from '../components/SearchButton'
 import { toISODate } from '../lib/dates'
 import { syncRowLabel, type SyncState } from '../lib/events'
 import { houseHubSummary, notesHubSummary, pushRowLabel, type AwsHubSummary, type HubBadge } from '../lib/moreHub'
-import { onPushStateChange, pushAvailable, pushState, type PushState } from '../lib/push'
+import { followPushState, pushAvailable, type PushState } from '../lib/push'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 import { useSyncNow } from '../lib/useEvents'
 import { useInView } from '../lib/useInView'
@@ -15,6 +15,8 @@ import { useMoreCache } from '../lib/useMoreCache'
 type Destination = 'notes' | 'house' | 'orders' | 'netWorth' | 'aws'
 
 type Props = {
+  /** False while the AWS dashboard covers More: it stays mounted underneath, but checks nothing until shown again. */
+  active: boolean
   onNavigate: (page: Destination) => void
   /** Live from App: notes and their follow-ups (already loaded for Today's research pill). */
   notes: Note[]
@@ -67,30 +69,22 @@ const THEMES: { value: ThemePref; label: string; title: string }[] = [
   { value: 'dark', label: 'Dark', title: 'Dark' },
 ]
 
-/** This device's push state, checked when More opens and followed while it's open (the Settings toggle included). */
-function usePushState(): PushState | null {
+/**
+ * This device's push state, checked each time More is shown and followed while it is (the Settings toggle, and
+ * Settings' own checks, included). A check still out when the toggle changes is ignored.
+ */
+function usePushState(active: boolean): PushState | null {
   const [state, setState] = useState<PushState | null>(() => (pushAvailable() ? null : 'unavailable'))
   useEffect(() => {
-    if (!pushAvailable()) return
-    let live = true
-    pushState()
-      .then((next) => { if (live) setState(next) })
-      .catch((err) => {
-        console.error('Could not check notifications', err)
-        if (live) setState('unverified')
-      })
-    const off = onPushStateChange(setState)
-    return () => {
-      live = false
-      off()
-    }
-  }, [])
+    if (!active || !pushAvailable()) return
+    return followPushState(setState)
+  }, [active])
   return state
 }
 
 /** Notifications & Settings, Appearance and Calendar sync, under the hub. */
-function UtilityCard({ onOpenSettings, sync, now }: Pick<Props, 'onOpenSettings' | 'sync' | 'now'>) {
-  const push = usePushState()
+function UtilityCard({ active, onOpenSettings, sync, now }: Pick<Props, 'active' | 'onOpenSettings' | 'sync' | 'now'>) {
+  const push = usePushState(active)
   const theme = useThemePref()
   const { syncing, failed, syncNow } = useSyncNow(sync)
   const status = syncRowLabel(sync, now, { syncing, failed })
@@ -113,7 +107,7 @@ function UtilityCard({ onOpenSettings, sync, now }: Pick<Props, 'onOpenSettings'
           ))}
         </div>
       </div>
-      <button type="button" className="more-util-row" disabled={syncing} onClick={() => void syncNow()} aria-label={`Calendar sync: ${status.label}. Sync now`}>
+      <button type="button" className="more-util-row" disabled={syncing} onClick={() => void syncNow()} aria-label={syncing ? `Calendar sync: ${status.label}` : `Calendar sync: ${status.label}. Sync now`}>
         <span className="more-util-label">Calendar sync</span>
         <span className="more-sync-status" data-tone={status.tone}>
           <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
@@ -124,13 +118,13 @@ function UtilityCard({ onOpenSettings, sync, now }: Pick<Props, 'onOpenSettings'
   )
 }
 
-export function More({ onNavigate, notes, followUps, allTasks, onOpenSettings, sync, now }: Props) {
+export function More({ active, onNavigate, notes, followUps, allTasks, onOpenSettings, sync, now }: Props) {
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  // Read when More opens, like the saved copies below.
-  const [today] = useState(() => toISODate(new Date()))
+  // Follows the minute clock, so the House tile moves on at midnight.
+  const today = toISODate(now)
   const notesHub = useMemo(() => notesHubSummary(notes, followUps), [notes, followUps])
   const house = useMemo(() => houseHubSummary(allTasks, today), [allTasks, today])
-  const saved = useMoreCache()
+  const saved = useMoreCache(active, today)
 
   return (
     <>
@@ -174,7 +168,7 @@ export function More({ onNavigate, notes, followUps, allTasks, onOpenSettings, s
               <span className="sr-only">{AWS_STATUS[saved.aws.tone]}</span>
             </button>
           </nav>
-          <UtilityCard onOpenSettings={onOpenSettings} sync={sync} now={now} />
+          <UtilityCard active={active} onOpenSettings={onOpenSettings} sync={sync} now={now} />
         </div>
       </div>
     </>

@@ -131,10 +131,12 @@ function App() {
   useBadgeSeen()
   // Mount the date field while the tap can still open the native picker.
   const openAdd = (due?: string) => flushSync(() => setAdding({ due }))
-  // Any other navigation forgets a Job a booked push asked House to open.
+  // Any other navigation forgets a Job a booked push asked House to open, and a note still waiting to open (one that
+  // hadn't loaded yet). Opening a note sets noteId after navigating, so it isn't lost.
   const changeTab = (next: Page | 'more') => {
     setTab(next)
     setHouseJobId(null)
+    setNoteId(null)
   }
   const goTo = (next: Page | 'more', day?: string) => {
     changeTab(next)
@@ -251,6 +253,7 @@ function App() {
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
         {(page === 'more' || page === 'aws') && (
           <More
+            active={page === 'more'}
             onNavigate={goTo}
             notes={notesApi.notes}
             followUps={notesApi.followUps}

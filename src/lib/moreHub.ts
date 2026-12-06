@@ -87,7 +87,8 @@ export function netWorthHubSummary(accounts: Account[] | null, balances: Balance
   if (!accounts) return { subtitle: `What you own and owe · ${AMOUNTS_HIDDEN}`, badge: null }
   const open = accounts.filter((a) => !isClosed(a, today)).length
   if (!open) return { subtitle: `Add what you own and owe · ${AMOUNTS_HIDDEN}`, badge: null }
-  const stale = staleBanner(accounts, balances ?? [], today)?.count ?? 0
+  // Balances not saved on this device yet (a partial copy): unknown, not "no balance yet" for every Account.
+  const stale = balances ? (staleBanner(accounts, balances, today)?.count ?? 0) : 0
   return {
     subtitle: `${count(open, 'account')} · ${AMOUNTS_HIDDEN}`,
     badge: stale ? { label: `${stale} stale`, tone: 'neutral' } : null,

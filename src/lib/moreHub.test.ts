@@ -161,6 +161,11 @@ describe('netWorthHubSummary', () => {
     expect(netWorthHubSummary(accounts.slice(0, 1), balances, today)).toEqual({ subtitle: '1 account · Amounts hidden here', badge: null })
   })
 
+  it('marks nothing stale while this device has Accounts saved but no Balances yet', () => {
+    const accounts = [account({ id: 'k', name: '401k' }), account({ id: 'c', name: 'Checking', kind: 'cash' })]
+    expect(netWorthHubSummary(accounts, null, today)).toEqual({ subtitle: '2 accounts · Amounts hidden here', badge: null })
+  })
+
   it('never shows a dollar sign or any Balance', () => {
     const accounts = [account({ id: 'k' }), account({ id: 'h', name: 'House', kind: 'property' })]
     const balances = [balance('k', '2026-12-01', 268400.5), balance('h', '2026-12-01', 512000)]

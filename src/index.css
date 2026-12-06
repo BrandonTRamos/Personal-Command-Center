@@ -23,6 +23,8 @@
   --ok: #2e9c6a;
   /* Something under way (EC2 starting, an Amplify deploy running): distinct from --ok in both themes. */
   --busy: #f07a3e;
+  /* How much of a tone's colour More's status pills keep in their text (the rest is --text), for 4.5:1 at 11px. */
+  --badge-ink-share: 55%;
   --radius: 16px;
 
   /* Primary buttons, selected days, checkboxes. */
@@ -117,6 +119,7 @@
   --on-danger: #1b0907;
   --ok: #34c77b;
   --busy: #f2b443;
+  --badge-ink-share: 75%;
   --empty-border: #34362f;
   --shadow: rgba(0, 0, 0, 0.5);
   --backdrop: rgba(0, 0, 0, 0.6);
@@ -260,7 +263,7 @@ h2 {
   border: none;
   background: none;
   color: var(--text-muted);
-  /* Five tabs share the bar (about 71px each on a 375px phone), so labels fit at 11px with room to spare. */
+  /* Five tabs share the bar (about 66px each on a 375px phone), so labels fit at 11px with room to spare. */
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0;
@@ -340,7 +343,8 @@ h2 {
   color: var(--text-2);
 }
 
-/* A tile's status pill: text in the tone's colour, deepened towards the text colour so 11px stays readable. */
+/* A tile's status pill: text in the tone's colour, deepened towards the text colour so 11px stays readable
+   (--badge-ink-share: at least 4.5:1 for Busy and OK in both themes). */
 .more-badge {
   --badge-color: var(--text-2);
   flex-shrink: 1;
@@ -349,7 +353,7 @@ h2 {
   padding: 3px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--badge-color) 14%, var(--card));
-  color: color-mix(in srgb, var(--badge-color) 75%, var(--text));
+  color: color-mix(in srgb, var(--badge-color) var(--badge-ink-share), var(--text));
   font-size: 11px;
   font-weight: 700;
   line-height: 1.3;
