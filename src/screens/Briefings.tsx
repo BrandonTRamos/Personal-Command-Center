@@ -5,6 +5,7 @@ import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import { useInView } from '../lib/useInView'
 import type { BriefingsApi } from '../lib/useBriefings'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   api: BriefingsApi
@@ -24,13 +25,16 @@ export function Briefings({ api, onOpen }: Props) {
   return (
     <div className="screen stack-20">
       <NavTitle title="Briefings" shown={!titleInView} />
-      <header className="stack-4">
-        <h1 ref={titleRef} className="title">
-          Briefings
-        </h1>
-        <div className="muted-13">
-          {unread ? `${unread} unread · ` : ''}Kept for {KEEP_DAYS} days
+      <header className="screen-head">
+        <div className="stack-4">
+          <h1 ref={titleRef} className="title">
+            Briefings
+          </h1>
+          <div className="muted-13">
+            {unread ? `${unread} unread · ` : ''}Kept for {KEEP_DAYS} days
+          </div>
         </div>
+        <SearchButton />
       </header>
 
       {latest.length > 0 && (

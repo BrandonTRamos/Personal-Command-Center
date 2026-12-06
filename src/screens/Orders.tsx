@@ -23,6 +23,7 @@ import {
 import { isAppleMobile } from '../lib/platform'
 import { useInView } from '../lib/useInView'
 import { useOrders } from '../lib/useOrders'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   desktop?: boolean
@@ -115,9 +116,12 @@ export function Orders({ desktop = false, onBack, open }: Props) {
             </h1>
             {!desktop && <div className="muted-13">{summary}</div>}
           </div>
-          <button type="button" className="icon-btn solid" aria-label="New order" onClick={() => setEditing({ id: null })}>
-            <PlusIcon />
-          </button>
+          <div className="screen-top-actions">
+            <button type="button" className="icon-btn solid" aria-label="New order" onClick={() => setEditing({ id: null })}>
+              <PlusIcon />
+            </button>
+            <SearchButton />
+          </div>
         </header>
 
         <div className="segmented" role="group" aria-label="Show">

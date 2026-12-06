@@ -23,6 +23,7 @@ import {
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import type { NotesApi } from '../lib/useNotes'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   /** The notes (useNotes, shared with Today's research pill). */
@@ -121,9 +122,12 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
             </h1>
             {!desktop && <div className="muted-13">{summary}</div>}
           </div>
-          <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
-            <PlusIcon />
-          </button>
+          <div className="screen-top-actions">
+            <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
+              <PlusIcon />
+            </button>
+            <SearchButton />
+          </div>
         </header>
 
         {moved && (

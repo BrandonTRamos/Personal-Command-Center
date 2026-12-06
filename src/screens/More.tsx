@@ -1,6 +1,7 @@
 import { ChevronRightIcon, PackageIcon, ServerIcon, TrendIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { useInView } from '../lib/useInView'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   onNavigate: (page: 'orders' | 'netWorth' | 'aws') => void
@@ -13,9 +14,12 @@ export function More({ onNavigate }: Props) {
     <>
       <NavTitle title="More" shown={!titleInView} />
       <div className="screen stack-20">
-        <header className="stack-4">
-          <h1 ref={titleRef} className="title">More</h1>
-          <p className="muted-13">Orders, net worth and AWS monitoring</p>
+        <header className="screen-head">
+          <div className="stack-4">
+            <h1 ref={titleRef} className="title">More</h1>
+            <p className="muted-13">Orders, net worth and AWS monitoring</p>
+          </div>
+          <SearchButton />
         </header>
         <nav className="card more-list" aria-label="More">
           <button type="button" className="more-link" onClick={() => onNavigate('orders')}>

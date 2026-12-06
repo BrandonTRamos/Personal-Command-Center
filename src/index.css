@@ -2647,15 +2647,20 @@ button.event-chip { border-left: 4px solid var(--c); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
+/* Sized so "September", the Today button, both arrows and Search fit on a 375px-wide phone. */
 .cal-month {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
   white-space: nowrap;
+  /* Narrower phones than that cut the month short rather than pushing the buttons off the screen. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The year, shown only when it isn't this year. */
@@ -2663,15 +2668,18 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .cal-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 2px;
-  margin-right: -10px;
 }
+
+/* The week arrows are narrower than other icon buttons (still 44px tall) to leave room for Search. */
+.cal-actions .icon-ghost { width: 36px; }
 
 .cal-today {
   height: 32px;
   margin-right: 4px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--card);

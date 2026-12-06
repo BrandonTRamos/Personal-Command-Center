@@ -7,7 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Changed
-- On the phone, Notes and House are now tabs in the bottom bar (Notes gets a dot when research or an answer is waiting), and More keeps Orders, Net worth and the AWS dashboard. Search moved from beside the tab bar to the top right of Today, next to Settings and the theme picker.
+- On the phone, Notes and House are now tabs in the bottom bar (Notes gets a dot when research or an answer is waiting), and More keeps Orders, Net worth and the AWS dashboard. Search moved from beside the tab bar to the top right of every screen (on Today, next to Settings and the theme picker). Calendar shows a short month name for another year ("Sep 2027") so its buttons fit.
 
 ### Added
 - The iPhone app now keeps its notification registration right automatically and cleans up completely on sign-out: if the server drops the phone it re-registers without prompting, if Apple changes the phone's push address it updates the single existing record in place, if you turn notifications off in iOS Settings or go offline the switch reflects it honestly ("Notifications blocked" or "Unable to verify"), and signing out (or losing your session) unregisters the phone with Apple, clears the badge, and removes delivered notifications from the lock screen and Notification Centre without waiting on a slow connection. Signing back in leaves notifications off until you turn them on again.

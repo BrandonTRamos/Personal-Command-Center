@@ -18,6 +18,7 @@ import { useInView } from '../lib/useInView'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import { GROUP_ORDER, groupOf, isOverdue, matchesSearch, oneDayLater, sortCompleted, sortTasks, taskMeta, taskNotes } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
+import { SearchButton } from '../components/SearchButton'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
 
@@ -136,9 +137,12 @@ export function Tasks({
           </h1>
           <div className="muted-13">{summary}</div>
         </div>
-        <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
-          <PlusIcon />
-        </button>
+        <div className="screen-top-actions">
+          <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
+            <PlusIcon />
+          </button>
+          <SearchButton />
+        </div>
       </header>
 
       <TaskSearch value={query} onChange={setQuery} />

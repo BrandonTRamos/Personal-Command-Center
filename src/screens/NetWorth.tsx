@@ -36,6 +36,7 @@ import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
 import { accountLink } from '../lib/fidelityLinks'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   /** The ordinary tasks, to tell whether an "Update net worth" task is already open. */
@@ -171,6 +172,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
               <PlusIcon />
             </button>
+            <SearchButton />
           </div>
           <span className="sr-only" role="status">
             {announced}

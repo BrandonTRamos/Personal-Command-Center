@@ -12,6 +12,7 @@ import {
   fromISODate,
   longDayTitle,
   monthLong,
+  monthShort,
   startOfDay,
   startOfWeek,
   toISODate,
@@ -19,6 +20,7 @@ import {
   weekdayShort,
 } from '../lib/dates'
 import { blockStyle, hourLabel, hoursBetween, layoutDay, nowPercent, scrollTarget } from '../lib/timeline'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   events: CalendarEvent[]
@@ -104,8 +106,15 @@ export function Calendar({ events, sync, initialDay }: Props) {
       <header ref={headRef} className="cal-head">
         <div className="cal-top">
           <h1 className="cal-month">
-            {monthLong(selected)}
-            {selected.getFullYear() !== now.getFullYear() && <span> {selected.getFullYear()}</span>}
+            {/* Another year adds the year, so the month is shortened to leave room for the buttons ("Sep 2027"). */}
+            {selected.getFullYear() !== now.getFullYear() ? (
+              <>
+                {monthShort(selected)}
+                <span> {selected.getFullYear()}</span>
+              </>
+            ) : (
+              monthLong(selected)
+            )}
           </h1>
           <div className="cal-actions">
             {!isToday && (
@@ -129,6 +138,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
             >
               <ChevronRightIcon size={18} />
             </button>
+            <SearchButton />
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
-import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SearchIcon, SettingsIcon } from '../components/Icons'
+import { CalendarIcon, CheckSquareIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { SettingsSheet } from '../components/SettingsSheet'
 import { ThemeSelect } from '../components/ThemeSelect'
@@ -35,6 +35,7 @@ import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
 import { isWaiting } from '../lib/waiting'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   tasks: Task[]
@@ -56,8 +57,6 @@ type Props = {
   /** Research and follow-up answers not yet opened (newResearch), as a pill under the headline. */
   research: NewResearch[]
   onOpenResearch: () => void
-  /** Opens global search from the round button at the top right. */
-  onSearch: () => void
 }
 
 export function Today({
@@ -75,7 +74,6 @@ export function Today({
   brief: briefApi,
   research,
   onOpenResearch,
-  onSearch,
 }: Props) {
   const now = useNow()
   // Work out-of-office blocks ("OOO") stay on Calendar but not here.
@@ -141,9 +139,7 @@ export function Today({
               <SettingsIcon size={18} />
             </button>
             <ThemeSelect />
-            <button type="button" className="icon-btn outline" aria-label="Search" onClick={onSearch}>
-              <SearchIcon size={18} />
-            </button>
+            <SearchButton />
           </div>
         </div>
         <div className="greet">{greeting(now)}, Brandon</div>

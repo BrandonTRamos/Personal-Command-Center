@@ -21,6 +21,7 @@ import { HomeFactSheet } from '../components/HomeFactSheet'
 import { VendorSheet } from '../components/VendorSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import '../house.css'
+import { SearchButton } from '../components/SearchButton'
 
 type View = 'upcoming' | 'checklist' | 'history' | 'home'
 const VIEWS: [View, string][] = [['home', 'Home'], ['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History']]
@@ -113,7 +114,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   return <>
     {!desktop && <NavTitle title="Home care" shown={!titleInView} />}
     <div className={desktop ? 'house house-desktop' : 'screen house'}>
-      <header className="house-header"><div><div className="house-eyebrow"><span />Your home</div><h1 ref={titleRef}>Home care</h1><p>A little upkeep. Fewer surprises.</p></div>{groups.length > 0 && <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={() => { setView('checklist'); setFilter('needs') }}><PlusIcon size={22} /></button>}</header>
+      <header className="house-header"><div><div className="house-eyebrow"><span />Your home</div><h1 ref={titleRef}>Home care</h1><p>A little upkeep. Fewer surprises.</p></div><div className="screen-top-actions">{groups.length > 0 && <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={() => { setView('checklist'); setFilter('needs') }}><PlusIcon size={22} /></button>}<SearchButton /></div></header>
       <div className="house-layout"><div className="house-feed">
         {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: 27 jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import 27 maintenance items'}</button><small>Spring and fall jobs start on April 1 and October 1. Schedule the rest when you’re ready.</small></section> : <>
           <div className="segmented house-tabs" role="group" aria-label="Maintenance view">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>

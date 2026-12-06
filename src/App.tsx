@@ -6,6 +6,7 @@ import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
 import { EventSheet } from './components/EventSheet'
 import { SettingsSheet } from './components/SettingsSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
+import { SearchContext } from './lib/searchContext'
 import { TabBar } from './components/TabBar'
 import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
@@ -211,6 +212,7 @@ function App() {
     )
 
   return (
+    <SearchContext.Provider value={openSearch}>
     <div className="app">
       <main className="main">
         {tab === 'today' && (
@@ -229,7 +231,6 @@ function App() {
             brief={brief}
             research={research}
             onOpenResearch={openResearch}
-            onSearch={openSearch}
           />
         )}
         {tab === 'calendar' && <Calendar events={events} sync={sync} initialDay={calendarDay} />}
@@ -352,6 +353,7 @@ function App() {
         />
       )}
     </div>
+    </SearchContext.Provider>
   )
 }
 
