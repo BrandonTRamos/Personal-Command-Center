@@ -3129,7 +3129,6 @@ button.event-chip { border-left: 4px solid var(--c); }
   margin-top: 20px;
   padding-bottom: 52px;
 }
-.cal-foot .sync-row { align-self: stretch; }
 
 /* ---------- Today (phone): headline, up next, numbered brief, schedule and task cards ---------- */
 

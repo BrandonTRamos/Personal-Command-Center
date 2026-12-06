@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { DaySwipe } from '../components/DaySwipe'
 import { EventSheet } from '../components/EventSheet'
-import { SyncStatus } from '../components/SyncStatus'
 import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
 import { useNow } from '../lib/now'
 import type { CalendarEvent, CalendarName } from '../data/types'
@@ -65,7 +64,7 @@ function timelineScrollTop(
 /**
  * Day view, like Outlook's on the iPhone: the month, a week strip, the chosen day and its all-day events pinned at the
  * top, then an hour-by-hour timeline that opens near now (today) or the first event. Swipe the strip for another
- * week, or the timeline for the next or previous day. Sync status (with Sync now) and the Google Calendar link sit at the bottom.
+ * week, or the timeline for the next or previous day. The Google Calendar link sits at the bottom.
  */
 export function Calendar({ events, sync, initialDay }: Props) {
   const now = useNow()
@@ -404,7 +403,6 @@ export function Calendar({ events, sync, initialDay }: Props) {
       </DaySwipe>
 
       <div className="cal-foot">
-        <SyncStatus sync={sync} control={syncControl} />
         <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
           Open in Google Calendar
         </a>

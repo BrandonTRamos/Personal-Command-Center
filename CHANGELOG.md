@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-05
 
 ### Changed
+- On the phone Calendar screen, removed the duplicate sync status and Sync now button from the bottom now that the sync pill is in the header.
 - On the phone, Notes and House are now tabs in the bottom bar (Notes gets a dot when research or an answer is waiting), and More keeps Orders, Net worth and the AWS dashboard. Search moved from beside the tab bar to the top right of every screen (on Today, next to Settings and the theme picker). Calendar shows a short month name for another year ("Sep 2027") so its buttons fit.
 
 ### Added
