@@ -14,6 +14,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The brief's header shows how many items you've cleared today ("1 done ✓") as soon as you clear one, not only once everything is clear.
 - On the phone's Tasks screen, the Upcoming and Waiting tabs now show how many tasks are in each ("Upcoming 9", "Waiting 2"), and Completed is now called Done so all three fit on a small phone.
 - On the phone's Tasks screen, the search box is gone (the round search button at the top already finds tasks). In its place, a row of one-tap filters: All, High (when you have High-priority tasks) and each of your categories. Tap one to see only those tasks, tap it again or All to see everything. Dragging tasks into a new order works when All is selected.
+- On the phone's Tasks screen, open High-priority tasks have a thin red bar down their left edge, so they stand out as you scroll. The High tag is still there, and rows still complete with a swipe (no checkboxes).
 
 ### Fixed
 - In demo mode, Undo after snoozing a brief item now brings it back.

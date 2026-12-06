@@ -21,6 +21,7 @@ import {
   isOverdue,
   matchesTaskFilter,
   oneDayLater,
+  priorityOf,
   sameTaskFilter,
   sortCompleted,
   sortTasks,
@@ -235,7 +236,7 @@ export function Tasks({
               row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}
-                  className="row task-row"
+                  className={!t.done && priorityOf(t) === 'high' ? 'row task-row task-row-high' : 'row task-row'}
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
                   left={leftAction(t)}
                   reorder={reorder}
