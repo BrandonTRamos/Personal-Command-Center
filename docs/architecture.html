@@ -399,12 +399,12 @@ const FEATURES = [
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More opens Notes, Orders, House and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, Notes, House, More. More opens Orders, Net worth and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
     edges: [],
     extra: ['pwa'],
     flow: [
-      'Mobile and desktop use separate tab lists. Briefings keeps its unread dot immediately left of More.',
-      'Notes, Orders and House keep More selected and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
+      'Mobile and desktop use separate tab lists. Briefings has its unread dot, and Notes a dot while research or an answer is unopened.',
+      'Orders and Net worth keep More selected and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
       'Navigation runs locally; Notes, Orders, House and AWS keep their own data paths and lazy-loaded screens.',
     ],
     files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/App.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
@@ -522,7 +522,7 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: the House tab; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
@@ -540,7 +540,7 @@ const FEATURES = [
   },
   {
     id: 'home-profile', area: 'House', name: 'Home profile (Home facts)',
-    what: 'House > Home lists Home facts grouped by Job area ("Furnace filter size: 16×25×1" under Heating & cooling). Add, edit and remove them (removal asks first); a fact an agent added shows its name. Each job\'s details list the facts for its area. Agents read the profile with get_home_profile and add, edit or remove facts with save_home_fact. Phone: More > House > Home; desktop: House > Home.',
+    what: 'House > Home lists Home facts grouped by Job area ("Furnace filter size: 16×25×1" under Heating & cooling). Add, edit and remove them (removal asks first); a fact an agent added shows its name. Each job\'s details list the facts for its area. Agents read the profile with get_home_profile and add, edit or remove facts with save_home_fact. Phone: House > Home (its own tab); desktop: House > Home.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'The app keeps a live list of HomeFact rows (useHomeFacts, started in App so a job opened from Today or Tasks has them too), saved on the device for a quick and offline start.',
@@ -553,7 +553,7 @@ const FEATURES = [
   },
   {
     id: 'house-vendors', area: 'House', name: 'Vendors',
-    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Agents read them with get_home_profile and add, edit or remove them with save_vendor. Phone: More > House > Home; desktop: House > Home.',
+    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Agents read them with get_home_profile and add, edit or remove them with save_vendor. Phone: House > Home (its own tab); desktop: House > Home.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'The app keeps a live list of Vendor rows (useVendors, started in App), saved on the device for a quick and offline start.',
@@ -618,7 +618,7 @@ const FEATURES = [
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',
-    what: 'One card per note, newest first, with who wrote it and when. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: More > Notes; desktop: Notes in the sidebar.',
+    what: 'One card per note, newest first, with who wrote it and when. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: the Notes tab; desktop: Notes in the sidebar.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_note (key needs the add_note permission); the endpoint checks it with checkNote and writes a Note row with source set to the agent.',
@@ -632,14 +632,14 @@ const FEATURES = [
   // Search
   {
     id: 'global-search', area: 'Search', name: 'Global search',
-    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from any tab: the round search button beside the phone\'s tab bar, or Search in the desktop sidebar (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
+    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button at the top right of every phone screen, or from any page with Search in the desktop sidebar (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'The sheet searches what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
       'searchAll needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next one) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
-    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/components/TabBar.tsx', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/desktop/DesktopApp.tsx'],
+    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/components/SearchButton.tsx', 'src/lib/searchContext.ts', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/desktop/DesktopApp.tsx'],
   },
   // Orders
   {

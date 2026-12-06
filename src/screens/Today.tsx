@@ -35,6 +35,7 @@ import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
 import { isWaiting } from '../lib/waiting'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   tasks: Task[]
@@ -138,6 +139,7 @@ export function Today({
               <SettingsIcon size={18} />
             </button>
             <ThemeSelect />
+            <SearchButton />
           </div>
         </div>
         <div className="greet">{greeting(now)}, Brandon</div>

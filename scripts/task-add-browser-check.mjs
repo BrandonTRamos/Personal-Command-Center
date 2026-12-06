@@ -39,8 +39,7 @@ try {
   await checkMobileDue('Tasks')
 
   await mobile.goto(url)
-  await tabs.getByRole('button', { name: 'More', exact: true }).tap()
-  await mobile.getByRole('button', { name: /^Notes\b/ }).tap()
+  await tabs.getByRole('button', { name: /^Notes\b/ }).tap()
   await mobile.getByRole('button', { name: 'Make “Contractor quotes so far” a task' }).tap()
   await checkMobileDue('Notes')
 

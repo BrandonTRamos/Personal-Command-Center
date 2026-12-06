@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckSquareIcon, ChevronLeftIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
+import { CheckSquareIcon, PlusIcon, SearchIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
@@ -23,6 +23,7 @@ import {
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import type { NotesApi } from '../lib/useNotes'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
   /** The notes (useNotes, shared with Today's research pill). */
@@ -35,8 +36,6 @@ type Props = {
   /** Categories in use, suggested when a note is made into a task. */
   categories: string[]
   desktop?: boolean
-  /** Phone: back to More. */
-  onBack?: () => void
   /** A note to open (from a "Research ready" notification); `onOpened` is called once it's open. */
   openNoteId?: string | null
   onOpened?: () => void
@@ -44,8 +43,8 @@ type Props = {
 
 const UNDO_MS = 8000
 
-/** More > Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
-export function Notes({ api, tasks, categories, desktop = false, onBack, openNoteId, onOpened }: Props) {
+/** Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
+export function Notes({ api, tasks, categories, desktop = false, openNoteId, onOpened }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The sheet: a new note (null id) or the one being edited.
@@ -115,12 +114,6 @@ export function Notes({ api, tasks, categories, desktop = false, onBack, openNot
     <>
       {!desktop && <NavTitle title="Notes" shown={!titleInView} />}
       <div className={desktop ? 'dt-content notes-desktop' : 'screen stack-18'}>
-        {!desktop && onBack && (
-          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-            <ChevronLeftIcon size={20} />
-            More
-          </button>
-        )}
         <header className={desktop ? 'dt-head' : 'screen-head'}>
           <div className="stack-6">
             {desktop && <div className="eyebrow-date">{summary}</div>}
@@ -129,9 +122,12 @@ export function Notes({ api, tasks, categories, desktop = false, onBack, openNot
             </h1>
             {!desktop && <div className="muted-13">{summary}</div>}
           </div>
-          <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
-            <PlusIcon />
-          </button>
+          <div className="screen-top-actions">
+            <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
+              <PlusIcon />
+            </button>
+            <SearchButton />
+          </div>
         </header>
 
         {moved && (

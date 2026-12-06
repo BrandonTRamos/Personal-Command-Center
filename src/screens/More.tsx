@@ -1,9 +1,10 @@
-import { ChevronRightIcon, NotesIcon, PackageIcon, ServerIcon, TrendIcon, WrenchIcon } from '../components/Icons'
+import { ChevronRightIcon, PackageIcon, ServerIcon, TrendIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { useInView } from '../lib/useInView'
+import { SearchButton } from '../components/SearchButton'
 
 type Props = {
-  onNavigate: (page: 'notes' | 'orders' | 'netWorth' | 'house' | 'aws') => void
+  onNavigate: (page: 'orders' | 'netWorth' | 'aws') => void
 }
 
 export function More({ onNavigate }: Props) {
@@ -13,19 +14,14 @@ export function More({ onNavigate }: Props) {
     <>
       <NavTitle title="More" shown={!titleInView} />
       <div className="screen stack-20">
-        <header className="stack-4">
-          <h1 ref={titleRef} className="title">More</h1>
-          <p className="muted-13">Notes, orders, net worth, home care and AWS monitoring</p>
+        <header className="screen-head">
+          <div className="stack-4">
+            <h1 ref={titleRef} className="title">More</h1>
+            <p className="muted-13">Orders, net worth and AWS monitoring</p>
+          </div>
+          <SearchButton />
         </header>
         <nav className="card more-list" aria-label="More">
-          <button type="button" className="more-link" onClick={() => onNavigate('notes')}>
-            <span className="more-icon"><NotesIcon size={22} /></span>
-            <span className="more-link-text">
-              <strong>Notes</strong>
-              <span>Yours and your agents’, one card each</span>
-            </span>
-            <ChevronRightIcon size={18} />
-          </button>
           <button type="button" className="more-link" onClick={() => onNavigate('orders')}>
             <span className="more-icon"><PackageIcon size={22} /></span>
             <span className="more-link-text">
@@ -39,14 +35,6 @@ export function More({ onNavigate }: Props) {
             <span className="more-link-text">
               <strong>Net worth</strong>
               <span>What you own and owe, account by account</span>
-            </span>
-            <ChevronRightIcon size={18} />
-          </button>
-          <button type="button" className="more-link" onClick={() => onNavigate('house')}>
-            <span className="more-icon"><WrenchIcon size={22} /></span>
-            <span className="more-link-text">
-              <strong>House</strong>
-              <span>Maintenance and service history</span>
             </span>
             <ChevronRightIcon size={18} />
           </button>

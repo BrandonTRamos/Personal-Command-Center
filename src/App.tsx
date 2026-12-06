@@ -6,6 +6,7 @@ import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
 import { EventSheet } from './components/EventSheet'
 import { SettingsSheet } from './components/SettingsSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
+import { SearchContext } from './lib/searchContext'
 import { TabBar } from './components/TabBar'
 import type { MobileTab, Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
@@ -57,7 +58,7 @@ function App() {
   const noteOpened = useCallback(() => setNoteId(null), [])
   const [houseJobId, setHouseJobId] = useState<string | null>(houseFromUrl)
   const houseOpened = useCallback(() => setHouseJobId(null), [])
-  const tab: MobileTab = page === 'house' || page === 'aws' || page === 'notes' || page === 'orders' || page === 'netWorth' ? 'more' : page
+  const tab: MobileTab = page === 'aws' || page === 'orders' || page === 'netWorth' ? 'more' : page
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
@@ -211,6 +212,7 @@ function App() {
     )
 
   return (
+    <SearchContext.Provider value={openSearch}>
     <div className="app">
       <main className="main">
         {tab === 'today' && (
@@ -250,7 +252,7 @@ function App() {
         {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
         {page === 'notes' && (
           <Suspense fallback={<div className="screen">Loading notes…</div>}>
-            <Notes api={notesApi} tasks={briefTasks} categories={categories} onBack={() => goTo('more')} openNoteId={noteId} onOpened={noteOpened} />
+            <Notes api={notesApi} tasks={briefTasks} categories={categories} openNoteId={noteId} onOpened={noteOpened} />
           </Suspense>
         )}
         {page === 'orders' && (
@@ -263,9 +265,9 @@ function App() {
             <NetWorth tasks={tasks} onAddTask={add} onBack={() => goTo('more')} />
           </Suspense>
         )}
-        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} onBack={() => goTo('more')} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}
+        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}
       </main>
-      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings }} onSearch={openSearch} />
+      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings, notes: research.length > 0 }} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
       {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts), so it shows the
           build banner instead of the Refresh banner. The mode is checked here, not through a shared constant, so the
@@ -351,6 +353,7 @@ function App() {
         />
       )}
     </div>
+    </SearchContext.Provider>
   )
 }
 

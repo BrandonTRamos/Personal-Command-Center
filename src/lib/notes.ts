@@ -1,4 +1,4 @@
-// Notes (More > Notes): rules shared by the app and the MCP add_note tool. No DOM or AWS imports.
+// Notes: rules shared by the app and the MCP add_note tool. No DOM or AWS imports.
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { dayLabel } from './briefings'
 import { messageLabel } from './messageLabel'

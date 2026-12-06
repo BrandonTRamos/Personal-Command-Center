@@ -226,8 +226,8 @@ h2 {
   height: var(--tabbar-h);
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 6px;
+  gap: 0;
+  padding: 0 5px;
   border: 1px solid var(--bar-border);
   border-radius: 999px;
   background: var(--tabbar-bg);
@@ -253,8 +253,11 @@ h2 {
   border: none;
   background: none;
   color: var(--text-muted);
-  font-size: 11px;
+  /* Seven tabs share the bar, so labels are iOS's tab-bar size and may run a little past a narrow tab's edge. */
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
 }
 
 .tab[aria-current='page'] {
@@ -264,30 +267,6 @@ h2 {
 }
 
 .tab:active { transform: scale(0.95); }
-
-/* The bar leaves room on its right for the round search button (like the search tab in iOS 26). */
-.tabbar { right: calc(16px + var(--tabbar-h) + 8px); }
-
-.tabbar-search {
-  position: absolute;
-  right: 16px;
-  bottom: var(--tabbar-gap);
-  z-index: 4;
-  width: var(--tabbar-h);
-  height: var(--tabbar-h);
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--bar-border);
-  border-radius: 50%;
-  background: var(--tabbar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 10px 30px var(--shadow), 0 1px 3px var(--shadow);
-  color: var(--text);
-  transition: transform 120ms ease;
-}
-
-.tabbar-search:active { transform: scale(0.92); }
 
 /* Takes focus during the tap that opens search so iOS raises the keyboard, then hands it to the search box. */
 .keyboard-proxy {
@@ -439,7 +418,7 @@ h2 {
 .order-hint { margin-top: -6px; }
 .order-error { color: var(--danger); font-weight: 600; }
 
-/* ---------- Notes (More > Notes) ---------- */
+/* ---------- Notes ---------- */
 
 .note-list { display: flex; flex-direction: column; gap: 12px; }
 .note-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 4px; }
@@ -2668,15 +2647,20 @@ button.event-chip { border-left: 4px solid var(--c); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
+/* Sized so "September", the Today button, both arrows and Search fit on a 375px-wide phone. */
 .cal-month {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
   white-space: nowrap;
+  /* Narrower phones than that cut the month short rather than pushing the buttons off the screen. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The year, shown only when it isn't this year. */
@@ -2684,15 +2668,18 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .cal-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 2px;
-  margin-right: -10px;
 }
+
+/* The week arrows are narrower than other icon buttons (still 44px tall) to leave room for Search. */
+.cal-actions .icon-ghost { width: 36px; }
 
 .cal-today {
   height: 32px;
   margin-right: 4px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--card);
