@@ -15,13 +15,16 @@ import {
   findingsMeta,
   followUpsOf,
   latestResearchAt,
+  matchesNoteFilter,
   newResearch,
   noteLabel,
   noteMeta,
   NOTE_TEXT_MAX,
+  noteFilterChips,
   notesSummary,
   researchState,
   taskFromNote,
+  type NoteFilter,
 } from '../lib/notes'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
@@ -112,7 +115,11 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     setMoved(null)
   }
 
-  const count = api.notes.length
+  // Status chips (All, Ready, Pending, Scratch): one at a time; tapping the one that's on, or All, goes back to All.
+  const [filter, setFilter] = useState<NoteFilter>('all')
+  const chips = noteFilterChips(api.notes, api.followUps, filter)
+  const visible = api.notes.filter((n) => matchesNoteFilter(n, filter))
+  const filterLabel = chips.find((c) => c.id === filter)?.label ?? ''
   const summary = api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'
 
   // Quick capture: a one-line note (or research question) without opening the sheet.
@@ -124,6 +131,8 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     const checked = checkNote({ text: draft })
     if (!checked.ok) return
     api.add({ text: checked.text, research: draftResearch })
+    // Show the new note: back to All when the chip that's on would hide it.
+    if (!matchesNoteFilter({ research: draftResearch }, filter)) setFilter('all')
     setDraft('')
     setDraftResearch(false)
     // Add disappears with the text, so keep focus (and the phone keyboard) in the box for the next one.
@@ -184,6 +193,25 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
           )}
         </form>
 
+        {chips.length > 0 && (
+          <div className="note-filters" role="group" aria-label="Filter notes">
+            {chips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                className="note-filter"
+                aria-pressed={filter === chip.id}
+                data-highlight={chip.highlight && filter !== chip.id ? 'true' : undefined}
+                onClick={() => setFilter(chip.id === 'all' || chip.id === filter ? 'all' : chip.id)}
+              >
+                {chip.highlight && filter !== chip.id && <span className="note-filter-dot" aria-hidden="true" />}
+                {chip.label}
+                <span className="note-filter-count">{chip.count}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {moved && (
           <div className="task-undo" role="status">
             <span>Moved to Tasks: “{noteLabel(moved.note)}”</span>
@@ -193,9 +221,9 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
           </div>
         )}
 
-        {count > 0 ? (
+        {visible.length > 0 ? (
           <div className="note-list">
-            {api.notes.map((note) => (
+            {visible.map((note) => (
               <article key={note.id} className="card note-card" aria-label={noteLabel(note)}>
                 <RowOpen onOpen={() => setEditing({ id: note.id })}>
                   {note.title && <h2 className="note-title">{note.title}</h2>}
@@ -222,6 +250,13 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
                 </footer>
               </article>
             ))}
+          </div>
+        ) : filter !== 'all' ? (
+          <div className="empty note-filter-empty">
+            No {filterLabel} notes.{' '}
+            <button type="button" className="link" onClick={() => setFilter('all')}>
+              Show all
+            </button>
           </div>
         ) : (
           api.ready && (

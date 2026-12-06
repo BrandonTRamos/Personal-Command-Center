@@ -3,7 +3,7 @@ import type { Note, NoteFollowUp } from '../data/types'
 import {
   answerMeta, askedMeta, askLabel, canAskFollowUp, checkFindings, checkNote, checkQuestion, findingsMeta, followUpQueue,
   followUpRefusal, followUpsOf, latestResearchAt, newResearch, newResearchLabel, noteLabel, noteMeta, researchQueue, researchRefusal,
-  notesSummary, researchState, shownNotes, taskFromNote,
+  matchesNoteFilter, noteBucket, noteFilterChips, notesSummary, researchState, shownNotes, taskFromNote,
 } from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
@@ -267,5 +267,73 @@ describe('notesSummary', () => {
 
   it('puts ready research ahead of research being worked on', () => {
     expect(notesSummary([ready('a'), note({ id: 'b', research: true })], [])).toBe('2 notes · 1 research ready')
+  })
+})
+
+describe('note status filters', () => {
+  const ready = (id: string, over: Partial<Note> = {}) =>
+    note({ id, research: true, findings: 'Found it', researchedAt: '2026-11-20T10:00:00.000Z', ...over })
+  const pending = (id: string) => note({ id, research: true })
+  const scratch = (id: string) => note({ id })
+
+  it('puts each note in one bucket: ready findings, pending research, or scratch', () => {
+    expect(noteBucket(ready('a'))).toBe('ready')
+    expect(noteBucket(pending('b'))).toBe('pending')
+    expect(noteBucket(scratch('c'))).toBe('scratch')
+    // Findings kept after Research was switched off still count as ready.
+    expect(noteBucket(note({ id: 'd', research: false, findings: 'Old findings' }))).toBe('ready')
+  })
+
+  it('matches a note against a filter', () => {
+    expect(matchesNoteFilter(ready('a'), 'all')).toBe(true)
+    expect(matchesNoteFilter(ready('a'), 'ready')).toBe(true)
+    expect(matchesNoteFilter(ready('a'), 'pending')).toBe(false)
+    expect(matchesNoteFilter(pending('b'), 'pending')).toBe(true)
+    expect(matchesNoteFilter(scratch('c'), 'scratch')).toBe(true)
+    expect(matchesNoteFilter(scratch('c'), 'ready')).toBe(false)
+    // What quick capture has before the note exists: just whether Research is on.
+    expect(matchesNoteFilter({ research: true }, 'pending')).toBe(true)
+    expect(matchesNoteFilter({ research: false }, 'pending')).toBe(false)
+    expect(matchesNoteFilter({ research: false }, 'scratch')).toBe(true)
+  })
+
+  it('hides the chips while every note sits in one bucket', () => {
+    expect(noteFilterChips([], [])).toEqual([])
+    expect(noteFilterChips([scratch('a'), scratch('b')], [])).toEqual([])
+    expect(noteFilterChips([pending('a')], [])).toEqual([])
+  })
+
+  it('lists All and each bucket in use, with counts', () => {
+    const seen = { researchSeenAt: '2026-11-20T10:00:00.000Z' }
+    const list = [ready('a', seen), pending('b'), scratch('c'), scratch('d'), scratch('e')]
+    expect(noteFilterChips(list, [])).toEqual([
+      { id: 'all', label: 'All', count: 5 },
+      { id: 'ready', label: 'Ready', count: 1 },
+      { id: 'pending', label: 'Pending', count: 1 },
+      { id: 'scratch', label: 'Scratch', count: 3 },
+    ])
+    expect(noteFilterChips([pending('b'), scratch('c')], []).map((c) => c.id)).toEqual(['all', 'pending', 'scratch'])
+  })
+
+  it('marks Ready while findings or an answer have not been opened', () => {
+    const chips = noteFilterChips([ready('a'), scratch('b')], [])
+    expect(chips.find((c) => c.id === 'ready')).toEqual({ id: 'ready', label: 'Ready', count: 1, highlight: true })
+    const seen = ready('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    expect(noteFilterChips([seen, scratch('b')], []).find((c) => c.id === 'ready')?.highlight).toBeUndefined()
+    const answered: NoteFollowUp = { id: 'q1', noteId: 'a', question: 'And?', answer: 'Yes', answeredAt: '2026-11-20T12:00:00.000Z' }
+    expect(noteFilterChips([seen, scratch('b')], [answered]).find((c) => c.id === 'ready')?.highlight).toBe(true)
+  })
+
+  it('keeps the chip that is on, even once its last note has gone', () => {
+    // The one pending note was made into a task: only scratch notes are left, but Pending is still on.
+    expect(noteFilterChips([scratch('a'), scratch('b')], [], 'pending')).toEqual([
+      { id: 'all', label: 'All', count: 2 },
+      { id: 'pending', label: 'Pending', count: 0 },
+      { id: 'scratch', label: 'Scratch', count: 2 },
+    ])
+    expect(noteFilterChips([], [], 'ready')).toEqual([
+      { id: 'all', label: 'All', count: 0 },
+      { id: 'ready', label: 'Ready', count: 0 },
+    ])
   })
 })

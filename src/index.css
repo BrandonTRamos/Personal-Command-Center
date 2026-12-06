@@ -601,6 +601,61 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
 .note-capture-add { padding: 0 14px; background: var(--ink); color: var(--on-ink); font-weight: 800; }
 .note-capture-research:active,
 .note-capture-add:active { opacity: 0.6; }
+/* Status chips under quick capture: All, Ready, Pending, Scratch, one at a time (like Tasks' quick filters). */
+.note-filters {
+  /* A scroll box in the screen's flex column would otherwise shrink to nothing when the list is long. */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  /* Bleeds to the screen's edges; the vertical padding holds each chip's 44px touch target inside the scroll box. */
+  margin: -6px -20px;
+  padding: 6px 20px;
+}
+.note-filters::-webkit-scrollbar { display: none; }
+.notes-desktop .note-filters { margin: -6px 0; padding: 6px 0; }
+.note-filter {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 44px;
+  height: 32px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.note-filter::after { content: ''; position: absolute; inset: -6px 0; }
+.note-filter:active { opacity: 0.6; }
+.note-filter[aria-pressed='true'] { border-color: transparent; background: var(--ink); color: var(--on-ink); }
+/* Ready while research or an answer hasn't been opened. */
+.note-filter[data-highlight='true'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--link) 12%, var(--card));
+  color: var(--link);
+}
+.note-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* Show all sits in the sentence; its 44px tap area comes from ::after instead of the line height. */
+.note-filter-empty .link { position: relative; min-height: 0; font-weight: 700; }
+.note-filter-empty .link::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  right: -8px;
+  height: 44px;
+  transform: translateY(-50%);
+}
 .note-list { display: flex; flex-direction: column; gap: 12px; }
 .note-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 4px; }
 .note-card:has(.row-open:active) { background: var(--press); }
