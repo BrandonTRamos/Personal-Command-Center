@@ -192,7 +192,6 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                 type="button"
                 className="icon-btn outline"
                 data-active={hidden || undefined}
-                aria-pressed={hidden}
                 aria-label={toggleLabel(hidden)}
                 title={toggleLabel(hidden)}
                 onClick={toggleHidden}
@@ -239,8 +238,9 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                     )}
                   </div>
                   {change && (
-                    <span className="nw-change" data-dir={tone} aria-label={change.ariaLabel}>
-                      {change.text}
+                    <span className="nw-change" data-dir={tone}>
+                      <span aria-hidden="true">{change.text}</span>
+                      <span className="sr-only">{change.ariaLabel}</span>
                     </span>
                   )}
                 </div>

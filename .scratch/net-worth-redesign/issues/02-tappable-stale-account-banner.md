@@ -31,3 +31,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
 - [x] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: Built in PR #97 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/97). Review fixes: a long Account name now wraps onto a second line instead of being cut off, and the banner dims when pressed.

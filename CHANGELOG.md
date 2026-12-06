@@ -22,6 +22,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Fixed
 - In demo mode, Undo after snoozing a brief item now brings it back.
+- On Net worth, the 3M / 1Y / All switch is easier to tap (each choice answers to a full fingertip-sized area), the chart's bottom amount no longer runs into the "Today" date under it, and the "needs updating" banner shows a long account name in full on two lines instead of cutting off how long it's been. The banner also dims when you press it.
+- On Net worth, VoiceOver now reads the change line as words ("Up $12,400 (2.5%) since Dec 1", or "Up, amount hidden" with Hide amounts on) instead of reading out arrows and dots, and the Hide amounts button no longer says "pressed" alongside "Show amounts".
 - On the phone's Today screen, the day bar's arrows and the × that closes the snooze choices are easier to tap: each now answers to a full fingertip-sized area around it.
 
 ### Added

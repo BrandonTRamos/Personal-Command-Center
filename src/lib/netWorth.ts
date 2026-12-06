@@ -249,7 +249,7 @@ export type AccountDelta = { amount: number; tone: 'good' | 'bad' | 'flat' }
  * The change from the Balance in force a month ago (`monthsBefore`) to the one in force today. None for a Closed
  * Account, or when either is missing or they're the same Balance (nothing recorded in the last month).
  */
-export function accountMonthlyDelta(account: Account, balances: Balance[], today: string): AccountDelta | null {
+export function accountMonthlyDelta(account: Pick<Account, 'id' | 'kind' | 'closedOn'>, balances: Balance[], today: string): AccountDelta | null {
   if (isClosed(account, today)) return null
   const latest = balanceOn(account.id, balances, today)
   const prior = balanceOn(account.id, balances, monthsBefore(today, 1))
@@ -340,8 +340,12 @@ export type Freshness = 'current' | 'out_of_date' | 'no_balance' | 'closed'
  * of date ('closed').
  */
 export function freshness(account: Account, balances: Balance[], today: string): Freshness {
+  return freshnessOf(account, balanceOn(account.id, balances, today), today)
+}
+
+/** `freshness` from the Account's latest Balance, already looked up. */
+function freshnessOf(account: Account, latest: Balance | undefined, today: string): Freshness {
   if (isClosed(account, today)) return 'closed'
-  const latest = balanceOn(account.id, balances, today)
   if (!latest) return 'no_balance'
   const age = dayDiff(fromISODate(latest.date), fromISODate(today))
   return age > OUT_OF_DATE_AFTER_DAYS[rhythmOf(account)] ? 'out_of_date' : 'current'
@@ -354,11 +358,19 @@ export function accountStatus(account: Account, balances: Balance[], today: stri
   return { needsUpdate: state === 'out_of_date' || state === 'no_balance', text: state === 'out_of_date' ? `Out of date · ${updated}` : updated }
 }
 
+/** The open Accounts that need updating (Out of date, or no Balance yet), each with its latest Balance. */
+function needingUpdate(accounts: Account[], balances: Balance[], today: string) {
+  return accounts
+    .map((account) => ({ account, latest: balanceOn(account.id, balances, today) }))
+    .filter(({ account, latest }) => ['out_of_date', 'no_balance'].includes(freshnessOf(account, latest, today)))
+}
+
+const accountsNeedUpdating = (count: number) => (count === 1 ? '1 account needs updating' : `${count} accounts need updating`)
+
 /** "2 accounts need updating" (open ones Out of date or with no Balance yet) for the page, or null when none do. */
 export function needsUpdatingLabel(accounts: Account[], balances: Balance[], today: string): string | null {
-  const count = accounts.filter((a) => ['out_of_date', 'no_balance'].includes(freshness(a, balances, today))).length
-  if (!count) return null
-  return count === 1 ? '1 account needs updating' : `${count} accounts need updating`
+  const count = needingUpdate(accounts, balances, today).length
+  return count ? accountsNeedUpdating(count) : null
 }
 
 /** How old a stale Balance is, for the banner: "40d" under 45 days, "2 mo" under a year, then "1 yr". */
@@ -372,22 +384,19 @@ export function staleAge(ageDays: number): string {
 export type StaleBanner = { count: number; accountId: string; label: string }
 
 export function staleBanner(accounts: Account[], balances: Balance[], today: string): StaleBanner | null {
-  const stale = accounts
-    .filter((a) => !isClosed(a, today) && ['out_of_date', 'no_balance'].includes(freshness(a, balances, today)))
-    // No Balance yet sorts as '' (before every date), then the oldest Balance, then Kind, then name.
-    .map((account) => ({ account, latest: balanceOn(account.id, balances, today) }))
-    .sort(
-      (a, b) =>
-        (a.latest?.date ?? '').localeCompare(b.latest?.date ?? '') ||
-        KINDS.indexOf(a.account.kind) - KINDS.indexOf(b.account.kind) ||
-        byAccountName(a.account, b.account),
-    )
+  // No Balance yet sorts as '' (before every date), then the oldest Balance, then Kind, then name.
+  const stale = needingUpdate(accounts, balances, today).sort(
+    (a, b) =>
+      (a.latest?.date ?? '').localeCompare(b.latest?.date ?? '') ||
+      KINDS.indexOf(a.account.kind) - KINDS.indexOf(b.account.kind) ||
+      byAccountName(a.account, b.account),
+  )
   if (!stale.length) return null
   const [{ account, latest }] = stale
   const name = account.name.trim()
   const label =
     stale.length > 1
-      ? `${stale.length} accounts need updating`
+      ? accountsNeedUpdating(stale.length)
       : !latest
         ? `${name} has no balance yet`
         : `${name} out of date (${staleAge(dayDiff(fromISODate(latest.date), fromISODate(today)))})`

@@ -3,7 +3,7 @@
 import type { Account, Balance } from '../data/types'
 import { fromISODate, isISODate, monthsBefore } from './dates'
 import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
-import { netWorthOn } from './netWorth'
+import { formatMoney, netWorthOn } from './netWorth'
 
 export type Period = '3m' | '1y' | 'all'
 /** The period switch, in order; the page opens on a year. `shortLabel` is shown beside the figure, `label` read out. */
@@ -86,14 +86,15 @@ export const chartDay = (date: string, today: string) => (date.slice(0, 4) === t
 
 /**
  * "Up $12,400 (1.5%) since Oct 26", "Down $4,000 since Oct 26" (no percentage from zero or less), "No change since …".
- * With amounts hidden the amount is dots: "Up •••• (1.5%) since Oct 26".
+ * With amounts hidden the amount isn't read out: "Up, amount hidden (1.5%) since Oct 26".
  */
 export function changeLine(change: NetWorthChange | null, today: string, hidden = false): string {
   if (!change) return ''
   const since = `since ${chartDay(change.since, today)}`
   if (change.amount === 0) return `No change ${since}`
   const percent = change.percent === null ? '' : ` (${fPercent.format(Math.abs(change.percent))})`
-  return `${change.amount > 0 ? 'Up' : 'Down'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} ${since}`
+  const amount = hidden ? ', amount hidden' : ` ${formatMoney(Math.abs(change.amount))}`
+  return `${change.amount > 0 ? 'Up' : 'Down'}${amount}${percent} ${since}`
 }
 
 export type ChangeDirection = 'up' | 'down' | 'flat'

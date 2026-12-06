@@ -11,9 +11,9 @@ describe('hiding amounts', () => {
     expect(shownMoney(-12_000, true)).toBe(HIDDEN_AMOUNT)
   })
 
-  it('hides the change line’s amount but keeps its direction, percentage and day', () => {
-    expect(changeLine({ amount: 12_400, percent: 0.015, since: '2026-10-26' }, today, true)).toBe('Up •••• (1.5%) since Oct 26')
-    expect(changeLine({ amount: -4_000, percent: null, since: '2026-10-26' }, today, true)).toBe('Down •••• since Oct 26')
+  it('hides the change line’s amount (in words, not dots read aloud) but keeps its direction, percentage and day', () => {
+    expect(changeLine({ amount: 12_400, percent: 0.015, since: '2026-10-26' }, today, true)).toBe('Up, amount hidden (1.5%) since Oct 26')
+    expect(changeLine({ amount: -4_000, percent: null, since: '2026-10-26' }, today, true)).toBe('Down, amount hidden since Oct 26')
     expect(changeLine({ amount: 0, percent: 0, since: '2026-10-26' }, today, true)).toBe('No change since Oct 26')
   })
 

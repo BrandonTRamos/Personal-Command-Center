@@ -265,8 +265,14 @@ describe('the hero’s change line', () => {
 
   it('shows dots for the amount with amounts hidden, keeping the percent and the day', () => {
     const hidden = heroChange({ amount: 7_100, percent: 0.014, since: '2026-09-06' }, today, true)
-    expect(hidden).toEqual({ direction: 'up', text: '▲ •••• (+1.4%) · since Sep 6', ariaLabel: 'Up •••• (1.4%) since Sep 6' })
+    expect(hidden).toEqual({ direction: 'up', text: '▲ •••• (+1.4%) · since Sep 6', ariaLabel: 'Up, amount hidden (1.4%) since Sep 6' })
     expect(hidden?.text).not.toContain('$')
+  })
+
+  it('says "amount hidden" to screen readers instead of reading out the dots', () => {
+    expect(heroChange({ amount: -4_000, percent: -0.01, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('Down, amount hidden (1%) since Oct 26')
+    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('Up, amount hidden since Oct 26')
+    expect(heroChange({ amount: 0, percent: 0, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('No change since Oct 26')
   })
 })
 

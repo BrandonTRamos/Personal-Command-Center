@@ -36,6 +36,9 @@ const add = (amounts) => amounts.reduce((cents, a) => cents + Math.round(a * 100
 const KINDS = ['Retirement', 'Investments', 'Cash', 'Property', 'Debt']
 // The hero's change line ("▲ $12,400 (+1.5%) · since Oct 26") and the same in words for screen readers.
 const CHANGE = /^(▲ \$[\d,.]+( \(\+\d+(\.\d)?%\))?|▼ \$[\d,.]+( \(-\d+(\.\d)?%\))?|No change) · since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
+// The change line: what's seen (hidden from screen readers) and the words they hear instead.
+const CHANGE_SHOWN = '.nw-change > [aria-hidden="true"]'
+const CHANGE_SPOKEN = '.nw-change > .sr-only'
 const CHANGE_WORDS = /^(Up \$[\d,.]+( \(\d+(\.\d)?%\))?|Down \$[\d,.]+( \(\d+(\.\d)?%\))?|No change) since [A-Z][a-z]{2} \d{1,2}(, \d{4})?$/
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const short = (d, withYear) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) })
@@ -56,6 +59,12 @@ async function bannerSays(page, label) {
   assert.equal(await banner.locator('svg').count(), 1, 'a clock, not colour alone')
   assert.ok((await banner.boundingBox()).height >= 44, 'a 44px touch target')
   assert.equal(await banner.evaluate((n) => n.scrollWidth <= n.clientWidth), true, 'fits its width')
+  // The words are never cut off (a long name wraps instead), and Update → stays on one line inside the banner.
+  const words = banner.locator('.nw-needs-update-text > span')
+  assert.ok(await words.evaluate((n) => n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1), `not cut off: ${label}`)
+  const cta = await banner.locator('.nw-needs-update-cta').boundingBox()
+  const box = await banner.boundingBox()
+  assert.ok(cta.height < 24 && cta.x + cta.width <= box.x + box.width, 'Update → on one line, inside the banner')
   return banner
 }
 // What's on screen, without the words only a screen reader hears.
@@ -111,9 +120,9 @@ async function assertHidden(page, desktop) {
   for (const t of await page.locator('.nw-total strong, .nw-subtotal, .nw-row-amount').allInnerTexts()) assert.ok([DOTS, '—'].includes(seen(t)), `hidden: ${t}`)
   const labels = await page.locator('.nw-grid-label').allInnerTexts()
   assert.ok(labels.length > 1 && labels.every((l) => l === DOTS), 'the chart’s scale is dots')
-  assert.match(await page.locator('.nw-change').innerText(), /^[▲▼] •••• (\([+-]\d+(\.\d)?%\) )?· since |^No change · since /)
+  assert.match(await page.locator(CHANGE_SHOWN).innerText(), /^[▲▼] •••• (\([+-]\d+(\.\d)?%\) )?· since |^No change · since /)
   assert.equal(await page.locator('.nw-change').getAttribute('data-dir'), 'flat', 'no green or red while hidden')
-  assert.match(await page.locator('.nw-change').getAttribute('aria-label'), /^(Up|Down) •••• (\(\d+(\.\d)?%\) )?since |^No change since /)
+  assert.match(await page.locator(CHANGE_SPOKEN).textContent(), /^(Up|Down), amount hidden (\(\d+(\.\d)?%\) )?since |^No change since /)
   // The Debts tile keeps its ratio: a percentage, no amount.
   assert.match(await page.locator('.nw-total > span').nth(1).innerText(), /^Debts · \d+% ratio$/)
   // Each row's 1-month change is dots in muted ink, neither green nor red, with words for screen readers.
@@ -191,9 +200,9 @@ for (const scheme of ['light', 'dark']) {
     const pressed = periods.getByRole('button', { pressed: true })
     assert.deepEqual([await pressed.innerText(), await pressed.getAttribute('aria-label')], ['1Y', '1 year'], 'the chart opens on a year')
     assert.deepEqual(await periods.getByRole('button').allInnerTexts(), ['3M', '1Y', 'All'], 'the short switch beside the figure')
-    assert.match(await page.locator('.nw-change').innerText(), CHANGE)
-    assert.match(await page.locator('.nw-change').getAttribute('aria-label'), CHANGE_WORDS)
-    assert.equal(await page.locator('.nw-change').getAttribute('data-dir'), (await page.locator('.nw-change').innerText()).startsWith('▲') ? 'up' : 'down')
+    assert.match(await page.locator(CHANGE_SHOWN).innerText(), CHANGE)
+    assert.match(await page.locator(CHANGE_SPOKEN).textContent(), CHANGE_WORDS)
+    assert.equal(await page.locator('.nw-change').getAttribute('data-dir'), (await page.locator(CHANGE_SHOWN).innerText()).startsWith('▲') ? 'up' : 'down')
     // The Debts tile gives Debts as a share of Assets.
     assert.equal(await page.locator('.nw-total > span').nth(1).innerText(), `Debts · ${Math.round((debts / assets) * 100)}% ratio`)
     // The bar and its key sit inside the figure card, with the History starts row last.
@@ -210,7 +219,7 @@ for (const scheme of ['light', 'dark']) {
     const title = await page.locator('.net-worth h1').boundingBox()
     assert.ok(title.height < 45, '“Net worth” on one line')
     assert.equal(await page.locator('.nw-import-btn').count(), 0, 'no full-width import button under the figure')
-    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'a year back, from the first Balance')
+    assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'a year back, from the first Balance')
     // Hovering (or touching) the right end reads today's figure.
     const plot = page.locator('.nw-plot')
     const box = await plot.boundingBox()
@@ -225,7 +234,7 @@ for (const scheme of ['light', 'dark']) {
     // 3 months starts 3 months back.
     await periods.getByRole('button', { name: '3 months' }).click()
     const back3 = new Date(now.getFullYear(), now.getMonth() - 3, Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth() - 2, 0).getDate()))
-    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
+    assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(back3, back3.getFullYear() !== now.getFullYear())}`), '3 months back')
     await periods.getByRole('button', { name: '1 year' }).click()
 
     // History start date: clamps all periods while keeping earlier Balances carried forward; today degrades gracefully; clearing restores the first Balance.
@@ -246,7 +255,7 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), customStartLabel)
     for (const label of ['3 months', '1 year', 'All']) {
       await periods.getByRole('button', { name: label }).click()
-      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${customStartLabel}`), `${label} clamped to start date`)
+      assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${customStartLabel}`), `${label} clamped to start date`)
     }
     // Setting start date to today hides the chart/change line cleanly and keeps the button accessible.
     await startBtn.click()
@@ -264,12 +273,15 @@ for (const scheme of ['light', 'dark']) {
     await startSheet.waitFor({ state: 'detached' })
     assert.equal(await startBtn.locator('.nw-start-date-value').innerText(), 'First balance')
     await periods.getByRole('button', { name: '1 year' }).click()
-    assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'back to first Balance')
+    assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'back to first Balance')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scroll')
 
     // Hide amounts: the button says what a tap will do, the change is announced, and it's remembered after a reload.
+    // No aria-pressed: with a label that changes, "Show amounts, pressed" would contradict itself.
+    assert.equal(await page.getByRole('button', { name: 'Hide amounts' }).getAttribute('aria-pressed'), null)
     await page.getByRole('button', { name: 'Hide amounts' }).click()
     assert.equal(await page.getByRole('button', { name: 'Show amounts' }).count(), 1)
+    assert.equal(await page.getByRole('button', { name: 'Show amounts' }).getAttribute('aria-pressed'), null)
     assert.equal(await page.locator('.net-worth [role="status"]').first().innerText(), 'Amounts hidden')
     await assertHidden(page, desktop)
     await page.screenshot({ path: `${output}/hidden-${width}-${scheme}.png`, fullPage: true })
@@ -422,7 +434,7 @@ for (const scheme of ['light', 'dark']) {
         await sheet.getByLabel('Update balance').fill(String(add([roth, moved])))
         await sheet.getByRole('button', { name: 'Save' }).click()
         assert.equal(money(await page.locator('.nw-figure-amount').innerText()), figureStart, 'the rollover leaves Net worth level')
-        assert.match(await page.locator('.nw-change').innerText(), CHANGE)
+        assert.match(await page.locator(CHANGE_SHOWN).innerText(), CHANGE)
       }
     }
 
@@ -530,7 +542,7 @@ for (const scheme of ['light', 'dark']) {
       assert.match(await entries.last().innerText(), /\$3,500/)
       await sheet.getByRole('button', { name: 'Cancel' }).click()
       await periods.getByRole('button', { name: 'All' }).click()
-      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(longAgo, true)}`), 'All starts at the backdated Balance')
+      assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(longAgo, true)}`), 'All starts at the backdated Balance')
       // Correcting the latest one changes the figure.
       const figureBefore = money(await page.locator('.nw-figure-amount').innerText())
       await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
@@ -548,7 +560,7 @@ for (const scheme of ['light', 'dark']) {
       await sheet.locator('.balance-editor').getByRole('button', { name: 'Delete' }).click()
       assert.equal(await sheet.locator('.balance-entry').count(), historyCount - 1)
       await sheet.getByRole('button', { name: 'Cancel' }).click()
-      assert.ok((await page.locator('.nw-change').innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'All starts at the first remaining Balance')
+      assert.ok((await page.locator(CHANGE_SHOWN).innerText()).endsWith(`since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`), 'All starts at the first remaining Balance')
       await periods.getByRole('button', { name: '1 year' }).click()
 
       // Changing the Kind says first that the history moves.
@@ -887,7 +899,7 @@ for (const [width, height] of [[390, 844], [375, 812]]) {
 
 // The needs-updating banner moves on as Balances are recorded: a new Account with no Balance comes first, then the
 // stale Student loan, then nothing.
-for (const [scheme, width] of [['light', 390], ['dark', 1280]]) {
+for (const [scheme, width] of [['light', 375], ['light', 390], ['dark', 1280]]) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
@@ -911,6 +923,16 @@ for (const [scheme, width] of [['light', 390], ['dark', 1280]]) {
   await sheet.getByRole('button', { name: 'Save' }).click()
   await sheet.waitFor({ state: 'detached' })
   assert.equal(await page.locator('.nw-needs-update').count(), 0, 'gone once every Account is up to date')
+  // A long name wraps onto a second line rather than losing what's wrong with it.
+  await page.getByRole('button', { name: 'New account' }).click()
+  sheet = page.getByRole('dialog', { name: 'New account' })
+  await sheet.getByLabel(/^Name/).fill('High-yield savings at the credit union')
+  await sheet.getByRole('radio', { name: 'Cash' }).click()
+  await sheet.getByRole('button', { name: 'Add account' }).click()
+  await sheet.waitFor({ state: 'detached' })
+  const long = await bannerSays(page, 'High-yield savings at the credit union has no balance yet')
+  if (width < 900) assert.ok((await long.boundingBox()).height > 50, 'two lines on the phone')
+  await page.screenshot({ path: `${output}/stale-banner-long-${width}-${scheme}.png` })
   await context.close()
 }
 
