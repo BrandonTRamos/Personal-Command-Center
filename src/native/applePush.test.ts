@@ -6,6 +6,7 @@ import {
   enableApplePush,
   markAppleDeviceSeen,
   readApplePushState,
+  recordAppleVisit,
   type ApplePushStorage,
 } from './applePush'
 
@@ -205,5 +206,61 @@ describe('Apple push registration over the native bridge', () => {
     expect(native.notifications.registrations).toBe(1)
     expect(storage.value).toBeNull()
     expect(state.rows).toEqual([])
+  })
+
+  it('clears the icon badge and records seenAt on opening and on return, leaving the badge alone when hidden', async () => {
+    const address = 'e'.repeat(64)
+    const { native, page, state, deps } = phoneWorld({ permission: 'granted', storedAddress: address, registered: true })
+    let cachedId: string | null = null
+    const mark = async () => {
+      cachedId = await markAppleDeviceSeen(page.notifications, deps, cachedId)
+    }
+
+    // Opening the app with 3 unread items on the badge.
+    native.notifications.badge = 3
+    await recordAppleVisit(page.notifications, { visible: true, markSeen: mark })
+    expect(native.notifications.badge).toBe(0)
+    expect(state.seen).toEqual(['device-0'])
+
+    // Leaving the app records seenAt without touching the badge.
+    native.notifications.badge = 1
+    await recordAppleVisit(page.notifications, { visible: false, markSeen: mark })
+    expect(native.notifications.badge).toBe(1)
+    expect(state.seen).toEqual(['device-0', 'device-0'])
+
+    // Returning from the background clears the badge and records seenAt again.
+    native.notifications.badge = 2
+    await recordAppleVisit(page.notifications, { visible: true, markSeen: mark })
+    expect(native.notifications.badge).toBe(0)
+    expect(state.seen).toEqual(['device-0', 'device-0', 'device-0'])
+  })
+
+  it('still clears the icon badge while offline, and still records seenAt if iOS refuses setBadge', async () => {
+    const address = 'e'.repeat(64)
+    const { native, page, state, deps } = phoneWorld({ permission: 'granted', storedAddress: address, registered: true })
+    native.notifications.badge = 4
+    state.lookupFails = true
+
+    await expect(
+      recordAppleVisit(page.notifications, {
+        visible: true,
+        markSeen: async () => {
+          await markAppleDeviceSeen(page.notifications, deps, 'device-0')
+        },
+      }),
+    ).rejects.toThrow()
+    expect(native.notifications.badge).toBe(0)
+
+    state.lookupFails = false
+    page.notifications.setBadge = async () => {
+      throw new Error('Badge not set')
+    }
+    await recordAppleVisit(page.notifications, {
+      visible: true,
+      markSeen: async () => {
+        await markAppleDeviceSeen(page.notifications, deps, 'device-0')
+      },
+    })
+    expect(state.seen).toEqual(['device-0'])
   })
 })
