@@ -24,14 +24,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
-- [ ] `debtRatioLabel`, `kindShortLabel`, `PERIODS[].shortLabel`, and `heroChange` are implemented as pure helpers with unit tests in `src/lib/netWorth.test.ts` and `src/lib/netWorthChart.test.ts` (keeping `changeLine` backwards-compatible)
-- [ ] Phone `.nw-top-bar` pairs `< More` with `<SearchButton />`, and `.nw-head-actions` holds `Import from Fidelity` (`UploadIcon`, available even at 0 accounts), `Hide amounts` (with `aria-pressed` / active styling), and `+` at 44×44px without wrapping `"Net worth"` at 375px
-- [ ] Full-width `Import from Fidelity` button is removed from `.nw-overview`, while `importNote` success/error messages remain visible below the hero card (and empty state)
-- [ ] Unified hero card renders inline `3M | 1Y | All` beside the Net worth figure, full-width single-line directional `.nw-change` (neutral under `Hide amounts`), 110px phone / 136px desktop area-filled chart (`--text` stroke preserved), `Debts · N% ratio` tile, merged `KindBar`, and slim `History starts` footer—bringing the first Account group above the fold on 390×844
-- [ ] `Hide amounts` shows zero `$` characters anywhere on `.net-worth` (keeping ratios, Kind shares, chart line, and dates visible)
-- [ ] `scripts/net-worth-browser-check.mjs` is updated for the compact change line, debt ratio, and header CSV import button and passes at 390px and 1280px in Light & Dark themes
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
-- [ ] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `debtRatioLabel`, `kindShortLabel`, `PERIODS[].shortLabel`, and `heroChange` are implemented as pure helpers with unit tests in `src/lib/netWorth.test.ts` and `src/lib/netWorthChart.test.ts` (keeping `changeLine` backwards-compatible)
+- [x] Phone `.nw-top-bar` pairs `< More` with `<SearchButton />`, and `.nw-head-actions` holds `Import from Fidelity` (`UploadIcon`, available even at 0 accounts), `Hide amounts` (with `aria-pressed` / active styling), and `+` at 44×44px without wrapping `"Net worth"` at 375px
+- [x] Full-width `Import from Fidelity` button is removed from `.nw-overview`, while `importNote` success/error messages remain visible below the hero card (and empty state)
+- [x] Unified hero card renders inline `3M | 1Y | All` beside the Net worth figure, full-width single-line directional `.nw-change` (neutral under `Hide amounts`), 110px phone / 136px desktop area-filled chart (`--text` stroke preserved), `Debts · N% ratio` tile, merged `KindBar`, and slim `History starts` footer—bringing the first Account group above the fold on 390×844
+- [x] `Hide amounts` shows zero `$` characters anywhere on `.net-worth` (keeping ratios, Kind shares, chart line, and dates visible)
+- [x] `scripts/net-worth-browser-check.mjs` is updated for the compact change line, debt ratio, and header CSV import button and passes at 390px and 1280px in Light & Dark themes
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/net-worth-redesign/mockup.png`
+- [x] `AGENTS.md` (Net worth section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass

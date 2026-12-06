@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { FIDELITY_FILE, accountChanged, accountLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { FIDELITY_FILE, accountChanged, accountLabel, debtRatioLabel, kindShortLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -363,5 +363,24 @@ describe('accountLabel', () => {
   it('names an Account in messages, cut to 40 characters', () => {
     expect(accountLabel({ name: 'Fidelity 401k' })).toBe('Fidelity 401k')
     expect(accountLabel({ name: 'x'.repeat(50) })).toBe(`${'x'.repeat(39)}…`)
+  })
+})
+
+describe('debtRatioLabel', () => {
+  it('gives Debts as a share of Assets, rounded', () => {
+    expect(debtRatioLabel(814_200, 301_720)).toBe('37% ratio')
+    expect(debtRatioLabel(1_000, 5)).toBe('1% ratio')
+    expect(debtRatioLabel(100, 250)).toBe('250% ratio')
+  })
+  it('gives nothing without both Assets and Debts', () => {
+    expect(debtRatioLabel(0, 301_720)).toBeNull()
+    expect(debtRatioLabel(814_200, 0)).toBeNull()
+    expect(debtRatioLabel(-5, 10)).toBeNull()
+  })
+})
+
+describe('kindShortLabel', () => {
+  it('shortens each Kind for the phone’s bar key', () => {
+    expect(['retirement', 'investments', 'cash', 'property', 'debt'].map((k) => kindShortLabel(k as Account['kind']))).toEqual(['Retire', 'Inv', 'Cash', 'Prop', 'Debt'])
   })
 })

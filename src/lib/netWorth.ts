@@ -14,9 +14,19 @@ export const ASSET_KINDS: readonly AccountKind[] = KINDS.filter((k) => k !== 'de
 
 const KIND_LABELS: Record<AccountKind, string> = { retirement: 'Retirement', investments: 'Investments', cash: 'Cash', property: 'Property', debt: 'Debt' }
 export const kindLabel = (kind: AccountKind) => KIND_LABELS[kind]
+/** Short names for the bar's key on the phone, where all four fit on one line (kindLabel everywhere else). */
+export const KIND_SHORT_LABELS: Record<AccountKind, string> = { retirement: 'Retire', investments: 'Inv', cash: 'Cash', property: 'Prop', debt: 'Debt' }
+export const kindShortLabel = (kind: AccountKind) => KIND_SHORT_LABELS[kind]
 export const isKind = (value: unknown): value is AccountKind => typeof value === 'string' && (KINDS as readonly string[]).includes(value)
 /** Debt Accounts are Debts; every other Kind is an Asset. */
 export const isDebt = (kind: AccountKind) => kind === 'debt'
+
+/** Debts as a share of Assets for the Debts tile: "37% ratio". Nothing unless both are above zero. No amount in it, so
+ * it stays shown with Hide amounts on. */
+export function debtRatioLabel(assets: number, debts: number): string | null {
+  if (assets <= 0 || debts <= 0) return null
+  return `${Math.round((debts / assets) * 100)}% ratio`
+}
 
 /** The update rhythms an Account can have, in months, and how old its latest Balance may be before it's Out of date. */
 export const RHYTHMS: readonly UpdateRhythm[] = [1, 3, 6, 12]

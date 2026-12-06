@@ -1,24 +1,34 @@
-import { useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { chartDay, chartGeometry, nearestPoint, pointLabel, type ChartPoint } from '../lib/netWorthChart'
+import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { chartDay, chartGeometry, nearestPoint, pointLabel, type ChangeDirection, type ChartPoint } from '../lib/netWorthChart'
 
 // The plot's own coordinates; the SVG stretches to the card (the line keeps its 2px with non-scaling-stroke), and the
 // labels, marker and crosshair are HTML placed by percent so text never stretches.
 const WIDTH = 1000
 const HEIGHT = 100
 
-type Props = { points: ChartPoint[]; today: string; /** Hide amounts: gridline labels and the readout's amount as dots. */ hidden?: boolean }
+type Props = {
+  points: ChartPoint[]
+  today: string
+  /** Hide amounts: gridline labels and the readout's amount as dots. */
+  hidden?: boolean
+  /** Tints the soft fill under the line: up green, down red, flat (and hidden) the text colour. The line stays --text. */
+  tone?: ChangeDirection
+}
 
 /**
- * Net worth over the chosen period: one line in the text colour with light gridlines. Touching (and dragging) or
+ * Net worth over the chosen period: one line in the text colour over a soft fill, with light gridlines. Touching (and dragging) or
  * hovering shows the date and Net worth at the nearest point; arrow keys step through the points.
  */
-export function NetWorthChart({ points, today, hidden = false }: Props) {
+export function NetWorthChart({ points, today, hidden = false, tone = 'flat' }: Props) {
+  const fillId = `nw-fill-${useId().replace(/:/g, '')}`
   const geometry = useMemo(() => chartGeometry(points, { width: WIDTH, height: HEIGHT }, { hidden }), [points, hidden])
   const [picked, setPicked] = useState<number | null>(null)
   const pick = picked !== null ? geometry.points[picked] : undefined
   const path = geometry.points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ')
   const first = points[0]
   const last = points[points.length - 1]
+  const ends = [geometry.points[0], geometry.points[geometry.points.length - 1]]
+  const area = `${path} L${ends[1].x.toFixed(2)},${HEIGHT} L${ends[0].x.toFixed(2)},${HEIGHT} Z`
 
   const follow = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
@@ -35,7 +45,7 @@ export function NetWorthChart({ points, today, hidden = false }: Props) {
   return (
     <div className="nw-chart">
       <div className="nw-chart-readout" aria-live="polite">
-        {pick ? pointLabel(pick, today, hidden) : ' '}
+        {pick ? pointLabel(pick, today, hidden) : ''}
       </div>
       <div
         className="nw-plot"
@@ -55,7 +65,14 @@ export function NetWorthChart({ points, today, hidden = false }: Props) {
             </span>
           </div>
         ))}
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true" data-tone={tone}>
+          <defs>
+            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" className="nw-fill-top" />
+              <stop offset="100%" className="nw-fill-bottom" />
+            </linearGradient>
+          </defs>
+          <path className="nw-area" d={area} fill={`url(#${fillId})`} />
           <path className="nw-line" d={path} vectorEffect="non-scaling-stroke" />
         </svg>
         {pick && (

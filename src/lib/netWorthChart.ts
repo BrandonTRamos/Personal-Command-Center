@@ -6,11 +6,11 @@ import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
 import { netWorthOn } from './netWorth'
 
 export type Period = '3m' | '1y' | 'all'
-/** The period switch, in order; the page opens on a year. */
-export const PERIODS: readonly { id: Period; label: string }[] = [
-  { id: '3m', label: '3 months' },
-  { id: '1y', label: '1 year' },
-  { id: 'all', label: 'All' },
+/** The period switch, in order; the page opens on a year. `shortLabel` is shown beside the figure, `label` read out. */
+export const PERIODS: readonly { id: Period; label: string; shortLabel: string }[] = [
+  { id: '3m', label: '3 months', shortLabel: '3M' },
+  { id: '1y', label: '1 year', shortLabel: '1Y' },
+  { id: 'all', label: 'All', shortLabel: 'All' },
 ]
 export const DEFAULT_PERIOD: Period = '1y'
 
@@ -104,6 +104,29 @@ export function changeLine(change: NetWorthChange | null, today: string, hidden 
   if (change.amount === 0) return `No change ${since}`
   const percent = change.percent === null ? '' : ` (${fPercent.format(Math.abs(change.percent))})`
   return `${change.amount > 0 ? 'Up' : 'Down'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} ${since}`
+}
+
+export type ChangeDirection = 'up' | 'down' | 'flat'
+export type HeroChange = {
+  direction: ChangeDirection
+  /** One short line under the figure: "▲ $12,400 (+2.5%) · since Dec 1, 2025". */
+  text: string
+  /** The same in words for screen readers (`changeLine`). */
+  ariaLabel: string
+}
+
+/**
+ * The hero card's change line: an arrow, the amount, the signed percentage (none from zero or less) and the day the
+ * chart starts; "No change · since …". With amounts hidden the amount is dots and the rest stays.
+ */
+export function heroChange(change: NetWorthChange | null, today: string, hidden = false): HeroChange | null {
+  if (!change) return null
+  const since = `since ${chartDay(change.since, today)}`
+  const ariaLabel = changeLine(change, today, hidden)
+  if (change.amount === 0) return { direction: 'flat', text: `No change · ${since}`, ariaLabel }
+  const up = change.amount > 0
+  const percent = change.percent === null ? '' : ` (${up ? '+' : '-'}${fPercent.format(Math.abs(change.percent))})`
+  return { direction: up ? 'up' : 'down', text: `${up ? '▲' : '▼'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} · ${since}`, ariaLabel }
 }
 
 export type ChartGeometry = {
