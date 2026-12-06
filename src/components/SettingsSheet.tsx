@@ -7,11 +7,12 @@ import { mcpUrl } from '../lib/backend'
 import { useAgentKeys, type NewKey } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
 import { useSheet } from '../lib/useSheet'
+import { setThemePref, THEME_OPTIONS, useThemePref } from '../lib/theme'
 import { NotifyToggle } from './NotifyToggle'
 import { SignOutButton } from './SignOutButton'
 import { DEFAULT_SCOPES, TOOL_SCOPES, type ToolScope } from '../../amplify/functions/agent-keys/policy'
 
-/** Settings: notifications (this device, plus what's sent and when), MCP agent keys and sign-out. */
+/** Settings: appearance (this device's theme), notifications (this device, plus what's sent and when), MCP agent keys and sign-out. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const sheetRef = useSheet(onClose)
   return (
@@ -25,6 +26,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <h2>Settings</h2>
+        <AppearanceSection />
         <NotificationSection />
         <AgentKeySection />
         <SignOutButton />
@@ -35,6 +37,23 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** System / Light / Dark, remembered on this device; it switches at once. */
+function AppearanceSection() {
+  const pref = useThemePref()
+  return (
+    <section className="settings-section" aria-label="Appearance">
+      <h3>Appearance</h3>
+      <div className="segmented three" role="group" aria-label="Appearance">
+        {THEME_OPTIONS.map((o) => (
+          <button key={o.value} type="button" aria-pressed={pref === o.value} onClick={() => setThemePref(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 

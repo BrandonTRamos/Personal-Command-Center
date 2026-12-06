@@ -3,11 +3,11 @@ import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
 import { type Cleared, snoozedLabel, snoozeOptions } from '../lib/briefActions'
-import { ArrowUpRightIcon, CheckIcon, CheckSquareIcon, ClockIcon, MoreIcon } from './Icons'
+import { ArrowUpRightIcon, CheckIcon, CheckSquareIcon, ClockIcon, CloseIcon, MoreIcon } from './Icons'
 import { Logo } from './Logo'
 import { useSheet } from '../lib/useSheet'
 
-/** Header row of the brief card: radar icon, title, and (when all clear) how many items were cleared today. */
+/** Header row of the brief card: radar icon, title, and how many items were cleared today (once there are some). */
 export function BriefHead({ count, doneCount }: { count: number; doneCount: number }) {
   const clear = count === 0
   return (
@@ -17,10 +17,11 @@ export function BriefHead({ count, doneCount }: { count: number; doneCount: numb
         Your brief ·{' '}
         {clear ? 'all clear' : `${count} ${count === 1 ? 'thing needs' : 'things need'} you`}
       </h2>
-      {clear && doneCount > 0 && (
+      {doneCount > 0 && (
         <span className="brief-done">
-          <CheckIcon size={14} strokeWidth={2.5} />
+          {clear && <CheckIcon size={14} strokeWidth={2.5} />}
           {doneCount} done
+          {!clear && <CheckIcon size={13} strokeWidth={2.5} />}
         </span>
       )}
     </div>
@@ -61,6 +62,62 @@ export function BriefMore({ text, onOpen }: { text: string; onOpen: () => void }
     <button type="button" className="brief-more" aria-label={`More for: ${text}`} onClick={onOpen}>
       <MoreIcon size={18} />
     </button>
+  )
+}
+
+type InlineProps = {
+  item: Summary
+  /** Whether this item's snooze choices are showing (one item at a time). */
+  snoozing: boolean
+  onTask: () => void
+  /** Shows (true) or hides (false) this item's snooze choices. */
+  onSnoozing: (open: boolean) => void
+  /** `until` is an ISO time. */
+  onSnooze: (until: string) => void
+}
+
+/**
+ * The phone's actions under a brief item, in one wrapping row: the agent's links, Make task and Snooze. Snooze swaps
+ * the row for its choices inline (1h, 6 PM, Tomorrow 8 AM) and × to put the row back.
+ */
+export function BriefInlineActions({ item, snoozing, onTask, onSnoozing, onSnooze }: InlineProps) {
+  const now = useNow()
+  if (snoozing) {
+    return (
+      <div className="brief-actions" role="group" aria-label={`Snooze: ${item.text}`}>
+        {snoozeOptions(now).map((o) => (
+          <button
+            key={o.label}
+            type="button"
+            className="brief-pill"
+            data-choice="snooze"
+            aria-label={o.label}
+            onClick={() => onSnooze(o.until.toISOString())}
+          >
+            {o.shortLabel}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="brief-pill brief-pill-close"
+          aria-label="Cancel snooze"
+          onClick={() => onSnoozing(false)}
+        >
+          <CloseIcon size={12} strokeWidth={2.5} />
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="brief-actions">
+      <BriefLinks links={item.links} />
+      <button type="button" className="brief-pill" onClick={onTask}>
+        Make task
+      </button>
+      <button type="button" className="brief-pill" onClick={() => onSnoozing(true)}>
+        Snooze
+      </button>
+    </div>
   )
 }
 

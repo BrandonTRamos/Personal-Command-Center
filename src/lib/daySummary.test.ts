@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { countdown, dayHeadline, firstToStart, isOutOfOffice, partOfDay, upNext } from './daySummary'
+import { countdown, dayHeadline, firstToStart, isOutOfOffice, partOfDay, upNext, upNextMeta } from './daySummary'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -83,5 +83,21 @@ describe('day summary', () => {
       { id: 'b', calendar: 'Work' as const, title: 'OOO', time: '' },
     ]
     expect(ooo('OOO', { calendar: 'Family', copies })).toBe(true)
+  })
+})
+
+describe('upNextMeta', () => {
+  it('reads the time, the calendar and the place', () => {
+    expect(upNextMeta(event({ time: '9:15 – 10:05 AM', calendar: 'Work', where: 'Google Meet' }))).toBe(
+      '9:15 – 10:05 AM · Work · Google Meet',
+    )
+  })
+
+  it('leaves out an empty place', () => {
+    expect(upNextMeta(event({ time: '2:00 – 2:45 PM', calendar: 'Family', where: '' }))).toBe('2:00 – 2:45 PM · Family')
+  })
+
+  it('names the calendar once when the place says the same, ignoring case and spacing', () => {
+    expect(upNextMeta(event({ time: '2:00 – 2:45 PM', calendar: 'Work', where: ' work ' }))).toBe('2:00 – 2:45 PM · Work')
   })
 })

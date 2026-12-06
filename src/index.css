@@ -49,6 +49,9 @@
   --swipe-done: #2e9c6a;
   --swipe-later: #3b6fd8;
   --swipe-text: #ffffff;
+  /* Today's Up next Join pill. */
+  --join-bg: #3b6fd8;
+  --join-text: #ffffff;
   /* The app icon's own colours (public/favicon.svg), the same in both themes. */
   --icon-tile: #1c1c1a;
   --icon-ring: #255d3f;
@@ -121,6 +124,8 @@
   --swipe-done: #2a9d62;
   --swipe-later: #3f74d6;
   --swipe-text: #ffffff;
+  --join-bg: #3f74d6;
+  --join-text: #ffffff;
   --bar-bg: rgba(17, 18, 16, 0.8);
   --tabbar-bg: rgba(36, 38, 34, 0.78);
   --bar-border: rgba(255, 255, 255, 0.08);
@@ -576,19 +581,10 @@ textarea.note-field { min-height: 180px; }
 .stack-20 { gap: 20px; }
 .stack-22 { gap: 22px; }
 
-.screen-head,
-.section-head {
+.screen-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-}
-
-.screen-head { align-items: flex-start; }
-.section-head.center { align-items: center; }
-
-.section-head h2 {
-  font-size: 18px;
-  font-weight: 700;
+  align-items: flex-start;
 }
 
 .section-actions {
@@ -1494,9 +1490,6 @@ textarea.field {
   justify-content: space-between;
   gap: 12px;
 }
-
-/* On the phone the word "Theme" is implied by the control's place in the header. */
-.screen-top .theme-select-label { display: none; }
 
 /* "Delete all completed" on the mobile Tasks screen: normal height, not stretched like the sheet buttons. */
 .clear-done { flex: none; }
@@ -2561,6 +2554,67 @@ button.event-chip { border-left: 4px solid var(--c); }
 .brief-more:hover { background: var(--brief-rule); color: var(--brief-text); }
 .brief-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* While items remain, the cleared count sits quietly in the label colour (radar green only once all clear). */
+.brief:not([data-clear='true']) .brief-done { color: var(--brief-label); font-size: 12.5px; }
+
+/* Phone brief: items divided by rules, a round check on the right, and the actions inline under the text. */
+.app .brief-list { gap: 0; }
+.app .brief-list li { padding-top: 12px; border-top: 1px solid var(--brief-rule); }
+.app .brief-list li + li { margin-top: 12px; }
+.app .brief-check input { border-radius: 50%; }
+/* Sentence-case title like the all-clear bar, so the title and the cleared count share one line at 375px. */
+.app .brief-head h2 {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--brief-text);
+}
+
+/* One wrapping row: the agent's links, Make task and Snooze (or the snooze choices and ×). */
+.brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
+.brief-actions .brief-links { display: contents; }
+
+/* Compact 28px pills (the tap area is the shared rule below). */
+.brief-pill,
+.brief-actions .brief-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--brief-rule);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.brief-pill { background: var(--brief-rule); color: var(--brief-label); }
+
+/* Small pills on phone Today: a tap area at least 44px each way, centred on the pill, without making it bigger. */
+.brief-pill::after,
+.brief-actions .brief-link::after,
+.upnext-join::after,
+.day-step-pill::after,
+.day-step-arrow::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.brief-pill:hover { color: var(--brief-text); }
+.brief-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.brief-pill[data-choice='snooze'] { background: transparent; border-color: var(--brief-action); color: var(--brief-action); }
+.brief-pill-close { width: 28px; padding: 0; background: transparent; }
+/* The × ends the row: its tap area stops at the pill before it (6px away) and reaches further right instead. */
+.brief-pill-close::after { left: -6px; transform: translateY(-50%); }
+
 .brief-sheet .btn { flex: none; }
 .brief-sheet-text { font-size: 15px; line-height: 1.45; color: var(--text); }
 
@@ -3132,12 +3186,15 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 /* ---------- Today (phone): headline, up next, numbered brief, schedule and task cards ---------- */
 
-.greet {
-  margin-top: 2px;
-  font-size: 15px;
+/* Tighter top: date and greeting share one small caps line ("SAT, DEC 5 · GOOD MORNING"). */
+.screen.today { gap: 16px; }
+.screen.today .eyebrow-date {
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text-2);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+.screen.today .stat-chips { margin-top: 8px; }
 
 /* A one-line read on the day ("A busy afternoon."), in place of the greeting as the big title. */
 .title.headline { font-size: 32px; }
@@ -3170,7 +3227,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 .stat-chip[data-tone='new'] { border-color: transparent; background: color-mix(in srgb, var(--link) 12%, var(--card)); color: var(--link); }
 .stat-chip[data-tone='new'] svg { color: var(--link); }
 
-/* "Up next": the event on now or next today, with a strip of the coming hours. */
+/* "Up next": the event on now or next today, with a strip of the coming hours, edged in its calendar's colour. */
 .upnext {
   width: 100%;
   display: flex;
@@ -3181,6 +3238,35 @@ button.event-chip { border-left: 4px solid var(--c); }
   color: var(--text);
   text-align: left;
 }
+.upnext:not(.upnext-free) { border-left: 4px solid var(--c); }
+
+/* The card and its Join link side by side in the markup (a link can't sit inside a button), the link laid over the
+   card's top-right corner. */
+.upnext-wrap { position: relative; }
+.upnext[data-has-join='true'] .upnext-label { padding-right: 112px; }
+
+.upnext-join {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--join-bg);
+  color: var(--join-text);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.upnext-join:hover { filter: brightness(1.06); }
+.upnext-join:active { transform: scale(0.96); }
+.upnext-join:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .upnext-label {
   display: flex;
@@ -3223,7 +3309,7 @@ button.event-chip { border-left: 4px solid var(--c); }
   width: 3px;
   margin-left: -1px;
   border-radius: 2px;
-  background: var(--text);
+  background: var(--accent);
 }
 
 .mini-hours {
@@ -3242,16 +3328,7 @@ button.event-chip { border-left: 4px solid var(--c); }
   white-space: nowrap;
 }
 
-/* The brief, numbered like a "daily 5", each item labelled with the agent that wrote it. */
-.brief-num {
-  flex: none;
-  width: 18px;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--brief-action);
-}
-
+/* The brief: each item labelled with the agent that wrote it. */
 .brief-source {
   margin-bottom: -6px;
   font-size: 11px;
@@ -3262,6 +3339,72 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .brief-list li .brief-check { margin: -6px -8px -6px 0; }
+
+/* Day Stepper above Today's day cards: Today and the shown day as pills, arrows to step on, + Add task on the right. */
+.day-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.day-step-days,
+.day-step-slot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-step-pill,
+.day-step-arrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.day-step-pill { padding: 0 11px; }
+/* The 2px margins leave room between the pills for the arrows' 44px-wide tap areas. */
+.day-step-arrow { width: 30px; margin-inline: 2px; color: var(--text); }
+
+.day-step-pill[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.day-step-add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-right: -4px;
+  padding: 0 4px;
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The Tasks card has no heading of its own: the stepper above names the day and adds tasks. */
+.home-tasks { padding-top: 4px; }
 
 /* Schedule and Tasks cards for the shown day. */
 .home-card {
@@ -3279,18 +3422,6 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .home-card-head h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .home-card-head .link { gap: 2px; font-size: 14px; }
-.home-card-head .icon-ghost { margin-right: -10px; color: var(--text); }
-.home-card-head .icon-ghost:hover { background: var(--chip); color: var(--text); }
-
-.home-count {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--chip);
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--text-2);
-}
-
 .home-empty { padding: 4px 0 16px; font-size: 14px; color: var(--text-2); }
 .home-list.list { padding: 0; }
 .home-card .task-undo { padding: 0; }
@@ -3334,13 +3465,14 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 /* The colour edge splits between the two calendars. Edges are borders, so the split is drawn as a stripe over a
    transparent border; !important beats the hover rules that reset `background`. */
-:is(.cal-ev, .cal-allday-ev, .ev, .ad-pill)[data-merged] {
+:is(.cal-ev, .cal-allday-ev, .ev, .ad-pill, .upnext)[data-merged] {
   border-left-color: transparent !important;
   background-image: linear-gradient(to bottom, var(--c) 50%, var(--c2) 50%) !important;
   background-size: 3px 100% !important;
   background-repeat: no-repeat !important;
   background-origin: border-box !important;
 }
+.upnext[data-merged] { background-size: 4px 100% !important; }
 .sched-row[data-merged] .sched-bar,
 .mini-ev[data-merged],
 .detail-title[data-merged] .detail-bar {

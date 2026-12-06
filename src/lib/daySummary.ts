@@ -70,3 +70,10 @@ export function isOutOfOffice(e: CalendarEvent): boolean {
   const work = e.calendar === 'Work' || (e.copies ?? []).some((c) => c.calendar === 'Work')
   return work && OUT_OF_OFFICE.test(e.title)
 }
+
+/** The line under the Up next title: "9:15 – 10:05 AM · Work · Google Meet", the calendar once when the place repeats it. */
+export function upNextMeta(e: Pick<CalendarEvent, 'time' | 'calendar' | 'where'>): string {
+  const where = e.where.trim()
+  const parts = [e.time, e.calendar, where.toLowerCase() === e.calendar.toLowerCase() ? '' : where]
+  return parts.filter(Boolean).join(' · ')
+}

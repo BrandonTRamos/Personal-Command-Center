@@ -4,6 +4,22 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-06
+
+### Changed
+- On the phone, Today now has a day bar above its cards: Today, Tomorrow and arrows to step through days, in step with swiping sideways, and a "+ Add task" button that adds a task due on the day shown. The day's tasks now come first, with the schedule right below them, so today's tasks show without scrolling as far.
+- On the phone, Today's top is tighter: the date and greeting share one small line ("SAT, DEC 5 · GOOD MORNING"), and only the Settings and Search buttons sit beside it. The Light / Dark / System choice moved to a new Appearance switch at the top of Settings.
+- Today's Up next card now has its calendar's colour down its left edge, names the calendar beside the time and place, and marks the current time in the accent colour.
+- On the phone, each brief item now has Make task and Snooze buttons right under it instead of the "⋯" menu. Make task turns it into a task due today in one tap, and Snooze shows its choices (1h, 6 PM, Tomorrow 8 AM) in place; both can be undone for 8 seconds. Items are split by thin lines, the check-off circle sits on the right, and the numbers are gone.
+- The brief's header shows how many items you've cleared today ("1 done ✓") as soon as you clear one, not only once everything is clear.
+
+### Fixed
+- In demo mode, Undo after snoozing a brief item now brings it back.
+- On the phone's Today screen, the day bar's arrows and the × that closes the snooze choices are easier to tap: each now answers to a full fingertip-sized area around it.
+
+### Added
+- When the event on Up next has a call link, a `Join Meet ↗` / `Join Zoom ↗` / `Join Teams ↗` button sits right on the card, so you can join in one tap; tapping anywhere else on the card still opens the event's details.
+
 ## 2026-12-05
 
 ### Changed

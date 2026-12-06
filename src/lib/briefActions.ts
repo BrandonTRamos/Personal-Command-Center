@@ -21,21 +21,29 @@ export function undoFields(cleared: Cleared): { snoozedUntil: string | null } | 
 /** The item as it shows once Undo is applied (the optimistic copy, and demo mode): as it was before it was cleared. */
 export function undoneItem(cleared: Cleared): Summary {
   const { item } = cleared
-  return cleared.kind === 'snooze' ? { ...item } : { ...item, completedAt: undefined, taskId: undefined }
+  // Every field the clear changed is set explicitly, even to undefined, so merging this over the cleared item (demo
+  // mode) puts it back: an item that had no snooze loses the one just set.
+  return cleared.kind === 'snooze'
+    ? { ...item, snoozedUntil: item.snoozedUntil ?? undefined }
+    : { ...item, completedAt: undefined, taskId: undefined }
 }
 
 const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 
-export function snoozeOptions(now: Date): { label: string; until: Date }[] {
-  const options = [{ label: 'For an hour', until: new Date(now.getTime() + 60 * 60_000) }]
+/** A snooze choice: `label` in full (the desktop sheet, screen readers), `shortLabel` for the phone's inline chips. */
+export type SnoozeOption = { label: string; shortLabel: string; until: Date }
+
+export function snoozeOptions(now: Date): SnoozeOption[] {
+  const options = [{ label: 'For an hour', shortLabel: '1h', until: new Date(now.getTime() + 60 * 60_000) }]
   const evening = new Date(now)
   evening.setHours(18, 0, 0, 0)
   // Only while "this evening" is still a while off.
-  if (now.getTime() < evening.getTime() - 60 * 60_000) options.push({ label: 'Until this evening (6 PM)', until: evening })
+  if (now.getTime() < evening.getTime() - 60 * 60_000)
+    options.push({ label: 'Until this evening (6 PM)', shortLabel: '6 PM', until: evening })
   const morning = new Date(now)
   morning.setDate(morning.getDate() + 1)
   morning.setHours(8, 0, 0, 0)
-  options.push({ label: 'Until tomorrow morning (8 AM)', until: morning })
+  options.push({ label: 'Until tomorrow morning (8 AM)', shortLabel: 'Tomorrow 8 AM', until: morning })
   return options
 }
 

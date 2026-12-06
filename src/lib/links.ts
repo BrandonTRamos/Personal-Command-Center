@@ -66,3 +66,24 @@ export function linkAttrs(href: string, appleMobile: boolean): { href: string; t
   const to = appHref(href, appleMobile)
   return /^https?:/i.test(to) ? { href: to, target: '_blank', rel: 'noopener noreferrer' } : { href: to }
 }
+
+// The video services a meeting link is recognised for: the exact host, or (with `sub`) any subdomain of it too.
+const MEETING_SERVICES: { label: string; hosts: string[]; sub?: boolean }[] = [
+  { label: 'Join Meet', hosts: ['meet.google.com'] },
+  { label: 'Join Zoom', hosts: ['zoom.us', 'zoom.com'], sub: true },
+  { label: 'Join Teams', hosts: ['teams.microsoft.com', 'teams.live.com'] },
+  { label: 'Join Webex', hosts: ['webex.com'], sub: true },
+  { label: 'Join FaceTime', hosts: ['facetime.apple.com'] },
+]
+
+/** The words on a meeting's Join button: "Join Meet", "Join Zoom", "Join Teams", "Join Webex", "Join FaceTime", else "Join". */
+export function meetingJoinLabel(url: string): string {
+  let host: string
+  try {
+    host = new URL(url).hostname.toLowerCase()
+  } catch {
+    return 'Join'
+  }
+  const service = MEETING_SERVICES.find((s) => s.hosts.some((h) => host === h || (s.sub && host.endsWith(`.${h}`))))
+  return service?.label ?? 'Join'
+}
