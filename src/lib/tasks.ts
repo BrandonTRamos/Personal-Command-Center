@@ -292,10 +292,11 @@ export type TaskFilterChip = {
 }
 
 /** The filter chips for a tab's tasks: All, High when any task is High priority, then each category in use.
-    None when there's nothing to filter by. */
-export function taskFilterChips(tasks: Task[]): TaskFilterChip[] {
-  const hasHigh = tasks.some((t) => priorityOf(t) === 'high')
-  const categories = taskCategories(tasks)
+    None when there's nothing to filter by. The `active` filter keeps its chip even once no task is left under it,
+    so it still shows pressed and can be cleared. */
+export function taskFilterChips(tasks: Task[], active: TaskQuickFilter = null): TaskFilterChip[] {
+  const hasHigh = active?.kind === 'priority' || tasks.some((t) => priorityOf(t) === 'high')
+  const categories = taskCategories(active?.kind === 'category' ? [...tasks, { category: active.value }] : tasks)
   if (!hasHigh && categories.length === 0) return []
   return [
     { id: 'all', label: 'All', filter: null },
@@ -306,18 +307,23 @@ export function taskFilterChips(tasks: Task[]): TaskFilterChip[] {
   ]
 }
 
-/** Whether a task shows under a quick filter (categories compared ignoring case and spacing). */
+/** A category filter's value as categories are compared: tidied and lower-cased ('' when empty). */
+const categoryKey = (raw: string | null | undefined) => cleanCategory(raw)?.toLowerCase() ?? ''
+
+/** Whether a task shows under a quick filter (categories compared ignoring case and spacing; an empty one matches
+    nothing). */
 export function matchesTaskFilter(task: Task, filter: TaskQuickFilter): boolean {
   if (!filter) return true
   if (filter.kind === 'priority') return priorityOf(task) === 'high'
-  return cleanCategory(task.category)?.toLowerCase() === cleanCategory(filter.value)?.toLowerCase()
+  const target = categoryKey(filter.value)
+  return target !== '' && categoryKey(task.category) === target
 }
 
-/** Whether two quick filters are the same (categories ignoring case), to mark the active chip. */
+/** Whether two quick filters are the same (categories as `matchesTaskFilter` compares them), to mark the active chip. */
 export function sameTaskFilter(a: TaskQuickFilter, b: TaskQuickFilter): boolean {
   if (!a || !b) return a === b
   if (a.kind !== b.kind) return false
-  return a.value.toLowerCase() === b.value.toLowerCase()
+  return a.kind === 'priority' || categoryKey(a.value) === categoryKey(b.value)
 }
 
 /** A category to store: tidied, and spelled like an existing one that differs only in case ("home" → "Home"). */
@@ -362,6 +368,15 @@ export function searchText(task: Task, now: Date): string {
  */
 export function movableOverdueTasks(items: Task[]): Task[] {
   return items.filter((t) => !t.done && !isWaiting(t) && !!t.due && !isBooked(t))
+}
+
+/** Which tasks Move to Today's Undo puts back on their old day: only those still open, not waiting and not Booked on
+    the day they were moved to `to`, so a task completed, moved again, set to waiting or booked since keeps that. */
+export function restorableRescued<M extends { id: string }>(moved: M[], tasks: Task[], to: string): M[] {
+  return moved.filter((m) => {
+    const t = tasks.find((x) => x.id === m.id)
+    return !!t && !t.done && t.due === to && !isWaiting(t) && !isBooked(t)
+  })
 }
 
 /** True when every word of `query` appears somewhere in the task (title, notes, category, agent, priority...). */

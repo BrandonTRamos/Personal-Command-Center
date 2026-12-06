@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NotesIcon, PlusIcon } from '../components/Icons'
@@ -14,6 +14,7 @@ import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
+import { useUndoWindow } from '../lib/useJustDone'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
   GROUP_ORDER,
@@ -23,6 +24,7 @@ import {
   movableOverdueTasks,
   oneDayLater,
   priorityOf,
+  restorableRescued,
   sameTaskFilter,
   sortCompleted,
   sortTasks,
@@ -35,9 +37,6 @@ import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
-
-/** How long Move to Today's Undo stays up, like the other Undo messages. */
-const RESCUE_UNDO_MS = 8000
 
 /** What Move to Today moved: each task's date before, and the day it went to, so Undo can put it back. */
 type Rescued = { to: string; items: { id: string; title: string; due: string }[] }
@@ -131,7 +130,8 @@ export function Tasks({
     .join(' · ')
 
   const completed = tasks.filter((t) => t.done)
-  const chips = taskFilterChips(filter === 'done' ? completed : filter === 'waiting' ? waiting : open)
+  // The active chip stays (pressed) even once nothing is left under it, so it can be seen and cleared.
+  const chips = taskFilterChips(filter === 'done' ? completed : filter === 'waiting' ? waiting : open, quickFilter)
   // Tapping the active chip (or All) goes back to All.
   const pickChip = (next: TaskQuickFilter) => setQuickFilter(sameTaskFilter(next, quickFilter) ? null : next)
 
@@ -161,24 +161,16 @@ export function Tasks({
   // (moving one clears its appointment, which asks first), then an Undo for 8 seconds that puts the dates back.
   const overdueGroup = filter === 'upcoming' ? visible.find((g) => g.name === 'Overdue') : undefined
   const movableOverdue = overdueGroup ? movableOverdueTasks(overdueGroup.items) : []
-  const [rescued, setRescued] = useState<Rescued | null>(null)
-  const rescueTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(rescueTimer.current), [])
+  const { value: rescued, remember: rememberRescued, forget: forgetRescued } = useUndoWindow<Rescued>()
   const rescueOverdue = (items: Task[]) => {
     const moved = items.map((t) => ({ id: t.id, title: t.title, due: t.due! }))
     moved.forEach((m) => onReschedule(m.id, today))
-    window.clearTimeout(rescueTimer.current)
-    setRescued({ to: today, items: moved })
-    rescueTimer.current = window.setTimeout(() => setRescued(null), RESCUE_UNDO_MS)
+    rememberRescued({ to: today, items: moved })
   }
   const undoRescue = () => {
-    window.clearTimeout(rescueTimer.current)
-    // Only tasks still open on the day they were moved to: one completed or moved again since keeps that change.
-    rescued?.items.forEach((m) => {
-      const t = tasks.find((x) => x.id === m.id)
-      if (t && !t.done && t.due === rescued.to) onReschedule(m.id, m.due)
-    })
-    setRescued(null)
+    // Only tasks still open, not waiting and not Booked on the day they were moved to: a change since is kept.
+    if (rescued) restorableRescued(rescued.items, tasks, rescued.to).forEach((m) => onReschedule(m.id, m.due))
+    forgetRescued()
   }
 
   return (
@@ -311,7 +303,7 @@ export function Tasks({
             />
           </section>
         ))}
-        {visible.length === 0 && quickFilter !== null && (
+        {visible.length === 0 && quickFilter !== null && (allCompleted || !showDone) && (
           <div className="empty task-filter-empty">
             No {quickFilter.kind === 'priority' ? 'High-priority' : quickFilter.value} tasks here.{' '}
             <button type="button" className="link" onClick={() => setQuickFilter(null)}>

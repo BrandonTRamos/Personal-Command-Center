@@ -1070,7 +1070,7 @@ textarea.note-field { min-height: 180px; }
 /* An open High-priority task gets a short red bar down its left edge, so it stands out in a fast scroll. It's on the
    row's moving part (.swipe-content), so it slides with a swipe and lifts with a drag; the High tag in the details
    stays as the text cue. */
-.task-row-high { padding-left: 12px; }
+.task-row-high { position: relative; padding-left: 12px; }
 .task-row-high::before {
   content: '';
   position: absolute;
@@ -1186,9 +1186,11 @@ textarea.note-field { min-height: 180px; }
 .seg-count {
   font-size: 12px;
   font-weight: 700;
-  color: var(--text-muted);
+  /* --text-muted is too faint on the grey track in Light; it's fine on the selected segment's card. */
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
+.segmented button[aria-pressed='true'] .seg-count { color: var(--text-muted); }
 
 /* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways. */
 .task-filters {
@@ -1208,6 +1210,7 @@ textarea.note-field { min-height: 180px; }
 .task-filter {
   position: relative;
   flex-shrink: 0;
+  min-width: 44px;
   height: 32px;
   padding: 0 14px;
   border: 1px solid var(--border);
@@ -1240,7 +1243,15 @@ textarea.note-field { min-height: 180px; }
 }
 /* Show all sits in the sentence; its 44px tap area comes from ::after instead of the line height. */
 .task-filter-empty .link { position: relative; min-height: 0; font-weight: 700; }
-.task-filter-empty .link::after { content: ''; position: absolute; inset: -12px -8px; }
+.task-filter-empty .link::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  right: -8px;
+  height: 44px;
+  transform: translateY(-50%);
+}
 
 /* ---------- Calendar ---------- */
 

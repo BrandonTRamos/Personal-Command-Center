@@ -14,6 +14,7 @@ import {
   matchesSearch,
   matchesTaskFilter,
   movableOverdueTasks,
+  restorableRescued,
   sameTaskFilter,
   taskFilterChips,
   nextOf,
@@ -463,6 +464,25 @@ describe('quick filter chips', () => {
     expect(taskFilterChips([task({ category: 'Family' })]).map((c) => c.label)).toEqual(['All', 'Family'])
     expect(taskFilterChips([task({ priority: 'high' })]).map((c) => c.label)).toEqual(['All', 'High'])
   })
+
+  it('keeps the active chip once nothing is left under it, so it can still be seen and cleared', () => {
+    const high = { kind: 'priority', value: 'high' } as const
+    expect(taskFilterChips([], high).map((c) => c.label)).toEqual(['All', 'High'])
+    expect(taskFilterChips([task({ category: 'Home' })], high).map((c) => c.label)).toEqual(['All', 'High', 'Home'])
+    const garden = { kind: 'category', value: 'Garden' } as const
+    expect(taskFilterChips([], garden).map((c) => c.label)).toEqual(['All', 'Garden'])
+    expect(taskFilterChips([task({ category: 'Home' }), task({ category: 'Errands' })], garden).map((c) => c.label)).toEqual([
+      'All',
+      'Errands',
+      'Garden',
+      'Home',
+    ])
+  })
+
+  it('adds no second chip for an active category still in use in another case', () => {
+    const chips = taskFilterChips([task({ category: 'Home' })], { kind: 'category', value: 'home' })
+    expect(chips.map((c) => c.label)).toEqual(['All', 'Home'])
+  })
 })
 
 describe('matchesTaskFilter', () => {
@@ -485,6 +505,11 @@ describe('matchesTaskFilter', () => {
     expect(matchesTaskFilter(task({ category: 'Errands' }), home)).toBe(false)
     expect(matchesTaskFilter(task({}), home)).toBe(false)
   })
+
+  it('an empty category matches nothing, not the uncategorised tasks', () => {
+    expect(matchesTaskFilter(task({}), { kind: 'category', value: '' })).toBe(false)
+    expect(matchesTaskFilter(task({ category: ' ' }), { kind: 'category', value: '  ' })).toBe(false)
+  })
 })
 
 describe('sameTaskFilter', () => {
@@ -497,6 +522,11 @@ describe('sameTaskFilter', () => {
     expect(sameTaskFilter(high, null)).toBe(false)
     expect(sameTaskFilter({ kind: 'category', value: 'Home' }, { kind: 'category', value: 'Family' })).toBe(false)
     expect(sameTaskFilter(high, { kind: 'category', value: 'high' })).toBe(false)
+  })
+  it('compares categories as they are matched, ignoring spacing too', () => {
+    expect(sameTaskFilter({ kind: 'category', value: ' Home  Office ' }, { kind: 'category', value: 'home office' })).toBe(
+      true,
+    )
   })
 })
 
@@ -517,5 +547,28 @@ describe('movableOverdueTasks', () => {
     const done = task({ id: 'd', due: late, done: true })
     const undated = task({ id: 'u', due: null })
     expect(movableOverdueTasks([waiting, done, undated])).toEqual([])
+  })
+})
+
+describe('restorableRescued', () => {
+  const to = '2026-10-22'
+  const moved = [
+    { id: 'a', due: '2026-10-19' },
+    { id: 'b', due: '2026-10-20' },
+  ]
+  it('puts back the old due date of each task still open on the day it was moved to', () => {
+    const tasks = [task({ id: 'a', due: to }), task({ id: 'b', due: to })]
+    expect(restorableRescued(moved, tasks, to)).toEqual(moved)
+  })
+  it('skips a task completed, moved again or deleted since', () => {
+    expect(restorableRescued(moved, [task({ id: 'a', due: to, done: true }), task({ id: 'x', due: to })], to)).toEqual([])
+    expect(restorableRescued(moved, [task({ id: 'a', due: '2026-10-23' }), task({ id: 'b', due: to })], to)).toEqual([
+      moved[1],
+    ])
+  })
+  it('skips a task set to waiting, or a House job booked for that day, since', () => {
+    const waiting = task({ id: 'a', due: to, waitingSince: '2026-10-22T14:00:00.000Z' })
+    const booked = task({ id: 'b', due: to, dueTime: '09:00', maintenanceId: 'b', bookingState: 'booked' })
+    expect(restorableRescued(moved, [waiting, booked], to)).toEqual([])
   })
 })
