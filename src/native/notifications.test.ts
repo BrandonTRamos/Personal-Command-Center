@@ -74,3 +74,28 @@ describe('followTaps', () => {
     expect(taps).toEqual([])
   })
 })
+
+describe('unregister and removeDelivered', () => {
+  it('unregisters from Apple push and drops any pending tap', async () => {
+    const native = new FakeNativeBridge()
+    const page = native.openPage()
+    await page.notifications.register()
+    native.notifications.tap('/?note=n1')
+    expect(native.notifications.registered).toBe(true)
+
+    await page.notifications.unregister()
+    expect(native.notifications.registered).toBe(false)
+    expect(native.notifications.unregistrations).toBe(1)
+    expect(await page.notifications.openedFrom()).toEqual({})
+  })
+
+  it('removes delivered notifications from the lock screen and Notification Centre', async () => {
+    const native = new FakeNativeBridge()
+    const page = native.openPage()
+    native.notifications.delivered = 3
+
+    await page.notifications.removeDelivered()
+    expect(native.notifications.delivered).toBe(0)
+    expect(native.notifications.removedDelivered).toBe(1)
+  })
+})
