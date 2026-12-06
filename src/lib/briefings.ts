@@ -1,4 +1,5 @@
-// Helpers for agent-published HTML briefings: making a page safe to show, and grouping the list by day.
+// Helpers for agent-published HTML briefings: making a page safe to show, the words in the lists, and how the
+// Briefings screens order and group the list. A briefing's deck and read time are worked out in briefingPreview.ts.
 import type { Briefing } from '../data/types'
 import { addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 
@@ -24,34 +25,33 @@ export const isBriefingCategory = (value: string): value is BriefingCategory =>
 /** "News", or undefined when the briefing has no known category. */
 export const categoryLabel = (category: string | undefined) => BRIEFING_CATEGORIES.find((c) => c.id === category)?.label
 
-/** How many of the newest briefings show above the category tabs. */
+/** Desktop: how many of the newest briefings show above the category tabs. */
 export const LATEST_COUNT = 3
 
+/** A category tab (desktop) or pill (phone), with how many unread briefings it holds. */
 export type BriefingTab = { id: string; label: string; items: Briefing[]; unread: number }
 
 /**
- * The Briefings screen: the newest few on top, then everything older in a tab per category (newest first). Every
- * category gets a tab so the row of tabs stays put; Other only appears while it has something in it.
+ * A tab per category, so the row stays put, then Other only while something has no known category. `list` is newest
+ * first; `isUnread` decides what counts toward a tab's dot.
  */
-export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: BriefingTab[] } {
-  const sorted = [...list].sort(newestFirst)
-  const rest = sorted.slice(LATEST_COUNT)
+function categoryTabs(list: Briefing[], isUnread: (b: Briefing) => boolean): BriefingTab[] {
   const tab = (id: string, label: string, items: Briefing[]): BriefingTab => ({
     id,
     label,
     items,
-    unread: items.filter((b) => !b.readAt).length,
+    unread: items.filter(isUnread).length,
   })
-  const tabs = BRIEFING_CATEGORIES.map((c) =>
-    tab(
-      c.id,
-      c.label,
-      rest.filter((b) => b.category === c.id),
-    ),
-  )
-  const other = rest.filter((b) => !b.category || !isBriefingCategory(b.category))
+  const tabs = BRIEFING_CATEGORIES.map((c) => tab(c.id, c.label, list.filter((b) => b.category === c.id)))
+  const other = list.filter((b) => !b.category || !isBriefingCategory(b.category))
   if (other.length) tabs.push(tab(OTHER.id, OTHER.label, other))
-  return { latest: sorted.slice(0, LATEST_COUNT), tabs }
+  return tabs
+}
+
+/** Desktop Briefings: the newest few on top, then everything older in a tab per category (newest first). */
+export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: BriefingTab[] } {
+  const sorted = [...list].sort(newestFirst)
+  return { latest: sorted.slice(0, LATEST_COUNT), tabs: categoryTabs(sorted.slice(LATEST_COUNT), (b) => !b.readAt) }
 }
 
 /**
@@ -115,140 +115,36 @@ export function groupBriefings(list: Briefing[], now: Date): { label: string; it
 
 export const newestFirst = (a: Briefing, b: Briefing) => b.publishedAt.localeCompare(a.publishedAt)
 
-/** What a list or the hero card can say about a briefing before it's opened, read from its saved page. */
-export type BriefingPreview = {
-  /** The opening prose as plain text, cut on a word to about 160 characters; '' when the page has none. */
-  deck: string
-  /** Minutes to read at about 220 words a minute (at least 1), or null under 20 words. */
-  readMinutes: number | null
-}
-
-/** Previews are per page: a briefing republished under the same id (same agent and key) gets a new one. */
-export const previewKey = (b: Briefing) => `${b.id}@${b.publishedAt}`
-
-const WORDS_PER_MINUTE = 220
-const DECK_LENGTH = 160
-/** A cut on a word ending earlier than this cuts mid-word instead, so a deck isn't left short by one long word. */
-const DECK_MIN = 100
-
-/** The text, or its first 160 characters or so ending on a whole word and an ellipsis. */
-function deckOf(text: string): string {
-  if (text.length <= DECK_LENGTH) return text
-  // Up to one character past the limit, so a word ending right at it is kept.
-  const space = text.lastIndexOf(' ', DECK_LENGTH)
-  const cut = text.slice(0, space > DECK_MIN ? space : DECK_LENGTH)
-  return `${cut.replace(/[\s,;:]+$/, '')}…`
-}
-const MIN_WORDS = 20
-
-// Parts of a page that aren't prose: their contents go too, not just the tags.
-const NOT_PROSE = /<!--[\s\S]*?(?:-->|$)|<(head|style|script|noscript|svg)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi
-
-// Tags that start a new line on the page, so the words either side of them stay apart. Other tags join up ("<b>Up</b>date").
-const BLOCK_TAG =
-  /<\/?(?:address|article|aside|blockquote|br|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|td|th|tr|ul)\b[^>]*>/gi
-
-const ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  mdash: '—',
-  ndash: '–',
-  hellip: '…',
-  rsquo: '’',
-  lsquo: '‘',
-  rdquo: '”',
-  ldquo: '“',
-  middot: '·',
-  bull: '•',
-}
-
-/** "&amp;" → "&", "&#39;" → "'", "&#x2603;" → "☃"; unknown names stay as written. One pass, so "&amp;lt;" → "&lt;". */
-function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
-    if (name[0] === '#') {
-      const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
-    }
-    return ENTITIES[name.toLowerCase()] ?? whole
-  })
-}
-
-/** Markup to plain text with single spaces. */
-const plainText = (html: string) =>
-  decodeEntities(html.replace(BLOCK_TAG, ' ').replace(/<[^>]*>/g, ''))
-    .replace(/\s+/g, ' ')
-    .trim()
-
-/** Letters and digits only, lower case: "Markets: Digest!" and "markets digest" are the same. */
-const sameWords = (a: string, b: string) => {
-  const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
-  return key(a) === key(b)
-}
-
-// The first <h1> or <h2> on the page, with only markup before it.
-const LEADING_HEADING = /^((?:\s|<[^>]*>)*)<(h[12])\b[^>]*>([\s\S]*?)<\/\2\s*>/i
-
-/** A plain-text deck and read time from a briefing's HTML. Plain string work: nothing in the page runs. */
-export function briefingPreview(html: string, title?: string): BriefingPreview {
-  let body = html.replace(NOT_PROSE, ' ')
-  const heading = LEADING_HEADING.exec(body)
-  if (title && heading && sameWords(plainText(heading[3]), title)) body = heading[1] + ' ' + body.slice(heading[0].length)
-  const text = plainText(body)
-  const words = text.split(' ').filter(Boolean).length
-  return {
-    deck: deckOf(text),
-    readMinutes: words >= MIN_WORDS ? Math.max(1, Math.round(words / WORDS_PER_MINUTE)) : null,
-  }
-}
-
 /** The briefing the Briefings screen leads with: the newest unread one, else the newest, else none. */
 export function featuredBriefing(list: Briefing[]): Briefing | null {
   const sorted = [...list].sort(newestFirst)
   return sorted.find((b) => !b.readAt) ?? sorted[0] ?? null
 }
 
-/** Which pill is picked under the Briefings screen's hero card. */
-export type BriefingCategoryFilter = 'all' | BriefingCategory | typeof OTHER.id
-
-export type BriefingCategoryTab = {
-  id: BriefingCategoryFilter
-  label: string
-  items: Briefing[]
-  unread: number
+/**
+ * Phone Briefings, under the hero card: All (everything but the hero, which sits just above), then the category tabs
+ * with every briefing in them, the hero too, so a category never looks empty while it has one. Newest first. Unread
+ * counts leave the hero out, so a dot only shows for unread briefings below it.
+ */
+export function briefingCategoryTabs(list: Briefing[], heroId?: string): BriefingTab[] {
+  const sorted = [...list].sort(newestFirst)
+  const isUnread = (b: Briefing) => !b.readAt && b.id !== heroId
+  const all = sorted.filter((b) => b.id !== heroId)
+  return [
+    { id: ALL.id, label: ALL.label, items: all, unread: all.filter(isUnread).length },
+    ...categoryTabs(sorted, isUnread),
+  ]
 }
 
-/**
- * The Briefings screen's pills under the hero card: All (everything but the hero, which sits just above), then a tab
- * per category with every briefing in it, the hero too, so a category never looks empty while it has one, and Other
- * only while something has no known category. Newest first. A tab's unread count leaves the hero out, so its dot only shows for unread briefings below the hero.
- */
-export function briefingCategoryTabs(list: Briefing[], heroId?: string): BriefingCategoryTab[] {
-  const sorted = [...list].sort(newestFirst)
-  const tab = (id: BriefingCategoryFilter, label: string, items: Briefing[]): BriefingCategoryTab => ({
-    id,
-    label,
-    items,
-    unread: items.filter((b) => !b.readAt && b.id !== heroId).length,
-  })
-  const tabs = [
-    tab(
-      'all',
-      'All',
-      sorted.filter((b) => b.id !== heroId),
-    ),
-    ...BRIEFING_CATEGORIES.map((c) =>
-      tab(
-        c.id,
-        c.label,
-        sorted.filter((b) => b.category === c.id),
-      ),
-    ),
-  ]
-  const other = sorted.filter((b) => !b.category || !isBriefingCategory(b.category))
-  if (other.length) tabs.push(tab(OTHER.id, OTHER.label, other))
-  return tabs
+/** The phone's first pill: every briefing but the hero. */
+export const ALL = { id: 'all', label: 'All' } as const
+
+/** The hero card's words: "Unread · News" (or "Latest · News" once read) and "Grokbot · Today, 7:00 AM". */
+export function heroLabels(b: Briefing, now: Date): { status: string; byline: string } {
+  const category = categoryLabel(b.category)
+  const status = b.readAt ? 'Latest' : 'Unread'
+  return {
+    status: category ? `${status} · ${category}` : status,
+    byline: `${b.source} · ${dayLabel(new Date(b.publishedAt), now)}, ${briefingTime(b)}`,
+  }
 }

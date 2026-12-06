@@ -1,15 +1,8 @@
-import { useState } from 'react'
 import { BriefingCategoryPills, BriefingHero, BriefingRow } from '../components/BriefingParts'
 import { NavTitle } from '../components/NavTitle'
-import {
-  briefingCategoryTabs,
-  featuredBriefing,
-  groupBriefings,
-  KEEP_DAYS,
-  previewKey,
-  type BriefingCategoryFilter,
-} from '../lib/briefings'
-import { useBriefingPreviews } from '../lib/useBriefingPreviews'
+import { ALL, briefingCategoryTabs, featuredBriefing, groupBriefings, KEEP_DAYS } from '../lib/briefings'
+import { previewKey } from '../lib/briefingPreview'
+import { useBriefingTab } from '../lib/useBriefingTab'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import type { BriefingsApi } from '../lib/useBriefings'
@@ -24,14 +17,11 @@ type Props = {
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  const { briefings, emptyText } = api
+  const { briefings, emptyText, previews } = api
   const unread = briefings.filter((b) => !b.readAt).length
-  const previews = useBriefingPreviews(briefings, api.load)
   const hero = featuredBriefing(briefings)
   const tabs = briefingCategoryTabs(briefings, hero?.id)
-  const [picked, setPicked] = useState<BriefingCategoryFilter>('all')
-  // All when nothing else is picked, or the picked one has gone (Other, once its last briefing expires).
-  const tab = tabs.find((t) => t.id === picked) ?? tabs[0]
+  const [tab, setPicked] = useBriefingTab(tabs)
 
   return (
     <div className="screen stack-20">
@@ -60,7 +50,7 @@ export function Briefings({ api, onOpen }: Props) {
       {/* With only one briefing the hero shows it all. */}
       {briefings.length > 1 && (
         <section className="stack-16" aria-label="By category">
-          <BriefingCategoryPills tabs={tabs} active={tab.id} onChange={setPicked} />
+          <BriefingCategoryPills tabs={tabs} active={tab} onChange={setPicked} />
           {groupBriefings(tab.items, now).map((g) => (
             <section key={g.label} className="stack-6" aria-label={g.label}>
               <h2 className="group-head">{g.label}</h2>
@@ -69,7 +59,7 @@ export function Briefings({ api, onOpen }: Props) {
                   <BriefingRow
                     key={b.id}
                     briefing={b}
-                    showCategory={tab.id === 'all'}
+                    showCategory={tab.id === ALL.id}
                     preview={previews.get(previewKey(b))}
                     onOpen={() => onOpen(b.id)}
                   />

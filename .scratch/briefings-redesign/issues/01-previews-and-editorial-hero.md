@@ -22,7 +22,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
 - [x] `briefingPreview` and `featuredBriefing` in `src/lib/briefings.ts` handle HTML stripping, entity decoding, duplicate-heading suppression, word-boundary truncation, read-time calculation, and unread-first hero selection, with unit tests in `src/lib/briefings.test.ts`
 - [x] `useBriefingPreviews` derives previews from existing `api.load` cache without extra network fetches or errors when a page fails to load
@@ -31,3 +31,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in Light & Dark themes against `.scratch/briefings-redesign/mockup.png`
 - [x] `AGENTS.md` (Briefings section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: Done in PR #103 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/103).

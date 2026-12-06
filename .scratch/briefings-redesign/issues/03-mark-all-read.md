@@ -20,7 +20,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] `readAllLocally` in `src/lib/briefingSync.ts` marks all unread non-deleting briefings `'waiting'`, skips already-read/pending/deleting items, and integrates with `readsToSend`/`readsToSave`, with unit tests in `src/lib/briefingSync.test.ts`
 - [x] `BriefingsApi.markAllRead` works in both demo mode (`useLocalBriefings`) and live backend mode (`useBackendBriefings`)
@@ -29,3 +29,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/briefings-redesign/mockup.png`
 - [x] `AGENTS.md` (Briefings section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: Done in PR #103 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/103).

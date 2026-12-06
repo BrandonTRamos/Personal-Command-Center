@@ -6,6 +6,8 @@
   --text-2: #5e5e58;
   --text-muted: #6e6e67;
   --text-done: #77776f;
+  /* A read briefing's title: softer than --text, still a step above --text-2 (its snippet). */
+  --text-read: #4a4a45;
   --card: #ffffff;
   --border: #e4e4df;
   --divider: #eeeeea;
@@ -94,6 +96,7 @@
   --text-2: #a3a69e;
   --text-muted: #8c8f88;
   --text-done: #6f726b;
+  --text-read: #c4c6bf;
   --card: #1c1c1a;
   --border: #2c2e2a;
   --divider: #262824;
@@ -2547,7 +2550,8 @@ button.event-chip { border-left: 4px solid var(--c); }
   white-space: nowrap;
 }
 
-.bf-tab-dot {
+.bf-tab-dot,
+.bf-hero-dot {
   width: 6px;
   height: 6px;
   flex-shrink: 0;
@@ -2592,16 +2596,22 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .bf-title { font-size: 15px; font-weight: 600; line-height: 1.35; }
 .bf-row[data-unread='true'] .bf-title { font-weight: 800; }
+/* Read ones recede: softer than unread titles, still darker than the snippet under them. */
+.bf-row[data-unread='false'] .bf-title { color: var(--text-read); }
 .bf-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .bf-meta svg { margin-right: 3px; vertical-align: -1px; }
 
-/* A row's opening lines from its page. */
-.bf-snippet {
+/* A row's and the hero's opening lines from its page, two lines at most. */
+.bf-snippet,
+.bf-hero-deck {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+
+.bf-snippet {
   font-size: 13px;
   line-height: 1.4;
   color: var(--text-2);
@@ -2640,14 +2650,6 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .bf-hero[data-unread='true'] .bf-hero-state { color: var(--brief-action); }
 
-.bf-hero-dot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 .bf-hero-rt { flex-shrink: 0; color: var(--brief-text); }
 
 .bf-hero-title {
@@ -2658,11 +2660,6 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .bf-hero-deck {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
   font-size: 13px;
   line-height: 1.45;
   color: var(--brief-label);

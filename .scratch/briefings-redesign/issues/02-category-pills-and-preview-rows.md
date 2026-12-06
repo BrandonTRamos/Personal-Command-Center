@@ -25,7 +25,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
 - [x] `briefingCategoryTabs` in `src/lib/briefings.ts` excludes `heroId` from `All`, includes all matching briefings in specific category tabs, excludes `heroId` from pill unread counts, and only appends `Other` when needed, with unit tests in `src/lib/briefings.test.ts`
 - [x] Phone `Briefings.tsx` renders `BriefingCategoryPills` below `BriefingHero` (omitted when only 1 briefing exists) and groups the active tab's items by day with zero hero duplication on `All`
@@ -34,3 +34,7 @@
 - [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/briefings-redesign/mockup.png`
 - [x] `AGENTS.md` (Briefings section) and `CHANGELOG.md` are updated as required
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+
+2026-12-06: Done in PR #103 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/103).

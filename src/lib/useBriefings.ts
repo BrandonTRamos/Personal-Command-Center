@@ -5,6 +5,8 @@ import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
 import { newestFirst } from './briefings'
+import type { BriefingPreview } from './briefingPreview'
+import { useBriefingPreviews } from './useBriefingPreviews'
 import {
   briefingSession,
   isBriefingSession,
@@ -42,6 +44,8 @@ export type BriefingsApi = {
   emptyText: string
   /** The briefing's HTML. Saved on the device, so briefings opened or prefetched once also work offline. */
   load: (briefing: Briefing) => Promise<string>
+  /** Each briefing's deck and read time by `previewKey`, once its page has loaded (`useBriefingPreviews`). */
+  previews: ReadonlyMap<string, BriefingPreview>
   markRead: (id: string) => void
   /** Marks every unread briefing read at once; offline too (sent once back online, like opening each one). */
   markAllRead: () => void
@@ -63,7 +67,17 @@ function useLocalBriefings(): BriefingsApi {
   }, [])
   const remove = useCallback((id: string) => setItems((prev) => prev.filter((b) => b.id !== id)), [])
   const briefings = useMemo(() => [...items].sort(newestFirst), [items])
-  return { briefings, ready: true, emptyText: emptyBriefingsText({ ready: true, failed: false, online: true }), load, markRead, markAllRead, remove }
+  const previews = useBriefingPreviews(briefings, load)
+  return {
+    briefings,
+    ready: true,
+    emptyText: emptyBriefingsText({ ready: true, failed: false, online: true }),
+    load,
+    previews,
+    markRead,
+    markAllRead,
+    remove,
+  }
 }
 
 function subscribeOnline(listener: () => void) {
@@ -207,7 +221,8 @@ function useBackendBriefings(): BriefingsApi {
     })()
   }, [briefings, session])
 
-  return { briefings, ready, emptyText: emptyBriefingsText({ ready, failed, online }), load, markRead, markAllRead, remove }
+  const previews = useBriefingPreviews(briefings, load)
+  return { briefings, ready, emptyText: emptyBriefingsText({ ready, failed, online }), load, previews, markRead, markAllRead, remove }
 }
 
 /** HTML briefings published by agents, newest first. Demo briefings without a backend. */

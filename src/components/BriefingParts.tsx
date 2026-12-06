@@ -1,15 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Briefing } from '../data/types'
-import {
-  briefingMeta,
-  briefingTime,
-  categoryLabel,
-  dayLabel,
-  type BriefingCategoryFilter,
-  type BriefingCategoryTab,
-  type BriefingPreview,
-  type BriefingTab,
-} from '../lib/briefings'
+import { briefingMeta, briefingTime, categoryLabel, heroLabels, type BriefingTab } from '../lib/briefings'
+import type { BriefingPreview } from '../lib/briefingPreview'
 import { useNow } from '../lib/now'
 import { ChevronRightIcon, NewspaperIcon, SparkIcon } from './Icons'
 
@@ -65,14 +57,13 @@ export function BriefingHero({
 }) {
   const now = useNow()
   const unread = !b.readAt
-  const category = categoryLabel(b.category)
-  const state = unread ? 'Unread' : 'Latest'
+  const { status, byline } = heroLabels(b, now)
   return (
     <button type="button" className="bf-hero" data-unread={unread} onClick={onOpen}>
       <span className="bf-hero-top">
         <span className="bf-hero-state">
           {unread && <span className="bf-hero-dot" aria-hidden="true" />}
-          {category ? `${state} · ${category}` : state}
+          {status}
         </span>
         {preview?.readMinutes != null && <span className="bf-hero-rt">{preview.readMinutes} min read</span>}
       </span>
@@ -81,9 +72,7 @@ export function BriefingHero({
       <span className="bf-hero-foot">
         <span className="bf-hero-meta">
           <SparkIcon size={12} />
-          <span>
-            {b.source} · {dayLabel(new Date(b.publishedAt), now)}, {briefingTime(b)}
-          </span>
+          <span>{byline}</span>
         </span>
         <span className="bf-hero-cta" aria-hidden="true">
           Read →
@@ -112,13 +101,7 @@ export function BriefingTabs({
     >
       {tabs.map((t) => (
         <button key={t.id} type="button" aria-pressed={t.id === active.id} onClick={() => onChange(t.id)}>
-          {t.label}
-          {t.unread > 0 && (
-            <>
-              <span className="bf-tab-dot" aria-hidden="true" />
-              <span className="sr-only">, {t.unread} unread</span>
-            </>
-          )}
+          <TabLabel tab={t} dot={t.unread > 0} />
         </button>
       ))}
     </div>
@@ -134,9 +117,9 @@ export function BriefingCategoryPills({
   active,
   onChange,
 }: {
-  tabs: BriefingCategoryTab[]
-  active: BriefingCategoryFilter
-  onChange: (id: BriefingCategoryFilter) => void
+  tabs: BriefingTab[]
+  active: BriefingTab
+  onChange: (id: string) => void
 }) {
   return (
     <div className="bf-cats" role="group" aria-label="Category">
@@ -145,19 +128,28 @@ export function BriefingCategoryPills({
           key={t.id}
           type="button"
           className="bf-cat"
-          aria-pressed={t.id === active}
+          aria-pressed={t.id === active.id}
           onClick={() => onChange(t.id)}
         >
-          {t.label}
-          {t.id !== active && t.unread > 0 && (
-            <>
-              <span className="bf-tab-dot" aria-hidden="true" />
-              <span className="sr-only">, {t.unread} unread</span>
-            </>
-          )}
+          <TabLabel tab={t} dot={t.id !== active.id && t.unread > 0} />
         </button>
       ))}
     </div>
+  )
+}
+
+/** A tab's or pill's name, with a dot (and its unread count for screen readers) when `dot`. */
+function TabLabel({ tab, dot }: { tab: BriefingTab; dot: boolean }) {
+  return (
+    <>
+      {tab.label}
+      {dot && (
+        <>
+          <span className="bf-tab-dot" aria-hidden="true" />
+          <span className="sr-only">, {tab.unread} unread</span>
+        </>
+      )}
+    </>
   )
 }
 
