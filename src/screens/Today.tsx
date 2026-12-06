@@ -112,6 +112,8 @@ export function Today({
   // Birthdays and holidays are listed but don't make the day busy.
   const stats = { events: todayEvents.filter((e) => !isBackground(e)).length, due: todayTasks.length - overdue, overdue }
   const next = upNext(allEvents, todayKey, now)
+  const joinUrl = next?.event.meetingUrl
+  const joinLabel = joinUrl ? meetingJoinLabel(joinUrl) : ''
   const tomorrowFirst = next ? null : firstToStart(eventsOn(allEvents, addDays(now, 1), now))
 
   const completeTask = (t: Task) => {
@@ -171,7 +173,7 @@ export function Today({
           <button
             type="button"
             className="card upnext"
-            data-has-join={next.event.meetingUrl ? true : undefined}
+            data-has-join={joinUrl ? true : undefined}
             {...mergedAttr(next.event)}
             style={eventColors(next.event) as CSSProperties}
             onClick={() => setOpenEvent(next.event)}
@@ -184,13 +186,13 @@ export function Today({
             <span className="upnext-meta">{upNextMeta(next.event)}</span>
             <MiniDay events={todayEvents} now={now} />
           </button>
-          {next.event.meetingUrl && (
+          {joinUrl && (
             <a
               className="upnext-join"
-              {...linkAttrs(next.event.meetingUrl, isAppleMobile())}
-              aria-label={`${meetingJoinLabel(next.event.meetingUrl)}: ${next.event.title}`}
+              {...linkAttrs(joinUrl, isAppleMobile())}
+              aria-label={`${joinLabel}: ${next.event.title}`}
             >
-              {meetingJoinLabel(next.event.meetingUrl)} ↗
+              {joinLabel} ↗
             </a>
           )}
         </div>

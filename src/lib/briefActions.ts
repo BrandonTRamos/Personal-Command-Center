@@ -21,8 +21,10 @@ export function undoFields(cleared: Cleared): { snoozedUntil: string | null } | 
 /** The item as it shows once Undo is applied (the optimistic copy, and demo mode): as it was before it was cleared. */
 export function undoneItem(cleared: Cleared): Summary {
   const { item } = cleared
+  // Every field the clear changed is set explicitly, even to undefined, so merging this over the cleared item (demo
+  // mode) puts it back: an item that had no snooze loses the one just set.
   return cleared.kind === 'snooze'
-    ? { ...item, snoozedUntil: item.snoozedUntil }
+    ? { ...item, snoozedUntil: item.snoozedUntil ?? undefined }
     : { ...item, completedAt: undefined, taskId: undefined }
 }
 

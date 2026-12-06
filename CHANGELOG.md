@@ -15,6 +15,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Fixed
 - In demo mode, Undo after snoozing a brief item now brings it back.
+- On the phone's Today screen, the day bar's arrows and the × that closes the snooze choices are easier to tap: each now answers to a full fingertip-sized area around it.
 
 ### Added
 - When the event on Up next has a call link, a `Join Meet ↗` / `Join Zoom ↗` / `Join Teams ↗` button sits right on the card, so you can join in one tap; tapping anywhere else on the card still opens the event's details.

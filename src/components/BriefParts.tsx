@@ -114,7 +114,7 @@ export function BriefInlineActions({ item, snoozing, onTask, onSnoozing, onSnooz
       <button type="button" className="brief-pill" onClick={onTask}>
         Make task
       </button>
-      <button type="button" className="brief-pill" aria-expanded={false} onClick={() => onSnoozing(true)}>
+      <button type="button" className="brief-pill" onClick={() => onSnoozing(true)}>
         Snooze
       </button>
     </div>

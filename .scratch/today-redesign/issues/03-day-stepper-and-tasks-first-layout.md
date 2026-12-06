@@ -19,14 +19,17 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
-- [ ] `dayStepperModel(now, offset)` in `src/lib/dayView.ts` handles `offset = 0`, `1`, `>= 2`, `-1`, and `<= -2` with exact labels, active flags, and `prevOffset`/`nextOffset`, with unit tests in `src/lib/dayView.test.ts`
-- [ ] `.day-stepper` fits cleanly on 375px width across all offset states (`0`, `1`, `2`, `-1`, `-3`) alongside `+ Add task` with zero wrapping or overlap
-- [ ] Tapping stepper pills/arrows and swiping sideways via `DaySwipe` stay completely in sync, and returning from background still resets `offset` to `0` via `useDayOffset`
-- [ ] `+ Add task` opens the new-task sheet with no forced due override on Today (`onAdd(undefined)`) and with `dayKey` pre-filled on any other day (`onAdd(dayKey)`)
-- [ ] Tasks card appears above Schedule inside `<DaySwipe>`, preserves **no checkboxes** on phone task rows, swipe-to-complete + 8s Undo, swipe-to-reschedule, drag-to-reorder, all task tags, and `All tasks` footer
-- [ ] Schedule card appears below Tasks, updates with the selected day, opens `EventSheet` on row tap, and navigates to Calendar on `dayKey`
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/today-redesign/mockup.png`
-- [ ] `AGENTS.md` (Today section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `dayStepperModel(now, offset)` in `src/lib/dayView.ts` handles `offset = 0`, `1`, `>= 2`, `-1`, and `<= -2` with exact labels, active flags, and `prevOffset`/`nextOffset`, with unit tests in `src/lib/dayView.test.ts`
+- [x] `.day-stepper` fits cleanly on 375px width across all offset states (`0`, `1`, `2`, `-1`, `-3`) alongside `+ Add task` with zero wrapping or overlap
+- [x] Tapping stepper pills/arrows and swiping sideways via `DaySwipe` stay completely in sync, and returning from background still resets `offset` to `0` via `useDayOffset`
+- [x] `+ Add task` opens the new-task sheet with no forced due override on Today (`onAdd(undefined)`) and with `dayKey` pre-filled on any other day (`onAdd(dayKey)`)
+- [x] Tasks card appears above Schedule inside `<DaySwipe>`, preserves **no checkboxes** on phone task rows, swipe-to-complete + 8s Undo, swipe-to-reschedule, drag-to-reorder, all task tags, and `All tasks` footer
+- [x] Schedule card appears below Tasks, updates with the selected day, opens `EventSheet` on row tap, and navigates to Calendar on `dayKey`
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/today-redesign/mockup.png`
+- [x] `AGENTS.md` (Today section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+- 2026-12-06: Built on t3/today-redesign, PR #93.

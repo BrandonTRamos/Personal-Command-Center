@@ -1,6 +1,6 @@
 # Phone Today screen improvements
 
-**Status:** draft
+**Status:** done
 
 ## Visual Reference
 

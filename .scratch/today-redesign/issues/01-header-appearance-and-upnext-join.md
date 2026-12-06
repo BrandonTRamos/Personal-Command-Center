@@ -14,14 +14,17 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
-- [ ] `meetingJoinLabel` in `src/lib/links.ts` handles Google Meet, Zoom (root + subdomains), Teams (`teams.microsoft.com`, `teams.live.com`), Webex, FaceTime, unknown hosts, and malformed URLs, with unit tests in `src/lib/links.test.ts`
-- [ ] Phone `Today.tsx` header combines date + greeting into `.eyebrow-date`, removes `.greet` and `<ThemeSelect />`, and fits cleanly with Settings + Search on 375px width
-- [ ] `SettingsSheet.tsx` renders an **Appearance** segmented control (`System` / `Light` / `Dark`) above Notifications that switches theme live and persists via `setThemePref`; desktop sidebar `<ThemeSelect />` remains untouched
-- [ ] `.upnext` draws a 4px calendar-colour left edge (split edge on `[data-merged]`) and displays `[time, calendar, where]` without duplicating `calendar` when `where` matches it
-- [ ] When `next.event.meetingUrl` is set, `.upnext-wrap` renders valid accessible markup (sibling `<a>` outside `<button>`); tapping `Join … ↗` opens the meeting URL via `linkAttrs(..., isAppleMobile())` without opening `EventSheet`, while tapping anywhere else on the card opens `EventSheet`
-- [ ] Long countdown labels (`NOW · ENDS IN 25 MIN`, `UP NEXT · IN 1H 56M`) never collide with the `Join … ↗` pill on a 375px phone
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/today-redesign/mockup.png`
-- [ ] `AGENTS.md` (Today section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `meetingJoinLabel` in `src/lib/links.ts` handles Google Meet, Zoom (root + subdomains), Teams (`teams.microsoft.com`, `teams.live.com`), Webex, FaceTime, unknown hosts, and malformed URLs, with unit tests in `src/lib/links.test.ts`
+- [x] Phone `Today.tsx` header combines date + greeting into `.eyebrow-date`, removes `.greet` and `<ThemeSelect />`, and fits cleanly with Settings + Search on 375px width
+- [x] `SettingsSheet.tsx` renders an **Appearance** segmented control (`System` / `Light` / `Dark`) above Notifications that switches theme live and persists via `setThemePref`; desktop sidebar `<ThemeSelect />` remains untouched
+- [x] `.upnext` draws a 4px calendar-colour left edge (split edge on `[data-merged]`) and displays `[time, calendar, where]` without duplicating `calendar` when `where` matches it
+- [x] When `next.event.meetingUrl` is set, `.upnext-wrap` renders valid accessible markup (sibling `<a>` outside `<button>`); tapping `Join … ↗` opens the meeting URL via `linkAttrs(..., isAppleMobile())` without opening `EventSheet`, while tapping anywhere else on the card opens `EventSheet`
+- [x] Long countdown labels (`NOW · ENDS IN 25 MIN`, `UP NEXT · IN 1H 56M`) never collide with the `Join … ↗` pill on a 375px phone
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/today-redesign/mockup.png`
+- [x] `AGENTS.md` (Today section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+- 2026-12-06: Built on t3/today-redesign, PR #93.

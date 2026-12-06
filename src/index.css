@@ -49,6 +49,9 @@
   --swipe-done: #2e9c6a;
   --swipe-later: #3b6fd8;
   --swipe-text: #ffffff;
+  /* Today's Up next Join pill. */
+  --join-bg: #3b6fd8;
+  --join-text: #ffffff;
   /* The app icon's own colours (public/favicon.svg), the same in both themes. */
   --icon-tile: #1c1c1a;
   --icon-ring: #255d3f;
@@ -121,6 +124,8 @@
   --swipe-done: #2a9d62;
   --swipe-later: #3f74d6;
   --swipe-text: #ffffff;
+  --join-bg: #3f74d6;
+  --join-text: #ffffff;
   --bar-bg: rgba(17, 18, 16, 0.8);
   --tabbar-bg: rgba(36, 38, 34, 0.78);
   --bar-border: rgba(255, 255, 255, 0.08);
@@ -2569,7 +2574,7 @@ button.event-chip { border-left: 4px solid var(--c); }
 .brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
 .brief-actions .brief-links { display: contents; }
 
-/* Compact 28px pills; the tap area reaches 44px above and below. */
+/* Compact 28px pills (the tap area is the shared rule below). */
 .brief-pill,
 .brief-actions .brief-link {
   position: relative;
@@ -2587,12 +2592,28 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .brief-pill { background: var(--brief-rule); color: var(--brief-label); }
+
+/* Small pills on phone Today: a tap area at least 44px each way, centred on the pill, without making it bigger. */
 .brief-pill::after,
-.brief-actions .brief-link::after { content: ''; position: absolute; inset: -8px 0; }
+.brief-actions .brief-link::after,
+.upnext-join::after,
+.day-step-pill::after,
+.day-step-arrow::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
 .brief-pill:hover { color: var(--brief-text); }
 .brief-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brief-pill[data-choice='snooze'] { background: transparent; border-color: var(--brief-action); color: var(--brief-action); }
 .brief-pill-close { width: 28px; padding: 0; background: transparent; }
+/* The × ends the row: its tap area stops at the pill before it (6px away) and reaches further right instead. */
+.brief-pill-close::after { left: -6px; transform: translateY(-50%); }
 
 .brief-sheet .btn { flex: none; }
 .brief-sheet-text { font-size: 15px; line-height: 1.45; color: var(--text); }
@@ -3234,8 +3255,8 @@ button.event-chip { border-left: 4px solid var(--c); }
   height: 28px;
   padding: 0 11px;
   border-radius: 999px;
-  background: var(--swipe-later);
-  color: var(--swipe-text);
+  background: var(--join-bg);
+  color: var(--join-text);
   font-size: 12px;
   font-weight: 800;
   line-height: 1;
@@ -3243,8 +3264,6 @@ button.event-chip { border-left: 4px solid var(--c); }
   white-space: nowrap;
   transition: transform 120ms ease, filter 120ms ease;
 }
-/* A 44px-tall tap area without making the pill bigger. */
-.upnext-join::after { content: ''; position: absolute; inset: -8px -6px; }
 .upnext-join:hover { filter: brightness(1.06); }
 .upnext-join:active { transform: scale(0.96); }
 .upnext-join:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -3357,19 +3376,12 @@ button.event-chip { border-left: 4px solid var(--c); }
 }
 
 .day-step-pill { padding: 0 11px; }
-.day-step-arrow { width: 30px; color: var(--text); }
+/* The 2px margins leave room between the pills for the arrows' 44px-wide tap areas. */
+.day-step-arrow { width: 30px; margin-inline: 2px; color: var(--text); }
 
 .day-step-pill[aria-pressed='true'] {
   background: var(--ink);
   color: var(--on-ink);
-}
-
-/* 44px-tall tap areas without making the row taller. */
-.day-step-pill::after,
-.day-step-arrow::after {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
 }
 
 .day-step-add {
@@ -3410,18 +3422,6 @@ button.event-chip { border-left: 4px solid var(--c); }
 
 .home-card-head h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .home-card-head .link { gap: 2px; font-size: 14px; }
-.home-card-head .icon-ghost { margin-right: -10px; color: var(--text); }
-.home-card-head .icon-ghost:hover { background: var(--chip); color: var(--text); }
-
-.home-count {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--chip);
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--text-2);
-}
-
 .home-empty { padding: 4px 0 16px; font-size: 14px; color: var(--text-2); }
 .home-list.list { padding: 0; }
 .home-card .task-undo { padding: 0; }

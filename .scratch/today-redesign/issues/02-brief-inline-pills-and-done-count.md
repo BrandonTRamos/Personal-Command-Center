@@ -18,14 +18,17 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** done
 
-- [ ] `snoozeOptions(now)` in `src/lib/briefActions.ts` returns `shortLabel` (`'1h'`, `'6 PM'`, `'Tomorrow 8 AM'`) alongside existing `label` and `until`, with unit tests in `src/lib/brief.test.ts`
-- [ ] `BriefHead` shows `N done ✓` whenever `doneCount > 0` (both while items remain and when all clear), preserving the slim radar-green `data-clear="true"` state
-- [ ] Phone `Today.tsx` brief rows drop `.brief-num` and `⋯`, keep circular right-side `BriefCheck`, and render agent `<BriefLinks />` + `Make task` + `Snooze` in one clean wrapping `.brief-actions` row
-- [ ] Tapping `Make task` immediately creates a task due today and shows the 8-second `BriefUndo` bar; Undo restores the item as before
-- [ ] Tapping `Snooze` expands `snoozeOptions(now)` inline on that item only (`1h`, optional `6 PM`, `Tomorrow 8 AM`, `×`); picking an option snoozes the item with 8-second Undo, and tapping `×` or another item's `Snooze` collapses it cleanly
-- [ ] Desktop `TodayDesktop.tsx` continues working unchanged with `BriefMore` and `BriefActionSheet`
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/today-redesign/mockup.png`
-- [ ] `AGENTS.md` (Today section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `snoozeOptions(now)` in `src/lib/briefActions.ts` returns `shortLabel` (`'1h'`, `'6 PM'`, `'Tomorrow 8 AM'`) alongside existing `label` and `until`, with unit tests in `src/lib/brief.test.ts`
+- [x] `BriefHead` shows `N done ✓` whenever `doneCount > 0` (both while items remain and when all clear), preserving the slim radar-green `data-clear="true"` state
+- [x] Phone `Today.tsx` brief rows drop `.brief-num` and `⋯`, keep circular right-side `BriefCheck`, and render agent `<BriefLinks />` + `Make task` + `Snooze` in one clean wrapping `.brief-actions` row
+- [x] Tapping `Make task` immediately creates a task due today and shows the 8-second `BriefUndo` bar; Undo restores the item as before
+- [x] Tapping `Snooze` expands `snoozeOptions(now)` inline on that item only (`1h`, optional `6 PM`, `Tomorrow 8 AM`, `×`); picking an option snoozes the item with 8-second Undo, and tapping `×` or another item's `Snooze` collapses it cleanly
+- [x] Desktop `TodayDesktop.tsx` continues working unchanged with `BriefMore` and `BriefActionSheet`
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812 and 390×844 in both Light and Dark themes against `.scratch/today-redesign/mockup.png`
+- [x] `AGENTS.md` (Today section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+
+## Comments
+- 2026-12-06: Built on t3/today-redesign, PR #93.
