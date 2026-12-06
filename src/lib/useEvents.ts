@@ -128,5 +128,3 @@ export function useSyncNow(sync: SyncState) {
 
   return { syncing, failed, syncNow }
 }
-
-export type SyncControl = ReturnType<typeof useSyncNow>
