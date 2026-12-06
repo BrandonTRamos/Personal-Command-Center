@@ -245,27 +245,41 @@ function shortAgo(then: Date, now: Date): string {
   }
 }
 
-function syncPillText(sync: SyncState, now: Date, press: { syncing: boolean; failed: boolean }): string {
+type SyncPress = { syncing: boolean; failed: boolean }
+type CompactSync = { text: string; tone: 'ok' | 'error' | 'idle'; label: string }
+type SyncWords = { waiting: string; demo: string; synced: (ago: string) => string }
+
+function compactText(sync: SyncState, now: Date, press: SyncPress, words: SyncWords): string {
   if (press.syncing) return 'Syncing…'
   if (press.failed) return 'Sync failed'
   switch (sync.kind) {
     case 'error':
       return 'Sync error'
     case 'waiting':
-      return 'Waiting'
+      return words.waiting
     case 'demo':
-      return 'Demo'
+      return words.demo
     case 'ok':
-      return `Synced ${shortAgo(sync.syncedAt, now)}`
+      return words.synced(shortAgo(sync.syncedAt, now))
   }
 }
 
-/** Compact sync pill label for the phone Calendar header, with the full status line as its accessible label. */
-export function syncPillLabel(
-  sync: SyncState,
-  now: Date,
-  press: { syncing: boolean; failed: boolean },
-): { text: string; tone: 'ok' | 'error' | 'idle'; label: string } {
+/** A few words for the sync state, in the wording of the place it's shown; the full status line is its label. */
+function compactSync(sync: SyncState, now: Date, press: SyncPress, words: SyncWords): CompactSync {
   const full = syncNowLabel(sync, now, press)
-  return { text: syncPillText(sync, now, press), tone: full.tone, label: full.text }
+  return { text: compactText(sync, now, press, words), tone: full.tone, label: full.text }
+}
+
+/** Compact sync pill label for the phone Calendar header, with the full status line as its accessible label. */
+export function syncPillLabel(sync: SyncState, now: Date, press: SyncPress): CompactSync {
+  return compactSync(sync, now, press, { waiting: 'Waiting', demo: 'Demo', synced: (ago) => `Synced ${ago}` })
+}
+
+/** The Calendar sync row on More: a few words beside the dot, with the full status line as its accessible label. */
+export function syncRowLabel(sync: SyncState, now: Date, press: SyncPress): CompactSync {
+  return compactSync(sync, now, press, {
+    waiting: 'Waiting for first sync',
+    demo: 'Demo data',
+    synced: (ago) => (ago === 'now' ? 'Up to date' : `Synced ${ago} ago`),
+  })
 }

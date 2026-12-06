@@ -8,7 +8,7 @@ import { SettingsSheet } from './components/SettingsSheet'
 import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { SearchContext } from './lib/searchContext'
 import { TabBar } from './components/TabBar'
-import type { MobileTab, Page } from './components/tabs'
+import { mobileTabOf, type Page } from './components/tabs'
 import type { CalendarEvent } from './data/types'
 import { BuildBanner } from './components/BuildBanner'
 import { SaveErrorToast } from './components/SaveErrorToast'
@@ -58,7 +58,7 @@ function App() {
   const noteOpened = useCallback(() => setNoteId(null), [])
   const [houseJobId, setHouseJobId] = useState<string | null>(houseFromUrl)
   const houseOpened = useCallback(() => setHouseJobId(null), [])
-  const tab: MobileTab = page === 'aws' || page === 'orders' || page === 'netWorth' ? 'more' : page
+  const tab = mobileTabOf(page)
   const [briefingId, setBriefingId] = useState<string | null>(briefingFromUrl)
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
@@ -131,10 +131,12 @@ function App() {
   useBadgeSeen()
   // Mount the date field while the tap can still open the native picker.
   const openAdd = (due?: string) => flushSync(() => setAdding({ due }))
-  // Any other navigation forgets a Job a booked push asked House to open.
+  // Any other navigation forgets a Job a booked push asked House to open, and a note still waiting to open (one that
+  // hadn't loaded yet). Opening a note sets noteId after navigating, so it isn't lost.
   const changeTab = (next: Page | 'more') => {
     setTab(next)
     setHouseJobId(null)
+    setNoteId(null)
   }
   const goTo = (next: Page | 'more', day?: string) => {
     changeTab(next)
@@ -249,10 +251,21 @@ function App() {
           />
         )}
         {tab === 'briefings' && <Briefings api={briefings} onOpen={setBriefingId} />}
-        {(page === 'more' || page === 'aws') && <More onNavigate={goTo} />}
+        {(page === 'more' || page === 'aws') && (
+          <More
+            active={page === 'more'}
+            onNavigate={goTo}
+            notes={notesApi.notes}
+            followUps={notesApi.followUps}
+            allTasks={allTasks}
+            onOpenSettings={() => setSettingsOpen(true)}
+            sync={sync}
+            now={now}
+          />
+        )}
         {page === 'notes' && (
           <Suspense fallback={<div className="screen">Loading notes…</div>}>
-            <Notes api={notesApi} tasks={briefTasks} categories={categories} openNoteId={noteId} onOpened={noteOpened} />
+            <Notes api={notesApi} tasks={briefTasks} categories={categories} openNoteId={noteId} onOpened={noteOpened} onBack={() => goTo('more')} />
           </Suspense>
         )}
         {page === 'orders' && (
@@ -265,9 +278,9 @@ function App() {
             <NetWorth tasks={tasks} onAddTask={add} onBack={() => goTo('more')} />
           </Suspense>
         )}
-        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} openJobId={houseJobId} onOpened={houseOpened} /></Suspense>}
+        {page === 'house' && <Suspense fallback={<div className="screen">Loading home care…</div>}><House api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} openJobId={houseJobId} onOpened={houseOpened} onBack={() => goTo('more')} /></Suspense>}
       </main>
-      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings, notes: research.length > 0 }} />
+      <TabBar active={tab} onChange={(next) => goTo(next)} dots={{ briefings: unreadBriefings, more: research.length > 0 }} />
       <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
       {/* The iPhone app has no service worker: TestFlight brings its new versions (vite.config.ts), so it shows the
           build banner instead of the Refresh banner. The mode is checked here, not through a shared constant, so the

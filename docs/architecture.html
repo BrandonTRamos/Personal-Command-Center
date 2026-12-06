@@ -399,15 +399,17 @@ const FEATURES = [
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, Notes, House, More. More opens Orders, Net worth and the AWS dashboard; AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
-    edges: [],
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). Under them a utility card: Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
+    edges: ['pwa>appsync', 'appsync>calendarSync'],
     extra: ['pwa'],
     flow: [
-      'Mobile and desktop use separate tab lists. Briefings has its unread dot, and Notes a dot while research or an answer is unopened.',
-      'Orders and Net worth keep More selected and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
+      'Mobile and desktop use separate tab lists. Briefings has its unread dot, and More a dot while a note\'s research or an answer is unopened.',
+      'Notes, House, Orders and Net worth keep More selected (mobileTabOf in tabs.ts, also when opened from a push, the research pill or Search) and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
+      'The hub\'s tiles come from moreHub.ts (pure, tested): Notes and House from what App already has loaded; Orders, Net worth and AWS from the copies saved on the device (useMoreCache.ts reads dataCache each time More is shown, so Back from the AWS page shows what it just loaded), so the tiles make no request of their own and never run the AWS check (each cost fetch is a $0.01 Cost Explorer request). A tile with nothing saved yet describes its page instead. Net worth shows only how many Accounts and how many are out of date, never an amount.',
+      'The utility card: Notifications & Settings reads this device\'s push state through push.ts each time More is shown (pushState, the same check Settings makes; Web push or Apple push) and follows it (followPushState over pushAnnounce.ts: the Settings toggle and its checks announce what they find, and a slower check never undoes a newer change), shown by pushRowLabel ("Push on", "Push off", else "Settings"). Appearance writes the theme with setThemePref. Calendar sync shows syncRowLabel ("Synced 2m ago", "Up to date", "Syncing…") and a tap runs useSyncNow, the syncCalendars mutation that starts calendar-sync. App updates stay with the Refresh / TestFlight banners.',
       'Navigation runs locally; Notes, Orders, House and AWS keep their own data paths and lazy-loaded screens.',
     ],
-    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/App.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
+    files: ['src/components/tabs.ts', 'src/components/TabBar.tsx', 'src/screens/More.tsx', 'src/lib/moreHub.ts', 'src/lib/useMoreCache.ts', 'src/data/mockMoreHub.ts', 'src/lib/events.ts', 'src/lib/push.ts', 'src/lib/pushAnnounce.ts', 'src/lib/theme.ts', 'src/App.tsx', 'src/screens/Notes.tsx', 'src/screens/House.tsx', 'src/components/SettingsSheet.tsx'],
   },
   // Today
   {
@@ -527,7 +529,7 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: the House tab; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
@@ -623,7 +625,7 @@ const FEATURES = [
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',
-    what: 'One card per note, newest first, with who wrote it and when. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: the Notes tab; desktop: Notes in the sidebar.',
+    what: 'One card per note, newest first, with who wrote it and when. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: More > Notes; desktop: Notes in the sidebar.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_note (key needs the add_note permission); the endpoint checks it with checkNote and writes a Note row with source set to the agent.',

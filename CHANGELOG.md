@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-06
 
 ### Changed
+- On the phone, More is now a dashboard of live tiles instead of a plain list: Notes, House, Orders and Net worth in a 2×2 grid, then a wide AWS dashboard card. Each says what needs you at a glance: new research on Notes, overdue or booked jobs on House, coloured dots for orders on the way, how many Net worth accounts are out of date (never any amounts), and EC2, deploys and the month's AWS cost with a coloured dot. Orders, Net worth and AWS show what was last loaded on the phone, so More never makes a paid AWS cost request.
+- On the phone, the tab bar now has five tabs instead of seven: Today, Calendar, Tasks, Briefings and More, so each one is wider and its label a little larger. Notes and House moved into More, with a "< More" button at the top to go back. While a note has new research or an answer you haven't opened, the dot now shows on More. The desktop sidebar is unchanged.
 - On the phone, Today now has a day bar above its cards: Today, Tomorrow and arrows to step through days, in step with swiping sideways, and a "+ Add task" button that adds a task due on the day shown. The day's tasks now come first, with the schedule right below them, so today's tasks show without scrolling as far.
 - On the phone, Today's top is tighter: the date and greeting share one small line ("SAT, DEC 5 · GOOD MORNING"), and only the Settings and Search buttons sit beside it. The Light / Dark / System choice moved to a new Appearance switch at the top of Settings.
 - Today's Up next card now has its calendar's colour down its left edge, names the calendar beside the time and place, and marks the current time in the accent colour.
@@ -21,12 +23,18 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On Net worth, the "needs updating" notice is now a red banner you can tap. It names the account and how long it's been ("Student loan out of date (2 mo)"), or says how many need updating when there are several, and tapping it opens that account straight away so you can enter a new balance without scrolling down to it. With several, it opens the one to do first (a new account with no balance, then the one updated longest ago); once you save a balance it moves on to the next, and it disappears when everything is up to date.
 
 ### Fixed
+- On the phone's More screen, the AWS dashboard card now shows what the AWS page just loaded when you come back from it, instead of what it said before you opened it.
+- On the phone's More screen, Notifications & Settings now keeps up with Settings: checking again after "Unable to verify", or finding notifications were blocked, updates it straight away, and a slow check when More opens can no longer undo turning notifications on or off.
+- On the phone's More screen, the small orange and green status pills (like "1 researching") are darker in Light mode so they're easier to read.
+- On the phone's More screen, the House tile moves on to the new day at midnight, and Net worth no longer calls every account stale when the phone has saved your accounts but not yet their balances.
+- A note that was still loading when you left Notes no longer pops open the next time you go back to Notes.
 - In demo mode, Undo after snoozing a brief item now brings it back.
 - On Net worth, the 3M / 1Y / All switch is easier to tap (each choice answers to a full fingertip-sized area), the chart's bottom amount no longer runs into the "Today" date under it, and the "needs updating" banner shows a long account name in full on two lines instead of cutting off how long it's been. The banner also dims when you press it.
 - On Net worth, VoiceOver now reads the change line as words ("Up $12,400 (2.5%) since Dec 1", or "Up, amount hidden" with Hide amounts on) instead of reading out arrows and dots, and the Hide amounts button no longer says "pressed" alongside "Show amounts".
 - On the phone's Today screen, the day bar's arrows and the × that closes the snooze choices are easier to tap: each now answers to a full fingertip-sized area around it.
 
 ### Added
+- On the phone, More now ends with a small settings card: Notifications & Settings says whether notifications are on for this phone ("Push on" / "Push off") and opens Settings; Appearance switches between Auto, Light and Dark in one tap; and Calendar sync shows when the calendars last synced ("Synced 2m ago") and syncs them again when tapped.
 - When the event on Up next has a call link, a `Join Meet ↗` / `Join Zoom ↗` / `Join Teams ↗` button sits right on the card, so you can join in one tap; tapping anywhere else on the card still opens the event's details.
 
 ## 2026-12-05

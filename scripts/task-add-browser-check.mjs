@@ -39,7 +39,9 @@ try {
   await checkMobileDue('Tasks')
 
   await mobile.goto(url)
-  await tabs.getByRole('button', { name: /^Notes\b/ }).tap()
+  // Notes is reached through More on the phone.
+  await tabs.getByRole('button', { name: /^More\b/ }).tap()
+  await mobile.locator('.more-link').filter({ hasText: 'Notes' }).tap()
   await mobile.getByRole('button', { name: 'Make “Contractor quotes so far” a task' }).tap()
   await checkMobileDue('Notes')
 
