@@ -3,7 +3,7 @@ import type { Note, NoteFollowUp } from '../data/types'
 import {
   answerMeta, askedMeta, askLabel, canAskFollowUp, checkFindings, checkNote, checkQuestion, findingsMeta, followUpQueue,
   followUpRefusal, followUpsOf, latestResearchAt, newResearch, newResearchLabel, noteLabel, noteMeta, researchQueue, researchRefusal,
-  researchState, shownNotes, taskFromNote,
+  notesSummary, researchState, shownNotes, taskFromNote,
 } from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
@@ -227,5 +227,45 @@ describe('new research (Today pill)', () => {
   it('latestResearchAt takes the later of findings and answers', () => {
     expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T09:00:00.000Z')])).toBe('2026-11-20T10:00:00.000Z')
     expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2026-11-20T12:00:00.000Z')
+  })
+})
+
+describe('notesSummary', () => {
+  const ready = (id: string, over: Partial<Note> = {}) =>
+    note({ id, research: true, findings: 'Found it', researchedAt: '2026-11-20T10:00:00.000Z', ...over })
+  const asked = (id: string, noteId: string, answeredAt?: string): NoteFollowUp => ({
+    id,
+    noteId,
+    question: 'And?',
+    createdAt: '2026-11-20T11:00:00.000Z',
+    ...(answeredAt ? { answer: 'Yes', answeredBy: 'Research agent', answeredAt } : {}),
+  })
+
+  it('counts the notes', () => {
+    expect(notesSummary([], [])).toBe('0 notes')
+    expect(notesSummary([note({ id: 'a' })], [])).toBe('1 note')
+    expect(notesSummary([note({ id: 'a' }), note({ id: 'b' })], [])).toBe('2 notes')
+  })
+
+  it('says when research is ready to read', () => {
+    const list = [ready('a'), note({ id: 'b' }), note({ id: 'c' }), note({ id: 'd' }), note({ id: 'e' })]
+    expect(notesSummary(list, [])).toBe('5 notes · 1 research ready')
+    expect(notesSummary([ready('a'), ready('b'), note({ id: 'c' })], [])).toBe('3 notes · 2 research ready')
+  })
+
+  it('says "answer ready" when the one new thing is an answer', () => {
+    const seen = ready('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    expect(notesSummary([seen, note({ id: 'b' })], [asked('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2 notes · 1 answer ready')
+  })
+
+  it('counts research still being worked on when nothing new is ready', () => {
+    const seen = ready('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
+    const list = [seen, note({ id: 'b', research: true }), note({ id: 'c', research: true }), note({ id: 'd' }), note({ id: 'e' })]
+    expect(notesSummary(list, [asked('q1', 'a')])).toBe('5 notes · 2 researching')
+    expect(notesSummary([seen, note({ id: 'b' })], [])).toBe('2 notes')
+  })
+
+  it('puts ready research ahead of research being worked on', () => {
+    expect(notesSummary([ready('a'), note({ id: 'b', research: true })], [])).toBe('2 notes · 1 research ready')
   })
 })

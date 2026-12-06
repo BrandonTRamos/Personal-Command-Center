@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
@@ -11,12 +11,15 @@ import { NoteSheet } from '../components/NoteSheet'
 import { toISODate } from '../lib/dates'
 import {
   canAskFollowUp,
+  checkNote,
   findingsMeta,
   followUpsOf,
   latestResearchAt,
   newResearch,
   noteLabel,
   noteMeta,
+  NOTE_TEXT_MAX,
+  notesSummary,
   researchState,
   taskFromNote,
 } from '../lib/notes'
@@ -110,7 +113,22 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   }
 
   const count = api.notes.length
-  const summary = api.ready ? `${count} ${count === 1 ? 'note' : 'notes'}` : 'Loading…'
+  const summary = api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'
+
+  // Quick capture: a one-line note (or research question) without opening the sheet.
+  const [draft, setDraft] = useState('')
+  const [draftResearch, setDraftResearch] = useState(false)
+  const captureRef = useRef<HTMLInputElement>(null)
+  const submitCapture = (event: FormEvent) => {
+    event.preventDefault()
+    const checked = checkNote({ text: draft })
+    if (!checked.ok) return
+    api.add({ text: checked.text, research: draftResearch })
+    setDraft('')
+    setDraftResearch(false)
+    // Add disappears with the text, so keep focus (and the phone keyboard) in the box for the next one.
+    captureRef.current?.focus()
+  }
 
   return (
     <>
@@ -137,6 +155,34 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
             <SearchButton />
           </div>
         </header>
+
+        <form className="note-capture" onSubmit={submitCapture}>
+          <input
+            ref={captureRef}
+            className="note-capture-input"
+            type="text"
+            placeholder="Jot a note or question…"
+            aria-label="Quick capture note"
+            maxLength={NOTE_TEXT_MAX}
+            enterKeyHint="done"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            type="button"
+            className="note-capture-research"
+            aria-pressed={draftResearch}
+            onClick={() => setDraftResearch((on) => !on)}
+          >
+            <SparkIcon size={13} />
+            Research
+          </button>
+          {draft.trim().length > 0 && (
+            <button type="submit" className="note-capture-add">
+              Add
+            </button>
+          )}
+        </form>
 
         {moved && (
           <div className="task-undo" role="status">
@@ -180,7 +226,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         ) : (
           api.ready && (
             <div className="empty">
-              No notes yet. Tap + to write one; agents can add them too.
+              No notes yet. Jot one above, or tap + for a longer one; agents can add them too.
             </div>
           )
         )}

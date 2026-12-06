@@ -548,6 +548,59 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
 
 /* ---------- Notes ---------- */
 
+/* Quick capture under the Notes header: a one-line note, Research on or off, Add (or Enter) saves it. */
+.note-capture {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+.note-capture:focus-within { border-color: var(--link); }
+.note-capture-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* avoids iOS zoom-on-focus */
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.note-capture-input::placeholder { color: var(--text-2); font-weight: 500; }
+.note-capture-research,
+.note-capture-add {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Stretch each pill's touch area to 44px tall without growing the bar. */
+.note-capture-research::after,
+.note-capture-add::after { content: ''; position: absolute; inset: -7px 0; }
+.note-capture-research { gap: 4px; padding: 0 11px 0 9px; background: var(--chip); color: var(--text-2); }
+.note-capture-research[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--link) 12%, var(--card));
+  color: var(--link);
+}
+.note-capture-add { padding: 0 14px; background: var(--ink); color: var(--on-ink); font-weight: 800; }
+.note-capture-research:active,
+.note-capture-add:active { opacity: 0.6; }
 .note-list { display: flex; flex-direction: column; gap: 12px; }
 .note-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 4px; }
 .note-card:has(.row-open:active) { background: var(--press); }

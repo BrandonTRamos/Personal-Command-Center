@@ -207,3 +207,16 @@ export function newResearchLabel(items: NewResearch[]): string {
   if (items.length === 1) return items[0].kind === 'answer' ? 'Answer ready' : 'Research ready'
   return `${items.length} research updates`
 }
+
+/**
+ * The Notes header: "5 notes", then what needs a look: "· 2 research ready" ("· 1 answer ready" when the one new thing
+ * is a follow-up answer), else "· 1 researching" while research is still being worked on.
+ */
+export function notesSummary(notes: Note[], followUps: NoteFollowUp[]): string {
+  const base = `${notes.length} ${notes.length === 1 ? 'note' : 'notes'}`
+  const fresh = newResearch(notes, followUps)
+  if (fresh.length === 1 && fresh[0].kind === 'answer') return `${base} · 1 answer ready`
+  if (fresh.length > 0) return `${base} · ${fresh.length} research ready`
+  const pending = notes.filter((n) => researchState(n) === 'requested').length
+  return pending > 0 ? `${base} · ${pending} researching` : base
+}
