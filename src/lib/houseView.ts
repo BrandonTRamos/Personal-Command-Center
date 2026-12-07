@@ -1,7 +1,10 @@
-// What the House screen says about the checklist as a whole: its header line and the hero's seasonal rhythm.
-// Pure: no DOM or AWS imports, so it stays testable.
-import type { MaintenanceGroup, maintenanceSections } from './maintenance'
-import { appointmentLabel } from './booking'
+// What the House screen says about the checklist as a whole (its header line and the hero's seasonal rhythm) and
+// about each job row (its pills, the line under its title and whom to call). Pure: no DOM or AWS imports, so it stays testable.
+import type { HomeFact, Task, Vendor } from '../data/types'
+import { factsForArea } from './homeFacts'
+import { maintenanceOpenTask, maintenanceStatus, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
+import { appointmentLabel, bookingVendorOf, isBooked, isToBook } from './booking'
+import { followUpLabel, isWaiting, waitingLabel } from './waiting'
 
 type Sections = ReturnType<typeof maintenanceSections>
 
@@ -70,4 +73,107 @@ export function houseHero(groups: MaintenanceGroup[], sections: Sections, today:
   const next = sections.coming[0]?.current
   if (next) return { headline: 'Your next jobs are lined up.', detail: `${active} · Next up ${appointmentLabel({ due: next.due }, today)}` }
   return { headline: sections.needsScheduling.length ? 'Start with a first date.' : 'Your home, on your schedule.', detail: active }
+}
+
+/** The vendor a row's Call button rings: the booked one, else the usual one, with a phone number; none while an agent arranges it. */
+export function rowCallVendor(group: MaintenanceGroup, vendors: Vendor[]): Vendor | null {
+  const task = group.current
+  if (group.archived || !task) return null
+  if (isToBook(task) && task.booker === 'agent') return null
+  const vendor = bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
+  return vendor?.phone?.trim() ? vendor : null
+}
+
+// Words too common in Job titles to tie a fact to a Job.
+const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'your', 'from', 'that', 'this', 'check', 'test', 'clean', 'look', 'make', 'sure', 'around', 'when', 'have', 'into', 'every', 'about', 'most', 'more'])
+const keywords = (text: string) => new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4 && !STOP_WORDS.has(w)))
+const isYesNo = (value: string) => /^(yes|no)$/i.test(value.trim())
+
+/** `text` cut on a word boundary so it, with its "…", is at most `max` characters. */
+function capWords(text: string, max: number): string {
+  if (text.length <= max) return text
+  let out = ''
+  for (const word of text.split(/\s+/)) {
+    const next = out ? `${out} ${word}` : word
+    if (next.length > max - 1) break
+    out = next
+  }
+  return `${out || text.slice(0, max - 1)}…`
+}
+
+/**
+ * A short Home fact for a job row's meta line ("Filter 16×25×1", "Rheem 50 gal gas"): the fact in the Job's area
+ * sharing the most words with its title, else the area's only fact. Yes/No facts belong in the details, never here.
+ */
+export function rowHomeFactHint(task: Pick<Task, 'title' | 'maintenanceArea'>, facts: HomeFact[]): string | null {
+  const areaFacts = factsForArea(facts, task.maintenanceArea).filter(f => !isYesNo(f.value))
+  if (!areaFacts.length) return null
+  const title = keywords(task.title)
+  let best: HomeFact | null = null
+  let bestScore = 0
+  for (const f of areaFacts) {
+    const score = [...keywords(`${f.label} ${f.value}`)].filter(w => title.has(w)).length
+    if (score > bestScore) { best = f; bestScore = score }
+  }
+  const chosen = best ?? (areaFacts.length === 1 ? areaFacts[0] : null)
+  if (!chosen) return null
+  const value = chosen.value.trim()
+  if (value.length > 12) return capWords(value.split(',')[0].trim(), 28)
+  const size = chosen.label.trim().match(/(\S+)\s+size$/i)
+  if (size) return `${size[1][0].toUpperCase()}${size[1].slice(1)} ${value}`
+  return capWords(`${chosen.label.trim()}: ${value}`, 32)
+}
+
+/**
+ * The line under a job row's title: area · how often · the booked (else usual) vendor, or, with no vendor, a matching
+ * Home fact to show emphasised after it. Never both, so the line stays on one line on a phone.
+ */
+export function rowMetaLine(group: MaintenanceGroup, vendors: Vendor[], facts: HomeFact[]): { base: string; fact: string | null } {
+  const task = maintenanceOpenTask(group)
+  const vendor = !group.archived && group.current ? (bookingVendorOf(group.current, vendors) ?? usualVendorOf(group, vendors))?.name : undefined
+  const base = [task.maintenanceArea, task.maintenanceFrequency, vendor].filter(Boolean).join(' · ')
+  return { base, fact: vendor ? null : rowHomeFactHint(task, facts) }
+}
+
+/** A job row pill's colour: red overdue, green booked, purple an agent arranging it, amber waiting on something, else grey. */
+export type HousePillTone = 'over' | 'booked' | 'agent' | 'wait' | 'neutral'
+export type HousePill = {
+  id: string
+  label: string
+  tone: HousePillTone
+  /** A leading icon: a check for Booked, a spark for an agent's booking. */
+  icon?: 'check' | 'spark'
+}
+
+/** "Nov 1", with the year when it isn't `today`'s. */
+const shortDate = (date: string, today: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
+
+/**
+ * A job row's pills, most urgent first: Archived or Scheduling next…; Overdue (kept beside a booking, so urgency is
+ * never hidden); Booked, an agent's booking or To book, else when it's due or what it needs; waiting on someone and
+ * its follow-up day; then who does it (DIY, Pro or a mixed imported label).
+ */
+export function rowStatusPills(group: MaintenanceGroup, today: string, now: Date): HousePill[] {
+  const task = maintenanceOpenTask(group)
+  const pills: HousePill[] = []
+  const current = group.current
+  if (group.archived) pills.push({ id: 'archived', label: 'Archived', tone: 'neutral' })
+  else if (group.pending) pills.push({ id: 'pending', label: 'Scheduling next…', tone: 'wait' })
+  else if (current) {
+    const { status } = maintenanceStatus(group, today)
+    if (status === 'overdue') pills.push({ id: 'overdue', label: `Overdue · ${shortDate(current.due!, today)}`, tone: 'over' })
+    if (isBooked(current)) pills.push({ id: 'booked', label: `Booked · ${appointmentLabel(current, today)}`, tone: 'booked', icon: 'check' })
+    else if (isToBook(current)) pills.push(current.booker === 'agent'
+      ? { id: 'booking', label: `${current.bookingBy || 'Agent'} booking`, tone: 'agent', icon: 'spark' }
+      : { id: 'booking', label: 'To book', tone: 'wait' })
+    else if (status === 'due_today') pills.push({ id: 'due', label: 'Due today', tone: 'wait' })
+    else if (status === 'due_soon' || status === 'later') pills.push({ id: 'due', label: `Due ${shortDate(current.due!, today)}`, tone: 'neutral' })
+    else if (status === 'needs_scheduling') pills.push({ id: 'due', label: current.maintenanceFrequency === 'Every few years' && !current.repeat ? 'Needs interval' : 'Needs date', tone: 'neutral' })
+    if (isWaiting(current)) {
+      pills.push({ id: 'waiting', label: waitingLabel(current, now), tone: 'wait' })
+      if (current.followUp) pills.push({ id: 'follow-up', label: followUpLabel(current.followUp, now), tone: 'wait' })
+    }
+  }
+  if (task.maintenanceWho) pills.push({ id: 'who', label: task.maintenanceWho, tone: 'neutral' })
+  return pills
 }

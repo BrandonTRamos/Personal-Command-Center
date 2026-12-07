@@ -31,11 +31,11 @@
 
 **Status:** pending
 
-- [ ] `rowCallVendor`, `rowHomeFactHint`, `rowMetaLine`, and `rowStatusPills` in `src/lib/houseView.ts` handle all booking, overdue, waiting, DIY/Pro, vendor-phone, and Home Fact matching edge cases, with unit tests in `src/lib/houseView.test.ts`
-- [ ] `src/screens/House.tsx` renders accessible non-nested `.house-row` containers (`<button className="house-row-main">` + sibling `<a className="house-call-btn" href="tel:...">`) across `Upcoming` and `Checklist`
-- [ ] `src/house.css` styles `.house-pills`, `.house-pill[data-tone=...]`, `.house-row-fact`, and `.house-call-btn` (≥ 44×44 touch target) using only CSS tokens with distinct tones in both Light and Dark themes
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/house-redesign/mockup.png` (Booked + Call button on Chimney check, Agent booking + chevron on AC service, inline `Filter 16×25×1` on air filter)
-- [ ] `AGENTS.md` (House section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `rowCallVendor`, `rowHomeFactHint`, `rowMetaLine`, and `rowStatusPills` in `src/lib/houseView.ts` handle all booking, overdue, waiting, DIY/Pro, vendor-phone, and Home Fact matching edge cases, with unit tests in `src/lib/houseView.test.ts`
+- [x] `src/screens/House.tsx` renders accessible non-nested `.house-row` containers (`<button className="house-row-main">` + sibling `<a className="house-call-btn" href="tel:...">`) across `Upcoming` and `Checklist`
+- [x] `src/house.css` styles `.house-pills`, `.house-pill[data-tone=...]`, `.house-row-fact`, and `.house-call-btn` (≥ 44×44 touch target) using only CSS tokens with distinct tones in both Light and Dark themes
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/house-redesign/mockup.png` (Booked + Call button on Chimney check, Agent booking + chevron on AC service, inline `Filter 16×25×1` on air filter)
+- [x] `AGENTS.md` (House section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments

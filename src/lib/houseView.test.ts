@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Task } from '../data/types'
-import { maintenanceGroups, maintenanceSections, maintenanceSeed } from './maintenance'
-import { houseHero, houseSummary, seasonalRhythm } from './houseView'
+import type { HomeFact, Task, Vendor } from '../data/types'
+import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
+import { houseHero, houseSummary, rowCallVendor, rowHomeFactHint, rowMetaLine, rowStatusPills, seasonalRhythm } from './houseView'
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
@@ -99,5 +99,159 @@ describe('houseHero', () => {
   })
   it('asks for a first date when nothing is dated', () => {
     expect(hero([{ ...seed[0], due: null }])).toEqual({ headline: 'Start with a first date.', detail: '1 active job' })
+  })
+})
+
+// One Job's group from its open occurrence (plus optional history), as House builds it.
+const job = (title: string, change: Partial<Task> = {}, history: Task[] = []): MaintenanceGroup => {
+  const task = { ...seed.find(t => t.title === title)!, ...change }
+  return maintenanceGroups([task, ...history]).find(g => g.id === task.maintenanceId)!
+}
+const airFilter = 'Check the heating/cooling air filter'
+const acService = 'Air conditioning service'
+const chimney = 'Chimney check (if you have a fireplace)'
+const heater = 'Flush the water heater and test its pressure-relief valve'
+const vendors: Vendor[] = [
+  { id: 'v1', name: 'Lawn Doctor', phone: '(555) 201-4410' },
+  { id: 'v2', name: 'Pine State Heating & Air', phone: '(555) 318-0099' },
+  { id: 'v3', name: 'Chimney Sweeps of Maine', phone: '(555) 772-1200 ext. 3' },
+  { id: 'v4', name: 'Email only', email: 'hi@example.com', phone: '  ' },
+]
+
+describe('rowCallVendor', () => {
+  it('offers the booked vendor first, else the usual one', () => {
+    expect(rowCallVendor(job(chimney, { bookingState: 'booked', due: '2026-11-11', dueTime: '09:00', bookingVendorId: 'v3', usualVendorId: 'v1' }), vendors)?.id).toBe('v3')
+    expect(rowCallVendor(job(chimney, { usualVendorId: 'v1' }), vendors)?.id).toBe('v1')
+    expect(rowCallVendor(job(chimney, { bookingState: 'to_book', booker: 'brandon', usualVendorId: 'v2' }), vendors)?.id).toBe('v2')
+  })
+  it('offers nothing without a vendor, or one without a phone number', () => {
+    expect(rowCallVendor(job(chimney), vendors)).toBeNull()
+    expect(rowCallVendor(job(chimney, { usualVendorId: 'v4' }), vendors)).toBeNull()
+    expect(rowCallVendor(job(chimney, { usualVendorId: 'gone' }), vendors)).toBeNull()
+  })
+  it('offers nothing while an agent is arranging the booking', () => {
+    expect(rowCallVendor(job(acService, { bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v2' }), vendors)).toBeNull()
+  })
+  it('offers nothing on an archived Job', () => {
+    expect(rowCallVendor(job(chimney, { usualVendorId: 'v1', maintenanceArchived: true }), vendors)).toBeNull()
+  })
+})
+
+const fact = (id: string, label: string, value: string, area: string): HomeFact => ({ id, label, value, area })
+const facts: HomeFact[] = [
+  fact('hf1', 'Furnace filter size', '16×25×1', 'Heating & cooling'),
+  fact('hf2', 'Furnace model', 'Carrier 59SC5, installed 2018', 'Heating & cooling'),
+  fact('hf3', 'Water heater', 'Rheem 50 gal gas, installed 2019', 'Plumbing / water heater'),
+  fact('hf4', 'Wood-burning fireplace', 'Yes', 'Fireplace / chimney'),
+]
+const task = (title: string) => seed.find(t => t.title === title)!
+
+describe('rowHomeFactHint', () => {
+  it('picks the fact sharing a word with the title and shortens a size', () => {
+    expect(rowHomeFactHint(task(airFilter), facts)).toBe('Filter 16×25×1')
+  })
+  it('leaves out facts that share no word with the title when the area has several', () => {
+    expect(rowHomeFactHint(task(acService), facts)).toBeNull()
+  })
+  it('uses an area’s only fact, cut before its first comma', () => {
+    expect(rowHomeFactHint(task(heater), facts)).toBe('Rheem 50 gal gas')
+  })
+  it('never shows a bare Yes or No', () => {
+    expect(rowHomeFactHint(task(chimney), facts)).toBeNull()
+    expect(rowHomeFactHint(task(chimney), [fact('a', 'Chimney cap', 'No', 'Fireplace / chimney')])).toBeNull()
+  })
+  it('is null when the area has no facts, and matches the area ignoring case', () => {
+    expect(rowHomeFactHint(task(airFilter), [])).toBeNull()
+    expect(rowHomeFactHint(task(airFilter), [fact('a', 'Filter size', '20×20×1', 'heating & COOLING')])).toBe('Filter 20×20×1')
+  })
+  it('caps a long value on a word boundary', () => {
+    const long = fact('a', 'Water heater', 'Bradford White tankless condensing unit', 'Plumbing / water heater')
+    expect(rowHomeFactHint(task(heater), [long])).toBe('Bradford White tankless…')
+  })
+  it('labels a short value that isn’t a size', () => {
+    const brand = fact('a', 'Panel brand', 'Square D', 'Electrical')
+    expect(rowHomeFactHint(task('Look at the breaker box'), [brand])).toBe('Panel brand: Square D')
+  })
+})
+
+describe('rowMetaLine', () => {
+  it('shows the area, how often and a matching fact', () => {
+    expect(rowMetaLine(job(airFilter), vendors, facts)).toEqual({ base: 'Heating & cooling · Monthly', fact: 'Filter 16×25×1' })
+    expect(rowMetaLine(job(heater), vendors, facts)).toEqual({ base: 'Plumbing / water heater · Yearly', fact: 'Rheem 50 gal gas' })
+    expect(rowMetaLine(job(acService), vendors, facts)).toEqual({ base: 'Heating & cooling · Spring', fact: null })
+  })
+  it('names the booked, else usual, vendor in place of a fact', () => {
+    const booked = job(chimney, { bookingState: 'booked', due: '2026-11-11', dueTime: '09:00', bookingVendorId: 'v3', usualVendorId: 'v1' })
+    expect(rowMetaLine(booked, vendors, facts)).toEqual({ base: 'Fireplace / chimney · Fall · Chimney Sweeps of Maine', fact: null })
+    expect(rowMetaLine(job(airFilter, { usualVendorId: 'v2' }), vendors, facts)).toEqual({ base: 'Heating & cooling · Monthly · Pine State Heating & Air', fact: null })
+  })
+  it('names the vendor even while an agent arranges the booking, though there is no Call button', () => {
+    const agent = job(acService, { bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v2' })
+    expect(rowMetaLine(agent, vendors, facts).base).toBe('Heating & cooling · Spring · Pine State Heating & Air')
+  })
+  it('leaves the vendor off an archived Job', () => {
+    expect(rowMetaLine(job(airFilter, { usualVendorId: 'v2', maintenanceArchived: true }), vendors, facts)).toEqual({ base: 'Heating & cooling · Monthly', fact: 'Filter 16×25×1' })
+  })
+})
+
+const now = new Date('2026-11-08T12:00:00')
+const pills = (group: MaintenanceGroup) => rowStatusPills(group, today, now)
+const labels = (group: MaintenanceGroup) => pills(group).map(p => p.label)
+
+describe('rowStatusPills', () => {
+  it('shows an overdue Job’s date in red, then who does it', () => {
+    expect(pills(job(airFilter, { due: '2026-11-01' }))).toEqual([
+      { id: 'overdue', label: 'Overdue · Nov 1', tone: 'over' },
+      { id: 'who', label: 'DIY', tone: 'neutral' },
+    ])
+  })
+  it('shows a Booked appointment with a check', () => {
+    expect(pills(job(chimney, { bookingState: 'booked', due: '2026-11-11', dueTime: '09:00', bookingVendorId: 'v3' }))).toEqual([
+      { id: 'booked', label: 'Booked · Wed, Nov 11 · 9 AM', tone: 'booked', icon: 'check' },
+      { id: 'who', label: 'Pro', tone: 'neutral' },
+    ])
+  })
+  it('names the agent arranging a booking with a spark, and says To book when it’s Brandon’s to arrange', () => {
+    expect(pills(job(acService, { bookingState: 'to_book', booker: 'agent', bookingBy: 'House agent', due: '2027-04-01' }))[0])
+      .toEqual({ id: 'booking', label: 'House agent booking', tone: 'agent', icon: 'spark' })
+    expect(labels(job(acService, { bookingState: 'to_book', booker: 'agent', due: '2027-04-01' }))).toEqual(['Agent booking', 'Pro'])
+    expect(pills(job(acService, { bookingState: 'to_book', booker: 'brandon', due: '2027-04-01' }))[0])
+      .toEqual({ id: 'booking', label: 'To book', tone: 'wait' })
+  })
+  it('keeps Overdue beside To book or a Booked appointment that has passed', () => {
+    expect(labels(job(acService, { bookingState: 'to_book', booker: 'brandon', due: '2026-11-01' }))).toEqual(['Overdue · Nov 1', 'To book', 'Pro'])
+    expect(labels(job(chimney, { bookingState: 'booked', due: '2026-11-06', dueTime: '09:00' }))).toEqual(['Overdue · Nov 6', 'Booked · Fri, Nov 6 · 9 AM', 'Pro'])
+  })
+  it('says when an unbooked Job is due, with the year when it isn’t this year', () => {
+    expect(pills(job(airFilter, { due: today }))[0]).toEqual({ id: 'due', label: 'Due today', tone: 'wait' })
+    expect(pills(job(airFilter, { due: '2026-11-12' }))[0]).toEqual({ id: 'due', label: 'Due Nov 12', tone: 'neutral' })
+    expect(labels(job(acService, { due: '2027-04-01' }))[0]).toBe('Due Apr 1, 2027')
+  })
+  it('asks for a date, or for an interval on an every-few-years Job', () => {
+    expect(pills(job(airFilter, { due: null }))[0]).toEqual({ id: 'due', label: 'Needs date', tone: 'neutral' })
+    expect(labels(job('Full professional home inspection', { due: null }))).toEqual(['Needs interval', 'Pro'])
+    expect(labels(job('Full professional home inspection', { due: null, repeat: 'FREQ=YEARLY;INTERVAL=4' }))[0]).toBe('Needs date')
+  })
+  it('shows who a Job is waiting on, and its follow-up day as a pill of its own', () => {
+    const waiting = job(chimney, { due: '2026-11-20', waitingSince: '2026-11-05T12:00:00.000Z', waitingOn: 'Plumber', followUp: '2026-11-10' })
+    expect(pills(waiting)).toEqual([
+      { id: 'due', label: 'Due Nov 20', tone: 'neutral' },
+      { id: 'waiting', label: 'Waiting on Plumber · 3 days', tone: 'wait' },
+      { id: 'follow-up', label: 'Follow up Tue, Nov 10', tone: 'wait' },
+      { id: 'who', label: 'Pro', tone: 'neutral' },
+    ])
+    expect(labels(job(chimney, { due: '2026-11-20', waitingSince: '2026-11-08T09:00:00.000Z' }))).toEqual(['Due Nov 20', 'Waiting · since today', 'Pro'])
+  })
+  it('shows mixed imported labels as they are', () => {
+    expect(labels(job(heater, { due: '2026-12-01' }))).toEqual(['Due Dec 1', 'DIY or Pro'])
+  })
+  it('says Archived alone, without a due date, booking or waiting', () => {
+    expect(labels(job(airFilter, { due: '2026-11-01', maintenanceArchived: true, bookingState: 'to_book', waitingSince: '2026-11-05T12:00:00.000Z' }))).toEqual(['Archived', 'DIY'])
+  })
+  it('says Scheduling next… while the next occurrence waits on a retry', () => {
+    const done = { ...task(airFilter), done: true, doneAt: '2026-11-01', maintenanceError: 'failed' }
+    const group = maintenanceGroups([done]).find(g => g.id === done.maintenanceId)!
+    expect(group.pending).toBe(true)
+    expect(pills(group)).toEqual([{ id: 'pending', label: 'Scheduling next…', tone: 'wait' }, { id: 'who', label: 'DIY', tone: 'neutral' }])
   })
 })

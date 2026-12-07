@@ -7,14 +7,12 @@ import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
-import { bookingSummary } from '../lib/booking'
-import { followUpLabel, isWaiting, waitingLabel } from '../lib/waiting'
 import { anchorFillDue, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
-import { houseHero, houseSummary, seasonalRhythm } from '../lib/houseView'
+import { houseHero, houseSummary, rowCallVendor, rowMetaLine, rowStatusPills, seasonalRhythm } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { CalendarIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon, SparkIcon } from '../components/Icons'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { MaintenanceDetails } from '../components/MaintenanceDetails'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
@@ -102,11 +100,21 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
     setBusy(false); setImportError(!ok)
   }
   const openGroup = (group: MaintenanceGroup) => setOpenId(maintenanceOpenTask(group).id)
+  // A job row: the main button opens its details; a sibling Call link (never nested in the button) rings its vendor.
   const row = (group: MaintenanceGroup) => {
     const task = maintenanceOpenTask(group)
-    return <button key={group.id} type="button" className="house-row" onClick={() => openGroup(group)} data-selected={selected?.id === task.id}>
-      <span className="house-row-body"><strong>{task.title}</strong><span>{task.maintenanceArea} · {task.maintenanceFrequency} · {task.maintenanceWho}</span><small data-overdue={!!task.due && task.due < today}>{group.archived ? 'Archived' : group.pending ? 'Scheduling next occurrence…' : task.due ? `Due ${maintenanceDate(task.due)}` : task.maintenanceFrequency === 'Every few years' && !task.repeat ? 'Needs interval & scheduling' : 'Needs scheduling'}</small>{!group.archived && group.current?.bookingState && <small className="house-booking" data-booking={group.current.bookingState}>{bookingSummary(group.current, vendors.vendors, today)}</small>}{!group.archived && group.current && isWaiting(group.current) && <small className="house-waiting">{waitingLabel(group.current, now)}{group.current.followUp && ` · ${followUpLabel(group.current.followUp, now)}`}</small>}</span><ChevronRightIcon size={17} />
-    </button>
+    const meta = rowMetaLine(group, vendors.vendors, homeFacts.facts)
+    const callVendor = rowCallVendor(group, vendors.vendors)
+    return <div key={group.id} className="house-row house-job" data-selected={selected?.id === task.id}>
+      <button type="button" className="house-row-main" onClick={() => openGroup(group)}>
+        <span className="house-row-body"><strong>{task.title}</strong>
+          <span className="house-row-meta">{meta.base}{meta.fact && <> · <em className="house-row-fact">{meta.fact}</em></>}</span>
+          <span className="house-pills">{rowStatusPills(group, today, now).map(p => <span key={p.id} className="house-pill" data-tone={p.tone}>{p.icon === 'check' ? <CheckIcon size={11} /> : p.icon === 'spark' ? <SparkIcon size={11} /> : null}{p.label}</span>)}</span>
+        </span>
+        {!callVendor && <ChevronRightIcon size={17} />}
+      </button>
+      {callVendor && <a href={phoneHref(callVendor.phone!)} className="house-call-btn" aria-label={`Call ${callVendor.name}, ${callVendor.phone}`}><PhoneIcon size={16} /></a>}
+    </div>
   }
   const list = (label: string, items: MaintenanceGroup[]) => items.length > 0 && <section className="house-group"><h2>{label}<span>{items.length}</span></h2><div className="house-list">{items.map(row)}</div></section>
   const rhythm = seasonalRhythm(groups, today)
