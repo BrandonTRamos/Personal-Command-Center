@@ -29,7 +29,7 @@
 
 **Blocked by:** 01 (`issues/01-header-and-seasonal-rhythm-hero.md`)
 
-**Status:** pending
+**Status:** done
 
 - [x] `rowCallVendor`, `rowHomeFactHint`, `rowMetaLine`, and `rowStatusPills` in `src/lib/houseView.ts` handle all booking, overdue, waiting, DIY/Pro, vendor-phone, and Home Fact matching edge cases, with unit tests in `src/lib/houseView.test.ts`
 - [x] `src/screens/House.tsx` renders accessible non-nested `.house-row` containers (`<button className="house-row-main">` + sibling `<a className="house-call-btn" href="tel:...">`) across `Upcoming` and `Checklist`
@@ -39,3 +39,5 @@
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments
+
+- 2026-12-06: Done in PR #105 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/105), with the code review fixes.

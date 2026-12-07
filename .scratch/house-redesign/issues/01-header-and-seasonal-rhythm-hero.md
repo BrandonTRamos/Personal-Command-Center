@@ -31,7 +31,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** pending
+**Status:** done
 
 - [x] `houseSummary` and `seasonalRhythm` in `src/lib/houseView.ts` cover empty, Spring/Fall cycles (including Jan–Feb trailing Fall and early completions within 90 days), 0%/60%/100% progress, archived-season fallback, and singular/plural copy, with unit tests in `src/lib/houseView.test.ts`
 - [x] `src/screens/House.tsx` removes the static eyebrow/tagline, renders live `houseSummary`, keeps `< More` back nav on phone, and renders solid context-aware `+` beside `<SearchButton />`
@@ -41,3 +41,5 @@
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments
+
+- 2026-12-06: Done in PR #105 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/105), with the code review fixes.

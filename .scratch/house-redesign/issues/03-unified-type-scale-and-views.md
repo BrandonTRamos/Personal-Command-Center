@@ -23,7 +23,7 @@
 
 **Blocked by:** 02 (`issues/02-job-row-pills-facts-and-call.md`)
 
-**Status:** pending
+**Status:** done
 
 - [x] Row titles (`15px`), metadata (`12.5px`), and segmented tabs (`13px`) are unified across `Upcoming`, `Checklist`, `History`, and `Home` in `src/house.css` with zero hard-coded colors
 - [x] Section headers on `Upcoming`, `Checklist`, and `History` use uppercase tracked styling with red `OVERDUE` (`data-overdue="true"`) matching `.scratch/house-redesign/mockup.png`
@@ -34,3 +34,5 @@
 - [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments
+
+- 2026-12-06: Done in PR #105 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/105), with the code review fixes.
