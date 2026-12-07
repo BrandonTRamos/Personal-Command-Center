@@ -80,17 +80,6 @@ export const bookerLabel = (booker: Booker | undefined) => booker === 'agent' ? 
 export const bookingVendorOf = (task: Pick<Task, 'bookingVendorId'>, vendors: Vendor[]) =>
   task.bookingVendorId ? vendors.find(v => v.id === task.bookingVendorId) : undefined
 
-/**
- * A short line for House rows and job details: "To book · Lawn Doctor · Agent arranging" or
- * "Booked · Tue, Nov 24 · 9 AM · Lawn Doctor"; '' with no booking.
- */
-export function bookingSummary(task: Task, vendors: Vendor[], today: string): string {
-  if (task.done || !task.bookingState) return ''
-  const vendor = bookingVendorOf(task, vendors)?.name
-  if (task.bookingState === 'to_book') return ['To book', vendor, `${bookerLabel(task.booker)} ${task.booker === 'agent' ? 'is' : 'are'} arranging it`].filter(Boolean).join(' · ')
-  return ['Booked', appointmentLabel(task, today), vendor].filter(Boolean).join(' · ')
-}
-
 /** The warning before a Booked Occurrence's date changes some other way (Postpone, the job sheet's date, Next day). */
 export function rebookWarning(task: Task, vendors: Vendor[], today: string): string {
   const vendor = bookingVendorOf(task, vendors)?.name

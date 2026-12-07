@@ -31,13 +31,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** pending
+**Status:** done
 
-- [ ] `houseSummary` and `seasonalRhythm` in `src/lib/houseView.ts` cover empty, Spring/Fall cycles (including Jan–Feb trailing Fall and early completions within 90 days), 0%/60%/100% progress, archived-season fallback, and singular/plural copy, with unit tests in `src/lib/houseView.test.ts`
-- [ ] `src/screens/House.tsx` removes the static eyebrow/tagline, renders live `houseSummary`, keeps `< More` back nav on phone, and renders solid context-aware `+` beside `<SearchButton />`
-- [ ] `.house-hero` renders the accessible `role="progressbar"` seasonal rhythm bar, concise headline/sub-line, and folded `"N jobs need a first date →"` pill (≥ 44px touch height); the old bottom `.house-setup` card is removed
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`, after checklist import) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/house-redesign/mockup.png`
-- [ ] `AGENTS.md` (House section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] `houseSummary` and `seasonalRhythm` in `src/lib/houseView.ts` cover empty, Spring/Fall cycles (including Jan–Feb trailing Fall and early completions within 90 days), 0%/60%/100% progress, archived-season fallback, and singular/plural copy, with unit tests in `src/lib/houseView.test.ts`
+- [x] `src/screens/House.tsx` removes the static eyebrow/tagline, renders live `houseSummary`, keeps `< More` back nav on phone, and renders solid context-aware `+` beside `<SearchButton />`
+- [x] `.house-hero` renders the accessible `role="progressbar"` seasonal rhythm bar, concise headline/sub-line, and folded `"N jobs need a first date →"` pill (≥ 44px touch height); the old bottom `.house-setup` card is removed
+- [x] Checked visually in demo mode (`VITE_DEMO=1`, after checklist import) at 375×812, 390×844, and 1280×900 in Light & Dark themes against `.scratch/house-redesign/mockup.png`
+- [x] `AGENTS.md` (House section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments
+
+- 2026-12-06: Done in PR #105 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/105), with the code review fixes.

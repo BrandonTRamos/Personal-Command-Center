@@ -1,48 +1,83 @@
 .house { color: var(--text); }
-.house-header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:24px; }
-.house-header h1 { font-size:30px; font-weight:800; letter-spacing:-1.2px; line-height:1.2; margin:8px 0; }
-.house-header p { color:var(--text-2); font-size:13px; }
-.house-eyebrow { display:flex; align-items:center; gap:7px; font-size:10px; text-transform:uppercase; letter-spacing:1.6px; font-weight:800; color:var(--text-2); }
-.house-eyebrow > span { display:block; width:6px; height:6px; background:var(--accent); border-radius:50%; }
-.house-add { flex-shrink:0; width:42px; height:42px; border:1px solid var(--border); background:var(--card); border-radius:50%; }
+.house-header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px; }
+.house-header > div:first-child { min-width:0; }
+.house-header h1 { font-size:30px; font-weight:800; letter-spacing:-1.2px; line-height:1.2; margin:0; }
+.house-header .house-sub { color:var(--text-2); font-size:13px; font-weight:650; margin-top:4px; font-variant-numeric:tabular-nums; }
+/* The header's +: the screen's main action, filled. */
+.house-add { border:1px solid transparent; background:var(--ink); color:var(--on-ink); }
 .house-layout,.house-feed { min-width:0; }
 .house-tabs { display:flex; margin-bottom:20px; width:100%; }
-.house-tabs button { flex:1; min-width:0; padding:10px 6px; font-size:12px; }
-.house-hero { background:var(--brief-bg); border:1px solid var(--brief-border); color:var(--brief-text); border-radius:var(--radius); padding:21px; }
-.house-hero .house-eyebrow { color:var(--brief-label); }
-.house-hero h2 { font-size:23px; font-weight:800; letter-spacing:-.7px; margin:10px 0 8px; line-height:1.3; }
-.house-hero p { font-size:12px; line-height:1.6; color:var(--brief-label); }
+.house-tabs button { flex:1; min-width:0; padding:0 4px; font-size:13px; font-weight:700; white-space:nowrap; }
+.house-hero { background:var(--brief-bg); border:1px solid var(--brief-border); color:var(--brief-text); border-radius:var(--radius); padding:16px 18px; }
+/* Nothing overdue or due today: the brief's all-clear green edge. */
+.house-hero[data-clear=true] { background:var(--brief-clear-bg); border-color:var(--brief-clear-border); }
+.house-hero[data-clear=true] p { color:var(--brief-clear-done); }
+.house-rhythm { margin-bottom:14px; }
+.house-rhythm-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:var(--brief-label); font-variant-numeric:tabular-nums; }
+.house-rhythm-head b { color:var(--brief-clear-done); font-weight:800; }
+.house-rhythm-track { height:5px; margin-top:8px; border-radius:999px; overflow:hidden; background:color-mix(in srgb, var(--brief-text) 14%, transparent); }
+.house-rhythm-track > span { display:block; height:100%; border-radius:inherit; background:var(--icon-green); }
+.house-hero h2 { font-size:20px; font-weight:800; letter-spacing:-.5px; margin:0 0 6px; line-height:1.3; }
+.house-hero p { font-size:12.5px; line-height:1.5; color:var(--brief-label); }
+/* "4 jobs need a first date →": the setup callout folded into the hero; ::after stretches it to a 44px touch target. */
+.house-setup-pill { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:32px; margin-top:12px; padding:6px 12px; border:0; border-radius:999px; background:color-mix(in srgb, var(--brief-text) 12%, transparent); color:var(--brief-text); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+.house-setup-pill::after { content:''; position:absolute; inset:-6px 0; }
+.house-setup-pill:active { opacity:.7; }
 .house-group { margin-top:24px; }
 .house-group > h2 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; font-size:15px; font-weight:800; letter-spacing:-.2px; }
 .house-group > h2 > span { color:var(--text-muted); font-size:12px; font-weight:500; }
+/* Upcoming, Checklist and History: the app's uppercase tracked group heading with its count beside it; Overdue in red. */
+.house-feed > .house-group > h2 { justify-content:flex-start; gap:8px; padding-left:4px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); }
+.house-feed > .house-group > h2 > span { color:inherit; font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; }
+.house-feed > .house-group > h2[data-overdue=true] { color:var(--danger); }
 .house-list { overflow:hidden; border:1px solid var(--border); background:var(--card); border-radius:var(--radius); }
 .house-row { display:flex; align-items:center; text-align:left; gap:12px; width:100%; padding:17px 16px; border:0; border-bottom:1px solid var(--divider); background:transparent; color:var(--text); }
 .house-row:last-child { border-bottom:0; }
 .house-row:hover,.house-row[data-selected=true] { background:var(--press); }
 .house-row > svg { flex-shrink:0; color:var(--text-muted); }
-.house-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
-.house-row strong { font-size:13px; font-weight:750; line-height:1.5; overflow-wrap:anywhere; }
-.house-row-body > span { font-size:11px; color:var(--text-2); line-height:1.6; }
-.house-row small { color:var(--text-muted); font-size:11px; }
-.house-row small[data-overdue=true] { color:var(--danger); }
-.house-setup { display:flex; align-items:center; text-align:left; gap:13px; width:100%; padding:17px; margin-top:22px; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:var(--radius); }
-.house-setup > strong { font-size:26px; letter-spacing:-1px; }
-.house-setup > span { flex:1; }
-.house-setup b { display:block; font-size:12px; }
-.house-setup small { display:block; color:var(--text-2); font-size:11px; line-height:1.6; margin-top:5px; }
+.house-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+/* One type scale on every House row: 15px titles, 12.5px details. */
+.house-row strong { font-size:15px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.house-row-body > span { font-size:12.5px; color:var(--text-2); line-height:1.4; }
+.house-row small { color:var(--text-muted); font-size:12px; line-height:1.4; }
+/* Job rows (Upcoming and Checklist): the main button and, beside it, a Call link for the booked or usual vendor. */
+.house-row.house-job { padding:0; gap:0; }
+.house-row-main { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:15px 16px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; }
+.house-row-main > svg { flex-shrink:0; color:var(--text-muted); }
+.house-row-body > .house-row-meta { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.house-row-fact { font-style:normal; font-weight:650; color:var(--text); }
+.house-pills { display:flex; flex-wrap:wrap; gap:5px; margin-top:1px; }
+/* Pill tones from the shared tokens, mixed like More's badges so text stays at least 4.5:1 in both themes. */
+.house-pill { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 8px; border-radius:7px; background:var(--chip); color:var(--text-2); font-size:11.5px; font-weight:700; line-height:1.4; }
+.house-pill > svg { flex-shrink:0; }
+.house-pill[data-tone='over'] { background:var(--danger-bg); color:var(--danger); }
+.house-pill[data-tone='booked'],.house-call-btn,.house-history-check { --pill-tone:var(--ok); }
+.house-pill[data-tone='agent'] { --pill-tone:var(--status-shipped); }
+.house-pill[data-tone='wait'] { --pill-tone:var(--busy); }
+/* One tinted look for every toned pill, the Call button and History's check. */
+.house-pill:is([data-tone='booked'],[data-tone='agent'],[data-tone='wait']),.house-call-btn,.house-history-check { background:color-mix(in srgb, var(--pill-tone) var(--status-tint), var(--card)); color:color-mix(in srgb, var(--pill-tone) var(--badge-ink-share), var(--text)); }
+/* A 36px circle with a 44×44 touch area. */
+.house-call-btn { position:relative; flex-shrink:0; align-self:center; display:grid; place-items:center; width:36px; height:36px; margin-right:14px; border-radius:50%; }
+.house-call-btn::after { content:''; position:absolute; inset:-4px; }
+.house-call-btn:active { opacity:.7; }
 .house-import { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
 .house-import h2 { font-size:24px; letter-spacing:-.8px; line-height:1.3; margin:0 0 14px; }
 .house-import p { font-size:13px; line-height:1.8; margin-bottom:14px; color:var(--text-2); }
 .house-import .btn { width:100%; margin:8px 0 14px; }
 .house-import small { color:var(--text-muted); font-size:11px; line-height:1.6; display:block; }
 .house-partial { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px; margin-bottom:15px; background:var(--chip); border-radius:12px; font-size:12px; }
-.house-filters { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 16px; }
-.house-filters .btn { font-size:11px; padding:8px 10px; min-height:38px; }
-.house-filters .btn[aria-pressed=true] { background:var(--ink); color:var(--on-ink); }
+/* Checklist's filter chips: the shared Tasks/Notes chip rules (index.css), with room under them and live counts.
+   On the phone the strip bleeds to the screen's edges; on desktop it stays inside the column. */
+.house-filters { margin-bottom:10px; }
+.house-desktop .house-filters { margin-inline:0; padding-inline:0; }
+.house-filter { gap:6px; }
+.house-filter-count { color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.house-filter[aria-pressed=true] .house-filter-count { color:inherit; opacity:.7; }
 .house-empty { color:var(--text-2); font-size:13px; line-height:1.8; margin:24px 0; }
 .house-pending { padding:18px; font-size:13px; }
 .house-pending p { color:var(--text-2); font-size:12px; line-height:1.7; margin:8px 0 12px; }
-.house-history-check { color:var(--ok); }
+/* History: the check in a small green circle, tinted like the Booked pill. */
+.house-history-check { flex-shrink:0; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; }
 .house .task-undo { margin-top:18px; }
 .maintenance-sheet { padding:0!important; }
 .maintenance-details { padding:24px; min-width:0; }
@@ -91,17 +126,17 @@
 .maintenance-history-small button:not(:disabled):hover,.maintenance-history-small button:not(:disabled):active { background:var(--press); }
 .maintenance-history-small li[data-current] { border-left-color:var(--accent); }
 .maintenance-history-small button:disabled { opacity:1; cursor:default; }
-.maintenance-history-small small,.house-row small.house-service { color:var(--text-2); font-size:11px; }
+.maintenance-history-small small { color:var(--text-2); font-size:11px; }
 .maintenance-service-edit { border-top:1px solid var(--border); margin-top:20px; padding-top:3px; }
 .maintenance-archive { margin-top:24px; min-height:44px; }
 .maintenance-notice { margin-top:16px; background:var(--chip); padding:13px; border-radius:12px; font-size:12px; line-height:1.8; }
 .maintenance-notice .btn { display:block; margin-top:10px; }
 .house-profile > h2 { margin-bottom:4px; }
-.house-home-add { flex:0 0 auto; width:auto; display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:8px 12px; min-height:40px; }
+.house-home-add { flex:0 0 auto; width:auto; display:inline-flex; align-items:center; gap:5px; font-size:13px; padding:8px 14px; min-height:44px; }
 .house-fact-group { margin-top:16px; }
 .house-fact-group > h3 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:12px; font-weight:750; color:var(--text-2); }
 .house-fact-group > h3 > span { color:var(--text-muted); font-weight:500; }
-.house-fact .house-fact-label { font-size:11px; color:var(--text-2); }
+.house-fact .house-fact-label { font-size:12.5px; color:var(--text-2); }
 .house-fact strong { white-space:pre-wrap; }
 .maintenance-home-facts dd { white-space:pre-wrap; overflow-wrap:anywhere; max-width:60%; }
 .home-fact-error { color:var(--danger); font-weight:600; }
@@ -125,9 +160,8 @@
 .house-desktop .house-layout { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:28px; align-items:start; }
 .house-desktop .house-import { max-width:570px; }
 @media(max-width:1199px) { .house-desktop .house-layout { grid-template-columns:minmax(0,1fr); } .house-desktop .house-detail-panel { position:static; } }
-@media(max-width:359px) { .house-row { padding:15px 12px; } .maintenance-details { padding:20px; } .house .house-header h1 { font-size:28px; } }
+@media(max-width:359px) { .house-row:not(.house-job),.house-row-main { padding:15px 12px; } .house-call-btn { margin-right:10px; } .maintenance-details { padding:20px; } .house .house-header h1 { font-size:28px; } }
 /* Booking: To book and Booked on House rows, the details' tag and the booking controls. */
-.house-row small.house-booking,.house-row small.house-waiting { color:var(--link); font-weight:700; }
 .maintenance-details .maintenance-waiting-tag { color:var(--link); }
 .maintenance-waiting-line { display:flex; flex-wrap:wrap; gap:4px 10px; margin:8px 0; }
 .maintenance-waiting-line span { color:var(--text-2); }

@@ -1,6 +1,6 @@
 # House (Home care) screen improvements
 
-**Status:** draft
+**Status:** done
 
 ## Visual Reference & Target Files
 

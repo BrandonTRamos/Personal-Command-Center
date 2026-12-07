@@ -1491,10 +1491,12 @@ textarea.note-field { min-height: 180px; }
 .segmented button[aria-pressed='true'] .seg-count { color: var(--text-muted); }
 
 /* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways. Notes' status
-   chips (All, Ready, Pending, Scratch) and Briefings' category pills (All, News, Film, …) share these rules. */
+   chips (All, Ready, Pending, Scratch), Briefings' category pills (All, News, Film, …) and House's Checklist chips
+   (All active, Needs dates, Archived) share these rules. */
 .task-filters,
 .note-filters,
-.bf-cats {
+.bf-cats,
+.house-filters {
   /* A scroll box in the screen's flex column would otherwise shrink to nothing when the list is long. */
   flex: none;
   display: flex;
@@ -1509,10 +1511,12 @@ textarea.note-field { min-height: 180px; }
 }
 .task-filters::-webkit-scrollbar,
 .note-filters::-webkit-scrollbar,
-.bf-cats::-webkit-scrollbar { display: none; }
+.bf-cats::-webkit-scrollbar,
+.house-filters::-webkit-scrollbar { display: none; }
 .task-filter,
 .note-filter,
-.bf-cat {
+.bf-cat,
+.house-filter {
   position: relative;
   flex-shrink: 0;
   display: inline-flex;
@@ -1531,17 +1535,20 @@ textarea.note-field { min-height: 180px; }
 }
 .task-filter::after,
 .note-filter::after,
-.bf-cat::after {
+.bf-cat::after,
+.house-filter::after {
   content: '';
   position: absolute;
   inset: -6px 0;
 }
 .task-filter:active,
 .note-filter:active,
-.bf-cat:active { opacity: 0.6; }
+.bf-cat:active,
+.house-filter:active { opacity: 0.6; }
 .task-filter[aria-pressed='true'],
 .note-filter[aria-pressed='true'],
-.bf-cat[aria-pressed='true'] {
+.bf-cat[aria-pressed='true'],
+.house-filter[aria-pressed='true'] {
   border-color: transparent;
   background: var(--ink);
   color: var(--on-ink);

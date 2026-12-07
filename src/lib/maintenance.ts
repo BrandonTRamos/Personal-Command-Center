@@ -42,6 +42,9 @@ export function maintenanceRecordId(...parts: string[]): string {
   return `house-${[2166136261, 2246822519, 3266489917, 668265263].map(hash).join('')}`
 }
 
+/** How many Jobs the frozen checklist holds. */
+export const MAINTENANCE_JOB_COUNT = seed.length
+
 /** The frozen checklist as Task rows. Seasonal Jobs get their default Anchor's next date on or after `today`. */
 export function maintenanceSeed(today: string): Task[] {
   return seed.map(row => ({
@@ -213,6 +216,16 @@ function seasonAnchor(rule: string, due: string): string | null {
   const later = before && firstOnOrAfter(rule, plusDays(before, 1))
   if (later && later <= due) before = later
   return before && before <= due ? before : after
+}
+
+/** The Anchor date of the season a seasonal Occurrence belongs to (`seasonAnchor`); null without a due date or rule, or with a rule that can't be read. */
+export function occurrenceSeason(task: Pick<Task, 'repeat' | 'due'>): string | null {
+  if (!task.repeat || !task.due) return null
+  try {
+    return seasonAnchor(task.repeat, task.due)
+  } catch {
+    return null
+  }
 }
 
 /**

@@ -23,14 +23,16 @@
 
 **Blocked by:** 02 (`issues/02-job-row-pills-facts-and-call.md`)
 
-**Status:** pending
+**Status:** done
 
-- [ ] Row titles (`15px`), metadata (`12.5px`), and segmented tabs (`13px`) are unified across `Upcoming`, `Checklist`, `History`, and `Home` in `src/house.css` with zero hard-coded colors
-- [ ] Section headers on `Upcoming`, `Checklist`, and `History` use uppercase tracked styling with red `OVERDUE` (`data-overdue="true"`) matching `.scratch/house-redesign/mockup.png`
-- [ ] `Checklist` filter chips show live counts (`All active`, `Needs dates`, `Archived`) with `--ink`/`--on-ink` active styling and ≥ 44px touch height
-- [ ] `History` rows show circular `--ok` check badges and `.house-pill` service summaries; `Home` profile facts and Vendor cards use the unified type scale with all sheets and contact links intact
-- [ ] Checked visually in demo mode (`VITE_DEMO=1`) across all 4 views (`Home`, `Upcoming`, `Checklist`, `History`) at 375×812, 390×844, and 1280×900 in both Light & Dark themes against `.scratch/house-redesign/mockup.png`
-- [ ] `AGENTS.md` (House section) and `CHANGELOG.md` are updated as required
-- [ ] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
+- [x] Row titles (`15px`), metadata (`12.5px`), and segmented tabs (`13px`) are unified across `Upcoming`, `Checklist`, `History`, and `Home` in `src/house.css` with zero hard-coded colors
+- [x] Section headers on `Upcoming`, `Checklist`, and `History` use uppercase tracked styling with red `OVERDUE` (`data-overdue="true"`) matching `.scratch/house-redesign/mockup.png`
+- [x] `Checklist` filter chips show live counts (`All active`, `Needs dates`, `Archived`) with `--ink`/`--on-ink` active styling and ≥ 44px touch height
+- [x] `History` rows show circular `--ok` check badges and `.house-pill` service summaries; `Home` profile facts and Vendor cards use the unified type scale with all sheets and contact links intact
+- [x] Checked visually in demo mode (`VITE_DEMO=1`) across all 4 views (`Home`, `Upcoming`, `Checklist`, `History`) at 375×812, 390×844, and 1280×900 in both Light & Dark themes against `.scratch/house-redesign/mockup.png`
+- [x] `AGENTS.md` (House section) and `CHANGELOG.md` are updated as required
+- [x] `npm test`, `npm run lint`, `npm run build`, and `npm run build:iphone` pass
 
 ## Comments
+
+- 2026-12-06: Done in PR #105 (https://github.com/BrandonTRamos/Personal-Command-Center/pull/105), with the code review fixes.
