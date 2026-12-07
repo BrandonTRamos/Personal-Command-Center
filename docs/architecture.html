@@ -529,7 +529,7 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default. The header says how many jobs are active and what needs doing ("27 active jobs · 4 need dates"), and Upcoming opens with a Spring or Fall progress bar for the season and a button to the jobs that still need a first date.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
@@ -541,9 +541,10 @@ const FEATURES = [
       'Intervals run from actual completion; seasonal jobs retain their annual anchor and come due once per season: the next one is on the first anchor date after both its season\'s anchor (the next anchor on or after the completed due date if at most 90 days ahead, else the latest one on or before it) and the completion day, so a job booked or moved before its anchor day still comes back next year and one postponed past it, however far, comes back on the next anchor still ahead (maintenanceSuccessor, shared by the app, task-repeat and house_action). Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
+      'The header line (houseSummary), the hero\'s headline (houseHero) and its seasonal rhythm (seasonalRhythm: this season\'s active Spring or Fall jobs with a completion since Jan 1 / Jul 1, counted from each job\'s history; schedule coverage when none of the season is active) are worked out on the device from the same job list, in src/lib/houseView.ts.',
       'The DIY / Pro label (maintenanceWho) is changed on the open occurrence (job sheet, or update_house who) and carried to the next by the successor; completed occurrences keep theirs. Two imported mixed labels ("DIY or Pro", "DIY check; Pro if problems") show as-is until DIY or Pro is picked.',
     ],
-    files: ['src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts'],
+    files: ['src/screens/House.tsx', 'src/lib/houseView.ts', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts'],
   },
   {
     id: 'home-profile', area: 'House', name: 'Home profile (Home facts)',

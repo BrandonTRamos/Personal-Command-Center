@@ -90,7 +90,7 @@ try {
   await page.goto(base)
   await openHouse()
   await page.getByRole('button', { name: 'Import 27 maintenance items', exact: true }).click()
-  await page.locator('.house-setup').filter({ hasText: '17' }).waitFor()
+  await page.locator('.house-setup-pill').filter({ hasText: '17 jobs need a first date' }).waitFor()
   assert.match(await page.locator('.house-hero').innerText(), /first date/)
   const rows = await page.locator('.house-row').allInnerTexts()
   assert.equal(rows.length, 10, 'The 10 Spring and Fall jobs are scheduled on import')
@@ -227,7 +227,7 @@ try {
   await closeSheet()
   assert.match(await row(seasonal).innerText(), new RegExp(`Due ${shortDate(nextAnchor('04-01'))}`))
 
-  await page.locator('.house-setup').click()
+  await page.locator('.house-setup-pill').click()
   assert.equal(await page.locator('.house-row').count(), 17)
   await row(alarm).click()
   await page.getByLabel('Next due', { exact: true }).fill(today)

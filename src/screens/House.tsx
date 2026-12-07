@@ -10,10 +10,11 @@ import { serviceSummary } from '../lib/serviceDetails'
 import { bookingSummary } from '../lib/booking'
 import { followUpLabel, isWaiting, waitingLabel } from '../lib/waiting'
 import { anchorFillDue, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
+import { houseHero, houseSummary, seasonalRhythm } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
-import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { MaintenanceDetails } from '../components/MaintenanceDetails'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
@@ -108,7 +109,10 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
     </button>
   }
   const list = (label: string, items: MaintenanceGroup[]) => items.length > 0 && <section className="house-group"><h2>{label}<span>{items.length}</span></h2><div className="house-list">{items.map(row)}</div></section>
-  const dueCount = sections.today.length + sections.overdue.length
+  const rhythm = seasonalRhythm(groups, today)
+  const hero = houseHero(groups, sections, today)
+  const needsDate = sections.needsScheduling.length
+  const scheduleNext = () => { setView('checklist'); setFilter(needsDate ? 'needs' : 'active') }
   const checklist = filter === 'archived' ? groups.filter(g => g.archived) : filter === 'needs' ? sections.needsScheduling : active
   const onComplete = (task: Task) => { setJustDone(task); setOpenId(null) }
   const detailProps = selected && selectedGroup ? { task: selected, group: selectedGroup, api, homeFacts: homeFacts.facts, vendors: vendors.vendors, onComplete, onCurrent: setOpenId } : null
@@ -117,16 +121,22 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
     {!desktop && <NavTitle title="Home care" shown={!titleInView} />}
     <div className={desktop ? 'house house-desktop' : 'screen house'}>
       {!desktop && onBack && <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}><ChevronLeftIcon size={20} />More</button>}
-      <header className="house-header"><div><div className="house-eyebrow"><span />Your home</div><h1 ref={titleRef}>Home care</h1><p>A little upkeep. Fewer surprises.</p></div><div className="screen-top-actions">{groups.length > 0 && <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={() => { setView('checklist'); setFilter('needs') }}><PlusIcon size={22} /></button>}<SearchButton /></div></header>
+      <header className="house-header"><div><h1 ref={titleRef}>Home care</h1><p className="house-sub">{houseSummary(groups, sections)}</p></div><div className="screen-top-actions">{groups.length > 0 && (view === 'home'
+        ? <button type="button" className="icon-btn house-add" aria-label="Add home fact" onClick={() => setEditingFact('new')}><PlusIcon size={22} /></button>
+        : <button type="button" className="icon-btn house-add" aria-label="Schedule maintenance" onClick={scheduleNext}><PlusIcon size={22} /></button>)}<SearchButton /></div></header>
       <div className="house-layout"><div className="house-feed">
         {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: 27 jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import 27 maintenance items'}</button><small>Spring and fall jobs start on April 1 and October 1. Schedule the rest when you’re ready.</small></section> : <>
           <div className="segmented house-tabs" role="group" aria-label="Maintenance view">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
           {missing > 0 && <div className="house-partial" role="status"><span>{27 - missing} of 27 imported.</span><button type="button" className="btn ghost" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import remaining items'}</button></div>}
           {view === 'upcoming' && <>
-            <section className="house-hero"><div className="house-eyebrow">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div><h2>{dueCount ? `${dueCount} ${dueCount === 1 ? 'thing needs' : 'things need'} you` : sections.needsScheduling.length ? 'Start with a first date.' : sections.coming.length ? 'Your next jobs are lined up.' : 'Your home, on your schedule.'}</h2><p>{dueCount ? `${sections.today.length} due today${sections.overdue.length ? ` · ${sections.overdue.length} overdue` : ''}. Also in Today and Tasks.` : sections.needsScheduling.length ? `${sections.needsScheduling.length} ${sections.needsScheduling.length === 1 ? 'job needs' : 'jobs need'} scheduling.` : `${active.length} active maintenance ${active.length === 1 ? 'item' : 'items'}.`}</p></section>
+            <section className="house-hero" data-clear={!sections.overdue.length && !sections.today.length}>
+              {rhythm && <div className="house-rhythm"><div className="house-rhythm-head"><span>{rhythm.label} · {rhythm.done} of {rhythm.total} done</span><b>{rhythm.percent}%</b></div>
+                <div className="house-rhythm-track" role="progressbar" aria-label={rhythm.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rhythm.percent} aria-valuetext={`${rhythm.done} of ${rhythm.total} done`}><span style={{ width: `${rhythm.percent}%` }} /></div></div>}
+              <h2>{hero.headline}</h2><p>{hero.detail}</p>
+              {needsDate > 0 && <button type="button" className="house-setup-pill" onClick={() => { setView('checklist'); setFilter('needs') }}><CalendarIcon size={14} />{needsDate} {needsDate === 1 ? 'job needs' : 'jobs need'} a first date →</button>}
+            </section>
             {list('Overdue', sections.overdue)}{list('Today', sections.today)}{list('Coming up', sections.coming)}
             {sections.pending.length > 0 && <section className="house-group"><h2>Next occurrence</h2><div className="house-list">{sections.pending.map(g => <div key={g.id} className="house-pending"><strong>{(g.history[0] ?? g.root).title}</strong><p>{(g.history[0] ?? g.root).maintenanceError ?? 'Completion recorded. Waiting for its next occurrence.'}</p><button type="button" className="btn" onClick={() => void api.maintenance.retry((g.history[0] ?? g.root).id)}>Retry next occurrence</button></div>)}</div></section>}
-            {sections.needsScheduling.length > 0 && <button type="button" className="house-setup" onClick={() => { setView('checklist'); setFilter('needs') }}><strong>{sections.needsScheduling.length}</strong><span><b>Need a first date</b><small>Set the next due date or when you last did it.</small></span><ChevronRightIcon size={18} /></button>}
           </>}
           {view === 'checklist' && <>
             <div className="house-filters" role="group" aria-label="Checklist filter">{([['active', 'All active'], ['needs', 'Needs scheduling'], ['archived', 'Archived']] as const).map(([id, label]) => <button key={id} type="button" className="btn ghost" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>
