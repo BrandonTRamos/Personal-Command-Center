@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Briefing } from '../data/types'
-import { briefingMeta, dayLabel, groupBriefings, prepareBriefing, splitBriefings } from './briefings'
+import {
+  briefingCategoryTabs,
+  briefingMeta,
+  dayLabel,
+  featuredBriefing,
+  heroLabels,
+  groupBriefings,
+  prepareBriefing,
+  splitBriefings,
+} from './briefings'
 
 describe('prepareBriefing', () => {
   it.each([
@@ -111,5 +120,101 @@ describe('splitBriefings', () => {
     const now = new Date(2026, 9, 22, 22, 0)
     expect(briefingMeta(b('x', 9, 'film'), now)).toBe('Film · Grokbot · 9:00 AM')
     expect(briefingMeta(b('x', 9, 'sports'), now)).toBe('Grokbot · 9:00 AM')
+  })
+})
+
+describe('featuredBriefing', () => {
+  const at = (h: number) => new Date(2026, 9, 22, h, 0).toISOString()
+  const b = (id: string, h: number, read: boolean): Briefing => ({
+    id,
+    title: id,
+    source: 'Grokbot',
+    publishedAt: at(h),
+    readAt: read ? at(h + 1) : undefined,
+  })
+
+  it('features the newest unread briefing, even when a newer one has been read', () => {
+    expect(featuredBriefing([b('old-unread', 6, false), b('newest-read', 9, true), b('new-unread', 8, false)])?.id).toBe(
+      'new-unread',
+    )
+  })
+
+  it('features the newest one once everything is read, and nothing when there are none', () => {
+    expect(featuredBriefing([b('a', 6, true), b('c', 9, true), b('b', 8, true)])?.id).toBe('c')
+    expect(featuredBriefing([])).toBeNull()
+  })
+})
+
+describe('heroLabels', () => {
+  const now = new Date(2026, 9, 22, 22, 0)
+  const b = (h: number, category?: string, read = false): Briefing => ({
+    id: 'x',
+    title: 'x',
+    source: 'Grokbot',
+    publishedAt: new Date(2026, 9, 22, h, 0).toISOString(),
+    readAt: read ? now.toISOString() : undefined,
+    category,
+  })
+
+  it('says whether the hero is unread or just the latest, with its category when it has one', () => {
+    expect(heroLabels(b(7, 'news'), now).status).toBe('Unread · News')
+    expect(heroLabels(b(7, 'film', true), now).status).toBe('Latest · Film')
+    expect(heroLabels(b(7, 'sports'), now).status).toBe('Unread')
+  })
+
+  it('names the agent with the day and time, today included', () => {
+    expect(heroLabels(b(7), now).byline).toBe('Grokbot · Today, 7:00 AM')
+    expect(heroLabels({ ...b(7), publishedAt: new Date(2026, 9, 21, 18, 30).toISOString() }, now).byline).toBe(
+      'Grokbot · Yesterday, 6:30 PM',
+    )
+  })
+})
+
+describe('briefingCategoryTabs', () => {
+  const day = new Date(2026, 9, 20)
+  const b = (id: string, h: number, category?: string, read = true): Briefing => ({
+    id,
+    title: id,
+    source: 'Grokbot',
+    publishedAt: new Date(day.getTime() + h * 3600_000).toISOString(),
+    readAt: read ? day.toISOString() : undefined,
+    category,
+  })
+  const ids = (list: Briefing[]) => list.map((x) => x.id)
+
+  it('starts with All: every briefing but the hero, newest first', () => {
+    const tabs = briefingCategoryTabs([b('a', 1, 'news'), b('hero', 3, 'news'), b('c', 2, 'film')], 'hero')
+    expect(tabs[0]).toMatchObject({ id: 'all', label: 'All' })
+    expect(ids(tabs[0].items)).toEqual(['c', 'a'])
+  })
+
+  it('gives every category a tab with all of its briefings, the hero included', () => {
+    const tabs = briefingCategoryTabs([b('a', 1, 'news'), b('hero', 3, 'news'), b('c', 2, 'film')], 'hero')
+    expect(tabs.map((t) => t.label)).toEqual(['All', 'News', 'Film', 'Social', 'Personal'])
+    expect(ids(tabs[1].items)).toEqual(['hero', 'a'])
+    expect(ids(tabs[2].items)).toEqual(['c'])
+    expect(tabs[3].items).toEqual([])
+  })
+
+  it('counts unread briefings below the hero only, so the hero alone puts no dot on its category', () => {
+    const tabs = briefingCategoryTabs(
+      [b('hero', 4, 'news', false), b('a', 3, 'news'), b('f1', 2, 'film', false), b('f2', 1, 'film', false)],
+      'hero',
+    )
+    expect(tabs.map((t) => [t.id, t.unread])).toEqual([
+      ['all', 2],
+      ['news', 0],
+      ['film', 2],
+      ['social', 0],
+      ['personal', 0],
+    ])
+  })
+
+  it('adds Other only while a briefing has no known category', () => {
+    expect(briefingCategoryTabs([b('a', 1, 'news'), b('b', 2, 'film')]).map((t) => t.id)).not.toContain('other')
+    const tabs = briefingCategoryTabs([b('a', 1, 'news'), b('old', 2), b('gone', 3, 'sports', false)])
+    expect(tabs.map((t) => t.label)).toEqual(['All', 'News', 'Film', 'Social', 'Personal', 'Other'])
+    expect(tabs[5]).toMatchObject({ id: 'other', unread: 1 })
+    expect(ids(tabs[5].items)).toEqual(['gone', 'old'])
   })
 })

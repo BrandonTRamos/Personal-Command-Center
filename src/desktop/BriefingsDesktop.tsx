@@ -2,6 +2,7 @@ import { BriefingFrame } from '../components/BriefingFrame'
 import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
 import { TrashIcon } from '../components/Icons'
 import { briefingMeta, groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
+import { previewKey } from '../lib/briefingPreview'
 import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import type { BriefingsApi } from '../lib/useBriefings'
@@ -17,7 +18,7 @@ type Props = {
 /** The kept briefings on the left (newest few, then the rest by category), the selected one on the right. */
 export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props) {
   const now = useNow()
-  const { briefings, emptyText } = api
+  const { briefings, emptyText, previews } = api
   const unread = briefings.filter((b) => !b.readAt).length
   const selected = briefings.find((b) => b.id === selectedId) ?? briefings[0]
   const { latest, tabs } = splitBriefings(briefings)
@@ -33,6 +34,13 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
           </div>
           <h1 className="title">Briefings</h1>
         </div>
+        {unread > 0 && (
+          <div className="dt-actions">
+            <button type="button" className="pill" onClick={api.markAllRead}>
+              Mark all read
+            </button>
+          </div>
+        )}
       </header>
 
       {briefings.length === 0 ? (
@@ -47,6 +55,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
                   key={b.id}
                   briefing={b}
                   showCategory
+                  preview={previews.get(previewKey(b))}
                   selected={b.id === selected?.id}
                   onOpen={() => onSelect(b.id)}
                 />
@@ -62,6 +71,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
                       <BriefingRow
                         key={b.id}
                         briefing={b}
+                        preview={previews.get(previewKey(b))}
                         selected={b.id === selected?.id}
                         onOpen={() => onSelect(b.id)}
                       />

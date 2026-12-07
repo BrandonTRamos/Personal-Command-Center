@@ -867,9 +867,11 @@ const FEATURES = [
       'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (fetched only when opened).',
       'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access. The same trusted head keeps text at the page\'s own size when an iPhone is turned (text-size-adjust), so it isn\'t left enlarged after landscape.',
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
-      'Opening one marks it read at once; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
+      'Opening one marks it read at once, and Mark all read (phone and desktop header, while any are unread) does the same for every unread one; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
+      'On the phone the screen leads with a hero card for the newest unread briefing (else the newest), with its category, a read time and the opening lines, worked out on the device from the page already saved for offline reading (briefingPreview, in one pass so hostile markup can\'t stall it; useBriefingPreviews inside useBriefings, one page at a time, kept while the app is open): no extra requests and no schema change.',
+      'Under the hero, phone pills (All, News, Film, Social, Personal, Other while needed; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Rows on phone and desktop show the opening lines and read time from the same previews.',
     ],
-    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts'],
+    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
   },
   {
     id: 'briefing-expiry', area: 'Briefings', name: 'Briefings kept 3 days',

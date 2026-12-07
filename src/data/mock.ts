@@ -210,17 +210,29 @@ export function mockBriefings(now: Date): Briefing[] {
   ]
 }
 
+// Each demo page's opening paragraph, so the Briefings screen has a preview and a read time to show.
+const MOCK_LEDES: Record<string, string> = {
+  br1: 'Rates held steady as markets closed slightly higher; a regional rail expansion vote passed, and two big tech earnings land after the bell tomorrow.',
+  br2: 'Three topics climbed fast this afternoon: a surprise product launch, a viral cooking clip and a long thread about city bike lanes.',
+  br3: 'Overnight futures were flat ahead of the jobs report; cloud providers announced new regions, and the city council meets tonight on the transit budget.',
+  br4: 'Two wide releases open Friday against a holdover hit, with early tracking pointing to a close race for the top spot and a strong weekend for the animated sequel.',
+  br5: 'Spending came in under budget this week: groceries and dining were down, one annual subscription renewed, and a refund is still pending.',
+  br6: 'Four new trailers dropped this week, including a first look at a long-awaited space drama and a teaser for the summer heist comedy.',
+  br7: 'Markets slipped late in the day on rate worries; storms are expected over the weekend, and the library extends its hours starting Monday.',
+}
+
 /** Stand-in pages: one follows light/dark and uses a script, one is always dark with inline handlers. */
-export function mockBriefingHtml(id: string): string {
+export function mockBriefingHtml(id: string, title = 'Evening Edition'): string {
+  const lede = MOCK_LEDES[id] ? `<p class="lede">${MOCK_LEDES[id]}</p>` : ''
   const story = (n: number) =>
     `<article><h2>Story ${n}: markets steady as the week winds down</h2><p>Analysts expect a quiet session after a run of mixed earnings. Full coverage at <a href="https://example.com/story-${n}">example.com</a>.</p></article>`
   if (id === 'br2') {
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>X Trends Briefing</title>
 <style>body{margin:0;padding:20px;background:#0f1115;color:#e7e9ee;font:16px/1.5 system-ui,sans-serif}.card{background:#181b22;border-radius:12px;padding:14px;margin:12px 0}.more{display:none;color:#9aa3b2}.open .more{display:block}button{background:#2a2f3a;color:#e7e9ee;border:0;border-radius:8px;padding:8px 12px}a{color:#7cc4ff}</style></head>
-<body><h1>X Trends Briefing</h1>${[1, 2, 3].map((n) => `<div class="card"><b>#Trend${n}</b> is climbing.<p class="more">More detail on trend ${n}, with a <a href="https://x.com/search?q=trend${n}">search link</a>.</p><button onclick="this.parentNode.classList.toggle('open');this.textContent=this.textContent==='Expand'?'Collapse':'Expand'">Expand</button></div>`).join('')}</body></html>`
+<body><h1>X Trends Briefing</h1>${lede}${[1, 2, 3].map((n) => `<div class="card"><b>#Trend${n}</b> is climbing.<p class="more">More detail on trend ${n}, with a <a href="https://x.com/search?q=trend${n}">search link</a>.</p><button onclick="this.parentNode.classList.toggle('open');this.textContent=this.textContent==='Expand'?'Collapse':'Expand'">Expand</button></div>`).join('')}</body></html>`
   }
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>News Briefing</title>
 <style>:root{--bg:#fbfaf7;--fg:#1d1c1a;--muted:#6b6a65}@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#eceae4;--muted:#a19f98}}body{margin:0;padding:20px;background:var(--bg);color:var(--fg);font:17px/1.55 Georgia,serif}h1{font-size:26px}h2{font-size:19px;margin-bottom:4px}p{color:var(--muted)}a{color:inherit}</style></head>
-<body><h1>${id === 'br3' ? 'Morning' : 'Evening'} Edition</h1><p><a href="#s3">Jump to story 3</a> · <button onclick="tg()">Toggle summaries</button></p>${[1, 2, 3, 4, 5].map((n) => story(n).replace('<article>', `<article id="s${n}">`)).join('')}
+<body><h1>${title}</h1>${lede}<p><a href="#s3">Jump to story 3</a> · <button onclick="tg()">Toggle summaries</button></p>${[1, 2, 3, 4, 5].map((n) => story(n).replace('<article>', `<article id="s${n}">`)).join('')}
 <script>function tg(){document.querySelectorAll('article p').forEach(function(p){p.hidden=!p.hidden})}</script></body></html>`
 }

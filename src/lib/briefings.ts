@@ -1,4 +1,5 @@
-// Helpers for agent-published HTML briefings: making a page safe to show, and grouping the list by day.
+// Helpers for agent-published HTML briefings: making a page safe to show, the words in the lists, and how the
+// Briefings screens order and group the list. A briefing's deck and read time are worked out in briefingPreview.ts.
 import type { Briefing } from '../data/types'
 import { addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 
@@ -24,34 +25,33 @@ export const isBriefingCategory = (value: string): value is BriefingCategory =>
 /** "News", or undefined when the briefing has no known category. */
 export const categoryLabel = (category: string | undefined) => BRIEFING_CATEGORIES.find((c) => c.id === category)?.label
 
-/** How many of the newest briefings show above the category tabs. */
+/** Desktop: how many of the newest briefings show above the category tabs. */
 export const LATEST_COUNT = 3
 
+/** A category tab (desktop) or pill (phone), with how many unread briefings it holds. */
 export type BriefingTab = { id: string; label: string; items: Briefing[]; unread: number }
 
 /**
- * The Briefings screen: the newest few on top, then everything older in a tab per category (newest first). Every
- * category gets a tab so the row of tabs stays put; Other only appears while it has something in it.
+ * A tab per category, so the row stays put, then Other only while something has no known category. `list` is newest
+ * first; `isUnread` decides what counts toward a tab's dot.
  */
-export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: BriefingTab[] } {
-  const sorted = [...list].sort(newestFirst)
-  const rest = sorted.slice(LATEST_COUNT)
+function categoryTabs(list: Briefing[], isUnread: (b: Briefing) => boolean): BriefingTab[] {
   const tab = (id: string, label: string, items: Briefing[]): BriefingTab => ({
     id,
     label,
     items,
-    unread: items.filter((b) => !b.readAt).length,
+    unread: items.filter(isUnread).length,
   })
-  const tabs = BRIEFING_CATEGORIES.map((c) =>
-    tab(
-      c.id,
-      c.label,
-      rest.filter((b) => b.category === c.id),
-    ),
-  )
-  const other = rest.filter((b) => !b.category || !isBriefingCategory(b.category))
+  const tabs = BRIEFING_CATEGORIES.map((c) => tab(c.id, c.label, list.filter((b) => b.category === c.id)))
+  const other = list.filter((b) => !b.category || !isBriefingCategory(b.category))
   if (other.length) tabs.push(tab(OTHER.id, OTHER.label, other))
-  return { latest: sorted.slice(0, LATEST_COUNT), tabs }
+  return tabs
+}
+
+/** Desktop Briefings: the newest few on top, then everything older in a tab per category (newest first). */
+export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: BriefingTab[] } {
+  const sorted = [...list].sort(newestFirst)
+  return { latest: sorted.slice(0, LATEST_COUNT), tabs: categoryTabs(sorted.slice(LATEST_COUNT), (b) => !b.readAt) }
 }
 
 /**
@@ -114,3 +114,37 @@ export function groupBriefings(list: Briefing[], now: Date): { label: string; it
 }
 
 export const newestFirst = (a: Briefing, b: Briefing) => b.publishedAt.localeCompare(a.publishedAt)
+
+/** The briefing the Briefings screen leads with: the newest unread one, else the newest, else none. */
+export function featuredBriefing(list: Briefing[]): Briefing | null {
+  const sorted = [...list].sort(newestFirst)
+  return sorted.find((b) => !b.readAt) ?? sorted[0] ?? null
+}
+
+/**
+ * Phone Briefings, under the hero card: All (everything but the hero, which sits just above), then the category tabs
+ * with every briefing in them, the hero too, so a category never looks empty while it has one. Newest first. Unread
+ * counts leave the hero out, so a dot only shows for unread briefings below it.
+ */
+export function briefingCategoryTabs(list: Briefing[], heroId?: string): BriefingTab[] {
+  const sorted = [...list].sort(newestFirst)
+  const isUnread = (b: Briefing) => !b.readAt && b.id !== heroId
+  const all = sorted.filter((b) => b.id !== heroId)
+  return [
+    { id: ALL.id, label: ALL.label, items: all, unread: all.filter(isUnread).length },
+    ...categoryTabs(sorted, isUnread),
+  ]
+}
+
+/** The phone's first pill: every briefing but the hero. */
+export const ALL = { id: 'all', label: 'All' } as const
+
+/** The hero card's words: "Unread · News" (or "Latest · News" once read) and "Grokbot · Today, 7:00 AM". */
+export function heroLabels(b: Briefing, now: Date): { status: string; byline: string } {
+  const category = categoryLabel(b.category)
+  const status = b.readAt ? 'Latest' : 'Unread'
+  return {
+    status: category ? `${status} · ${category}` : status,
+    byline: `${b.source} · ${dayLabel(new Date(b.publishedAt), now)}, ${briefingTime(b)}`,
+  }
+}
