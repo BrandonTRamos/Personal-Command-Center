@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
-import { checklistFilterChips, houseHero, houseSummary, rowCallVendor, rowHomeFactHint, rowMetaLine, rowStatusPills, seasonalRhythm } from './houseView'
+import { checklistFilterChips, houseHero, houseSetupPrompt, houseSummary, rowCallVendor, rowHomeFactHint, rowMetaLine, rowStatusPills, seasonalRhythm } from './houseView'
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
@@ -34,8 +34,8 @@ describe('houseSummary', () => {
   })
 })
 
-// A completed occurrence of a seed job on `doneAt`, kept in its history beside the open one.
-const doneOn = (task: Task, doneAt: string): Task => ({ ...task, id: `${task.id}:${doneAt}`, done: true, doneAt })
+// A completed occurrence of a seed job on `doneAt` (due that day unless `due` says otherwise), kept in its history beside the open one.
+const doneOn = (task: Task, doneAt: string, due = doneAt): Task => ({ ...task, id: `${task.id}:${doneAt}`, done: true, doneAt, due })
 const spring = seed.filter(t => t.maintenanceFrequency === 'Spring')
 const fall = seed.filter(t => t.maintenanceFrequency === 'Fall')
 const rhythm = (tasks: Task[], day: string) => seasonalRhythm(maintenanceGroups(tasks), day)
@@ -68,6 +68,18 @@ describe('seasonalRhythm', () => {
     const tasks = [...seed, ...spring.map(t => doneOn(t, '2026-04-02'))]
     expect(rhythm(tasks, '2026-10-01')).toMatchObject({ label: 'Fall rhythm', done: 0, total: 5 })
   })
+  it('doesn’t count last season’s occurrence finished late, which is due again this season', () => {
+    // Last spring's, due Apr 1, 2026, done Feb 10, 2027: the next one is due Apr 1, 2027, so this spring isn't done.
+    const lateSpring = [...seed, doneOn(spring[0], '2027-02-10', '2026-04-01'), doneOn(spring[1], '2027-02-10', '2027-04-01')]
+    expect(rhythm(lateSpring, '2027-03-15')).toMatchObject({ label: 'Spring rhythm', done: 1 })
+    // Last fall's, due Oct 1, 2025, done Jul 20, 2026.
+    const lateFall = [...seed, doneOn(fall[0], '2026-07-20', '2025-10-01'), doneOn(fall[1], '2026-07-20', '2026-10-01')]
+    expect(rhythm(lateFall, '2026-09-15')).toMatchObject({ label: 'Fall rhythm', done: 1 })
+  })
+  it('counts one Booked or moved up to 90 days before its Anchor day as this season’s', () => {
+    const early = [...seed, doneOn(spring[0], '2027-01-10', '2027-01-10'), doneOn(spring[1], '2026-12-20', '2026-12-20')]
+    expect(rhythm(early, '2027-03-15')).toMatchObject({ done: 1 })
+  })
   it('leaves archived seasonal jobs out of the count', () => {
     const tasks = seed.map(t => t.id === fall[0].id ? { ...t, maintenanceArchived: true } : t)
     expect(rhythm(tasks, today)).toMatchObject({ total: 4 })
@@ -88,17 +100,34 @@ const hero = (tasks: Task[], day = today) => houseHero(maintenanceGroups(tasks),
 describe('houseHero', () => {
   it('leads with what needs attention, also on Today and Tasks', () => {
     const tasks = seed.map((t, i) => i === 0 ? { ...t, due: '2026-11-01' } : t)
-    expect(hero(tasks)).toEqual({ headline: '1 job needs attention', detail: '1 overdue · Also in Today and Tasks' })
+    expect(hero(tasks)).toEqual({ headline: '1 job needs attention', detail: '1 overdue · Also in Today and Tasks', clear: false })
     const more = seed.map((t, i) => i < 2 ? { ...t, due: '2026-11-01' } : i < 5 ? { ...t, due: today } : t)
-    expect(hero(more)).toEqual({ headline: '5 jobs need attention', detail: '2 overdue · 3 due today · Also in Today and Tasks' })
+    expect(hero(more)).toEqual({ headline: '5 jobs need attention', detail: '2 overdue · 3 due today · Also in Today and Tasks', clear: false })
   })
   it('names the next date when nothing is due', () => {
     const tasks = seed.map((t, i) => i === 0 ? { ...t, due: '2026-12-09' } : t)
-    expect(hero(tasks)).toEqual({ headline: 'Your next jobs are lined up.', detail: '27 active jobs · Next up Wed, Dec 9' })
+    expect(hero(tasks)).toMatchObject({ headline: 'Your next jobs are lined up.', detail: '27 active jobs · Next up Wed, Dec 9' })
     expect(hero(tasks, '2025-12-01').detail).toBe('27 active jobs · Next up Wed, Dec 9, 2026')
   })
   it('asks for a first date when nothing is dated', () => {
-    expect(hero([{ ...seed[0], due: null }])).toEqual({ headline: 'Start with a first date.', detail: '1 active job' })
+    expect(hero([{ ...seed[0], due: null }])).toEqual({ headline: 'Start with a first date.', detail: '1 active job', clear: false })
+  })
+  it('is all clear only with nothing overdue, due today or needing a first date', () => {
+    // 17 jobs still need a first date.
+    expect(hero(seed.map((t, i) => i === 0 ? { ...t, due: '2026-12-09' } : t)).clear).toBe(false)
+    expect(hero(seed.map(t => ({ ...t, due: '2026-12-09' })))).toEqual({ headline: 'Your next jobs are lined up.', detail: '27 active jobs · Next up Wed, Dec 9', clear: true })
+    expect(hero([]).clear).toBe(true)
+  })
+})
+
+describe('houseSetupPrompt', () => {
+  const prompt = (tasks: Task[]) => houseSetupPrompt(maintenanceSections(tasks, today))
+  it('counts the jobs needing a first date', () => {
+    expect(prompt(seed)).toBe('17 jobs need a first date')
+    expect(prompt([{ ...seed[0], due: null }])).toBe('1 job needs a first date')
+  })
+  it('is null once every job has a date', () => {
+    expect(prompt(seed.map(t => ({ ...t, due: '2026-12-01' })))).toBeNull()
   })
 })
 
@@ -163,6 +192,16 @@ describe('rowHomeFactHint', () => {
   it('is null when the area has no facts, and matches the area ignoring case', () => {
     expect(rowHomeFactHint(task(airFilter), [])).toBeNull()
     expect(rowHomeFactHint(task(airFilter), [fact('a', 'Filter size', '20×20×1', 'heating & COOLING')])).toBe('Filter 20×20×1')
+  })
+  it('cuts a long value only at a comma and space, not inside a number', () => {
+    const tank = fact('a', 'Tank', '2,400 gallon cistern, buried', 'Plumbing / water heater')
+    expect(rowHomeFactHint(task(heater), [tank])).toBe('2,400 gallon cistern')
+    const area = fact('a', 'Floor area', '2,400 square feet', 'Plumbing / water heater')
+    expect(rowHomeFactHint(task(heater), [area])).toBe('2,400 square feet')
+  })
+  it('matches a title word appearing inside the fact, such as filter in Filters', () => {
+    const several = [fact('a', 'Filters', '16×25×1', 'Heating & cooling'), fact('b', 'Thermostat', 'Nest', 'Heating & cooling')]
+    expect(rowHomeFactHint(task(airFilter), several)).toBe('Filters: 16×25×1')
   })
   it('caps a long value on a word boundary', () => {
     const long = fact('a', 'Water heater', 'Bradford White tankless condensing unit', 'Plumbing / water heater')

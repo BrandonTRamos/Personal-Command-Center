@@ -43,12 +43,20 @@ The date in its season that a Spring or Fall Job repeats from each year. When no
 _Avoid_: Season date
 
 **Needs scheduling**:
-The state of a Job whose open Occurrence has no due date because it has never been done and no date has been entered. It is not overdue: nothing is known yet, so the fix is to ask Brandon for a date, not to remind him to do the Job.
+The state of a Job whose open Occurrence has no due date because it has never been done and no date has been entered. It is not overdue: nothing is known yet, so the fix is to ask Brandon for a date, not to remind him to do the Job. The House screen labels these Jobs "Needs dates" (the Checklist chip and its list) and a row "Needs date".
 _Avoid_: Unscheduled, overdue
 
 **Due soon**:
 A Job whose open Occurrence is due within the next 14 days, but not today. The window is fixed and doesn't change with how far ahead anyone is looking.
 _Avoid_: Upcoming, coming up (the House screen's wider list)
+
+**Seasonal rhythm**:
+How many of the current season's active Spring (March to August) or Fall (September to February) Jobs have been done this season, shown on the House screen as "Fall rhythm · 3 of 5 done". A completion counts only when it falls in the season's window and its Occurrence belongs to this season by its Anchor, so last season's Occurrence finished late doesn't count.
+_Avoid_: Progress, seasonal score
+
+**Schedule coverage**:
+What the House screen shows in place of the Seasonal rhythm when no active Job belongs to the current season: how many active Jobs have a due date (or are waiting on their next Occurrence) out of all active Jobs.
+_Avoid_: Coverage, scheduled percentage
 
 **Postpone**:
 To move a Job's open Occurrence to a later due date without recording it as done. Not the brief's Snooze, which hides an item for a while and brings it back unchanged.

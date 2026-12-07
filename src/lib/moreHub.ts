@@ -4,7 +4,7 @@ import type { Account, Balance, Note, NoteFollowUp, Order, OrderStatus, Task } f
 import { deployInfo, isDeploying, latestJob, type AmplifyApp } from './amplifyApps'
 import { healthInfo, isChanging, money, periodDays, sumDays, type CostSnapshot, type Instance } from './aws'
 import { isBooked } from './booking'
-import { maintenanceGroups, maintenanceSections } from './maintenance'
+import { MAINTENANCE_JOB_COUNT, maintenanceGroups, maintenanceSections } from './maintenance'
 import { isClosed, staleBanner } from './netWorth'
 import { newResearch, researchQueue, shownNotes } from './notes'
 import { ordersSummary, outstandingGroups } from './orders'
@@ -47,7 +47,7 @@ const HOUSE_PARTS = 3
 /** "1 overdue · 2 due today · 4 need dates" with an overdue (else booked) badge, or the import before any Job exists. */
 export function houseHubSummary(allTasks: Task[], today: string): HouseHubSummary {
   const groups = maintenanceGroups(allTasks)
-  if (!groups.length) return { subtitle: 'Import 27 maintenance jobs', badge: null }
+  if (!groups.length) return { subtitle: `Import ${MAINTENANCE_JOB_COUNT} maintenance jobs`, badge: null }
   const active = groups.filter((g) => !g.archived)
   const sections = maintenanceSections(allTasks, today)
   const overdue = sections.overdue.length

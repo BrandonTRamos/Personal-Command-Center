@@ -2,18 +2,19 @@
 // about each job row (its pills, the line under its title and whom to call). Pure: no DOM or AWS imports, so it stays testable.
 import type { HomeFact, Task, Vendor } from '../data/types'
 import { factsForArea } from './homeFacts'
-import { maintenanceOpenTask, maintenanceStatus, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
+import { MAINTENANCE_JOB_COUNT, maintenanceOpenTask, maintenanceStatus, occurrenceSeason, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
 import { appointmentLabel, bookingVendorOf, isBooked, isToBook } from './booking'
 import { followUpLabel, isWaiting, waitingLabel } from './waiting'
 
 type Sections = ReturnType<typeof maintenanceSections>
 
-const jobs = (n: number) => `${n} active ${n === 1 ? 'job' : 'jobs'}`
+const activeGroups = (groups: MaintenanceGroup[]) => groups.filter(g => !g.archived)
+const activeJobsLabel = (n: number) => `${n} active ${n === 1 ? 'job' : 'jobs'}`
 
 /** The header's live line: "27 active jobs · 4 need dates", or what to fix first, else "All scheduled". */
 export function houseSummary(groups: MaintenanceGroup[], sections: Sections): string {
-  if (!groups.length) return '27-job home maintenance checklist'
-  const active = groups.filter(g => !g.archived).length
+  if (!groups.length) return `${MAINTENANCE_JOB_COUNT}-job home maintenance checklist`
+  const active = activeGroups(groups).length
   const needs = sections.needsScheduling.length
   const overdue = sections.overdue.length
   const dueToday = sections.today.length
@@ -21,7 +22,7 @@ export function houseSummary(groups: MaintenanceGroup[], sections: Sections): st
     : overdue ? `${overdue} overdue`
       : dueToday ? `${dueToday} due today`
         : 'All scheduled'
-  return `${jobs(active)} · ${status}`
+  return `${activeJobsLabel(active)} · ${status}`
 }
 
 export type SeasonalRhythm = {
@@ -38,8 +39,10 @@ const percentOf = (done: number, total: number) => Math.round((done / total) * 1
 /**
  * How far along this season's Spring or Fall jobs are. March to August is Spring's cycle, counting work done from
  * Jan 1 (an early completion up to SEASON_LEAD_DAYS before its April 1 Anchor counts toward it) to Aug 31.
- * September to February is Fall's, counting from Jul 1 to the end of the next February. With no active job of
- * the season it falls back to how many active jobs have a date; null with no active jobs at all.
+ * September to February is Fall's, counting from Jul 1 to the end of the next February. The completed Occurrence must
+ * also belong to this season by the scheduling rule (`occurrenceSeason`), so last season's, finished late, doesn't count
+ * when the Job is due again this season. With no active job of the season it falls back to how many active jobs have
+ * a date; null with no active jobs at all.
  */
 export function seasonalRhythm(groups: MaintenanceGroup[], today: string): SeasonalRhythm | null {
   const year = Number(today.slice(0, 4))
@@ -49,10 +52,16 @@ export function seasonalRhythm(groups: MaintenanceGroup[], today: string): Seaso
   const season = isSpring ? 'Spring' : 'Fall'
   // String comparison, so Feb 29 works as an upper bound in any year.
   const [start, end] = isSpring ? [`${year}-01-01`, `${year}-08-31`] : [`${fallYear}-07-01`, `${fallYear + 1}-02-29`]
-  const active = groups.filter(g => !g.archived)
+  const active = activeGroups(groups)
+  const inSeason = (date: string) => date >= start && date <= end
+  const doneThisSeason = (h: Task) => {
+    if (!h.doneAt || !inSeason(h.doneAt)) return false
+    const anchor = occurrenceSeason(h)
+    return !anchor || inSeason(anchor)
+  }
   const seasonal = active.filter(g => (g.current ?? g.root).maintenanceFrequency === season)
   if (seasonal.length) {
-    const done = seasonal.filter(g => g.history.some(h => !!h.doneAt && h.doneAt >= start && h.doneAt <= end)).length
+    const done = seasonal.filter(g => g.history.some(doneThisSeason)).length
     return { label: `${season} rhythm`, done, total: seasonal.length, percent: percentOf(done, seasonal.length) }
   }
   if (!active.length) return null
@@ -60,33 +69,51 @@ export function seasonalRhythm(groups: MaintenanceGroup[], today: string): Seaso
   return { label: 'Schedule coverage', done: scheduled, total: active.length, percent: percentOf(scheduled, active.length) }
 }
 
+export type HouseHero = {
+  headline: string
+  detail: string
+  /** Nothing overdue, due today or needing a first date: the hero takes the brief's all-clear green edge. */
+  clear: boolean
+}
+
 /** The Upcoming hero's headline and the line under it: what needs attention, else when the next job is. */
-export function houseHero(groups: MaintenanceGroup[], sections: Sections, today: string): { headline: string; detail: string } {
-  const active = jobs(groups.filter(g => !g.archived).length)
+export function houseHero(groups: MaintenanceGroup[], sections: Sections, today: string): HouseHero {
+  const activeLabel = activeJobsLabel(activeGroups(groups).length)
   const overdue = sections.overdue.length
   const dueToday = sections.today.length
+  const needsDate = sections.needsScheduling.length
   const due = overdue + dueToday
   if (due) return {
     headline: `${due} ${due === 1 ? 'job needs' : 'jobs need'} attention`,
     detail: [overdue && `${overdue} overdue`, dueToday && `${dueToday} due today`, 'Also in Today and Tasks'].filter(Boolean).join(' · '),
+    clear: false,
   }
   const next = sections.coming[0]?.current
-  if (next) return { headline: 'Your next jobs are lined up.', detail: `${active} · Next up ${appointmentLabel({ due: next.due }, today)}` }
-  return { headline: sections.needsScheduling.length ? 'Start with a first date.' : 'Your home, on your schedule.', detail: active }
+  if (next) return { headline: 'Your next jobs are lined up.', detail: `${activeLabel} · Next up ${appointmentLabel({ due: next.due }, today)}`, clear: !needsDate }
+  return { headline: needsDate ? 'Start with a first date.' : 'Your home, on your schedule.', detail: activeLabel, clear: !needsDate }
 }
+
+/** The hero's setup pill: "17 jobs need a first date", or null when every active job has one. */
+export function houseSetupPrompt(sections: Sections): string | null {
+  const n = sections.needsScheduling.length
+  return n ? `${n} ${n === 1 ? 'job needs' : 'jobs need'} a first date` : null
+}
+
+/** The vendor a job row names: the booked one, else the usual one. */
+const rowVendor = (group: MaintenanceGroup, task: Task, vendors: Vendor[]) => bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
 
 /** The vendor a row's Call button rings: the booked one, else the usual one, with a phone number; none while an agent arranges it. */
 export function rowCallVendor(group: MaintenanceGroup, vendors: Vendor[]): Vendor | null {
   const task = group.current
   if (group.archived || !task) return null
   if (isToBook(task) && task.booker === 'agent') return null
-  const vendor = bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
+  const vendor = rowVendor(group, task, vendors)
   return vendor?.phone?.trim() ? vendor : null
 }
 
 // Words too common in Job titles to tie a fact to a Job.
 const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'your', 'from', 'that', 'this', 'check', 'test', 'clean', 'look', 'make', 'sure', 'around', 'when', 'have', 'into', 'every', 'about', 'most', 'more'])
-const keywords = (text: string) => new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4 && !STOP_WORDS.has(w)))
+const keywords = (text: string) => [...new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4 && !STOP_WORDS.has(w)))]
 const isYesNo = (value: string) => /^(yes|no)$/i.test(value.trim())
 
 /** `text` cut on a word boundary so it, with its "…", is at most `max` characters. */
@@ -102,8 +129,9 @@ function capWords(text: string, max: number): string {
 }
 
 /**
- * A short Home fact for a job row's meta line ("Filter 16×25×1", "Rheem 50 gal gas"): the fact in the Job's area
- * sharing the most words with its title, else the area's only fact. Yes/No facts belong in the details, never here.
+ * A short Home fact for a job row's meta line ("Filter 16×25×1", "Rheem 50 gal gas"): the fact in the Job's area whose
+ * label and value hold the most of the title's words (anywhere, ignoring case, so "filter" finds "Filters"), else the
+ * area's only fact. A long value is cut before its first ", ". Yes/No facts belong in the details, never here.
  */
 export function rowHomeFactHint(task: Pick<Task, 'title' | 'maintenanceArea'>, facts: HomeFact[]): string | null {
   const areaFacts = factsForArea(facts, task.maintenanceArea).filter(f => !isYesNo(f.value))
@@ -112,13 +140,14 @@ export function rowHomeFactHint(task: Pick<Task, 'title' | 'maintenanceArea'>, f
   let best: HomeFact | null = null
   let bestScore = 0
   for (const f of areaFacts) {
-    const score = [...keywords(`${f.label} ${f.value}`)].filter(w => title.has(w)).length
+    const text = `${f.label} ${f.value}`.toLowerCase()
+    const score = title.filter(w => text.includes(w)).length
     if (score > bestScore) { best = f; bestScore = score }
   }
   const chosen = best ?? (areaFacts.length === 1 ? areaFacts[0] : null)
   if (!chosen) return null
   const value = chosen.value.trim()
-  if (value.length > 12) return capWords(value.split(',')[0].trim(), 28)
+  if (value.length > 12) return capWords(value.split(', ')[0].trim(), 28)
   const size = chosen.label.trim().match(/(\S+)\s+size$/i)
   if (size) return `${size[1][0].toUpperCase()}${size[1].slice(1)} ${value}`
   return capWords(`${chosen.label.trim()}: ${value}`, 32)
@@ -130,7 +159,7 @@ export function rowHomeFactHint(task: Pick<Task, 'title' | 'maintenanceArea'>, f
  */
 export function rowMetaLine(group: MaintenanceGroup, vendors: Vendor[], facts: HomeFact[]): { base: string; fact: string | null } {
   const task = maintenanceOpenTask(group)
-  const vendor = !group.archived && group.current ? (bookingVendorOf(group.current, vendors) ?? usualVendorOf(group, vendors))?.name : undefined
+  const vendor = !group.archived && group.current ? rowVendor(group, group.current, vendors)?.name : undefined
   const base = [task.maintenanceArea, task.maintenanceFrequency, vendor].filter(Boolean).join(' · ')
   return { base, fact: vendor ? null : rowHomeFactHint(task, facts) }
 }

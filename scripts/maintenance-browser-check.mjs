@@ -95,6 +95,7 @@ try {
   await page.getByRole('button', { name: 'Import 27 maintenance items', exact: true }).click()
   await page.locator('.house-setup-pill').filter({ hasText: '17 jobs need a first date' }).waitFor()
   assert.match(await page.locator('.house-hero').innerText(), /first date/)
+  assert.equal(await page.locator('.house-hero').getAttribute('data-clear'), 'false', 'No all-clear edge while jobs still need a first date')
   const rows = await page.locator('.house-row').allInnerTexts()
   assert.equal(rows.length, 10, 'The 10 Spring and Fall jobs are scheduled on import')
   // The demo books one Fall job (the chimney check, 3 days from now at 9 AM) and marks the AC service To book; a
@@ -244,6 +245,7 @@ try {
 
   await page.locator('.house-setup-pill').click()
   assert.equal(await page.locator('.house-row').count(), 17)
+  assert.equal((await page.locator('.house-feed > .house-group > h2').first().innerText()).replace(/\s+/g, ' ').trim().toUpperCase(), 'NEEDS DATES 17', 'The list is headed like its chip')
   await row(alarm).click()
   await page.getByLabel('Next due', { exact: true }).fill(today)
   await usualVendor().selectOption({ label: 'Lawn Doctor' })

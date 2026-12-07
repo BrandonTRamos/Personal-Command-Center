@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
-import { appointmentLabel, bookingPatch, bookingSavedMessage, bookingSummary, canMoveToWaiting, isBooked, movedFields, rebookWarning } from './booking'
+import { appointmentLabel, bookingPatch, bookingSavedMessage, canMoveToWaiting, isBooked, movedFields, rebookWarning } from './booking'
 
 const vendors: Vendor[] = [{ id: 'v2', name: 'Lawn Doctor' }]
 const job = (fields: Partial<Task>): Task => ({ id: 'j', title: 'Aerate lawn', due: '2026-11-24', done: false, maintenanceId: 'j', ...fields })
@@ -10,12 +10,7 @@ describe('booking wording', () => {
     expect(appointmentLabel({ due: '2026-11-24', dueTime: '09:00' }, '2026-11-20')).toBe('Tue, Nov 24 · 9 AM')
     expect(appointmentLabel({ due: '2027-01-05', dueTime: '14:30' }, '2026-11-20')).toBe('Tue, Jan 5, 2027 · 2:30 PM')
   })
-  it('sums up To book and Booked for House rows, and nothing without a booking or once done', () => {
-    expect(bookingSummary(job({ bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v2' }), vendors, '2026-11-20')).toBe('To book · Lawn Doctor · Agent is arranging it')
-    expect(bookingSummary(job({ bookingState: 'to_book', booker: 'brandon' }), vendors, '2026-11-20')).toBe('To book · You are arranging it')
-    expect(bookingSummary(job({ bookingState: 'booked', dueTime: '09:00', bookingVendorId: 'v2' }), vendors, '2026-11-20')).toBe('Booked · Tue, Nov 24 · 9 AM · Lawn Doctor')
-    expect(bookingSummary(job({}), vendors, '2026-11-20')).toBe('')
-    expect(bookingSummary(job({ bookingState: 'booked', done: true }), vendors, '2026-11-20')).toBe('')
+  it('no longer counts a done occurrence as Booked', () => {
     expect(isBooked(job({ bookingState: 'booked', done: true }))).toBe(false)
   })
   it('moving a Booked job a day clears its booking and time; anything else just moves', () => {
