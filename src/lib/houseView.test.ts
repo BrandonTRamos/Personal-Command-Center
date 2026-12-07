@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
-import { houseHero, houseSummary, rowCallVendor, rowHomeFactHint, rowMetaLine, rowStatusPills, seasonalRhythm } from './houseView'
+import { checklistFilterChips, houseHero, houseSummary, rowCallVendor, rowHomeFactHint, rowMetaLine, rowStatusPills, seasonalRhythm } from './houseView'
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
@@ -253,5 +253,30 @@ describe('rowStatusPills', () => {
     const group = maintenanceGroups([done]).find(g => g.id === done.maintenanceId)!
     expect(group.pending).toBe(true)
     expect(pills(group)).toEqual([{ id: 'pending', label: 'Scheduling next…', tone: 'wait' }, { id: 'who', label: 'DIY', tone: 'neutral' }])
+  })
+})
+
+describe('checklistFilterChips', () => {
+  const chips = (tasks: Task[]) => checklistFilterChips(maintenanceGroups(tasks), maintenanceSections(tasks, today))
+  it('counts active jobs and those needing dates, with no count on Archived while nothing is archived', () => {
+    expect(chips(seed)).toEqual([
+      { id: 'active', label: 'All active', count: 27 },
+      { id: 'needs', label: 'Needs dates', count: 17 },
+      { id: 'archived', label: 'Archived', count: null },
+    ])
+  })
+  it('counts archived jobs and leaves them out of the other two', () => {
+    // Two undated jobs and one dated (seasonal) job archived.
+    const undated = seed.filter(t => !t.due).slice(0, 2).map(t => t.id)
+    const dated = seed.find(t => t.due)!.id
+    const tasks = seed.map(t => undated.includes(t.id) || t.id === dated ? { ...t, maintenanceArchived: true } : t)
+    expect(chips(tasks)).toEqual([
+      { id: 'active', label: 'All active', count: 24 },
+      { id: 'needs', label: 'Needs dates', count: 15 },
+      { id: 'archived', label: 'Archived', count: 3 },
+    ])
+  })
+  it('shows Needs dates 0 once every active job has a date', () => {
+    expect(chips(seed.map(t => ({ ...t, due: '2026-12-01' })))[1]).toEqual({ id: 'needs', label: 'Needs dates', count: 0 })
   })
 })

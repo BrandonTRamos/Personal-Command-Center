@@ -20,6 +20,8 @@ const openHouse = async () => {
   assert.equal(await nav(/^More\b/).getAttribute('aria-current'), 'page', 'More stays selected on House')
 }
 const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
+// Checklist's filter chips carry a live count ("All active 27"), so they're matched by their label alone.
+const chip = label => page.getByRole('group', { name: 'Checklist filter' }).getByRole('button', { name: new RegExp(`^${label}\\s*\\d*$`) })
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
 const alarm = 'Test smoke and carbon monoxide alarms'
 const chimney = 'Chimney check (if you have a fireplace)'
@@ -295,7 +297,7 @@ try {
   await closeSheet()
   await openHouse()
   await tab('Checklist').click()
-  await page.getByRole('button', { name: 'Needs scheduling', exact: true }).click()
+  await chip('Needs dates').click()
   await row('Check fire extinguisher gauges').click()
   assert.equal(await page.getByRole('group', { name: 'Postpone', exact: true }).count(), 0, 'Postpone is offered only on a dated occurrence')
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
@@ -306,7 +308,7 @@ try {
   // on its row and in Tasks; a past date is refused; Postpone warns first and clears it; Clear booking keeps the date.
   await openHouse()
   await tab('Checklist').click()
-  await page.getByRole('button', { name: 'Needs scheduling', exact: true }).click()
+  await chip('Needs dates').click()
   await row(dryer).click()
   await booking().getByRole('button', { name: 'Book a pro', exact: true }).click()
   await booking().getByLabel(/^Vendor/).selectOption({ label: 'Lawn Doctor' })
@@ -329,7 +331,7 @@ try {
   await page.screenshot({ path: `${output}/phone-booked.png`, fullPage: true })
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
-  await page.getByRole('button', { name: 'All active', exact: true }).click()
+  await chip('All active').click()
   assert.match(await row(dryer).innerText(), /Lawn Doctor[\s\S]*Booked · .* · 9:30 AM/)
   await page.screenshot({ path: `${output}/phone-booked-rows.png` })
   await nav('Tasks').click()
@@ -479,14 +481,14 @@ try {
   await page.getByRole('button', { name: 'Archive item', exact: true }).click()
   await closeSheet()
   await tab('Checklist').click()
-  await page.getByRole('button', { name: 'Archived', exact: true }).click()
+  await chip('Archived').click()
   await row(alarm).click()
   assert.equal(await whoChoice('DIY').isDisabled(), true, 'An archived job\'s label is locked until it is restored')
   assert.equal(await usualVendor().isDisabled(), true, 'An archived job\'s usual vendor is locked until it is restored')
   assert.match(await page.locator('.maintenance-vendor').innerText(), /Lawn Doctor/)
   await page.getByRole('button', { name: 'Restore item', exact: true }).click()
   await closeSheet()
-  await page.getByRole('button', { name: 'All active', exact: true }).click()
+  await chip('All active').click()
   const heater = 'Flush the water heater and test its pressure-relief valve'
   assert.equal(await row(heater).locator('.house-pill[data-tone=neutral]').last().innerText(), 'DIY or Pro', 'Mixed imported labels show as they are')
   await row(heater).click()
@@ -495,7 +497,7 @@ try {
   await page.screenshot({ path: `${output}/phone-who-mixed.png` })
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
-  await page.getByRole('button', { name: 'Needs scheduling', exact: true }).click()
+  await chip('Needs dates').click()
   const wholeHouse = 'Full professional home inspection'
   await row(wholeHouse).click()
   assert.equal(await page.getByLabel('Repeat interval', { exact: true }).inputValue(), '')

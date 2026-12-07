@@ -177,3 +177,16 @@ export function rowStatusPills(group: MaintenanceGroup, today: string, now: Date
   if (task.maintenanceWho) pills.push({ id: 'who', label: task.maintenanceWho, tone: 'neutral' })
   return pills
 }
+
+export type ChecklistFilter = 'active' | 'needs' | 'archived'
+export type ChecklistChip = { id: ChecklistFilter; label: string; count: number | null }
+
+/** Checklist's filter chips with live counts: "All active 27", "Needs dates 4", and "Archived" (its count only once something is). */
+export function checklistFilterChips(groups: MaintenanceGroup[], sections: Sections): ChecklistChip[] {
+  const archived = groups.filter(g => g.archived).length
+  return [
+    { id: 'active', label: 'All active', count: groups.length - archived },
+    { id: 'needs', label: 'Needs dates', count: sections.needsScheduling.length },
+    { id: 'archived', label: 'Archived', count: archived || null },
+  ]
+}

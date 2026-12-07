@@ -8,7 +8,7 @@ import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
 import { anchorFillDue, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
-import { houseHero, houseSummary, rowCallVendor, rowMetaLine, rowStatusPills, seasonalRhythm } from '../lib/houseView'
+import { checklistFilterChips, houseHero, houseSummary, rowCallVendor, rowMetaLine, rowStatusPills, seasonalRhythm, type ChecklistFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
@@ -24,7 +24,6 @@ import { SearchButton } from '../components/SearchButton'
 
 type View = 'upcoming' | 'checklist' | 'history' | 'home'
 const VIEWS: [View, string][] = [['home', 'Home'], ['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History']]
-type Filter = 'active' | 'needs' | 'archived'
 
 type Props = {
   api: TaskApi
@@ -45,7 +44,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const sections = useMemo(() => maintenanceSections(api.tasks, today), [api.tasks, today])
   const history = useMemo(() => maintenanceHistory(api.tasks), [api.tasks])
   const [view, setView] = useState<View>('upcoming')
-  const [filter, setFilter] = useState<Filter>('active')
+  const [filter, setFilter] = useState<ChecklistFilter>('active')
   const [chosenId, setChosenId] = useState<string | null>(null)
   // Opened from a booked push: that Job's details, once it's in the list (it may still be loading), until the next pick.
   const notified = openJobId ? maintenanceOpenTarget(groups, openJobId) : null
@@ -116,7 +115,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
       {callVendor && <a href={phoneHref(callVendor.phone!)} className="house-call-btn" aria-label={`Call ${callVendor.name}, ${callVendor.phone}`}><PhoneIcon size={16} /></a>}
     </div>
   }
-  const list = (label: string, items: MaintenanceGroup[]) => items.length > 0 && <section className="house-group"><h2>{label}<span>{items.length}</span></h2><div className="house-list">{items.map(row)}</div></section>
+  const list = (label: string, items: MaintenanceGroup[]) => items.length > 0 && <section className="house-group"><h2 data-overdue={label === 'Overdue' || undefined}>{label}<span>{items.length}</span></h2><div className="house-list">{items.map(row)}</div></section>
   const rhythm = seasonalRhythm(groups, today)
   const hero = houseHero(groups, sections, today)
   const needsDate = sections.needsScheduling.length
@@ -147,11 +146,11 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
             {sections.pending.length > 0 && <section className="house-group"><h2>Next occurrence</h2><div className="house-list">{sections.pending.map(g => <div key={g.id} className="house-pending"><strong>{(g.history[0] ?? g.root).title}</strong><p>{(g.history[0] ?? g.root).maintenanceError ?? 'Completion recorded. Waiting for its next occurrence.'}</p><button type="button" className="btn" onClick={() => void api.maintenance.retry((g.history[0] ?? g.root).id)}>Retry next occurrence</button></div>)}</div></section>}
           </>}
           {view === 'checklist' && <>
-            <div className="house-filters" role="group" aria-label="Checklist filter">{([['active', 'All active'], ['needs', 'Needs scheduling'], ['archived', 'Archived']] as const).map(([id, label]) => <button key={id} type="button" className="btn ghost" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}</div>
+            <div className="house-filters" role="group" aria-label="Checklist filter">{checklistFilterChips(groups, sections).map(chip => <button key={chip.id} type="button" className="house-filter" aria-pressed={filter === chip.id} onClick={() => setFilter(chip.id)}>{chip.label}{chip.count != null && <> <span className="house-filter-count">{chip.count}</span></>}</button>)}</div>
             {list(filter === 'archived' ? 'Archived items' : filter === 'needs' ? 'Needs scheduling' : 'Your checklist', checklist)}
             {!checklist.length && <p className="house-empty">{filter === 'archived' ? 'No archived items.' : filter === 'needs' ? 'Every active item has a date.' : 'No active items. Restore jobs from Archived.'}</p>}
           </>}
-          {view === 'history' && <section className="house-group"><h2>Service history<span>{history.length}</span></h2><p className="maintenance-help">Kept permanently, including archived jobs.</p>{history.length ? <div className="house-list">{history.map(task => <button key={task.id} type="button" className="house-row" onClick={() => setOpenId(task.id)}><span className="house-history-check" aria-hidden="true">✓</span><span className="house-row-body"><strong>{task.title}</strong><span>{maintenanceDate(task.doneAt)} · {task.maintenanceArea}{task.maintenanceWho && ` · ${task.maintenanceWho}`}</span><small className="house-service">{serviceSummary(task)}</small></span><ChevronRightIcon size={17} /></button>)}</div> : <p className="house-empty">No work recorded yet. Mark a job done to start its service history.</p>}</section>}
+          {view === 'history' && <section className="house-group"><h2>Service history<span>{history.length}</span></h2><p className="maintenance-help">Kept permanently, including archived jobs.</p>{history.length ? <div className="house-list">{history.map(task => <button key={task.id} type="button" className="house-row" onClick={() => setOpenId(task.id)}><span className="house-history-check" aria-hidden="true"><CheckIcon size={13} /></span><span className="house-row-body"><strong>{task.title}</strong><span>{maintenanceDate(task.doneAt)} · {task.maintenanceArea}{task.maintenanceWho && ` · ${task.maintenanceWho}`}</span><span className="house-pills"><span className="house-pill house-service">{serviceSummary(task)}</span></span></span><ChevronRightIcon size={17} /></button>)}</div> : <p className="house-empty">No work recorded yet. Mark a job done to start its service history.</p>}</section>}
           {view === 'home' && <div className="house-home">
             <section className="house-group house-profile"><h2>Home profile<button type="button" className="btn ghost house-home-add" onClick={() => setEditingFact('new')}><PlusIcon size={16} />Add fact</button></h2>
               <p className="maintenance-help">Facts your jobs depend on, filed by area. Each job shows the facts for its area.</p>
