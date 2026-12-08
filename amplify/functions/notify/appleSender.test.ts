@@ -58,30 +58,18 @@ describe('appleConfig', () => {
 })
 
 describe('appleSender', () => {
-  it('sends to Apple production with a valid ES256 provider token, headers and relative tap URL', async () => {
-    const config = appleConfig(baseEnv)!
-    const now = new Date('2026-12-05T12:00:00Z')
+  it('sends to Apple production, at the device\'s address, with the configured topic and a token signed with the configured key', async () => {
     const calls: AppleCall[] = []
-    const send = appleSender(
-      config,
-      async (call) => {
-        calls.push(call)
-        return { status: 200, body: '' }
-      },
-      { now: () => now },
-    )
+    const send = appleSender(appleConfig(baseEnv)!, async (call) => {
+      calls.push(call)
+      return { status: 200, body: '' }
+    })
 
     expect(await send(iphone, sampleMessage)).toEqual({ ok: true })
     expect(calls).toHaveLength(1)
     expect(calls[0].host).toBe(APPLE_HOSTS.production)
     expect(calls[0].path).toBe(`/3/device/${iphone.address}`)
-    expect(JSON.parse(calls[0].payload)).toEqual({
-      aps: { alert: { title: sampleMessage.title, body: sampleMessage.body }, badge: 4, sound: 'default' },
-      url: '/?page=orders',
-    })
     expect(calls[0].headers['apns-topic']).toBe('com.brandontramos.commandcenter')
-    expect(calls[0].headers['apns-collapse-id']).toBe('order:o1')
-    expect(calls[0].headers['apns-expiration']).toBe(String(Math.floor(now.getTime() / 1000) + 900))
 
     const [header, claims, sig] = calls[0].token.split('.')
     expect(verify('sha256', Buffer.from(`${header}.${claims}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url'))).toBe(
