@@ -661,7 +661,7 @@ describe('surviving iOS web-storage eviction via native savedAddress', () => {
 })
 
 describe('localApplePushStorage', () => {
-  it('stores address with deviceId and reads legacy plain-address strings from earlier builds', () => {
+  it('stores address with deviceId and reads it back', () => {
     const map = new Map<string, string>()
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => map.get(k) ?? null,
@@ -671,14 +671,24 @@ describe('localApplePushStorage', () => {
     const storage = localApplePushStorage('cc-apple-push')
     expect(storage.get()).toBeNull()
 
-    // Legacy plain hex string from ticket 07.
-    map.set('cc-apple-push', 'a'.repeat(64))
-    expect(storage.get()).toEqual({ address: 'a'.repeat(64) })
-
     storage.set({ address: 'b'.repeat(64), deviceId: 'device-1' })
     expect(storage.get()).toEqual({ address: 'b'.repeat(64), deviceId: 'device-1' })
 
     storage.clear()
+    expect(storage.get()).toBeNull()
+  })
+
+  it('treats the plain-address form of earlier builds as no saved address', () => {
+    const map = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    })
+    const storage = localApplePushStorage('cc-apple-push')
+    map.set('cc-apple-push', 'a'.repeat(64))
+    expect(storage.get()).toBeNull()
+    map.set('cc-apple-push', '9'.repeat(64))
     expect(storage.get()).toBeNull()
   })
 })

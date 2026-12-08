@@ -17,7 +17,7 @@ export type AppleDevice = { id: string; kind: 'apple'; badge: number; address: s
 /** Every kind of device. Each kind has its own sender. */
 export type Device = WebPushDevice | AppleDevice
 
-/** A stored `PushDevice` row: older browser rows have no `kind`, which means `'web'`. */
+/** A stored `PushDevice` row. The Web app saves its browser devices without a `kind`, so none means `'web'`. */
 export type DeviceRecord = {
   id: string
   kind?: 'web' | 'apple' | null

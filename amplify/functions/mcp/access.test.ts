@@ -81,36 +81,12 @@ describe('DynamoDB key access boundary', () => {
     }
   })
 
-  it('starts the legacy grace once and uses persisted migration data', async () => {
-    const legacy = item()
-    delete legacy.scopes
-    delete legacy.expiresAt
-    const migrated = { ...legacy, scopes: { SS: ['add_summary', 'add_task', 'get_today', 'publish_briefing'] },
-      expiresAt: { S: '2026-12-08T12:00:10.000Z' }, legacyGraceStartedAt: { S: '2026-11-08T12:00:10.000Z' } }
-    const send = vi.fn().mockResolvedValueOnce({ Item: legacy }).mockResolvedValueOnce({ Attributes: migrated }).mockResolvedValueOnce({})
-    expect((await createKeyAuthenticator({ send }, 'keys', () => now)('test-token'))?.scopes).toHaveLength(4)
-    const migration = send.mock.calls[1][0].input
-    expect(migration.ConditionExpression).toContain('attribute_not_exists(scopes)')
-    expect(migration.ConditionExpression).toContain('attribute_not_exists(expiresAt)')
-    expect(migration.ConditionExpression).toContain('attribute_not_exists(legacyGraceStartedAt)')
-    expect(migration.ExpressionAttributeValues[':expires']).toEqual({ S: '2026-12-08T12:00:10.000Z' })
-    // Every tool as before, but never the opt-in Net worth tools.
-    expect(migration.ExpressionAttributeValues[':scopes'].SS).toEqual(expect.arrayContaining(['add_summary', 'add_task', 'get_today', 'publish_briefing', 'save_vendor', 'book_house']))
-    expect(migration.ExpressionAttributeValues[':scopes'].SS).not.toContain('record_balance')
-    expect(migration.ExpressionAttributeValues[':scopes'].SS).not.toContain('get_net_worth')
-    expect(migration.ReturnValues).toBe('ALL_NEW')
-  })
-
-  it('rechecks a concurrent legacy migration and never extends the winner’s deadline', async () => {
-    const legacy = item()
-    delete legacy.scopes
-    delete legacy.expiresAt
-    const migrated = { ...legacy, scopes: { SS: ['add_summary', 'add_task', 'get_today', 'publish_briefing'] },
-      expiresAt: { S: '2026-12-08T12:00:00.000Z' }, legacyGraceStartedAt: { S: '2026-11-08T12:00:00.000Z' } }
-    const send = vi.fn().mockResolvedValueOnce({ Item: legacy }).mockRejectedValueOnce(conditionalFailure())
-      .mockResolvedValueOnce({ Item: migrated }).mockResolvedValueOnce({})
-    expect(await createKeyAuthenticator({ send }, 'keys', () => now)('test-token')).not.toBeNull()
-    expect(send.mock.calls[2][0].input.ConsistentRead).toBe(true)
-    expect(send.mock.calls[3][0].input.ExpressionAttributeValues[':expires']).toEqual({ S: '2026-12-08T12:00:00.000Z' })
+  it('refuses a stored key with no permissions or expiry and writes nothing', async () => {
+    const old = item()
+    delete old.scopes
+    delete old.expiresAt
+    const send = vi.fn().mockResolvedValue({ Item: old })
+    expect(await createKeyAuthenticator({ send }, 'keys', () => now)('test-token')).toBeNull()
+    expect(send).toHaveBeenCalledTimes(1)
   })
 })

@@ -2,21 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { bookHouse, createHouse, updateHouse, houseAction, listHouse, postponeHouse, readHouse, recordHouseService } from './house'
 import { bookMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import type { Task, Vendor } from '../../../src/data/types'
-
-function memory(): MaintenanceStore {
-  const rows = new Map<string, Task>()
-  return {
-    get: async id => rows.get(id) ?? null,
-    list: async () => [...rows.values()],
-    create: async task => { if (rows.has(task.id)) throw Error('exists'); const row = { ...task, createdAt: '1', updatedAt: '1' }; rows.set(task.id, row); return row },
-    update: async (id, patch, expected) => { const row = rows.get(id)!; if (expected?.updatedAt && row.updatedAt !== expected.updatedAt) throw Error('conflict'); const next = { ...row, ...patch, updatedAt: '2' }; rows.set(id, next); return next },
-    remove: async id => { rows.delete(id) },
-  }
-}
+import { memoryMaintenanceStore } from '../../../src/test/memoryMaintenanceStore'
 
 describe('House MCP operations', () => {
   it('completes a seasonal job moved before its Anchor day onto next year\'s Anchor, like the app', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const created = await createHouse(store, { title: 'Clean gutters', area: 'Exterior', who: 'Pro', frequency: 'Fall', due: '2027-10-01' }, '2026-11-08', 'Agent')
     await updateHouse(store, created.id, { due: '2027-09-20' }, '2026-11-08', [])
     const job = await houseAction(store, created.id, 'complete', '2027-09-20', '2027-09-20', [])
@@ -24,7 +14,7 @@ describe('House MCP operations', () => {
   })
 
   it('creates, edits, completes and retains history with a scheduled successor', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const created = await createHouse(store, { title: 'Change filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20', interval: 2 }, '2026-10-20', 'Agent')
     await updateHouse(store, created.id, { notes: 'Use MERV 8', due: '2026-10-22' }, '2026-10-20', [])
     await houseAction(store, created.id, 'complete', '2026-10-20', '2026-10-20', [])
@@ -33,7 +23,7 @@ describe('House MCP operations', () => {
     expect(group.current).toMatchObject({ due: '2026-12-20', notes: 'Use MERV 8' })
   })
   it('rejects future completion and protects archived jobs', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const task = await createHouse(store, { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Yearly' }, '2026-10-20', 'Agent')
     await expect(houseAction(store, task.id, 'complete', '2026-10-21', '2026-10-20', [])).rejects.toThrow(/future/)
     await houseAction(store, task.id, 'archive', undefined, '2026-10-20', [])
@@ -41,7 +31,7 @@ describe('House MCP operations', () => {
     expect((await listHouse(store))[0].archived).toBe(true)
   })
   it('rejects a repeated completion using an older occurrence ID', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const task = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly' }, '2026-10-20', 'Agent')
     await houseAction(store, task.id, 'complete', '2026-10-20', '2026-10-20', [])
     await expect(houseAction(store, task.id, 'complete', '2026-10-20', '2026-10-20', [])).rejects.toThrow(/current occurrence/)
@@ -49,7 +39,7 @@ describe('House MCP operations', () => {
   })
 
   it('records an initial last-done date and preserves a seasonal anchor on edits', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const task = await createHouse(store, { title: 'Inspect', area: 'Roof', who: 'Pro', frequency: 'Spring', anchor: '2027-04-15', last_done: '2026-04-15' }, '2026-10-20', 'Agent')
     expect((await listHouse(store))[0].history[0].doneAt).toBe('2026-04-15')
     await updateHouse(store, task.id, { notes: 'Check flashing' }, '2026-10-20', [])
@@ -57,7 +47,7 @@ describe('House MCP operations', () => {
     await expect(updateHouse(store, task.id, { last_done: '2026-05-01' }, '2026-10-20', [])).rejects.toThrow(/history/)
   })
   it('changes who usually does a job with who, carried to the next occurrence while history keeps its label', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const task = await createHouse(store, { title: 'Gutters', area: 'Gutters', who: 'DIY or Pro', frequency: 'Yearly', due: '2026-10-20' }, '2026-10-20', 'Agent')
     await houseAction(store, task.id, 'complete', '2026-10-20', '2026-10-20', [])
     const current = (await listHouse(store))[0].current!
@@ -68,7 +58,7 @@ describe('House MCP operations', () => {
     expect((await listHouse(store))[0].current?.maintenanceWho).toBe('Pro')
   })
   it('refuses a who other than DIY or Pro, and on an archived job', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const task = await createHouse(store, { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Yearly' }, '2026-10-20', 'Agent')
     for (const who of ['pro', 'Both', '', null, 1]) await expect(updateHouse(store, task.id, { who }, '2026-10-20', [])).rejects.toThrow(/who must be DIY or Pro/)
     await houseAction(store, task.id, 'archive', undefined, '2026-10-20', [])
@@ -77,7 +67,7 @@ describe('House MCP operations', () => {
   })
 
   it('schedules a new seasonal job on its default anchor and brings it back there when its due date is cleared', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const spring = await createHouse(store, { title: 'Clean gutters', area: 'Gutters', who: 'DIY', frequency: 'Spring' }, '2026-11-20', 'Agent')
     const fall = await createHouse(store, { title: 'Drain hoses', area: 'Outside', who: 'DIY', frequency: 'Fall' }, '2026-11-20', 'Agent')
     expect([spring.due, fall.due]).toEqual(['2027-04-01', '2027-10-01'])
@@ -89,7 +79,7 @@ describe('House MCP operations', () => {
   })
 
   it('postpones by days or to a later date, leaving the job open', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const job = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' }, '2026-11-20', 'Agent')
     expect(await postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])).toMatchObject({ job: { current: { due: '2026-11-27', done: false }, history: [] }, bookingCleared: false })
     // The job comes back as every House tool returns it.
@@ -99,7 +89,7 @@ describe('House MCP operations', () => {
   })
 
   it('postponing a Booked job clears the booking and its time and says so', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const job = await createHouse(store, { title: 'Chimney sweep', area: 'Fireplace', who: 'Pro', frequency: 'Yearly', due: '2026-11-20' }, '2026-11-20', 'Agent')
     await bookMaintenance(store, job.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, '2026-11-20')
     const { job: after, bookingCleared } = await postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])
@@ -109,7 +99,7 @@ describe('House MCP operations', () => {
   })
 
   it('takes days or a date, not both and not neither', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const job = await createHouse(store, { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' }, '2026-11-20', 'Agent')
     await expect(postponeHouse(store, job.id, {}, '2026-11-20', [])).rejects.toThrow(/days or date/)
     await expect(postponeHouse(store, job.id, { days: 7, date: '2026-12-01' }, '2026-11-20', [])).rejects.toThrow(/days or date/)
@@ -120,7 +110,7 @@ describe('House MCP operations', () => {
   })
 
   it('refuses a job with no due date or an archived job, saying what to do', async () => {
-    const store = memory()
+    const store = memoryMaintenanceStore().store
     const job = await createHouse(store, { title: 'Roof', area: 'Roof', who: 'Pro', frequency: 'Every few years' }, '2026-11-20', 'Agent')
     await expect(postponeHouse(store, job.id, { days: 7 }, '2026-11-20', [])).rejects.toThrow(/no due date.*update_house/)
     await updateHouse(store, job.id, { due: '2026-12-01' }, '2026-11-20', [])
@@ -131,7 +121,7 @@ describe('House MCP operations', () => {
   describe('reading jobs with a status', () => {
     const on = '2026-11-20'
     async function house() {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const add = (title: string, fields: Record<string, unknown> = {}) => createHouse(store, { title, area: 'Home', who: 'DIY', frequency: 'Yearly', ...fields }, on, 'Agent')
       await add('Overdue', { due: '2026-11-18' })
       await add('Today', { due: on })
@@ -180,7 +170,7 @@ describe('House MCP operations', () => {
     const job = (store: MaintenanceStore, who = 'Pro') => createHouse(store, { title: 'Aerate', area: 'Yard', who, frequency: 'Yearly', due: on }, on, 'Agent')
 
     it('records who did it, the cost and visit notes with the completion, in the same write', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await job(store)
       const writes: Partial<Task>[] = []
       const update = store.update
@@ -192,7 +182,7 @@ describe('House MCP operations', () => {
     })
 
     it('without details applies the app\'s default: the usual Vendor on a Pro job, else the user', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const pro = await job(store)
       await store.update(pro.id, { usualVendorId: 'v1' })
       expect((await houseAction(store, pro.id, 'complete', on, on, vendors)).history[0].service).toEqual({ doneBy: 'Lawn Doctor', vendorId: 'v1', cost: null, visitNotes: null })
@@ -207,7 +197,7 @@ describe('House MCP operations', () => {
     })
 
     it('refuses an unknown Vendor or a bad value without completing anything', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await job(store)
       const refused = (service: Record<string, unknown>) => houseAction(store, task.id, 'complete', on, on, vendors, service)
       await expect(refused({ vendor_id: 'gone' })).rejects.toThrow('No Vendor with id gone. Read get_home_profile for the ids, or pass done_by with a name.')
@@ -222,7 +212,7 @@ describe('House MCP operations', () => {
     })
 
     it('record_house_service changes only the given fields on a completed entry, and null clears one', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await job(store)
       await houseAction(store, task.id, 'complete', on, on, vendors, { vendor_id: 'v1', visit_notes: 'Front lawn' })
       const open = (await listHouse(store))[0].current!
@@ -235,7 +225,7 @@ describe('House MCP operations', () => {
     })
 
     it('record_house_service works on an initial last-done entry and an archived job', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await createHouse(store, { title: 'Pump septic', area: 'Septic', who: 'Pro', frequency: 'Every few years', interval: 3, last_done: '2025-06-01' }, on, 'Agent')
       await houseAction(store, task.id, 'archive', undefined, on, vendors)
       const history = (await listHouse(store))[0].history[0]
@@ -243,7 +233,7 @@ describe('House MCP operations', () => {
     })
 
     it('record_house_service refuses an open occurrence, an unknown id, no fields and bad values', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await job(store)
       await expect(recordHouseService(store, task.id, { cost: 10 }, on, vendors)).rejects.toThrow(`${task.id} is the job's open occurrence. Service details go on completed entries: complete it with house_action, passing them there.`)
       await expect(recordHouseService(store, 'nope', { cost: 10 }, on, vendors)).rejects.toThrow('No completed House entry with id nope. Use an id from a job\'s history in get_house.')
@@ -259,7 +249,7 @@ describe('House MCP operations', () => {
     })
 
     it('takes details only with complete', async () => {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await job(store)
       await houseAction(store, task.id, 'complete', on, on, vendors)
       for (const action of ['undo', 'archive', 'restore', 'retry'])
@@ -273,7 +263,7 @@ describe('House MCP operations', () => {
     const now = new Date('2026-11-20T15:00:00Z')
     const vendors: Vendor[] = [{ id: 'v1', name: 'Lawn Doctor', phone: '555-0100' }, { id: 'v2', name: 'Pine State' }]
     async function job(fields: Record<string, unknown> = {}) {
-      const store = memory()
+      const store = memoryMaintenanceStore().store
       const task = await createHouse(store, { title: 'Service AC', area: 'HVAC', who: 'Pro', frequency: 'Yearly', due: '2026-12-01', ...fields }, on, 'Agent')
       return { store, task }
     }

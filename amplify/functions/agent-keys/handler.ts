@@ -8,16 +8,16 @@ import {
   type AttributeValue,
 } from '@aws-sdk/client-dynamodb'
 import { agentName, KeyError, newKey, policyFromItem } from './keys'
-import { DEFAULT_SCOPES, newKeyPolicy, ScopeError, type ToolScope } from './policy'
+import { newKeyPolicy, ScopeError, type ToolScope } from './policy'
 
 // Keys are made here (Settings > Agent keys > New key) or with scripts/new-agent-key.sh.
-// Items include explicit scopes and expiry; legacy keys are migrated on first authenticated use.
+// Items include explicit scopes and expiry.
 const dynamo = new DynamoDBClient({})
 const TABLE = process.env.AGENT_KEYS_TABLE
 
 type AgentKey = {
   id: string; agent: string; createdAt: string | null; lastUsedAt: string | null; revokedAt: string | null
-  scopes: ToolScope[]; expiresAt: string | null; rotationNeeded: boolean
+  scopes: ToolScope[]; expiresAt: string | null
 }
 
 // Amplify's function resolver sends the operation name as a top-level `fieldName` (no `info`, despite the
@@ -33,9 +33,8 @@ const toKey = (item: Record<string, AttributeValue>): AgentKey => {
     createdAt: item.createdAt?.S ?? null,
     lastUsedAt: item.lastUsedAt?.S ?? null,
     revokedAt: item.revokedAt?.S ?? null,
-    scopes: policy.kind === 'active' ? policy.scopes : policy.kind === 'legacy' ? [...DEFAULT_SCOPES] : [],
+    scopes: policy.kind === 'active' ? policy.scopes : [],
     expiresAt: item.expiresAt?.S ?? null,
-    rotationNeeded: policy.kind !== 'active' || policy.rotationNeeded,
   }
 }
 

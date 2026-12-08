@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { checkAccount, checkClose, checkReopen, closedAccounts, closedLine, correctBalance, deleteAccountMessage, freshness, isClosed, needsUpdatingLabel, netWorthOn, offersReminder, recordBalance } from './netWorth'
+import { checkAccount, checkClose, checkReopen, closedAccounts, closedLine, correctBalance, deleteAccountMessage, freshness, isClosed, netWorthOn, offersReminder, recordBalance } from './netWorth'
 import { netWorthChart } from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
@@ -87,11 +87,6 @@ describe('staying current with Closed Accounts', () => {
   it('never marks a Closed Account Out of date, even with an old Balance or none', () => {
     expect(freshness(closed, balances, today)).toBe('closed')
     expect(freshness(empty, balances, today)).toBe('closed')
-  })
-
-  it('never counts a Closed Account as needing an update', () => {
-    expect(needsUpdatingLabel([closed, empty], balances, today)).toBeNull()
-    expect(needsUpdatingLabel([closed, empty, account({ id: 'n', name: 'New' })], balances, today)).toBe('1 account needs updating')
   })
 
   it('offers the monthly reminder only while there are open Accounts', () => {

@@ -62,7 +62,7 @@ function Tile({ hub, title, subtitle, Icon, status, onClick }: TileProps) {
 const Badge = ({ badge }: { badge: HubBadge | null }) =>
   badge ? <span className="more-badge" data-tone={badge.tone}>{badge.label}</span> : null
 
-/** Shorter than Settings' System / Light / Dark, so the switch fits the row at 375px (mockup.png). */
+/** Shorter than Settings' System / Light / Dark, so the switch fits the row at 375px (see .scratch/more-and-tabbar-redesign/spec.md). */
 const THEMES: { value: ThemePref; label: string; title: string }[] = [
   { value: 'system', label: 'Auto', title: 'Follow this device' },
   { value: 'light', label: 'Light', title: 'Light' },
