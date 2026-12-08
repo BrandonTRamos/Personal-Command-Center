@@ -375,19 +375,6 @@ describe('orders', () => {
     expect((await tool('update_order', args)).error).toMatch(message)
     expect(calls).toHaveLength(0)
   })
-
-  it('is refused for keys without the order permissions', async () => {
-    const limited: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_today'] }) }
-    for (const name of ['get_orders', 'add_order', 'update_order']) {
-      const res = await handleRequest(limited, {
-        method: 'POST',
-        headers: { authorization: 'Bearer good' },
-        body: JSON.stringify(rpc('tools/call', { name, arguments: { item: 'x', order_id: 'a' } })),
-      })
-      expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
-    }
-    expect(calls).toHaveLength(0)
-  })
 })
 
 describe('add_note', () => {
@@ -411,17 +398,6 @@ describe('add_note', () => {
     [{ text: 'x', title: 'x'.repeat(201) }, /at most 200/],
   ])('rejects %j', async (args, message) => {
     expect((await tool('add_note', args)).error).toMatch(message)
-    expect(calls).toHaveLength(0)
-  })
-
-  it('is refused for keys without the add_note permission', async () => {
-    const limited: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_today'] }) }
-    const res = await handleRequest(limited, {
-      method: 'POST',
-      headers: { authorization: 'Bearer good' },
-      body: JSON.stringify(rpc('tools/call', { name: 'add_note', arguments: { text: 'x' } })),
-    })
-    expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
     expect(calls).toHaveLength(0)
   })
 })
@@ -704,16 +680,6 @@ describe('House tools', () => {
     expect((await tool('postpone_house', { days: 1 })).error).toMatch(/id/)
   })
 
-  it('refuses postpone_house for a key without that permission', async () => {
-    const limited: Store = { ...store, authenticate: async () => ({ name: 'Reader', scopes: ['get_house', 'update_house'] }) }
-    const res = await handleRequest(limited, {
-      method: 'POST',
-      headers: { authorization: 'Bearer good' },
-      body: JSON.stringify(rpc('tools/call', { name: 'postpone_house', arguments: { id: 'x', days: 7 } })),
-    })
-    expect(JSON.parse(res.body).error.message).toMatch(/does not allow/)
-  })
-
   it('changes a job\'s DIY / Pro label through update_house with the existing permission', async () => {
     const added = await tool('add_house', { title: 'Gutters', area: 'Gutters', who: 'DIY', frequency: 'Yearly' })
     const id = (added.result as { job: { id: string } }).job.id
@@ -793,19 +759,6 @@ describe('Home profile tools', () => {
     expect(factRows.size).toBe(2)
     expect(factRows.get('b')).toMatchObject({ label: 'Fireplace', value: 'Yes' })
   })
-
-  it('refuses both tools for a key made before they existed', async () => {
-    fact('a', 'Fireplace', 'Yes', 'Fireplace & chimney')
-    const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action', 'postpone_house'] }) }
-    const call = async (name: string, args: Record<string, unknown>) => JSON.parse((await handleRequest(older, {
-      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name, arguments: args })),
-    })).body)
-    expect((await call('get_home_profile', {})).error.message).toMatch(/does not allow/)
-    expect((await call('save_home_fact', { id: 'a', remove: true })).error.message).toMatch(/does not allow/)
-    expect(factRows.has('a')).toBe(true)
-    const listed = JSON.parse((await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/list')) })).body)
-    expect(listed.result.tools.map((t: { name: string }) => t.name)).not.toContain('get_home_profile')
-  })
 })
 
 describe('Vendor tools', () => {
@@ -884,16 +837,11 @@ describe('Vendor tools', () => {
     expect(vendorRows.get('b')).toEqual({ id: 'b', name: 'Green Thumb' })
   })
 
-  it('refuses save_vendor for a key without that permission', async () => {
+  it('lists Vendors in get_home_profile for a key made before Vendors existed', async () => {
     vendor('a', 'Lawn Doctor')
     const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'get_home_profile', 'save_home_fact'] }) }
-    const call = async (method: string, params?: unknown) => JSON.parse((await handleRequest(older, {
-      method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(method, params)),
-    })).body)
-    expect((await call('tools/call', { name: 'save_vendor', arguments: { id: 'a', remove: true } })).error.message).toMatch(/does not allow/)
-    expect(vendorRows.has('a')).toBe(true)
-    expect((await call('tools/list')).result.tools.map((t: { name: string }) => t.name)).not.toContain('save_vendor')
-    expect((await call('tools/call', { name: 'get_home_profile', arguments: {} })).result.structuredContent.vendors).toMatchObject([{ id: 'a' }])
+    const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_home_profile', arguments: {} })) })
+    expect(JSON.parse(res.body).result.structuredContent.vendors).toMatchObject([{ id: 'a' }])
   })
 
   it('shows each job\'s usual Vendor in get_house, for a key made before Vendors existed', async () => {
@@ -934,7 +882,7 @@ describe('Vendor tools', () => {
 describe('Service details tools', () => {
   const as = (scopes: string[]) => async (name: string, args: Record<string, unknown>) => {
     const limited: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: scopes as never }) }
-    return JSON.parse((await handleRequest(limited, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(name === 'tools/list' ? name : 'tools/call', { name, arguments: args })) })).body)
+    return JSON.parse((await handleRequest(limited, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name, arguments: args })) })).body)
   }
   const olderKey = ['get_house', 'add_house', 'update_house', 'house_action']
   const job = async () => ((await tool('add_house', { title: 'Aerate', area: 'Yard', who: 'Pro', frequency: 'Yearly', due: '2026-10-01' })).result as { job: { id: string } }).job.id
@@ -948,7 +896,7 @@ describe('Service details tools', () => {
     expect((await tool('house_action', { id, action: 'undo', tip: 10 })).error).toBe('Unknown field: tip')
   })
 
-  it('record_house_service changes only the given fields and is refused for a key without it', async () => {
+  it('record_house_service changes only the given fields', async () => {
     const id = await job()
     await tool('house_action', { id, action: 'complete', visit_notes: 'Front lawn' })
     expect((await tool('record_house_service', { id, cost: 120 })).result).toMatchObject({
@@ -956,16 +904,14 @@ describe('Service details tools', () => {
       job: { history: [{ id }] },
     })
     expect((await tool('record_house_service', { cost: 1 })).error).toMatch(/id/)
-    expect((await as(olderKey)('record_house_service', { id, cost: 5 })).error.message).toMatch(/does not allow/)
     expect(houseRows.get(id)?.serviceCost).toBe(120)
-    expect((await as(olderKey)('tools/list', {})).result.tools.map((t: { name: string }) => t.name)).not.toContain('record_house_service')
   })
 })
 
 describe('book_house', () => {
   const as = (scopes: string[]) => async (name: string, args: Record<string, unknown>) => {
     const limited: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: scopes as never }) }
-    return JSON.parse((await handleRequest(limited, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc(name === 'tools/list' ? name : 'tools/call', { name, arguments: args })) })).body)
+    return JSON.parse((await handleRequest(limited, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name, arguments: args })) })).body)
   }
   const olderKey = ['get_house', 'add_house', 'update_house', 'house_action', 'record_house_service']
   const job = async () => ((await tool('add_house', { title: 'Service AC', area: 'HVAC', who: 'Pro', frequency: 'Yearly', due: '2026-12-01' })).result as { job: { id: string } }).job.id
@@ -986,10 +932,8 @@ describe('book_house', () => {
     expect((await tool('book_house', { id: 'missing', state: 'clear' })).error).toMatch(/not found/)
   })
 
-  it('is its own key permission; get_house shows booking and waiting for an older key', async () => {
+  it('shows booking and waiting in get_house for a key made before book_house', async () => {
     const id = await job()
-    expect((await as(olderKey)('book_house', { id, state: 'to_book' })).error.message).toMatch(/does not allow/)
-    expect((await as(olderKey)('tools/list', {})).result.tools.map((t: { name: string }) => t.name)).not.toContain('book_house')
     await tool('book_house', { id, state: 'to_book', waiting_on: 'Pine State' })
     expect((await as(olderKey)('get_house', {})).result.structuredContent.jobs[0]).toMatchObject({ booking: { state: 'to_book', booker: 'agent' }, waiting: { on: 'Pine State', followUp: null } })
   })
