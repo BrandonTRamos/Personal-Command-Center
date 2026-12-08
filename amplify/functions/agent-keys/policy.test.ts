@@ -44,35 +44,4 @@ describe('key permissions and expiry', () => {
       kind: 'active', scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z',
     })
   })
-
-  it('leaves keys made before postpone_house without it', () => {
-    const before = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'get_today', 'publish_briefing']
-    const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
-    expect(policy).toMatchObject({ kind: 'active', scopes: before })
-    expect(policy.kind === 'active' && policy.scopes).not.toContain('postpone_house')
-  })
-  it('leaves keys made before the Home profile tools without them', () => {
-    const before = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_today', 'publish_briefing']
-    const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
-    expect(policy).toMatchObject({ kind: 'active', scopes: before })
-    expect(policy.kind === 'active' && policy.scopes).not.toContain('save_home_fact')
-  })
-  it('leaves keys made before save_vendor without it', () => {
-    const before = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'get_today', 'publish_briefing']
-    const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
-    expect(policy).toMatchObject({ kind: 'active', scopes: before })
-    expect(policy.kind === 'active' && policy.scopes).not.toContain('save_vendor')
-  })
-  it('leaves keys made before record_house_service without it', () => {
-    const before = ['add_summary', 'add_task', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'get_today', 'publish_briefing']
-    const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
-    expect(policy).toMatchObject({ kind: 'active', scopes: before })
-    expect(policy.kind === 'active' && policy.scopes).not.toContain('record_house_service')
-  })
-  it('leaves keys made before book_house without it', () => {
-    const before = ['get_house', 'add_house', 'update_house', 'house_action', 'record_house_service', 'get_today']
-    const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)
-    expect(policy).toMatchObject({ kind: 'active', scopes: before })
-    expect(policy.kind === 'active' && policy.scopes).not.toContain('book_house')
-  })
 })
