@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-08
 
 ### Behind the scenes
+- Removed 11 automated checks that repeated another check or only restated a fixed value (the page size, the tab names, the short account-type names), and trimmed the Apple push sender's first check to what only it does. Every rule is still checked once; nothing in the app changes.
 - Removed design leftovers the app doesn't use: the app icon candidates that weren't chosen, the mockup and concept pictures of redesigns that are now built, and two finished implementation plans. About 4 MB less in the project; nothing in the app changes.
 
 ## 2026-12-06
