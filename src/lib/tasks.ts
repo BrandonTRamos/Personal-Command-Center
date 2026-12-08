@@ -244,8 +244,8 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
 }
 
 /**
- * A task's notes: one field in the app ("Notes"), stored in `description`. Tasks from before the merge may also have
- * text in the old separate `notes` field; it's shown after, and folded into `description` when the task is next saved.
+ * A task's notes as shown on its row: an ordinary task's one Notes field (`description`); a House Job's instructions
+ * (`description`) and then its notes (`notes`).
  */
 export const taskNotes = (task: { description?: string | null; notes?: string | null }) =>
   [task.description, task.notes]

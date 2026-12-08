@@ -338,10 +338,10 @@ describe('due times', () => {
 })
 
 describe('taskNotes', () => {
-  it('is the description, with older separate notes after it', () => {
-    expect(taskNotes({ description: 'Online at the DMV.', notes: 'Fee is $120.' })).toBe('Online at the DMV.\n\nFee is $120.')
+  it("is the description, with a House Job's notes after it", () => {
+    expect(taskNotes({ description: 'Replace the furnace filter.', notes: 'Size is on the old one.' })).toBe('Replace the furnace filter.\n\nSize is on the old one.')
     expect(taskNotes({ description: '  Only this  ' })).toBe('Only this')
-    expect(taskNotes({ notes: 'Only old notes' })).toBe('Only old notes')
+    expect(taskNotes({ notes: 'Only notes' })).toBe('Only notes')
     expect(taskNotes({ description: ' ', notes: null })).toBe('')
   })
 })
