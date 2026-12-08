@@ -10,6 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Removed three scripts that are no longer needed: the one that walked through making the code public (a one-time job, finished on December 5), and two old browser checks for Orders and adding a task that nothing used.
 - Removed design leftovers the app doesn't use: the app icon candidates that weren't chosen, the mockup and concept pictures of redesigns that are now built, and two finished implementation plans. About 4 MB less in the project; nothing in the app changes.
 - The tests now share one in-memory stand-in for House's saved jobs and compare against the one list of default agent key permissions, instead of keeping their own copies. Same tests, same checks; nothing in the app changes.
+- Three groups of near-identical tests (the label on events merged across calendars, how an iPhone build finds the last deployed commit, and which saved data is wiped at sign-out) are now each written as one short table. Every case is kept; nothing in the app changes.
 
 ## 2026-12-06
 
