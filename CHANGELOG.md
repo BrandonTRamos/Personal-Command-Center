@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-08
+
+### Behind the scenes
+- Removed the special handling for agent keys made before keys had permissions and an expiry date: the 30-day grace period they got on first use and the "Rotation needed" mark in Settings. Every key you have already carries its permissions and expiry, so nothing changes for them; a key without those would now simply be refused.
+
 ## 2026-12-06
 
 ### Changed

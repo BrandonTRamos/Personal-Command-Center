@@ -43,16 +43,16 @@ describe('key management', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it('lists legacy rotation and expiration without returning credential material', async () => {
+  it('lists permissions and expiry without returning credential material', async () => {
     send.mockResolvedValue({ Items: [
-      { keyHash: { S: 'legacy' }, agent: { S: 'Old agent' } },
+      { keyHash: { S: 'broken' }, agent: { S: 'Old agent' } },
       { keyHash: { S: 'new' }, agent: { S: 'Reader' }, scopes: { SS: ['get_today'] }, expiresAt: { S: '2027-02-06T12:00:00.000Z' } },
     ] })
     const { handler } = await import('./handler')
     const result = await handler({ fieldName: 'listAgentKeys', arguments: {} })
     expect(result).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'legacy', scopes: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing'], expiresAt: null, rotationNeeded: true }),
-      expect.objectContaining({ id: 'new', scopes: ['get_today'], expiresAt: '2027-02-06T12:00:00.000Z', rotationNeeded: false }),
+      { id: 'broken', agent: 'Old agent', createdAt: null, lastUsedAt: null, revokedAt: null, scopes: [], expiresAt: null },
+      { id: 'new', agent: 'Reader', createdAt: null, lastUsedAt: null, revokedAt: null, scopes: ['get_today'], expiresAt: '2027-02-06T12:00:00.000Z' },
     ]))
     expect(send.mock.calls[0][0]).toBeInstanceOf(ScanCommand)
     expect(JSON.stringify(result)).not.toContain('"key":')
