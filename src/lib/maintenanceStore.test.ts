@@ -3,49 +3,12 @@ import type { Task, Vendor, Waiting } from '../data/types'
 import { jobsUsingVendor, maintenanceGroups, maintenanceSections, maintenanceSeed, maintenanceSuccessor, regularTasks } from './maintenance'
 import { tasksOn } from './dayView'
 import {
-  fillDefaultAnchors, importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
+  importMaintenance, saveMaintenance, completeMaintenance, undoMaintenance,
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
   setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, maintenanceActions, waitAsJob, type MaintenanceStore,
 } from './maintenanceStore'
+import { memoryMaintenanceStore as memory } from '../test/memoryMaintenanceStore'
 
-function memory(initial: Task[] = []) {
-  const rows = new Map(initial.map(t => [t.id, structuredClone(t)]))
-  let tick = 0
-  let failId = ''
-  let beforeRemove: (() => Promise<void>) | undefined
-  let beforeUpdate: ((id: string, patch: Partial<Task>) => Promise<void>) | undefined
-  const store: MaintenanceStore = {
-    get: async id => structuredClone(rows.get(id) ?? null),
-    list: async () => structuredClone([...rows.values()]),
-    create: async task => {
-      if (task.id === failId) throw new Error('Offline')
-      if (rows.has(task.id)) throw new Error('Already exists')
-      const timestamp = String(++tick)
-      const saved = { ...task, createdAt: timestamp, updatedAt: timestamp }
-      rows.set(task.id, saved)
-      return structuredClone(saved)
-    },
-    update: async (id, patch, expected) => {
-      const hook = beforeUpdate; beforeUpdate = undefined
-      await hook?.(id, patch)
-      if (id === failId) throw new Error('Offline')
-      const task = rows.get(id)
-      if (!task) throw new Error('Not found')
-      if (expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
-      const saved = { ...task, ...patch, id, updatedAt: String(++tick) }
-      rows.set(id, saved)
-      return structuredClone(saved)
-    },
-    remove: async (id, expected) => {
-      const hook = beforeRemove; beforeRemove = undefined
-      await hook?.()
-      const task = rows.get(id)
-      if (task && expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
-      rows.delete(id)
-    },
-  }
-  return { store, rows, fail: (id: string) => { failId = id }, onRemove: (hook: () => Promise<void>) => { beforeRemove = hook }, onUpdate: (hook: (id: string, patch: Partial<Task>) => Promise<void>) => { beforeUpdate = hook } }
-}
 const today = '2026-11-08'
 const root = () => maintenanceSeed(today)[0]
 
@@ -242,50 +205,6 @@ describe('default seasonal anchors', () => {
   const day = '2026-11-20'
   // The checklist as it was imported before default anchors: every date blank.
   const undatedImport = () => maintenanceSeed(day).map(t => ({ ...t, due: null, repeat: t.maintenanceFrequency === 'Spring' || t.maintenanceFrequency === 'Fall' ? undefined : t.repeat }))
-  const seasonal = (t: Task) => t.maintenanceFrequency === 'Spring' || t.maintenanceFrequency === 'Fall'
-
-  it('schedules imported seasonal jobs on their next default anchor, once', async () => {
-    const m = memory(undatedImport())
-    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 10, failed: 0 })
-    const rows = await m.store.list()
-    expect(rows.filter(t => t.maintenanceFrequency === 'Spring').map(t => [t.due, t.repeat])).toEqual(Array(5).fill(['2027-04-01', 'FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=1']))
-    expect(rows.filter(t => t.maintenanceFrequency === 'Fall').map(t => [t.due, t.repeat])).toEqual(Array(5).fill(['2027-10-01', 'FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=1']))
-    expect(rows.filter(t => !seasonal(t)).every(t => t.due === null && t.updatedAt === undefined)).toBe(true)
-    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 0, failed: 0 })
-    expect(await m.store.list()).toEqual(rows)
-  })
-
-  it('leaves seasonal jobs with a chosen anchor or due date, completed ones and archived ones exactly as they were', async () => {
-    const [a, b, c, d] = undatedImport().filter(seasonal)
-    const kept = [
-      { ...a, repeat: 'FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=15', repeatFrom: 'due' as const },
-      { ...b, due: '2026-12-01' },
-      { ...c, done: true, doneAt: '2026-10-01' },
-      { ...d, maintenanceArchived: true },
-    ]
-    const m = memory(kept)
-    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 0, failed: 0 })
-    expect(await m.store.list()).toEqual(kept)
-  })
-
-  it('never overwrites an edit saved between its read and its write, and keeps going past a failed row', async () => {
-    const [a, b, c] = undatedImport().filter(seasonal)
-    const m = memory()
-    for (const t of [a, b, c]) await m.store.create(t)
-    m.onUpdate(async id => { await m.store.update(id, { due: '2027-05-10' }) })
-    m.fail(c.id)
-    expect(await fillDefaultAnchors(m.store, day)).toEqual({ scheduled: 1, failed: 1 })
-    expect(await m.store.get(a.id)).toMatchObject({ due: '2027-05-10', repeat: undefined })
-    expect((await m.store.get(b.id))?.due).toMatch(/^2027-(04|10)-01$/)
-    expect((await m.store.get(c.id))?.due).toBeNull()
-  })
-
-  it('runs with the import, so earlier undated rows are scheduled when the checklist is imported again', async () => {
-    const m = memory(undatedImport().slice(0, 20))
-    await importMaintenance(m.store, day)
-    const sections = maintenanceSections(await m.store.list(), day)
-    expect([sections.overdue.length, sections.coming.length, sections.needsScheduling.length]).toEqual([0, 10, 17])
-  })
 
   it('brings a seasonal job saved with its due date cleared back to its next anchor', async () => {
     const spring = undatedImport().find(t => t.maintenanceFrequency === 'Spring')!
@@ -296,9 +215,8 @@ describe('default seasonal anchors', () => {
   })
 
   it('schedules the next occurrence of a default-anchored job on the same anchor the following year', async () => {
-    const fall = undatedImport().find(t => t.maintenanceFrequency === 'Fall')!
+    const fall = maintenanceSeed(day).find(t => t.maintenanceFrequency === 'Fall')!
     const m = memory([fall])
-    await fillDefaultAnchors(m.store, day)
     await completeMaintenance(m.store, fall.id, day, day)
     expect(maintenanceGroups(await m.store.list())[0].current?.due).toBe('2028-10-01')
   })

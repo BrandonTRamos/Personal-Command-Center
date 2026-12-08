@@ -23,13 +23,18 @@ The rule for every removal: the pull request names the test that still covers th
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The pull request has a table: each removed test and either the test that still covers it, or "restates a constant" with the constant named
-- [ ] The Apple push sender's tests for configuration, token caching, outcomes, redaction and the Apple and web push comparison are unchanged
-- [ ] The web push sender's tests, the service worker's push handler tests and both client build tests are untouched
-- [ ] The series tests still cover Undo and the nightly repair after a delete
+- [x] The pull request has a table: each removed test and either the test that still covers it, or "restates a constant" with the constant named
+- [x] The Apple push sender's tests for configuration, token caching, outcomes, redaction and the Apple and web push comparison are unchanged
+- [x] The web push sender's tests, the service worker's push handler tests and both client build tests are untouched
+- [x] The series tests still cover Undo and the nightly repair after a delete
 - [ ] No file outside the tests changes
-- [ ] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
-- [ ] The pull request gives the number of tests and of test lines before and after
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
+- [x] The pull request gives the number of tests and of test lines before and after
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107. "No file outside the tests changes": the only non-test file touched is `amplify/functions/task-repeat/testTable.ts`, the series tests' in-memory table, which lost the `failWrites` option only the removed test used (plus this ticket and the changelog).
+- 2026-12-08: "No file outside the tests changes" is unticked: `amplify/functions/task-repeat/testTable.ts` isn't a test file, though it is only a helper for the series tests. It lost the `failWrites` option, which only the removed test used, so no code the app or backend runs changed.

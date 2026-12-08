@@ -70,95 +70,68 @@ describe('resolveBuildInfo', () => {
     expect(resolveBuildInfo({ env: { GITHUB_REF: 'refs/heads/main' }, git: () => 'not-a-sha' })).toEqual({ commit: '', fromMain: false })
   })
 
-  it('skips [skip-cd] commits on main so scheduled or manual builds embed the last deployed commit', () => {
-    const info = resolveBuildInfo({
+  const onMain = (log: string) =>
+    resolveBuildInfo({
       env: { GITHUB_REF: 'refs/heads/main' },
       git: (...args) => {
         if (args[0] === 'rev-parse' && args[1] === 'HEAD') return COMMIT
-        if (args[0] === 'log') {
-          return gitLog(
-            [COMMIT, 'Merge pull request #95 from brandontramos/docs [skip-cd]\n'],
-            [COMMIT_B, 'Merge pull request #94 from brandontramos/feature\n\nBody text'],
-          )
-        }
+        if (args[0] === 'log') return log
         return 'HEAD'
       },
     })
-    expect(info).toEqual({ commit: COMMIT_B, fromMain: true })
-  })
 
-  it('falls back to HEAD when every commit in the log ends with [skip-cd]', () => {
-    const info = resolveBuildInfo({
-      env: { GITHUB_REF: 'refs/heads/main' },
-      git: (...args) => {
-        if (args[0] === 'rev-parse' && args[1] === 'HEAD') return COMMIT
-        if (args[0] === 'log') return gitLog([COMMIT, 'Docs only [skip-cd]\n'])
-        return 'HEAD'
-      },
-    })
-    expect(info).toEqual({ commit: COMMIT, fromMain: true })
+  it.each([
+    {
+      name: 'skips [skip-cd] commits on main so scheduled or manual builds embed the last deployed commit',
+      log: gitLog(
+        [COMMIT, 'Merge pull request #95 from brandontramos/docs [skip-cd]\n'],
+        [COMMIT_B, 'Merge pull request #94 from brandontramos/feature\n\nBody text'],
+      ),
+      commit: COMMIT_B,
+    },
+    {
+      name: 'falls back to HEAD when every commit in the log ends with [skip-cd]',
+      log: gitLog([COMMIT, 'Docs only [skip-cd]\n']),
+      commit: COMMIT,
+    },
+  ])('$name', ({ log, commit }) => {
+    expect(onMain(log)).toEqual({ commit, fromMain: true })
   })
 })
 
 describe('deployedCommitFromLog', () => {
-  it('picks HEAD when its message does not end with [skip-cd]', () => {
-    expect(
-      deployedCommitFromLog(
-        gitLog(
-          [COMMIT, 'Ship feature'],
-          [COMMIT_B, 'Earlier commit'],
-        ),
+  it.each([
+    {
+      name: 'picks HEAD when its message does not end with [skip-cd]',
+      log: gitLog([COMMIT, 'Ship feature'], [COMMIT_B, 'Earlier commit']),
+      deployed: COMMIT,
+    },
+    {
+      name: 'skips a HEAD commit whose message ends with [skip-cd]',
+      log: gitLog(
+        [COMMIT, 'Merge pull request #91 from owner/notes [skip-cd]'],
+        [COMMIT_B, 'Merge pull request #90 from owner/app'],
       ),
-    ).toBe(COMMIT)
-  })
-
-  it('skips a HEAD commit whose message ends with [skip-cd]', () => {
-    expect(
-      deployedCommitFromLog(
-        gitLog(
-          [COMMIT, 'Merge pull request #91 from owner/notes [skip-cd]'],
-          [COMMIT_B, 'Merge pull request #90 from owner/app'],
-        ),
-      ),
-    ).toBe(COMMIT_B)
-  })
-
-  it('skips multiple consecutive [skip-cd] commits', () => {
-    expect(
-      deployedCommitFromLog(
-        gitLog(
-          [COMMIT, 'Notes 2 [skip-cd]'],
-          [COMMIT_B, 'Notes 1 [SKIP-CD]\n'],
-          [COMMIT_C, 'Actual deploy'],
-        ),
-      ),
-    ).toBe(COMMIT_C)
-  })
-
-  it('does not skip a commit when [skip-cd] appears in the middle of the message', () => {
-    expect(
-      deployedCommitFromLog(
-        gitLog(
-          [COMMIT, 'Handle [skip-cd] in buildInfo\n\nFixes scheduled builds.'],
-          [COMMIT_B, 'Earlier commit'],
-        ),
-      ),
-    ).toBe(COMMIT)
-  })
-
-  it('skips a commit with trailing newlines after [skip-cd]', () => {
-    expect(
-      deployedCommitFromLog(
-        gitLog(
-          [COMMIT, 'Docs update [skip-cd]\r\n\n'],
-          [COMMIT_B, 'Previous code deploy\n'],
-        ),
-      ),
-    ).toBe(COMMIT_B)
-  })
-
-  it('returns null when no non-skipped commit exists', () => {
-    expect(deployedCommitFromLog('')).toBeNull()
-    expect(deployedCommitFromLog(gitLog([COMMIT, 'Only docs [skip-cd]\n']))).toBeNull()
+      deployed: COMMIT_B,
+    },
+    {
+      name: 'skips multiple consecutive [skip-cd] commits',
+      log: gitLog([COMMIT, 'Notes 2 [skip-cd]'], [COMMIT_B, 'Notes 1 [SKIP-CD]\n'], [COMMIT_C, 'Actual deploy']),
+      deployed: COMMIT_C,
+    },
+    {
+      name: 'does not skip a commit when [skip-cd] appears in the middle of the message',
+      log: gitLog([COMMIT, 'Handle [skip-cd] in buildInfo\n\nFixes scheduled builds.'], [COMMIT_B, 'Earlier commit']),
+      deployed: COMMIT,
+    },
+    {
+      name: 'skips a commit with trailing newlines after [skip-cd]',
+      log: gitLog([COMMIT, 'Docs update [skip-cd]\r\n\n'], [COMMIT_B, 'Previous code deploy\n']),
+      deployed: COMMIT_B,
+    },
+    { name: 'returns null for an empty log', log: '', deployed: null },
+    { name: 'returns null when no non-skipped commit exists', log: gitLog([COMMIT, 'Only docs [skip-cd]\n']), deployed: null },
+  ])('$name', ({ log, deployed }) => {
+    expect(deployedCommitFromLog(log)).toBe(deployed)
   })
 })

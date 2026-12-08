@@ -38,21 +38,17 @@ export function localApplePushStorage(key = DEFAULT_STORAGE_KEY): ApplePushStora
       try {
         const raw = localStorage.getItem(key)
         if (!raw) return null
-        if (raw.startsWith('{')) {
-          const parsed: unknown = JSON.parse(raw)
-          if (
-            typeof parsed === 'object' &&
-            parsed !== null &&
-            typeof (parsed as { address?: unknown }).address === 'string' &&
-            (parsed as { address: string }).address.length > 0
-          ) {
-            const { address, deviceId } = parsed as { address: string; deviceId?: unknown }
-            return typeof deviceId === 'string' && deviceId.length > 0 ? { address, deviceId } : { address }
-          }
-          return null
+        const parsed: unknown = JSON.parse(raw)
+        if (
+          typeof parsed === 'object' &&
+          parsed !== null &&
+          typeof (parsed as { address?: unknown }).address === 'string' &&
+          (parsed as { address: string }).address.length > 0
+        ) {
+          const { address, deviceId } = parsed as { address: string; deviceId?: unknown }
+          return typeof deviceId === 'string' && deviceId.length > 0 ? { address, deviceId } : { address }
         }
-        // Earlier builds stored the raw Apple push address hex directly.
-        return { address: raw }
+        return null
       } catch {
         return null
       }

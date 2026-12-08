@@ -4,6 +4,23 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-08
+
+### Behind the scenes
+- Removed nine automated checks that repeated, tool by tool, the one rule that an agent key can only use the tools it was given. That rule is still checked once for every tool, and the checks that the Net worth permissions stay off unless named are kept; nothing changes for agents or in the app.
+- Removed three scripts that are no longer needed: the one that walked through making the code public (a one-time job, finished on December 5), and two old browser checks for Orders and adding a task that nothing used.
+- Removed 11 automated checks that repeated another check or only restated a fixed value (the page size, the tab names, the short account-type names), and trimmed the Apple push sender's first check to what only it does. Every rule is still checked once; nothing in the app changes.
+- Removed design leftovers the app doesn't use: the app icon candidates that weren't chosen, the mockup and concept pictures of redesigns that are now built, and two finished implementation plans. About 4 MB less in the project; nothing in the app changes.
+- House's scheduling rules (postponing, booking and Service details) are each tested once, where the rule lives, instead of again in the agent tool and server tests. Fewer tests, nothing checked less; nothing in the app changes.
+- Removed Briefings' "Other" tab, which only ever appeared for a briefing without a category. Agents have to pick a category when they publish, and a check of your briefings found none without one, so the tab could no longer show. Nothing you see changes.
+- The tests now share one in-memory stand-in for House's saved jobs and compare against the one list of default agent key permissions, instead of keeping their own copies. Same tests, same checks; nothing in the app changes.
+- Three groups of near-identical tests (the label on events merged across calendars, how an iPhone build finds the last deployed commit, and which saved data is wiped at sign-out) are now each written as one short table. Every case is kept; nothing in the app changes.
+- The iPhone app no longer checks for the way its earliest test builds remembered where to send your notifications. Every phone switched to the newer way the last time the app was opened. If one somehow hadn't, the app would simply set notifications up again by itself the next time it opens, without asking you. Nothing you see changes.
+- Removed a few small pieces of code and styling that nothing used any more (unused helpers, a leftover cost function, and style rules for screens that have since been redesigned), corrected two code comments that wrongly called live code outdated, and fixed the test-notification script's instructions, which pointed to a Settings row that no longer exists. Nothing you see changes.
+- Removed the special handling for agent keys made before keys had permissions and an expiry date: the 30-day grace period they got on first use and the "Rotation needed" mark in Settings. Every key you have already carries its permissions and expiry, so nothing changes for them; a key without those would now simply be refused.
+- Tidied how a task's notes are saved. Tasks once had two notes boxes; the app has shown just one for a while and quietly merged the old box's text in when you saved. No task still has text there, so that merging step is gone. House jobs keep their instructions and notes as before.
+- House no longer checks for spring and fall jobs missing their usual date each time it opens and every night. That one-time catch-up for older jobs is finished: every seasonal job already has its date, and new ones get it when they're made or saved.
+
 ## 2026-12-06
 
 ### Changed

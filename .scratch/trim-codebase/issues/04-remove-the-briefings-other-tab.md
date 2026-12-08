@@ -14,14 +14,18 @@ One thing is given up and must be said in the pull request: today, if a category
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The production count of briefings without a known category is recorded on this ticket as a number, with nothing else from the data
+- [x] The production count of briefings without a known category is recorded on this ticket as a number, with nothing else from the data
 - [ ] If the count is not zero, the ticket is closed with the tab kept and the reason written under Comments
-- [ ] The phone's pills are All, News, Film, Social and Personal, and the desktop's switch is News, Film, Social and Personal, in every case
-- [ ] Picking a category, the unread dots and the hero behave as before; the existing tests for them pass, with only the cases about Other removed
+- [x] The phone's pills are All, News, Film, Social and Personal, and the desktop's switch is News, Film, Social and Personal, in every case
+- [x] Picking a category, the unread dots and the hero behave as before; the existing tests for them pass, with only the cases about Other removed
 - [ ] The built Web app and iPhone app differ from builds from `main` only in the Briefings category code; the backend comparison shows no difference. The pull request lists the differences
-- [ ] The Web app in demo mode shows Briefings unchanged at phone and desktop widths in both themes
-- [ ] The agent instructions and the architecture page no longer describe the tab
-- [ ] The changelog has a Behind the scenes line in plain words
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The Web app in demo mode shows Briefings unchanged at phone and desktop widths in both themes
+- [x] The agent instructions and the architecture page no longer describe the tab
+- [x] The changelog has a Behind the scenes line in plain words
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107. Production count of briefings with no category or one outside the known list: 0 (of every stored briefing), so the tab was removed. The "count not zero" box doesn't apply. The build box is left unticked on purpose: the Web and iPhone builds differ only in the Briefings category code (plus the iPhone build's recorded commit), but the backend comparison is not empty. The `mcp` and `notify` functions bundle `src/lib/briefings.ts`, so their code hashes changed: `notify`'s bundled code is byte for byte the same and only its source map (which embeds that file) differs; `mcp`'s code differs only by the removed constant (one `var` merged). No other template difference. Listed in the pull request. One `npm test` run under heavy machine load failed two timing-only tests in files this ticket doesn't touch (`briefingPreview` 350 KB speed check, `runtime.test.ts`); both pass alone and on a re-run.

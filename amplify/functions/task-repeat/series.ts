@@ -32,8 +32,8 @@ export type NextOutcome = 'exists' | 'adopted' | 'created' | 'ended'
 export async function createNext(store: SeriesStore, task: Task, today: string): Promise<NextOutcome> {
   // Already has its next one. A recorded one that has since been deleted doesn't count, or the series would end.
   if (task.nextId && (await store.get(task.nextId))) return 'exists'
-  // Older app versions create the next occurrence themselves (and a failed run can make one without recording it);
-  // adopt it rather than add a second.
+  // A next occurrence can exist without being recorded: a run that failed after making it, or one an Undo left in
+  // place because it had been edited (Undo clears nextId). Adopt it rather than add a second.
   let nextId = (await store.occurrencesOf(task.id))[0]?.id
   let outcome: NextOutcome = 'adopted'
   if (!nextId) {

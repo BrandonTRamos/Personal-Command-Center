@@ -205,7 +205,7 @@ describe('deliver across web and Apple devices', () => {
 })
 
 describe('deviceFromRecord', () => {
-  it('reads older web records with no kind as web push devices', () => {
+  it('reads records with no kind, as the Web app saves them, as web push devices', () => {
     expect(deviceFromRecord({ id: 'old', endpoint: 'https://push/1', p256dh: 'p', auth: 'a' }, 3)).toEqual({
       id: 'old',
       kind: 'web',

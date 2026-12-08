@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { costsDue, costWindow, currencyOf, mergeProjectDays, monthForecast, nextMonthStart, projectOfKey, toCostBreakdown, toCostDays } from './costs'
+import { costsDue, costWindow, currencyOf, mergeProjectDays, monthForecast, nextMonthStart, projectOfKey, toCostBreakdown } from './costs'
 
 describe('costWindow', () => {
   it('covers the last 7 days and the month so far, through today (UTC)', () => {
@@ -23,26 +23,8 @@ describe('costWindow', () => {
   })
 })
 
-describe('toCostDays', () => {
+describe('currencyOf', () => {
   const group = (name: string, amount: string) => ({ Keys: [name], Metrics: { UnblendedCost: { Amount: amount, Unit: 'USD' } } })
-
-  it('totals each day by service, merging pages and dropping tiny amounts', () => {
-    const days = toCostDays([
-      { TimePeriod: { Start: '2026-11-09' }, Groups: [group('AWS Amplify', '0.5'), group('Tax', '0.00000001')] },
-      { TimePeriod: { Start: '2026-11-08' }, Groups: [group('AWS Amplify', '0.25')] },
-      { TimePeriod: { Start: '2026-11-09' }, Groups: [group('Amazon Route 53', '0.1')] },
-      { TimePeriod: { Start: '2026-11-10' }, Groups: [] },
-    ])
-    expect(days).toEqual([
-      { date: '2026-11-08', total: 0.25, services: { 'AWS Amplify': 0.25 } },
-      { date: '2026-11-09', total: 0.6, services: { 'AWS Amplify': 0.5, 'Amazon Route 53': 0.1 } },
-      { date: '2026-11-10', total: 0, services: {} },
-    ])
-  })
-
-  it('keeps credits (negative amounts)', () => {
-    expect(toCostDays([{ TimePeriod: { Start: '2026-11-09' }, Groups: [group('EC2', '1'), group('Credits', '-0.4')] }])[0].total).toBe(0.6)
-  })
 
   it('reads the currency', () => {
     expect(currencyOf([{ Groups: [group('x', '1')] }])).toBe('USD')

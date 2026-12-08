@@ -19,13 +19,18 @@ Remove:
 
 **Blocked by:** 06 (it edits the same large MCP server test file)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The pull request has a table: each removed test, and the test that still covers what it covered
-- [ ] The general refusal test and every off-by-default permission test are still there and unchanged
-- [ ] Each "older key still sees the new fields" check that shared a test with a removed refusal is still tested
-- [ ] The five tautological policy cases are gone; the policy tests for expiry, revoked keys and keys from before permissions are untouched
-- [ ] No file outside the tests changes
-- [ ] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
-- [ ] The pull request gives the number of tests and of test lines before and after
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The pull request has a table: each removed test, and the test that still covers what it covered
+- [x] The general refusal test and every off-by-default permission test are still there and unchanged
+- [x] Each "older key still sees the new fields" check that shared a test with a removed refusal is still tested
+- [x] The five tautological policy cases are gone; the policy tests for expiry, revoked keys and keys from before permissions are untouched
+- [x] No file outside the tests changes
+- [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
+- [x] The pull request gives the number of tests and of test lines before and after
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.
+- 2026-12-08: Ticket 10 had already removed the handling and tests of agent keys from before permissions, so that part of the fourth box is moot; nothing was restored. The policy tests for expiry and malformed keys are untouched (revoked keys are tested in the agent key handler tests, also untouched). Besides the two test files, only this ticket and `CHANGELOG.md` change. The build comparison is against the integration branch's tip this ticket started from (not `main`), since the other tickets already on that branch change the app; identical there.

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeNativeBridge } from '../test/fakeNativeBridge'
 import {
   appleRegistrationDeps,
@@ -661,24 +661,32 @@ describe('surviving iOS web-storage eviction via native savedAddress', () => {
 })
 
 describe('localApplePushStorage', () => {
-  it('stores address with deviceId and reads legacy plain-address strings from earlier builds', () => {
-    const map = new Map<string, string>()
+  const map = new Map<string, string>()
+  beforeEach(() => {
+    map.clear()
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => map.get(k) ?? null,
       setItem: (k: string, v: string) => void map.set(k, v),
       removeItem: (k: string) => void map.delete(k),
     })
+  })
+
+  it('stores address with deviceId and reads it back', () => {
     const storage = localApplePushStorage('cc-apple-push')
     expect(storage.get()).toBeNull()
-
-    // Legacy plain hex string from ticket 07.
-    map.set('cc-apple-push', 'a'.repeat(64))
-    expect(storage.get()).toEqual({ address: 'a'.repeat(64) })
 
     storage.set({ address: 'b'.repeat(64), deviceId: 'device-1' })
     expect(storage.get()).toEqual({ address: 'b'.repeat(64), deviceId: 'device-1' })
 
     storage.clear()
+    expect(storage.get()).toBeNull()
+  })
+
+  it('treats the plain-address form of earlier builds as no saved address', () => {
+    const storage = localApplePushStorage('cc-apple-push')
+    map.set('cc-apple-push', 'a'.repeat(64))
+    expect(storage.get()).toBeNull()
+    map.set('cc-apple-push', '9'.repeat(64))
     expect(storage.get()).toBeNull()
   })
 })

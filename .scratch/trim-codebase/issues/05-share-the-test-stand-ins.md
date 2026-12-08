@@ -13,11 +13,15 @@ This ticket changes how tests are set up, not what they check.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The three test files use one shared in-memory House store; none defines its own
-- [ ] The pasted copies of the default permission list are gone; a test that needs a different list still states it in full
-- [ ] The number of tests, and every test's name, is the same before and after; the pull request shows both counts
-- [ ] No file outside the tests and their stand-ins changes
-- [ ] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The three test files use one shared in-memory House store; none defines its own
+- [x] The pasted copies of the default permission list are gone; a test that needs a different list still states it in full
+- [x] The number of tests, and every test's name, is the same before and after; the pull request shows both counts
+- [x] No file outside the tests and their stand-ins changes
+- [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

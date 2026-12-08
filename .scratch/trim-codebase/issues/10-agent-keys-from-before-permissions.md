@@ -14,16 +14,21 @@ The field Settings reads to mark a key for rotation leaves the key list operatio
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The check's result is on this ticket as counts only (keys in total, keys with permissions and expiry, keys in a rotation window)
-- [ ] If the check fails, the ticket is closed with the handling kept and the reason under Comments
-- [ ] Every existing key still authenticates with the same permissions; a revoked or expired key is still refused
-- [ ] A stored key with no permissions or expiry is refused, and a test says so
-- [ ] Settings lists, makes, revokes and deletes keys as before, and shows no rotation mark
-- [ ] The tests that only covered keys from before permissions are gone; the rest of the key tests pass unchanged
-- [ ] The backend comparison against `main` shows only the removed field and the changed code of the functions that handled it; the pull request lists the differences and gives the infrastructure statement above
-- [ ] The built Web app and iPhone app differ from `main` only in the agent keys code
-- [ ] The agent instructions, the security notes and the architecture page no longer describe keys from before permissions
-- [ ] The changelog has a Behind the scenes line in plain words
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The check's result is on this ticket as counts only (keys in total, keys with permissions and expiry, keys in a rotation window)
+- [x] If the check fails, the ticket is closed with the handling kept and the reason under Comments (not needed: the check passed)
+- [x] Every existing key still authenticates with the same permissions; a revoked or expired key is still refused
+- [x] A stored key with no permissions or expiry is refused, and a test says so
+- [x] Settings lists, makes, revokes and deletes keys as before, and shows no rotation mark
+- [x] The tests that only covered keys from before permissions are gone; the rest of the key tests pass unchanged
+- [x] The backend comparison against `main` shows only the removed field and the changed code of the functions that handled it; the pull request lists the differences and gives the infrastructure statement above
+- [x] The built Web app and iPhone app differ from `main` only in the agent keys code
+- [x] The agent instructions, the security notes and the architecture page no longer describe keys from before permissions
+- [x] The changelog has a Behind the scenes line in plain words
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Check of production's agent keys table (read only, counts only): 1 key in total, 1 with permissions and expiry, 0 in a rotation window, 0 with no permissions, 0 with no expiry. The check passed, so the handling was removed.
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

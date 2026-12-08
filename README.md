@@ -65,7 +65,7 @@ The script keeps the key, certificate, profile and API key in `~/.config/command
 
 ### A test push (Brandon)
 
-Apple's push key and a script that sends one notification straight to the phone, before the notify function sends to it: see "Apple's push key" in [`docs/push-notifications.txt`](docs/push-notifications.txt). In short: make the key once on Apple's developer site and keep it as `~/.config/command-center-iphone/push-key.p8`; in the app, Settings > iPhone app diagnostics > Ask to notify, then Copy the address; then `npx tsx scripts/iphone/send-test-push.ts`.
+Apple's push key and a script that sends one notification straight to the phone, before the notify function sends to it: see "Apple's push key" in [`docs/push-notifications.txt`](docs/push-notifications.txt). In short: make the key once on Apple's developer site and keep it as `~/.config/command-center-iphone/push-key.p8`; in the app, turn on Settings > Notifications, then take the phone's address from the PushDevice table in the AWS console (the `endpoint` of the row whose `kind` is `apple`); then `npx tsx scripts/iphone/send-test-push.ts`.
 
 ### Renewing
 

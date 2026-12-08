@@ -119,7 +119,6 @@ const patched = (t: Task, patch: TaskPatch, existing: Task[]): Task => ({
   ...shownTime(dueFor(patch.due, patch.repeat, patch.repeatFrom), patch.dueTime, patch),
   sortOrder: movedDay(t, dueFor(patch.due, patch.repeat, patch.repeatFrom)) ? undefined : t.sortOrder,
   description: patch.description || undefined,
-  notes: patch.notes || undefined,
   priority: patch.priority,
   category: matchCategory(patch.category, taskCategories(existing.filter((x) => x.id !== t.id))),
   repeat: patch.repeat ?? undefined,
@@ -179,7 +178,6 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
       if (ok) await applyBookings(store, mockBookings(new Date()), today(), vendors())
       return ok
     },
-    fillAnchors: () => maintenanceActions(store, today, reportMaintenanceError).fillAnchors(),
     save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
     complete: (id, date, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).complete(id, date, details),
     recordService: (id, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).recordService(id, details),
@@ -289,13 +287,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
       : client!.models.Task.delete({ id }),
   }), [])
   const store = useMemo(() => maintenanceDataStore(provider, () => tasks, write), [provider, tasks, write])
-  // The default-Anchor fill-in writes in the background: no instant row and no red message per row (a row
-  // changed elsewhere first just counts as not needing it); the live list shows the dates as they land.
-  const quietStore = useMemo(() => maintenanceDataStore(provider), [provider])
-  const maintenance = useMemo(() => ({
-    ...maintenanceActions(store, today, reportMaintenanceError, vendors),
-    fillAnchors: maintenanceActions(quietStore, today, reportMaintenanceError).fillAnchors,
-  }), [store, quietStore, vendors])
+  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError, vendors), [store, vendors])
   const resumed = useResumeCount()
 
   // The live list: open tasks, recent completions and maintenance rows (taskFeed.ts), not every task ever completed.
@@ -443,7 +435,6 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
           remindBefore: shown.remindBefore ?? null,
           remindAt: shown.remindAt ?? null,
           description: patch.description || null,
-          notes: patch.notes || null,
           priority: patch.priority,
           category: shown.category ?? null,
           sortOrder: shown.sortOrder ?? null,

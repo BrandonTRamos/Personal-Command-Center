@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES, isBackground, matchesCalendarFilter, mergedLabel } from './calendars'
 
 describe('calendars', () => {
@@ -36,112 +37,23 @@ describe('calendars', () => {
     expect(matchesCalendarFilter(merged, 'Personal')).toBe(false)
   })
 
-  it('returns null from mergedLabel for unmerged or single-copy events', () => {
-    expect(mergedLabel({})).toBeNull()
-    expect(mergedLabel({ copies: [] })).toBeNull()
-    expect(
-      mergedLabel({
-        copies: [{ id: '1', calendar: 'Work', title: 'Standup', time: '9:30 – 9:45 AM' }],
-      }),
-    ).toBeNull()
-  })
-
-  it('joins two distinct calendars in copies priority order', () => {
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Work', title: 'Kickoff', time: '4:30 – 5:30 PM' },
-          { id: '2', calendar: 'Family', title: 'Kickoff', time: '4:30 – 5:30 PM' },
-        ],
-      }),
-    ).toBe('Work + Family')
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Personal', title: 'Farmers market', time: '10:00 – 11:30 AM' },
-          { id: '2', calendar: 'Family', title: 'Farmers market', time: '10:00 – 11:30 AM' },
-        ],
-      }),
-    ).toBe('Personal + Family')
-  })
-
-  it('summarizes three or more distinct calendars as "<First> + <N>"', () => {
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Work', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
-          { id: '2', calendar: 'Personal', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
-          { id: '3', calendar: 'Family', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
-        ],
-      }),
-    ).toBe('Work + 2')
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Work', title: 'Holiday', time: 'All day' },
-          { id: '2', calendar: 'Personal', title: 'Holiday', time: 'All day' },
-          { id: '3', calendar: 'Family', title: 'Holiday', time: 'All day' },
-          { id: '4', calendar: 'Holidays', title: 'Holiday', time: 'All day' },
-        ],
-      }),
-    ).toBe('Work + 3')
-  })
-
-  it('sorts unsorted copies by calendar priority order in mergedLabel', () => {
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '2', calendar: 'Family', title: 'Kickoff', time: '4:30 – 5:30 PM' },
-          { id: '1', calendar: 'Work', title: 'Kickoff', time: '4:30 – 5:30 PM' },
-        ],
-      }),
-    ).toBe('Work + Family')
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '2', calendar: 'Family', title: 'Farmers market', time: '10:00 – 11:30 AM' },
-          { id: '1', calendar: 'Personal', title: 'Farmers market', time: '10:00 – 11:30 AM' },
-        ],
-      }),
-    ).toBe('Personal + Family')
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '3', calendar: 'Holidays', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
-          { id: '2', calendar: 'Family', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
-          { id: '1', calendar: 'Work', title: 'Offsite', time: '9:00 AM – 5:00 PM' },
-        ],
-      }),
-    ).toBe('Work + 2')
-  })
-
-  it('deduplicates repeated calendar names in mergedLabel', () => {
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Work', title: 'Sync', time: '9:00 – 10:00 AM' },
-          { id: '2', calendar: 'Work', title: 'Sync', time: '9:00 – 10:00 AM' },
-        ],
-      }),
-    ).toBeNull()
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Work', title: 'Kickoff', time: '4:30 – 5:30 PM' },
-          { id: '2', calendar: 'Work', title: 'Kickoff (dup)', time: '4:30 – 5:30 PM' },
-          { id: '3', calendar: 'Family', title: 'Kickoff', time: '4:30 – 5:30 PM' },
-        ],
-      }),
-    ).toBe('Work + Family')
-    expect(
-      mergedLabel({
-        copies: [
-          { id: '1', calendar: 'Work', title: 'Trip', time: '9:00 AM – 5:00 PM' },
-          { id: '2', calendar: 'Personal', title: 'Trip', time: '9:00 AM – 5:00 PM' },
-          { id: '3', calendar: 'Work', title: 'Trip (dup)', time: '9:00 AM – 5:00 PM' },
-          { id: '4', calendar: 'Family', title: 'Trip', time: '9:00 AM – 5:00 PM' },
-        ],
-      }),
-    ).toBe('Work + 2')
+  // mergedLabel reads only each copy's calendar, so a row lists the copies' calendars in the order given.
+  it.each<{ name: string; calendars?: CalendarName[]; label: string | null }>([
+    { name: 'no copies', label: null },
+    { name: 'an empty copies list', calendars: [], label: null },
+    { name: 'a single copy', calendars: ['Work'], label: null },
+    { name: 'two copies on one calendar', calendars: ['Work', 'Work'], label: null },
+    { name: 'Work and Family', calendars: ['Work', 'Family'], label: 'Work + Family' },
+    { name: 'Personal and Family', calendars: ['Personal', 'Family'], label: 'Personal + Family' },
+    { name: 'three calendars', calendars: ['Work', 'Personal', 'Family'], label: 'Work + 2' },
+    { name: 'four calendars', calendars: ['Work', 'Personal', 'Family', 'Holidays'], label: 'Work + 3' },
+    { name: 'Family before Work, sorted', calendars: ['Family', 'Work'], label: 'Work + Family' },
+    { name: 'Family before Personal, sorted', calendars: ['Family', 'Personal'], label: 'Personal + Family' },
+    { name: 'three calendars in reverse, sorted', calendars: ['Holidays', 'Family', 'Work'], label: 'Work + 2' },
+    { name: 'a repeated calendar beside another', calendars: ['Work', 'Work', 'Family'], label: 'Work + Family' },
+    { name: 'a repeated calendar among three', calendars: ['Work', 'Personal', 'Work', 'Family'], label: 'Work + 2' },
+  ])('mergedLabel: $name', ({ calendars, label }) => {
+    const copies = calendars?.map((calendar, i) => ({ id: String(i + 1), calendar, title: 'Kickoff', time: '4:30 – 5:30 PM' }))
+    expect(mergedLabel(copies ? { copies } : {})).toBe(label)
   })
 })

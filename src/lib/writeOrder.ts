@@ -50,5 +50,3 @@ export function rowQueue() {
 
   return { run }
 }
-
-export type RowQueue = ReturnType<typeof rowQueue>
