@@ -72,15 +72,6 @@ export function dueLabel(task: Task, now: Date): string {
   return day + atTime(task)
 }
 
-/** Compact due label for the Today card: "Today", "Wed", or "Oct 18" once overdue. */
-export function dueLabelShort(task: Task, now: Date): string {
-  if (!task.due) return ''
-  const due = fromISODate(task.due)
-  const diff = dayDiff(now, due)
-  if (diff === 0) return 'Today'
-  return diff < 0 || diff > 6 ? monthDay(due) : weekdayShort(due)
-}
-
 /**
  * The day a task was completed: "Today", "Yesterday", the weekday up to six days back ("Mon"), then the date ("Oct 5",
  * "Dec 30, 2025" when it isn't this year). Phone and desktop share it so they switch to the date at the same point.
@@ -253,8 +244,8 @@ export function occurrenceAfter(task: Task, next: { due: string; repeat: string 
 }
 
 /**
- * A task's notes: one field in the app ("Notes"), stored in `description`. Tasks from before the merge may also have
- * text in the old separate `notes` field; it's shown after, and folded into `description` when the task is next saved.
+ * A task's notes as shown on its row: an ordinary task's one Notes field (`description`); a House Job's instructions
+ * (`description`) and then its notes (`notes`).
  */
 export const taskNotes = (task: { description?: string | null; notes?: string | null }) =>
   [task.description, task.notes]

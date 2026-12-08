@@ -105,11 +105,10 @@ describe('splitBriefings', () => {
       ['film', 'Film', ['film-old'], 0],
       ['social', 'Social', [], 0],
       ['personal', 'Personal', [], 0],
-      ['other', 'Other', ['retired', 'legacy'], 0],
     ])
   })
 
-  it('has every category tab but no Other when everything has a category', () => {
+  it('has every category tab, even empty ones', () => {
     const { latest, tabs } = splitBriefings([b('a', 1, 'news'), b('b', 2, 'film')])
     expect(latest.map((x) => x.id)).toEqual(['b', 'a'])
     expect(tabs.map((t) => t.id)).toEqual(['news', 'film', 'social', 'personal'])
@@ -208,13 +207,5 @@ describe('briefingCategoryTabs', () => {
       ['social', 0],
       ['personal', 0],
     ])
-  })
-
-  it('adds Other only while a briefing has no known category', () => {
-    expect(briefingCategoryTabs([b('a', 1, 'news'), b('b', 2, 'film')]).map((t) => t.id)).not.toContain('other')
-    const tabs = briefingCategoryTabs([b('a', 1, 'news'), b('old', 2), b('gone', 3, 'sports', false)])
-    expect(tabs.map((t) => t.label)).toEqual(['All', 'News', 'Film', 'Social', 'Personal', 'Other'])
-    expect(tabs[5]).toMatchObject({ id: 'other', unread: 1 })
-    expect(ids(tabs[5].items)).toEqual(['gone', 'old'])
   })
 })

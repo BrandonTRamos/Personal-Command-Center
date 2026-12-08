@@ -95,11 +95,6 @@ export function toCostBreakdown(results: ApiResult[]): { days: CostDay[]; projec
   return { days: account, projects: tagged ? projects : null }
 }
 
-/** Daily totals grouped by SERVICE only (no project). */
-export function toCostDays(results: ApiResult[]): CostDay[] {
-  return toCostBreakdown(results).days
-}
-
 /** Each project's days added up per day and service: the whole account. */
 export function mergeProjectDays(projects: ProjectCosts[]): CostDay[] {
   const merged = new Map<string, Record<string, number>>()

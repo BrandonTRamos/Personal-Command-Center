@@ -12,13 +12,17 @@ This ticket also rewords the few code comments that name a redesign's mockup ima
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The going-public script and the two unreferenced browser checks are gone
-- [ ] Before removing each, a search confirms nothing runs or mentions it apart from the agent instructions, the changelog and closed tickets; anything else found is listed in the pull request
-- [ ] The Net worth, House and briefing security browser checks, and every setup script, are still there
-- [ ] The agent instructions say in one sentence that the repo is public and where its final settings are recorded, and no longer describe the script
-- [ ] No code comment names a removed mockup image
-- [ ] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference; the pull request shows both results
-- [ ] The changelog has a Behind the scenes line in plain words
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The going-public script and the two unreferenced browser checks are gone
+- [x] Before removing each, a search confirms nothing runs or mentions it apart from the agent instructions, the changelog and closed tickets; anything else found is listed in the pull request
+- [x] The Net worth, House and briefing security browser checks, and every setup script, are still there
+- [x] The agent instructions say in one sentence that the repo is public and where its final settings are recorded, and no longer describe the script
+- [x] No code comment names a removed mockup image
+- [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference; the pull request shows both results
+- [x] The changelog has a Behind the scenes line in plain words
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).

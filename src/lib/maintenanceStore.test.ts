@@ -7,45 +7,8 @@ import {
   ensureMaintenanceNext, archiveMaintenance, syncMaintenanceArchive, settleMaintenanceUndo, postponeMaintenance,
   setUsualVendor, clearVendorLinks, removeVendor, recordMaintenanceService, bookMaintenance, setMaintenanceWaiting, applyBookings, maintenanceActions, waitAsJob, type MaintenanceStore,
 } from './maintenanceStore'
+import { memoryMaintenanceStore as memory } from '../test/memoryMaintenanceStore'
 
-function memory(initial: Task[] = []) {
-  const rows = new Map(initial.map(t => [t.id, structuredClone(t)]))
-  let tick = 0
-  let failId = ''
-  let beforeRemove: (() => Promise<void>) | undefined
-  let beforeUpdate: ((id: string, patch: Partial<Task>) => Promise<void>) | undefined
-  const store: MaintenanceStore = {
-    get: async id => structuredClone(rows.get(id) ?? null),
-    list: async () => structuredClone([...rows.values()]),
-    create: async task => {
-      if (task.id === failId) throw new Error('Offline')
-      if (rows.has(task.id)) throw new Error('Already exists')
-      const timestamp = String(++tick)
-      const saved = { ...task, createdAt: timestamp, updatedAt: timestamp }
-      rows.set(task.id, saved)
-      return structuredClone(saved)
-    },
-    update: async (id, patch, expected) => {
-      const hook = beforeUpdate; beforeUpdate = undefined
-      await hook?.(id, patch)
-      if (id === failId) throw new Error('Offline')
-      const task = rows.get(id)
-      if (!task) throw new Error('Not found')
-      if (expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
-      const saved = { ...task, ...patch, id, updatedAt: String(++tick) }
-      rows.set(id, saved)
-      return structuredClone(saved)
-    },
-    remove: async (id, expected) => {
-      const hook = beforeRemove; beforeRemove = undefined
-      await hook?.()
-      const task = rows.get(id)
-      if (task && expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
-      rows.delete(id)
-    },
-  }
-  return { store, rows, fail: (id: string) => { failId = id }, onRemove: (hook: () => Promise<void>) => { beforeRemove = hook }, onUpdate: (hook: (id: string, patch: Partial<Task>) => Promise<void>) => { beforeUpdate = hook } }
-}
 const today = '2026-11-08'
 const root = () => maintenanceSeed(today)[0]
 

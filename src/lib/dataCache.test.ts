@@ -76,39 +76,22 @@ describe('saved copies of Today data', () => {
     expect([...storage.keys()]).toEqual(['cc-theme'])
   })
 
-  it('keeps Home facts on the device and deletes them at sign-out', () => {
-    const fact = { id: 'f1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling' }
-    cache.writeCached('homeFacts', [fact], cache.dataSession())
+  it.each([
+    { name: 'Home facts', part: 'homeFacts', row: { id: 'f1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling' } },
+    { name: 'Vendors', part: 'vendors', row: { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567' } },
+    { name: 'Net worth Accounts', part: 'netWorthAccounts', row: { id: 'a1', name: 'Fidelity 401k', kind: 'retirement' } },
+    {
+      name: 'Net worth Balances',
+      part: 'netWorthBalances',
+      row: { id: 'a1:2026-11-26', accountId: 'a1', date: '2026-11-26', amount: 268400.5 },
+    },
+    { name: 'Net worth Settings', part: 'netWorthSettings', row: { id: 'default', startDate: '2026-11-27' } },
+  ] as const)('keeps $name on the device and deletes them at sign-out', ({ part, row }) => {
+    cache.writeCached(part, [row], cache.dataSession())
     cache.flushDataCache()
-    expect(cache.readCached('homeFacts')).toEqual([fact])
+    expect(cache.readCached(part)).toEqual([row])
     cache.clearDataCache()
-    expect(storage.has('cc-data-homeFacts')).toBe(false)
-  })
-
-  it('keeps Vendors on the device and deletes them at sign-out', () => {
-    const vendor = { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567' }
-    cache.writeCached('vendors', [vendor], cache.dataSession())
-    cache.flushDataCache()
-    expect(cache.readCached('vendors')).toEqual([vendor])
-    cache.clearDataCache()
-    expect(storage.has('cc-data-vendors')).toBe(false)
-  })
-
-  it('keeps Net worth Accounts, Balances and Settings on the device and deletes them at sign-out', () => {
-    const account = { id: 'a1', name: 'Fidelity 401k', kind: 'retirement' }
-    const balance = { id: 'a1:2026-11-26', accountId: 'a1', date: '2026-11-26', amount: 268400.5 }
-    const settings = { id: 'default', startDate: '2026-11-27' }
-    cache.writeCached('netWorthAccounts', [account], cache.dataSession())
-    cache.writeCached('netWorthBalances', [balance], cache.dataSession())
-    cache.writeCached('netWorthSettings', [settings], cache.dataSession())
-    cache.flushDataCache()
-    expect(cache.readCached('netWorthAccounts')).toEqual([account])
-    expect(cache.readCached('netWorthBalances')).toEqual([balance])
-    expect(cache.readCached('netWorthSettings')).toEqual([settings])
-    cache.clearDataCache()
-    expect(storage.has('cc-data-netWorthAccounts')).toBe(false)
-    expect(storage.has('cc-data-netWorthBalances')).toBe(false)
-    expect(storage.has('cc-data-netWorthSettings')).toBe(false)
+    expect(storage.has(`cc-data-${part}`)).toBe(false)
   })
 
   it('ignores copies saved before Home facts were added (format 1)', () => {

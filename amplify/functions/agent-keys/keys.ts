@@ -38,6 +38,5 @@ export function policyFromItem(item: Record<string, AttributeValue>, now: number
   return keyPolicy({
     scopes: item.scopes === undefined ? undefined : item.scopes.SS ?? null,
     expiresAt: item.expiresAt === undefined ? undefined : item.expiresAt.S ?? null,
-    legacyGraceStartedAt: item.legacyGraceStartedAt === undefined ? undefined : item.legacyGraceStartedAt.S ?? null,
   }, now)
 }

@@ -109,8 +109,8 @@ export function BriefingTabs({
 }
 
 /**
- * Briefings screen, under the hero card: All / News / Film / Social / Personal (and Other while it has something)
- * pills that scroll sideways, one picked at a time; a dot on the others while they hold unread briefings.
+ * Briefings screen, under the hero card: All / News / Film / Social / Personal pills that scroll sideways, one picked
+ * at a time; a dot on the others while they hold unread briefings.
  */
 export function BriefingCategoryPills({
   tabs,

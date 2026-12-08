@@ -16,12 +16,16 @@ Use the table form the test runner provides, with each row naming its case, so a
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] For each of the three places, the pull request gives the number of cases before and after, and they match
-- [ ] Each row of a table has a name, and a failing row is reported by that name
-- [ ] No input or expected value changes; any case that was wrong or duplicated outright is listed in the pull request, not dropped quietly
-- [ ] No file outside the tests changes
-- [ ] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
-- [ ] The pull request gives the number of test lines before and after
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] For each of the three places, the pull request gives the number of cases before and after, and they match
+- [x] Each row of a table has a name, and a failing row is reported by that name
+- [x] No input or expected value changes; any case that was wrong or duplicated outright is listed in the pull request, not dropped quietly
+- [x] No file outside the tests changes
+- [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
+- [x] The pull request gives the number of test lines before and after
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).

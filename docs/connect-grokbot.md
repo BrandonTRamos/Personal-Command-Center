@@ -57,7 +57,7 @@ The app still uses the same URL, bearer-header format, tool names, and stateless
 
 ## Key expiry and future rotation
 
-New keys expire after **90 days**. This is an application policy, not an MCP requirement. Existing legacy keys receive a 30-day rotation window from their first use after the security deployment. Settings shows expiry and permissions. Configurable expiry has been discussed but **has not been implemented**.
+New keys expire after **90 days**. This is an application policy, not an MCP requirement. Settings shows expiry and permissions. Configurable expiry has been discussed but **has not been implemented**.
 
 1. Create a replacement key before the current one expires.
 2. Configure Grok Bot to use it through the private connector form.

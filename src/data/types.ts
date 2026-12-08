@@ -24,7 +24,7 @@ export type Task = {
   source?: string
   /** What the task is, in a sentence or two. */
   description?: string
-  /** Running free-text notes about the task. */
+  /** A House Job's notes (its instructions are `description`). An ordinary task's Notes are all in `description`. */
   notes?: string
   /** Tasks created before priorities existed have none and count as normal. */
   priority?: Priority
@@ -343,7 +343,6 @@ export type TaskPatch = {
   remindBefore: number | null
   remindAt: string | null
   description: string
-  notes: string
   priority: Priority
   /** Empty clears it. */
   category: string
