@@ -12,40 +12,6 @@ const plants: Task = {
 const open = (rows: Map<string, Task>) => [...rows.values()].filter(t => !t.done)
 
 describe('deleting the current occurrence of a repeating task', () => {
-  it('the first occurrence (nothing completed before it): it goes, and the next one comes up', async () => {
-    const t = table(plants)
-    await t.appDelete('w1')
-    const [next, ...extra] = open(t.rows)
-    expect(extra).toEqual([])
-    expect(next).toMatchObject({ title: 'Water plants', category: 'Home', due: '2026-11-21', done: false, repeat: plants.repeat })
-  })
-
-  it('a later occurrence: the next one comes up, still linked from the completed one before it', async () => {
-    const t = table(plants)
-    await t.handle(t.toggle('w1')) // Completed: the 21st is made.
-    const [current] = open(t.rows)
-    expect(current.due).toBe('2026-11-21')
-    await t.appDelete(current.id)
-    const [next, ...extra] = open(t.rows)
-    expect(extra).toEqual([])
-    expect(next).toMatchObject({ title: 'Water plants', due: '2026-11-28', repeatOf: 'w1' })
-    expect(t.rows.get('w1')?.nextId).toBe(next.id)
-  })
-
-  it('deleting again carries on again', async () => {
-    const t = table(plants)
-    await t.handle(t.toggle('w1'))
-    await t.appDelete(open(t.rows)[0].id)
-    await t.appDelete(open(t.rows)[0].id)
-    expect(open(t.rows).map(o => o.due)).toEqual(['2026-12-05'])
-  })
-
-  it('a waiting occurrence comes up open, as a new occurrence does', async () => {
-    const t = table({ ...plants, waitingSince: '2026-11-10', waitingOn: 'Sam', followUp: '2026-11-13' })
-    await t.appDelete('w1')
-    expect(open(t.rows)[0]).toMatchObject({ due: '2026-11-21', waitingSince: undefined, waitingOn: undefined, followUp: undefined })
-  })
-
   it('a series that has ended stays ended', async () => {
     const t = table({ ...plants, repeat: 'FREQ=WEEKLY;BYDAY=SA;COUNT=1' }, { ...plants, id: 'w2', repeat: 'FREQ=WEEKLY;BYDAY=SA;UNTIL=20261120T000000Z' })
     await t.appDelete('w1')
@@ -127,11 +93,5 @@ describe('deleting a repeating task in the app, when writes go wrong', () => {
     await t.appDelete('w1')
     await repairSeries(t.store, [...t.rows.values()], TODAY).catch(() => undefined)
     expect(open(t.rows)).toHaveLength(1)
-  })
-
-  it("a delete that can't be saved at all leaves the task as it was", async () => {
-    const t = table(plants)
-    await t.appDelete('w1', { failWrites: true })
-    expect(open(t.rows)).toMatchObject([{ id: 'w1', due: '2026-11-14' }])
   })
 })

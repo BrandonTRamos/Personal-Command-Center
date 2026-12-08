@@ -7,8 +7,12 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-08
 
 ### Behind the scenes
+- Removed three scripts that are no longer needed: the one that walked through making the code public (a one-time job, finished on December 5), and two old browser checks for Orders and adding a task that nothing used.
+- Removed 11 automated checks that repeated another check or only restated a fixed value (the page size, the tab names, the short account-type names), and trimmed the Apple push sender's first check to what only it does. Every rule is still checked once; nothing in the app changes.
 - Removed design leftovers the app doesn't use: the app icon candidates that weren't chosen, the mockup and concept pictures of redesigns that are now built, and two finished implementation plans. About 4 MB less in the project; nothing in the app changes.
 - Removed Briefings' "Other" tab, which only ever appeared for a briefing without a category. Agents have to pick a category when they publish, and a check of your briefings found none without one, so the tab could no longer show. Nothing you see changes.
+- The tests now share one in-memory stand-in for House's saved jobs and compare against the one list of default agent key permissions, instead of keeping their own copies. Same tests, same checks; nothing in the app changes.
+- The iPhone app no longer reads the old way it first saved its notification address on the phone. Every phone has saved it the new way since the app was last opened, and one still holding the old form would just register for notifications again on its next open, without asking.
 
 ## 2026-12-06
 
