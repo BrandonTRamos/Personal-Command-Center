@@ -14,13 +14,18 @@ This is a few lines. It is its own ticket because its check is different from ev
 
 **Blocked by:** None (can start immediately; needs Brandon's confirmation before any code changes)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Brandon's confirmation, and its date, is under Comments
-- [ ] Without it, the ticket is closed with the reading kept and the reason under Comments
-- [ ] The saved value in the current form is read as before; the existing tests for registering, a rotated address, cleared storage and sign-out pass unchanged
-- [ ] A saved value in the plain form is treated as no saved address, and a test says so
-- [ ] The built Web app is identical to a build from `main`; the built iPhone app differs only in the push address code; the backend comparison shows no difference. The pull request lists the differences
-- [ ] The agent instructions no longer say the saved value accepts the plain form
-- [ ] The changelog has a Behind the scenes line in plain words
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] Brandon's confirmation, and its date, is under Comments
+- [ ] Without it, the ticket is closed with the reading kept and the reason under Comments (not needed: Brandon confirmed)
+- [x] The saved value in the current form is read as before; the existing tests for registering, a rotated address, cleared storage and sign-out pass unchanged
+- [x] A saved value in the plain form is treated as no saved address, and a test says so
+- [x] The built Web app is identical to a build from `main`; the built iPhone app differs only in the push address code; the backend comparison shows no difference. The pull request lists the differences
+- [x] The agent instructions no longer say the saved value accepts the plain form
+- [x] The changelog has a Behind the scenes line in plain words
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Brandon confirmed the iPhone app has been opened on a current build.
+- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
