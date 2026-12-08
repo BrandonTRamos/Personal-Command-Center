@@ -273,7 +273,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it. Then gives seasonal House jobs with no anchor and no due date their default anchor (fillDefaultAnchors), in its own try so a failure cannot stop the rest.',
+    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
@@ -536,7 +536,7 @@ const FEATURES = [
       'Postpone (1 week, 2 weeks, Pick a date, or postpone_house with days or a date) moves the open occurrence later in one version-checked write. The anchor and repeat rule are untouched; nothing is added to service history.',
       'Every job has one status from its due date and today: overdue, due today, Due soon (1 to 14 days, DUE_SOON_DAYS), later, or Needs scheduling (no date). The details show it; get_house returns it with the days until due or overdue, and within_days narrows the read to what needs attention.',
       'The app imports the frozen checklist with deterministic root IDs. Only seasonal jobs get a date; Drive is not contacted at runtime.',
-      'Spring and Fall jobs with no anchor get a default one (April 1 / October 1) and first come due on the next one on or after today, so a default is never overdue. The schedule rule applies it (app saves and add_house); fillDefaultAnchors gives it to existing open seasonal jobs with no anchor and no due date, version-checked, when House loads, with the import and in the daily cleanup.',
+      'Spring and Fall jobs with no anchor get a default one (April 1 / October 1) and first come due on the next one on or after today, so a default is never overdue. The schedule rule applies it whenever a job is made or saved (the import, app saves and add_house).',
       'Task maintenanceId links each occurrence to its retained root. Current dates power Upcoming and the ordinary task views.',
       'Intervals run from actual completion; seasonal jobs retain their annual anchor and come due once per season: the next one is on the first anchor date after both its season\'s anchor (the next anchor on or after the completed due date if at most 90 days ahead, else the latest one on or before it) and the completion day, so a job booked or moved before its anchor day still comes back next year and one postponed past it, however far, comes back on the next anchor still ahead (maintenanceSuccessor, shared by the app, task-repeat and house_action). Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',

@@ -18,6 +18,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Removed a few small pieces of code and styling that nothing used any more (unused helpers, a leftover cost function, and style rules for screens that have since been redesigned), corrected two code comments that wrongly called live code outdated, and fixed the test-notification script's instructions, which pointed to a Settings row that no longer exists. Nothing you see changes.
 - Removed the special handling for agent keys made before keys had permissions and an expiry date: the 30-day grace period they got on first use and the "Rotation needed" mark in Settings. Every key you have already carries its permissions and expiry, so nothing changes for them; a key without those would now simply be refused.
 - Tidied how a task's notes are saved. Tasks once had two notes boxes; the app has shown just one for a while and quietly merged the old box's text in when you saved. No task still has text there, so that merging step is gone. House jobs keep their instructions and notes as before.
+- House no longer checks for spring and fall jobs missing their usual date each time it opens and every night. That one-time catch-up for older jobs is finished: every seasonal job already has its date, and new ones get it when they're made or saved.
 
 ## 2026-12-06
 

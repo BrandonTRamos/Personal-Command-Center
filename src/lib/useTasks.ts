@@ -178,7 +178,6 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
       if (ok) await applyBookings(store, mockBookings(new Date()), today(), vendors())
       return ok
     },
-    fillAnchors: () => maintenanceActions(store, today, reportMaintenanceError).fillAnchors(),
     save: (id, patch) => maintenanceActions(store, today, reportMaintenanceError).save(id, patch),
     complete: (id, date, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).complete(id, date, details),
     recordService: (id, details) => maintenanceActions(store, today, reportMaintenanceError, vendors).recordService(id, details),
@@ -288,13 +287,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
       : client!.models.Task.delete({ id }),
   }), [])
   const store = useMemo(() => maintenanceDataStore(provider, () => tasks, write), [provider, tasks, write])
-  // The default-Anchor fill-in writes in the background: no instant row and no red message per row (a row
-  // changed elsewhere first just counts as not needing it); the live list shows the dates as they land.
-  const quietStore = useMemo(() => maintenanceDataStore(provider), [provider])
-  const maintenance = useMemo(() => ({
-    ...maintenanceActions(store, today, reportMaintenanceError, vendors),
-    fillAnchors: maintenanceActions(quietStore, today, reportMaintenanceError).fillAnchors,
-  }), [store, quietStore, vendors])
+  const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError, vendors), [store, vendors])
   const resumed = useResumeCount()
 
   // The live list: open tasks, recent completions and maintenance rows (taskFeed.ts), not every task ever completed.
