@@ -37,5 +37,5 @@ Three small corrections ride along:
 
 ## Comments
 
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.
 - 2026-12-08: The scripts box is left unticked because the built scripts are not byte for byte the same, though they behave the same. Two of the removed exports were values worked out when their module loads (`monthYear`'s month-and-year date formatter and `ASSET_KINDS`), which the bundlers keep even when nothing uses them. Removing them drops those two statements from the Web app's `dates` and main chunks, the iPhone app's `dates` and `netWorth` chunks, and five functions' bundles (agent-keys, cleanup, mcp, notify, task-repeat; besides minifier renames). aws-monitor's code is unchanged (only its source map). The stylesheet differs only by the removed rules. The scan also found two more `event-chip` rules written as `button.event-chip`, which the audit's list missed; they went with the rest. Details in the PR.

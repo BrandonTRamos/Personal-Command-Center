@@ -32,5 +32,5 @@ Remove:
 
 ## Comments
 
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.
 - 2026-12-08: Ticket 10 had already removed the handling and tests of agent keys from before permissions, so that part of the fourth box is moot; nothing was restored. The policy tests for expiry and malformed keys are untouched (revoked keys are tested in the agent key handler tests, also untouched). Besides the two test files, only this ticket and `CHANGELOG.md` change. The build comparison is against the integration branch's tip this ticket started from (not `main`), since the other tickets already on that branch change the app; identical there.

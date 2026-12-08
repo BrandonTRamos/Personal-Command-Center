@@ -88,7 +88,7 @@ describe('repeating task series', () => {
     expect(t.rows.get('t1')?.nextId).toBe('n1')
   })
 
-  it('adopts an occurrence an older app version already made', async () => {
+  it('adopts a next occurrence that exists without being recorded', async () => {
     const t = table(meds)
     const completed = t.toggle('t1')
     t.rows.set('old', { ...meds, id: 'old', due: '2026-11-16', repeatOf: 't1' })

@@ -28,4 +28,4 @@ This is a few lines. It is its own ticket because its check is different from ev
 ## Comments
 
 - 2026-12-08: Brandon confirmed the iPhone app has been opened on a current build.
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

@@ -31,4 +31,4 @@ The field Settings reads to mark a key for rotation leaves the key list operatio
 ## Comments
 
 - 2026-12-08: Check of production's agent keys table (read only, counts only): 1 key in total, 1 with permissions and expiry, 0 in a rotation window, 0 with no permissions, 0 with no expiry. The check passed, so the handling was removed.
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

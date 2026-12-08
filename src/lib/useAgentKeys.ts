@@ -32,7 +32,7 @@ function useLocalKeys(): AgentKeysApi {
     const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
     return [
       { id: 'demo-a1b2c3', agent: 'Grokbot', createdAt: ago(30), lastUsedAt: ago(2), revokedAt: null,
-        scopes: [...DEFAULT_SCOPES], expiresAt: ago(-30 * 24) },
+        ...newKeyPolicy(undefined, Date.now() - 30 * 3_600_000) },
       { id: 'demo-0f9e8d', agent: 'Grokbot', createdAt: ago(300), lastUsedAt: ago(100), revokedAt: ago(30),
         ...newKeyPolicy(['add_summary', 'get_today'], Date.now()) },
       { id: 'demo-d4e5f6', agent: 'Inbox agent', createdAt: ago(200), lastUsedAt: null, revokedAt: null,

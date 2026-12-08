@@ -131,7 +131,7 @@ export function answerInWords({ outcome, reason }: AppleAnswer): string {
     case 'accepted':
       return 'Accepted: Apple will deliver it to the phone.'
     case 'gone':
-      return `Address gone (${reason}): the app was removed from the phone or its notifications turned off. Get the address again from the diagnostics row.`
+      return `Address gone (${reason}): the app was removed from the phone or its notifications turned off. Turn notifications on in the iPhone app (Settings > Notifications), then take the new address from the PushDevice table: the endpoint of the row whose kind is apple.`
     case 'key-refused':
       return `Key refused (${reason}): check the key file, the key ID and the team ID, and that the key hasn't been revoked.`
     case 'address-refused':

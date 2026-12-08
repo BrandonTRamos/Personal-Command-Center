@@ -5,8 +5,9 @@ import type { MaintenanceStore } from '../lib/maintenanceStore'
  * The House store kept in memory, for the House store's, the House agent tools' and the MCP server's tests. It behaves
  * like the real table: a create refuses an id already there, an update or remove made with `expected` fields refuses a
  * row that no longer matches them, every write moves `updatedAt` on, and nothing handed out shares a row with the table.
- * `rows` is the table itself, for a test to read or change behind the store's back; `fail`, `onRemove` and `onUpdate`
- * make the next write to a row fail, or run a step just before it, to stand in for another device.
+ * `rows` is the table itself, for a test to read or change behind the store's back. `fail(id)` makes every later
+ * create or update of that row fail (it stays failing; a remove is unaffected). `onRemove` and `onUpdate` run a step
+ * just before the next remove or update only, to stand in for another device.
  */
 export function memoryMaintenanceStore(initial: Task[] = []) {
   const rows = new Map(initial.map(t => [t.id, structuredClone(t)]))

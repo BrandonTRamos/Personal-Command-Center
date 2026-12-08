@@ -24,4 +24,4 @@ This ticket changes how tests are set up, not what they check.
 
 ## Comments
 
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

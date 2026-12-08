@@ -12,8 +12,7 @@ export function mockTasks(now: Date): Task[] {
   return [
     {
       id: 'o1', priority: 'high', createdAt: at(5, 9, 15), title: 'Renew car registration', category: 'Errands', due: day(-2), done: false,
-      description: 'Renew online through the DMV site. Needs the insurance card and the plate number.',
-      notes: 'Reminder letter came in the mail last week. Fee is about $120.',
+      description: 'Renew online through the DMV site. Needs the insurance card and the plate number.\n\nReminder letter came in the mail last week. Fee is about $120.',
     },
     { id: 'a1', priority: 'high', createdAt: at(0, 8, 42), title: 'Reply to inbox flags', due: day(0), done: false, note: '3 emails', source: 'Inbox agent' },
     { id: 'a2', createdAt: at(1, 19, 5), title: 'Order groceries', category: 'Home', description: 'Milk, eggs, coffee and bread.\nUse the delivery slot after 6 PM: https://example.com/groceries', dueTime: '18:00', remindBefore: 30, due: day(0), done: false, note: 'Tonight' },

@@ -30,4 +30,5 @@ If it passes, the task sheet stops clearing the old field on Save, and the task 
 
 - 2026-12-08: Check: 0 ordinary tasks (not House Jobs) in production have text in the old notes field, so the folding is removed. The second box stays unticked: it applies only to a non-zero count.
 - 2026-12-08: Backend: every function's code is byte-for-byte the same. The only template differences are the source maps of cleanup, mcp and task-repeat, which carry the source text of `src/lib/tasks.ts`, whose comment on `taskNotes` was corrected (it described the folding). Same mappings, same runtimes.
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.
+- 2026-12-08: Review fix: one demo task (car registration) still had text in the old field, which its sheet could no longer edit. That text is now part of its Notes.

@@ -25,4 +25,4 @@ This ticket also rewords the few code comments that name a redesign's mockup ima
 
 ## Comments
 
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

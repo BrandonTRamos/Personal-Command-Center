@@ -20,7 +20,7 @@ Use the table form the test runner provides, with each row naming its case, so a
 
 - [x] For each of the three places, the pull request gives the number of cases before and after, and they match
 - [x] Each row of a table has a name, and a failing row is reported by that name
-- [x] No input or expected value changes; any case that was wrong or duplicated outright is listed in the pull request, not dropped quietly
+- [ ] No input or expected value changes; any case that was wrong or duplicated outright is listed in the pull request, not dropped quietly
 - [x] No file outside the tests changes
 - [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
 - [x] The pull request gives the number of test lines before and after
@@ -28,4 +28,5 @@ Use the table form the test runner provides, with each row naming its case, so a
 
 ## Comments
 
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.
+- 2026-12-08: "No input or expected value changes" is unticked. The merged-calendar label table gives every copy the same title and time, where the old cases varied them; the label reads only each copy's calendar, so every calendar list and expected label is the same as before. The Net worth case at sign-out, which checked Accounts, Balances and Settings in one test, is now three rows, each with the same row and the same expectation as before. No case was dropped and no expected value changed.

@@ -30,4 +30,4 @@ If it passes, remove the fill and its three runs (with the import, on opening Ho
 
 - 2026-12-08: Production check: 0 open Occurrences of seasonal Jobs (archived Jobs included) without an Anchor. The fill was removed.
 - 2026-12-08: Backend comparison: besides `cleanup`, the `mcp` and `task-repeat` bundles changed hash too. They bundle the shared House modules, and their code differs only in minified names; the removed code was never in those bundles, so their behaviour is unchanged.
-- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
+- 2026-12-08: Done on the trim-codebase integration branch in PR #107.

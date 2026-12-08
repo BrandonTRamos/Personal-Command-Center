@@ -889,7 +889,7 @@ const FEATURES = [
     edges: ['pwa>appsync', 'iphone>appsync', 'appsync>dynamodb', 'webpush>pwa'],
     flow: [
       'Browsers subscribe with the VAPID public key (web push); the iPhone app asks iOS for permission and registers through the native bridge (src/native/applePush.ts over Push.swift / NotificationsPlugin.swift) to get its Apple push address, mirroring the last registered address in UserDefaults so iOS evicting web storage never loses notification state.',
-      'The app saves it as a PushDevice row with its kind (web or apple; older browser rows with no kind default to web); choices go in NotificationSettings.',
+      'The app saves it as a PushDevice row with its kind (web or apple; the Web app saves its browser devices without one, which means web); choices go in NotificationSettings.',
       'On means both: subscribed and registered. If saving the row fails, the subscription is removed again and Settings says so.',
       'A subscribed device whose row is gone (notify deletes one when the push service says its address is dead) gets a fresh registration and is saved again by itself while the app is open, with no prompt. On iPhone, each open and Settings check also checks Apple\'s current push address and updates the single existing PushDevice row in place if it rotated.',
       'Revoked iOS permission reports "Notifications blocked" (including to an open toggle). Offline, Settings says "Unable to verify notifications" instead of on or off, also when an open toggle\'s minute check can\'t reach the server; it returns to on once a check succeeds.',
