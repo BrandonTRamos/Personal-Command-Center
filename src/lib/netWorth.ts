@@ -10,7 +10,6 @@ export const ACCOUNT_HELD_AT_MAX = 100
 
 /** The Kinds in the page's order: the four Asset Kinds (the bar's order), then Debt. */
 export const KINDS: readonly AccountKind[] = ['retirement', 'investments', 'cash', 'property', 'debt']
-export const ASSET_KINDS: readonly AccountKind[] = KINDS.filter((k) => k !== 'debt')
 
 const KIND_LABELS: Record<AccountKind, string> = { retirement: 'Retirement', investments: 'Investments', cash: 'Cash', property: 'Property', debt: 'Debt' }
 export const kindLabel = (kind: AccountKind) => KIND_LABELS[kind]
@@ -36,8 +35,6 @@ export const isRhythm = (value: unknown): value is UpdateRhythm => (RHYTHMS as r
 export const defaultRhythm = (kind: AccountKind): UpdateRhythm => (kind === 'property' ? 6 : 1)
 /** An Account's update rhythm: the one set on it, else its Kind's default. */
 export const rhythmOf = (account: Pick<Account, 'kind' | 'updateEvery'>): UpdateRhythm => account.updateEvery ?? defaultRhythm(account.kind)
-const RHYTHM_LABELS: Record<UpdateRhythm, string> = { 1: 'Every month', 3: 'Every 3 months', 6: 'Every 6 months', 12: 'Every year' }
-export const rhythmLabel = (every: UpdateRhythm) => RHYTHM_LABELS[every]
 
 /** What Brandon sets on an Account (not when it was made). An empty held at is left out, and so is an unset rhythm. */
 export type AccountFields = Pick<Account, 'name' | 'kind' | 'heldAt' | 'updateEvery'>
@@ -366,12 +363,6 @@ function needingUpdate(accounts: Account[], balances: Balance[], today: string) 
 }
 
 const accountsNeedUpdating = (count: number) => (count === 1 ? '1 account needs updating' : `${count} accounts need updating`)
-
-/** "2 accounts need updating" (open ones Out of date or with no Balance yet) for the page, or null when none do. */
-export function needsUpdatingLabel(accounts: Account[], balances: Balance[], today: string): string | null {
-  const count = needingUpdate(accounts, balances, today).length
-  return count ? accountsNeedUpdating(count) : null
-}
 
 /** How old a stale Balance is, for the banner: "40d" under 45 days, "2 mo" under a year, then "1 yr". */
 export function staleAge(ageDays: number): string {

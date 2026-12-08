@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Task } from '../data/types'
 import { ruleLabel, upcoming } from './repeat'
-import { accountStatus, checkAccount, freshness, needsUpdatingLabel, netWorthOn, offersReminder, readReminderOff, reminderTask, rhythmOf, saveReminderOff, staleAge, staleBanner } from './netWorth'
+import { accountStatus, checkAccount, freshness, netWorthOn, offersReminder, readReminderOff, reminderTask, rhythmOf, saveReminderOff, staleAge, staleBanner } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -74,16 +74,6 @@ describe('what needs updating', () => {
     balance({ accountId: 'c', date: '2026-09-01', amount: 5_000, source: 'Finance agent' }),
     balance({ accountId: 'h', date: '2026-07-01', amount: 400_000 }),
   ]
-
-  it('counts Out of date Accounts and ones with no Balance yet', () => {
-    expect(needsUpdatingLabel(accounts, balances, today)).toBe('2 accounts need updating')
-    expect(needsUpdatingLabel(accounts.slice(0, 2), balances, today)).toBe('1 account needs updating')
-  })
-
-  it('says nothing when none do', () => {
-    expect(needsUpdatingLabel([accounts[0], accounts[2]], balances, today)).toBeNull()
-    expect(needsUpdatingLabel([], [], today)).toBeNull()
-  })
 
   it('marks an Out of date row with the words and its last Balance’s date', () => {
     expect(accountStatus(accounts[1], balances, today)).toEqual({ needsUpdate: true, text: 'Out of date · Updated Sep 1 by Finance agent' })
