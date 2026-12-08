@@ -90,4 +90,4 @@ Run the repository checks: `npm test`, `npm run lint`, `npm run build`. Inspect 
 
 Update `CLAUDE.md` and the architecture HTML in the same implementation commit; update the architecture SVG if backend boundaries change. Add the changelog entry when shipping. Work on `feat/home-maintenance-design`. No push to main or production deploy is authorized by this design review.
 
-Implementation plan: `../plans/2026-11-08-home-maintenance.md`. Approval and implementation stay separate from production deployment.
+The implementation plan has been carried out and removed (it is in the git history). Approval and implementation stay separate from production deployment.
