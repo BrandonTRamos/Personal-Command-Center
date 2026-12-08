@@ -1,10 +1,10 @@
 import { GetItemCommand, UpdateItemCommand, type AttributeValue } from '@aws-sdk/client-dynamodb'
 import { hashKey, policyFromItem } from '../agent-keys/keys'
-import { DEFAULT_SCOPES, LEGACY_GRACE_MS, RateLimitError } from '../agent-keys/policy'
+import { RateLimitError } from '../agent-keys/policy'
 import type { Agent } from './server'
 
 type Item = Record<string, AttributeValue>
-type KeyClient = { send(command: GetItemCommand | UpdateItemCommand): Promise<{ Item?: Item; Attributes?: Item }> }
+type KeyClient = { send(command: GetItemCommand | UpdateItemCommand): Promise<{ Item?: Item }> }
 const conditionalFailure = (error: unknown) => error instanceof Error && error.name === 'ConditionalCheckFailedException'
 const dateValue = (value: AttributeValue | undefined) => value?.S !== undefined && Number.isFinite(Date.parse(value.S))
 const integerValue = (value: AttributeValue | undefined) => value?.N !== undefined && /^(0|[1-9]\d*)$/.test(value.N) && Number.isSafeInteger(Number(value.N))
@@ -24,32 +24,10 @@ export function createKeyAuthenticator(dynamo: KeyClient, table: string | undefi
     if (!table) throw new Error('AGENT_KEYS_TABLE is not set')
     const hash = hashKey(token)
     const Key = { keyHash: { S: hash } }
-    const read = async () => (await dynamo.send(new GetItemCommand({ TableName: table, Key, ConsistentRead: true }))).Item
-    let item = await read()
+    const item = (await dynamo.send(new GetItemCommand({ TableName: table, Key, ConsistentRead: true }))).Item
     if (!validRecord(item, hash)) return null
     const now = clock()
-    let policy = policyFromItem(item, now)
-    if (policy.kind === 'legacy') {
-      // A competing invocation can win this migration. Its deadline is authoritative; never replace or extend it.
-      try {
-        const migrated = await dynamo.send(new UpdateItemCommand({
-          TableName: table, Key,
-          ConditionExpression: 'attribute_exists(keyHash) AND attribute_not_exists(revokedAt) AND attribute_not_exists(scopes) AND attribute_not_exists(expiresAt) AND attribute_not_exists(legacyGraceStartedAt)',
-          UpdateExpression: 'SET scopes = :scopes, expiresAt = :expires, legacyGraceStartedAt = :started',
-          ExpressionAttributeValues: {
-            ':scopes': { SS: [...DEFAULT_SCOPES] }, ':expires': { S: new Date(now + LEGACY_GRACE_MS).toISOString() },
-            ':started': { S: new Date(now).toISOString() },
-          },
-          ReturnValues: 'ALL_NEW',
-        }))
-        item = migrated.Attributes
-      } catch (error) {
-        if (!conditionalFailure(error)) throw error
-        item = await read()
-      }
-      if (!validRecord(item, hash)) return null
-      policy = policyFromItem(item, now)
-    }
+    const policy = policyFromItem(item, now)
     if (policy.kind !== 'active') return null
 
     const window = Math.floor(now / 60_000)

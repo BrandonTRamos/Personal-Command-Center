@@ -444,7 +444,6 @@ const schema = a.schema({
     revokedAt: a.string(),
     scopes: a.string().array(),
     expiresAt: a.string(),
-    rotationNeeded: a.boolean(),
   }),
 
   /** A key just made in Settings: the only time the key itself is returned (only its hash is stored). */
