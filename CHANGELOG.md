@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-08
+
+### Behind the scenes
+- Removed three scripts that are no longer needed: the one that walked through making the code public (a one-time job, finished on December 5), and two old browser checks for Orders and adding a task that nothing used.
+
 ## 2026-12-06
 
 ### Changed
