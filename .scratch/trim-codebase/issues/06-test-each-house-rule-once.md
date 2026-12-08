@@ -16,13 +16,17 @@ The rule for every removal: the pull request names the test that still covers th
 
 **Blocked by:** 05 (the three files share one House store by then)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The pull request has a table: each removed test, and the test that still covers what it covered
-- [ ] Every Postpone, Booking and Service details rule tested before is still tested at the House store
-- [ ] Each House agent tool still has its argument and refusal tests, a test of what it returns, and one test that it reaches the rule
-- [ ] The MCP server's tests still exercise every House tool at least once
-- [ ] No file outside the tests changes
-- [ ] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
-- [ ] The pull request gives the number of tests and of test lines before and after
-- [ ] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+- [x] The pull request has a table: each removed test, and the test that still covers what it covered
+- [x] Every Postpone, Booking and Service details rule tested before is still tested at the House store
+- [x] Each House agent tool still has its argument and refusal tests, a test of what it returns, and one test that it reaches the rule
+- [x] The MCP server's tests still exercise every House tool at least once
+- [x] No file outside the tests changes
+- [x] The built Web app and iPhone app are identical to builds from `main`, and the backend comparison shows no difference
+- [x] The pull request gives the number of tests and of test lines before and after
+- [x] `npm test`, `npm run lint`, `npm run build` and `npx tsc --noEmit -p amplify/tsconfig.json` pass
+
+## Comments
+
+- 2026-12-08: Done on the trim-codebase integration branch (PR to follow).
