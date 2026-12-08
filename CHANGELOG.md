@@ -12,6 +12,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Removed design leftovers the app doesn't use: the app icon candidates that weren't chosen, the mockup and concept pictures of redesigns that are now built, and two finished implementation plans. About 4 MB less in the project; nothing in the app changes.
 - The tests now share one in-memory stand-in for House's saved jobs and compare against the one list of default agent key permissions, instead of keeping their own copies. Same tests, same checks; nothing in the app changes.
 - Three groups of near-identical tests (the label on events merged across calendars, how an iPhone build finds the last deployed commit, and which saved data is wiped at sign-out) are now each written as one short table. Every case is kept; nothing in the app changes.
+- The iPhone app no longer reads the old way it first saved its notification address on the phone. Every phone has saved it the new way since the app was last opened, and one still holding the old form would just register for notifications again on its next open, without asking.
+- Removed a few small pieces of code and styling that nothing used any more (unused helpers, a leftover cost function, and style rules for screens that have since been redesigned), corrected two code comments that wrongly called live code outdated, and fixed the test-notification script's instructions, which pointed to a Settings row that no longer exists. Nothing you see changes.
 
 ## 2026-12-06
 
