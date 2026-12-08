@@ -8,6 +8,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Behind the scenes
 - Removed design leftovers the app doesn't use: the app icon candidates that weren't chosen, the mockup and concept pictures of redesigns that are now built, and two finished implementation plans. About 4 MB less in the project; nothing in the app changes.
+- Removed Briefings' "Other" tab, which only ever appeared for a briefing without a category. Agents have to pick a category when they publish, and a check of your briefings found none without one, so the tab could no longer show. Nothing you see changes.
 
 ## 2026-12-06
 
