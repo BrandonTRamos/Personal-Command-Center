@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-08
+
+### Behind the scenes
+- The iPhone app no longer reads the old way it first saved its notification address on the phone. Every phone has saved it the new way since the app was last opened, and one still holding the old form would just register for notifications again on its next open, without asking.
+
 ## 2026-12-06
 
 ### Changed
