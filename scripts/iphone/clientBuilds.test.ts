@@ -12,8 +12,6 @@ import { readBuild } from './buildClient.ts'
 const REFRESH_BANNER = 'A new version is available'
 /** What the iPhone app's build banner says (src/components/BuildBanner.tsx). */
 const BUILD_BANNER = ['A newer version is ready', 'Open TestFlight']
-/** The heading of ticket 05's temporary diagnostics row, removed in ticket 07. */
-const DIAGNOSTICS = 'iPhone app diagnostics'
 /** Capacitor's way to a Swift plugin, and calls only the native bridge makes. */
 const NATIVE = ['registerPlugin', 'openedFrom', 'savedAddress', 'removeDelivered', 'deployedCommit', 'openTestFlight', 'The keychain can’t be read']
 /** Words only the iPhone app's notifications UI uses, from modules the Web build must drop. */
@@ -78,8 +76,7 @@ describe('the iPhone app', () => {
     expect(JSON.parse(readFileSync('capacitor.config.json', 'utf8')).loggingBehavior).toBe('none')
   })
 
-  it('has the native bridge and iPhone notifications switch, without the temporary diagnostics row', () => {
-    expect(iphone.scripts.includes(DIAGNOSTICS)).toBe(false)
+  it('has the native bridge and iPhone notifications switch', () => {
     for (const text of [...NATIVE, ...IPHONE_NOTIFY_WORDS]) expect(iphone.scripts.includes(text), text).toBe(true)
   })
 
@@ -102,8 +99,7 @@ describe('the Web app', () => {
     expect(web.scripts.includes(REFRESH_BANNER)).toBe(true)
   })
 
-  it('has no native code, no build banner and no diagnostics row', () => {
-    expect(web.scripts.includes(DIAGNOSTICS)).toBe(false)
+  it('has no native code and no build banner', () => {
     for (const text of BUILD_BANNER) expect(web.scripts.includes(text), text).toBe(false)
     for (const text of NATIVE) expect(web.scripts.includes(text), text).toBe(false)
     expect(web.files.filter((name) => /capacitor/i.test(name))).toEqual([])
@@ -115,7 +111,7 @@ describe('the Web app', () => {
   it('folds away every check for the iPhone build, and drops the modules only it uses', () => {
     for (const name of web.files) expect(readText(web, name).includes('iphone'), name).toBe(false)
     for (const words of IPHONE_NOTIFY_WORDS) expect(web.scripts.includes(words), words).toBe(false)
-    expect(web.files.filter((name) => /bridge|native|diagnostics|applePush|notificationTaps|iphoneStart|iphoneSession|sessionState/i.test(name))).toEqual([])
+    expect(web.files.filter((name) => /bridge|native|applePush|notificationTaps|iphoneStart|iphoneSession|sessionState/i.test(name))).toEqual([])
   })
 
   it('takes its policy from the hosting headers, not from the page', () => {

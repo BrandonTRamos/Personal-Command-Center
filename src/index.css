@@ -887,12 +887,6 @@ textarea.note-field { min-height: 180px; }
   align-items: flex-start;
 }
 
-.section-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .pair {
   display: flex;
   gap: 4px;
@@ -964,8 +958,6 @@ textarea.note-field { min-height: 180px; }
   border-radius: 8px;
   padding: 4px 8px;
 }
-
-.nowrap { white-space: nowrap; align-self: center; }
 
 .tag.priority { align-self: center; }
 
@@ -1261,55 +1253,6 @@ textarea.note-field { min-height: 180px; }
   font-weight: 700;
 }
 
-.brief-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--accent);
-  margin-top: 8px;
-  flex-shrink: 0;
-}
-
-.event-chips {
-  display: flex;
-  gap: 10px;
-}
-
-.event-chip {
-  flex: 1;
-  min-width: 0;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* Colour bar on the left matches the calendar (Work, Family, Personal). */
-.event-chip {
-  border-left: 4px solid var(--c);
-}
-
-/* Calendar tag sits in the bottom-right corner, whatever the title length. */
-.event-chip .tag {
-  margin-top: auto;
-  align-self: flex-end;
-}
-
-.event-chip-time {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-
-.event-chip-title {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.3;
-  /* Long single words wrap (hyphenated where possible) instead of spilling out of the narrow card. */
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
-
 /* ---------- Task rows ---------- */
 
 .list { padding: 4px 14px; }
@@ -1337,8 +1280,6 @@ textarea.note-field { min-height: 180px; }
   font-size: 15px;
   font-weight: 500;
 }
-
-.row-tall { min-height: 56px; padding: 10px 0; }
 
 /* Tasks screen rows (phone): the title with a quiet details line under it, and the due date in a chip on the right,
    red when overdue. The row's other actions are in the task sheet. */
@@ -1378,14 +1319,6 @@ textarea.note-field { min-height: 180px; }
   width: 3px;
   border-radius: 2px;
   background: var(--danger);
-}
-
-.row-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 0;
 }
 
 .row-title { font-size: 15px; font-weight: 600; }
@@ -1871,13 +1804,6 @@ textarea.field {
   color: var(--danger);
 }
 
-.row-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
 .sheet-text {
   font-size: 15px;
   line-height: 1.45;
@@ -1980,9 +1906,6 @@ textarea.field {
   font-weight: 600;
   color: var(--text-2);
 }
-
-/* "+2 more" under Today's event cards, opening Calendar on that day. */
-.more-events { align-self: flex-start; }
 
 /* Due date with a "No date" toggle, used by the add-task sheet, task dialog and desktop quick add. */
 .qa-due {
@@ -2146,17 +2069,6 @@ textarea.field {
   flex-shrink: 0;
   border-radius: 3px;
 }
-
-/* Tappable event cards on mobile open the details sheet. */
-button.event-chip {
-  width: 100%;
-  border: 1px solid var(--border);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-
-button.event-chip { border-left: 4px solid var(--c); }
 
 .sheet-link {
   align-self: flex-start;
@@ -3240,8 +3152,6 @@ button.event-chip { border-left: 4px solid var(--c); }
 .bf-hero { transition: transform 120ms ease; }
 .bf-hero:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) { .bf-hero { transition: none; } .bf-hero:active { transform: none; } }
-.event-chip { transition: transform 120ms ease; }
-.event-chip:active { transform: scale(0.98); }
 .icon-btn:active,
 .icon-ghost:active,
 .link:active,
