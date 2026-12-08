@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-08
+
+### Behind the scenes
+- House no longer checks for spring and fall jobs missing their usual date each time it opens and every night. That one-time catch-up for older jobs is finished: every seasonal job already has its date, and new ones get it when they're made or saved.
+
 ## 2026-12-06
 
 ### Changed

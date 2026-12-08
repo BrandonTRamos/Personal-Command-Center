@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import type { TaskApi } from '../lib/useTasks'
 import type { HomeFactsApi } from '../lib/useHomeFacts'
@@ -7,7 +7,7 @@ import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
-import { MAINTENANCE_JOB_COUNT, anchorFillDue, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, needsDefaultAnchor, type MaintenanceGroup } from '../lib/maintenance'
+import { MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from '../lib/maintenance'
 import { checklistFilterChips, houseHero, houseSetupPrompt, houseSummary, rowCallVendor, rowMetaLine, rowStatusPills, seasonalRhythm, type ChecklistFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useNow } from '../lib/now'
@@ -72,20 +72,6 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const openTask = api.tasks.find(t => t.id === openId)
   const selected = openTask ?? (desktop ? (sections.overdue[0] ?? sections.today[0] ?? sections.coming[0] ?? sections.needsScheduling[0])?.current : undefined)
   const selectedGroup = selected && groups.find(g => g.id === selected.maintenanceId)
-
-  // Seasonal Jobs imported before default Anchors existed get theirs when House loads (cleanup does it nightly too).
-  // One run at a time, each row tried once (anchorFillDue).
-  const unanchored = api.tasks.filter(needsDefaultAnchor).map(t => t.id).sort().join()
-  const triedAnchors = useRef(new Set<string>())
-  const fillingAnchors = useRef(false)
-  const { fillAnchors } = api.maintenance
-  useEffect(() => {
-    const ids = unanchored ? unanchored.split(',') : []
-    if (!anchorFillDue(ids, triedAnchors.current, fillingAnchors.current)) return
-    ids.forEach(id => triedAnchors.current.add(id))
-    fillingAnchors.current = true
-    void fillAnchors().finally(() => { fillingAnchors.current = false })
-  }, [unanchored, fillAnchors])
 
   useEffect(() => {
     if (!justDone) return
