@@ -72,15 +72,6 @@ export function dueLabel(task: Task, now: Date): string {
   return day + atTime(task)
 }
 
-/** Compact due label for the Today card: "Today", "Wed", or "Oct 18" once overdue. */
-export function dueLabelShort(task: Task, now: Date): string {
-  if (!task.due) return ''
-  const due = fromISODate(task.due)
-  const diff = dayDiff(now, due)
-  if (diff === 0) return 'Today'
-  return diff < 0 || diff > 6 ? monthDay(due) : weekdayShort(due)
-}
-
 /**
  * The day a task was completed: "Today", "Yesterday", the weekday up to six days back ("Mon"), then the date ("Oct 5",
  * "Dec 30, 2025" when it isn't this year). Phone and desktop share it so they switch to the date at the same point.

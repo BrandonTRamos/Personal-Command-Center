@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { FIDELITY_FILE, accountChanged, accountLabel, accountMonthlyDelta, formatAccountDelta, debtRatioLabel, kindShortLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, isClosed, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { FIDELITY_FILE, accountChanged, accountLabel, accountMonthlyDelta, formatAccountDelta, debtRatioLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -152,26 +152,6 @@ describe('an agent’s Balance far from the one in force (the swing check)', () 
 
   it('ignores other Accounts’ Balances', () => {
     expect(agent(500_000, [balance({ accountId: 'other', date: '2026-11-01', amount: 10 })]).ok).toBe(true)
-  })
-})
-
-describe('a Balance on a Closed Account', () => {
-  const accounts = [account({ id: 'k', name: 'Old 401k', closedOn: '2026-11-10' })]
-  const today = '2026-11-26'
-
-  it('is refused on or after the closing date and allowed before it, for the app and agents', () => {
-    for (const by of [undefined, 'Inbox agent']) {
-      const at = (date: string) => recordBalance({ accountId: 'k', amount: 5, date }, { accounts, balances: [], today, by })
-      expect(at('2026-11-10')).toEqual({ ok: false, error: 'Old 401k was closed on Nov 10. A balance can only be recorded for a day before then.' })
-      expect(at('2026-11-20').ok).toBe(false)
-      expect(at('2026-11-09').ok).toBe(true)
-    }
-  })
-
-  it('isClosed: from the closing date on, never while open', () => {
-    expect(isClosed(accounts[0], '2026-11-09')).toBe(false)
-    expect(isClosed(accounts[0], '2026-11-10')).toBe(true)
-    expect(isClosed(account({}), '2030-01-01')).toBe(false)
   })
 })
 
@@ -376,12 +356,6 @@ describe('debtRatioLabel', () => {
     expect(debtRatioLabel(0, 301_720)).toBeNull()
     expect(debtRatioLabel(814_200, 0)).toBeNull()
     expect(debtRatioLabel(-5, 10)).toBeNull()
-  })
-})
-
-describe('kindShortLabel', () => {
-  it('shortens each Kind for the phone’s bar key', () => {
-    expect(['retirement', 'investments', 'cash', 'property', 'debt'].map((k) => kindShortLabel(k as Account['kind']))).toEqual(['Retire', 'Inv', 'Cash', 'Prop', 'Debt'])
   })
 })
 

@@ -5,13 +5,15 @@ import type { Account, Balance, HoldingsRecord, HomeFact, Note, NoteFollowUp, Or
 import { holdingsCount } from '../../../src/lib/holdings'
 import { nextOf } from '../../../src/lib/tasks'
 import { netWorthChart } from '../../../src/lib/netWorthChart'
+import { memoryMaintenanceStore } from '../../../src/test/memoryMaintenanceStore'
 
 let calls: [string, Record<string, unknown>][] = []
 let notes: Note[] = []
 let followUps: NoteFollowUp[] = []
 let orders: Order[] = []
 
-const houseRows = new Map<string, import('../../../src/data/types').Task>()
+const house = memoryMaintenanceStore()
+const houseRows = house.rows
 const factRows = new Map<string, HomeFact>()
 let factCount = 0
 const vendorRows = new Map<string, Vendor>()
@@ -45,13 +47,7 @@ const store: Store = {
     update: async (id, fields) => { const next = { ...factRows.get(id)!, ...fields }; factRows.set(id, next); return next },
     remove: async id => { factRows.delete(id) },
   },
-  maintenance: {
-    get: async id => houseRows.get(id) ?? null,
-    list: async () => [...houseRows.values()],
-    create: async task => { houseRows.set(task.id, task); return task },
-    update: async (id, patch) => { const next = { ...houseRows.get(id)!, ...patch }; houseRows.set(id, next); return next },
-    remove: async id => { houseRows.delete(id) },
-  },
+  maintenance: house.store,
   async authenticate(token) {
     return token === 'good' ? { name: 'Grokbot', scopes: [...TOOL_SCOPES] } : null
   },

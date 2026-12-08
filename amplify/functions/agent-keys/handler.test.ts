@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConditionalCheckFailedException, DeleteItemCommand, PutItemCommand, ScanCommand } from '@aws-sdk/client-dynamodb'
+import { DEFAULT_SCOPES } from './policy'
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }))
 vi.mock('@aws-sdk/client-dynamodb', async (original) => ({
@@ -34,7 +35,7 @@ describe('key management', () => {
     send.mockResolvedValue({})
     const { handler } = await import('./handler')
     await handler({ fieldName: 'createAgentKey', arguments: { agent: 'Older client' } })
-    expect(send.mock.calls[0][0].input.Item.scopes).toEqual({ SS: ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing'] })
+    expect(send.mock.calls[0][0].input.Item.scopes).toEqual({ SS: [...DEFAULT_SCOPES] })
   })
 
   it('rejects malformed permissions before storing anything', async () => {
