@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-08
+
+### Behind the scenes
+- Tidied how a task's notes are saved. Tasks once had two notes boxes; the app has shown just one for a while and quietly merged the old box's text in when you saved. No task still has text there, so that merging step is gone. House jobs keep their instructions and notes as before.
+
 ## 2026-12-06
 
 ### Changed
