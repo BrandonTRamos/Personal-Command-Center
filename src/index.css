@@ -295,7 +295,7 @@ h2 {
   pointer-events: none;
 }
 
-/* More: the phone's hub for every other destination. A 2x2 grid of live tiles, then the AWS card (mockup.png). */
+/* More: the phone's hub for every other destination. A 2x2 grid of live tiles, then the AWS card (see .scratch/more-and-tabbar-redesign/spec.md). */
 .more-hub { display: flex; flex-direction: column; gap: 10px; }
 .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
@@ -380,7 +380,7 @@ h2 {
 .more-aws-dot[data-tone='busy'] { background: var(--busy); }
 .more-aws-dot[data-tone='danger'] { background: var(--danger); }
 
-/* Under the hub: Notifications & Settings, Appearance and Calendar sync, one card of 48px rows (mockup.png). */
+/* Under the hub: Notifications & Settings, Appearance and Calendar sync, one card of 48px rows (see .scratch/more-and-tabbar-redesign/spec.md). */
 .more-body { display: flex; flex-direction: column; gap: 14px; }
 .more-util { display: flex; flex-direction: column; overflow: hidden; }
 .more-util-row {
