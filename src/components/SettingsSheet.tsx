@@ -438,12 +438,11 @@ function AgentKeySection() {
                 <div className="settings-hint">
                   {k.scopes.length ? k.scopes.map((scope) => SCOPE_LABELS[scope]).join(' · ') : 'Invalid permissions — replace this key'}
                 </div>
-                <div className={k.rotationNeeded || (k.expiresAt && new Date(k.expiresAt) <= now) ? 'settings-error' : 'settings-hint'}>
-                  {k.rotationNeeded ? 'Rotation needed · ' : ''}
-                  {k.expiresAt
-                    ? `${new Date(k.expiresAt) <= now ? 'Expired' : 'Expires'} ${expiryDate(k.expiresAt)}`
-                    : 'Legacy key: 30-day rotation window starts on its next use'}
-                </div>
+                {k.expiresAt && (
+                  <div className={new Date(k.expiresAt) <= now ? 'settings-error' : 'settings-hint'}>
+                    {new Date(k.expiresAt) <= now ? 'Expired' : 'Expires'} {expiryDate(k.expiresAt)}
+                  </div>
+                )}
               </div>
               {k.revokedAt ? (
                 <span className="tag">Revoked {date(k.revokedAt)}</span>

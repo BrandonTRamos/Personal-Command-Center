@@ -27,11 +27,9 @@ describe('key permissions and expiry', () => {
     }
   })
 
-  it('identifies only a fully missing policy as a legacy key', () => {
-    expect(keyPolicy({}, now)).toEqual({ kind: 'legacy' })
+  it('refuses a stored key with no permissions or expiry, or only one of them', () => {
     for (const input of [
-      { scopes: ['get_today'] }, { expiresAt: '2027-01-01T00:00:00.000Z' },
-      { scopes: null }, { legacyGraceStartedAt: '2026-11-01T00:00:00.000Z' },
+      {}, { scopes: ['get_today'] }, { expiresAt: '2027-01-01T00:00:00.000Z' }, { scopes: null },
     ]) expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
   })
 
@@ -41,29 +39,12 @@ describe('key permissions and expiry', () => {
       { scopes: ['get_today'], expiresAt: 'forever' },
       { scopes: ['unknown'], expiresAt: '2027-01-01T00:00:00.000Z' },
       { scopes: [], expiresAt: '2027-01-01T00:00:00.000Z' },
-      { scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z', legacyGraceStartedAt: null },
-      { scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z' },
     ]) expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
     expect(keyPolicy({ scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z' }, now)).toEqual({
-      kind: 'active', scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z', rotationNeeded: false,
+      kind: 'active', scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z',
     })
   })
 
-  it('keeps a migrated legacy deadline fixed and requires rotation', () => {
-    const input = {
-      scopes: ['add_summary', 'add_task', 'get_today', 'publish_briefing'],
-      expiresAt: '2026-12-08T12:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z',
-    }
-    expect(keyPolicy(input, now)).toEqual({ kind: 'active', scopes: input.scopes, expiresAt: input.expiresAt, rotationNeeded: true })
-    expect(keyPolicy(input, Date.parse('2026-12-08T12:00:00.000Z'))).toEqual({ kind: 'invalid' })
-  })
-
-  it('accepts legacy keys migrated with every tool, before or after the notes tools existed, but not fewer', () => {
-    const grace = { expiresAt: '2026-12-08T12:00:00.000Z', legacyGraceStartedAt: '2026-11-08T12:00:00.000Z' }
-    const all = [...DEFAULT_SCOPES]
-    expect(keyPolicy({ ...grace, scopes: all }, now)).toMatchObject({ kind: 'active', scopes: all, rotationNeeded: true })
-    expect(keyPolicy({ ...grace, scopes: ['add_summary', 'add_task', 'get_today'] }, now)).toEqual({ kind: 'invalid' })
-  })
   it('leaves keys made before postpone_house without it', () => {
     const before = ['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'get_today', 'publish_briefing']
     const policy = keyPolicy({ scopes: before, expiresAt: '2027-01-01T00:00:00.000Z' }, now)

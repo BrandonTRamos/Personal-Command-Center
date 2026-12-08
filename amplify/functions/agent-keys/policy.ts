@@ -7,15 +7,12 @@ export const TOOL_SCOPES = [
 export type ToolScope = (typeof TOOL_SCOPES)[number]
 /**
  * Tools a key gets only when Brandon ticks them (the Net worth tools). Every "all tools" default leaves them out: a key
- * made without a list, Settings' new-key form, the terminal script and an old-style key given its permissions on first use.
+ * made without a list, Settings' new-key form and the terminal script.
  */
 export const OPT_IN_SCOPES: readonly ToolScope[] = ['record_balance', 'get_net_worth']
 /** What a key holds when no list is given: every tool except the opt-in ones. */
 export const DEFAULT_SCOPES: readonly ToolScope[] = TOOL_SCOPES.filter((scope) => !OPT_IN_SCOPES.includes(scope))
-/** Every tool when legacy keys were migrated, before the notes tools existed; a migrated key holds at least these. */
-const LEGACY_SCOPES: readonly ToolScope[] = ['add_summary', 'add_task', 'get_today', 'publish_briefing']
 export const KEY_LIFETIME_MS = 90 * 24 * 60 * 60_000
-export const LEGACY_GRACE_MS = 30 * 24 * 60 * 60_000
 
 export class ScopeError extends Error {}
 export class RateLimitError extends Error {
@@ -38,27 +35,18 @@ export function newKeyPolicy(scopes: unknown, now: number) {
   return { scopes: normalizeScopes(scopes), expiresAt: new Date(now + KEY_LIFETIME_MS).toISOString() }
 }
 
-type PolicyInput = { scopes?: unknown; expiresAt?: unknown; legacyGraceStartedAt?: unknown }
-type KeyPolicy =
-  | { kind: 'legacy' | 'invalid' }
-  | { kind: 'active'; scopes: ToolScope[]; expiresAt: string; rotationNeeded: boolean }
+type PolicyInput = { scopes?: unknown; expiresAt?: unknown }
+type KeyPolicy = { kind: 'invalid' } | { kind: 'active'; scopes: ToolScope[]; expiresAt: string }
 
 const timestamp = (value: unknown): value is string => typeof value === 'string' &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
 
-/** Only old rows with no security fields get a grace period; broken or partially written policy never grants access. */
+/** A key needs valid permissions and an unexpired expiry; anything missing, broken or partially written never grants access. */
 export function keyPolicy(input: PolicyInput, now: number): KeyPolicy {
-  if (input.scopes === undefined && input.expiresAt === undefined && input.legacyGraceStartedAt === undefined) return { kind: 'legacy' }
   if (input.scopes === undefined || !timestamp(input.expiresAt) || Date.parse(input.expiresAt) <= now) return { kind: 'invalid' }
-  let scopes: ToolScope[]
   try {
-    scopes = normalizeScopes(input.scopes)
+    return { kind: 'active', scopes: normalizeScopes(input.scopes), expiresAt: input.expiresAt }
   } catch {
     return { kind: 'invalid' }
   }
-  const rotationNeeded = input.legacyGraceStartedAt !== undefined
-  if (rotationNeeded && (!timestamp(input.legacyGraceStartedAt) ||
-    Date.parse(input.expiresAt) !== Date.parse(input.legacyGraceStartedAt) + LEGACY_GRACE_MS ||
-    LEGACY_SCOPES.some((scope) => !scopes.includes(scope)))) return { kind: 'invalid' }
-  return { kind: 'active', scopes, expiresAt: input.expiresAt, rotationNeeded }
 }
