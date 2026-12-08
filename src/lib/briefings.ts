@@ -16,9 +16,6 @@ export const BRIEFING_CATEGORIES = [
 
 export type BriefingCategory = (typeof BRIEFING_CATEGORIES)[number]['id']
 
-/** Briefings from before categories existed (or with one since removed) go under this tab. */
-export const OTHER = { id: 'other', label: 'Other' } as const
-
 export const isBriefingCategory = (value: string): value is BriefingCategory =>
   BRIEFING_CATEGORIES.some((c) => c.id === value)
 
@@ -31,10 +28,7 @@ export const LATEST_COUNT = 3
 /** A category tab (desktop) or pill (phone), with how many unread briefings it holds. */
 export type BriefingTab = { id: string; label: string; items: Briefing[]; unread: number }
 
-/**
- * A tab per category, so the row stays put, then Other only while something has no known category. `list` is newest
- * first; `isUnread` decides what counts toward a tab's dot.
- */
+/** A tab per category, so the row stays put. `list` is newest first; `isUnread` decides what counts toward a tab's dot. */
 function categoryTabs(list: Briefing[], isUnread: (b: Briefing) => boolean): BriefingTab[] {
   const tab = (id: string, label: string, items: Briefing[]): BriefingTab => ({
     id,
@@ -42,10 +36,7 @@ function categoryTabs(list: Briefing[], isUnread: (b: Briefing) => boolean): Bri
     items,
     unread: items.filter(isUnread).length,
   })
-  const tabs = BRIEFING_CATEGORIES.map((c) => tab(c.id, c.label, list.filter((b) => b.category === c.id)))
-  const other = list.filter((b) => !b.category || !isBriefingCategory(b.category))
-  if (other.length) tabs.push(tab(OTHER.id, OTHER.label, other))
-  return tabs
+  return BRIEFING_CATEGORIES.map((c) => tab(c.id, c.label, list.filter((b) => b.category === c.id)))
 }
 
 /** Desktop Briefings: the newest few on top, then everything older in a tab per category (newest first). */
