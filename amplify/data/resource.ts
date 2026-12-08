@@ -373,7 +373,7 @@ const schema = a.schema({
   /** A browser (web push) or the iPhone app (Apple push) that gets push notifications. */
   PushDevice: a
     .model({
-      /** 'web' (default when unset on older rows) or 'apple'. */
+      /** 'web' or 'apple'. Unset means 'web': the Web app saves its browser devices without one. */
       kind: a.enum(['web', 'apple']),
       /** Web push subscription URL (`kind: 'web'`) or Apple push address hex (`kind: 'apple'`). */
       endpoint: a.string().required(),
@@ -444,7 +444,6 @@ const schema = a.schema({
     revokedAt: a.string(),
     scopes: a.string().array(),
     expiresAt: a.string(),
-    rotationNeeded: a.boolean(),
   }),
 
   /** A key just made in Settings: the only time the key itself is returned (only its hash is stored). */

@@ -5,7 +5,7 @@ import { useNow } from '../lib/now'
 import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { addedLabel, priorityOf, skipNext, taskNotes } from '../lib/tasks'
+import { addedLabel, priorityOf, skipNext } from '../lib/tasks'
 import { useSheet } from '../lib/useSheet'
 import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
@@ -30,8 +30,7 @@ type Props = {
 export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories }: Props) {
   const sheetRef = useSheet(onClose)
   const [title, setTitle] = useState(task.title)
-  // One Notes field: older tasks' separate notes text is shown after the description and saved into it.
-  const [notes, setNotes] = useState(() => taskNotes(task))
+  const [notes, setNotes] = useState(task.description ?? '')
   const [due, setDue] = useState(task.due ?? '')
   const [time, setTime] = useState(task.dueTime ?? '')
   const [reminder, setReminder] = useState<Reminder>(() => reminderOf(task))
@@ -61,8 +60,6 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       remindBefore: reminder.kind === 'before' ? reminder.minutes : null,
       remindAt: reminder.kind === 'at' ? reminder.time : null,
       description: notes.trim(),
-      // Folded into description above, so the old separate field is cleared.
-      notes: '',
       priority,
       category: category.trim(),
       repeat: repeatCheck.value?.rule ?? null,

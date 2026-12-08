@@ -5,8 +5,9 @@
  *
  *   npx tsx scripts/iphone/send-test-push.ts [--title T] [--body B] [--url /?page=orders] [--tag T] [--badge N] [--sandbox]
  *
- * The address is in the iPhone app: Settings > iPhone app diagnostics > Copy. The key is the .p8 file made in Apple's
- * developer site (docs/push-notifications.txt, "Apple's push key"). The address, key and IDs are asked for, never taken
+ * The address is saved once notifications are on in the iPhone app (Settings > Notifications): in the AWS console,
+ * DynamoDB > Tables > the PushDevice table (PushDevice-…-NONE) > Explore items, it is the `endpoint` of the row whose
+ * `kind` is `apple`. The key is the .p8 file made in Apple's developer site (docs/push-notifications.txt, "Apple's push key"). The address, key and IDs are asked for, never taken
  * as arguments, so they don't land in the shell's history.
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -47,7 +48,7 @@ async function main() {
   }
   let address: string, keyPath: string, keyId: string, teamId: string
   try {
-    address = (await ask("The phone's address (Settings > iPhone app diagnostics > Copy)")).replace(/[\s<>]/g, '')
+    address = (await ask("The phone's address (the endpoint of its kind = apple row in the PushDevice table)")).replace(/[\s<>]/g, '')
     applePath(address)
     keyPath = expandHome(await ask("Where Apple's push key (.p8) is kept", existsSync(PUSH_KEY) ? PUSH_KEY : ''))
     if (!keyPath) throw new Error(`No key file given. It's normally in ${KEYS_FOLDER} (docs/push-notifications.txt).`)

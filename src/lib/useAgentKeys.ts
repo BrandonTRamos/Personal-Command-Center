@@ -11,7 +11,6 @@ export type AgentKeyInfo = {
   revokedAt: string | null
   scopes: ToolScope[]
   expiresAt: string | null
-  rotationNeeded: boolean
 }
 
 /** A key just made: shown once in Settings, then gone (only its hash is stored). */
@@ -33,11 +32,11 @@ function useLocalKeys(): AgentKeysApi {
     const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
     return [
       { id: 'demo-a1b2c3', agent: 'Grokbot', createdAt: ago(30), lastUsedAt: ago(2), revokedAt: null,
-        scopes: [...DEFAULT_SCOPES], expiresAt: ago(-30 * 24), rotationNeeded: true },
+        scopes: [...DEFAULT_SCOPES], expiresAt: ago(-30 * 24) },
       { id: 'demo-0f9e8d', agent: 'Grokbot', createdAt: ago(300), lastUsedAt: ago(100), revokedAt: ago(30),
-        ...newKeyPolicy(['add_summary', 'get_today'], Date.now()), rotationNeeded: false },
+        ...newKeyPolicy(['add_summary', 'get_today'], Date.now()) },
       { id: 'demo-d4e5f6', agent: 'Inbox agent', createdAt: ago(200), lastUsedAt: null, revokedAt: null,
-        ...newKeyPolicy(['add_summary', 'get_today'], Date.now()), rotationNeeded: false },
+        ...newKeyPolicy(['add_summary', 'get_today'], Date.now()) },
     ]
   })
   const revoke = async (id: string) =>
@@ -58,7 +57,6 @@ function useLocalKeys(): AgentKeysApi {
         lastUsedAt: null,
         revokedAt: null,
         ...policy,
-        rotationNeeded: false,
       },
       ...prev,
     ])
@@ -79,9 +77,8 @@ async function fetchKeys(): Promise<{ keys: AgentKeyInfo[] | null; error: string
       createdAt: k.createdAt ?? null,
       lastUsedAt: k.lastUsedAt ?? null,
       revokedAt: k.revokedAt ?? null,
-      scopes: (k.scopes ?? [...DEFAULT_SCOPES]).filter((scope): scope is ToolScope => TOOL_SCOPES.includes(scope as ToolScope)),
+      scopes: (k.scopes ?? []).filter((scope): scope is ToolScope => TOOL_SCOPES.includes(scope as ToolScope)),
       expiresAt: k.expiresAt ?? null,
-      rotationNeeded: k.rotationNeeded ?? !k.expiresAt,
     }))
   return { keys, error: null }
 }

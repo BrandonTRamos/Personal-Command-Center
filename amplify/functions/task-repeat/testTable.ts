@@ -56,11 +56,9 @@ export function table(...tasks: Task[]) {
   }
   /**
    * What the app does when you delete a task (useTasks `remove`): an open repeating one becomes its next occurrence in
-   * one write; anything else is removed (and the server sees the stream record). `failWrites` makes the app's write
-   * fail (an outage): nothing changes.
+   * one write; anything else is removed (and the server sees the stream record).
    */
-  const appDelete = async (id: string, { failWrites = false } = {}) => {
-    if (failWrites) return
+  const appDelete = async (id: string) => {
     const moved = afterDelete(rows.get(id)!, TODAY)
     if (moved) rows.set(id, { ...moved, updatedAt: stamp() })
     else await handle(del(id))
