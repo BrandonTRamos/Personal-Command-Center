@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-11
 
 ### Changed
+- Net worth puts the period switch below the chart and groups Accounts in one card. Asset mix shows each share and subtotal, with amounts hidden when you choose Hide amounts.
+- The AWS dashboard groups instance and deployment status in expandable cards. The cost chart and service breakdown use Radar colours in both appearances.
 - Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 
