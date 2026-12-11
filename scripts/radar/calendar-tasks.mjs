@@ -354,28 +354,6 @@ async function phoneBooked(page) {
   await heading(page, /^Overdue/).waitFor({ state: 'hidden' })
 }
 
-const checks = { phoneMidnight, desktopMidnight, phoneBooked, phoneEditor, phoneEvent, desktopTasks, phoneTasks, desktopCalendar, phoneCalendar }
-for (const version of process.env.CURRENT ? ['current'] : ['baseline', 'current']) {
-  await withDemo(version, async open => {
-    if (version === 'current' && (!process.argv[2] || 'responsive'.match(process.argv[2]))) await responsive(open)
-    for (const [name, check] of Object.entries(checks)) {
-      if (process.argv[2] && !name.match(process.argv[2])) continue
-      const { page } = await open({ width: name.startsWith('phone') ? 390 : 1216, theme: 'light' })
-      page.setDefaultTimeout(8000)
-      try {
-        await check(page, version === 'current')
-        console.log(version, name, 'OK')
-      } catch (error) {
-        console.error(await page.locator('body').ariaSnapshot())
-        console.error(name, error)
-        process.exitCode = 1
-      } finally {
-        await page.close()
-      }
-    }
-  })
-}
-
 // Observe the real click and destination, cancelling before the browser leaves the demo.
 async function follow(link, expected) {
   await link.evaluate(el => el.addEventListener('click', event => {
@@ -415,6 +393,16 @@ async function clearDone(page, segment) {
   await click(page, 'Delete all completed')
   await click(confirm, 'Delete')
   await visible(page.getByText('Nothing completed yet.'))
+}
+
+async function desktopAppearance(page) {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await tab(page, 'Calendar')
+  const work = button(page, /^Sprint planning/)
+  assert.equal(await work.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(220, 233, 252)')
+  await tab(page, 'Tasks')
+  const submit = await button(page.getByRole('form', { name: 'Quick add' }), 'Add task').boundingBox()
+  assert.ok(submit.y + submit.height <= 844, 'Quick add fits before scrolling at desktop reference size')
 }
 
 async function responsive(open) {
@@ -461,4 +449,64 @@ async function responsive(open) {
   }
   await page.close()
   console.log('current responsive OK')
+}
+
+// Optional paired views of controls the prototype abbreviates or omits.
+async function details(open, version) {
+  const { page } = await open({ width: 390, theme: 'light' })
+  const shot = async name => {
+    await page.mouse.move(0, 0)
+    await page.screenshot({ path: (process.env.RADAR_OUTPUT || '.superpowers/radar') + '/' + name + '-' + version + '.png' })
+  }
+  await tab(page, 'Calendar')
+  await click(page, 'Tuesday 8')
+  await click(page, /^Sprint planning/)
+  await visible(dialog(page))
+  await shot('sprint-390-light')
+  await click(dialog(page), 'Close')
+  await tab(page, 'Tasks')
+  await click(page, /^Order groceries/)
+  await visible(dialog(page))
+  await shot('groceries-390-light')
+  await click(dialog(page), 'Cancel')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await click(page, /^Waiting/)
+  await visible(button(page, /^Get quote for fence/))
+  await shot('waiting-390-dark')
+  await click(page, /^Done\b/)
+  await click(page, 'Delete all completed')
+  await visible(page.getByRole('alertdialog'))
+  await shot('confirm-390-dark')
+  await click(page.getByRole('alertdialog'), 'Cancel')
+  await page.setViewportSize({ width: 1216, height: 844 })
+  await tab(page, 'Calendar')
+  const week = page.getByRole('region', { name: 'Week' })
+  await click(week, /^Sprint planning/)
+  await visible(page.getByRole('region', { name: 'Event details' }).getByText('Sprint planning'))
+  await shot('week-1216-dark')
+  await page.close()
+}
+
+const checks = { desktopAppearance, phoneMidnight, desktopMidnight, phoneBooked, phoneEditor, phoneEvent, desktopTasks, phoneTasks, desktopCalendar, phoneCalendar }
+for (const version of process.env.CURRENT ? ['current'] : ['baseline', 'current']) {
+  await withDemo(version, async open => {
+    if (process.argv[2] === 'details') return details(open, version)
+    if (version === 'current' && (!process.argv[2] || 'responsive'.match(process.argv[2]))) await responsive(open)
+    for (const [name, check] of Object.entries(checks)) {
+      if (version === 'baseline' && name === 'desktopAppearance') continue
+      if (process.argv[2] && !name.match(process.argv[2])) continue
+      const { page } = await open({ width: name.startsWith('phone') ? 390 : 1216, theme: 'light' })
+      page.setDefaultTimeout(8000)
+      try {
+        await check(page, version === 'current')
+        console.log(version, name, 'OK')
+      } catch (error) {
+        console.error(await page.locator('body').ariaSnapshot())
+        console.error(name, error)
+        process.exitCode = 1
+      } finally {
+        await page.close()
+      }
+    }
+  })
 }

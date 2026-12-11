@@ -119,7 +119,6 @@
 
 .icon-btn.outline:hover { background: var(--chip); }
 
-
 /* Brief card, wider: source label on the right. */
 .dt-app .brief {
   padding: 28px;
@@ -415,14 +414,12 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
   background-color: color-mix(in srgb, var(--c) 18%, var(--card));
   color: color-mix(in srgb, var(--c) 35%, var(--text));
 }
-:root[data-theme='light'] .wk .ev[data-calendar='Work'][aria-pressed='false'] { background-color: #dce9fc; color: #284a88; }
-:root[data-theme='light'] .wk .ev[data-calendar='Family'][aria-pressed='false'] { background-color: #ccebdd; color: #125940; }
-:root[data-theme='light'] .wk .ev[data-calendar='Personal'][aria-pressed='false'] { background-color: #ebe4fb; color: #534087; }
+.wk .ev[data-calendar='Work'][aria-pressed='false'] { background-color: #dce9fc; color: #284a88; }
+.wk .ev[data-calendar='Family'][aria-pressed='false'] { background-color: #ccebdd; color: #125940; }
+.wk .ev[data-calendar='Personal'][aria-pressed='false'] { background-color: #ebe4fb; color: #534087; }
 .wk .ev:hover { box-shadow: inset 0 0 0 1px var(--c); }
 .wk .ad-pill { min-height: 44px; }
 .dt-calendar .check-row { min-height: 44px; }
-
-
 .wk-col .tl-now { left: 0; z-index: 1; }
 
 /* ---------- Side panels ---------- */
@@ -661,7 +658,8 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   text-transform: none;
   color: var(--text);
 }
-.dt-tasks .qa-label { font-size: 13px; font-weight: 690; letter-spacing: 0; text-transform: none; }
+.dt-tasks form.side-card { gap: 10px; padding-block: 19px; }
+.dt-tasks .qa-label { gap: 4px; font-size: 13px; font-weight: 690; letter-spacing: 0; text-transform: none; }
 .dt-tasks .qa-label .field { font-size: 15px; font-weight: 550; }
 .dt-tasks .check-row { min-height: 44px; }
 .dt-tasks .pill.danger { align-self: flex-end; }
