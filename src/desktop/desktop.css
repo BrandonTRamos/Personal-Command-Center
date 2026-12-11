@@ -670,55 +670,58 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 
 /* ---------- Briefings ---------- */
 
-/* List on the left, the open briefing filling the rest of the window. */
+/* The feature is already open. Keep the article and the entire edition list independently scrollable. */
+.bf-desktop { min-height: 0; }
+.bf-intro { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 18px; }
+.bf-intro .title { font-size: 38px; }
+.bf-intro .muted-13 { font-weight: 500; }
 .dt-briefings {
   flex: 1;
   min-height: 520px;
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 24px;
 }
-
-.bf-side {
-  overflow-y: auto;
-  padding: 4px 12px 12px;
-}
-
-.bf-side .tb-group { padding-left: 12px; }
-
-/* Category tabs in the narrow list column: smaller than the full-width mobile version. */
-.bf-side-tabs { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--divider); }
-.bf-side .bf-tabs { padding: 3px; border-radius: 12px; }
-.bf-side .bf-tabs button { height: 34px; font-size: 13px; }
-.bf-side-empty { padding: 16px 12px; font-size: 13px; color: var(--text-2); }
-
-.bf-side .bf-row {
-  min-height: 56px;
-  padding: 8px 12px;
-  border-bottom: none;
-  border-radius: 12px;
-}
-
+.bf-side { overflow-y: auto; padding: 14px 21px 10px; }
+.bf-side .bf-heading { font-size: 20px; }
+.bf-side .bf-day { padding-top: 3px; }
+.bf-side .bf-tabs { padding: 2px; border-radius: 12px; overflow-x: auto; }
+.bf-side .bf-tabs button { min-height: 44px; font-size: 13px; }
+.bf-side .bf-tabs [aria-pressed='true'] .bf-tab-dot { background: currentColor; }
+.bf-side .bf-cover { width: 65px; height: 56px; }
+.bf-side .bf-row { padding: 6px 0; gap: 15px; min-height: 80px; }
+.bf-side .bf-row .bf-title { font-size: 16px; }
+.bf-side .bf-snippet { font-size: 13px; -webkit-line-clamp: 2; }
 .bf-side .bf-row:hover { background: var(--bg); }
-.bf-side .bf-row[aria-current='true'] { background: var(--chip); }
+.bf-side .bf-row[aria-current='true'] { background: var(--tab-pill); }
 
 .bf-view {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
 }
-
+.bf-view .bf-cover { width: 100%; height: 100px; padding: 10px; border-radius: 0; }
+.bf-view[data-featured='true'] .bf-cover { height: min(240px, 29vh); padding: 24px; }
 .bf-view-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 12px 14px 22px;
+  padding: 18px 16px 18px 24px;
   border-bottom: 1px solid var(--divider);
+  overflow-wrap: anywhere;
 }
-
-.bf-view .reader-name { font-size: 17px; white-space: normal; }
+.bf-view .reader-meta { font-size: 13px; font-weight: 500; }
+.bf-view .reader-name {
+  margin-top: 6px;
+  font-size: 31px;
+  font-weight: 740;
+  letter-spacing: -1px;
+  white-space: normal;
+}
+.bf-view .icon-ghost { min-width: 44px; min-height: 44px; }
+.bf-view .bf-frame { min-height: 260px; }
 
 /* ---------- Global search ---------- */
 
