@@ -47,3 +47,5 @@ Reviewed the matching Light and Dark states at 390 × 844 and 1216 × 844 agains
 ## Comments
 
 2026-12-11 — Implemented locally for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) in `6ecc5c8`. Replay and comparison evidence in `ff62b91`. Integration and release remain with the coordinator.
+
+2026-12-11 — Follow-up to [the integrated review](../evidence/08/README.md) for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). House and Orders use the corrected shared top padding. At 375 px both Back buttons now begin at y=61 with a 59 px Chromium inset. [The phone replay](../../../scripts/radar/phone-targets.mjs) checks the full 44 × 44 px square and returns to More from each upper edge. The [House and Orders captures](../evidence/06/README.md) matched at both sizes in both themes.

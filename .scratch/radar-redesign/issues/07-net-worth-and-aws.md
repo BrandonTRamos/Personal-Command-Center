@@ -56,3 +56,5 @@ Demo checks do not cover actual AWS responses, production subscriptions, install
 2026-12-11 — Implemented locally for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) in `d0b0524`. Replay scripts and visual evidence in `9f158d3`. Integration and release remain with the coordinator.
 
 2026-12-11 — Completed the paired Account verification for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) after merging local `t3/implement-radar` through `d3a8b72`. Both demo versions passed. No live services or personal data were used.
+
+2026-12-11 — Follow-up to [the integrated review](../evidence/08/README.md) for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). Net worth’s Back button starts at y=59 with a 59 px Chromium inset. The title could intercept the last pixel of the target in Chromium, so the slim row now paints above it. [The phone replay](../../../scripts/radar/phone-targets.mjs) checks all 44 × 44 px and returns to More. The [Net worth captures](../evidence/07/README.md) matched at both sizes in both themes. This correction covers Back only.

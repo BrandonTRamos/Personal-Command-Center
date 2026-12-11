@@ -270,8 +270,8 @@
 .account-fidelity-link .btn { min-height: 44px; }
 .account-fidelity-line { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .account-fidelity-name { font-weight: 600; overflow-wrap: anywhere; }
-/* Phone: Back to More and Search on a slim row above the title (the screen's 18px gap is taken back). */
-.nw-top-bar { display: flex; align-items: center; justify-content: space-between; margin: -14px 0 -14px; }
+/* Keep the whole Back and Search row above the nearby title, including its text hit area. */
+.nw-top-bar { position: relative; display: flex; align-items: center; justify-content: space-between; margin: -14px 0 -14px; }
 .nw-top-bar .more-back { margin: 0 0 0 -6px; }
 /* The header's Import from Fidelity, Hide amounts and + buttons; 6px apart on the phone so the title never wraps. */
 .nw-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }

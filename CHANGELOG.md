@@ -21,6 +21,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 
 ### Fixed
+- Move to Today works even when you tap near its bottom edge above the first overdue task.
+- Briefings keeps the category strip inside the phone screen and gives every category a larger tap area.
+- Back to More stays below the phone’s top cutout in Notes, House, Orders and Net worth.
 - When the browser blocks saved preferences, the first screen now follows the device’s appearance.
 
 ### Behind the scenes

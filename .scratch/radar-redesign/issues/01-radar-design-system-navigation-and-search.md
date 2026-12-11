@@ -53,3 +53,5 @@ Browser focus and synthetic notification entry points were exercised. An actual 
 ## Comments
 
 2026-12-11 — Completed in [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). Implementation in `5c88501`, verification and comparison evidence in `7f14c3c`.
+
+2026-12-11 — Follow-up to [the integrated review](../evidence/08/README.md) for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). The shared top padding now accounts for the full Back row. With a 59 px Chromium inset, Back to More starts at 61 px in Notes, House and Orders and 59 px in Net worth at 375 × 844. The [phone target replay](../../../scripts/radar/phone-targets.mjs) samples all 1,936 points in each 44 × 44 px square and taps one pixel from the top. It covers all four destinations at 375, 390, 430 and 899 px. WebKit checks the same routes without an inset override. Only local fictional data was used. Ticket 08 remains open for independent verification. Chromium and WebKit both passed the unchanged `08-access.mjs` and `08-readability.mjs` checks and the new phone replay. No physical device was tested.

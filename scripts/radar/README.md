@@ -18,7 +18,7 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 
 ## Integrated verification
 
-See [ticket 08's results and commands](../../.scratch/radar-redesign/evidence/08/README.md) for the full demo, update and failure matrix. Run `08-access.mjs` and `08-readability.mjs` separately to reproduce the open target and overflow findings. The scripts report the original app for comparison where appropriate. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
+See [ticket 08's results and commands](../../.scratch/radar-redesign/evidence/08/README.md) for the full demo, update and failure matrix. Run `08-access.mjs` and `08-readability.mjs` separately to check tap targets and overflow. Run `node scripts/radar/phone-targets.mjs` with each browser to check the full 44 × 44 px area on Move to Today, the first overdue task, all five Briefings categories and Back to More. It also exercises sideways scrolling with enlarged category labels and applies simulated safe areas in Chromium. The scripts report the original app for comparison where appropriate. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
 
 ## Adding an independent replay
 
