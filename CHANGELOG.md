@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-11
 
 ### Changed
+- Today puts your next meeting and agent updates first on the phone. Jump to Tasks or Schedule for the selected day. On desktop, see your task progress and queue beside meetings and updates. The radar stays still with Reduce Motion.
 - Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 

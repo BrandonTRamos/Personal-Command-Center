@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
 import { CalendarIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
@@ -8,11 +8,11 @@ import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { useNow } from '../lib/now'
-import { addDays, greeting, headerDate, toISODate } from '../lib/dates'
+import { addDays, greeting, fullDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayStepperModel, dayTitle, eventsOn, shownDay, tasksOn, type DayStepperModel } from '../lib/dayView'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useInView } from '../lib/useInView'
-import { BriefCheck, BriefHead, BriefInlineActions, BriefUndo } from '../components/BriefParts'
+import { BriefCheck, BriefHead, BriefSource, BriefInlineActions, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -25,10 +25,9 @@ import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { ResearchChip } from '../components/ResearchChip'
 import type { NewResearch } from '../lib/notes'
-import { countdown, dayHeadline, firstToStart, isOutOfOffice, upNext, upNextMeta } from '../lib/daySummary'
-import { linkAttrs, meetingJoinLabel } from '../lib/links'
-import { isAppleMobile } from '../lib/platform'
-import { clockLabel, hourLabel, listTime } from '../lib/timeline'
+import { dayHeadline, isOutOfOffice } from '../lib/daySummary'
+import { UpNext } from '../components/UpNext'
+import { listTime } from '../lib/timeline'
 import { isOverdue, sortTasks } from '../lib/tasks'
 
 import { TaskDueTag } from '../components/TaskDueTag'
@@ -37,6 +36,8 @@ import type { Brief } from '../lib/useSummaries'
 import { useJustDone } from '../lib/useJustDone'
 import { isWaiting } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
+
+import './today.css'
 
 type Props = {
   tasks: Task[]
@@ -55,7 +56,7 @@ type Props = {
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
-  /** Research and follow-up answers not yet opened (newResearch), as a pill under the headline. */
+  /** Research and follow-up answers not yet opened (newResearch), as a pill below Schedule. */
   research: NewResearch[]
   onOpenResearch: () => void
 }
@@ -98,6 +99,11 @@ export function Today({
   const dayEvents = eventsOn(allEvents, day, now)
   // Open tasks due that day, including overdue on today. Completing removes a task; Undo brings it back.
   const list = tasksOn(tasks, day, now)
+  const tasksRef = useRef<HTMLElement>(null)
+  const scheduleRef = useRef<HTMLElement>(null)
+  const [section, setSection] = useState('Tasks')
+  const addLabel = isToday ? 'Add task' : `Add task for ${title}`
+  const addTask = () => onAdd(isToday ? undefined : dayKey)
   // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown. A waiting task
   // here is due a follow-up, so that's what moves.
   const nextDay = toISODate(addDays(isToday ? now : day, 1))
@@ -111,10 +117,6 @@ export function Today({
   const overdue = tasks.filter((t) => !t.done && !isWaiting(t) && t.due && t.due < todayKey).length
   // Birthdays and holidays are listed but don't make the day busy.
   const stats = { events: todayEvents.filter((e) => !isBackground(e)).length, due: todayTasks.length - overdue, overdue }
-  const next = upNext(allEvents, todayKey, now)
-  const joinUrl = next?.event.meetingUrl
-  const joinLabel = joinUrl ? meetingJoinLabel(joinUrl) : ''
-  const tomorrowFirst = next ? null : firstToStart(eventsOn(allEvents, addDays(now, 1), now))
 
   const completeTask = (t: Task) => {
     onToggle(t.id)
@@ -130,8 +132,9 @@ export function Today({
       <NavTitle title="Today" shown={!titleInView} />
       <header className="stack-4">
         <div className="screen-top">
-          <div className="eyebrow-date">
-            {headerDate(now)} · {greeting(now)}
+          <div>
+            <h1 ref={titleRef} className="title">Today</h1>
+            <div className="today-date">{fullDate(now)}</div>
           </div>
           <div className="screen-top-actions">
             <button
@@ -143,11 +146,12 @@ export function Today({
               <SettingsIcon size={18} />
             </button>
             <SearchButton />
+            <button type="button" className="icon-btn today-add" aria-label={addLabel} onClick={addTask}>
+              <PlusIcon size={19} />
+            </button>
           </div>
         </div>
-        <h1 ref={titleRef} className="title headline">
-          {dayHeadline(stats, now)}
-        </h1>
+        <div className="today-summary">{greeting(now)} · {dayHeadline(stats, now)}</div>
         <div className="stat-chips">
           <button type="button" className="stat-chip" onClick={() => onNavigate('calendar', todayKey)}>
             <CalendarIcon size={15} />
@@ -163,59 +167,19 @@ export function Today({
               {overdue} overdue
             </button>
           )}
-          <ResearchChip items={research} onOpen={onOpenResearch} />
         </div>
       </header>
 
-      {next ? (
-        // The Join link is the card's sibling, not inside it: a link can't sit in a button.
-        <div className="upnext-wrap">
-          <button
-            type="button"
-            className="card upnext"
-            data-has-join={joinUrl ? true : undefined}
-            {...mergedAttr(next.event)}
-            style={eventColors(next.event) as CSSProperties}
-            onClick={() => setOpenEvent(next.event)}
-          >
-            <span className="upnext-label">
-              <span className="upnext-dot" aria-hidden="true" />
-              {next.now ? `Now · ends ${countdown(next.minutes)}` : `Up next · ${countdown(next.minutes)}`}
-            </span>
-            <span className="upnext-title">{next.event.title}</span>
-            <span className="upnext-meta">{upNextMeta(next.event)}</span>
-            <MiniDay events={todayEvents} now={now} />
-          </button>
-          {joinUrl && (
-            <a
-              className="upnext-join"
-              {...linkAttrs(joinUrl, isAppleMobile())}
-              aria-label={`${joinLabel}: ${next.event.title}`}
-            >
-              {joinLabel} ↗
-            </a>
-          )}
-        </div>
-      ) : (
-        <div className="card upnext upnext-free">
-          <span className="upnext-label">Up next</span>
-          <span className="upnext-title">Nothing else on your calendar today</span>
-          {tomorrowFirst && (
-            <span className="upnext-meta">
-              Tomorrow starts with {tomorrowFirst.title} at {clockLabel(tomorrowFirst.start)}
-            </span>
-          )}
-        </div>
-      )}
+      <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
 
       <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
-        <BriefHead count={brief.length} doneCount={doneCount} />
+        <BriefHead phone count={brief.length} doneCount={doneCount} />
         {brief.length > 0 && (
           <ul className="brief-list">
             {brief.map((b) => (
               <li key={b.id}>
                 <div className="brief-body">
-                  <span className="brief-source">{b.source}</span>
+                  <BriefSource source={b.source} />
                   <span>
                     <Linkify text={b.text} />
                   </span>
@@ -241,22 +205,37 @@ export function Today({
         <BriefUndo cleared={cleared} onUndo={undo} />
       </section>
 
-      <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
-
       <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
         <DayStepper model={dayStepperModel(now, offset)} onChoose={setOffset}>
           <button
             type="button"
             className="day-step-add"
-            aria-label={isToday ? 'Add task' : `Add task for ${title}`}
-            onClick={() => onAdd(isToday ? undefined : dayKey)}
+            aria-label={addLabel}
+            onClick={addTask}
           >
             <PlusIcon size={15} strokeWidth={2.5} />
             Add task
           </button>
         </DayStepper>
 
-        <section className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
+        <div className="today-jump" role="group" aria-label="Jump to section">
+          {(['Tasks', 'Schedule'] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={section === name}
+              onClick={() => {
+                setSection(name)
+                const target = name === 'Tasks' ? tasksRef.current : scheduleRef.current
+                target?.focus({ preventScroll: true })
+                target?.scrollIntoView({ block: 'start' })
+              }}
+            >
+              {name}{name === 'Tasks' && ` ${list.length}`}
+            </button>
+          ))}
+        </div>
+        <section ref={tasksRef} tabIndex={-1} className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
           {list.length ? (
             // Touch and hold a row to drag it to another place; the Tasks tab shows the same order.
             <ReorderList
@@ -267,7 +246,7 @@ export function Today({
               row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}
-                  className="row row-compact"
+                  className={`row row-compact${t.priority === 'high' ? ' task-row-high' : ''}`}
                   right={{ label: 'Done', onSwipe: () => completeTask(t) }}
                   left={{
                     label: isToday ? 'Tomorrow' : 'Next day',
@@ -280,6 +259,13 @@ export function Today({
                     <span>
                       <Linkify text={t.title} />
                     </span>
+                    <span className="today-task-meta">
+                      {t.category}
+                      <FollowUpTag task={t} now={now} compact />
+                      <ReminderTag task={t} compact />
+                      <RepeatTag task={t} compact />
+                      <PriorityTag task={t} />
+                    </span>
                   </RowOpen>
                   {isOverdue(t, now) ? (
                     <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
@@ -288,10 +274,6 @@ export function Today({
                       {timeLabel(t.dueTime)}
                     </span>
                   )}
-                  <FollowUpTag task={t} now={now} compact />
-                  <ReminderTag task={t} compact />
-                  <RepeatTag task={t} compact />
-                  <PriorityTag task={t} />
                   <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
                 </SwipeRow>
               )}
@@ -305,7 +287,7 @@ export function Today({
           </button>
         </section>
 
-        <section className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
+        <section ref={scheduleRef} tabIndex={-1} className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
           <div className="home-card-head">
             <h3>Schedule</h3>
             <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
@@ -339,8 +321,9 @@ export function Today({
             </div>
           )}
         </section>
-
       </DaySwipe>
+      <ResearchChip items={research} onOpen={onOpenResearch} />
+      <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
       {openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />}
       {settingsOpen && (
         <SettingsSheet onClose={() => setSettingsOpen(false)} />
@@ -406,46 +389,5 @@ function DayStepper({
       </div>
       {children}
     </div>
-  )
-}
-
-/** A strip of the next few hours with today's events on it and a marker for now (from an hour ago, 7 hours wide). */
-function MiniDay({ events, now }: { events: CalendarEvent[]; now: Date }) {
-  const at = now.getHours() * 60 + now.getMinutes()
-  const from = Math.max(0, Math.min(17 * 60, Math.floor(at / 60) * 60 - 60))
-  const span = 7 * 60
-  const pct = (m: number) => `${((m - from) / span) * 100}%`
-  const hours = Array.from({ length: 8 }, (_, i) => from / 60 + i)
-  return (
-    <span className="mini-day" aria-hidden="true">
-      <span className="mini-track">
-        {events
-          .filter((e) => !e.allDay && e.end > from && e.start < from + span)
-          .map((e) => (
-            <span
-              key={e.id}
-              className="mini-ev"
-              {...mergedAttr(e)}
-              style={
-                {
-                  left: pct(Math.max(e.start, from)),
-                  width: `calc(${pct(Math.min(e.end, from + span))} - ${pct(Math.max(e.start, from))})`,
-                  ...eventColors(e),
-                } as CSSProperties
-              }
-            />
-          ))}
-        <span className="mini-now" style={{ left: pct(at) }} />
-      </span>
-      <span className="mini-hours">
-        {hours.map((h, i) =>
-          i % 2 === 1 ? (
-            <span key={h} style={{ left: pct(h * 60) }}>
-              {hourLabel(h % 24)}
-            </span>
-          ) : null,
-        )}
-      </span>
-    </span>
   )
 }

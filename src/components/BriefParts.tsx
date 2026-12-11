@@ -3,35 +3,47 @@ import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
 import { type Cleared, snoozedLabel, snoozeOptions } from '../lib/briefActions'
-import { ArrowUpRightIcon, CheckIcon, CheckSquareIcon, ClockIcon, CloseIcon, MoreIcon } from './Icons'
-import { Logo } from './Logo'
+import {
+  ArrowUpRightIcon, CalendarIcon, CheckIcon, CheckSquareIcon, ClockIcon, CloseIcon,
+  MailIcon, MoreIcon, PlusIcon, SparkIcon, TrendIcon,
+} from './Icons'
+import { TodayDial } from './TodayDial'
 import { useSheet } from '../lib/useSheet'
 
-/** Header row of the brief card: radar icon, title, and how many items were cleared today (once there are some). */
-export function BriefHead({ count, doneCount }: { count: number; doneCount: number }) {
-  const clear = count === 0
+export function BriefHead({ count, doneCount, phone }: { count: number; doneCount: number; phone?: boolean }) {
   return (
     <div className="brief-head">
-      <Logo size={clear ? 26 : 32} className="brief-logo" />
-      <h2>
-        Your brief ·{' '}
-        {clear ? 'all clear' : `${count} ${count === 1 ? 'thing needs' : 'things need'} you`}
-      </h2>
-      {doneCount > 0 && (
-        <span className="brief-done">
-          {clear && <CheckIcon size={14} strokeWidth={2.5} />}
-          {doneCount} done
-          {!clear && <CheckIcon size={13} strokeWidth={2.5} />}
-        </span>
-      )}
+      <div className="brief-heading">
+        <h2>Your brief</h2>
+        <div className="brief-count" aria-live="polite">
+          {count === 0 ? (
+            <><CheckIcon size={16} /> All clear</>
+          ) : phone ? (
+            <><i />{count} {count === 1 ? 'thing needs' : 'things need'} you</>
+          ) : (
+            <span>{count}<span className="sr-only"> open</span></span>
+          )}
+          {doneCount > 0 && <span>· {doneCount} done</span>}
+        </div>
+      </div>
+      {phone && <TodayDial open={count} done={doneCount} />}
     </div>
   )
+}
+
+export function BriefSource({ source }: { source: string }) {
+  const Icon = /^calendar/i.test(source) ? CalendarIcon
+    : /^inbox/i.test(source) ? MailIcon
+    : /^spending/i.test(source) ? TrendIcon
+    : /^tasks/i.test(source) ? CheckSquareIcon : SparkIcon
+  return <span className="brief-source"><Icon size={14} />{source}</span>
 }
 
 /** Checkbox that clears a brief item. The item leaves the brief right away; Undo covers misclicks. */
 export function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {
   return (
     <label className="brief-check">
+      <CheckIcon size={16} />
       <input type="checkbox" checked={false} aria-label={`Mark done: ${text}`} onChange={onDone} />
     </label>
   )
@@ -111,11 +123,11 @@ export function BriefInlineActions({ item, snoozing, onTask, onSnoozing, onSnooz
   return (
     <div className="brief-actions">
       <BriefLinks links={item.links} />
-      <button type="button" className="brief-pill" onClick={onTask}>
-        Make task
+      <button type="button" className="brief-pill make-task" onClick={onTask}>
+        <PlusIcon size={15} /> Make task
       </button>
       <button type="button" className="brief-pill" onClick={() => onSnoozing(true)}>
-        Snooze
+        <ClockIcon size={14} /> Snooze
       </button>
     </div>
   )
