@@ -1,6 +1,6 @@
 import { BriefingCategoryPills, BriefingHero, BriefingRow } from '../components/BriefingParts'
 import { NavTitle } from '../components/NavTitle'
-import { ALL, briefingCategoryTabs, featuredBriefing, groupBriefings, KEEP_DAYS } from '../lib/briefings'
+import { ALL, briefingSummary, briefingCategoryTabs, featuredBriefing, groupBriefings } from '../lib/briefings'
 import { previewKey } from '../lib/briefingPreview'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import { useNow } from '../lib/now'
@@ -18,7 +18,7 @@ export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const { briefings, emptyText, previews } = api
-  const unread = briefings.filter((b) => !b.readAt).length
+  const { unread, text } = briefingSummary(briefings)
   const hero = featuredBriefing(briefings)
   const tabs = briefingCategoryTabs(briefings, hero?.id)
   const [tab, setPicked] = useBriefingTab(tabs)
@@ -31,10 +31,7 @@ export function Briefings({ api, onOpen }: Props) {
         <h1 ref={titleRef} className="title">
           Briefings
         </h1>
-        <div className="muted-13">
-          {briefings.length} {briefings.length === 1 ? 'edition' : 'editions'} · {unread ? `${unread} unread · ` : ''}
-          Kept for {KEEP_DAYS} days
-        </div>
+        <div className="muted-13">{text}</div>
         <div className="screen-top-actions">
           {unread > 0 && (
             <button type="button" className="bf-mark-all" onClick={api.markAllRead}>

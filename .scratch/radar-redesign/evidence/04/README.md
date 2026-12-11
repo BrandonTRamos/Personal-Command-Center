@@ -1,5 +1,7 @@
 # Briefings and Notes
 
+The [PR #109 recheck](../08/README.md#review-follow-up) includes updated captures for keyboard focus, older unread editions and the shared heading. The gallery below records the earlier comparison.
+
 [Ticket 04](../../issues/04-briefings-and-notes.md) · [Replay and capture script](../../../../scripts/radar/briefings-notes.mjs) · [Local demo setup](../../../../scripts/radar/README.md)
 
 The left column shows the frozen Radar prototype. The right shows the app with matching fictional editions and notes. Open each image for the original size. Chromium used the fixed clock, 1× scale, reduced motion and fresh contexts described in the demo setup. The app code came from `5c18917` with ticket 01’s closing notes merged from `1427dab`.

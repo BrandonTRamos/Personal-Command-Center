@@ -1,8 +1,9 @@
+import { useLayoutEffect, useRef } from 'react'
 import { BriefingCover } from '../components/BriefingCover'
 import { BriefingFrame } from '../components/BriefingFrame'
 import { BriefingRow, BriefingTabs } from '../components/BriefingParts'
 import { TrashIcon } from '../components/Icons'
-import { ALL, briefingMeta, groupBriefings, KEEP_DAYS, splitBriefings } from '../lib/briefings'
+import { ALL, briefingSummary, briefingMeta, groupBriefings, splitBriefings } from '../lib/briefings'
 import { previewKey } from '../lib/briefingPreview'
 import { useNow } from '../lib/now'
 import { useBriefingTab } from '../lib/useBriefingTab'
@@ -20,13 +21,19 @@ type Props = {
 export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props) {
   const now = useNow()
   const { briefings, emptyText, previews } = api
-  const unread = briefings.filter((b) => !b.readAt).length
-  const selected = briefings.find((b) => b.id === selectedId) ?? briefings[0]
-  const { latest, tabs: categories } = splitBriefings(briefings)
-  const earlier = briefings.slice(latest.length)
-  const tabs = [{ ...ALL, items: earlier, unread: 0 }, ...categories]
+  const { unread, text } = briefingSummary(briefings)
+  const { latest, tabs } = splitBriefings(briefings)
+  const selected = briefings.find((b) => b.id === selectedId) ?? latest[0]
+  const earlier = tabs[0].items
   const [tab, setTab] = useBriefingTab(tabs)
   const featured = selected === latest[0]
+  const heading = useRef<HTMLHeadingElement>(null)
+  const focusFeature = useRef(false)
+  useLayoutEffect(() => {
+    // Only the newest row disappears on activation. Leave other rows and outside focus alone.
+    if (featured && focusFeature.current && document.activeElement === document.body) heading.current?.focus()
+    focusFeature.current = false
+  }, [featured])
   const recent = featured ? latest.slice(1) : latest
   const minutes = selected && previews.get(previewKey(selected))?.readMinutes
 
@@ -35,10 +42,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
       <header className="dt-head">
         <div className="bf-intro">
           <h1 className="title">Briefings</h1>
-          <div className="muted-13">
-            {briefings.length} {briefings.length === 1 ? 'edition' : 'editions'} · {unread ? `${unread} unread · ` : ''}
-            Kept for {KEEP_DAYS} days
-          </div>
+          <div className="muted-13">{text}</div>
         </div>
         {unread > 0 && (
           <div className="dt-actions">
@@ -62,7 +66,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
                     {briefingMeta(selected, now)}
                     {minutes != null && ` · ${minutes} min read`}
                   </div>
-                  <h2 className="reader-name">{selected.title}</h2>
+                  <h2 ref={heading} tabIndex={-1} className="reader-name">{selected.title}</h2>
                 </div>
                 <button
                   type="button"
@@ -91,7 +95,10 @@ export function BriefingsDesktop({ api, selectedId, onSelect, onDelete }: Props)
                     showCategory
                     preview={previews.get(previewKey(b))}
                     selected={b.id === selected?.id}
-                    onOpen={() => onSelect(b.id)}
+                    onOpen={(event) => {
+                      focusFeature.current = b === latest[0] && event.currentTarget.matches(':focus-visible')
+                      onSelect(b.id)
+                    }}
                   />
                 ))}
               </section>

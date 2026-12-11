@@ -345,7 +345,7 @@ const EDGES = [
   { from: 'mcp', to: 'appsync', label: 'data API (IAM)' },
   { from: 'pwa', to: 'cognito', label: 'sign in' },
   { from: 'cognito', to: 'appsync', label: 'tokens' },
-  { from: 'pwa', to: 'appsync', label: 'queries · writes · live updates' },
+  { from: 'pwa', to: 'appsync', label: 'queries · writes · live updates', labelAt: [615, 248] },
   { from: 'github', to: 'hosting', label: 'push to main', labelAt: [1015, 104] },
   { from: 'hosting', to: 'pwa', label: 'serves app', labelAt: [815, 104] },
   { from: 'appsync', to: 'dynamodb', label: 'read / write', labelAt: [1015, 260] },
@@ -489,7 +489,7 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
-      'Desktop progress pairs the open queue with the loaded tasks completed on the shown day. The dial sweeps every 5.2 seconds unless Reduce Motion is on. No history request is needed.',
+      'Desktop dayProgress pairs the sorted open queue and its overdue count with loaded completions dated on the shown day. The dial sweeps every 5.2 seconds unless Reduce Motion is on. No history request is needed.',
       'Overdue tasks show a red due-date pill shared with the Tasks tab, including the time when set; tap it to open the task.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
@@ -516,6 +516,7 @@ const FEATURES = [
       'Sync now calls the syncCalendars mutation, which starts calendar-sync in the background; the button spins until CalendarSync shows a newer run. Only one sync runs at a time. On the phone, the sticky header sync pill (syncPillLabel in events.ts) drives useSyncNow; desktop uses SyncStatus in the sidebar.',
       'The app turns each Event row into per-day entries (events.ts): all-day events on each of their days, and a timed event that runs past midnight on every day it covers ("10:00 PM – Wed 2:00 AM", then "Until 2:00 AM"), up to 31 days. The parts share one series and carry the whole span, so details, merging and Up next treat them as one event (a trip\'s middle day is on now all day, counting down to its real end).',
       'On the phone, a calendar filter strip (matchesCalendarFilter in calendars.ts, remembered for the session) filters the week-strip dots, all-day row, timed blocks and focus gaps, keeping merged events visible whenever any copy matches.',
+      'The phone header scrolls within 60% of the available height, leaving the timeline usable with many all-day events. Desktop weekColumns sizes each day for side-by-side tap targets and aligns the headings and event rows. Exceptionally busy weeks scroll within the card.',
       'Full-width 50m+ timed blocks on the phone show an inline Join ↗ link (when meetingUrl is set) or a merged-calendar badge (mergedLabel in calendars.ts); quiet dashed focus-gap boxes (freeGaps / gapLabel in timeline.ts) mark stretches of 60m+ between consecutive timed events, and a floating Back to now pill appears on Today whenever the current-time line scrolls out of view.',
       'Copy in the event details copies the displayed notes to the browser clipboard as plain text, including line breaks.',
       'Read-only: nothing is written back to Google or Outlook.',
@@ -555,7 +556,7 @@ const FEATURES = [
       'Intervals run from actual completion; seasonal jobs retain their annual anchor and come due once per season: the next one is on the first anchor date after both its season\'s anchor (the next anchor on or after the completed due date if at most 90 days ahead, else the latest one on or before it) and the completion day, so a job booked or moved before its anchor day still comes back next year and one postponed past it, however far, comes back on the next anchor still ahead (maintenanceSuccessor, shared by the app, task-repeat and house_action). Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
-      'Each House view shows the current month, the illustrated upkeep summary and progress. Desktop previews Home facts and Vendors above the default Job until a Job is selected. The editor still uses the same Task as Today and Tasks.',
+      'Each House view shows the current month and an illustrated summary with Seasonal rhythm or Schedule coverage. Desktop previews Home facts and Vendors above the default Job until a Job is selected. The editor still uses the same Task as Today and Tasks.',
       'The header line (houseSummary), the hero\'s headline (houseHero) and its seasonal rhythm (seasonalRhythm: this season\'s active Spring or Fall jobs with a completion since Jan 1 / Jul 1 whose occurrence belongs to this season by the same rule as scheduling, so last season\'s finished late doesn\'t count; schedule coverage when none of the season is active; the hero has a green border only with nothing overdue, due today or needing a first date) are worked out on the device from the same job list, in src/lib/houseView.ts. So are each job row\'s pills (rowStatusPills: Overdue, Booked, an agent\'s booking or To book, due, waiting, DIY / Pro), the line under its title (rowMetaLine: the booked or usual vendor, else a matching home fact from rowHomeFactHint) and its Call button (rowCallVendor: the booked or usual vendor with a phone number, not while an agent arranges the booking), and Checklist\'s filter chips with their live counts (checklistFilterChips: All active, Needs dates, Archived).',
       'The DIY / Pro label (maintenanceWho) is changed on the open occurrence (job sheet, or update_house who) and carried to the next by the successor; completed occurrences keep theirs. Two imported mixed labels ("DIY or Pro", "DIY check; Pro if problems") show as-is until DIY or Pro is picked.',
     ],
@@ -655,10 +656,10 @@ const FEATURES = [
   // Search
   {
     id: 'global-search', area: 'Search', name: 'Global search',
-    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button at the top right of every phone screen, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
+    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button in phone headers outside the full-screen AWS dialog, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search uses what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
+      'Search precedes Add task on Today and Tasks. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search uses what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
       'searchAll needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next one) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
@@ -673,7 +674,7 @@ const FEATURES = [
       'An agent calls add_order (key needs the add_order permission); the endpoint checks it with checkOrder, refuses one already tracked (duplicateOrder) and writes an Order row with source set to the agent.',
       'update_order reads the Order, merges only the fields given (empty clears), re-checks it and writes it back, stamping statusAt when the status changes. get_orders lists outstanding orders soonest first, flagging late ones.',
       'On the phone, Done cards swipe left to reveal Delete and open the existing confirmation sheet; Cancel keeps the order. Outstanding and desktop cards have no swipe action.',
-      'The cards use local illustrations and open the existing edit sheet. Desktop shows delivery details for the focused order or the first visible one. Both Mark arrived controls use the same action and Undo.',
+      'The cards use local illustrations and open the existing edit sheet. Desktop shows delivery details for the focused order or the first visible one. deliveryProgress builds the stages from the current status, including delays, returns and cancellations. Both Mark arrived controls use the same action and Undo.',
       'The Orders screen lists Order rows over a live query, saved on the device for a quick start, with changes shown at once (useOptimisticList). Mark arrived stamps the arrival time and clears the agent attribution for the status.',
     ],
     files: ['src/screens/Orders.tsx', 'src/screens/orders.css', 'src/screens/house-orders.css', 'src/components/OrderSheet.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],
@@ -887,7 +888,7 @@ const FEATURES = [
       'Opening one marks it read at once, and Mark all read (phone and desktop header, while any are unread) does the same for every unread one; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
       'On the phone the screen leads with a hero card for the newest unread briefing (else the newest), with its category, a read time and the opening lines, worked out on the device from the page already saved for offline reading (briefingPreview, in one pass so hostile markup can\'t stall it; useBriefingPreviews inside useBriefings, one page at a time, kept while the app is open): no extra requests and no schema change.',
       'Under the hero, phone pills (All, News, Film, Social, Personal; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Rows on phone and desktop show local category illustrations, opening lines and read time from the same previews.',
-      'Desktop opens the selected edition on the left automatically, defaulting to the newest. The right column shows the rest of Latest and all earlier editions, with category filters for the older group.',
+      'Desktop opens the selected edition on the left automatically, defaulting to the newest. The right column shows the rest of Latest and all earlier editions, with category filters for the older group. All includes every older edition in date order and counts only unread editions there. Keyboard selection of the newest edition moves focus to the heading when its row disappears. Both layouts use briefingSummary for the totals and retention line.',
     ],
     files: ['src/lib/briefings.ts', 'src/components/BriefingCover.tsx', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
   },
@@ -1004,7 +1005,7 @@ const FEATURES = [
   // AWS
   {
     id: 'aws-page', area: 'AWS', name: 'AWS dashboard',
-    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS in the sidebar.',
+    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS after Net worth in the rail.',
     edges: ['pwa>appsync', 'appsync>awsMonitor', 'awsMonitor>appsync', 'awsMonitor>awsApis', 'awsApis>awsMonitor', 'appsync>dynamodb'],
     extra: ['scheduler'],
     flow: [

@@ -15,12 +15,16 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Briefings now has illustrated covers and compact rows. On desktop the article opens on the left, with all earlier editions together on the right.
 - Notes now shows research status on each card, with filters below quick capture and two columns on desktop.
 - More has larger icons and room for full status lines. Settings groups controls into cards, and forms and confirmations share the same rounded design on phone and desktop. Refresh and Open TestFlight are easier to tap.
-- House shows the month’s upkeep and progress in every view. On desktop, Home facts and Vendors sit beside the Job list.
+- House shows Seasonal rhythm in every view, or Schedule coverage when there are no active Jobs for the season. On desktop, Home facts and Vendors sit beside the Job list.
 - Orders has illustrated delivery cards and colour-coded status filters. On desktop, delivery details stay beside the list while you browse.
 - Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 
 ### Fixed
+- Long lists of all-day events scroll above the phone Calendar timeline so you can still tap meetings.
+- Overlapping events in the desktop week get wider tap areas and stay side by side.
+- Returning to the newest desktop briefing with the keyboard moves focus to the article heading.
+- The desktop All tab shows when older briefings are unread and announces how many.
 - Move to Today works even when you tap near its bottom edge above the first overdue task.
 - Briefings keeps the category strip inside the phone screen and gives every category a larger tap area.
 - Back to More stays below the phone’s top cutout in Notes, House, Orders and Net worth.
@@ -28,6 +32,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - When the browser blocks saved preferences, the first screen now follows the device’s appearance.
 
 ### Behind the scenes
+- Added checks for task progress and delivery stages, and made both Briefings layouts count editions the same way.
+- Calendar and Briefings checks cover crowded days and keyboard reading. The update checks now use the same isolated sample files as the other comparisons.
 - Added checks for tap areas, larger text, radar pulses and reopening a briefing after it fails to load.
 - Added repeatable checks that compare navigation and Search on the same sample day before and after the redesign.
 

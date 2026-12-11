@@ -1,5 +1,7 @@
 # Calendar and Tasks
 
+The [PR #109 recheck](../08/README.md#review-follow-up) includes updated captures for Calendar grid sizing and the scrollable phone header. The gallery below records the earlier comparison.
+
 [Ticket 03](../../issues/03-calendar-and-tasks.md) · [Approved prototype](../../../../docs/mockups/radar/index.html) · [Playwright replay](../../../../scripts/radar/calendar-tasks.mjs)
 
 Compare the middle and right columns for appearance. The left and right columns use the same app records. The middle column uses the prototype's separate sample schedule and task list. The reference keeps the space for simulated system chrome. The browser has no safe-area inset.

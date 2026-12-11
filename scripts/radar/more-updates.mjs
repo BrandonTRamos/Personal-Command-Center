@@ -1,15 +1,14 @@
 // Ticket 05. Two local Web builds, plus the real iPhone banner on the fake native
 // bridge. A docs-only merge leaves both the installed worker and the marker at A.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtemp, rename, rm, symlink } from 'node:fs/promises'
+import { mkdtemp, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { build as bundle } from 'esbuild'
 import { resolveBuildInfo } from '../iphone/buildInfo.ts'
-import { baseline, clock } from './demo.mjs'
+import { clock, extractDemo } from './demo.mjs'
 import { states } from './more-states.mjs'
 
 const A = 'a'.repeat(40), D = 'd'.repeat(40), B = 'b'.repeat(40)
@@ -135,13 +134,7 @@ try {
   for (const version of ['current', 'baseline']) {
     const root = await mkdtemp(join(tmpdir(), 'more-updates-'))
     try {
-      const paths = ['amplify', 'src', 'public', 'index.html', 'package.json', 'vite.config.ts', 'scripts/iphone',
-        'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json']
-      const archive = version === 'baseline'
-        ? execFileSync('git', ['archive', baseline, ...paths], { maxBuffer: 32 * 1024 ** 2 })
-        : execFileSync('tar', ['-c', ...paths], { maxBuffer: 32 * 1024 ** 2 })
-      execFileSync('tar', ['-x', '-C', root], { input: archive })
-      await symlink(resolve('node_modules'), join(root, 'node_modules'))
+      await extractDemo(root, version)
       await iphone(root, version)
       await states(browser, root, version, options)
       await web(root, version)

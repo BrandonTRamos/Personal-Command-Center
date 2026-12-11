@@ -51,3 +51,18 @@ for (const version of ['baseline', 'current']) {
   })
 }
 ```
+
+## PR 109 review
+
+Run the [review checks](./review.mjs) in a demo checkout. The default runs all four scenarios. Pass `phone`, `week`, `reader` or `unread` as the first argument to repeat just one.
+
+```sh
+for engine in chromium webkit; do
+  BROWSER="$engine" RADAR_OUTPUT=".superpowers/radar/review-$engine" node scripts/radar/review.mjs
+done
+```
+
+- Phone Calendar adds seven fictional all-day events alongside the demo birthday. It taps Standup before and after opening every all-day event at 375 × 667, 375 × 568 with 125% CSS zoom, and 375 × 430.
+- Desktop Calendar enables touch in the local browser context at 900, 1216 and 1440 px. It checks the side-by-side Saturday events, samples the full central 44 × 44 square of each and taps near a corner to verify selection and details.
+- Desktop Briefings checks Enter on X Trends, Enter on the newest Evening Edition, visible focus, the next Tab and pointer selection. Another fixture makes the fourth edition unread, switches categories, then checks that opening that edition clears the older group’s count.
+- `extractDemo` in [demo.mjs](./demo.mjs) extracts the same allowlist into caller-owned temporary folders. The ordinary replay serves the working tree directly for current. [more-updates.mjs](./more-updates.mjs) extracts both versions separately so its two local releases and fake native bridge stay isolated.

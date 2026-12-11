@@ -231,3 +231,48 @@ node scripts/radar/today.mjs
 node scripts/radar/today-motion.mjs
 unset RADAR_OUTPUT
 ```
+
+<a id="review-follow-up"></a>
+
+## PR #109 review follow-up · 2026-12-11
+
+This section covers the local implementation `a321890` on top of `2a8281a` for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). The earlier reports, including the independent recheck of `537c54b`, describe the revisions they tested. The [original workflow baseline](#inputs-and-independence) remains `74bda09`. All new images use fictional records in Chromium. Both Chromium and WebKit ran the [focused checks](../../../../scripts/radar/README.md#pr-109-review).
+
+To reproduce the failures, copy `demo.mjs` and `review.mjs` to a temporary folder under the checkout. In the copies only, set the archive SHA in `demo.mjs` to `2a8281a8b38b1724ef3da25ae54ff3a7e84c2862` and use `withDemo('baseline', …)` in `review.mjs`. Run each of `phone`, `week`, `reader` and `unread` separately from the repository root. All four failed in both engines on that archive. Standup ended at y=705.81 with tabs starting at 581, Farmers market was 38.64 px wide at 900 px, the reader heading lacked focus and All lacked the accessible unread count. Run the unmodified [review script](../../../../scripts/radar/review.mjs) against the working tree for the corrected results.
+
+### Calendar
+
+- An eighth all-day row pushed Standup below the tabs at 375 × 667. The sticky header now scrolls within 60% of the content height above the bottom clearance. Timeline targeting and Back to now account for CSS zoom. Both engines opened Standup by tapping its visible centre before and after opening each of the eight all-day events at 375 × 667, 375 × 568 with 125% CSS zoom and 375 × 430.
+- The desktop grid gives busier days more width. The headings, all-day and timed rows stay aligned. Short events reserve their displayed height in overlap calculations. An exceptionally crowded week can scroll sideways within the card. The ordinary demo week fits. On Saturday, Farmers market and Camping trip each measured 48 px wide at 900 and 1216 px and 54.06 px at 1440 px. All 1,936 samples per central 44 × 44 square hit the intended button. A single off-centre tap changed the selection and the details panel for each event.
+- [03’s original comparison](../03/README.md#calendar) keeps the same reference and baseline. Wider Friday and Saturday columns leave less room for titles elsewhere. The time scale, merged colours, selected event and detail controls remain. Phone differences at 390 px were confined to small areas of the header edges and shadows. The week and event detail captures below use the same actions as 03.
+
+| Calendar | Light | Dark |
+| --- | --- | --- |
+| Phone, eight all-day events, scrolled to the last | [375 × 667](./review/calendar-375-667.png) | [375 × 568, zoomed](./review/calendar-375-568.png) |
+| Saturday overlap, Camping trip selected | [1216 px](./review/week-1216.png) | [900 px](./review/week-900.png) |
+| Day | [390 px](./review/calendar-390-light-current.png) | [390 px](./review/calendar-390-dark-current.png) |
+| Week | [1216 px](./review/calendar-1216-light-current.png) | [1216 px](./review/calendar-1216-dark-current.png) |
+| Sprint planning | [Phone sheet](./review/sprint-390-light-current.png) | [Desktop selection](./review/week-1216-dark-current.png) |
+
+### Briefings
+
+- Pressing Enter on X Trends left focus on its row. Enter on the newest Evening Edition removed that row and [focused the reader heading](./review/reader-focus.png). Tab then reached Delete briefing. Pointer selection left the heading unfocused. The reader still opens automatically.
+- With the fourth edition unread, [All and News each indicated one unread](./review/older-unread.png). The whole library still had two unread editions. Switching categories preserved the count. Opening the fourth edition cleared the older tabs’ dots and accessible counts. The sorted older set includes legacy editions in All. Phone categories still include the hero and omit it from their dots.
+- The shared edition, unread and retention text changed only a few pixels in the summary line against [04’s gallery](../04/README.md#briefings). The 12-edition reference still fits five complete entries at 390 × 844 and seven at 1216 × 844 in both themes and engines. The last edition remains accessible.
+
+| Briefings | Light | Dark |
+| --- | --- | --- |
+| Phone | [390 px](./review/briefings-390-light-current.png) | [390 px](./review/briefings-390-dark-current.png) |
+| Desktop | [1216 px](./review/briefings-1216-light-current.png) | [1216 px](./review/briefings-1216-dark-current.png) |
+
+### Review verification
+
+The [local commands](#reproduction) above still apply. This pass used Node 22.24.0, npm 10.9.9, the offline lockfile install and the same clock and browser configuration. No production outputs, live accounts, services, deployment or signed build. The [device limits](#not-run) still apply.
+
+- The selected-day queue, overdue and completion counts now come from [dayView](../../../../src/lib/dayView.ts). [Tests](../../../../src/lib/dayView.test.ts) include overdue work, waiting follow-ups and completions with and without dates. [Delivery tests](../../../../src/lib/orders.test.ts) cover ordinary stages, Delayed, Returned and Cancelled. [Briefings tests](../../../../src/lib/briefings.test.ts) cover unordered input, the fourth edition, unknown categories and the shared summary. [Timeline tests](../../../../src/lib/timeline.test.ts) cover three lanes with short meetings.
+- Both engines passed `review`, the 12-edition capture, `briefings-notes --replay --notes --layout`, `calendar-tasks`, `navigation`, `today`, `today-replay`, `house-orders`, `08-states`, `08-access`, `phone-targets` and `08-readability`. These include the earlier Move to Today, category, Back and last-row checks. Phone and desktop both kept direct actions, including opening and reading an edition without an extra step.
+- `today-motion` and `08-pulses` passed in both engines at both reference sizes in Light and Dark. The hub stayed fixed. Peaks ranged from 1.42 to 1.45 times the resting contact diameter. The full turn, state changes and live Reduce Motion switch passed.
+- The paired Chromium `more-updates` run passed for both archived and current app inputs with the shared extraction helper. The checks include saved copies, failed saves, sign-out, the offline worker, Refresh, a skipped documentation release and the fake iPhone TestFlight prompt. The app makes no new data requests.
+- In Chromium, the interactive architecture diagram highlighted the expected paths for Today tasks, Calendar, Search, House, Orders, Briefings and AWS. Moving the AppSync label into the gap above the data API cleared its overlap with two boxes. All seven views fit without label or box collisions.
+- Both engines also passed `more`, `07-cost-days`, `layout` and the current `house-orders` layout pass. The existing date controls still provided direct access when bars were narrower than 44 px. The full Account, maintenance and month-end walkthroughs remain covered by the earlier independent recheck. This follow-up did not repeat them.
+- `npm test -- --maxWorkers=2` ran alone at default timeouts after browser checks and builds. **1,722 tests passed in 100 files** in 28.53 seconds. `npm run lint`, `npm run build`, `npm run build:iphone`, `npx --offline tsc --noEmit -p amplify/tsconfig.json` with six ignored type-only environment declarations, and `npm run test:browser` passed. The two existing Date purity warnings and Web chunk-size warning remain.

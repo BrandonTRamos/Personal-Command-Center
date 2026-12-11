@@ -9,6 +9,7 @@ import {
   hourLabel,
   hourRange,
   layoutDay,
+  weekColumns,
   listTime,
   nowPercent,
   scrollTarget,
@@ -43,6 +44,20 @@ describe('timeline', () => {
     expect(slots.get('a')).toEqual({ col: 0, cols: 2 })
     expect(slots.get('b')).toEqual({ col: 1, cols: 2 })
     expect(slots.get('c')).toEqual({ col: 0, cols: 1 })
+  })
+
+  it('reserves tap space for every lane, including short meetings whose visible blocks would collide', () => {
+    const [busy, quiet] = weekColumns(['2026-11-07', '2026-11-08'], [
+      event({ id: 'early', start: 540, end: 550 }),
+      event({ id: 'later', start: 585, end: 595 }),
+      event({ id: 'long', start: 530, end: 610 }),
+      event({ id: 'day', allDay: true }),
+    ])
+    expect(busy.dayEvents.map(e => e.id)).toEqual(['early', 'later', 'long'])
+    expect(busy.slots.get('later')).toEqual({ col: 2, cols: 3 })
+    expect(busy.minimum).toBeGreaterThanOrEqual(3 * (44 + 6) + 1)
+    expect(quiet.dayEvents).toEqual([])
+    expect(quiet.minimum).toBeLessThan(busy.minimum)
   })
 
   it('places the now line only inside the shown hours', () => {
