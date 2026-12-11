@@ -1,0 +1,135 @@
+// The approved Today layout and actions through the rendered demo. See evidence/02.
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { withDemo } from './demo.mjs'
+
+const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
+const region = (scope, name) => scope.getByRole('region', { name, exact: true })
+const box = async locator => {
+  const rect = await locator.boundingBox()
+  assert.ok(rect, locator.toString())
+  return rect
+}
+
+async function lowerCard(page, card, name) {
+  if (!process.env.RADAR_OUTPUT) return
+  await mkdir(process.env.RADAR_OUTPUT, { recursive: true })
+  await card.evaluate(el => el.scrollIntoView({ block: 'start' }))
+  await page.screenshot({ path: process.env.RADAR_OUTPUT + '/' + name + '.png', animations: 'disabled' })
+}
+
+async function meetingPill(page) {
+  await page.clock.setFixedTime(new Date('2026-12-08T13:50:00-05:00'))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  const join = page.getByRole('link', { name: 'Join Zoom: Sprint planning' })
+  assert.equal((await join.innerText()).trim(), 'Join Zoom')
+  const size = await box(join)
+  assert.ok(size.width >= 106 && size.width <= 120 && size.height === 38)
+}
+
+async function phoneLayout(open) {
+  const { page } = await open({ width: 390, theme: 'light' })
+  const title = page.getByRole('heading', { level: 1 })
+  assert.equal(await title.innerText(), 'Today')
+  const next = await box(button(page, /Now .*Standup/i))
+  assert.ok((await box(button(page, 'Add task').first())).y < next.y)
+  const brief = await box(region(page, 'Your brief'))
+  assert.equal(brief.x, 18)
+  assert.equal(brief.y - next.y - next.height, 13)
+  const jump = page.getByRole('group', { name: 'Jump to section' })
+  const tasks = region(page, 'Tasks today')
+  const schedule = region(page, 'Events today')
+  assert.ok((await box(jump)).y < (await box(tasks)).y)
+  assert.ok((await box(tasks)).y < (await box(schedule)).y)
+  assert.ok((await box(schedule)).y < (await box(button(page, 'Answer ready'))).y)
+  assert.ok(await button(schedule, 'Calendar').isVisible())
+  await button(jump, 'Schedule').click()
+  assert.ok((await box(schedule)).y < 500)
+  await button(jump, /^Tasks/).click()
+  assert.ok((await box(tasks)).y < 500)
+  await lowerCard(page, tasks, 'phone-tasks')
+  await lowerCard(page, schedule, 'phone-schedule')
+  await button(page, '3 events').click()
+  assert.equal(await button(page, /^Friday 11/).getAttribute('aria-pressed'), 'true')
+  const main = page.getByRole('navigation', { name: 'Main' })
+  await button(main, /^Today/).click()
+  await button(page, '1 overdue').click()
+  await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
+  await page.close()
+}
+
+async function desktopLayout(open) {
+  const { page } = await open({ width: 1216, theme: 'dark' })
+  const progress = region(page, 'Task progress')
+  assert.ok(await progress.isVisible(), 'The selected day has a progress readout')
+  assert.match(await progress.innerText(), /5 tasks left/)
+  assert.match(await progress.innerText(), /1 of 6 done/)
+  const dial = await box(progress)
+  const meeting = await box(button(page, /Now .*Standup/i))
+  assert.equal(dial.x, 125)
+  assert.equal(dial.height, 234)
+  assert.equal(meeting.y, dial.y)
+  assert.equal(meeting.x - dial.x - dial.width, 21)
+  assert.ok(Math.abs(dial.width / meeting.width - 1.38) < 0.01)
+  assert.equal((await box(region(page, 'Your brief'))).y - meeting.y - meeting.height, 19)
+  await page.getByRole('checkbox', { name: 'Complete Reply to inbox flags' }).click()
+  assert.match(await progress.innerText(), /2 of 6 done/)
+  await button(page, 'Undo').click()
+  assert.match(await progress.innerText(), /1 of 6 done/)
+  await button(page, 'Next day').click()
+  assert.match(await progress.innerText(), /2 tasks left/)
+  assert.match(await progress.innerText(), /0 of 2 done/)
+  assert.ok(await button(page, /Now .*Standup/i).isVisible())
+  await button(page, 'Back to today').click()
+  await lowerCard(page, region(page, 'Events today'), 'desktop-schedule')
+  await meetingPill(page)
+  await page.close()
+}
+
+async function responsive(open) {
+  const { page } = await open({ width: 375, theme: 'light' })
+  for (const width of [375, 430, 899, 900, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const phone = width < 900
+    const target = region(page, phone ? 'Tasks today' : 'Tasks')
+    await target.waitFor()
+    const preview = region(page, 'Briefings')
+    assert.ok(await preview.isVisible(), 'The unread preview has a separate Briefings heading')
+    const jump = page.getByRole('group', { name: 'Jump to section' })
+    if (phone) {
+      const schedule = button(jump, 'Schedule')
+      assert.equal(await schedule.evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
+      await schedule.focus()
+      await page.keyboard.press('Enter')
+      assert.ok(await region(page, 'Events today').evaluate(el => document.activeElement === el))
+    }
+    for (const area of [target, preview, region(page, 'Your brief')]) {
+      assert.ok(await area.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'No overflow at ' + width)
+      const rect = await box(area)
+      assert.ok(rect.x >= 0 && rect.x + rect.width <= width)
+    }
+    await button(preview, /2 new briefings/i).scrollIntoViewIfNeeded()
+    if (phone) {
+      await preview.evaluate(el => el.scrollIntoView({ block: 'end' }))
+      const last = await box(preview)
+      const tabs = await box(page.getByRole('navigation', { name: 'Main' }))
+      assert.ok(last.y + last.height <= tabs.y)
+    }
+  }
+  await page.setViewportSize({ width: 375, height: 844 })
+  await region(page, 'Tasks today').waitFor()
+  const zoom = await page.addStyleTag({ content: 'body { zoom: 1.15 }' })
+  for (const name of ['Tasks today', 'Events today', 'Your brief', 'Briefings']) {
+    assert.ok(await region(page, name).evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Zoomed ' + name)
+  }
+  await zoom.evaluate(el => el.remove())
+  await meetingPill(page)
+  await page.close()
+}
+
+await withDemo('current', async open => {
+  const load = options => open({ ...options, before: page => page.setDefaultTimeout(90000) })
+  await responsive(load)
+  await phoneLayout(load)
+  await desktopLayout(load)
+})

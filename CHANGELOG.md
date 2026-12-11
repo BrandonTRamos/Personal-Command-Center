@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-11
 
 ### Changed
+- Today puts your next meeting and agent updates first on the phone. Jump to Tasks or Schedule for the selected day. On desktop, see your task progress and queue beside meetings and updates. The radar stays still with Reduce Motion.
 - Briefings now has illustrated covers and compact rows. On desktop the article opens on the left, with all earlier editions together on the right.
 - Notes now shows research status on each card, with filters below quick capture and two columns on desktop.
 - More has larger icons and room for full status lines. Settings groups controls into cards, and forms and confirmations share the same rounded design on phone and desktop. Refresh and Open TestFlight are easier to tap.
