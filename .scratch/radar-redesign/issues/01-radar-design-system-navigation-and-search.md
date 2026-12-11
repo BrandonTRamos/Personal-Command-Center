@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 [Radar spec](../spec.md#use-one-design-on-the-existing-clients) · [Approved interactive prototype](../../../docs/mockups/radar/index.html) · [Acceptance checks](../spec.md#testing-decisions)
 
@@ -49,3 +49,7 @@ Browser focus and synthetic notification entry points were exercised. An actual 
 - `npm run lint` passed with the two existing Date-in-render warnings in App and DesktopApp. `npm run build` passed with the sign-in chunk size warning. `npm run build:iphone` passed. Neither build contained the prototype controls.
 - `npx tsc --noEmit -p amplify/tsconfig.json` passed using ignored local env type stand-ins. The initial notify stand-in lacked the Apple push variable declarations. Adding only those declarations locally resolved the type errors. `npm run test:browser` passed the isolated reader and security checks.
 - No backend, native, permissions or deployment changes. The parent owns final status and PR attribution.
+
+## Comments
+
+2026-12-11 — Completed in [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). Implementation in `5c88501`, verification and comparison evidence in `7f14c3c`.
