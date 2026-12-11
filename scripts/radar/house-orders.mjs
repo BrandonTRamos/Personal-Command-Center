@@ -129,6 +129,15 @@ async function orders(page, current) {
   await delayed.click()
 
   const sheet = page.getByRole('dialog')
+  await cards.first().getByRole('button').first().click()
+  const attribution = sheet.getByText(/^Added by Inbox agent/)
+  const original = await attribution.innerText()
+  await sheet.getByLabel(/^Notes/).fill('Demo delivery instructions')
+  await button(sheet, 'Save').click()
+  await cards.first().getByRole('button').first().click()
+  assert.equal(await attribution.innerText(), original)
+  assert.equal(await sheet.getByLabel(/^Notes/).inputValue(), 'Demo delivery instructions')
+  await button(sheet, 'Cancel').click()
   await button(page, 'New order').click()
   await sheet.getByLabel('Item', { exact: true }).fill('Demo parcel')
   await sheet.getByLabel('Arrives', { exact: true }).fill('2026-12-12')
@@ -142,7 +151,10 @@ async function orders(page, current) {
   await sheet.getByLabel('Latest', { exact: true }).fill('2026-12-14')
   await button(sheet, 'Save').click()
   assert.match(await parcel.innerText(), /Dec 12.*14/)
-  await button(parcel, /Mark .* arrived/).click()
+  if (current && !phone) {
+    assert.ok((await panel.innerText()).includes('Demo parcel'))
+    await button(panel, 'Mark arrived').click()
+  } else await button(parcel, /Mark .* arrived/).click()
   await button(page, /Done · 3/).click()
   assert.deepEqual(await labels(), ['Demo parcel', 'Phone case', 'Desk lamp'])
   assert.match(await cards.last().innerText(), /Returned/)
@@ -168,11 +180,32 @@ async function orders(page, current) {
 }
 
 async function fits(page) {
-  const clipped = await page.getByRole('heading').or(page.getByRole('button')).or(page.getByRole('article'))
+  // Measure the destination, excluding floating rail labels and screen-reader-only group names.
+  const main = page.getByRole('main')
+  const clipped = await main.getByRole('heading').or(main.getByRole('button')).or(main.getByRole('article'))
     .evaluateAll(items => items.filter(el => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1)
       .map(el => el.innerText.slice(0, 40)))
   assert.deepEqual(clipped, [], 'Headings, controls and cards fit')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
+
+async function scheduleCoverage(open) {
+  const { page } = await open({ width: 390, theme: 'dark' })
+  await visit(page, 'House')
+  await button(page, 'Import 27 maintenance items').click()
+  await page.getByRole('progressbar', { name: 'Fall rhythm' }).waitFor()
+  // All five Fall jobs are dated, the five Spring jobs stay scheduled.
+  const fall = button(page, /· Fall/)
+  for (let n = 5; n > 0; n--) {
+    assert.equal(await fall.count(), n)
+    await fall.first().click()
+    await button(page, 'Archive item').click()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  }
+  const coverage = page.getByRole('progressbar', { name: 'Schedule coverage' })
+  assert.equal(await coverage.getAttribute('aria-valuetext'), '5 of 22 done')
+  assert.equal(await coverage.getAttribute('aria-valuenow'), '23')
+  await page.close()
 }
 
 async function layout(open) {
@@ -225,6 +258,11 @@ async function capture(open, source) {
 
 for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline', 'current']) {
   await withDemo(version, async open => {
+    if (process.env.COVERAGE) {
+      await scheduleCoverage(open)
+      console.log(version, 'Schedule coverage passed')
+      return
+    }
     if (process.env.LAYOUT) return layout(open)
     if (process.env.CAPTURE) return capture(open, version)
     if (process.env.MAINTENANCE) {
