@@ -1,6 +1,6 @@
 # Radar for Command Center
 
-Status: ready-for-agent
+Status: done
 
 **Scope** — Presentation only, across the Web app, Installed web app and iPhone app. Use the approved Radar design in both Light and Dark. Preserve every existing capability and its result.
 
@@ -157,10 +157,10 @@ Use a repeatable sample day with a fixed local clock, timezone, font, viewport, 
 
 ### Visual acceptance
 
-- [ ] Capture Today, Calendar, Tasks, Briefings, More, Notes, House, Orders, Net worth, AWS, Settings and calendar sync in both appearances at phone and desktop sizes. Compare the corresponding controls in place where the real app uses a sheet, row or direct destination. Also inspect Search, details, create/edit sheets, confirmations, empty and populated lists, loading, error and all-clear states.
-- [ ] Compare side by side or overlay matching states at the reference sizes. Inspect order, alignment, typography, line breaks, density, icon artwork, colour, selected states, borders, gradients and elevation. Use reduced motion for deterministic stills. Exclude only the external preview controls, decorative device surround and genuine system chrome. Record each necessary difference caused by an existing capability. Reject unexplained differences.
-- [ ] Check 375 px and 430 px phones, either side of 900 px and a wider desktop. Verify keyboard and touch access, increased text size, visible focus, readable contrast, at least 44 px touch targets, reachable last rows and no unintended horizontal scrolling. Exercise both Chromium and WebKit.
-- [ ] With motion enabled, observe a full turn in each theme and size. Check a fixed centre, constant clockwise sweep, one pulse per contact on contact, no jump when changing state, and no movement with Reduce Motion. Change the system preference while open.
+- [x] Capture Today, Calendar, Tasks, Briefings, More, Notes, House, Orders, Net worth, AWS, Settings and calendar sync in both appearances at phone and desktop sizes. Compare the corresponding controls in place where the real app uses a sheet, row or direct destination. Also inspect Search, details, create/edit sheets, confirmations, empty and populated lists, loading, error and all-clear states.
+- [x] Compare side by side or overlay matching states at the reference sizes. Inspect order, alignment, typography, line breaks, density, icon artwork, colour, selected states, borders, gradients and elevation. Use reduced motion for deterministic stills. Exclude only the external preview controls, decorative device surround and genuine system chrome. Record each necessary difference caused by an existing capability. Reject unexplained differences.
+- [x] Check 375 px and 430 px phones, either side of 900 px and a wider desktop. Verify keyboard and touch access, increased text size, visible focus, readable contrast, at least 44 px touch targets, reachable last rows and no unintended horizontal scrolling. Exercise both Chromium and WebKit.
+- [x] With motion enabled, observe a full turn in each theme and size. Check a fixed centre, constant clockwise sweep, one pulse per contact on contact, no jump when changing state, and no movement with Reduce Motion. Change the system preference while open.
 
 ### Behaviour acceptance
 
@@ -191,3 +191,7 @@ Run the repository's normal tests, lint, Web app and iPhone app builds, backend 
 The linked HTML is the frozen visual reference and works offline. Only the Radar selection is approved. The screenshots contain fictional data. Follow ADR 0004 for all future evidence and use only demo records. Keep the prototype outside the shipped app and use the production UI's existing controls and data flows for implementation.
 
 This spec records the design and acceptance criteria. It does not implement or deploy the redesign.
+
+## Comments
+
+2026-12-11 · [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) · Local implementation and verification complete. See the [visual comparison](./evidence/08/README.md#original-integrated-visual-comparisons), [motion evidence](./evidence/08/README.md#integrated-motion), [workflow comparisons](./evidence/08/README.md#original-workflow-results) and [review fixes, updated captures and checks](./evidence/08/README.md#review-follow-up). The [device and live-service limits](./evidence/08/README.md#not-run) still apply. Merge and deployment are separate.
