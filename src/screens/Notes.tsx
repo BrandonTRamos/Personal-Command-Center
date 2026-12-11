@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckSquareIcon, ChevronLeftIcon, HourglassIcon, PlusIcon, SparkIcon } from '../components/Icons'
+import { CheckSquareIcon, ChevronLeftIcon, ClockIcon, NotesIcon, PlusIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
@@ -163,11 +163,10 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         )}
         <header className={desktop ? 'dt-head' : 'screen-head'}>
           <div className="stack-6">
-            {desktop && <div className="eyebrow-date">{summary}</div>}
             <h1 ref={titleRef} className="title">
               Notes
             </h1>
-            {!desktop && <div className="muted-13">{summary}</div>}
+            <div className="muted-13">{summary}</div>
           </div>
           <div className="screen-top-actions">
             <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
@@ -178,6 +177,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         </header>
 
         <form className="note-capture" onSubmit={submitCapture}>
+          {desktop && <NotesIcon size={20} />}
           <input
             ref={captureRef}
             className="note-capture-input"
@@ -195,25 +195,24 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
             aria-pressed={draftResearch}
             onClick={() => setDraftResearch((on) => !on)}
           >
-            <SparkIcon size={13} />
+            <span className="note-check" aria-hidden="true">{draftResearch && '✓'}</span>
+            {desktop && <SparkIcon size={15} />}
             Research
           </button>
           {draft.trim().length > 0 && (
-            <button type="submit" className="note-capture-add">
-              Add
+            <button type="submit" className="note-capture-add" aria-label="Add">
+              <PlusIcon />
             </button>
           )}
         </form>
 
         {chips.length > 0 && (
-          <div className="note-filters" role="group" aria-label="Filter notes">
+          <div className="segmented note-filters" role="group" aria-label="Filter notes">
             {chips.map((chip) => (
               <button
                 key={chip.id}
                 type="button"
-                className="note-filter"
                 aria-pressed={filter === chip.id}
-                data-highlight={chip.highlight && filter !== chip.id ? 'true' : undefined}
                 onClick={() => setFilter(chip.id === 'all' || chip.id === filter ? 'all' : chip.id)}
               >
                 {chip.highlight && filter !== chip.id && <span className="note-filter-dot" aria-hidden="true" />}
@@ -329,11 +328,29 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   )
 }
 
-/**
- * A full-width card for a note with findings or a long note: title and "New findings" / "New answer", the text's first
- * lines, the findings with who posted them and how many follow-ups there are, the latest follow-up, the Ask strip
- * (outside the tap-to-open area) and a slim footer with Make task.
- */
+/** Keep the status and date in the same place on short notes and dossiers. */
+function NoteByline({ note, now }: { note: Note; now: Date }) {
+  const state = researchState(note)
+  const ready = state === 'done'
+  const pending = state === 'requested'
+  const Icon = ready ? SparkIcon : pending ? ClockIcon : NotesIcon
+  return (
+    <span className="note-byline">
+      <Icon size={17} />
+      {ready ? 'Research ready' : pending ? 'Researching' : 'Quick note'}
+      <span>{note.source && `${note.source} · `}{shortNoteDay(note.createdAt, now)}</span>
+    </span>
+  )
+}
+
+function OpenNote({ findings = false }: { findings?: boolean }) {
+  return (
+    <span className="note-open">
+      {findings ? 'Read answer' : 'Open note'} <span aria-hidden="true">→</span>
+    </span>
+  )
+}
+
 function NoteDossier({
   note,
   followUps,
@@ -355,8 +372,9 @@ function NoteDossier({
   const pill = unseen && <span className="note-new">{unseen === 'answer' ? 'New answer' : 'New findings'}</span>
   const count = followUpCount(followUps.length)
   return (
-    <article className="card note-dossier" aria-label={noteLabel(note)}>
+    <article className="card note-dossier" data-ready={state === 'done'} aria-label={noteLabel(note)}>
       <RowOpen onOpen={onOpen}>
+        <NoteByline note={note} now={now} />
         {note.title && (
           <div className="note-dossier-head">
             <h2 className="note-title">{note.title}</h2>
@@ -366,12 +384,6 @@ function NoteDossier({
         <p className="note-text" data-clamp={state === 'done' ? 'short' : undefined}>
           <Linkify text={note.text} />
         </p>
-        {state === 'requested' && (
-          <span className="note-research-tag">
-            <HourglassIcon size={13} />
-            Research requested
-          </span>
-        )}
         {state === 'done' && (
           <div className="note-findings">
             <span className="note-findings-who">
@@ -388,6 +400,7 @@ function NoteDossier({
           </div>
         )}
         {state === 'done' && <FollowUpThread followUps={followUps.slice(-1)} now={now} clamped />}
+        <OpenNote findings={state === 'done'} />
       </RowOpen>
       {canAskFollowUp(note) && <AskFollowUp note={note} onAsk={onAsk} compact />}
       <footer className="note-foot">
@@ -404,37 +417,16 @@ function NoteDossier({
   )
 }
 
-/**
- * A short note in the 2-column grid: a tag (Researching, the agent that added it, or the day), the title and the text's
- * first lines. Tapping it opens the note's sheet (edit, Make it a task, Delete); links in it still open on their own.
- */
 function NoteMini({ note, now, onOpen }: { note: Note; now: Date; onOpen: () => void }) {
-  const requested = researchState(note) === 'requested'
-  const day = shortNoteDay(note.createdAt, now)
   return (
     <article className="card note-mini" aria-label={noteLabel(note)}>
       <RowOpen onOpen={onOpen}>
-        {requested ? (
-          <span className="note-mini-tag" data-tone="busy">
-            <HourglassIcon size={12} />
-            <span className="note-mini-tag-label">Researching</span>
-          </span>
-        ) : note.source ? (
-          <span className="note-mini-tag" data-tone="muted">
-            <SparkIcon size={12} />
-            <span className="note-mini-tag-label">{note.source}</span>
-          </span>
-        ) : (
-          day && (
-            <span className="note-mini-tag" data-tone="muted">
-              <span className="note-mini-tag-label">{day}</span>
-            </span>
-          )
-        )}
+        <NoteByline note={note} now={now} />
         {note.title && <h2 className="note-mini-title">{note.title}</h2>}
         <p className="note-mini-text" data-untitled={note.title ? undefined : 'true'}>
           <Linkify text={note.text} />
         </p>
+        <OpenNote />
       </RowOpen>
     </article>
   )
