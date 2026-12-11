@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { clock, withDemo } from './demo.mjs'
 
-for (const version of ['current', 'baseline']) {
+for (const version of process.argv.length > 2 ? process.argv.slice(2) : ['current', 'baseline']) {
   await withDemo(version, async open => {
     const { page } = await open({ width: 390, theme: 'light', before: page => page.setDefaultTimeout(90000) })
     const url = page.url()

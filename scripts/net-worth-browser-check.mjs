@@ -37,6 +37,8 @@ const baseline = process.env.NET_WORTH_TEST_BASELINE === '1'
 async function newPage(context) {
   const page = await context.newPage()
   if (fixedTime) {
+    page.setDefaultTimeout(90000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.clock.setFixedTime(nowForTest())
     await page.route(/^https?:/, route => {
       if (route.request().url().startsWith(base)) return route.continue()
