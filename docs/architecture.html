@@ -405,13 +405,14 @@ const FEATURES = [
     flow: [
       'The page reads the saved appearance before first paint. System follows device changes, including when storage is blocked. Settings, More and the rail use the same preference.',
       'The phone keeps five tabs. The desktop rail links directly to all nine pages, with names on hover and focus, plus Search, Theme, sync and Settings. The radar stops when Reduce Motion is on.',
+      'Settings groups appearance, notifications, agent keys and account controls in cards. Sheets share a blurred backdrop, rounded corners and room to scroll above pinned actions. Phone sheets have a grabber and desktop dialogs are centred.',
       'Appearance and navigation are local. The existing screens and calendar sync action own their data connections.',
     ],
-    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx'],
+    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx', 'src/components/SettingsSheet.tsx', 'src/lib/useSheet.ts', 'src/desktop/desktop.css'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). Under them a utility card: Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More has four Radar tiles with pastel icons and wrapping summaries. The destinations are Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). The utility card below has three rows for Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
     edges: ['pwa>appsync', 'appsync>calendarSync'],
     extra: ['pwa'],
     flow: [
@@ -426,15 +427,15 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'Agent-written items on the dark card, with check-off boxes and up to 3 link buttons each.',
+    what: 'One-off agent updates appear below Up next, with a completion circle and up to three links each. The phone dial shows the open items and shrinks when all are clear.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_summary on the MCP endpoint with its key.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
       'The open app gets it over its live subscription and shows it on the brief.',
-      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a slim green-edged "all clear" bar with today\'s cleared count (doneOnBriefDay).',
+      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
     ],
-    files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/lib/briefDay.ts'],
+    files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts'],
   },
   {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
@@ -468,14 +469,14 @@ const FEATURES = [
       'Birthdays and holidays are listed in the Schedule card but don\'t count toward the headline or the events chip (isBackground).',
       'Up next\'s Join button opens the event\'s meeting link straight from the card, named by service (meetingJoinLabel in links.ts); the rest of the card opens the details.',
     ],
-    files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/lib/links.ts', 'src/screens/Today.tsx'],
+    files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/lib/links.ts', 'src/components/UpNext.tsx', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx'],
   },
   {
     id: 'day-switcher', area: 'Today', name: 'Day Stepper & swipe between days',
     what: 'On the phone, a Day Stepper above the day\'s cards (Today, Tomorrow · Sun, arrows, + Add task) or a sideways swipe shows another day\'s tasks and events, Tasks first; arrows on desktop. Back to today on reopen.',
     edges: [], extra: ['pwa'],
     flow: [
-      'Entirely in the app: it already holds every task and synced event, so stepping days is just a different filter.',
+      'The phone segments jump between the task list and Schedule. Both stay visible on the page. Changing day filters the loaded records locally.',
       'The stepper\'s pills and arrows come from dayStepperModel (dayView.ts) and set the same day offset the swipe steps, so the two always agree.',
       '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
@@ -488,15 +489,16 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
+      'Desktop progress pairs the open queue with the loaded tasks completed on the shown day. The dial sweeps every 5.2 seconds unless Reduce Motion is on. No history request is needed.',
       'Overdue tasks show a red due-date pill shared with the Tasks tab, including the time when set; tap it to open the task.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
     ],
-    files: ['src/lib/dayView.ts', 'src/lib/useTasks.ts', 'src/lib/useJustDone.ts', 'src/components/TaskDueTag.tsx', 'src/components/SwipeRow.tsx', 'src/components/LaterButton.tsx'],
+    files: ['src/lib/dayView.ts', 'src/lib/useTasks.ts', 'src/lib/useJustDone.ts', 'src/components/TaskDueTag.tsx', 'src/components/SwipeRow.tsx', 'src/components/LaterButton.tsx', 'src/desktop/TodayDesktop.tsx', 'src/components/TodayDial.tsx'],
   },
   {
     id: 'latest-briefing', area: 'Today', name: 'Latest briefing card',
-    what: 'The newest unread briefing under the brief, opening it.',
+    what: 'The preview below Schedule on the phone or Your brief on desktop opens the newest unread edition.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: ['Reads the Briefing list the Briefings tab already loads.'],
     files: ['src/components/BriefingParts.tsx'],
@@ -979,7 +981,7 @@ const FEATURES = [
   },
   {
     id: 'research-pill', area: 'Today', name: 'Research ready pill',
-    what: 'A pill under Today\'s headline when an agent has posted research or answered a follow-up that you haven\'t opened yet ("Research ready", "Answer ready", "3 research updates"). Tap it to open the note (several: Notes, with those notes marked New). Once you\'ve opened the note it goes away, on every device.',
+    what: 'A pill below Schedule on the phone and in the desktop header when an agent has posted research or answered a follow-up that you haven\'t opened yet ("Research ready", "Answer ready", "3 research updates"). Tap it to open the note (several: Notes, with those notes marked New). Once you\'ve opened the note it goes away, on every device.',
     edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'post_research stamps researchedAt on the Note, or answeredAt on the NoteFollowUp it answers.',

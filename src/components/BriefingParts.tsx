@@ -159,18 +159,25 @@ export function LatestBriefing({ briefings, onOpen }: { briefings: Briefing[]; o
   if (unread.length === 0) return null
   const b = unread[0]
   return (
-    <button type="button" className="card bf-latest" onClick={() => onOpen(b.id)}>
-      <span className="bf-latest-icon" aria-hidden="true">
-        <NewspaperIcon size={20} />
-      </span>
-      <span className="bf-text">
-        <span className="bf-latest-label">
-          {unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}
+    <section className="card today-edition" aria-label="Briefings">
+      <h2>Briefings</h2>
+      <button type="button" className="bf-latest" onClick={() => onOpen(b.id)}>
+        {categoryLabel(b.category) ? (
+          <BriefingCover category={b.category} />
+        ) : (
+          <span className="bf-latest-icon" aria-hidden="true">
+            <NewspaperIcon size={20} />
+          </span>
+        )}
+        <span className="bf-text">
+          <span className="bf-latest-label">
+            {unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}
+          </span>
+          <span className="bf-title">{b.title}</span>
+          <span className="bf-meta">{briefingMeta(b, now)}</span>
         </span>
-        <span className="bf-title">{b.title}</span>
-        <span className="bf-meta">{briefingMeta(b, now)}</span>
-      </span>
-      <ChevronRightIcon size={20} className="bf-chevron" />
-    </button>
+        <ChevronRightIcon size={20} className="bf-chevron" />
+      </button>
+    </section>
   )
 }
