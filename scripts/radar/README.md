@@ -18,7 +18,21 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 
 ## Integrated verification
 
-See [ticket 08's results and commands](../../.scratch/radar-redesign/evidence/08/README.md) for the full demo, update and failure matrix. Run `08-access.mjs` and `08-readability.mjs` separately to check tap targets and overflow. Run `node scripts/radar/phone-targets.mjs` with each browser to check the full 44 × 44 px area on Move to Today, the first overdue task, all five Briefings categories and Back to More. It also exercises sideways scrolling with enlarged category labels and applies simulated safe areas in Chromium. The scripts report the original app for comparison where appropriate. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
+[Ticket 08](../../.scratch/radar-redesign/evidence/08/README.md) records the original failures, the integrated recheck, paired captures and the full workflow matrix. Each of these four checks should pass on the corrected integration.
+
+```sh
+for engine in chromium webkit; do
+  for check in 08-access 08-readability phone-targets 07-cost-days; do
+    BROWSER="$engine" node "scripts/radar/$check.mjs"
+  done
+done
+```
+
+- `08-access` compares the original and current app, including the lower-edge Move to Today tap, News and the category strip. Original News reports 43 px for comparison.
+- `08-readability` samples contrast and checks each destination for overflow at default size, 115% CSS zoom and 125% text. Chromium also simulates 59 px top and 48 px bottom insets.
+- `phone-targets` checks the whole 44 × 44 px square on Move to Today, the first overdue task, all five categories and Back to More. It taps the first task and Back near their top edge and scrolls enlarged categories to both ends.
+- `07-cost-days` checks every available bar and its date control when the bar is narrower than 44 px. It tests selection, readouts, disabled days, keyboard focus, zoom and overflow. See [07's month-end setup](../../.scratch/radar-redesign/evidence/07/README.md#aws-daily-cost-targets) for all 31 dates.
+- Run `node scripts/radar/briefings-notes.mjs` without arguments for the 12-edition density check and screenshots. Use `--replay --notes --layout` for behaviour and last-row access. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
 
 ## Adding an independent replay
 
