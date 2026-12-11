@@ -15,9 +15,13 @@ RADAR_OUTPUT=.superpowers/radar-03 node scripts/radar/capture.mjs Calendar Tasks
 RADAR_OUTPUT=.superpowers/radar-03 node scripts/radar/calendar-tasks.mjs details
 ```
 
-The baseline is the archived source at `74bda09`. The restyled app uses the ticket 03 implementation at `956e2eb`. Each browser context starts on Friday, December 11, 2026 at 9:41 AM Eastern with stock fictional records, no saved preferences and reduced motion. The capture commands use Chromium, local Manrope and a device scale of 1. The prototype is Radar (C), at native size. No live calendar, account or notification service is involved.
+The baseline is the archived source at `74bda09`. The restyled app uses the ticket 03 implementation from `956e2eb` with Radar 06 and 04 merged at `a02017d`. Each browser context starts on Friday, December 11, 2026 at 9:41 AM Eastern with stock fictional records, no saved preferences and reduced motion. The capture commands use Chromium, local Manrope and a device scale of 1. The prototype is Radar (C), at native size. No live calendar, account or notification service is involved.
 
 Use a check name as the first argument to repeat one workflow, for example `node scripts/radar/calendar-tasks.mjs phoneBooked`. The replay exercises the rendered controls. It dispatches touch sequences for swipes and holds, substitutes a browser clipboard for the success and denial paths, and cancels external clicks after observing each destination. Day changes use the browser clock and a visibility event.
+
+## Integration comparison
+
+All 13 current views were recaptured in Chromium at `a02017d`. Seven matched the original ticket images byte for byte. The four Tasks views, Waiting and the completed-work confirmation changed only around the Waiting label. Radar 04 updated the shared dot from 6 to 7 px and uses the badge colour. The six images here include that change. The baseline and prototype images are unchanged.
 
 ## Calendar
 

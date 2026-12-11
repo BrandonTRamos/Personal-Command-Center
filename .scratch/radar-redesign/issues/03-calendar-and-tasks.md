@@ -24,7 +24,7 @@ Started from `t3/implement-radar` at `6dfe4f9`. All captures and browser interac
 
 ### Behaviour
 
-Chromium and WebKit passed all nine paired workflows on `74bda09` and the redesigned app. The two versions start with the same demo data, clock, timezone and empty preferences. Run each named workflow with `node scripts/radar/calendar-tasks.mjs <name>`, adding `BROWSER=webkit` for WebKit.
+The earlier WebKit run was interrupted. The results below use complete reruns against `74bda09` and the redesigned app. The two versions start with the same demo data, clock, timezone and empty preferences. Run each named workflow with `node scripts/radar/calendar-tasks.mjs <name>`, adding `BROWSER=webkit` for WebKit.
 
 - `phoneCalendar` and `desktopCalendar` checked initial scroll near Standup, 24 hour labels, Jake’s birthday, free time, the overnight migration, day and week swipes, week buttons, Today, Back to now, remembered and empty filters, the empty week, keyboard selection and the selected event after hiding and restoring its calendar.
 - `phoneEvent` checked Sprint planning, its notes and Join action, the exact clipboard contents and denial message, and the Zoom, Docs and Google Calendar destinations. The Outlook meeting has no Google Calendar link. Separating the two kickoffs exposed both side by side. Cancelling, merging and separating again preserved the expected copies. Farmers market remained merged.
@@ -46,7 +46,7 @@ Compared both appearances at 390 × 844 and 1216 × 844 with Radar C and the bas
 
 Touch swipes and holds used dispatched touch events. Clipboard responses were simulated and external clicks stopped after checking their destinations. The browser verified date focus and values. Native pickers, physical devices, assistive technology, zoom, authenticated storage, live sync, save failures and actual reminders or pushes were not exercised. No backend, permission, native or deployment changes.
 
-### Repository checks
+### Original repository checks
 
 - `npm test -- --maxWorkers=3` passed all 1,718 tests in 100 files at the normal time limits. Earlier runs under load hit the five-second limit in iPhone session, backend runtime and agent-key tests and the 200 ms Briefings preview budget. The isolated preview test and final full run passed without changing the tests or implementation.
 - `npm run lint` passed with the existing Date warnings in App and DesktopApp. `npm run build` passed with the chunk size warning. `npm run build:iphone`, `npx tsc --noEmit -p amplify/tsconfig.json` with ignored local env declarations, and `npm run test:browser` passed.
