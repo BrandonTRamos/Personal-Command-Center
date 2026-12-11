@@ -52,8 +52,8 @@
 .upnext.card .upnext-dot { flex: none; box-shadow: 0 0 0 3px #6470d62b; }
 .upnext.card .upnext-title { font-size: 18px; letter-spacing: -.5px; }
 .upnext.card .upnext-meta { color: var(--meeting-meta); font-size: 12px; }
-.upnext.card[data-has-join] :is(.upnext-label, .upnext-title, .upnext-meta) { padding-right: 126px; }
-.upnext-wrap .upnext-join { height: 38px; border-radius: 10px; padding-inline: 13px; top: 24px; right: 17px; }
+.upnext.card[data-has-join] :is(.upnext-label, .upnext-title, .upnext-meta) { padding-right: 138px; }
+.upnext-wrap .upnext-join { height: 38px; gap: 7px; border-radius: 10px; padding-inline: 13px; top: 24px; right: 17px; }
 .upnext .mini-day { margin-top: 10px; }
 .upnext .mini-hours span { color: var(--meeting-meta); }
 .upnext .mini-hours span:last-child { transform: translateX(-100%); }

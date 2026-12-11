@@ -43,7 +43,11 @@ export function UpNext({ events, now, onOpen }: Props) {
           {...linkAttrs(joinUrl, isAppleMobile())}
           aria-label={`${joinLabel}: ${next.event.title}`}
         >
-          {joinLabel} ↗
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            <rect x="2" y="5" width="14" height="14" rx="3" />
+            <path d="m16 10 6-4v12l-6-4z" />
+          </svg>
+          {joinLabel}
         </a>
       )}
     </div>

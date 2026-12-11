@@ -1,5 +1,6 @@
 // The approved Today layout and actions through the rendered demo. See evidence/02.
 import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
 import { withDemo } from './demo.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
@@ -8,6 +9,22 @@ const box = async locator => {
   const rect = await locator.boundingBox()
   assert.ok(rect, locator.toString())
   return rect
+}
+
+async function lowerCard(page, card, name) {
+  if (!process.env.RADAR_OUTPUT) return
+  await mkdir(process.env.RADAR_OUTPUT, { recursive: true })
+  await card.evaluate(el => el.scrollIntoView({ block: 'start' }))
+  await page.screenshot({ path: process.env.RADAR_OUTPUT + '/' + name + '.png', animations: 'disabled' })
+}
+
+async function meetingPill(page) {
+  await page.clock.setFixedTime(new Date('2026-12-08T13:50:00-05:00'))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  const join = page.getByRole('link', { name: 'Join Zoom: Sprint planning' })
+  assert.equal((await join.innerText()).trim(), 'Join Zoom')
+  const size = await box(join)
+  assert.ok(size.width >= 106 && size.width <= 120 && size.height === 38)
 }
 
 async function phoneLayout(open) {
@@ -30,6 +47,14 @@ async function phoneLayout(open) {
   assert.ok((await box(schedule)).y < 500)
   await button(jump, /^Tasks/).click()
   assert.ok((await box(tasks)).y < 500)
+  await lowerCard(page, tasks, 'phone-tasks')
+  await lowerCard(page, schedule, 'phone-schedule')
+  await button(page, '3 events').click()
+  assert.equal(await button(page, /^Friday 11/).getAttribute('aria-pressed'), 'true')
+  const main = page.getByRole('navigation', { name: 'Main' })
+  await button(main, /^Today/).click()
+  await button(page, '1 overdue').click()
+  await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   await page.close()
 }
 
@@ -56,6 +81,8 @@ async function desktopLayout(open) {
   assert.match(await progress.innerText(), /0 of 2 done/)
   assert.ok(await button(page, /Now .*Standup/i).isVisible())
   await button(page, 'Back to today').click()
+  await lowerCard(page, region(page, 'Events today'), 'desktop-schedule')
+  await meetingPill(page)
   await page.close()
 }
 
@@ -89,6 +116,14 @@ async function responsive(open) {
       assert.ok(last.y + last.height <= tabs.y)
     }
   }
+  await page.setViewportSize({ width: 375, height: 844 })
+  await region(page, 'Tasks today').waitFor()
+  const zoom = await page.addStyleTag({ content: 'body { zoom: 1.15 }' })
+  for (const name of ['Tasks today', 'Events today', 'Your brief', 'Briefings']) {
+    assert.ok(await region(page, name).evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Zoomed ' + name)
+  }
+  await zoom.evaluate(el => el.remove())
+  await meetingPill(page)
   await page.close()
 }
 
