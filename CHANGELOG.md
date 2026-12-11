@@ -21,6 +21,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 
 ### Fixed
+- On the AWS cost chart, tap a date below narrow bars to see that day’s cost. The full chart stays in view.
 - When the browser blocks saved preferences, the first screen now follows the device’s appearance.
 
 ### Behind the scenes

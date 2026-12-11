@@ -296,7 +296,7 @@
 
 .aws-total-note { font-size: 13px; font-weight: 600; color: var(--text-2); }
 
-.aws-chart { margin-top: 4px; }
+.aws-chart { margin-top: 4px; container-type: inline-size; }
 
 .aws-chart-readout {
   height: 18px;
@@ -354,6 +354,7 @@
 .aws-bar[data-picked] .aws-bar-fill { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .aws-bar-label {
+  pointer-events: none;
   height: 14px;
   font-size: 11px;
   font-weight: 700;
@@ -362,6 +363,38 @@
 }
 
 .aws-chart[data-dense] .aws-bar-label { font-size: 10px; overflow: visible; white-space: nowrap; }
+
+/* Month never fits 44px columns. A week needs 7 × 44px plus six 2px gaps. */
+.aws-days {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+@container (min-width: 320px) {
+  .aws-chart:not([data-dense]) .aws-days { display: none; }
+}
+
+.aws-days button {
+  position: relative;
+  flex: none;
+  min-width: 46px;
+  min-height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fill the rounded corners inside the border, keeping the gap between neighbours clear. */
+.aws-days button::after { content: ''; position: absolute; inset: 0; }
+.aws-days button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+.aws-days button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
 .aws-services {
   --series-1: #4c9b80;
