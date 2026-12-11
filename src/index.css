@@ -1,38 +1,44 @@
 @import '@fontsource-variable/manrope';
 
 :root {
-  --bg: #f6f6f4;
-  --text: #1a1a18;
-  --text-2: #5e5e58;
-  --text-muted: #6e6e67;
-  --text-done: #77776f;
+  --bg: #f3f6f8;
+  --text: #13222d;
+  --text-2: #566878;
+  --text-muted: #566878;
+  --text-done: #637583;
   /* A read briefing's title: softer than --text, still a step above --text-2 (its snippet). */
-  --text-read: #4a4a45;
+  --text-read: #405462;
   --card: #ffffff;
-  --border: #e4e4df;
-  --divider: #eeeeea;
-  --chip: #f0f0ec;
-  --segment-bg: #eaeae5;
-  --ink: #1c1c1a;
+  --border: #dde5e9;
+  --divider: #dde5e9;
+  --chip: #eaf0f3;
+  --segment-bg: #e4ecef;
+  --ink: #00785e;
   --brief-bg: #1c1c1a;
   --brief-text: #f2f2ee;
   --brief-label: #c9c9c2;
-  /* Decorative only (dots, icons). Never for text. */
-  --accent: #f07a3e;
-  --link: #a83a0e;
-  --link-hover: #7c2a08;
-  --danger: #b3261e;
+  --accent: #006d56;
+  --link: #006d56;
+  --link-hover: #00523f;
+  --danger: #b33325;
   --ok: #2e9c6a;
   /* Something under way (EC2 starting, an Amplify deploy running): distinct from --ok in both themes. */
   --busy: #f07a3e;
   /* How much of a tone's colour More's status pills keep in their text (the rest is --text), for 4.5:1 at 11px. */
   --badge-ink-share: 55%;
-  --radius: 16px;
+  --radius: 18px;
+  --surface-shadow: 0 2px 4px #21354004, 0 4px 13px #21354003;
+  --action-shadow: inset 0 1px 0 #ffffff21, 0 2px 4px #00705514;
+  --rail: #fff;
+  --rail-active: var(--tab-pill);
+  --badge: #00956d;
+  --tab-shadow: 0 5px 24px #152a2a22, 0 1px 5px #162c2c08;
+  --sheet-shadow: 0 16px 64px #0b1d271a;
 
   /* Primary buttons, selected days, checkboxes. */
-  --ink-hover: #000000;
+  --ink-hover: #00614c;
   --on-ink: #ffffff;
-  --on-ink-2: #d4d4ce;
+  --on-ink-2: #e2fff6;
   --brief-border: transparent;
   --brief-check: #8b8b84;
   --brief-rule: #34342f;
@@ -41,21 +47,21 @@
   --brief-clear-bg: color-mix(in srgb, var(--icon-green) 9%, var(--brief-bg));
   --brief-clear-border: color-mix(in srgb, var(--icon-green) 55%, var(--brief-bg));
   --brief-clear-done: #7fe3ae;
-  --danger-bg: #fbeceb;
+  --danger-bg: #ffede9;
   --on-danger: #ffffff;
-  --empty-border: #d6d6d0;
+  --empty-border: #c3ced5;
   --shadow: rgba(0, 0, 0, 0.08);
-  --backdrop: rgba(26, 26, 24, 0.4);
+  --backdrop: #09131b52;
   /* How strongly event blocks are tinted with their calendar colour. */
   --tint: 9%;
   --tint-hover: 16%;
-  --today-col: #fafaf6;
+  --today-col: #eaf6f3;
   /* Swipe actions on task rows. */
   --swipe-done: #2e9c6a;
   --swipe-later: #3b6fd8;
   --swipe-text: #ffffff;
   /* Today's Up next Join pill. */
-  --join-bg: #3b6fd8;
+  --join-bg: #4d58bb;
   --join-text: #ffffff;
   /* The app icon's own colours (public/favicon.svg), the same in both themes. */
   --icon-tile: #1c1c1a;
@@ -63,10 +69,10 @@
   --icon-green: #34c77b;
   --icon-blip: #ddf8e9;
   /* Frosted bars (the floating tab bar and the compact title that shows on scroll). */
-  --bar-bg: rgba(246, 246, 244, 0.8);
-  --tabbar-bg: rgba(255, 255, 255, 0.78);
-  --bar-border: rgba(26, 26, 24, 0.1);
-  --tab-pill: rgba(26, 26, 24, 0.07);
+  --bar-bg: color-mix(in srgb, var(--bg) 80%, transparent);
+  --tabbar-bg: color-mix(in srgb, var(--card) 91%, transparent);
+  --bar-border: color-mix(in srgb, var(--border) 85%, transparent);
+  --tab-pill: #dcf4eb;
   /* Background of a pressed row or button. */
   --press: rgba(26, 26, 24, 0.05);
   /* Chart series (AWS costs by service): the dataviz reference palette's first six slots, in this order, validated
@@ -89,23 +95,23 @@
   color-scheme: light;
 }
 
-/* Dark mode, themed on the app icon: charcoal surfaces and radar green. */
+/* Radar at night. */
 :root[data-theme='dark'] {
-  --bg: #111210;
-  --text: #ecede8;
-  --text-2: #a3a69e;
-  --text-muted: #8c8f88;
-  --text-done: #6f726b;
-  --text-read: #c4c6bf;
-  --card: #1c1c1a;
-  --border: #2c2e2a;
-  --divider: #262824;
-  --chip: #2a2c28;
-  --segment-bg: #0c0d0b;
-  --ink: #34c77b;
-  --ink-hover: #48d68c;
-  --on-ink: #0b1a12;
-  --on-ink-2: #1f4d33;
+  --bg: #101419;
+  --text: #f2f5f8;
+  --text-2: #a2b0bc;
+  --text-muted: #a2b0bc;
+  --text-done: #93a5b1;
+  --text-read: #c4cfd9;
+  --card: #1a2026;
+  --border: #2a343d;
+  --divider: #2a343d;
+  --chip: #253039;
+  --segment-bg: #101419;
+  --ink: #77edbd;
+  --ink-hover: #9af6d2;
+  --on-ink: #0c241d;
+  --on-ink-2: #1f4d40;
   /* Same charcoal as the icon tile, outlined in the icon's ring green. */
   --brief-bg: #1c1c1a;
   --brief-border: #255d3f;
@@ -114,30 +120,26 @@
   --brief-check: #4f7a62;
   --brief-rule: #2a3a31;
   --brief-action: #7fe3ae;
-  --accent: #34c77b;
-  --link: #5ee6a0;
-  --link-hover: #8bf0bd;
-  --danger: #ff7a6e;
-  --danger-bg: #3a1d1a;
+  --accent: #76efbf;
+  --link: #76efbf;
+  --link-hover: #a0ffdb;
+  --danger: #ff9589;
+  --danger-bg: #3b2829;
   --on-danger: #1b0907;
   --ok: #34c77b;
   --busy: #f2b443;
   --badge-ink-share: 75%;
-  --empty-border: #34362f;
+  --empty-border: #3d4d5a;
   --shadow: rgba(0, 0, 0, 0.5);
-  --backdrop: rgba(0, 0, 0, 0.6);
   --tint: 18%;
   --tint-hover: 26%;
-  --today-col: #171d19;
+  --today-col: #162822;
   --swipe-done: #2a9d62;
   --swipe-later: #3f74d6;
   --swipe-text: #ffffff;
-  --join-bg: #3f74d6;
-  --join-text: #ffffff;
-  --bar-bg: rgba(17, 18, 16, 0.8);
-  --tabbar-bg: rgba(36, 38, 34, 0.78);
-  --bar-border: rgba(255, 255, 255, 0.08);
-  --tab-pill: rgba(255, 255, 255, 0.09);
+  --join-bg: #bfc6ff;
+  --join-text: #1a1b38;
+  --tab-pill: #1b3c35;
   --press: rgba(255, 255, 255, 0.06);
   --series-1: #3987e5;
   --series-2: #d95926;
@@ -153,6 +155,11 @@
   --status-arrived: #34c77b;
   --status-closed: #7d8078;
   --status-tint: 20%;
+  --surface-shadow: none;
+  --action-shadow: none;
+  --rail: #14191f;
+  --rail-active: #213f38;
+  --badge: var(--accent);
   color-scheme: dark;
 }
 
@@ -173,6 +180,11 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.18px;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -189,6 +201,11 @@ h2 {
   font-weight: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 /* ---------- Shell ---------- */
 
 .app {
@@ -203,8 +220,8 @@ h2 {
   background: var(--bg);
   overflow: hidden;
   /* The tab bar floats over the content; screens leave this much room at the bottom so nothing ends up under it. */
-  --tabbar-h: 62px;
-  --tabbar-gap: max(12px, calc(env(safe-area-inset-bottom) - 6px));
+  --tabbar-h: 66px;
+  --tabbar-gap: max(20px, env(safe-area-inset-bottom));
   --tabbar-clear: calc(var(--tabbar-h) + var(--tabbar-gap));
 }
 
@@ -224,40 +241,47 @@ h2 {
   overflow-x: hidden;
   /* Keep the scroll (and its bounce) inside the screen instead of passing it on to the page. */
   overscroll-behavior-y: contain;
-  padding: max(28px, env(safe-area-inset-top)) 20px calc(var(--tabbar-clear) + 24px);
+  padding: max(28px, calc(env(safe-area-inset-top) + 8px)) 18px calc(var(--tabbar-clear) + 24px);
+  scroll-padding-block: calc(env(safe-area-inset-top) + 44px) calc(var(--tabbar-clear) + 24px);
   display: flex;
   flex-direction: column;
 }
 
-/* Floating, frosted tab bar (like iOS apps such as Todoist and Tiimo): the content scrolls on underneath it. */
+/* Fade the scrolling rows behind the glass without intercepting taps. */
+.app::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--tabbar-clear) + 36px);
+  background: linear-gradient(transparent, var(--bg) 93%);
+  pointer-events: none;
+}
+
 .tabbar {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: 13px;
+  right: 13px;
   bottom: var(--tabbar-gap);
   z-index: 4;
   height: var(--tabbar-h);
   display: flex;
-  align-items: center;
-  gap: 0;
-  padding: 0 5px;
+  padding: 5px;
   border: 1px solid var(--bar-border);
-  border-radius: 999px;
+  border-radius: 40px;
   background: var(--tabbar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 10px 30px var(--shadow), 0 1px 3px var(--shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--tab-shadow);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
 .tab {
+  position: relative;
   flex: 1;
   min-width: 0;
-  height: 50px;
-  border-radius: 999px;
-  transition: background-color 200ms ease, color 200ms ease, transform 120ms ease;
+  border-radius: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -265,21 +289,23 @@ h2 {
   gap: 3px;
   border: none;
   background: none;
-  color: var(--text-muted);
-  /* Five tabs share the bar (about 66px each on a 375px phone), so labels fit at 11px with room to spare. */
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 625;
+  letter-spacing: -0.1px;
   white-space: nowrap;
 }
 
 .tab[aria-current='page'] {
   background: var(--tab-pill);
-  color: var(--text);
-  font-weight: 800;
+  color: var(--accent);
+  font-weight: 780;
 }
 
-.tab:active { transform: scale(0.95); }
+@media (prefers-reduced-motion: no-preference) {
+  .tab { transition: transform 120ms ease; }
+  .tab:active { transform: scale(0.95); }
+}
 
 /* Takes focus during the tap that opens search so iOS raises the keyboard, then hands it to the search box. */
 .keyboard-proxy {
@@ -895,10 +921,10 @@ textarea.note-field { min-height: 180px; }
 /* ---------- Type ---------- */
 
 .title {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: 29px;
+  font-weight: 790;
+  letter-spacing: -0.045em;
+  line-height: 1.16;
 }
 
 .eyebrow-date {
@@ -934,6 +960,7 @@ textarea.note-field { min-height: 180px; }
 /* ---------- Shared pieces ---------- */
 
 .card {
+  box-shadow: var(--surface-shadow);
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1053,6 +1080,7 @@ textarea.note-field { min-height: 180px; }
 }
 
 .icon-btn.outline {
+  box-shadow: var(--surface-shadow);
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
@@ -1756,6 +1784,7 @@ textarea.field {
 }
 
 .btn.primary {
+  box-shadow: var(--action-shadow);
   border-color: var(--ink);
   background: var(--ink);
   color: var(--on-ink);
@@ -1837,32 +1866,6 @@ textarea.field {
 .btn.danger-outline {
   border-color: var(--danger);
   color: var(--danger);
-}
-
-/* ---------- Theme picker ---------- */
-
-.theme-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.theme-select select {
-  min-height: 44px;
-  padding: 0 32px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--card)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238c8f88' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 12px center;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  appearance: none;
-  cursor: pointer;
 }
 
 .screen-top {
@@ -2416,19 +2419,16 @@ textarea.field {
   white-space: nowrap;
 }
 
-.tab-icon { position: relative; display: flex; }
-
-/* Something new on this tab (unread briefings). */
+/* Unread Briefings or new research under More. */
 .tab-dot {
   position: absolute;
-  top: -2px;
-  right: -4px;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--card);
+  top: 5px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--accent);
-  box-sizing: content-box;
+  background: var(--badge);
+  box-shadow: 0 0 0 2px var(--card);
 }
 
 /* Mark all read, beside Search while any are unread: a 32px pill, its touch area stretched to 44px. */
@@ -2885,7 +2885,7 @@ textarea.field {
   animation: sp-ping var(--sweep) linear infinite;
 }
 
-/* The small icon in the brief header and desktop sidebar: a plain square tile, no shadow. */
+/* The small icon in the brief header: a plain square tile, no shadow. */
 .radar-logo {
   flex-shrink: 0;
   border-radius: 0;
@@ -3996,15 +3996,20 @@ textarea.field {
 
 /* ---------- Global search ---------- */
 
-/* A tall sheet on the phone, a palette near the top on desktop (desktop.css). The sheet itself scrolls (so a swipe
-   down from the top closes it) with the search box pinned above the results. */
+/* Keep the active result between the pinned header and the phone keyboard. */
+.search-backdrop {
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
 .sheet.search-sheet {
-  height: 92dvh;
+  --sheet-x: 21px;
+  max-height: 90dvh;
   gap: 0;
   padding-top: 0;
-  /* Room for the keyboard (set from the visual viewport), so the last results can scroll above it. */
-  padding-bottom: calc(var(--sheet-bottom) + var(--keyboard, 0px));
-  background: var(--bg);
+  padding-bottom: calc(max(40px, var(--sheet-bottom)) + var(--keyboard, 0px));
+  border: 1px solid var(--border);
+  border-radius: 28px 28px 0 0;
+  box-shadow: var(--sheet-shadow);
 }
 
 .app .sheet.search-sheet { padding-top: 0; }
@@ -4014,18 +4019,22 @@ textarea.field {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  flex-shrink: 0;
   margin: 0 calc(-1 * var(--sheet-x));
-  padding: 20px var(--sheet-x) 12px;
-  background: var(--bg);
+  padding: 22px var(--sheet-x) 12px;
+  background: var(--card);
 }
 
-.app .search-head { padding-top: 26px; }
-
-.search-box { flex: 1; min-width: 0; }
-.search-cancel { margin-right: -8px; }
+.search-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.search-title h2 { font-size: 23px; font-weight: 790; letter-spacing: -0.65px; }
+.search-box { min-height: 50px; background: var(--bg); }
+.search-box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.search-box .task-search-clear { height: 44px; }
 
 .search-results {
   display: flex;
@@ -4045,15 +4054,16 @@ textarea.field {
   color: var(--text-2);
 }
 
-.search-list { display: flex; flex-direction: column; overflow: hidden; }
+.search-list { display: flex; flex-direction: column; }
 
 .search-row {
+  scroll-margin-block: 152px var(--keyboard, 0px);
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 58px;
-  padding: 9px 14px;
+  min-height: 57px;
+  padding: 12px 0;
   border: none;
   background: none;
   color: var(--text);
@@ -4063,32 +4073,21 @@ textarea.field {
 
 .search-row + .search-row { border-top: 1px solid var(--divider); }
 
-.search-icon {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
+.search-row > svg { flex-shrink: 0; color: var(--text-2); }
+.search-row[data-active='true'] {
+  background: var(--tab-pill);
   border-radius: 10px;
-  background: var(--chip);
-  color: var(--text-2);
+  margin-inline: -8px;
+  padding-inline: 8px;
+  width: calc(100% + 16px);
 }
-
-.search-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-
-.search-row-text strong,
-.search-row-text span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-row-text strong { font-size: 15px; font-weight: 700; }
-.search-row-text span { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.search-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.search-row-text strong { font-size: 14px; font-weight: 740; letter-spacing: -0.28px; }
+.search-row-text span { font-size: 13px; color: var(--text-2); }
 .search-row-text span[data-late] { color: var(--danger); }
 .search-row[data-done] strong { font-weight: 600; color: var(--text-2); }
 
-.search-more { align-self: flex-start; min-height: 36px; }
+.search-more { align-self: flex-start; min-height: 44px; }
 
 .search-empty,
 .search-hint {
@@ -4098,7 +4097,7 @@ textarea.field {
   text-align: center;
 }
 
-.search-empty { padding-top: 32px; }
+.search-empty { padding: 0 0 14px; text-align: left; overflow-wrap: anywhere; }
 
 /* ---------- Sign-in screen that couldn't load (SignedIn.tsx) ---------- */
 

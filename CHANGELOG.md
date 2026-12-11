@@ -4,6 +4,18 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-11
+
+### Changed
+- Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
+- Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
+
+### Fixed
+- When the browser blocks saved preferences, the first screen now follows the device’s appearance.
+
+### Behind the scenes
+- Added repeatable checks that compare navigation and Search on the same sample day before and after the redesign.
+
 ## 2026-12-08
 
 ### Behind the scenes

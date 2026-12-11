@@ -6,103 +6,7 @@
   background: var(--bg);
 }
 
-.dt-app :focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
 .dt-app .title { font-size: 36px; }
-
-/* ---------- Sidebar ---------- */
-
-.dt-side {
-  width: 222px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 28px 16px 24px;
-  background: var(--card);
-  border-right: 1px solid var(--border);
-}
-
-.dt-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 8px 32px;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.dt-brand-name { width: min-content; }
-
-.dt-logo {
-  flex-shrink: 0;
-  border-radius: 9px;
-}
-
-.dt-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.dt-nav button {
-  height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 12px;
-  background: none;
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.dt-nav button:hover { background: var(--chip); }
-
-.dt-nav button[aria-current='page'] {
-  background: var(--chip);
-  color: var(--text);
-  font-weight: 800;
-}
-
-.dt-side-foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 0 8px;
-}
-
-.dt-side-foot .sync { align-items: flex-start; line-height: 1.35; }
-.dt-side-foot .sync-row { align-items: flex-start; margin-right: -8px; }
-.dt-side-foot .sync-now { margin-top: -12px; }
-.dt-side-foot .sync-dot { flex-shrink: 0; margin-top: 4px; }
-
-.dt-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.dt-avatar {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: 12px;
-  font-weight: 800;
-}
 
 /* ---------- Page frame ---------- */
 
@@ -112,7 +16,7 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 48px clamp(32px, 4vw, 72px);
+  padding: 32px 41px;
 }
 
 /* Fills the window: the cards below stretch to the bottom. */
@@ -209,6 +113,10 @@
 .pill:hover { background: var(--chip); }
 
 .pill.solid {
+  box-shadow: var(--action-shadow);
+  padding-inline: 17px;
+  border-radius: 12px;
+  font-weight: 740;
   border-color: var(--ink);
   background: var(--ink);
   color: var(--on-ink);
@@ -811,42 +719,7 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   .dt-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Theme picker at the top of the sidebar, under the app name. */
-.dt-theme {
-  justify-content: space-between;
-  margin: 0 8px 20px;
-}
-
-.dt-theme select { min-height: 36px; }
-
-/* Settings button under the theme picker, styled like the nav items. */
-.dt-settings {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  margin: -8px 0 16px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 12px;
-  background: none;
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.dt-settings:hover { background: var(--chip); color: var(--text); }
-
 /* ---------- Briefings ---------- */
-
-.dt-nav-dot {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--accent);
-}
 
 /* List on the left, the open briefing filling the rest of the window. */
 .dt-briefings {
@@ -900,46 +773,11 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 
 /* ---------- Global search ---------- */
 
-/* Search in the sidebar, styled as a field with its shortcut. */
-.dt-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  margin: 0 0 16px;
-  padding: 0 8px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text-muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.dt-search:hover { border-color: var(--text-2); color: var(--text-2); }
-
-.dt-search kbd {
-  margin-left: auto;
-  padding: 2px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--card);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-2);
-}
-
-/* A command palette near the top of the window rather than a centred dialog. */
-.dt-app .search-backdrop { align-items: flex-start; padding-top: 10vh; }
-
 .dt-app .sheet.search-sheet {
-  max-width: 640px;
-  height: auto;
-  max-height: 76vh;
+  max-width: 450px;
+  max-height: 90dvh;
   padding-top: 0;
+  border-radius: 24px;
 }
 
-.dt-app .search-row[data-active='true'] { background: var(--chip); }
-.dt-app .search-row[data-active='true'] .search-icon { background: var(--card); }
+.dt-app .search-head { padding-top: 24px; }

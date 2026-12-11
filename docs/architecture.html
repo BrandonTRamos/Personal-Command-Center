@@ -398,8 +398,20 @@ const FEATURES = [
     files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'src/components/BuildBanner.tsx', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
   },
   {
+    id: 'radar-navigation', area: 'Platform', name: 'Radar navigation and appearance',
+    what: 'The Web app and iPhone app share Radar colours and controls. A floating tab bar gives way to an icon rail at 900 pixels.',
+    edges: [],
+    extra: ['pwa', 'iphone'],
+    flow: [
+      'The page reads the saved appearance before first paint. System follows device changes, including when storage is blocked. Settings, More and the rail use the same preference.',
+      'The phone keeps five tabs. The desktop rail links directly to all nine pages, with names on hover and focus, plus Search, Theme, sync and Settings. The radar stops when Reduce Motion is on.',
+      'Appearance and navigation are local. The existing screens and calendar sync action own their data connections.',
+    ],
+    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx'],
+  },
+  {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). Under them a utility card: Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop keeps Notes, Orders, House and AWS in its sidebar.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). Under them a utility card: Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
     edges: ['pwa>appsync', 'appsync>calendarSync'],
     extra: ['pwa'],
     flow: [
@@ -640,14 +652,14 @@ const FEATURES = [
   // Search
   {
     id: 'global-search', area: 'Search', name: 'Global search',
-    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button at the top right of every phone screen, or from any page with Search in the desktop sidebar (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
+    what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button at the top right of every phone screen, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'The sheet searches what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
+      'The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search uses what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
       'searchAll needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next one) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
-    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/components/SearchButton.tsx', 'src/lib/searchContext.ts', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/desktop/DesktopApp.tsx'],
+    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/desktop/DesktopRail.tsx', 'src/components/SearchButton.tsx', 'src/lib/searchContext.ts', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/desktop/DesktopApp.tsx'],
   },
   // Orders
   {

@@ -7,15 +7,12 @@ import './desktop.css'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { TaskDetailSheet } from '../components/TaskDetailSheet'
-import { Logo } from '../components/Logo'
+import { DesktopRail } from './DesktopRail'
 import { EventSheet } from '../components/EventSheet'
-import { NotesIcon, PackageIcon, SearchIcon, ServerIcon, SettingsIcon, TrendIcon } from '../components/Icons'
 import { SettingsSheet } from '../components/SettingsSheet'
-import { SyncStatus } from '../components/SyncStatus'
-import { ThemeSelect } from '../components/ThemeSelect'
 import { SaveErrorToast } from '../components/SaveErrorToast'
 import { UpdateBanner } from '../components/UpdateBanner'
-import { TABS, type Page } from '../components/tabs'
+import type { Page } from '../components/tabs'
 import { deleteTaskMessage, taskCategories } from '../lib/tasks'
 import type { CalendarEvent, NewTask, Task, TaskPatch, Waiting } from '../data/types'
 import type { SyncState } from '../lib/events'
@@ -28,7 +25,6 @@ import { TodayDesktop } from './TodayDesktop'
 import { maintenanceGroups, clearableCompletedTasks } from '../lib/maintenance'
 import type { TaskApi } from '../lib/useTasks'
 import type { SearchTarget } from '../lib/search'
-import { isApple } from '../lib/platform'
 import { useSearchShortcut } from '../lib/useSearchShortcut'
 
 const House = lazy(() => import('../screens/House').then(m => ({ default: m.House })))
@@ -153,61 +149,15 @@ export function DesktopApp({
 
   return (
     <div className="dt-app">
-      <aside className="dt-side">
-        <div className="dt-brand">
-          <Logo size={34} className="dt-logo" />
-          <span className="dt-brand-name">Command Center</span>
-        </div>
-        <button type="button" className="dt-search" onClick={() => setSearching(true)}>
-          <SearchIcon size={18} />
-          Search
-          <kbd aria-label={isApple() ? 'Command K' : 'Control K'}>{isApple() ? '⌘K' : 'Ctrl K'}</kbd>
-        </button>
-        <ThemeSelect className="dt-theme" />
-        <button type="button" className="dt-settings" onClick={() => setSettingsOpen(true)}>
-          <SettingsIcon size={18} />
-          Settings
-        </button>
-        <nav className="dt-nav" aria-label="Main">
-          {TABS.map(({ id, label, Icon }) => (
-            <button key={id} type="button" aria-current={id === tab ? 'page' : undefined} onClick={() => go(id)}>
-              <Icon size={20} strokeWidth={1.8} />
-              {label}
-              {id === 'briefings' && unreadBriefings && (
-                <>
-                  <span className="dt-nav-dot" aria-hidden="true" />
-                  <span className="sr-only">, new</span>
-                </>
-              )}
-            </button>
-          ))}
-          <button type="button" aria-current={tab === 'notes' ? 'page' : undefined} onClick={() => go('notes')}>
-            <NotesIcon size={20} strokeWidth={1.8} />
-            Notes
-          </button>
-          <button type="button" aria-current={tab === 'orders' ? 'page' : undefined} onClick={() => go('orders')}>
-            <PackageIcon size={20} strokeWidth={1.8} />
-            Orders
-          </button>
-          <button type="button" aria-current={tab === 'netWorth' ? 'page' : undefined} onClick={() => go('netWorth')}>
-            <TrendIcon size={20} strokeWidth={1.8} />
-            Net worth
-          </button>
-          <button type="button" aria-current={tab === 'aws' ? 'page' : undefined} onClick={() => go('aws')}>
-            <ServerIcon size={20} strokeWidth={1.8} />
-            AWS
-          </button>
-        </nav>
-        <div className="dt-side-foot">
-          <SyncStatus sync={sync} compact />
-          <div className="dt-user">
-            <span className="dt-avatar" aria-hidden="true">
-              B
-            </span>
-            Brandon
-          </div>
-        </div>
-      </aside>
+      <DesktopRail
+        tab={tab}
+        go={go}
+        unreadBriefings={unreadBriefings}
+        newResearch={research.length > 0}
+        sync={sync}
+        onSearch={() => setSearching(true)}
+        onSettings={() => setSettingsOpen(true)}
+      />
 
       <main className="dt-main">
         {tab === 'today' && (

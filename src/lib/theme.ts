@@ -13,7 +13,7 @@ export const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
 // Also read by the inline script in index.html, which applies the theme before first paint.
 const KEY = 'cc-theme'
 // Matches --bg in each theme, for the browser/status bar colour.
-const BAR = { light: '#F6F6F4', dark: '#111210' }
+const BAR = { light: '#F3F6F8', dark: '#101419' }
 
 const media = window.matchMedia('(prefers-color-scheme: dark)')
 const listeners = new Set<() => void>()

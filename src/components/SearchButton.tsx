@@ -8,7 +8,7 @@ export function SearchButton() {
   if (!open) return null
   return (
     <button type="button" className="icon-btn outline" aria-label="Search" onClick={open}>
-      <SearchIcon size={18} />
+      <SearchIcon size={20} strokeWidth={1.8} />
     </button>
   )
 }
