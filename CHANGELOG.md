@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-11
 
 ### Changed
+- More has larger icons and room for full status lines. Settings groups controls into cards, and forms and confirmations share the same rounded design on phone and desktop. Refresh and Open TestFlight are easier to tap.
 - Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 
