@@ -14,6 +14,14 @@ export const ORDER_STATUSES: readonly { id: OrderStatus; label: string; open: bo
   { id: 'cancelled', label: 'Cancelled', open: false },
 ]
 
+/** The delivery rail illustrates progress. Only the current stage has carrier metadata. */
+export function deliveryProgress(status: OrderStatus) {
+  const stages: OrderStatus[] = status === 'returned' || status === 'cancelled'
+    ? ['ordered', status]
+    : ['ordered', status === 'delayed' ? 'delayed' : 'shipped', 'out_for_delivery', 'arrived']
+  return { stages, current: stages.indexOf(status) }
+}
+
 /** Outstanding groups on the screen, soonest to arrive first. */
 export const OPEN_ORDER: readonly OrderStatus[] = ['out_for_delivery', 'delayed', 'shipped', 'ordered']
 

@@ -11,18 +11,24 @@ import { createServer } from 'vite'
 export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
 export const clock = '2026-12-11T09:41:00-05:00'
 
-// Extract only tracked app inputs. No checkout changes, production configuration or shared browser profile.
+// Only app inputs, never production outputs or a shared build. The caller owns the temporary root.
+export async function extractDemo(root, version) {
+  const paths = ['amplify', 'src', 'public', 'index.html', 'package.json', 'vite.config.ts', 'scripts/iphone',
+    'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json']
+  const options = { maxBuffer: 32 * 1024 ** 2 }
+  const archive = version === 'baseline'
+    ? execFileSync('git', ['archive', baseline, ...paths], options)
+    : execFileSync('tar', ['-c', ...paths], options)
+  execFileSync('tar', ['-x', '-C', root], { input: archive })
+  await symlink(resolve('node_modules'), join(root, 'node_modules'))
+}
+
 export async function withDemo(version, run) {
   const temp = await mkdtemp(join(tmpdir(), 'radar-'))
   let server, browser
   try {
     const root = version === 'baseline' ? temp : process.cwd()
-    if (version === 'baseline') {
-      const archive = execFileSync('git', ['archive', baseline, 'amplify', 'src', 'public', 'index.html', 'package.json',
-        'vite.config.ts', 'scripts/iphone', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json'], { maxBuffer: 32 * 1024 ** 2 })
-      execFileSync('tar', ['-x', '-C', root], { input: archive })
-      await symlink(resolve('node_modules'), join(root, 'node_modules'))
-    }
+    if (version === 'baseline') await extractDemo(root, version)
     process.env.VITE_DEMO = '1'
     server = await createServer({
       root, logLevel: 'error', cacheDir: join(temp, 'cache'),
@@ -33,11 +39,11 @@ export async function withDemo(version, run) {
     browser = process.env.BROWSER === 'webkit' ? await webkit.launch()
       : await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
     const errors = []
-    async function open({ width, theme, path = '', prototype, before, motion = false }) {
+    async function open({ width, theme, path = '', prototype, before, motion = false, hasTouch = width < 900 }) {
       const phone = width < 900
       const page = await browser.newPage({
         viewport: prototype ? { width: 1500, height: 1100 } : { width, height: 844 },
-        timezoneId: 'America/New_York', locale: 'en-US', hasTouch: phone,
+        timezoneId: 'America/New_York', locale: 'en-US', hasTouch,
         colorScheme: theme, reducedMotion: motion ? 'no-preference' : 'reduce', serviceWorkers: 'block',
       })
       page.setDefaultTimeout(30000)

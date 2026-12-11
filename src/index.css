@@ -2936,7 +2936,14 @@ textarea.field {
   position: sticky;
   top: 0;
   z-index: 3;
-  padding: max(20px, calc(env(safe-area-inset-top) + 8px)) 0 0;
+  /* Leave the timeline a share of the space above the tabs, even with many all-day events. */
+  flex: none;
+  max-height: 60%;
+  overflow-y: auto;
+  /* Keep focus rings and shadows inside the scrollport. */
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-top: max(20px, calc(env(safe-area-inset-top) + 8px)) solid var(--bg);
   display: flex;
   flex-direction: column;
   gap: 6px;

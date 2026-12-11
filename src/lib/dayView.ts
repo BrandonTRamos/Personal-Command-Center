@@ -1,5 +1,6 @@
 import type { CalendarEvent, Task } from '../data/types'
 import { addDays, dayDiff, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
+import { isOverdue, sortTasks } from './tasks'
 import { followUpOn, isWaiting } from './waiting'
 
 // The day the events and tasks on Today show: today by default, or another day the user swiped or stepped to.
@@ -42,6 +43,15 @@ export function tasksOn(tasks: Task[], day: Date, now: Date): Task[] {
   return tasks.filter((t) =>
     isWaiting(t) ? followUpOn(t, key, today) : !t.done && !!t.due && (today ? t.due <= key : t.due === key),
   )
+}
+
+/** Count only dated completions already loaded for the day shown alongside this queue. */
+export function dayProgress(tasks: Task[], day: Date, now: Date) {
+  const shown = sortTasks(tasksOn(tasks, day, now))
+  const key = toISODate(day)
+  const done = tasks.filter((task) => task.done && task.doneAt === key).length
+  const overdue = shown.filter((task) => isOverdue(task, now)).length
+  return { shown, done, overdue, total: done + shown.length }
 }
 
 export type DayStepperPill = { label: string; offset: number; active: boolean }

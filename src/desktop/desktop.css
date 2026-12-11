@@ -295,10 +295,12 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
   flex-direction: column;
   min-width: 0;
   padding: 15px 20px 10px;
+  overflow-x: auto; /* Exceptionally busy weeks scroll together inside the card. */
 }
 .wk-grid {
   display: grid;
-  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
+  min-width: min-content;
+  grid-template-columns: 60px var(--week-days);
 }
 .wk-head { border-bottom: 1px solid var(--divider); }
 .wk-dayhead {

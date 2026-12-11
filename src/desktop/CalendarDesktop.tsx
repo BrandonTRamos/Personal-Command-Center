@@ -7,9 +7,7 @@ import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, me
 import { addDays, monthLong, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { carriedOver, fromOutlook } from '../lib/events'
 import { useNow } from '../lib/now'
-import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
-
-const ROW = 51.5
+import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, nowPercent, weekColumns, WEEK_HOUR, WEEK_PAD, WEEK_TARGET } from '../lib/timeline'
 
 type Props = {
   events: CalendarEvent[]
@@ -33,6 +31,8 @@ export function CalendarDesktop({ events }: Props) {
     8,
     18,
   )
+  const columns = weekColumns(keys, visible)
+  const tracks = columns.map(({ minimum }) => `minmax(${minimum}px, 1fr)`).join(' ')
   const hours = hoursBetween(first, last)
   const nowAt = nowPercent(now, first, last)
 
@@ -64,7 +64,11 @@ export function CalendarDesktop({ events }: Props) {
       </header>
 
       <div className="dt-split">
-        <section className="card wk" aria-label="Week">
+        <section
+          className="card wk"
+          aria-label="Week"
+          style={{ '--week-days': tracks } as CSSProperties}
+        >
           <div className="dt-toolbar">
             <h2>{weekRange(weekStart)}</h2>
             <button
@@ -119,7 +123,7 @@ export function CalendarDesktop({ events }: Props) {
             </div>
           )}
 
-          <div className="wk-grid wk-body" style={{ minHeight: hours.length * ROW }}>
+          <div className="wk-grid wk-body" style={{ minHeight: hours.length * WEEK_HOUR }}>
             <div className="wk-lines" aria-hidden="true">
               {hours.map((h) => (
                 <div key={h} className="wk-line" />
@@ -132,14 +136,12 @@ export function CalendarDesktop({ events }: Props) {
                 </span>
               ))}
             </div>
-            {keys.map((key) => {
-              const dayEvents = visible.filter((e) => e.date === key && !e.allDay)
-              const slots = layoutDay(dayEvents)
+            {columns.map(({ key, dayEvents, slots }) => {
               return (
                 <div key={key} className="wk-col" data-today={key === todayKey}>
                   {dayEvents.map((e) => {
                     const style = {
-                      ...blockStyle(e, first, last, slots.get(e.id), 3, 3, 44),
+                      ...blockStyle(e, first, last, slots.get(e.id), WEEK_PAD, WEEK_PAD, WEEK_TARGET),
                       ...eventColors(e),
                     }
                     return (

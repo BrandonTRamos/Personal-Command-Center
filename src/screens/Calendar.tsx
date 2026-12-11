@@ -56,7 +56,9 @@ function timelineScrollTop(
   minutes: number,
   margin: number,
 ): number {
-  const gridTop = grid.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop
+  // Client rectangles include CSS zoom. Scroll offsets and hour heights use layout pixels.
+  const scale = screen.getBoundingClientRect().height / screen.clientHeight
+  const gridTop = (grid.getBoundingClientRect().top - screen.getBoundingClientRect().top) / scale + screen.scrollTop
   const headHeight = head?.offsetHeight ?? 0
   return Math.max(0, gridTop + (minutes / 60) * HOUR - headHeight - margin)
 }
@@ -157,12 +159,12 @@ export function Calendar({ events, sync, initialDay }: Props) {
         return
       }
       const screenRect = screen.getBoundingClientRect()
-      const headHeight = headRef.current?.offsetHeight ?? 0
+      const scale = screenRect.height / screen.clientHeight
       // `.screen` sets `padding-bottom: calc(var(--tabbar-clear) + 24px)`.
       const paddingBottom = parseFloat(getComputedStyle(screen).paddingBottom) || 0
       const tabbarClear = Math.max(0, paddingBottom - 24)
-      const visibleTop = screenRect.top + headHeight
-      const visibleBottom = screenRect.top + screen.clientHeight - tabbarClear
+      const visibleTop = headRef.current?.getBoundingClientRect().bottom ?? screenRect.top
+      const visibleBottom = screenRect.bottom - tabbarClear * scale
       const nowY = nowEl.getBoundingClientRect().top
       const next: 'up' | 'down' | null = nowY < visibleTop ? 'up' : nowY > visibleBottom ? 'down' : null
       setNowDir((cur) => (cur === next ? cur : next))

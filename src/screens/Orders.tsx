@@ -10,6 +10,7 @@ import { toISODate } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { useNow } from '../lib/now'
 import {
+  deliveryProgress,
   doneOrders,
   OPEN_ORDER,
   orderLabel,
@@ -267,14 +268,10 @@ function OrderPill({ status }: { status: OrderStatus }) {
 
 const storeLine = (order: Order) => [order.store, order.orderNumber && `#${order.orderNumber}`].filter(Boolean).join(' · ')
 
-// The rail illustrates progress, not a log of carrier events. Only the current status has metadata.
 function DeliveryDetails({ order, now, onArrived }: { order: Order; now: Date; onArrived: () => void }) {
   const timing = orderTiming(order, now)
   const open = isOpenStatus(order.status)
-  const stages: OrderStatus[] = order.status === 'returned' || order.status === 'cancelled'
-    ? ['ordered', order.status]
-    : ['ordered', order.status === 'delayed' ? 'delayed' : 'shipped', 'out_for_delivery', 'arrived']
-  const current = stages.indexOf(order.status)
+  const { stages, current } = deliveryProgress(order.status)
   return (
     <aside className="card delivery-details" aria-label="Delivery details" data-order-status={order.status}>
       <h2>Delivery details</h2>

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MouseEventHandler } from 'react'
 import type { Briefing } from '../data/types'
 import { briefingMeta, briefingTime, categoryLabel, heroLabels, type BriefingTab } from '../lib/briefings'
 import type { BriefingPreview } from '../lib/briefingPreview'
@@ -13,7 +13,7 @@ type RowProps = {
   showCategory?: boolean
   /** Opening lines and read time, once its page has loaded; left out until then. */
   preview?: BriefingPreview
-  onOpen: () => void
+  onOpen: MouseEventHandler<HTMLButtonElement>
 }
 
 /** One illustrated row, with category, agent, time, read time, unread dot, title and opening lines. */

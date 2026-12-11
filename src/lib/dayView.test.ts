@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { dayPhrase, dayStepperModel, dayTitle, eventsOn, shownDay, tasksOn } from './dayView'
+import { dayPhrase, dayProgress, dayStepperModel, dayTitle, eventsOn, shownDay, tasksOn } from './dayView'
 
 // Saturday, Oct 24, 2026, 2 PM.
 const now = new Date(2026, 9, 24, 14, 0)
@@ -42,6 +42,19 @@ describe('day view', () => {
     ]
     expect(eventsOn(events, shownDay(now, 0), now).map((e) => e.id)).toEqual(['allday', 'later'])
     expect(eventsOn(events, shownDay(now, 1), now).map((e) => e.id)).toEqual(['tomorrow-early', 'tomorrow'])
+  })
+
+  it('counts the selected queue, overdue work and only completions dated that day', () => {
+    const late = task({ due: '2026-10-23' })
+    const waiting = task({ waitingSince: '2026-10-20T12:00:00Z', followUp: '2026-10-22' })
+    const tomorrow = task({ due: '2026-10-25' })
+    const tasks = [
+      waiting, tomorrow, late, task({ waitingSince: '2026-10-20T12:00:00Z' }),
+      task({ done: true, doneAt: '2026-10-24' }), task({ done: true }),
+      task({ done: true, doneAt: '2026-10-23' }),
+    ]
+    expect(dayProgress(tasks, now, now)).toEqual({ shown: [late, waiting], overdue: 1, done: 1, total: 3 })
+    expect(dayProgress(tasks, shownDay(now, 1), now)).toEqual({ shown: [tomorrow], overdue: 0, done: 0, total: 1 })
   })
 
   it('lists open tasks due on the day', () => {

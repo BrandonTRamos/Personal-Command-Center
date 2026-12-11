@@ -11,7 +11,7 @@ import type { Tab } from '../components/TabBar'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { addDays, dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
-import { dayPhrase, dayTitle, shownDay, tasksOn } from '../lib/dayView'
+import { dayPhrase, dayProgress, dayTitle, shownDay } from '../lib/dayView'
 import { isOutOfOffice } from '../lib/daySummary'
 import { useDayOffset } from '../lib/useDayOffset'
 import { useNow } from '../lib/now'
@@ -23,7 +23,7 @@ import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
-import { isOverdue, sortTasks, taskNotes } from '../lib/tasks'
+import { isOverdue, taskNotes } from '../lib/tasks'
 import { TaskDueTag } from '../components/TaskDueTag'
 import { timeLabel } from '../lib/taskTime'
 import type { Brief } from '../lib/useSummaries'
@@ -100,12 +100,7 @@ export function TodayDesktop({
   const nowAt = isToday ? nowPercent(now, first, last) : null
   const slots = layoutDay(events)
 
-  // Tasks due that day, including overdue tasks when viewing today.
-  const shown = sortTasks(tasksOn(tasks, day, now))
-  // Only dated completions already loaded for this day count toward progress.
-  const done = tasks.filter((task) => task.done && task.doneAt === dayKey).length
-  const total = done + shown.length
-  const overdue = shown.filter((task) => isOverdue(task, now)).length
+  const { shown, done, total, overdue } = dayProgress(tasks, day, now)
   const addTask = () => onAdd(isToday ? undefined : dayKey)
 
   const completeTask = (t: Task) => {
