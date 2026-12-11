@@ -405,13 +405,14 @@ const FEATURES = [
     flow: [
       'The page reads the saved appearance before first paint. System follows device changes, including when storage is blocked. Settings, More and the rail use the same preference.',
       'The phone keeps five tabs. The desktop rail links directly to all nine pages, with names on hover and focus, plus Search, Theme, sync and Settings. The radar stops when Reduce Motion is on.',
+      'Settings groups appearance, notifications, agent keys and account controls in cards. Sheets share a blurred backdrop, rounded corners and room to scroll above pinned actions. Phone sheets have a grabber and desktop dialogs are centred.',
       'Appearance and navigation are local. The existing screens and calendar sync action own their data connections.',
     ],
-    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx'],
+    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx', 'src/components/SettingsSheet.tsx', 'src/lib/useSheet.ts', 'src/desktop/desktop.css'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is a hub of live tiles: Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a one-line status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). Under them a utility card: Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More has four Radar tiles with pastel icons and wrapping summaries. The destinations are Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). The utility card below has three rows for Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
     edges: ['pwa>appsync', 'appsync>calendarSync'],
     extra: ['pwa'],
     flow: [
