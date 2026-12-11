@@ -162,9 +162,13 @@ export function LatestBriefing({ briefings, onOpen }: { briefings: Briefing[]; o
     <section className="card today-edition" aria-label="Briefings">
       <h2>Briefings</h2>
       <button type="button" className="bf-latest" onClick={() => onOpen(b.id)}>
-        <span className="bf-latest-icon" aria-hidden="true">
-          <NewspaperIcon size={20} />
-        </span>
+        {categoryLabel(b.category) ? (
+          <BriefingCover category={b.category} />
+        ) : (
+          <span className="bf-latest-icon" aria-hidden="true">
+            <NewspaperIcon size={20} />
+          </span>
+        )}
         <span className="bf-text">
           <span className="bf-latest-label">
             {unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}

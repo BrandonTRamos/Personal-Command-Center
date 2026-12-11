@@ -344,6 +344,6 @@
   overflow-wrap: anywhere;
 }
 .today-edition .bf-latest-label { color: var(--accent); }
-.today-edition .bf-latest-icon { width: 51px; height: 44px; color: #3d6a9f; background: #d4e7fa; }
+.today-edition :is(.bf-latest-icon, .bf-cover) { width: 51px; height: 44px; }
 .today .today-edition { padding: 15px 16px 8px; }
 .today .today-edition h2 { font-size: 18px; }
