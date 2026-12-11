@@ -4,7 +4,7 @@
 
 **Blocked by:** [01 Radar design system, themes, navigation and Search](./01-radar-design-system-navigation-and-search.md)
 
-**Status:** ready-for-agent
+**Status:** done
 
 [Radar spec](../spec.md#briefings) · [Notes](../spec.md#navigation-and-full-destinations) · [Approved interactive prototype](../../../docs/mockups/radar/index.html) · [Acceptance checks](../spec.md#testing-decisions)
 
@@ -43,3 +43,7 @@
 ### Limits
 
 The demo cannot deliver live agent responses, sync writes between devices or exercise authenticated offline storage. The replay uses prepared answers and verifies new questions stay pending. Existing isolated tests cover saved pages, sync and rollback, research ordering, validation and conversion. No live account, real device, installed app, OS keyboard, VoiceOver or actual notification delivery was exercised.
+
+## Comments
+
+2026-12-11 — Integrated locally for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) in `011c716`. After merging House and Orders into the ticket branch, the first Chromium demo run at `4c0bd96` timed out waiting for navigation on the final Notes page. The unchanged rerun passed all eight layout comparisons, and all 16 PNGs matched the committed evidence byte for byte. The integration merge preserved that exact tree.
