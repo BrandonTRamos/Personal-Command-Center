@@ -386,6 +386,7 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
   const [picked, setPicked] = useState<string | null>(null)
   const max = Math.max(...bars.map((b) => b.total ?? 0), 0.01)
   const pick = bars.find((b) => b.date === picked)
+  const dayLabel = (b: Bar) => b.total === null ? `${dayName(b.date)}: still to come` : `${dayName(b.date)}: ${money(b.total, currency)}${b.partial ? ' so far' : ''}`
   return (
     <div className="aws-chart" data-dense={bars.length > 7 || undefined} onPointerLeave={() => setPicked(null)}>
       <div className="aws-chart-readout" aria-live="polite">
@@ -396,7 +397,6 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
       <div className="aws-bars" role="list" aria-label="Cost per day">
         {bars.map((b, i) => {
           const label = barLabel(bars, i)
-          const text = b.total === null ? `${dayName(b.date)}: still to come` : `${dayName(b.date)}: ${money(b.total, currency)}${b.partial ? ' so far' : ''}`
           return (
             <button
               key={b.date}
@@ -407,8 +407,8 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
               data-partial={b.partial || undefined}
               data-picked={b.date === picked || undefined}
               disabled={b.total === null}
-              aria-label={text}
-              onPointerEnter={() => setPicked(b.date)}
+              aria-label={dayLabel(b)}
+              onPointerEnter={() => setPicked(b.total === null ? null : b.date)}
               onClick={() => setPicked(b.date)}
             >
               <span className="aws-bar-track">
@@ -418,6 +418,19 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
             </button>
           )
         })}
+      </div>
+      <div className="aws-days" role="group" aria-label="Select a cost day">
+        {bars.map(b => b.total !== null && (
+          <button
+            key={b.date}
+            type="button"
+            aria-label={dayLabel(b)}
+            aria-pressed={b.date === picked}
+            onClick={() => setPicked(b.date)}
+          >
+            {Number(b.date.slice(8))}
+          </button>
+        ))}
       </div>
     </div>
   )
