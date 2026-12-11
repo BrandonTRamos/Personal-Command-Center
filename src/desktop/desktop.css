@@ -75,25 +75,11 @@
 
 .dt-split > aside { align-self: start; }
 
-/* Height of the Today / arrows toolbar (44px) plus the 16px gap in .dt-col. */
-.dt-aside-offset { margin-top: 60px; }
-
-/* Left column of the split: toolbar above a card that fills the rest. */
-.dt-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.dt-col > .card { flex: 1; }
-
 .dt-toolbar {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-
-.dt-toolbar.end { justify-content: flex-end; }
 
 .pill {
   height: 44px;
@@ -132,8 +118,6 @@
 .pill.danger:hover { background: var(--danger-bg); }
 
 .icon-btn.outline:hover { background: var(--chip); }
-
-.dt-segmented { width: 360px; }
 
 /* ---------- Cards ---------- */
 
@@ -289,46 +273,53 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 /* ---------- Week grid ---------- */
 
+.dt-calendar .dt-head {
+  justify-content: start;
+  align-items: baseline;
+  gap: 19px;
+}
+.dt-calendar .title { font-size: 38px; }
+.dt-calendar .side-label,
+.wk h2 {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.wk h2 { margin-right: auto; }
+.wk .dt-toolbar { margin-bottom: 10px; }
+.wk .pill { border: none; color: var(--link); padding: 0 8px; }
 .wk {
   display: flex;
   flex-direction: column;
-  padding: 0 16px 24px;
+  min-width: 0;
+  padding: 15px 20px 10px;
 }
-
 .wk-grid {
   display: grid;
-  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 60px repeat(7, minmax(0, 1fr));
 }
-
 .wk-head { border-bottom: 1px solid var(--divider); }
-
 .wk-dayhead {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 20px 0 12px;
+  justify-content: center;
+  gap: 5px;
+  min-height: 54px;
+  border-left: 1px solid var(--divider);
 }
-
-.wk-dow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-
+.wk-dow { font-size: 13px; font-weight: 700; color: var(--text-2); }
 .wk-num {
-  width: 32px;
-  height: 32px;
+  width: 29px;
+  height: 29px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 780;
 }
-
-.wk-num[data-today='true'] {
+.wk-dayhead[data-today='true'] .wk-num {
   background: var(--ink);
   color: var(--on-ink);
 }
@@ -341,7 +332,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 .wk-lines {
   position: absolute;
-  inset: 0 0 0 52px;
+  inset: 0 0 0 60px;
   display: flex;
   flex-direction: column;
   z-index: 1;
@@ -361,9 +352,24 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
   border-left: 1px solid var(--divider);
 }
 
-.wk-col[data-today='true'] { background: var(--today-col); }
+.wk-dayhead[data-today='true'],
+.wk-col[data-today='true'] { background: color-mix(in srgb, var(--tab-pill) 40%, transparent); }
 
-.wk-col .tl-now { left: 0; }
+.wk .ev { border-radius: 5px; padding: 5px 4px; letter-spacing: -0.015em; }
+.wk .ev-meta { font-size: 10.5px; color: inherit; }
+.wk .ev[data-narrow='true'] { padding-inline: 2px; }
+.wk .ev[data-narrow='true'] .ev-title { font-size: 10.5px; }
+.wk .ev[aria-pressed='false'] {
+  background-color: color-mix(in srgb, var(--c) 18%, var(--card));
+  color: color-mix(in srgb, var(--c) 35%, var(--text));
+}
+.wk .ev[data-calendar='Work'][aria-pressed='false'] { background-color: #dce9fc; color: #284a88; }
+.wk .ev[data-calendar='Family'][aria-pressed='false'] { background-color: #ccebdd; color: #125940; }
+.wk .ev[data-calendar='Personal'][aria-pressed='false'] { background-color: #ebe4fb; color: #534087; }
+.wk .ev:hover { box-shadow: inset 0 0 0 1px var(--c); }
+.wk .ad-pill { min-height: 44px; }
+.dt-calendar .check-row { min-height: 44px; }
+.wk-col .tl-now { left: 0; z-index: 1; }
 
 /* ---------- Side panels ---------- */
 
@@ -424,7 +430,6 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 /* ---------- Task table ---------- */
 
-.tb { padding: 20px 24px 12px; }
 
 .tb-row {
   display: grid;
@@ -477,18 +482,6 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 .tb-row:last-child { border-bottom: none; }
 
-.tb-head {
-  min-height: 0;
-  padding-bottom: 12px;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text);
-  /* Manrope tops out at 800; the stroke thickens the glyphs a touch more. */
-  -webkit-text-stroke: 0.4px currentColor;
-}
-
 .tb-group {
   padding: 16px 0 4px;
   font-size: 12px;
@@ -501,15 +494,7 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 .tb-group[data-overdue='true'] { color: var(--danger); }
 .tb-group[data-follow-up='true'] { color: var(--link); }
 
-.tb-src { display: flex; }
 .tb-row .tag { align-self: center; }
-.tb-src .tag { align-self: auto; }
-
-.tb-you {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
 
 .tb-due {
   overflow: hidden;
@@ -521,7 +506,6 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
   color: var(--text-2);
 }
 
-.tb-head .tb-due { font-size: 14px; font-weight: 800; color: var(--text); }
 .tb-due[data-overdue='true'] { color: var(--danger); }
 .tb-due[data-follow-up='true'] { color: var(--link); }
 
@@ -600,15 +584,6 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   gap: 6px;
 }
 
-.tb-added {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .tb-row .link-btn { min-height: 36px; }
 
 .tb-row .icon-ghost {
@@ -618,38 +593,52 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 
 /* ---------- Narrower windows ---------- */
 
-/* The task table drops its less important columns as its card gets narrower, instead of squeezing the title. */
-.tb { container: tb / inline-size; }
-
-.tb-search { margin-bottom: 14px; }
-
-/* Edit and delete stay at the right edge whether or not a row has the notes button. */
+/* Keep all five row actions available, with task metadata under the title. */
+.dt-tasks .dt-head { align-items: baseline; justify-content: start; gap: 19px; }
+.dt-tasks .title { font-size: 38px; }
+.dt-tasks .task-groups { min-width: 0; gap: 19px; }
+.dt-tasks .task-tabs button { font-size: 14px; }
+.dt-tasks .task-panel { padding: 17px 21px 10px; }
+.dt-tasks .task-panel h2 { margin-bottom: 5px; font-size: 20px; }
+.dt-tasks .side-label {
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  text-transform: none;
+  color: var(--text);
+}
+.dt-tasks form.side-card { gap: 10px; padding-block: 19px; }
+.dt-tasks .qa-label { gap: 4px; font-size: 13px; font-weight: 690; letter-spacing: 0; text-transform: none; }
+.dt-tasks .qa-label .field { font-size: 15px; font-weight: 550; }
+.dt-tasks .check-row { min-height: 44px; }
+.dt-tasks .pill.danger { align-self: flex-end; }
+.tb .tb-row {
+  grid-template-columns: 20px minmax(0, 1fr) 106px 228px;
+  gap: 12px;
+  min-height: 67px;
+}
 .tb .row-actions { justify-content: flex-end; }
-
-/* Repeat schedule and category under a task's title. */
-.tb-tagline {
+.tb .row-actions button { min-width: 44px; min-height: 44px; }
+.tb .check { width: 44px; margin-inline: -12px; }
+.tb .row-open > span:first-child { white-space: normal; overflow-wrap: anywhere; letter-spacing: -0.02em; }
+.tb .row-open .tb-tagline {
   display: flex;
   flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   align-items: center;
-  gap: 4px 10px;
+  gap: 3px 8px;
+  font-size: 12px;
+  color: var(--text-2);
 }
-
-/* The last column holds up to five buttons (move a day, notes, waiting, Edit, delete); breakpoints keep it inside the card. */
-.tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 150px 130px 196px; }
-
-@container tb (max-width: 950px) {
-  .c-added { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(160px, 1fr) 84px 110px 130px 196px; }
+.tb .tb-due { font-size: 12px; font-weight: 680; max-width: 145px; white-space: normal; }
+.tb .tb-due[data-overdue='true'] {
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--danger-bg);
 }
-
-@container tb (max-width: 800px) {
-  .c-source { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(140px, 1fr) 84px 120px 196px; }
-}
-
-@container tb (max-width: 640px) {
-  .c-priority { display: none; }
-  .tb .tb-row { grid-template-columns: 20px minmax(120px, 1fr) 120px 196px; }
+@media (min-width: 1201px) {
+  .dt-tasks .dt-split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 }
 
 /* On mid-size screens a narrower side panel leaves the week grid room for event titles. */
@@ -661,7 +650,6 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 @media (max-width: 1200px) {
   .dt-split { grid-template-columns: minmax(0, 1fr); }
   .dt-split > aside { align-self: stretch; }
-  .dt-aside-offset { margin-top: 0; }
 }
 
 @media (max-width: 1000px) {

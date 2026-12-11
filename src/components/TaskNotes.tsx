@@ -31,7 +31,7 @@ export function NotesSheet({ task, onClose, onEdit }: { task: Task; onClose: () 
     <div className="sheet-backdrop" onClick={onClose}>
       <div
         ref={sheetRef}
-        className="sheet"
+        className="sheet task-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={`Notes: ${task.title}`}

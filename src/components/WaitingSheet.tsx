@@ -107,7 +107,7 @@ export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
     <div className="sheet-backdrop" onClick={onClose}>
       <form
         ref={sheetRef}
-        className="sheet"
+        className="sheet task-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={`Waiting: ${task.title}`}

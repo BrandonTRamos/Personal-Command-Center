@@ -9,6 +9,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Changed
 - Net worth puts the period switch below the chart and groups Accounts in one card. Asset mix shows each share and subtotal, with amounts hidden when you choose Hide amounts.
 - The AWS dashboard groups instance and deployment status in expandable cards. The cost chart and service breakdown use Radar colours in both appearances.
+- Calendar highlights the selected day in the phone week strip and shows the current time beside the timeline. On desktop, the week controls sit inside the grid card alongside the event details panel.
+- Tasks groups work into cards with counts. Desktop rows show priority, source and date added under the title. The completed total appears once the full history is available.
 - Today puts your next meeting and agent updates first on the phone. Jump to Tasks or Schedule for the selected day. On desktop, see your task progress and queue beside meetings and updates. The radar stays still with Reduce Motion.
 - Briefings now has illustrated covers and compact rows. On desktop the article opens on the left, with all earlier editions together on the right.
 - Notes now shows research status on each card, with filters below quick capture and two columns on desktop.
