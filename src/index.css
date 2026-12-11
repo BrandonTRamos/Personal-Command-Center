@@ -40,13 +40,8 @@
   --on-ink: #ffffff;
   --on-ink-2: #e2fff6;
   --brief-border: transparent;
-  --brief-check: #8b8b84;
   --brief-rule: #34342f;
   --brief-action: #f4b08a;
-  /* Slim all-clear brief bar (dark radar surface tinted and edged in radar green in both themes). */
-  --brief-clear-bg: color-mix(in srgb, var(--icon-green) 9%, var(--brief-bg));
-  --brief-clear-border: color-mix(in srgb, var(--icon-green) 55%, var(--brief-bg));
-  --brief-clear-done: #7fe3ae;
   --danger-bg: #ffede9;
   --on-danger: #ffffff;
   --empty-border: #c3ced5;
@@ -117,7 +112,6 @@
   --brief-border: #255d3f;
   --brief-text: #ecede8;
   --brief-label: #9fd9b8;
-  --brief-check: #4f7a62;
   --brief-rule: #2a3a31;
   --brief-action: #7fe3ae;
   --accent: #76efbf;
@@ -1036,121 +1030,6 @@ textarea.note-field { min-height: 180px; }
 @media (prefers-reduced-motion: reduce) { .fab { transition: none; } }
 
 /* ---------- Today ---------- */
-
-.brief {
-  border: 1px solid var(--brief-border);
-  background: var(--brief-bg);
-  color: var(--brief-text);
-  border-radius: 22px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.brief-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.brief-head h2 {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brief-label);
-}
-
-/* Same charcoal as the card, so only the radar shows. Pulled left to line up with the checkboxes below. */
-.brief-logo { flex-shrink: 0; margin: -8px 0 -8px -6px; }
-
-/* Slim bar once today's brief is clear: compact single row with radar badge and cleared count. */
-.brief[data-clear='true'] {
-  background: var(--brief-clear-bg);
-  border: 1.5px solid var(--brief-clear-border);
-  border-radius: 18px;
-  padding: 10px 14px;
-  gap: 10px;
-}
-
-.brief[data-clear='true'] .brief-head {
-  gap: 10px;
-}
-
-.brief[data-clear='true'] .brief-logo {
-  margin: 0;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--icon-green) 32%, transparent);
-}
-
-.brief[data-clear='true'] .brief-head h2 {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  color: var(--brief-text);
-}
-
-.brief-done {
-  margin-left: auto;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--brief-clear-done);
-  white-space: nowrap;
-}
-
-.brief[data-clear='true'] .brief-undo {
-  padding-top: 8px;
-}
-
-.brief[data-clear='true'] .brief-undo button {
-  margin: -10px 0;
-}
-
-.brief-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.brief-list li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-/* Replaces the bullet: a checkbox that clears the item. */
-.brief-check {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px -6px -6px -8px;
-  cursor: pointer;
-}
-
-.brief-check input {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  border: 2px solid var(--brief-check);
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.brief-check input:hover { border-color: var(--accent); }
-.brief-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .brief-undo {
   display: flex;
@@ -2957,22 +2836,6 @@ textarea.field {
 .brief-more:hover { background: var(--brief-rule); color: var(--brief-text); }
 .brief-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* While items remain, the cleared count sits quietly in the label colour (radar green only once all clear). */
-.brief:not([data-clear='true']) .brief-done { color: var(--brief-label); font-size: 12.5px; }
-
-/* Phone brief: items divided by rules, a round check on the right, and the actions inline under the text. */
-.app .brief-list { gap: 0; }
-.app .brief-list li { padding-top: 12px; border-top: 1px solid var(--brief-rule); }
-.app .brief-list li + li { margin-top: 12px; }
-.app .brief-check input { border-radius: 50%; }
-/* Sentence-case title like the all-clear bar, so the title and the cleared count share one line at 375px. */
-.app .brief-head h2 {
-  font-size: 14px;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  color: var(--brief-text);
-}
-
 /* One wrapping row: the agent's links, Make task and Snooze (or the snooze choices and ×). */
 .brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
 .brief-actions .brief-links { display: contents; }
@@ -3735,18 +3598,6 @@ textarea.field {
   color: var(--text-muted);
   white-space: nowrap;
 }
-
-/* The brief: each item labelled with the agent that wrote it. */
-.brief-source {
-  margin-bottom: -6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brief-label);
-}
-
-.brief-list li .brief-check { margin: -6px -8px -6px 0; }
 
 /* Day Stepper above Today's day cards: Today and the shown day as pills, arrows to step on, + Add task on the right. */
 .day-stepper {

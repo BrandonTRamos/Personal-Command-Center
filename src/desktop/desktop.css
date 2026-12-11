@@ -119,57 +119,6 @@
 
 .icon-btn.outline:hover { background: var(--chip); }
 
-/* Brief card, wider: source label on the right. */
-.dt-app .brief {
-  padding: 28px;
-  border-radius: 24px;
-  gap: 18px;
-}
-
-.dt-app .brief[data-clear='true'] {
-  padding: 12px 18px;
-  border-radius: 18px;
-  gap: 12px;
-}
-
-.dt-app .brief[data-clear='true'] .brief-head h2 {
-  font-size: 15px;
-}
-
-.dt-app .brief[data-clear='true'] .brief-done {
-  font-size: 14px;
-}
-
-.dt-app .brief[data-clear='true'] .brief-undo button {
-  margin: -6px 0;
-}
-
-.dt-app .brief-list { gap: 12px; }
-
-/* Lined up with the first line of text, so items with link buttons under them keep their check and label at the top. */
-.dt-app .brief-list li {
-  align-items: flex-start;
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.dt-app .brief-src { line-height: 24px; }
-/* 36px rather than 44px (a pointer, not a finger) so neighbouring items' buttons don't overlap. */
-.dt-app .brief-more { width: 36px; height: 36px; margin: -6px -8px -6px -2px; }
-
-.dt-app .brief-check { margin: -6px -6px -6px -8px; }
-.dt-app .brief-undo button { min-height: 36px; }
-
-.brief-src {
-  margin-left: auto;
-  padding-left: 16px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brief-label);
-}
-
 /* ---------- Cards ---------- */
 
 .dt-card {
