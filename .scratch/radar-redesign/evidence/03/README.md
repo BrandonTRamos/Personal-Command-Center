@@ -4,6 +4,8 @@
 
 Compare the middle and right columns for appearance. The left and right columns use the same app records. The middle column uses the prototype's separate sample schedule and task list. The reference keeps the space for simulated system chrome. The browser has no safe-area inset.
 
+The two current 390 px Tasks captures below were refreshed on 2026-12-11 after [the integrated review](../08/README.md). Move to Today now takes the full heading height. Only the first task’s contents moved, four pixels down in both themes. The card height, the action’s position and the following cards are unchanged. The original baseline and prototype stay alongside the new images.
+
 ## Reproduce
 
 Use the [local demo setup](../../../../scripts/radar/README.md) without production outputs. From the repository root run the following commands.
@@ -23,7 +25,7 @@ Use a check name as the first argument to repeat one workflow, for example `node
 
 All 13 current views were recaptured in Chromium at `a02017d`. Seven matched the original ticket images byte for byte. The four Tasks views, Waiting and the completed-work confirmation changed only around the Waiting label. Radar 04 updated the shared dot from 6 to 7 px and uses the badge colour. The baseline and prototype images are unchanged.
 
-The final 13 Chromium images at `a605343` match the captures taken immediately after Radar 05 (`b39f9e6`) byte for byte. The shared dialogs changed the event sheet, task editor and confirmation, including their spacing, backdrop and action buttons. In the selected week view the only difference from `a02017d` was within two pixels of the right edge of the Calendars card. The eight main views and Waiting matched `a02017d` exactly.
+The original 13 Chromium images at `a605343` match the captures taken immediately after Radar 05 (`b39f9e6`) byte for byte. The shared dialogs changed the event sheet, task editor and confirmation, including their spacing, backdrop and action buttons. In the selected week view the only difference from `a02017d` was within two pixels of the right edge of the Calendars card. The eight main views and Waiting matched `a02017d` exactly.
 
 ## Calendar
 
