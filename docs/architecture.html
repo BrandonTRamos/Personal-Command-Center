@@ -639,7 +639,7 @@ const FEATURES = [
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',
-    what: 'Notes newest first: ones with research findings (or long ones) as full-width Research Dossier cards with the findings, follow-up count and an Ask strip, short ones two to a row as compact cards (layoutNotes); each says who wrote it and when; the header says how many and whether research is ready or still being worked on. Jot a one-line note (or, with the Research pill on, a research question) in the box under the header; + opens the full sheet. Status chips (All, Ready, Pending, Scratch, with counts; Ready marked while research is unopened) show one kind at a time. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: More > Notes; desktop: Notes in the sidebar.',
+    what: 'Notes appear newest first in one column on the phone and two on desktop. Short notes use compact cards. Research Dossiers show longer notes or findings, follow-ups, Ask and Make task. The header shows counts and research status. Jot a one-line note (or, with Research on, a research question) in the box under the header; + opens the full sheet. Status filters (All, Ready, Pending, Scratch, with counts; Ready marked while research is unopened) show one kind at a time. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: More > Notes; desktop: Notes in the sidebar.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_note (key needs the add_note permission); the endpoint checks it with checkNote and writes a Note row with source set to the agent.',
@@ -876,17 +876,18 @@ const FEATURES = [
   // Briefings
   {
     id: 'briefings', area: 'Briefings', name: 'Publish & read briefings',
-    what: 'HTML pages agents publish, listed by category and opened in a sandboxed reader.',
+    what: 'Browse illustrated editions by day and category. Read the published HTML in a sandboxed reader.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
-      'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (fetched only when opened).',
+      'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (prefetched for offline use).',
       'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access. The same trusted head keeps text at the page\'s own size when an iPhone is turned (text-size-adjust), so it isn\'t left enlarged after landscape.',
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
       'Opening one marks it read at once, and Mark all read (phone and desktop header, while any are unread) does the same for every unread one; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
       'On the phone the screen leads with a hero card for the newest unread briefing (else the newest), with its category, a read time and the opening lines, worked out on the device from the page already saved for offline reading (briefingPreview, in one pass so hostile markup can\'t stall it; useBriefingPreviews inside useBriefings, one page at a time, kept while the app is open): no extra requests and no schema change.',
-      'Under the hero, phone pills (All, News, Film, Social, Personal; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Rows on phone and desktop show the opening lines and read time from the same previews.',
+      'Under the hero, phone pills (All, News, Film, Social, Personal; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Rows on phone and desktop show local category illustrations, opening lines and read time from the same previews.',
+      'Desktop opens the selected edition on the left automatically, defaulting to the newest. The right column shows the rest of Latest and all earlier editions, with category filters for the older group.',
     ],
-    files: ['src/lib/briefings.ts', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
+    files: ['src/lib/briefings.ts', 'src/components/BriefingCover.tsx', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
   },
   {
     id: 'briefing-expiry', area: 'Briefings', name: 'Briefings kept 3 days',

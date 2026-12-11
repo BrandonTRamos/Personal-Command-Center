@@ -510,13 +510,14 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 0 8px 0 14px;
+  gap: 5px;
+  padding: 6px 9px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--card);
+  box-shadow: var(--surface-shadow);
 }
+.note-capture > svg { color: var(--text-2); }
 .note-capture:focus-within { border-color: var(--link); }
 .note-capture-input {
   flex: 1;
@@ -532,49 +533,80 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
   font-weight: 600;
   text-overflow: ellipsis;
 }
-.note-capture-input::placeholder { color: var(--text-2); font-weight: 500; }
+.note-capture-input::placeholder { color: var(--text-2); font-weight: 500; font-size: 13px; }
 .note-capture-research,
 .note-capture-add {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
-  height: 30px;
+  gap: 5px;
+  height: 44px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+.note-check {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--text-2);
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
   line-height: 1;
-  white-space: nowrap;
 }
-/* Stretch each pill's touch area to 44px tall without growing the bar. */
-.note-capture-research::after,
-.note-capture-add::after { content: ''; position: absolute; inset: -7px 0; }
-.note-capture-research { gap: 4px; padding: 0 11px 0 9px; background: var(--chip); color: var(--text-2); }
-.note-capture-research[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--link) 12%, var(--card));
-  color: var(--link);
+.note-capture-research[aria-pressed='true'] .note-check {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
-.note-capture-add { padding: 0 14px; background: var(--ink); color: var(--on-ink); font-weight: 800; }
+.note-capture-add { width: 44px; justify-content: center; background: var(--ink); color: var(--on-ink); border-radius: 50%; }
 .note-capture-research:active,
 .note-capture-add:active { opacity: 0.6; }
-/* Status chips under quick capture: All, Ready, Pending, Scratch, one at a time. The strip and the chips share Tasks'
-   quick-filter rules (under "Phone Tasks: one-tap filter chips"); these are Notes' own additions. */
-.notes-desktop .note-filters { margin: -6px 0; padding: 6px 0; }
-.note-filter { gap: 5px; }
-/* Ready while research or an answer hasn't been opened. */
-.note-filter[data-highlight='true'] {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--link) 12%, var(--card));
-  color: var(--link);
+/* Let a wide count or enlarged text scroll without clipping the last filter. */
+.segmented.note-filters {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  max-width: 520px;
+  background: color-mix(in srgb, var(--divider) 67%, var(--bg));
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 13px;
 }
-.note-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.note-list { display: flex; flex-direction: column; gap: 12px; }
-/* Research Dossiers (notes with findings, or long notes) at full width, with a divider over the footer. */
-.note-dossier { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 2px; }
-.note-dossier:has(.row-open:active) { background: var(--press); }
-.note-dossier .row-open { gap: 8px; min-height: 0; }
-.note-title { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.segmented.note-filters button {
+  flex: 1;
+  position: relative;
+  gap: 4px;
+  height: 36px;
+  min-width: max-content;
+  white-space: nowrap;
+  padding: 0 4px;
+  font-size: 12.5px;
+}
+.note-filters button::after { content: ''; position: absolute; inset: -4px 0; }
+.note-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--badge); }
+.note-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.note-compact-grid { display: contents; }
+.note-dossier,
+.note-mini { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 16px; }
+.note-dossier { padding-bottom: 2px; }
+.note-dossier[data-ready='true'] {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 73%, var(--card)), var(--card));
+}
+.note-list article:has(.row-open:active) { background: var(--press); }
+.note-list .row-open { justify-content: flex-start; gap: 11px; }
+.note-title,
+.note-mini-title { font-size: 18px; font-weight: 790; line-height: 1.16; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.note-byline,
+.note-open { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12px; font-weight: 750; }
+.note-byline { flex-wrap: wrap; }
+.note-byline span { margin-left: auto; color: var(--text-2); font-weight: 500; overflow-wrap: anywhere; }
+.note-open { margin-top: auto; }
 /* Long notes show their first lines; the whole note opens in the sheet. */
 .note-text {
   display: -webkit-box;
@@ -684,9 +716,10 @@ textarea.note-field { min-height: 180px; }
 .note-dossier-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .note-dossier-head .note-new { flex: none; margin-top: 2px; }
 /* With findings, the question steps back (4 lines, secondary ink); a long note on its own reads in the main ink. */
-.note-dossier .note-text { font-size: 14.5px; }
+.note-dossier .note-text { font-size: 14px; line-height: 1.55; }
 .note-dossier .note-text[data-clamp='short'] { -webkit-line-clamp: 4; color: var(--text-2); }
-.note-dossier .note-findings { gap: 4px; }
+.note-dossier .note-findings { gap: 5px; background: none; padding: 12px 0 0; border-top: 1px solid var(--divider); border-radius: 0; }
+.note-dossier .note-findings-text { line-height: 1.6; }
 .note-dossier .note-findings-who { flex-wrap: wrap; }
 .note-findings-meta { min-width: 0; }
 .note-findings-who .note-new { margin-left: auto; }
@@ -718,7 +751,7 @@ textarea.note-field { min-height: 180px; }
   box-shadow: none;
 }
 .note-ask-compact .field:focus { outline: none; box-shadow: none; }
-.note-ask-compact .field::placeholder { font-size: 14px; }
+.note-ask-compact .field::placeholder { font-size: 14px; color: var(--text-2); }
 .note-ask-send {
   display: inline-flex;
   flex: none;
@@ -735,62 +768,28 @@ textarea.note-field { min-height: 180px; }
 }
 .note-ask-send:disabled { opacity: 0.5; }
 .note-ask-send:not(:disabled):active { opacity: 0.6; }
-.note-compact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.note-mini { display: flex; min-width: 0; min-height: 116px; padding: 12px; }
-.note-mini:has(.row-open:active) { background: var(--press); }
-.note-mini:has(.row-open:focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
-.note-mini .row-open { justify-content: flex-start; align-items: flex-start; gap: 6px; min-height: 0; outline: none; }
-.note-mini-tag {
-  --badge-color: var(--text-2);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--chip);
-  color: var(--text-2);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.note-mini-tag svg { flex-shrink: 0; }
-.note-mini-tag-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.note-mini-tag[data-tone='busy'] {
-  --badge-color: var(--busy);
-  background: color-mix(in srgb, var(--badge-color) 16%, var(--card));
-  color: color-mix(in srgb, var(--badge-color) var(--badge-ink-share), var(--text));
-}
-.note-mini-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
+.note-mini-title,
+.note-mini-text { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.note-mini-title { -webkit-line-clamp: 2; }
 .note-mini-text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  overflow: hidden;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .note-mini-text[data-untitled='true'] { -webkit-line-clamp: 4; color: var(--text); }
-/* Desktop: the blocks stay in one column in order (a Dossier fills its row), and each run of short notes fills as many
-   240px+ columns as fit, so there's never a hole before a Dossier. */
-.notes-desktop .note-compact-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.notes-desktop .note-dossier .note-text,
-.notes-desktop .note-dossier .note-findings-text,
-.notes-desktop .note-dossier .note-question-text { max-width: 80ch; }
+.notes-desktop.dt-content { gap: 18px; }
+.notes-desktop .note-capture { padding: 9px 14px; gap: 12px; }
+.notes-desktop .note-capture-research { font-size: 13px; }
+.notes-desktop .note-capture-input::placeholder { font-size: 15px; }
+.notes-desktop .note-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.notes-desktop .note-list article { padding: 15px 19px; }
+.notes-desktop .note-list .note-dossier { grid-row: span 2; padding-bottom: 2px; }
+.notes-desktop .note-list .row-open { gap: 9px; }
+.notes-desktop .note-list h2 { font-size: 20px; }
+.notes-desktop .note-list p { font-size: 14.5px; }
 
 /* Compact title: a slim frosted bar with the screen's name, faded in once the large title scrolls away (iOS style).
    Positioned against .main, so it stays put while the screen scrolls under it. */
@@ -1379,11 +1378,10 @@ textarea.note-field { min-height: 180px; }
 }
 .segmented button[aria-pressed='true'] .seg-count { color: var(--text-muted); }
 
-/* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways. Notes' status
-   chips (All, Ready, Pending, Scratch), Briefings' category pills (All, News, Film, …) and House's Checklist chips
+/* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways.
+   Briefings' category pills (All, News, Film, …) and House's Checklist chips
    (All active, Needs dates, Archived) share these rules. */
 .task-filters,
-.note-filters,
 .bf-cats,
 .house-filters {
   /* A scroll box in the screen's flex column would otherwise shrink to nothing when the list is long. */
@@ -1399,11 +1397,9 @@ textarea.note-field { min-height: 180px; }
   padding: 6px 20px;
 }
 .task-filters::-webkit-scrollbar,
-.note-filters::-webkit-scrollbar,
 .bf-cats::-webkit-scrollbar,
 .house-filters::-webkit-scrollbar { display: none; }
 .task-filter,
-.note-filter,
 .bf-cat,
 .house-filter {
   position: relative;
@@ -1423,7 +1419,6 @@ textarea.note-field { min-height: 180px; }
   white-space: nowrap;
 }
 .task-filter::after,
-.note-filter::after,
 .bf-cat::after,
 .house-filter::after {
   content: '';
@@ -1431,11 +1426,9 @@ textarea.note-field { min-height: 180px; }
   inset: -6px 0;
 }
 .task-filter:active,
-.note-filter:active,
 .bf-cat:active,
 .house-filter:active { opacity: 0.6; }
 .task-filter[aria-pressed='true'],
-.note-filter[aria-pressed='true'],
 .bf-cat[aria-pressed='true'],
 .house-filter[aria-pressed='true'] {
   border-color: transparent;
@@ -2379,13 +2372,38 @@ textarea.field {
   inset: -6px 0;
 }
 
-.bf-list { padding: 0 14px; }
+.bf-library { gap: 9px; padding-top: max(18px, calc(env(safe-area-inset-top) + 8px)); }
+.bf-library .screen-head { flex-wrap: wrap; align-items: center; }
+.bf-library .muted-13 { order: 1; width: 100%; font-weight: 500; }
+.bf-feed { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.bf-list { padding: 9px 16px 6px; }
+.bf-heading {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 19px;
+  font-weight: 790;
+  letter-spacing: -0.65px;
+}
+.bf-heading span {
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.bf-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.bf-list-head .bf-day { padding-top: 0; }
+.bf-day { font-size: 12px; font-weight: 700; color: var(--text-2); padding-top: 4px; }
+.bf-list section + section { border-top: 1px solid var(--divider); }
+.bf-side-empty { padding: 12px 0; font-size: 13px; color: var(--text-2); }
 
 /* Phone category pills: the dot sits after the label. Narrower padding so All to Personal fit one line at 375px. */
 .bf-cat { gap: 5px; padding: 0 11px; }
 
 /* Desktop category tabs under Latest: one column per tab, labels kept on one line. */
-.bf-tabs { grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); }
+.bf-tabs { grid-template-columns: repeat(var(--tabs), minmax(max-content, 1fr)); }
 
 .bf-tabs button {
   display: inline-flex;
@@ -2398,40 +2416,33 @@ textarea.field {
 }
 
 .bf-tab-dot,
-.bf-hero-dot {
-  width: 6px;
-  height: 6px;
+.bf-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--badge);
 }
+.bf-dot { margin-left: 6px; vertical-align: 1px; }
 
+.bf-cover { display: block; flex: none; width: 46px; height: 40px; border-radius: 9px; }
 .bf-row {
   width: 100%;
-  min-height: 60px;
+  min-height: 64px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 11px;
+  padding: 4px 0;
   border: none;
-  border-bottom: 1px solid var(--divider);
   background: none;
   text-align: left;
+  overflow-wrap: anywhere;
 }
-
-.bf-row:last-child { border-bottom: none; }
-
-/* Level with the title's first line, however many lines the row runs to. */
-.bf-dot {
-  align-self: flex-start;
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  margin-top: 7px;
-  border-radius: 50%;
-}
-
-.bf-row[data-unread='true'] .bf-dot { background: var(--accent); }
+.bf-row + .bf-row { border-top: 1px solid var(--divider); }
+.bf-row .bf-text { gap: 1px; }
+.bf-row .bf-meta { font-size: 11.5px; font-weight: 500; }
+.bf-row .bf-title { font-size: 14.5px; font-weight: 740; letter-spacing: -0.25px; }
 
 .bf-text {
   flex: 1;
@@ -2442,101 +2453,40 @@ textarea.field {
 }
 
 .bf-title { font-size: 15px; font-weight: 600; line-height: 1.35; }
-.bf-row[data-unread='true'] .bf-title { font-weight: 800; }
-/* Read ones recede: softer than unread titles, still darker than the snippet under them. */
-.bf-row[data-unread='false'] .bf-title { color: var(--text-read); }
 .bf-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .bf-meta svg { margin-right: 3px; vertical-align: -1px; }
 
-/* A row's and the hero's opening lines from its page, two lines at most. */
-.bf-snippet,
-.bf-hero-deck {
+.bf-snippet {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
   overflow: hidden;
-}
-
-.bf-snippet {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-2);
 }
 
-/* Briefings screen: the briefing to read first, on the brief's dark card. */
 .bf-hero {
+  flex: none;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--brief-border);
-  border-radius: var(--radius);
-  background: var(--brief-bg);
-  color: var(--brief-text);
+  padding: 0;
+  overflow: hidden;
   text-align: left;
+  overflow-wrap: anywhere;
 }
-
-.bf-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.bf-hero-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--brief-label);
-}
-
-.bf-hero[data-unread='true'] .bf-hero-state { color: var(--brief-action); }
-
-.bf-hero-rt { flex-shrink: 0; color: var(--brief-text); }
-
+.bf-hero .bf-cover { width: 100%; height: 108px; padding: 8px; border-radius: 0; }
+.bf-hero-info { display: block; padding: 14px 17px 16px; }
+.bf-hero-info .bf-meta { display: block; font-size: 13px; font-weight: 500; }
 .bf-hero-title {
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  display: block;
+  font-size: 25px;
+  font-weight: 740;
+  letter-spacing: -1px;
+  margin: 6px 0;
 }
+.bf-hero-deck { display: block; color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.bf-hero-cta { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 14px; font-weight: 740; margin-top: 11px; }
 
-.bf-hero-deck {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--brief-label);
-}
-
-.bf-hero-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--brief-rule);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.bf-hero-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  color: var(--brief-label);
-}
-
-.bf-hero-meta svg { flex-shrink: 0; }
-.bf-hero-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bf-hero-cta { flex-shrink: 0; font-size: 13px; color: var(--brief-text); }
-
-/* Today screen: newest unread briefing. */
 .bf-latest {
   width: 100%;
   display: flex;
