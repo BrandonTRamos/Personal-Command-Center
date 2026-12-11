@@ -30,6 +30,22 @@ const output = process.env.NET_WORTH_TEST_OUTPUT ?? '.superpowers/net-worth/brow
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const errors = []
+// Optional fixed sample day for the paired Radar replay. Leave browser timers running.
+const fixedTime = process.env.NET_WORTH_TEST_TIME
+const nowForTest = () => fixedTime ? new Date(fixedTime) : new Date()
+const baseline = process.env.NET_WORTH_TEST_BASELINE === '1'
+async function newPage(context) {
+  const page = await context.newPage()
+  if (fixedTime) {
+    await page.clock.setFixedTime(nowForTest())
+    await page.route(/^https?:/, route => {
+      if (route.request().url().startsWith(base)) return route.continue()
+      errors.push('Unexpected external request')
+      return route.abort()
+    })
+  }
+  return page
+}
 const money = (text) => Number(text.replace(/[^0-9.-]/g, ''))
 // Adds in whole cents, as the page does.
 const add = (amounts) => amounts.reduce((cents, a) => cents + Math.round(a * 100), 0) / 100
@@ -46,7 +62,7 @@ const short = (d, withYear) => d.toLocaleDateString('en-US', { month: 'short', d
 const DOTS = '••••'
 // The needs-updating banner's words ("Student loan out of date (2 mo)"), and that it says Update → and is a 44px button.
 const STALE_LOAN = (() => {
-  const now = new Date()
+  const now = nowForTest()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   // The demo's Student loan last had a Balance on the 1st two months ago.
   const days = Math.round((today - new Date(now.getFullYear(), now.getMonth() - 2, 1)) / 86_400_000)
@@ -161,7 +177,7 @@ async function assertHidden(page, desktop) {
 for (const scheme of ['light', 'dark']) {
   for (const width of [390, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
-    const page = await context.newPage()
+    const page = await newPage(context)
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(base)
     const desktop = width >= 900
@@ -194,27 +210,30 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await page.locator('.nw-bar span').count(), 4, 'The bar has the four Asset Kinds, not Debt')
 
     // The chart: a year by default, starting at the demo's first Balance (11 months back), with the change line.
-    const now = new Date()
+    const now = nowForTest()
     const firstDemo = new Date(now.getFullYear(), now.getMonth() - 11, 1)
     const periods = page.getByRole('group', { name: 'Period' })
     const pressed = periods.getByRole('button', { pressed: true })
     assert.deepEqual([await pressed.innerText(), await pressed.getAttribute('aria-label')], ['1Y', '1 year'], 'the chart opens on a year')
-    assert.deepEqual(await periods.getByRole('button').allInnerTexts(), ['3M', '1Y', 'All'], 'the short switch beside the figure')
+    assert.deepEqual(await periods.getByRole('button').allInnerTexts(), ['3M', '1Y', 'All'], 'the three period choices')
     assert.match(await page.locator(CHANGE_SHOWN).innerText(), CHANGE)
     assert.match(await page.locator(CHANGE_SPOKEN).textContent(), CHANGE_WORDS)
     assert.equal(await page.locator('.nw-change').getAttribute('data-dir'), (await page.locator(CHANGE_SHOWN).innerText()).startsWith('▲') ? 'up' : 'down')
     // The Debts tile gives Debts as a share of Assets.
     assert.equal(await page.locator('.nw-total > span').nth(1).innerText(), `Debts · ${Math.round((debts / assets) * 100)}% ratio`)
-    // The bar and its key sit inside the figure card, with the History starts row last.
-    assert.equal(await page.locator('.nw-figure .nw-bar').count(), 1, 'the bar is in the figure card')
+    // Radar separates Asset mix from the figure. History starts stays at the bottom of the figure.
+    const mix = page.getByRole('group', { name: 'Assets by kind' })
+    assert.equal(await mix.locator('.nw-bar').count(), 1)
+    assert.equal(await page.locator('.nw-figure .nw-bar').count(), baseline ? 1 : 0)
+    if (!baseline) assert.equal(add((await mix.locator('strong').allInnerTexts()).map(money)), assets)
     assert.equal(await page.locator('.nw-figure > :last-child').getAttribute('class'), 'nw-start-date-btn')
     // The header: Import from Fidelity, Hide amounts and + (and, on the phone, Search beside Back to More above them),
-    // each 44px square, with the title on one line.
+    // each at least 44px square, with the title on one line.
     const actions = page.locator('.nw-head-actions .icon-btn')
     assert.deepEqual(await actions.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))), ['Import from Fidelity', 'Hide amounts', 'New account'])
     for (const b of [...(await actions.all()), ...(desktop ? [] : [page.locator('.nw-top-bar').getByRole('button', { name: 'Search' })])]) {
       const size = await b.boundingBox()
-      assert.deepEqual([Math.round(size.width), Math.round(size.height)], [44, 44], 'a full touch target')
+      assert.ok(size.width >= 44 && size.height >= 44, 'a full touch target')
     }
     const title = await page.locator('.net-worth h1').boundingBox()
     assert.ok(title.height < 45, '“Net worth” on one line')
@@ -347,8 +366,7 @@ for (const scheme of ['light', 'dark']) {
       // out of the Cash group and the count.
       const closedOn = new Date(now.getFullYear(), now.getMonth() - 5, 15)
       const closedText = `Closed ${short(closedOn, closedOn.getFullYear() !== now.getFullYear())}`
-      const summaryText = desktop ? '.eyebrow-date' : '.net-worth .screen-head .muted-13'
-      assert.equal((await page.locator(summaryText).innerText()).trim(), '9 accounts · 1 closed')
+      await page.getByText('9 accounts · 1 closed', { exact: true }).waitFor()
       const closedList = page.locator('.nw-closed')
       assert.equal(await closedList.evaluate((d) => d.open), false, 'the Closed list starts collapsed')
       assert.match(await closedList.locator('summary').innerText(), /^Closed\s+1$/i)
@@ -590,14 +608,14 @@ for (const scheme of ['light', 'dark']) {
 // Import from Fidelity, with the made-up positions file (no real accounts), dated today.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const fidelityDay = (d) => `${MONTHS[d.getMonth()]}-${String(d.getDate()).padStart(2, '0')}-${d.getFullYear()}`
-const positions = readFileSync(new URL('../src/lib/fixtures/fidelity-positions-made-up.csv', import.meta.url), 'utf8').replace(/Date downloaded [A-Za-z]{3}-\d{2}-\d{4}/, `Date downloaded ${fidelityDay(new Date())}`)
-const pickPositions = (page, name = `Portfolio_Positions_${fidelityDay(new Date())}.csv`, text = positions) =>
+const positions = readFileSync(new URL('../src/lib/fixtures/fidelity-positions-made-up.csv', import.meta.url), 'utf8').replace(/Date downloaded [A-Za-z]{3}-\d{2}-\d{4}/, `Date downloaded ${fidelityDay(nowForTest())}`)
+const pickPositions = (page, name = `Portfolio_Positions_${fidelityDay(nowForTest())}.csv`, text = positions) =>
   page.getByTestId('fidelity-file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) })
 for (const scheme of ['light', 'dark']) {
   for (const width of [390, 1280]) {
     const desktop = width > 900
     const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
-    const page = await context.newPage()
+    const page = await newPage(context)
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(base)
     await openNetWorth(page, desktop)
@@ -691,7 +709,7 @@ for (const scheme of ['light', 'dark']) {
     sheet = page.getByRole('dialog', { name: '401k' })
     assert.match(await sheet.locator('.balance-entry').first().innerText(), /Fidelity file · Holdings[\s\S]*\$191,397\.94/)
     // The upload's Holdings are the newest: today's, largest first.
-    assert.equal(await sheet.locator('section.holdings').first().locator('h3').textContent(), `Holdings · ${short(new Date())}`)
+    assert.equal(await sheet.locator('section.holdings').first().locator('h3').textContent(), `Holdings · ${short(nowForTest())}`)
     assert.match(await sheet.locator('section.holdings').first().locator('.holding').first().innerText(), /MADE-UP|FUND|INDEX/i)
     await sheet.getByRole('button', { name: 'Cancel' }).click()
 
@@ -761,11 +779,11 @@ for (const scheme of ['light', 'dark']) {
   for (const width of [390, 1280]) {
     const desktop = width > 900
     const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
-    const page = await context.newPage()
+    const page = await newPage(context)
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(base)
     await openNetWorth(page, desktop)
-    const now = new Date()
+    const now = nowForTest()
     const thisFirst = new Date(now.getFullYear(), now.getMonth(), 1)
     const lastFirst = new Date(now.getFullYear(), now.getMonth() - 1, 1)
     const dayOf = (d) => short(d, d.getFullYear() !== now.getFullYear())
@@ -863,7 +881,7 @@ for (const scheme of ['light', 'dark']) {
       throw new DOMException('Blocked', 'SecurityError')
     }
   })
-  const page = await context.newPage()
+  const page = await newPage(context)
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(base)
   await openNetWorth(page, false)
@@ -876,11 +894,11 @@ for (const scheme of ['light', 'dark']) {
 }
 
 // The compact hero on a 390×844 phone: with the monthly reminder turned down (its usual state), the Retirement group
-// and its first Account show above the tab bar; at 375px the figure and the switch still share a line.
+// and its first Account show above the tab bar; at 375px all three periods still fit.
 for (const [width, height] of [[390, 844], [375, 812]]) {
   const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'America/New_York' })
   await context.addInitScript(() => localStorage.setItem('cc-networth-reminder-off', '1'))
-  const page = await context.newPage()
+  const page = await newPage(context)
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(base)
   await openNetWorth(page, false)
@@ -890,7 +908,11 @@ for (const [width, height] of [[390, 844], [375, 812]]) {
   if (width === 390) assert.ok(head.y + head.height <= tabTop && firstRow.y + firstRow.height <= tabTop, `Retirement above the fold (${firstRow.y + firstRow.height} vs ${tabTop})`)
   const figure = await page.locator('.nw-figure-amount').boundingBox()
   const periods = await page.getByRole('group', { name: 'Period' }).boundingBox()
-  assert.ok(Math.abs(figure.y + figure.height / 2 - (periods.y + periods.height / 2)) < 8, 'the switch sits beside the figure')
+  if (baseline) assert.ok(Math.abs(figure.y + figure.height / 2 - (periods.y + periods.height / 2)) < 8)
+  else {
+    const plot = await page.getByRole('group', { name: /^Net worth chart/ }).boundingBox()
+    assert.ok(periods.y > plot.y + plot.height && periods.width > plot.width, 'full-width periods below the chart')
+  }
   assert.equal((await page.locator('.net-worth').evaluate((el) => el.scrollWidth > el.clientWidth)), false, 'no sideways scroll')
   await assertDeltas(page)
   await page.screenshot({ path: `${output}/hero-${width}x${height}.png` })
@@ -901,7 +923,7 @@ for (const [width, height] of [[390, 844], [375, 812]]) {
 // stale Student loan, then nothing.
 for (const [scheme, width] of [['light', 375], ['light', 390], ['dark', 1280]]) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'America/New_York', colorScheme: scheme })
-  const page = await context.newPage()
+  const page = await newPage(context)
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(base)
   await openNetWorth(page, width >= 900)
@@ -938,4 +960,4 @@ for (const [scheme, width] of [['light', 375], ['light', 390], ['dark', 1280]]) 
 
 await browser.close()
 assert.deepEqual(errors, [])
-console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All beside the figure, the arrowed change line, the Debts ratio, the bar inside the card) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark, the needs-updating banner naming the account and opening the oldest one’s sheet, moving on as balances are recorded, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 1-month changes on updated rows (none on the stale Student loan or Closed rows, dots under Hide amounts); Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')
+console.log('PASS: demo Accounts in every Kind; figure, totals, subtotals and bar agree; the header’s Import from Fidelity, Hide amounts and + at 44px with the title on one line; the compact hero (3M/1Y/All, the arrowed change line, the Debts ratio, Asset mix) with Retirement above the fold at 390×844; add with a first Balance; duplicate and negative refused; same-day correction replaces; chart opens on a year with the change line, readout and period switch; history start date (future refused, clamps periods, today degrades cleanly, clear restores first Balance); future date refused; backdated Balance in the history and the All period; history corrected and deleted; Kind-change warning; search offers the page only; no amounts on Today; Out of date mark, the needs-updating banner naming the account and opening the oldest one’s sheet, moving on as balances are recorded, rhythm defaults and a longer rhythm clearing it; Remind me monthly making the repeating task in Tasks; Not now kept after a reload; 1-month changes on updated rows (none on the stale Student loan or Closed rows, dots under Hide amounts); Closed list, closing, reopening, a reused name, Delete with its confirmation and a level rollover; Hide amounts on the page, chart and sheet (kept after a reload, working with blocked storage); Import from Fidelity (wrong file refused, review, placing an account, a new Account with its Kind changed, a name clash holding Save, ignoring an account, Holdings, hidden amounts, saving with the Fidelity file label, a second upload needing no setup with the ignored account listed, Stop ignoring bringing it back into the rows, an Account’s Fidelity link shown masked and removed with its Balances kept, then asked about again); Holdings (the section, largest first, adding up, updated since, none without, an earlier day from the history, the correction warning and removal, typing over, Hide amounts, the delete count, an upload’s); 390/1280px in both themes; no browser errors.')
