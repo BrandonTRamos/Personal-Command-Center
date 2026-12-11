@@ -1,0 +1,50 @@
+# Calendar and Tasks
+
+[Ticket 03](../../issues/03-calendar-and-tasks.md) · [Approved prototype](../../../../docs/mockups/radar/index.html) · [Playwright replay](../../../../scripts/radar/calendar-tasks.mjs)
+
+Compare the middle and right columns for appearance. The left and right columns use the same app records. The middle column uses the prototype's separate sample schedule and task list. The reference keeps the space for simulated system chrome. The browser has no safe-area inset.
+
+## Reproduce
+
+Use the [local demo setup](../../../../scripts/radar/README.md) without production outputs. From the repository root run the following commands.
+
+```sh
+node scripts/radar/calendar-tasks.mjs
+BROWSER=webkit node scripts/radar/calendar-tasks.mjs
+RADAR_OUTPUT=.superpowers/radar-03 node scripts/radar/capture.mjs Calendar Tasks
+RADAR_OUTPUT=.superpowers/radar-03 node scripts/radar/calendar-tasks.mjs details
+```
+
+The baseline is the archived source at `74bda09`. The restyled app uses the ticket 03 implementation at `956e2eb`. Each browser context starts on Friday, December 11, 2026 at 9:41 AM Eastern with stock fictional records, no saved preferences and reduced motion. The capture commands use Chromium, local Manrope and a device scale of 1. The prototype is Radar (C), at native size. No live calendar, account or notification service is involved.
+
+Use a check name as the first argument to repeat one workflow, for example `node scripts/radar/calendar-tasks.mjs phoneBooked`. The replay exercises the rendered controls. It dispatches touch sequences for swipes and holds, substitutes a browser clipboard for the success and denial paths, and cancels external clicks after observing each destination. Day changes use the browser clock and a visibility event.
+
+## Calendar
+
+| View | Before | Radar prototype | Ticket 03 |
+| --- | --- | --- | --- |
+| 390 × 844 Light | ![Calendar 390 Light baseline](./calendar-390-light-baseline.png) | ![Calendar 390 Light prototype](./calendar-390-light-prototype.png) | ![Calendar 390 Light current](./calendar-390-light-current.png) |
+| 390 × 844 Dark | ![Calendar 390 Dark baseline](./calendar-390-dark-baseline.png) | ![Calendar 390 Dark prototype](./calendar-390-dark-prototype.png) | ![Calendar 390 Dark current](./calendar-390-dark-current.png) |
+| 1216 × 844 Light | ![Calendar 1216 Light baseline](./calendar-1216-light-baseline.png) | ![Calendar 1216 Light prototype](./calendar-1216-light-prototype.png) | ![Calendar 1216 Light current](./calendar-1216-light-current.png) |
+| 1216 × 844 Dark | ![Calendar 1216 Dark baseline](./calendar-1216-dark-baseline.png) | ![Calendar 1216 Dark prototype](./calendar-1216-dark-prototype.png) | ![Calendar 1216 Dark current](./calendar-1216-dark-current.png) |
+
+## Tasks
+
+| View | Before | Radar prototype | Ticket 03 |
+| --- | --- | --- | --- |
+| 390 × 844 Light | ![Tasks 390 Light baseline](./tasks-390-light-baseline.png) | ![Tasks 390 Light prototype](./tasks-390-light-prototype.png) | ![Tasks 390 Light current](./tasks-390-light-current.png) |
+| 390 × 844 Dark | ![Tasks 390 Dark baseline](./tasks-390-dark-baseline.png) | ![Tasks 390 Dark prototype](./tasks-390-dark-prototype.png) | ![Tasks 390 Dark current](./tasks-390-dark-current.png) |
+| 1216 × 844 Light | ![Tasks 1216 Light baseline](./tasks-1216-light-baseline.png) | ![Tasks 1216 Light prototype](./tasks-1216-light-prototype.png) | ![Tasks 1216 Light current](./tasks-1216-light-current.png) |
+| 1216 × 844 Dark | ![Tasks 1216 Dark baseline](./tasks-1216-dark-baseline.png) | ![Tasks 1216 Dark prototype](./tasks-1216-dark-prototype.png) | ![Tasks 1216 Dark current](./tasks-1216-dark-current.png) |
+
+## Other views
+
+The prototype omits some of these controls. Compare the actual records and available actions in each pair.
+
+| State | Before | Ticket 03 |
+| --- | --- | --- |
+| Event notes and meeting link | ![Event notes and meeting link baseline](./sprint-390-light-baseline.png) | ![Event notes and meeting link current](./sprint-390-light-current.png) |
+| Task details and reminder | ![Task details and reminder baseline](./groceries-390-light-baseline.png) | ![Task details and reminder current](./groceries-390-light-current.png) |
+| Waiting and follow-up | ![Waiting and follow-up baseline](./waiting-390-dark-baseline.png) | ![Waiting and follow-up current](./waiting-390-dark-current.png) |
+| Confirm deletion of completed tasks | ![Confirm deletion of completed tasks baseline](./confirm-390-dark-baseline.png) | ![Confirm deletion of completed tasks current](./confirm-390-dark-current.png) |
+| Week with Sprint planning selected | ![Week with Sprint planning selected baseline](./week-1216-dark-baseline.png) | ![Week with Sprint planning selected current](./week-1216-dark-current.png) |
