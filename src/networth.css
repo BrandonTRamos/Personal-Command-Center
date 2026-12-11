@@ -1,82 +1,84 @@
 /* ---------- Net worth (More > Net worth; lazy-loaded with the page) ---------- */
 
-/* Each Kind's colour: the bar's fixed order (--series-1 to --series-4); Debt isn't in the bar and stays grey. */
-[data-kind] { --kind-color: var(--series-other); }
-[data-kind='retirement'] { --kind-color: var(--series-1); }
-[data-kind='investments'] { --kind-color: var(--series-2); }
-[data-kind='cash'] { --kind-color: var(--series-3); }
-[data-kind='property'] { --kind-color: var(--series-4); }
-.kind-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 4px; background: var(--kind-color); }
+/* Radar's series palette also marks the corresponding choices in the Account sheet. */
+:is(.net-worth [data-kind='retirement'], .account-kind-option[data-kind='retirement']) { --kind-color: #4c9b80; }
+:is(.net-worth [data-kind='investments'], .account-kind-option[data-kind='investments']) { --kind-color: #6c83cf; }
+:is(.net-worth [data-kind='cash'], .account-kind-option[data-kind='cash']) { --kind-color: #d79a46; }
+:is(.net-worth [data-kind='property'], .account-kind-option[data-kind='property']) { --kind-color: #937abb; }
+:is(.net-worth [data-kind='debt'], .account-kind-option[data-kind='debt']) { --kind-color: #c46963; }
+.kind-dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 4px; background: var(--kind-color); }
 
 .nw-empty { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .nw-empty p { max-width: 420px; line-height: 1.45; }
 
-/* Good news in green (a rise, an Asset up, a Debt paid down). In Light it's deepened towards the text so 12–13px text
-   stays readable on white; Dark's --ok already is. */
-.net-worth { --nw-good: color-mix(in srgb, var(--ok) 78%, var(--text)); }
-:root[data-theme='dark'] .net-worth { --nw-good: var(--ok); }
-
-.nw-layout { display: flex; flex-direction: column; gap: 18px; }
-
-.nw-figure { display: flex; flex-direction: column; gap: 0; padding: 14px 16px 2px; }
-/* The hero's top: the figure with the period switch beside it, and the change line under both on one line. */
-.nw-hero-header { display: flex; flex-direction: column; gap: 4px; }
-/* A figure too wide to share the line puts the switch under it rather than breaking its digits. */
-.nw-hero-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
-.nw-figure-amount { min-width: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (max-width: 380px) { .nw-figure-amount { font-size: 32px; } }
+.net-worth { --nw-good: var(--accent); }
+.net-worth.screen .title { font-size: 31px; }
+.net-worth :is(.dt-head, .screen-head) { align-items: center; flex-wrap: wrap; gap: 8px; }
+.net-worth-desktop.dt-content { gap: 20px; }
+.net-worth-desktop .dt-head .muted-13 { font-size: 14px; }
+.nw-layout { display: flex; flex-direction: column; gap: 13px; }
+.nw-overview { min-width: 0; display: flex; flex-direction: column; gap: 13px; }
+.net-worth-desktop .nw-overview { gap: 19px; }
+.nw-figure {
+  display: flex;
+  flex-direction: column;
+  padding: 17px 18px 2px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 56%, var(--card)), var(--card) 48%);
+}
+.net-worth-desktop .nw-figure { padding: 18px 21px 4px; }
+.nw-hero-header { display: flex; flex-direction: column; gap: 6px; }
+.nw-kicker { color: var(--accent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.nw-figure-amount { font-size: 34px; font-weight: 785; letter-spacing: -1.8px; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .net-worth-desktop .nw-figure-amount { font-size: 40px; }
-/* 28px pills 8px apart, so each one's touch target can be 44px wide without reaching into its neighbour's. */
-.nw-periods-mini { flex-shrink: 0; display: flex; gap: 8px; padding: 2px; border-radius: 9px; background: var(--segment-bg); }
+.nw-periods-mini { display: flex; gap: 4px; padding: 3px; margin-top: 10px; border: 1px solid var(--border); border-radius: 13px; background: var(--bg); }
 .nw-periods-mini button {
   position: relative;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 4px;
+  flex: 1;
+  min-height: 30px;
   border: none;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
   color: var(--text-2);
   font: inherit;
   font-size: 12px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  font-weight: 720;
   cursor: pointer;
 }
-/* A 44×44 touch target around each 28px pill: the middle one takes the 8px gaps on both sides, the outer ones reach
-   16px outwards (into the card's padding on the right), so no two overlap. */
-.nw-periods-mini button::after { content: ''; position: absolute; inset: -8px; }
-.nw-periods-mini button:first-child::after { inset: -8px 0 -8px -16px; }
-.nw-periods-mini button:last-child::after { inset: -8px -16px -8px 0; }
-.nw-periods-mini button[aria-pressed='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px var(--shadow); }
-:root[data-theme='dark'] .nw-periods-mini button[aria-pressed='true'] { background: var(--chip); }
-.nw-totals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
-.nw-total { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 11px; border-radius: 12px; background: var(--chip); }
-.nw-total span { font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nw-total strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nw-periods-mini button::after { content: ''; position: absolute; inset: -7px 0; }
+.nw-periods-mini button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+.nw-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--border); }
+.nw-total { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nw-total + .nw-total { padding-left: 16px; border-left: 1px solid var(--border); }
+.nw-total > span { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.nw-total strong { font-size: 18px; font-weight: 740; letter-spacing: -.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.net-worth-desktop .nw-total strong { font-size: 20px; }
+.net-worth-desktop .nw-total + .nw-total { padding-left: 24px; }
 
-/* The Asset Kinds' shares, inside the figure card under the totals. */
-.nw-kinds { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.nw-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+/* The mix follows Accounts on phones and sits under the chart on desktop. */
+.nw-kinds, .nw-groups { min-width: 0; padding: 12px 16px; }
+.net-worth-desktop :is(.nw-kinds, .nw-groups) { padding: 16px 21px; }
+.nw-layout h2 { font-size: 20px; font-weight: 770; letter-spacing: -.6px; }
+.nw-bar { display: flex; gap: 3px; height: 12px; border-radius: 20px; margin: 16px 0 10px; overflow: hidden; }
+.net-worth-desktop .nw-bar { height: 10px; margin: 12px 0 7px; }
 .nw-bar span { flex-basis: 0; min-width: 3px; background: var(--kind-color); }
-.nw-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
-.nw-key li { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.nw-key-name { color: var(--text-2); }
-.nw-key-share { font-weight: 800; font-variant-numeric: tabular-nums; }
-.net-worth-desktop .nw-key { justify-content: flex-start; gap: 6px 16px; }
-.net-worth-desktop .nw-key li { font-size: 13px; }
-
-.nw-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
-.nw-group-name { display: inline-flex; align-items: center; gap: 7px; }
-.nw-subtotal { font-size: 13px; letter-spacing: normal; color: var(--text); }
-
-.nw-list { display: flex; flex-direction: column; overflow: hidden; }
+.nw-key { list-style: none; font-variant-numeric: tabular-nums; }
+.nw-key li { display: flex; align-items: center; gap: 9px; min-height: 36px; font-size: 14px; font-weight: 600; }
+.net-worth-desktop .nw-key li { min-height: 32px; }
+.nw-key-share { font-size: 12px; color: var(--text-2); }
+.nw-key strong { margin-left: auto; overflow-wrap: anywhere; }
+.nw-accounts-title, .nw-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nw-accounts-title > span { background: var(--chip); color: var(--text-2); border-radius: 9px; padding: 2px 8px; font-size: 13px; font-weight: 750; }
+.nw-group-head { padding: 7px 0 2px; font-size: 13px; font-weight: 730; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.nw-groups section + section, .nw-closed { border-top: 1px solid var(--border); }
+.nw-symbol { display: grid; place-items: center; flex: none; width: 35px; height: 35px; border-radius: 11px; color: var(--kind-color); background: color-mix(in srgb, var(--kind-color) 14%, var(--card)); }
+.nw-list { display: flex; flex-direction: column; }
+.nw-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
 .nw-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 60px;
-  padding: 10px 12px 10px 16px;
+  gap: 8px;
+  min-height: 56px;
+  padding: 7px 0;
   border: none;
   border-top: 1px solid var(--divider);
   background: none;
@@ -88,10 +90,10 @@
 .nw-row:active { background: var(--press); }
 .nw-row > svg { flex-shrink: 0; color: var(--text-muted); }
 .nw-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.nw-row-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nw-row-meta { font-size: 12px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-row-name { font-size: 14px; font-weight: 735; overflow-wrap: anywhere; }
+.nw-row-meta { font-size: 12px; font-weight: 600; color: var(--text-2); overflow-wrap: anywhere; }
 .nw-row-figures { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
-.nw-row-amount { flex-shrink: 0; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nw-row-amount { font-size: 13.5px; letter-spacing: -.25px; font-weight: 735; font-variant-numeric: tabular-nums; }
 .nw-row-amount[data-empty='true'] { color: var(--text-muted); }
 /* The 1-month change under the Balance: green when it's good news (an Asset up, a Debt paid down), red when bad, muted
    when flat or hidden. */
@@ -130,7 +132,9 @@
 .account-error { color: var(--danger); font-weight: 600; }
 
 /* Desktop: the figure and the bar on the left, the Accounts on the right. */
-.net-worth-desktop .nw-layout { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: start; gap: 24px; }
+.net-worth-desktop .nw-layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+.net-worth-desktop .nw-row { gap: 11px; }
+.net-worth-desktop :is(.nw-row-name, .nw-row-amount) { font-size: 14.5px; }
 .net-worth-desktop .nw-row:hover { background: var(--press); }
 
 /* Net worth over time: the change line, the chart and the period switch, inside the figure card. */
@@ -142,21 +146,21 @@
 .nw-chart { position: relative; display: flex; flex-direction: column; gap: 2px; }
 /* While the chart is read, the readout covers the change line just above it, so it needs no row of its own. */
 .nw-chart-readout { position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; font-size: 13px; font-weight: 700; line-height: 22px; color: var(--text); font-variant-numeric: tabular-nums; white-space: pre; pointer-events: none; }
-.nw-chart-readout:not(:empty) { background: var(--card); }
+.nw-figure:has(.nw-chart-readout:not(:empty)) .nw-change > [aria-hidden] { visibility: hidden; }
 /* The gridlines' labels sit in a gutter on the right, clear of the line; a sideways drag reads the chart, an
    up-and-down one still scrolls the page. The bottom gridline's label reaches 8px below the plot, so the start and end
    dates sit clear of it. */
-.nw-plot { position: relative; height: 110px; margin: 14px 48px 12px 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
+.nw-plot { position: relative; height: 100px; margin: 12px 54px 5px 0; touch-action: pan-y; cursor: crosshair; outline-offset: 6px; border-radius: 4px; }
 .nw-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.net-worth-desktop .nw-plot { height: 136px; }
-.nw-line { fill: none; stroke: var(--text); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.net-worth-desktop .nw-plot { height: 114px; }
+.nw-line { fill: none; stroke: var(--nw-fill); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; }
 /* The soft fill under the line, tinted by the change: green up, red down, the text colour when flat or hidden. */
 .nw-plot svg { --nw-fill: var(--text); --nw-fill-top: 0.1; }
-.nw-plot svg[data-tone='up'] { --nw-fill: var(--ok); --nw-fill-top: 0.16; }
-.nw-plot svg[data-tone='down'] { --nw-fill: var(--danger); --nw-fill-top: 0.14; }
+.nw-plot svg[data-tone='up'] { --nw-fill: var(--accent); --nw-fill-top: 0.26; }
+.nw-plot svg[data-tone='down'] { --nw-fill: var(--danger); --nw-fill-top: 0.26; }
 .nw-fill-top { stop-color: var(--nw-fill); stop-opacity: var(--nw-fill-top); }
 .nw-fill-bottom { stop-color: var(--nw-fill); stop-opacity: 0; }
-.nw-grid { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px solid var(--divider); pointer-events: none; }
+.nw-grid { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px dashed var(--divider); pointer-events: none; }
 .nw-grid-label { position: absolute; left: calc(100% + 8px); top: -8px; line-height: 16px; font-size: 11px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .nw-crosshair { position: absolute; top: 0; bottom: 0; left: var(--x); width: 0; border-left: 1px solid var(--text-muted); pointer-events: none; }
 .nw-marker {
@@ -171,7 +175,9 @@
   box-shadow: 0 0 0 2px var(--card);
   pointer-events: none;
 }
-.nw-chart-dates { display: flex; margin-right: 48px; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.nw-plot:has(svg[data-tone='up']) .nw-marker { background: var(--accent); }
+.nw-plot:has(svg[data-tone='down']) .nw-marker { background: var(--danger); }
+.nw-chart-dates { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .nw-chart-empty { margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .nw-start-date-btn {
   display: flex;
@@ -179,7 +185,7 @@
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  margin-top: 10px;
+  margin-top: 7px;
   padding: 0 2px;
   border: none;
   border-top: 1px solid var(--divider);
@@ -208,7 +214,7 @@
 .balance-entry:active { background: var(--press); }
 .balance-entry-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .balance-entry-date { font-size: 14px; font-weight: 600; }
-.balance-entry-by { font-size: 12px; font-weight: 600; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.balance-entry-by { font-size: 12px; font-weight: 600; color: var(--text-2); overflow-wrap: anywhere; }
 .balance-entry-amount { flex-shrink: 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .balance-editor { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--chip); }
 .balance-editor-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: 10px; }
@@ -217,9 +223,9 @@
 @media (hover: hover) { .balance-entry:hover { background: var(--press); } }
 
 /* Out of date (issue 03): a marker and the words together, never colour alone. */
-.nw-stale { display: flex; align-items: center; gap: 4px; color: var(--text); font-weight: 700; }
+.nw-stale { display: flex; align-items: center; gap: 4px; color: var(--danger); font-weight: 700; }
 .nw-stale svg { flex-shrink: 0; }
-.nw-stale-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nw-stale-text { min-width: 0; }
 /* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update →). */
 .nw-needs-update {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -269,7 +275,11 @@
 .nw-top-bar .more-back { margin: 0 0 0 -6px; }
 /* The header's Import from Fidelity, Hide amounts and + buttons; 6px apart on the phone so the title never wraps. */
 .nw-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.net-worth-desktop .nw-head-actions { gap: 8px; }
+.net-worth-desktop .nw-head-actions { gap: 10px; }
+.net-worth-desktop .nw-head-actions .solid {
+  gap: 7px; width: auto; padding: 0 17px; border-radius: 12px; font-size: 14px; font-weight: 740;
+  box-shadow: var(--action-shadow);
+}
 .nw-head-actions .icon-btn { cursor: pointer; }
 .nw-head-actions .icon-btn[data-active='true'] {
   border-color: color-mix(in srgb, var(--ink) 55%, var(--border));

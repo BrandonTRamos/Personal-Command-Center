@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { chartDay, chartGeometry, nearestPoint, pointLabel, type ChangeDirection, type ChartPoint } from '../lib/netWorthChart'
 
-// The plot's own coordinates; the SVG stretches to the card (the line keeps its 2px with non-scaling-stroke), and the
+// The plot's own coordinates; the SVG stretches to the card (the line keeps its 3px with non-scaling-stroke), and the
 // labels, marker and crosshair are HTML placed by percent so text never stretches.
 const WIDTH = 1000
 const HEIGHT = 100
@@ -11,12 +11,12 @@ type Props = {
   today: string
   /** Hide amounts: gridline labels and the readout's amount as dots. */
   hidden?: boolean
-  /** Tints the soft fill under the line: up green, down red, flat (and hidden) the text colour. The line stays --text. */
+  /** Tints the line and its fill. Green up, red down, neutral when flat or hidden. */
   tone?: ChangeDirection
 }
 
 /**
- * Net worth over the chosen period: one line in the text colour over a soft fill, with light gridlines. Touching (and dragging) or
+ * Net worth over the chosen period: a line over a soft fill, with light gridlines. Touching (and dragging) or
  * hovering shows the date and Net worth at the nearest point; arrow keys step through the points.
  */
 export function NetWorthChart({ points, today, hidden = false, tone = 'flat' }: Props) {
