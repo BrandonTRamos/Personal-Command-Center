@@ -1,0 +1,115 @@
+.dt-side,
+.dt-side nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dt-side {
+  flex: 0 0 84px;
+  padding: 22px 0;
+  background: var(--rail);
+  border-right: 1px solid var(--border);
+}
+
+.dt-side > * { flex-shrink: 0; }
+.dt-side nav { margin-bottom: auto; }
+.dt-side nav button:nth-child(5) { margin-top: 17px; }
+.dt-side nav button:nth-child(5)::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  width: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.rail-mark { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .rail-beam {
+    transform-origin: 20px 20px;
+    animation: rail-sweep 5.2s linear infinite;
+  }
+}
+@keyframes rail-sweep {
+  from { transform: rotate(14.55deg); }
+  to { transform: rotate(374.55deg); }
+}
+
+.dt-side button,
+.rail-theme {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 11px;
+  background: none;
+  color: var(--text-2);
+}
+
+.rail-search { margin: 11px 0; }
+.rail-tools { display: grid; }
+.rail-tools button, .rail-theme { height: 44px; }
+.dt-side button:hover, .rail-theme:hover { background: var(--bg); }
+.dt-side button[aria-current] { background: var(--rail-active); color: var(--ink); }
+
+.rail-dot, .dt-side .sync-dot {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.rail-dot { background: var(--badge); }
+.dt-side .sync-row { position: relative; }
+.dt-side .sync { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.dt-side .sync-now-pill { background: none; border: none; }
+.rail-theme select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.rail-theme:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.rail-label {
+  position: absolute;
+  z-index: 5;
+  left: 68px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: min(320px, 70vw);
+  background: var(--text);
+  color: var(--bg);
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  pointer-events: none;
+  opacity: 0;
+}
+.dt-side :is(button, .rail-theme, .sync-row):hover .rail-label,
+.dt-side button:focus-visible .rail-label,
+.dt-side :is(.rail-theme, .sync-row):has(:focus-visible) .rail-label { opacity: 1; }
+
+.rail-profile {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.rail-profile > span:first-child {
+  display: grid;
+  place-items: center;
+  background: var(--tab-pill);
+  color: var(--accent);
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+/* Keep every action reachable on short windows, with labels outside the scrolling rail. */
+@media (max-height: 841px) {
+  .dt-side { overflow-y: auto; scrollbar-width: none; padding-block: 12px; }
+  .rail-label { position: fixed; left: 88px; top: 50%; }
+}

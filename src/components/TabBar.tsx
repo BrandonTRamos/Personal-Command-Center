@@ -22,10 +22,8 @@ export function TabBar({ active, onChange, dots = {} }: Props) {
             aria-current={on ? 'page' : undefined}
             onClick={() => onChange(id)}
           >
-            <span className="tab-icon">
-              <Icon size={22} strokeWidth={on ? 2 : 1.8} />
-              {dots[id] && <span className="tab-dot" aria-hidden="true" />}
-            </span>
+            <Icon size={22} strokeWidth={on ? 2.2 : 1.75} />
+            {dots[id] && <span className="tab-dot" aria-hidden="true" />}
             <span>{label}</span>
             {dots[id] && <span className="sr-only">, new</span>}
           </button>

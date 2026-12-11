@@ -1,24 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { useNow } from '../lib/now'
-import { PAGES, SECTION_LIMIT, searchAll, type SearchHit, type SearchPage, type SearchTarget, type SectionKind } from '../lib/search'
+import { PAGES, SECTION_LIMIT, searchAll, type SearchHit, type SearchTarget, type SectionKind } from '../lib/search'
 import { useNotes } from '../lib/useNotes'
 import { useOrders } from '../lib/useOrders'
 import { useSheet } from '../lib/useSheet'
-import {
-  CalendarIcon,
-  CheckSquareIcon,
-  CloseIcon,
-  HomeIcon,
-  NewspaperIcon,
-  NotesIcon,
-  PackageIcon,
-  TrendIcon,
-  SearchIcon,
-  ServerIcon,
-  SettingsIcon,
-  WrenchIcon,
-} from './Icons'
+import { ChevronRightIcon, CloseIcon } from './Icons'
 
 type Props = {
   /** Every loaded task, house jobs included. */
@@ -29,38 +16,11 @@ type Props = {
   onClose: () => void
 }
 
-type IconType = (p: { size?: number }) => ReactNode
-
-const PAGE_ICONS: Record<SearchPage, IconType> = {
-  today: HomeIcon,
-  calendar: CalendarIcon,
-  tasks: CheckSquareIcon,
-  briefings: NewspaperIcon,
-  notes: NotesIcon,
-  orders: PackageIcon,
-  netWorth: TrendIcon,
-  house: WrenchIcon,
-  aws: ServerIcon,
-  settings: SettingsIcon,
-}
-
-const KIND_ICONS: Record<Exclude<SectionKind, 'pages'>, IconType> = {
-  tasks: CheckSquareIcon,
-  events: CalendarIcon,
-  notes: NotesIcon,
-  orders: PackageIcon,
-  house: WrenchIcon,
-  briefings: NewspaperIcon,
-}
-
-const iconFor = (kind: SectionKind, target: SearchTarget): IconType =>
-  target.kind === 'page' ? PAGE_ICONS[target.page] : KIND_ICONS[kind as Exclude<SectionKind, 'pages'>]
-
 /** With nothing typed: every page, to jump straight there. */
 const GO_TO: SearchHit[] = PAGES.map((p) => ({ key: `page:${p.page}`, title: p.title, meta: p.meta, target: { kind: 'page', page: p.page } }))
 
 /**
- * Global search, opened from the search button beside the tab bar (phone) or Search / ⌘K (desktop): one box over
+ * Global search, opened from the search button in the header (phone) or Search / ⌘K (desktop): one box over
  * tasks, events, notes, orders, house jobs, briefings and the app's pages. Results come in sections, a few each
  * with "Show all"; arrow keys and Enter work on desktop. Picking one closes the sheet and opens it (`onPick`).
  */
@@ -138,14 +98,19 @@ export function SearchSheet({ tasks, events, briefings, onPick, onClose }: Props
         onClick={(e) => e.stopPropagation()}
       >
         <div className="search-head">
+          <div className="search-title">
+            <h2>Search</h2>
+            <button type="button" className="icon-btn outline" aria-label="Cancel" onClick={onClose}>
+              <CloseIcon size={20} strokeWidth={1.8} />
+            </button>
+          </div>
           <div className="task-search search-box" role="search">
-            <SearchIcon size={18} />
             <input
               ref={inputRef}
               type="text"
               inputMode="search"
               enterKeyHint="go"
-              placeholder="Search"
+              placeholder="Search tasks, events and pages"
               aria-label="Search everything"
               autoComplete="off"
               autoCorrect="off"
@@ -173,9 +138,6 @@ export function SearchSheet({ tasks, events, briefings, onPick, onClose }: Props
               </button>
             )}
           </div>
-          <button type="button" className="link-btn search-cancel" onClick={onClose}>
-            Cancel
-          </button>
         </div>
 
         <div
@@ -189,10 +151,9 @@ export function SearchSheet({ tasks, events, briefings, onPick, onClose }: Props
           {shown.map((section, s) => (
             <section key={section.kind} className="search-section" role="group" aria-label={section.label}>
               <h3 className="search-section-title">{section.label}</h3>
-              <div className="card search-list">
+              <div className="search-list">
                 {section.hits.map((hit, n) => {
                   const i = starts[s] + n
-                  const Icon = iconFor(section.kind, hit.target)
                   return (
                     <button
                       key={hit.key}
@@ -207,13 +168,11 @@ export function SearchSheet({ tasks, events, briefings, onPick, onClose }: Props
                       onMouseMove={() => i !== active && setActive(i)}
                       onClick={() => pick(hit)}
                     >
-                      <span className="search-icon">
-                        <Icon size={18} />
-                      </span>
                       <span className="search-row-text">
                         <strong>{hit.title}</strong>
                         <span data-late={hit.late || undefined}>{hit.meta}</span>
                       </span>
+                      <ChevronRightIcon size={16} strokeWidth={1.8} />
                     </button>
                   )
                 })}

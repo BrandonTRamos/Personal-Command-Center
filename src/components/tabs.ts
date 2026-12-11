@@ -1,4 +1,4 @@
-import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, WrenchIcon } from './Icons'
+import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, NotesIcon, PackageIcon, ServerIcon, TrendIcon, WrenchIcon } from './Icons'
 
 export type Tab = 'today' | 'calendar' | 'tasks' | 'house' | 'briefings'
 
@@ -13,9 +13,15 @@ const PRIMARY_TABS = [
 ] as const
 const BRIEFINGS_TAB = { id: 'briefings', label: 'Briefings', Icon: NewspaperIcon } as const
 
-const HOUSE_TAB = { id: 'house', label: 'House', Icon: WrenchIcon } as const
-
-export const TABS = [...PRIMARY_TABS, HOUSE_TAB, BRIEFINGS_TAB] as const
+export const TABS = [
+  ...PRIMARY_TABS,
+  BRIEFINGS_TAB,
+  { id: 'notes', label: 'Notes', Icon: NotesIcon },
+  { id: 'house', label: 'House', Icon: WrenchIcon },
+  { id: 'orders', label: 'Orders', Icon: PackageIcon },
+  { id: 'netWorth', label: 'Net worth', Icon: TrendIcon },
+  { id: 'aws', label: 'AWS', Icon: ServerIcon },
+] as const
 
 export const MOBILE_TABS = [...PRIMARY_TABS, BRIEFINGS_TAB, { id: 'more', label: 'More', Icon: MoreIcon }] as const
 
