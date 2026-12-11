@@ -72,7 +72,7 @@ export function AddTaskSheet({ onAdd, onClose, categories, due: startDue, dateFi
     <div className="sheet-backdrop" onClick={onClose}>
       <form
         ref={sheetRef}
-        className={dateFirst ? 'sheet add-task-date-first' : 'sheet'}
+        className={dateFirst ? 'sheet task-sheet add-task-date-first' : 'sheet task-sheet'}
         role="dialog"
         aria-modal="true"
         aria-label="Add task"

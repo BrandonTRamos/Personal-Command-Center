@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-11
 
 ### Changed
+- Calendar highlights the selected day in the phone week strip and shows the current time beside the timeline. On desktop, the week controls sit inside the grid card alongside the event details panel.
+- Tasks groups work into cards with counts. Desktop rows show priority, source and date added under the title. The completed total appears once the full history is available.
 - Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 

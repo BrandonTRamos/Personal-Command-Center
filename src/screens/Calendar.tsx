@@ -14,7 +14,6 @@ import {
   fromISODate,
   longDayTitle,
   monthLong,
-  monthShort,
   startOfDay,
   startOfWeek,
   toISODate,
@@ -23,6 +22,7 @@ import {
 } from '../lib/dates'
 import {
   blockStyle,
+  clockLabel,
   freeGaps,
   gapLabel,
   gapStyle,
@@ -202,17 +202,10 @@ export function Calendar({ events, sync, initialDay }: Props) {
     <div ref={screenRef} className="screen cal-screen">
       <header ref={headRef} className="cal-head">
         <div className="cal-top">
-          <h1 className="cal-month">
-            {/* Another year adds the year, so the month is shortened to leave room for the buttons ("Sep 2027"). */}
-            {selected.getFullYear() !== now.getFullYear() ? (
-              <>
-                {monthShort(selected)}
-                <span> {selected.getFullYear()}</span>
-              </>
-            ) : (
-              monthLong(selected)
-            )}
-          </h1>
+          <div>
+            <h1 className="title">Calendar</h1>
+            <div className="cal-month">{monthLong(selected)} {selected.getFullYear()}</div>
+          </div>
           <div className="cal-actions">
             {!isToday && (
               <button type="button" className="cal-today" onClick={() => select(now)}>
@@ -239,109 +232,111 @@ export function Calendar({ events, sync, initialDay }: Props) {
           </div>
         </div>
 
-        <div
-          className="week-strip"
-          key={toISODate(weekStart)}
-          data-slide={slide ?? undefined}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-        >
-          {days.map((d) => {
-            const key = toISODate(d)
-            return (
-              <button
-                key={key}
-                type="button"
-                className="day"
-                aria-pressed={key === selectedKey}
-                data-today={key === todayKey}
-                aria-label={`${weekdayLong(d)} ${d.getDate()}${key === todayKey ? ', today' : ''}`}
-                onClick={() => select(d)}
-              >
-                <span className="day-label">{weekdayShort(d)}</span>
-                <span className="day-num">{d.getDate()}</span>
-                <span className="day-dot" data-on={hasEvents.has(key)} aria-hidden="true" />
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="cal-day">
-          <h2>{longDayTitle(selected)}</h2>
-          <button
-            type="button"
-            className="cal-sync-pill"
-            data-tone={pill.tone}
-            data-syncing={syncControl.syncing || undefined}
-            disabled={syncControl.syncing}
-            aria-label={pill.label}
-            title={pill.label}
-            onClick={() => void syncControl.syncNow()}
-          >
-            {syncControl.syncing ? (
-              <RefreshIcon size={12} strokeWidth={2.4} />
-            ) : pill.tone !== 'idle' ? (
-              <span className="cal-sync-dot" aria-hidden="true" />
-            ) : null}
-            <span>{pill.text}</span>
-          </button>
-        </div>
-
-        <div className="cal-filters" role="group" aria-label="Filter by calendar">
-          <button
-            type="button"
-            className="cal-filter"
-            aria-pressed={calendarFilter === null}
-            onClick={() => setCalendarFilter(null)}
-          >
-            {calendarFilter === null && unfilteredDayEvents.length > 0 ? `All · ${unfilteredDayEvents.length}` : 'All'}
-          </button>
-          {CALENDAR_NAMES.map((name) => {
-            const active = calendarFilter === name
-            return (
-              <button
-                key={name}
-                type="button"
-                className="cal-filter"
-                aria-pressed={active}
-                onClick={() => setCalendarFilter(active ? null : name)}
-              >
-                <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
-                <span>{active ? `${name} · ${dayEvents.length}` : name}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {hiddenByFilter && (
-          <div className="cal-filter-empty" role="status">
-            <span>No {calendarFilter} events this day</span>
-            <span aria-hidden="true">·</span>
-            <button type="button" className="cal-filter-reset" onClick={() => setCalendarFilter(null)}>
-              Show all
+        <div className="cal-panel">
+          <div className="cal-day">
+            <h2>{longDayTitle(selected)}</h2>
+            <button
+              type="button"
+              className="cal-sync-pill"
+              data-tone={pill.tone}
+              data-syncing={syncControl.syncing || undefined}
+              disabled={syncControl.syncing}
+              aria-label={pill.label}
+              title={pill.label}
+              onClick={() => void syncControl.syncNow()}
+            >
+              {syncControl.syncing ? (
+                <RefreshIcon size={12} strokeWidth={2.4} />
+              ) : pill.tone !== 'idle' ? (
+                <span className="cal-sync-dot" aria-hidden="true" />
+              ) : null}
+              <span>{pill.text}</span>
             </button>
           </div>
-        )}
 
-        {allDay.length > 0 && (
-          <div className="cal-allday">
-            <span className="cal-gutter-label">All day</span>
-            <div className="cal-allday-list">
-              {allDay.map((e) => (
+          <div
+            className="week-strip"
+            key={toISODate(weekStart)}
+            data-slide={slide ?? undefined}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
+            {days.map((d) => {
+              const key = toISODate(d)
+              return (
                 <button
-                  key={e.id}
+                  key={key}
                   type="button"
-                  className="cal-allday-ev"
-                  {...mergedAttr(e)}
-                  style={eventColors(e) as CSSProperties}
-                  onClick={() => setOpenEvent(e)}
+                  className="day"
+                  aria-pressed={key === selectedKey}
+                  data-today={key === todayKey}
+                  aria-label={`${weekdayLong(d)} ${d.getDate()}${key === todayKey ? ', today' : ''}`}
+                  onClick={() => select(d)}
                 >
-                  {e.title}
+                  <span className="day-label">{weekdayShort(d)}</span>
+                  <span className="day-num">{d.getDate()}</span>
+                  <span className="day-dot" data-on={hasEvents.has(key)} aria-hidden="true" />
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
-        )}
+
+          <div className="cal-filters" role="group" aria-label="Filter by calendar">
+            <button
+              type="button"
+              className="cal-filter"
+              aria-pressed={calendarFilter === null}
+              onClick={() => setCalendarFilter(null)}
+            >
+              {calendarFilter === null && unfilteredDayEvents.length > 0 ? `All · ${unfilteredDayEvents.length}` : 'All'}
+            </button>
+            {CALENDAR_NAMES.map((name) => {
+              const active = calendarFilter === name
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className="cal-filter"
+                  aria-pressed={active}
+                  onClick={() => setCalendarFilter(active ? null : name)}
+                >
+                  <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
+                  <span>{active ? `${name} · ${dayEvents.length}` : name}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {hiddenByFilter && (
+            <div className="cal-filter-empty" role="status">
+              <span>No {calendarFilter} events this day</span>
+              <span aria-hidden="true">·</span>
+              <button type="button" className="cal-filter-reset" onClick={() => setCalendarFilter(null)}>
+                Show all
+              </button>
+            </div>
+          )}
+
+          {allDay.length > 0 && (
+            <div className="cal-allday">
+              <span className="cal-gutter-label">All day</span>
+              <div className="cal-allday-list">
+                {allDay.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    className="cal-allday-ev"
+                    {...mergedAttr(e)}
+                    style={eventColors(e) as CSSProperties}
+                    onClick={() => setOpenEvent(e)}
+                  >
+                    {e.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </header>
 
       <DaySwipe onStep={(dir) => select(addDays(selected, dir))}>
@@ -397,7 +392,11 @@ export function Calendar({ events, sync, initialDay }: Props) {
                 </div>
               )
             })}
-            {nowAt !== null && <div ref={nowRef} className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true" />}
+            {nowAt !== null && (
+              <div ref={nowRef} className="cal-now" style={{ top: `${nowAt}%` }} aria-hidden="true">
+                <span>{clockLabel(now.getHours() * 60 + now.getMinutes())}</span>
+              </div>
+            )}
           </div>
         </div>
       </DaySwipe>

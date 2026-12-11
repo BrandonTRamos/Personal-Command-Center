@@ -505,7 +505,7 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Phone: a day view with an hour-by-hour timeline under a pinned week strip, header sync pill, calendar filter chips, inline Join links and merged-calendar badges, free focus-gap boxes, and a floating Back to now pill; desktop: a week grid. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
+    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week grid with the selected event and calendar filters in a separate panel. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal, plus every subscribed holiday calendar as Holidays and contacts\' birthdays (birthday events on the primary calendar, or the older Birthdays calendar) as Birthdays.',
@@ -784,7 +784,7 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Overdue / Today / Tomorrow / This week … groups. Desktop has a search box matching every word; the phone has Upcoming / Waiting / Done tabs with counts, one-tap All, High and category filter chips, a count on each group heading and Move to Today on Overdue. On the phone each row is the title, a quiet details line and the due date in a chip on the right; tapping it opens the task.',
+    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to Today. Desktop has search, row controls, Quick add and source filters. The completed total waits for the full history.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',
@@ -794,7 +794,7 @@ const FEATURES = [
       'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
       'Desktop Quick add: its Due date follows today (moving on at midnight while the tab stays open) until a date is picked (quickAddDue).',
     ],
-    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/screens/Tasks.tsx', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx'],
+    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx'],
   },
   {
     id: 'reorder', area: 'Tasks', name: 'Drag to reorder',

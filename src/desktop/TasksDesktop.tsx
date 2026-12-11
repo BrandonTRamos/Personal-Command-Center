@@ -18,7 +18,7 @@ import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { chooseDue, initialDue, quickAddDue } from '../lib/quickAdd'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { reminderLabel, type Reminder } from '../lib/taskTime'
+import type { Reminder } from '../lib/taskTime'
 import {
   GROUP_ORDER,
   addedLabel,
@@ -36,6 +36,7 @@ import {
 } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
+import '../screens/tasks.css'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
 
@@ -111,7 +112,8 @@ export function TasksDesktop({
   const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) =>
     a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b),
   )
-  const pool = (showDone ? tasks.filter((t) => t.done) : showWaiting ? waiting : open).filter(
+  const completed = tasks.filter((t) => t.done)
+  const pool = (showDone ? completed : showWaiting ? waiting : open).filter(
     (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now),
   )
   const groups = (
@@ -121,7 +123,7 @@ export function TasksDesktop({
         ? waitingGroups(pool, today)
         : GROUP_ORDER.map((name) => ({ name, items: sortTasks(pool.filter((t) => groupOf(t, now) === name)) }))
   ).filter((g) => g.items.length > 0)
-  // The last column: completed day, follow-up day while waiting, else due.
+  // The date beside each row is the completion day, follow-up day while waiting, or due date.
   const dateColumn = (t: Task) => {
     if (t.done) return doneLabel(t, now)
     if (!showWaiting) return dueLabel(t, now)
@@ -164,25 +166,20 @@ export function TasksDesktop({
   }
 
   return (
-    <div className="dt-content">
+    <div className="dt-content dt-tasks">
       <header className="dt-head">
-        <div className="stack-6">
-          <div className="eyebrow-date">{summary}</div>
-          <h1 className="title">Tasks</h1>
-        </div>
-        <div className="dt-actions">
-          {/* Only once every completed task is loaded, so "all" means all. */}
-          {showDone && allCompleted && tasks.some((t) => t.done) && (
-            <button type="button" className="pill danger" onClick={onClearCompleted}>
-              Delete all completed
-            </button>
-          )}
-          <div className="segmented three dt-segmented" role="group" aria-label="Filter">
+        <h1 className="title">Tasks</h1>
+        <div className="eyebrow-date">{summary}</div>
+      </header>
+
+      <div className="dt-split">
+        <section className="tb task-groups" aria-label="Task list">
+          <div className="segmented three task-tabs" role="group" aria-label="Filter">
             <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
-              Upcoming
+              Upcoming <span>{open.length}</span>
             </button>
             <button type="button" aria-pressed={showWaiting} onClick={() => setFilter('waiting')}>
-              Waiting
+              Waiting <span>{waiting.length}</span>
               {followUps > 0 && (
                 <>
                   <span className="bf-tab-dot" aria-hidden="true" />
@@ -198,31 +195,23 @@ export function TasksDesktop({
                 onLoadCompleted()
               }}
             >
-              Completed
+              Completed {allCompleted && <span>{completed.length}</span>}
             </button>
           </div>
-        </div>
-      </header>
-
-      <div className="dt-split">
-        <section className="card tb" aria-label="Task list">
           <div className="tb-search">
             <TaskSearch value={query} onChange={setQuery} />
           </div>
-          <div className="tb-row tb-head">
-            <span />
-            <span>Task</span>
-            <span className="c-priority">Priority</span>
-            <span className="c-source">Source</span>
-            <span className="c-added">Added</span>
-            <span className="tb-due">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'}</span>
-            <span />
-          </div>
+          {/* Only once every completed task is loaded, so "all" means all. */}
+          {showDone && allCompleted && tasks.some((t) => t.done) && (
+            <button type="button" className="pill danger" onClick={onClearCompleted}>
+              Delete all completed
+            </button>
+          )}
           {groups.map((g) => (
-            <div key={g.name}>
-              <h3 className="tb-group" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
-                {g.name} · {g.items.length}
-              </h3>
+            <div key={g.name} className="card task-panel">
+              <h2 aria-label={`${g.name} · ${g.items.length}`}>
+                {g.name} <span>{g.items.length}</span>
+              </h2>
               {g.items.map((t) => (
                 <div key={t.id} className="tb-row">
                   <label className="check">
@@ -237,33 +226,28 @@ export function TasksDesktop({
                     <span className={t.done ? 'done-text' : undefined}>
                       <Linkify text={t.title} />
                     </span>
-                    {(t.repeat || t.category || reminderLabel(t) || isWaiting(t)) && (
-                      <span className="tb-tagline">
-                        <WaitingTag task={t} now={now} />
-                        {!showWaiting && <FollowUpTag task={t} now={now} />}
-                        <RepeatTag task={t} />
-                        <ReminderTag task={t} />
-                        <CategoryTag task={t} />
-                      </span>
-                    )}
+                    <span className="tb-tagline">
+                      <WaitingTag task={t} now={now} />
+                      {!showWaiting && <FollowUpTag task={t} now={now} />}
+                      <RepeatTag task={t} />
+                      <ReminderTag task={t} />
+                      <CategoryTag task={t} />
+                      {priorityOf(t) === 'normal' ? 'Normal' : <PriorityTag task={t} />}
+                      <span>{sourceOf(t)}</span>
+                      {t.createdAt && <span>Added {addedLabel(t, now)}</span>}
+                    </span>
                     {taskNotes(t) && (
                       <span className="row-sub">
                         <Linkify text={taskNotes(t)} />
                       </span>
                     )}
                   </RowOpen>
-                  <span className="tb-src c-priority">
-                    {priorityOf(t) === 'normal' ? <span className="tb-you">Normal</span> : <PriorityTag task={t} />}
-                  </span>
-                  <span className="tb-src c-source">
-                    {t.source ? <span className="tag">{t.source}</span> : <span className="tb-you">You</span>}
-                  </span>
-                  <span className="tb-added c-added">{addedLabel(t, now)}</span>
                   <span
                     className="tb-due"
                     data-overdue={isOverdue(t, now)}
                     data-follow-up={showWaiting && followUpOn(t, today, true)}
                   >
+                    <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
                     {dateColumn(t)}
                   </span>
                   <RowActions
