@@ -73,7 +73,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
     <div className="sheet-backdrop" onClick={onClose}>
       <form
         ref={sheetRef}
-        className="sheet wide"
+        className="sheet wide task-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Task details"

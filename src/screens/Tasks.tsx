@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { NotesIcon, PlusIcon } from '../components/Icons'
+import { ChevronRightIcon, NotesIcon, PlusIcon } from '../components/Icons'
 import type { Task, Waiting } from '../data/types'
 import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
@@ -35,6 +35,7 @@ import {
 } from '../lib/tasks'
 import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
+import './tasks.css'
 
 type Filter = 'upcoming' | 'waiting' | 'done'
 
@@ -174,7 +175,7 @@ export function Tasks({
   }
 
   return (
-    <div className="screen stack-18">
+    <div className="screen tasks-screen">
       <NavTitle title="Tasks" shown={!titleInView} />
       <header className="screen-head">
         <div className="stack-6">
@@ -184,10 +185,10 @@ export function Tasks({
           <div className="muted-13">{summary}</div>
         </div>
         <div className="screen-top-actions">
+          <SearchButton />
           <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
             <PlusIcon />
           </button>
-          <SearchButton />
         </div>
       </header>
 
@@ -216,6 +217,7 @@ export function Tasks({
           }}
         >
           Done
+          {allCompleted && <span className="seg-count">{completed.length}</span>}
         </button>
       </div>
 
@@ -259,12 +261,12 @@ export function Tasks({
         </div>
       )}
 
-      <div className="stack-16">
+      <div className="task-groups">
         {visible.map((g) => (
-          <section key={g.name} className="stack-6">
+          <section key={g.name} className="card task-panel">
             <div className="group-head-row">
-              <h2 className="group-head" data-overdue={g.name === 'Overdue'} data-follow-up={g.name === 'Follow up'}>
-                {g.name} · {g.items.length}
+              <h2 aria-label={`${g.name} · ${g.items.length}`}>
+                {g.name} <span>{g.items.length}</span>
               </h2>
               {g.name === 'Overdue' && movableOverdue.length > 0 && (
                 <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>
@@ -276,7 +278,7 @@ export function Tasks({
                 where the list is only part of the group). The order is shared with Today. */}
             <ReorderList
               items={g.items}
-              className="card list"
+              className="task-list"
               enabled={filter === 'upcoming' && quickFilter === null}
               onReorder={onReorder}
               row={(t, reorder) => (
@@ -294,6 +296,7 @@ export function Tasks({
                       <Linkify text={t.title} />
                     </span>
                     <TaskRowDetails task={t} now={now} />
+                    <ChevronRightIcon className="task-arrow" size={14} />
                   </RowOpen>
                   {dueChip(t) && (
                     <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />

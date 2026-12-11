@@ -4,7 +4,7 @@ import { AccountSheet } from '../components/AccountSheet'
 import { holdingsCount } from '../lib/holdings'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, PlusIcon, RepeatIcon, UploadIcon } from '../components/Icons'
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, EyeOffIcon, HomeIcon, NewspaperIcon, PlusIcon, RepeatIcon, ServerIcon, TrendIcon, UploadIcon } from '../components/Icons'
 import { Money } from '../components/Money'
 import { NavTitle } from '../components/NavTitle'
 import { NetWorthChart } from '../components/NetWorthChart'
@@ -24,7 +24,6 @@ import {
   formatAccountDelta,
   isDebt,
   kindLabel,
-  kindShortLabel,
   netWorthOn,
   offersReminder,
   readReminderOff,
@@ -172,11 +171,10 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
         )}
         <header className={desktop ? 'dt-head' : 'screen-head'}>
           <div className="stack-6">
-            {desktop && <div className="eyebrow-date">{summary}</div>}
             <h1 ref={titleRef} className="title">
               Net worth
             </h1>
-            {!desktop && <div className="muted-13">{summary}</div>}
+            <div className="muted-13">{summary}</div>
           </div>
           <div className="nw-head-actions">
             {(api.ready || count > 0) && (
@@ -201,6 +199,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             )}
             <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
               <PlusIcon />
+              {desktop && 'New account'}
             </button>
           </div>
           <span className="sr-only" role="status">
@@ -220,23 +219,13 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
 
         {count > 0 && (
           <div className="nw-layout">
-            <div className="nw-overview stack-16">
+            <div className="nw-overview">
               <section className="card nw-figure" aria-label="Net worth today">
                 <div className="nw-hero-header">
-                  <div className="nw-hero-top">
-                    <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
-                      <Money amount={day.netWorth} hidden={hidden} />
-                    </strong>
-                    {points.length > 1 && (
-                      <div className="nw-periods-mini" role="group" aria-label="Period">
-                        {PERIODS.map((p) => (
-                          <button key={p.id} type="button" aria-label={p.label} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
-                            {p.shortLabel}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <span className="nw-kicker">Total net worth</span>
+                  <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
+                    <Money amount={day.netWorth} hidden={hidden} />
+                  </strong>
                   {change && (
                     <span className="nw-change" data-dir={tone}>
                       <span aria-hidden="true">{change.text}</span>
@@ -245,6 +234,15 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   )}
                 </div>
                 {points.length > 1 ? <NetWorthChart points={points} today={today} hidden={hidden} tone={tone} /> : <p className="nw-chart-empty">{chartEmptyMessage(api.startDate, today)}</p>}
+                {points.length > 1 && (
+                  <div className="nw-periods-mini" role="group" aria-label="Period">
+                    {PERIODS.map((p) => (
+                      <button key={p.id} type="button" aria-label={p.label} aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
+                        {p.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="nw-totals">
                   <div className="nw-total">
                     <span>Assets</span>
@@ -259,7 +257,6 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                     </strong>
                   </div>
                 </div>
-                {day.shares.length > 0 && <KindBar shares={day.shares} compact={!desktop} />}
                 <button type="button" className="nw-start-date-btn" onClick={() => setEditingStartDate(true)}>
                   <CalendarIcon size={15} />
                   <span>History starts</span>
@@ -267,6 +264,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   <ChevronRightIcon size={16} />
                 </button>
               </section>
+              {desktop && day.shares.length > 0 && <KindBar shares={day.shares} hidden={hidden} />}
               {stale && (
                 <button type="button" className="nw-needs-update" onClick={() => setEditing({ id: stale.accountId })}>
                   <span className="nw-needs-update-text">
@@ -287,19 +285,20 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
               )}
             </div>
 
-            <div className="nw-groups stack-16">
+            <div className="card nw-groups">
+              <div className="nw-accounts-title">
+                <h2>Accounts</h2>
+                <span>{open}</span>
+              </div>
               {day.groups.map((group) => (
-                <section key={group.kind} className="stack-10" aria-label={kindLabel(group.kind)}>
-                  <h2 className="group-head nw-group-head" data-kind={group.kind}>
-                    <span className="nw-group-name">
-                      <span className="kind-dot" />
-                      {kindLabel(group.kind)}
-                    </span>
+                <section key={group.kind} aria-label={kindLabel(group.kind)}>
+                  <h3 className="nw-group-head">
+                    <span className="nw-group-name">{kindLabel(group.kind)}</span>
                     <span className="nw-subtotal">
                       <Money amount={group.total} hidden={hidden} />
                     </span>
-                  </h2>
-                  <div className="card nw-list">
+                  </h3>
+                  <div className="nw-list">
                     {group.rows.map((row) => (
                       <AccountRowButton key={row.account.id} row={row} balances={api.balances} today={today} hidden={hidden} onOpen={() => setEditing({ id: row.account.id })} />
                     ))}
@@ -313,7 +312,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                     <span className="nw-closed-count">{closed.length}</span>
                     <ChevronRightIcon size={16} />
                   </summary>
-                  <div className="card nw-list">
+                  <div className="nw-list">
                     {closed.map((account) => (
                       <button key={account.id} type="button" className="nw-row" onClick={() => setEditing({ id: account.id })}>
                         <span className="nw-row-text">
@@ -330,6 +329,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                 </details>
               )}
             </div>
+            {!desktop && day.shares.length > 0 && <KindBar shares={day.shares} hidden={hidden} />}
           </div>
         )}
       </div>
@@ -398,13 +398,11 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   )
 }
 
-/**
- * How the Assets split across Retirement, Investments, Cash and Property, with a key, inside the figure card. Debts
- * aren't in it. `compact` (the phone) shortens the names so the key fits on one line; screen readers hear them in full.
- */
-function KindBar({ shares, compact }: { shares: KindShare[]; compact: boolean }) {
+/** The same Asset subtotals as the Account groups, with each share of total Assets. */
+function KindBar({ shares, hidden }: { shares: KindShare[]; hidden: boolean }) {
   return (
-    <div className="nw-kinds" role="group" aria-label="Assets by kind">
+    <div className="card nw-kinds" role="group" aria-label="Assets by kind">
+      <h2>Asset mix</h2>
       <div className="nw-bar" aria-hidden="true">
         {shares.map((s) => (
           <span key={s.kind} data-kind={s.kind} style={{ flexGrow: s.share }} />
@@ -414,11 +412,9 @@ function KindBar({ shares, compact }: { shares: KindShare[]; compact: boolean })
         {shares.map((s) => (
           <li key={s.kind} data-kind={s.kind}>
             <span className="kind-dot" />
-            {compact && <span className="sr-only">{kindLabel(s.kind)}</span>}
-            <span className="nw-key-name" aria-hidden={compact || undefined}>
-              {compact ? kindShortLabel(s.kind) : kindLabel(s.kind)}
-            </span>
+            <span>{kindLabel(s.kind)}</span>
             <span className="nw-key-share">{percent(s.share)}</span>
+            <strong><Money amount={s.total} hidden={hidden} /></strong>
           </li>
         ))}
       </ul>
@@ -455,6 +451,18 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
   )
 }
 
+function RetirementIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h16M6.5 3.5h11" />
+      <rect x="2.5" y="10.5" width="19" height="10" rx="2" />
+      <path d="M9 14h6" />
+    </svg>
+  )
+}
+
+const kindIcons = { retirement: RetirementIcon, investments: TrendIcon, cash: ServerIcon, property: HomeIcon, debt: NewspaperIcon }
+
 /**
  * An Account: its name, where it's held and when its Balance was last updated (or, on a line of its own, the Out of
  * date mark with that date, or No balance yet, both with a marker), then the Balance with its 1-month change under it
@@ -462,10 +470,12 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
  */
 function AccountRowButton({ row, balances, today, hidden, onOpen }: { row: AccountRow; balances: Balance[]; today: string; hidden: boolean; onOpen: () => void }) {
   const { account, balance } = row
+  const KindIcon = kindIcons[account.kind]
   const status = accountStatus(account, balances, today)
   const delta = accountMonthlyDelta(account, balances, today)
   return (
     <button type="button" className="nw-row" onClick={onOpen}>
+      <span className="nw-symbol" data-kind={account.kind}><KindIcon /></span>
       <span className="nw-row-text">
         <span className="nw-row-name">{account.name}</span>
         {status.needsUpdate ? (

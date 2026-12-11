@@ -49,7 +49,7 @@ export type Slot = { col: number; cols: number }
 const FULL_WIDTH: Slot = { col: 0, cols: 1 }
 
 /** Side-by-side columns for events that overlap within one day. */
-export function layoutDay(events: CalendarEvent[]): Map<string, Slot> {
+export function layoutDay(events: CalendarEvent[], minMinutes = MIN_VISUAL_MINUTES): Map<string, Slot> {
   const sorted = [...events].sort((a, b) => a.start - b.start || a.end - b.end)
   const slots = new Map<string, Slot>()
   let cluster: { id: string; col: number }[] = []
@@ -65,7 +65,7 @@ export function layoutDay(events: CalendarEvent[]): Map<string, Slot> {
 
   for (const e of sorted) {
     if (e.start >= clusterEnd) flush()
-    const end = Math.max(e.end, e.start + MIN_VISUAL_MINUTES)
+    const end = Math.max(e.end, e.start + minMinutes)
     let col = colEnds.findIndex((c) => c <= e.start)
     if (col === -1) {
       col = colEnds.length
@@ -78,6 +78,22 @@ export function layoutDay(events: CalendarEvent[]): Map<string, Slot> {
   }
   flush()
   return slots
+}
+
+/** Desktop week geometry. The day headings, all-day row and timed grid share these tracks. */
+export const WEEK_HOUR = 51.5
+export const WEEK_PAD = 3
+export const WEEK_TARGET = 48 // a full 44px square inside rounded corners
+
+export function weekColumns(keys: string[], visible: CalendarEvent[]) {
+  const minMinutes = Math.ceil((WEEK_TARGET / WEEK_HOUR) * 60)
+  return keys.map((key) => {
+    const dayEvents = visible.filter((e) => e.date === key && !e.allDay)
+    const slots = layoutDay(dayEvents, minMinutes)
+    const lanes = Math.max(1, ...Array.from(slots.values(), (slot) => slot.cols))
+    const minimum = 1 + lanes * (WEEK_TARGET + 2 * WEEK_PAD) // include the day divider
+    return { key, dayEvents, slots, minimum }
+  })
 }
 
 /**

@@ -4,6 +4,39 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-11
+
+### Changed
+- Net worth puts the period switch below the chart and groups Accounts in one card. Asset mix shows each share and subtotal, with amounts hidden when you choose Hide amounts.
+- The AWS dashboard groups instance and deployment status in expandable cards. The cost chart and service breakdown use Radar colours in both appearances.
+- Calendar highlights the selected day in the phone week strip and shows the current time beside the timeline. On desktop, the week controls sit inside the grid card alongside the event details panel.
+- Tasks groups work into cards with counts. Desktop rows show priority, source and date added under the title. The completed total appears once the full history is available.
+- Today puts your next meeting and agent updates first on the phone. Jump to Tasks or Schedule for the selected day. On desktop, see your task progress and queue beside meetings and updates. The radar stays still with Reduce Motion.
+- Briefings now has illustrated covers and compact rows. On desktop the article opens on the left, with all earlier editions together on the right.
+- Notes now shows research status on each card, with filters below quick capture and two columns on desktop.
+- More has larger icons and room for full status lines. Settings groups controls into cards, and forms and confirmations share the same rounded design on phone and desktop. Refresh and Open TestFlight are easier to tap.
+- House shows Seasonal rhythm in every view, or Schedule coverage when there are no active Jobs for the season. On desktop, Home facts and Vendors sit beside the Job list.
+- Orders has illustrated delivery cards and colour-coded status filters. On desktop, delivery details stay beside the list while you browse.
+- Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
+- Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
+
+### Fixed
+- Long lists of all-day events scroll above the phone Calendar timeline so you can still tap meetings.
+- Overlapping events in the desktop week get wider tap areas and stay side by side.
+- Returning to the newest desktop briefing with the keyboard moves focus to the article heading.
+- The desktop All tab shows when older briefings are unread and announces how many.
+- Move to Today works even when you tap near its bottom edge above the first overdue task.
+- Briefings keeps the category strip inside the phone screen and gives every category a larger tap area.
+- Back to More stays below the phone’s top cutout in Notes, House, Orders and Net worth.
+- On the AWS cost chart, tap a date below narrow bars to see that day’s cost. The full chart stays in view.
+- When the browser blocks saved preferences, the first screen now follows the device’s appearance.
+
+### Behind the scenes
+- Added checks for task progress and delivery stages, and made both Briefings layouts count editions the same way.
+- Calendar and Briefings checks cover crowded days and keyboard reading. The update checks now use the same isolated sample files as the other comparisons.
+- Added checks for tap areas, larger text, radar pulses and reopening a briefing after it fails to load.
+- Added repeatable checks that compare navigation and Search on the same sample day before and after the redesign.
+
 ## 2026-12-08
 
 ### Behind the scenes

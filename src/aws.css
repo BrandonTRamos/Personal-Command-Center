@@ -10,30 +10,38 @@
   overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding: 20px 20px max(32px, calc(env(safe-area-inset-bottom) + 20px));
+  gap: 14px;
+  padding: 8px 18px max(32px, calc(env(safe-area-inset-bottom) + 20px));
 }
 
-.aws .reader-head .sync-now { margin-right: 4px; }
+.aws-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(14px, calc(env(safe-area-inset-top) + 8px)) 18px 0;
+}
+.aws-toolbar .link-btn { margin-left: -4px; min-height: 44px; gap: 3px; }
+.aws .sync-now-pill { color: var(--accent); height: 36px; font-size: 14px; box-shadow: var(--surface-shadow); }
+.aws-scroll .title { font-size: 31px; }
+.aws.dt-content { gap: 20px; }
+.aws .dt-head { align-items: center; }
+.aws .dt-head .muted-13 { font-size: 14px; }
 
 /* Desktop: instances and costs side by side. */
 .aws-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 32px;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
-@media (max-width: 1100px) {
-  .aws-columns { grid-template-columns: minmax(0, 1fr); }
-}
-
 /* Desktop: instances and apps share the left column. */
-.aws-column { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.aws-column { display: flex; flex-direction: column; gap: 19px; min-width: 0; }
 
-.aws-section { min-width: 0; flex-shrink: 0; }
+.aws-section { min-width: 0; flex-shrink: 0; padding: 8px 16px; }
+.aws-columns .aws-section { padding: 10px 21px; }
 
-.aws-section-content { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+.aws-section-content { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 6px; overflow-wrap: anywhere; }
 
 .aws-section-head {
   display: flex;
@@ -46,8 +54,8 @@
 
 .aws-section-head::-webkit-details-marker { display: none; }
 .aws-section-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
-.aws-section-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.aws-section-head > span { margin-left: auto; text-align: right; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.aws-section-head h2 { font-size: 20px; font-weight: 770; letter-spacing: -.6px; }
+.aws-section-head > span { margin-left: auto; overflow-wrap: anywhere; text-align: right; font-size: 12px; font-weight: 680; color: var(--text-2); }
 .aws-section-chevron { flex-shrink: 0; margin-left: auto; color: var(--text-2); }
 .aws-section-head > span + .aws-section-chevron { margin-left: 0; }
 .aws-section[open] > .aws-section-head .aws-section-chevron { transform: rotate(90deg); }
@@ -56,31 +64,33 @@
 
 /* ---------- Instances ---------- */
 
-.aws-instances { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.aws-instances { list-style: none; }
+.aws-instances li { border-top: 1px solid var(--border); }
 
 .aws-instance {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
+  gap: 3px;
+  position: relative;
+  padding: 11px 21px 11px 18px;
+  border: 0;
+  background: none;
   font: inherit;
   color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 
-.aws-instance:hover { border-color: var(--text-muted); }
+.aws-instance:hover { background: var(--press); }
 
 .aws-instance-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 .aws-instance-name {
   min-width: 0;
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 800;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 14.5px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
 }
 
 .aws-state,
@@ -94,7 +104,7 @@
 }
 
 .aws-state {
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: var(--chip);
 }
@@ -109,9 +119,12 @@
 [data-tone='ok'] > .aws-dot { background: var(--ok); }
 [data-tone='busy'] > .aws-dot { background: var(--busy); }
 [data-tone='bad'] > .aws-dot { background: var(--danger); }
-.aws-health[data-tone='bad'] { color: var(--danger); }
+.aws-state[data-tone='ok'] { background: var(--tab-pill); color: var(--accent); }
+.aws-state[data-tone='busy'] { background: color-mix(in srgb, var(--busy) 14%, var(--card)); }
+.aws-state[data-tone='bad'] { background: var(--danger-bg); color: var(--danger); }
+.aws-health[data-tone='bad'], .aws-section .sync:has([data-tone='error']) { color: var(--danger); }
 
-.aws-instance-meta { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.aws-instance-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
 
 .aws-instance-health {
   display: flex;
@@ -123,19 +136,25 @@
   color: var(--text-2);
 }
 
-.aws-instance-health .aws-health { color: var(--text); font-size: 13px; }
+.aws-instance-health .aws-health:not([data-tone='bad']) { color: var(--text); }
+.aws-instance .aws-instance-health { font-size: 12px; }
 
 .aws-instance-ids {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 2px 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.aws-instance-open { margin-left: auto; flex-shrink: 0; }
+.aws-instance .aws-state { padding: 0; background: transparent; }
+.aws-instance .aws-state .aws-dot, .aws-instance-open { position: absolute; top: 50%; transform: translateY(-50%); }
+.aws-instance .aws-state .aws-dot { left: 0; width: 10px; height: 10px; border-radius: 50%; }
+.aws-instance-open { right: 0; }
+.aws-instance:focus-visible { outline: 2px solid var(--accent); border-radius: 8px; }
 
 /* ---------- Instance sheet (src/components/InstanceSheet.tsx) ---------- */
 
@@ -143,9 +162,7 @@
 
 .aws-sheet-head h2 {
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .aws-facts {
@@ -202,7 +219,7 @@
   color: var(--text-2);
 }
 
-.aws-app-commit { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.aws-app-commit { overflow-wrap: anywhere; }
 
 /* App sheet (src/components/AppSheet.tsx) */
 
@@ -256,21 +273,30 @@
 
 /* ---------- Costs ---------- */
 
-.aws-total { padding: 18px 16px 12px; }
+.aws-section .segmented { padding: 3px; border: 1px solid var(--border); border-radius: 13px; background: var(--bg); }
+.aws-section .segmented button { position: relative; min-height: 30px; height: auto; padding: 4px; font-size: 12px; font-weight: 720; }
+.aws-section .segmented button::after { content: ''; position: absolute; inset: -7px 0; }
+.aws-section .segmented button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+.aws-section[open]:has(.aws-total) {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 56%, var(--card)), var(--card) 48%);
+}
+.aws-total { padding: 10px 0; }
+.aws-columns .aws-total-amount { font-size: 40px; }
 
-.aws-total-period { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.aws-total-period { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
 
 .aws-total-amount {
-  margin-top: 2px;
+  margin: 8px 0;
   font-size: 34px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 785;
+  letter-spacing: -1.8px;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
 .aws-total-note { font-size: 13px; font-weight: 600; color: var(--text-2); }
 
-.aws-chart { margin-top: 14px; }
+.aws-chart { margin-top: 4px; container-type: inline-size; }
 
 .aws-chart-readout {
   height: 18px;
@@ -287,7 +313,7 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
-  height: 128px;
+  height: 155px;
   margin-top: 4px;
 }
 
@@ -315,17 +341,20 @@
 }
 
 .aws-bar-fill {
-  width: min(100%, 22px);
-  border-radius: 4px 4px 0 0;
-  background: var(--segment-bg);
+  width: min(100%, 48px);
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--accent) 32%, var(--card));
 }
 
-.aws-bar[data-on] .aws-bar-fill { background: var(--ink); }
+.aws-bar[data-on] .aws-bar-fill { background: color-mix(in srgb, var(--accent) 72%, var(--card)); }
+.aws-bar[data-picked] .aws-bar-fill { background: var(--accent); }
+.aws-bar:focus-visible { outline: 2px solid var(--accent); }
 /* Today is still coming in: lighter, so it doesn't read as a cheap day. */
 .aws-bar[data-partial] .aws-bar-fill { opacity: 0.4; }
 .aws-bar[data-picked] .aws-bar-fill { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .aws-bar-label {
+  pointer-events: none;
   height: 14px;
   font-size: 11px;
   font-weight: 700;
@@ -335,11 +364,52 @@
 
 .aws-chart[data-dense] .aws-bar-label { font-size: 10px; overflow: visible; white-space: nowrap; }
 
-.aws-services { padding: 16px; }
+/* Month never fits 44px columns. A week needs 7 × 44px plus six 2px gaps. */
+.aws-days {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
 
-.aws-services h3 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+@container (min-width: 320px) {
+  .aws-chart:not([data-dense]) .aws-days { display: none; }
+}
 
-.aws-services ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.aws-days button {
+  position: relative;
+  flex: none;
+  min-width: 46px;
+  min-height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fill the rounded corners inside the border, keeping the gap between neighbours clear. */
+.aws-days button::after { content: ''; position: absolute; inset: 0; }
+.aws-days button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+.aws-days button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+.aws-services {
+  --series-1: #4c9b80;
+  --series-2: #6c83cf;
+  --series-3: #d79a46;
+  --series-4: #937abb;
+  --series-5: #c46963;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.aws-services h3 { font-size: 20px; font-weight: 770; letter-spacing: -.6px; }
+
+.aws-services ul { list-style: none; }
+.aws-services li { padding: 10px 0; border-bottom: 1px solid var(--border); }
 
 .aws-service-line {
   display: flex;
@@ -355,7 +425,7 @@
 .aws-service-amount { flex-shrink: 0; margin-left: 4px; font-variant-numeric: tabular-nums; }
 
 .aws-service-bar {
-  height: 6px;
+  height: 4px;
   margin-top: 6px;
   border-radius: 3px;
   background: var(--chip);
@@ -372,7 +442,7 @@
 .aws-services-empty { font-size: 14px; color: var(--text-2); }
 
 .aws-foot { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); line-height: 1.5; }
-.aws-foot .link { align-self: flex-start; gap: 4px; }
+.aws-foot .link { align-self: flex-start; gap: 4px; min-height: 44px; }
 .aws-note { color: var(--text); }
 .aws-note[data-tone='error'] { color: var(--danger); }
 

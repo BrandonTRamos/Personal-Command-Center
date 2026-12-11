@@ -4,6 +4,7 @@ import {
   APP_ORDER_NAMES,
   checkOrder,
   cleanStatus,
+  deliveryProgress,
   doneOrders,
   duplicateOrder,
   isLate,
@@ -19,6 +20,19 @@ import {
 const now = new Date(2026, 10, 13, 10, 0)
 const today = '2026-11-13'
 const order = (o: Partial<Order>): Order => ({ id: o.id ?? 'o', item: 'Desk lamp', status: 'ordered', ...o })
+
+describe('deliveryProgress', () => {
+  it('shows the standard stages, substitutes a delay and ends early on a return or cancellation', () => {
+    const stages = ['ordered', 'shipped', 'out_for_delivery', 'arrived']
+    expect(deliveryProgress('out_for_delivery')).toEqual({ stages, current: 2 })
+    expect(deliveryProgress('arrived')).toEqual({ stages, current: 3 })
+    expect(deliveryProgress('delayed')).toEqual({
+      stages: ['ordered', 'delayed', 'out_for_delivery', 'arrived'], current: 1,
+    })
+    expect(deliveryProgress('returned')).toEqual({ stages: ['ordered', 'returned'], current: 1 })
+    expect(deliveryProgress('cancelled')).toEqual({ stages: ['ordered', 'cancelled'], current: 1 })
+  })
+})
 
 describe('checkOrder', () => {
   it('trims fields, drops empty ones and defaults the status to ordered', () => {

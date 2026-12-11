@@ -4,12 +4,10 @@ import { EventMerge } from '../components/EventMerge'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr } from '../lib/calendars'
-import { addDays, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
+import { addDays, monthLong, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { carriedOver, fromOutlook } from '../lib/events'
 import { useNow } from '../lib/now'
-import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
-
-const ROW = 48
+import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, nowPercent, weekColumns, WEEK_HOUR, WEEK_PAD, WEEK_TARGET } from '../lib/timeline'
 
 type Props = {
   events: CalendarEvent[]
@@ -33,6 +31,8 @@ export function CalendarDesktop({ events }: Props) {
     8,
     18,
   )
+  const columns = weekColumns(keys, visible)
+  const tracks = columns.map(({ minimum }) => `minmax(${minimum}px, 1fr)`).join(' ')
   const hours = hoursBetween(first, last)
   const nowAt = nowPercent(now, first, last)
 
@@ -57,17 +57,20 @@ export function CalendarDesktop({ events }: Props) {
   }
 
   return (
-    <div className="dt-content">
+    <div className="dt-content dt-calendar">
       <header className="dt-head">
-        <div className="stack-6">
-          <div className="eyebrow-date">{weekRange(weekStart)}</div>
-          <h1 className="title">Calendar</h1>
-        </div>
+        <h1 className="title">Calendar</h1>
+        <div className="eyebrow-date">{monthLong(weekStart)} {weekStart.getFullYear()}</div>
       </header>
 
       <div className="dt-split">
-        <div className="dt-col">
-          <div className="dt-toolbar end">
+        <section
+          className="card wk"
+          aria-label="Week"
+          style={{ '--week-days': tracks } as CSSProperties}
+        >
+          <div className="dt-toolbar">
+            <h2>{weekRange(weekStart)}</h2>
             <button
               type="button"
               className="pill"
@@ -85,94 +88,88 @@ export function CalendarDesktop({ events }: Props) {
               <ChevronRightIcon size={16} />
             </button>
           </div>
-          <section className="card wk" aria-label="Week">
-            <div className="wk-grid wk-head">
-              <span />
-              {days.map((d, i) => (
-                <div key={keys[i]} className="wk-dayhead">
-                  <span className="wk-dow">{weekdayShort(d)}</span>
-                  <span className="wk-num" data-today={keys[i] === todayKey}>
-                    {d.getDate()}
-                  </span>
+          <div className="wk-grid wk-head">
+            <span />
+            {days.map((d, i) => (
+              <div key={keys[i]} className="wk-dayhead" data-today={keys[i] === todayKey}>
+                <span className="wk-dow">{weekdayShort(d)}</span>
+                <span className="wk-num">{d.getDate()}</span>
+              </div>
+            ))}
+          </div>
+
+          {visible.some((e) => e.allDay) && (
+            <div className="wk-grid wk-allday">
+              <span className="wk-allday-label">All day</span>
+              {keys.map((key) => (
+                <div key={key} className="wk-allday-col">
+                  {visible
+                    .filter((e) => e.date === key && e.allDay)
+                    .map((e) => (
+                      <button
+                        key={e.id}
+                        type="button"
+                        className="ad-pill"
+                        aria-pressed={e.id === selected?.id}
+                        {...mergedAttr(e)}
+                        style={eventColors(e) as CSSProperties}
+                        onClick={() => setPicked(e.id)}
+                      >
+                        {e.title}
+                      </button>
+                    ))}
                 </div>
               ))}
             </div>
+          )}
 
-            {visible.some((e) => e.allDay) && (
-              <div className="wk-grid wk-allday">
-                <span className="wk-allday-label">All day</span>
-                {keys.map((key) => (
-                  <div key={key} className="wk-allday-col">
-                    {visible
-                      .filter((e) => e.date === key && e.allDay)
-                      .map((e) => (
-                        <button
-                          key={e.id}
-                          type="button"
-                          className="ad-pill"
-                          aria-pressed={e.id === selected?.id}
-                          {...mergedAttr(e)}
-                          style={eventColors(e) as CSSProperties}
-                          onClick={() => setPicked(e.id)}
-                        >
-                          {e.title}
-                        </button>
-                      ))}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="wk-grid wk-body" style={{ minHeight: hours.length * ROW }}>
-              <div className="wk-lines" aria-hidden="true">
-                {hours.map((h) => (
-                  <div key={h} className="wk-line" />
-                ))}
-              </div>
-              <div className="wk-labels" aria-hidden="true">
-                {hours.map((h, i) => (
-                  <span key={h} className="tl-label" style={{ top: `${(i / hours.length) * 100}%` }}>
-                    {hourLabel(h)}
-                  </span>
-                ))}
-              </div>
-              {keys.map((key) => {
-                const dayEvents = visible.filter((e) => e.date === key && !e.allDay)
-                const slots = layoutDay(dayEvents)
-                return (
-                  <div key={key} className="wk-col" data-today={key === todayKey}>
-                    {dayEvents.map((e) => {
-                      const style = {
-                        ...blockStyle(e, first, last, slots.get(e.id), 3, 3, 38),
-                        ...eventColors(e),
-                      }
-                      return (
-                        <button
-                          key={e.id}
-                          type="button"
-                          className="ev"
-                          data-narrow={(slots.get(e.id)?.cols ?? 1) > 1}
-                          data-short={e.end - e.start < 90}
-                          aria-pressed={e.id === selected?.id}
-                          {...mergedAttr(e)}
-                          style={style as CSSProperties}
-                          onClick={() => setPicked(e.id)}
-                        >
-                          <span className="ev-title">{e.title}</span>
-                          <span className="ev-meta">{carriedOver(e) ? e.time : clockLabel(e.start)}</span>
-                        </button>
-                      )
-                    })}
-                    {key === todayKey && nowAt !== null && <div className="tl-now" style={{ top: `${nowAt}%` }} />}
-                  </div>
-                )
-              })}
+          <div className="wk-grid wk-body" style={{ minHeight: hours.length * WEEK_HOUR }}>
+            <div className="wk-lines" aria-hidden="true">
+              {hours.map((h) => (
+                <div key={h} className="wk-line" />
+              ))}
             </div>
-          </section>
-        </div>
+            <div className="wk-labels" aria-hidden="true">
+              {hours.map((h, i) => (
+                <span key={h} className="tl-label" style={{ top: `${(i / hours.length) * 100}%` }}>
+                  {hourLabel(h)}
+                </span>
+              ))}
+            </div>
+            {columns.map(({ key, dayEvents, slots }) => {
+              return (
+                <div key={key} className="wk-col" data-today={key === todayKey}>
+                  {dayEvents.map((e) => {
+                    const style = {
+                      ...blockStyle(e, first, last, slots.get(e.id), WEEK_PAD, WEEK_PAD, WEEK_TARGET),
+                      ...eventColors(e),
+                    }
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        className="ev"
+                        data-calendar={e.calendar}
+                        data-narrow={(slots.get(e.id)?.cols ?? 1) > 1}
+                        data-short={e.end - e.start < 90}
+                        aria-pressed={e.id === selected?.id}
+                        {...mergedAttr(e)}
+                        style={style as CSSProperties}
+                        onClick={() => setPicked(e.id)}
+                      >
+                        <span className="ev-title">{e.title}</span>
+                        <span className="ev-meta">{carriedOver(e) ? e.time : clockLabel(e.start)}</span>
+                      </button>
+                    )
+                  })}
+                  {key === todayKey && nowAt !== null && <div className="tl-now" style={{ top: `${nowAt}%` }} />}
+                </div>
+              )
+            })}
+          </div>
+        </section>
 
-        {/* Offset down so the panel lines up with the week grid, below the Today / arrows toolbar. */}
-        <aside className="stack-16 dt-aside-offset">
+        <aside className="stack-16">
           <section className="card side-card" aria-label="Event details">
             <div className="side-label">Event</div>
             {selected ? (

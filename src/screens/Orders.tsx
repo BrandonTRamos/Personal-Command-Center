@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Order, OrderStatus } from '../data/types'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { ArrowUpRightIcon, CheckSquareIcon, ChevronLeftIcon, ClockIcon, PlusIcon, SparkIcon, TruckIcon } from '../components/Icons'
+import { ArrowUpRightIcon, CheckSquareIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PackageIcon, PlusIcon, SparkIcon, TruckIcon } from '../components/Icons'
 import { RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
 import { OrderSheet } from '../components/OrderSheet'
@@ -10,6 +10,7 @@ import { toISODate } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { useNow } from '../lib/now'
 import {
+  deliveryProgress,
   doneOrders,
   OPEN_ORDER,
   orderLabel,
@@ -24,6 +25,13 @@ import { isAppleMobile } from '../lib/platform'
 import { useInView } from '../lib/useInView'
 import { useOrders } from '../lib/useOrders'
 import { SearchButton } from '../components/SearchButton'
+import './house-orders.css'
+import './orders.css'
+import headset from './order-headset.svg'
+import shelf from './order-shelf.svg'
+import shoe from './order-shoe.svg'
+import coffee from './order-coffee.svg'
+import phone from './order-phone.svg'
 
 type Props = {
   desktop?: boolean
@@ -44,6 +52,8 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   const [view, setView] = useState<'open' | 'done'>('open')
   // A status tile picked to show only that group.
   const [filter, setFilter] = useState<OrderStatus | null>(null)
+  // Desktop keeps the last focused parcel in view while its edit sheet is open.
+  const [focusedId, setFocusedId] = useState<string | null>(null)
   // The sheet: a new order (null id) or the one being edited.
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -57,6 +67,7 @@ export function Orders({ desktop = false, onBack, open }: Props) {
     if (order) {
       setFilter(null)
       setView(isOpenStatus(order.status) ? 'open' : 'done')
+      setFocusedId(order.id)
       setEditing({ id: order.id })
     }
   }
@@ -66,9 +77,10 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   const groups = useMemo(() => outstandingGroups(api.orders), [api.orders])
   const done = useMemo(() => doneOrders(api.orders), [api.orders])
   const shown = filter ? groups.filter((g) => g.status === filter) : groups
+  const visible = !desktop ? [] : view === 'done' ? done : shown.flatMap(group => group.orders)
+  const selected = visible.find(order => order.id === focusedId) ?? visible[0]
   const count = (status: OrderStatus) => groups.find((g) => g.status === status)?.orders.length ?? 0
   const openCount = groups.reduce((n, g) => n + g.orders.length, 0)
-
 
   useEffect(() => {
     if (!arrived) return
@@ -93,7 +105,12 @@ export function Orders({ desktop = false, onBack, open }: Props) {
       key={order.id}
       order={order}
       now={now}
-      onOpen={() => setEditing({ id: order.id })}
+      selected={selected?.id === order.id}
+      onFocus={desktop ? () => setFocusedId(order.id) : undefined}
+      onOpen={() => {
+        if (desktop) setFocusedId(order.id)
+        setEditing({ id: order.id })
+      }}
       onArrived={isOpenStatus(order.status) ? () => markArrived(order) : undefined}
     />
   )
@@ -101,109 +118,101 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   return (
     <>
       {!desktop && <NavTitle title="Orders" shown={!titleInView} />}
-      <div className={desktop ? 'dt-content orders-desktop' : 'screen stack-18'}>
+      <div className={desktop ? 'orders orders-desktop' : 'screen orders'}>
         {!desktop && onBack && (
-          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-            <ChevronLeftIcon size={20} />
-            More
-          </button>
-        )}
-        <header className={desktop ? 'dt-head' : 'screen-head'}>
-          <div className="stack-6">
-            {desktop && <div className="eyebrow-date">{summary}</div>}
-            <h1 ref={titleRef} className="title">
-              Orders
-            </h1>
-            {!desktop && <div className="muted-13">{summary}</div>}
-          </div>
-          <div className="screen-top-actions">
-            <button type="button" className="icon-btn solid" aria-label="New order" onClick={() => setEditing({ id: null })}>
-              <PlusIcon />
+          <div className="destination-back">
+            <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
+              <ChevronLeftIcon size={17} />More
             </button>
             <SearchButton />
           </div>
+        )}
+        <header className="destination-header">
+          <div><h1 ref={titleRef}>Orders</h1><p>{summary}</p></div>
+          <button type="button" className={desktop ? 'btn primary' : 'icon-btn solid'} aria-label="New order" onClick={() => setEditing({ id: null })}>
+            <PlusIcon />{desktop && 'Add order'}
+          </button>
         </header>
 
-        <div className="segmented" role="group" aria-label="Show">
-          <button type="button" aria-pressed={view === 'open'} onClick={() => setView('open')}>
-            On the way{openCount ? ` · ${openCount}` : ''}
-          </button>
-          <button type="button" aria-pressed={view === 'done'} onClick={() => setView('done')}>
-            Done{done.length ? ` · ${done.length}` : ''}
-          </button>
-        </div>
-
-        {arrived && (
-          <div className="task-undo" role="status">
-            <span>Arrived: “{orderLabel(arrived)}”</span>
-            <button type="button" onClick={undoArrived}>
-              Undo
-            </button>
-          </div>
-        )}
-
-        {view === 'open' && openCount > 0 && (
-          <div className="order-tiles" role="group" aria-label="Filter by status">
-            {OPEN_ORDER.map((status) => (
-              <button
-                key={status}
-                type="button"
-                className="order-tile"
-                data-order-status={status}
-                aria-pressed={filter === status}
-                disabled={count(status) === 0 && filter !== status}
-                onClick={() => setFilter((f) => (f === status ? null : status))}
-              >
-                <strong>{count(status)}</strong>
-                <span>
-                  <span className="order-dot" />
-                  {statusLabel(status)}
-                </span>
+        <div className="orders-layout">
+          <div className="orders-feed">
+            <div className="segmented destination-tabs" role="group" aria-label="Show">
+              <button type="button" aria-pressed={view === 'open'} onClick={() => setView('open')}>
+                On the way{openCount ? ` · ${openCount}` : ''}
               </button>
-            ))}
-          </div>
-        )}
-
-        {view === 'open' &&
-          (shown.length > 0 ? (
-            shown.map((group) => (
-              <section key={group.status} className="stack-10" aria-label={group.label}>
-                <h2 className="group-head order-group-head" data-order-status={group.status}>
-                  <span className="order-dot" />
-                  {group.label} · {group.orders.length}
-                </h2>
-                <div className="order-list">{group.orders.map(card)}</div>
-              </section>
-            ))
-          ) : (
-            api.ready && (
-              <div className="empty">
-                {filter ? (
-                  <>
-                    Nothing {statusLabel(filter).toLowerCase()} right now.{' '}
-                    <button type="button" className="link-btn order-show-all" onClick={() => setFilter(null)}>
-                      Show all
-                    </button>
-                  </>
-                ) : (
-                  'Nothing on the way. Tap + to track an order; agents can add them from your email too.'
-                )}
-              </div>
-            )
-          ))}
-
-        {view === 'done' &&
-          (done.length > 0 ? (
-            <div className="order-list">
-              {done.map((order) => desktop ? card(order) : (
-                <SwipeRow key={order.id} className="order-swipe-content" left={{ label: 'Delete', onSwipe: () => setDeleteId(order.id) }}>
-                  {card(order)}
-                </SwipeRow>
-              ))}
+              <button type="button" aria-pressed={view === 'done'} onClick={() => setView('done')}>
+                Done{done.length ? ` · ${done.length}` : ''}
+              </button>
             </div>
-          ) : (
-            api.ready && <div className="empty">Orders you mark arrived, returned or cancelled show here.</div>
-          ))}
+
+            {arrived && (
+              <div className="task-undo" role="status">
+                <span>Arrived: “{orderLabel(arrived)}”</span>
+                <button type="button" onClick={undoArrived}>
+                  Undo
+                </button>
+              </div>
+            )}
+
+            {view === 'open' && openCount > 0 && (
+              <div className="order-tiles" role="group" aria-label="Filter by status">
+                {OPEN_ORDER.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    className="order-tile"
+                    data-order-status={status}
+                    aria-pressed={filter === status}
+                    disabled={count(status) === 0 && filter !== status}
+                    onClick={() => setFilter((f) => (f === status ? null : status))}
+                  >
+                    <strong>{count(status)}</strong>
+                    <span>{statusLabel(status)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {view === 'open' &&
+              (shown.length > 0 ? (
+                shown.map((group) => (
+                  <section key={group.status} aria-label={group.label}>
+                    <h2 className="sr-only">{group.label} · {group.orders.length}</h2>
+                    <div className="order-list">{group.orders.map(card)}</div>
+                  </section>
+                ))
+              ) : (
+                api.ready && (
+                  <div className="empty">
+                    {filter ? (
+                      <>
+                        Nothing {statusLabel(filter).toLowerCase()} right now.{' '}
+                        <button type="button" className="link-btn order-show-all" onClick={() => setFilter(null)}>
+                          Show all
+                        </button>
+                      </>
+                    ) : (
+                      'Nothing on the way. Tap + to track an order; agents can add them from your email too.'
+                    )}
+                  </div>
+                )
+              ))}
+
+            {view === 'done' &&
+              (done.length > 0 ? (
+                <div className="order-list">
+                  {done.map((order) => desktop ? card(order) : (
+                    <SwipeRow key={order.id} className="order-swipe-content" left={{ label: 'Delete', onSwipe: () => setDeleteId(order.id) }}>
+                      {card(order)}
+                    </SwipeRow>
+                  ))}
+                </div>
+              ) : (
+                api.ready && <div className="empty">Orders you mark arrived, returned or cancelled show here.</div>
+              ))}
+          </div>
+          {selected && <DeliveryDetails order={selected} now={now} onArrived={() => markArrived(selected)} />}
+        </div>
       </div>
 
       {editing && (editing.id === null || editOrder) && (
@@ -237,28 +246,88 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   )
 }
 
-type CardProps = { order: Order; now: Date; onOpen: () => void; onArrived?: () => void }
+// Local illustrations for broad product categories. No image URLs or product lookups.
+const illustrations: [RegExp, string, string][] = [
+  [/\b(headphones?|headsets?)\b/i, headset, 'headset'],
+  [/\b(bookshelf|bookcase|shelving)\b/i, shelf, 'shelf'],
+  [/\b(shoes?|sneakers?|trainers?)\b/i, shoe, 'shoe'],
+  [/\bcoffee beans?\b/i, coffee, 'coffee'],
+  [/\bphone case\b/i, phone, 'phone'],
+]
 
-/** One order: item and status pill, store and order number, when it arrives, and Track / Mark arrived. */
-function OrderCard({ order, now, onOpen, onArrived }: CardProps) {
+function ParcelArt({ item }: { item: string }) {
+  const illustration = illustrations.find(([pattern]) => pattern.test(item))
+  return <span className="parcel-art" data-kind={illustration?.[2]} aria-hidden="true">
+    {illustration ? <img src={illustration[1]} alt="" /> : <PackageIcon size={32} />}
+  </span>
+}
+
+function OrderPill({ status }: { status: OrderStatus }) {
+  return <span className="order-pill"><span className="order-dot" />{statusLabel(status)}</span>
+}
+
+const storeLine = (order: Order) => [order.store, order.orderNumber && `#${order.orderNumber}`].filter(Boolean).join(' · ')
+
+function DeliveryDetails({ order, now, onArrived }: { order: Order; now: Date; onArrived: () => void }) {
+  const timing = orderTiming(order, now)
+  const open = isOpenStatus(order.status)
+  const { stages, current } = deliveryProgress(order.status)
+  return (
+    <aside className="card delivery-details" aria-label="Delivery details" data-order-status={order.status}>
+      <h2>Delivery details</h2>
+      <div className="delivery-focus">
+        <ParcelArt item={order.item} />
+        <div>
+          <OrderPill status={order.status} />
+          <h3>{order.item}</h3>
+          <small>{storeLine(order)}</small>
+        </div>
+      </div>
+      <div className="delivery-estimate">
+        <small>{open ? timing.late ? 'Original estimate' : 'Estimated delivery' : 'Status'}</small>
+        <strong data-late={timing.late}>{timing.text}</strong>
+      </div>
+      <ol aria-label="Delivery progress">
+        {stages.map((status, index) => (
+          <li key={status} data-reached={index <= current} aria-current={status === order.status ? 'step' : undefined}>
+            <span>{index <= current && <CheckIcon size={13} />}</span>
+            <div><b>{statusLabel(status)}</b>{index === current && order.carrier && <small>{order.carrier}</small>}</div>
+          </li>
+        ))}
+      </ol>
+      {open && <button className="btn primary" type="button" onClick={onArrived}><CheckIcon size={17} />Mark arrived</button>}
+    </aside>
+  )
+}
+
+type CardProps = {
+  order: Order
+  now: Date
+  selected: boolean
+  onFocus?: () => void
+  onOpen: () => void
+  onArrived?: () => void
+}
+
+function OrderCard({ order, now, selected, onFocus, onOpen, onArrived }: CardProps) {
   const timing = orderTiming(order, now)
   const track = trackingHref(order)
-  const from = [order.store, order.orderNumber && `#${order.orderNumber}`].filter(Boolean).join(' · ')
+  const from = storeLine(order)
   const shipping = [order.carrier, order.tracking].filter(Boolean).join(' · ')
   return (
-    <article className="card order-card" data-order-status={order.status} aria-label={orderLabel(order)}>
+    <article className="card order-card" onFocus={onFocus} data-selected={selected} data-order-status={order.status} aria-label={orderLabel(order)}>
       <RowOpen onOpen={onOpen}>
         <span className="order-head">
-          <span className="order-item">{order.item}</span>
-          <span className="order-pill" data-order-status={order.status}>
-            <span className="order-dot" />
-            {statusLabel(order.status)}
+          <ParcelArt item={order.item} />
+          <span className="order-copy">
+            {from && <span className="order-from">{from}</span>}
+            <strong className="order-item">{order.item}</strong>
+            <span className="order-detail">
+              <OrderPill status={order.status} />
+              <span data-late={timing.late}>{timing.text}</span>
+            </span>
           </span>
-        </span>
-        {from && <span className="order-from">{from}</span>}
-        <span className="order-eta" data-late={timing.late}>
-          <ClockIcon size={14} />
-          {timing.text}
+          <ChevronRightIcon size={17} />
         </span>
         {(shipping || order.source) && (
           <span className="order-meta">

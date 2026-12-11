@@ -51,8 +51,8 @@ export function AwsScreen({ desktop = false, onClose }: Props) {
       <div className="dt-content aws">
         <header className="dt-head">
           <div className="stack-6">
-            <div className="eyebrow-date">This account, every region</div>
             <h1 className="title">AWS</h1>
+            <div className="muted-13">This account, every region</div>
           </div>
           <RefreshButton api={api} />
         </header>
@@ -69,17 +69,17 @@ export function AwsScreen({ desktop = false, onClose }: Props) {
   return (
     <div className="reader aws" role="dialog" aria-modal="true" aria-label="AWS">
       {onClose && <EscapeCloses onClose={onClose} />}
-      <header className="reader-head">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={onClose}>
-          <ChevronLeftIcon size={24} />
+      <header className="aws-toolbar">
+        <button type="button" className="link-btn" aria-label="Back" onClick={onClose}>
+          <ChevronLeftIcon size={18} /> Back
         </button>
-        <div className="reader-title">
-          <div className="reader-name">AWS</div>
-          <div className="reader-meta">Every region</div>
-        </div>
         <RefreshButton api={api} />
       </header>
       <div className="aws-scroll">
+        <div className="stack-6">
+          <h1 className="title">AWS</h1>
+          <div className="muted-13">Every region</div>
+        </div>
         <Instances api={api} />
         <Apps api={api} />
         <Costs api={api} />
@@ -115,7 +115,7 @@ function RefreshButton({ api }: { api: AwsApi }) {
 /** Independent native disclosures start closed each time the dashboard opens. */
 function AwsSection({ title, summary, children }: { title: string; summary?: ReactNode; children: ReactNode }) {
   return (
-    <details className="aws-section">
+    <details className="card aws-section">
       <summary className="aws-section-head">
         <h2>{title}</h2>
         {summary && <span>{summary}</span>}
@@ -165,7 +165,7 @@ function InstanceCard({ rec, now, onOpen }: { rec: Instance; now: Date; onOpen: 
   const health = healthInfo(rec)
   const up = uptime(rec, now) ?? stoppedSince(rec, now)
   return (
-    <button type="button" className="card aws-instance" onClick={onOpen}>
+    <button type="button" className="aws-instance" onClick={onOpen}>
       <div className="aws-instance-top">
         <span className="aws-instance-name">{rec.name ?? rec.id}</span>
         <span className="aws-state" data-tone={state.tone}>
@@ -238,7 +238,7 @@ function AppCard({ app, now, onOpen }: { app: AmplifyApp; now: Date; onOpen: () 
   const commit = commitLine(app)
   const timing = [deployTiming(job, now), job && buildLabel(job)].filter(Boolean).join(' · ')
   return (
-    <button type="button" className="card aws-instance" onClick={onOpen}>
+    <button type="button" className="aws-instance" onClick={onOpen}>
       <div className="aws-instance-top">
         <span className="aws-instance-name">{app.name}</span>
         <span className="aws-state" data-tone={state.tone}>
@@ -340,7 +340,7 @@ function CostCards({ cost, period, slots, project }: { cost: CostSnapshot; perio
   const services = serviceBreakdown(days, 6, slots)
   return (
     <>
-      <div className="card aws-total">
+      <div className="aws-total">
         <div className="aws-total-period">
           {periodTitle(cost.asOf!, period)}
           {project !== null && ` · ${project}`}
@@ -349,7 +349,7 @@ function CostCards({ cost, period, slots, project }: { cost: CostSnapshot; perio
         {note && <div className="aws-total-note">{note}</div>}
         <DailyBars bars={chartBars(cost, period)} currency={cost.currency} />
       </div>
-      <div className="card aws-services">
+      <div className="aws-services">
         <h3>By service</h3>
         {services.length === 0 ? (
           <p className="aws-services-empty">Nothing charged.</p>
@@ -386,6 +386,7 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
   const [picked, setPicked] = useState<string | null>(null)
   const max = Math.max(...bars.map((b) => b.total ?? 0), 0.01)
   const pick = bars.find((b) => b.date === picked)
+  const dayLabel = (b: Bar) => b.total === null ? `${dayName(b.date)}: still to come` : `${dayName(b.date)}: ${money(b.total, currency)}${b.partial ? ' so far' : ''}`
   return (
     <div className="aws-chart" data-dense={bars.length > 7 || undefined} onPointerLeave={() => setPicked(null)}>
       <div className="aws-chart-readout" aria-live="polite">
@@ -396,7 +397,6 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
       <div className="aws-bars" role="list" aria-label="Cost per day">
         {bars.map((b, i) => {
           const label = barLabel(bars, i)
-          const text = b.total === null ? `${dayName(b.date)}: still to come` : `${dayName(b.date)}: ${money(b.total, currency)}${b.partial ? ' so far' : ''}`
           return (
             <button
               key={b.date}
@@ -407,8 +407,8 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
               data-partial={b.partial || undefined}
               data-picked={b.date === picked || undefined}
               disabled={b.total === null}
-              aria-label={text}
-              onPointerEnter={() => setPicked(b.date)}
+              aria-label={dayLabel(b)}
+              onPointerEnter={() => setPicked(b.total === null ? null : b.date)}
               onClick={() => setPicked(b.date)}
             >
               <span className="aws-bar-track">
@@ -418,6 +418,19 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
             </button>
           )
         })}
+      </div>
+      <div className="aws-days" role="group" aria-label="Select a cost day">
+        {bars.map(b => b.total !== null && (
+          <button
+            key={b.date}
+            type="button"
+            aria-label={dayLabel(b)}
+            aria-pressed={b.date === picked}
+            onClick={() => setPicked(b.date)}
+          >
+            {Number(b.date.slice(8))}
+          </button>
+        ))}
       </div>
     </div>
   )

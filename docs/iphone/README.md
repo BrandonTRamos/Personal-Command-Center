@@ -47,7 +47,7 @@ This pipeline was adapted from TinCan's (the Podcasts repo, read from its `main`
 ## The shell
 
 - Copied from TinCan's shell at its ticket 01: `AppDelegate.swift` and `SceneDelegate.swift`, no `Main.storyboard`. `SceneDelegate` makes `CommandViewController` (ticket 05), where our plugins are registered, as TinCan's `TinCanViewController` does.
-- **Launch screen**: `LaunchScreen.storyboard` takes the named colour `LaunchBackground` (light `#F6F6F4`, dark `#111210`, the app's backgrounds). Whether iOS shows the dark one on a phone in dark mode is unproven until the phone shows it.
+- **Launch screen**: `LaunchScreen.storyboard` takes the named colour `LaunchBackground` (light `#F6F6F4`, dark `#111210`, the original backgrounds before Radar). The bundled page uses Radar colours from first paint. Whether iOS shows the dark one on a phone in dark mode is unproven until the phone shows it.
 - **Icon**: the radar (`public/favicon.svg`) rendered at 1024 px, with no transparency (Apple refuses an icon with an alpha channel).
 - **Swift unit tests** (`AppTests` target, added in ticket 10): compiles macOS-only Swift logic (`TokenItem.swift`) and its XCTests (`ios/App/AppTests/TokenItemTests.swift`) without a simulator, host app or signing, run by the `Swift tests` job in `.github/workflows/iphone.yml` using shared schemes `App` and `AppTests`.
 - **Swift files are added to `project.pbxproj`** with the Capacitor CLI's helper, as TinCan's notes say, then tidied by hand: the short file reference form and `0920` put back.

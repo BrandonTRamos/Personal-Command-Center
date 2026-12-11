@@ -1,9 +1,10 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MouseEventHandler } from 'react'
 import type { Briefing } from '../data/types'
 import { briefingMeta, briefingTime, categoryLabel, heroLabels, type BriefingTab } from '../lib/briefings'
 import type { BriefingPreview } from '../lib/briefingPreview'
 import { useNow } from '../lib/now'
-import { ChevronRightIcon, NewspaperIcon, SparkIcon } from './Icons'
+import { BriefingCover } from './BriefingCover'
+import { ChevronRightIcon, NewspaperIcon } from './Icons'
 
 type RowProps = {
   briefing: Briefing
@@ -12,38 +13,38 @@ type RowProps = {
   showCategory?: boolean
   /** Opening lines and read time, once its page has loaded; left out until then. */
   preview?: BriefingPreview
-  onOpen: () => void
+  onOpen: MouseEventHandler<HTMLButtonElement>
 }
 
-/** One briefing in a list: unread dot, title, its opening lines, then category, agent, time and read time. */
+/** One illustrated row, with category, agent, time, read time, unread dot, title and opening lines. */
 export function BriefingRow({ briefing: b, selected, showCategory, preview, onOpen }: RowProps) {
   const category = showCategory ? categoryLabel(b.category) : undefined
   return (
     <button
       type="button"
       className="bf-row"
-      data-unread={!b.readAt}
       aria-current={selected ? 'true' : undefined}
       onClick={onOpen}
     >
-      <span className="bf-dot" aria-hidden="true" />
+      <BriefingCover category={b.category} />
       <span className="bf-text">
-        <span className="bf-title">{b.title}</span>
-        {preview?.deck && <span className="bf-snippet">{preview.deck}</span>}
         <span className="bf-meta">
           {category && `${category} · `}
-          <SparkIcon size={11} />
           {b.source} · {briefingTime(b)}
           {preview?.readMinutes != null && ` · ${preview.readMinutes} min`}
+          {!b.readAt && <span className="bf-dot" aria-hidden="true" />}
         </span>
+        <span className="bf-title">{b.title}</span>
+        {preview?.deck && <span className="bf-snippet">{preview.deck}</span>}
       </span>
+      <ChevronRightIcon size={16} className="bf-chevron" />
       {!b.readAt && <span className="sr-only">Unread</span>}
     </button>
   )
 }
 
 /**
- * Briefings screen: the briefing it leads with (`featuredBriefing`) on the brief's dark card, with its category, read
+ * Briefings screen: the briefing it leads with (`featuredBriefing`) on its illustrated cover, with its category, read
  * time and opening lines once its page has loaded.
  */
 export function BriefingHero({
@@ -57,32 +58,30 @@ export function BriefingHero({
 }) {
   const now = useNow()
   const unread = !b.readAt
+  const category = categoryLabel(b.category)
   const { status, byline } = heroLabels(b, now)
   return (
-    <button type="button" className="bf-hero" data-unread={unread} onClick={onOpen}>
-      <span className="bf-hero-top">
-        <span className="bf-hero-state">
-          {unread && <span className="bf-hero-dot" aria-hidden="true" />}
-          {status}
+    <button type="button" className="card bf-hero" onClick={onOpen}>
+      <BriefingCover category={b.category} />
+      <span className="bf-hero-info">
+        <span className="bf-meta">
+          <span className="sr-only">{status}</span>
+          {category && <span aria-hidden="true">{category} · </span>}
+          {byline}
+          {preview?.readMinutes != null && ` · ${preview.readMinutes} min read`}
+          {unread && <span className="bf-dot" aria-hidden="true" />}
         </span>
-        {preview?.readMinutes != null && <span className="bf-hero-rt">{preview.readMinutes} min read</span>}
-      </span>
-      <span className="bf-hero-title">{b.title}</span>
-      {preview?.deck && <span className="bf-hero-deck">{preview.deck}</span>}
-      <span className="bf-hero-foot">
-        <span className="bf-hero-meta">
-          <SparkIcon size={12} />
-          <span>{byline}</span>
-        </span>
-        <span className="bf-hero-cta" aria-hidden="true">
-          Read →
+        <span className="bf-hero-title">{b.title}</span>
+        {preview?.deck && <span className="bf-hero-deck">{preview.deck}</span>}
+        <span className="bf-hero-cta">
+          Read briefing <span aria-hidden="true">→</span>
         </span>
       </span>
     </button>
   )
 }
 
-/** Desktop: News / Film / Social / Personal switch for the briefings under Latest, with a dot on tabs holding unread ones. */
+/** Desktop: All / News / Film / Social / Personal switch for the briefings under Latest, with a dot on tabs holding unread ones. */
 export function BriefingTabs({
   tabs,
   active,
@@ -160,18 +159,25 @@ export function LatestBriefing({ briefings, onOpen }: { briefings: Briefing[]; o
   if (unread.length === 0) return null
   const b = unread[0]
   return (
-    <button type="button" className="card bf-latest" onClick={() => onOpen(b.id)}>
-      <span className="bf-latest-icon" aria-hidden="true">
-        <NewspaperIcon size={20} />
-      </span>
-      <span className="bf-text">
-        <span className="bf-latest-label">
-          {unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}
+    <section className="card today-edition" aria-label="Briefings">
+      <h2>Briefings</h2>
+      <button type="button" className="bf-latest" onClick={() => onOpen(b.id)}>
+        {categoryLabel(b.category) ? (
+          <BriefingCover category={b.category} />
+        ) : (
+          <span className="bf-latest-icon" aria-hidden="true">
+            <NewspaperIcon size={20} />
+          </span>
+        )}
+        <span className="bf-text">
+          <span className="bf-latest-label">
+            {unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}
+          </span>
+          <span className="bf-title">{b.title}</span>
+          <span className="bf-meta">{briefingMeta(b, now)}</span>
         </span>
-        <span className="bf-title">{b.title}</span>
-        <span className="bf-meta">{briefingMeta(b, now)}</span>
-      </span>
-      <ChevronRightIcon size={20} className="bf-chevron" />
-    </button>
+        <ChevronRightIcon size={20} className="bf-chevron" />
+      </button>
+    </section>
   )
 }

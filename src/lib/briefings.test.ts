@@ -3,6 +3,7 @@ import type { Briefing } from '../data/types'
 import {
   briefingCategoryTabs,
   briefingMeta,
+  briefingSummary,
   dayLabel,
   featuredBriefing,
   heroLabels,
@@ -88,6 +89,14 @@ describe('splitBriefings', () => {
     readAt: read ? at(h + 1) : undefined,
   })
 
+  it('summarizes all editions, including Latest, and leaves out zero unread', () => {
+    const read = b('one', 1)
+    expect(briefingSummary([read])).toEqual({ unread: 0, text: '1 edition · Kept for 3 days' })
+    expect(briefingSummary([read, b('two', 2, 'news', false)])).toEqual({
+      unread: 1, text: '2 editions · 1 unread · Kept for 3 days',
+    })
+  })
+
   it('keeps the newest three on top and files the rest by category, newest first', () => {
     const { latest, tabs } = splitBriefings([
       b('film-old', 1, 'film'),
@@ -95,13 +104,14 @@ describe('splitBriefings', () => {
       b('social', 8, 'social'),
       b('news-old', 2, 'news', false),
       b('personal', 7, 'personal'),
-      b('news-mid', 5, 'news'),
+      b('news-mid', 5, 'news', false),
       b('legacy', 3),
       b('retired', 4, 'sports'),
     ])
     expect(latest.map((x) => x.id)).toEqual(['news-new', 'social', 'personal'])
     expect(tabs.map((t) => [t.id, t.label, t.items.map((x) => x.id), t.unread])).toEqual([
-      ['news', 'News', ['news-mid', 'news-old'], 1],
+      ['all', 'All', ['news-mid', 'retired', 'legacy', 'news-old', 'film-old'], 2],
+      ['news', 'News', ['news-mid', 'news-old'], 2],
       ['film', 'Film', ['film-old'], 0],
       ['social', 'Social', [], 0],
       ['personal', 'Personal', [], 0],
@@ -111,7 +121,7 @@ describe('splitBriefings', () => {
   it('has every category tab, even empty ones', () => {
     const { latest, tabs } = splitBriefings([b('a', 1, 'news'), b('b', 2, 'film')])
     expect(latest.map((x) => x.id)).toEqual(['b', 'a'])
-    expect(tabs.map((t) => t.id)).toEqual(['news', 'film', 'social', 'personal'])
+    expect(tabs.map((t) => t.id)).toEqual(['all', 'news', 'film', 'social', 'personal'])
     expect(tabs.every((t) => t.items.length === 0)).toBe(true)
   })
 

@@ -1,0 +1,86 @@
+// Local Playwright fixtures for the Radar tickets. Run from the repository root.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, rm, symlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium, webkit } from 'playwright'
+import { createServer } from 'vite'
+
+export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
+export const clock = '2026-12-11T09:41:00-05:00'
+
+// Only app inputs, never production outputs or a shared build. The caller owns the temporary root.
+export async function extractDemo(root, version) {
+  const paths = ['amplify', 'src', 'public', 'index.html', 'package.json', 'vite.config.ts', 'scripts/iphone',
+    'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json']
+  const options = { maxBuffer: 32 * 1024 ** 2 }
+  const archive = version === 'baseline'
+    ? execFileSync('git', ['archive', baseline, ...paths], options)
+    : execFileSync('tar', ['-c', ...paths], options)
+  execFileSync('tar', ['-x', '-C', root], { input: archive })
+  await symlink(resolve('node_modules'), join(root, 'node_modules'))
+}
+
+export async function withDemo(version, run) {
+  const temp = await mkdtemp(join(tmpdir(), 'radar-'))
+  let server, browser
+  try {
+    const root = version === 'baseline' ? temp : process.cwd()
+    if (version === 'baseline') await extractDemo(root, version)
+    process.env.VITE_DEMO = '1'
+    server = await createServer({
+      root, logLevel: 'error', cacheDir: join(temp, 'cache'),
+      server: { host: '127.0.0.1', port: 0, fs: { allow: [root, resolve('node_modules'), temp] }, watch: null, hmr: false },
+    })
+    await server.listen()
+    const origin = server.resolvedUrls.local[0]
+    browser = process.env.BROWSER === 'webkit' ? await webkit.launch()
+      : await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
+    const errors = []
+    async function open({ width, theme, path = '', prototype, before, motion = false, hasTouch = width < 900 }) {
+      const phone = width < 900
+      const page = await browser.newPage({
+        viewport: prototype ? { width: 1500, height: 1100 } : { width, height: 844 },
+        timezoneId: 'America/New_York', locale: 'en-US', hasTouch,
+        colorScheme: theme, reducedMotion: motion ? 'no-preference' : 'reduce', serviceWorkers: 'block',
+      })
+      page.setDefaultTimeout(30000)
+      page.on('pageerror', error => errors.push(error.message))
+      await page.route(/^https?:/, route => {
+        if (route.request().url().startsWith(origin)) return route.continue()
+        errors.push('Unexpected external request')
+        return route.abort()
+      })
+      await page.clock.setFixedTime(new Date(clock))
+      if (before) await before(page)
+      if (prototype) {
+        const url = pathToFileURL(resolve('docs/mockups/radar/index.html'))
+        url.search = new URLSearchParams({ variant: 'C', view: phone ? 'Mobile' : 'Web', theme, page: prototype })
+        await page.goto(url.href)
+        // Only remove the simulated OS and device surround. Keep the reference's safe area.
+        await page.addStyleTag({ content: '#demo .canvas {border-radius:0;box-shadow:none} .os,.home-indicator {visibility:hidden}' })
+        const canvas = page.locator(phone ? '.canvas.phone' : '.canvas.web')
+        await canvas.waitFor()
+        const box = await canvas.boundingBox()
+        assert.deepEqual([box.width, box.height], [width, 844])
+        return { page, surface: canvas }
+      }
+      await page.goto(origin + path)
+      await page.getByRole('navigation', { name: 'Main' }).waitFor()
+      await page.locator('#splash').waitFor({ state: 'detached' })
+      assert.ok(await page.evaluate(async () => {
+        await document.fonts.ready
+        return (await document.fonts.load('550 15px "Manrope Variable"', 'Today')).length > 0
+      }), 'Manrope must load locally')
+      return { page, surface: page }
+    }
+    await run(open)
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser?.close()
+    await server?.close()
+    await rm(temp, { recursive: true, force: true })
+  }
+}

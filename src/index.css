@@ -1,61 +1,62 @@
 @import '@fontsource-variable/manrope';
 
 :root {
-  --bg: #f6f6f4;
-  --text: #1a1a18;
-  --text-2: #5e5e58;
-  --text-muted: #6e6e67;
-  --text-done: #77776f;
+  --bg: #f3f6f8;
+  --text: #13222d;
+  --text-2: #566878;
+  --text-muted: #566878;
+  --text-done: #637583;
   /* A read briefing's title: softer than --text, still a step above --text-2 (its snippet). */
-  --text-read: #4a4a45;
+  --text-read: #405462;
   --card: #ffffff;
-  --border: #e4e4df;
-  --divider: #eeeeea;
-  --chip: #f0f0ec;
-  --segment-bg: #eaeae5;
-  --ink: #1c1c1a;
+  --border: #dde5e9;
+  --divider: #dde5e9;
+  --chip: #eaf0f3;
+  --segment-bg: #e4ecef;
+  --ink: #00785e;
   --brief-bg: #1c1c1a;
   --brief-text: #f2f2ee;
   --brief-label: #c9c9c2;
-  /* Decorative only (dots, icons). Never for text. */
-  --accent: #f07a3e;
-  --link: #a83a0e;
-  --link-hover: #7c2a08;
-  --danger: #b3261e;
+  --accent: #006d56;
+  --link: #006d56;
+  --link-hover: #00523f;
+  --danger: #b33325;
   --ok: #2e9c6a;
   /* Something under way (EC2 starting, an Amplify deploy running): distinct from --ok in both themes. */
   --busy: #f07a3e;
   /* How much of a tone's colour More's status pills keep in their text (the rest is --text), for 4.5:1 at 11px. */
   --badge-ink-share: 55%;
-  --radius: 16px;
+  --radius: 18px;
+  --surface-shadow: 0 2px 4px #21354004, 0 4px 13px #21354003;
+  --action-shadow: inset 0 1px 0 #ffffff21, 0 2px 4px #00705514;
+  --rail: #fff;
+  --rail-active: var(--tab-pill);
+  --badge: #00956d;
+  --tab-shadow: 0 5px 24px #152a2a22, 0 1px 5px #162c2c08;
+  --sheet-shadow: 0 16px 64px #0b1d271a;
 
   /* Primary buttons, selected days, checkboxes. */
-  --ink-hover: #000000;
+  --ink-hover: #00614c;
   --on-ink: #ffffff;
-  --on-ink-2: #d4d4ce;
+  --on-ink-2: #e2fff6;
   --brief-border: transparent;
-  --brief-check: #8b8b84;
   --brief-rule: #34342f;
   --brief-action: #f4b08a;
-  /* Slim all-clear brief bar (dark radar surface tinted and edged in radar green in both themes). */
-  --brief-clear-bg: color-mix(in srgb, var(--icon-green) 9%, var(--brief-bg));
-  --brief-clear-border: color-mix(in srgb, var(--icon-green) 55%, var(--brief-bg));
-  --brief-clear-done: #7fe3ae;
-  --danger-bg: #fbeceb;
+  --danger-bg: #ffede9;
   --on-danger: #ffffff;
-  --empty-border: #d6d6d0;
+  --empty-border: #c3ced5;
   --shadow: rgba(0, 0, 0, 0.08);
-  --backdrop: rgba(26, 26, 24, 0.4);
+  --backdrop: #09131b52;
   /* How strongly event blocks are tinted with their calendar colour. */
   --tint: 9%;
   --tint-hover: 16%;
-  --today-col: #fafaf6;
+  --today-col: #eaf6f3;
   /* Swipe actions on task rows. */
   --swipe-done: #2e9c6a;
   --swipe-later: #3b6fd8;
   --swipe-text: #ffffff;
   /* Today's Up next Join pill. */
-  --join-bg: #3b6fd8;
+  --join-bg: #4d58bb;
   --join-text: #ffffff;
   /* The app icon's own colours (public/favicon.svg), the same in both themes. */
   --icon-tile: #1c1c1a;
@@ -63,10 +64,10 @@
   --icon-green: #34c77b;
   --icon-blip: #ddf8e9;
   /* Frosted bars (the floating tab bar and the compact title that shows on scroll). */
-  --bar-bg: rgba(246, 246, 244, 0.8);
-  --tabbar-bg: rgba(255, 255, 255, 0.78);
-  --bar-border: rgba(26, 26, 24, 0.1);
-  --tab-pill: rgba(26, 26, 24, 0.07);
+  --bar-bg: color-mix(in srgb, var(--bg) 80%, transparent);
+  --tabbar-bg: color-mix(in srgb, var(--card) 91%, transparent);
+  --bar-border: color-mix(in srgb, var(--border) 85%, transparent);
+  --tab-pill: #dcf4eb;
   /* Background of a pressed row or button. */
   --press: rgba(26, 26, 24, 0.05);
   /* Chart series (AWS costs by service): the dataviz reference palette's first six slots, in this order, validated
@@ -89,55 +90,50 @@
   color-scheme: light;
 }
 
-/* Dark mode, themed on the app icon: charcoal surfaces and radar green. */
+/* Radar at night. */
 :root[data-theme='dark'] {
-  --bg: #111210;
-  --text: #ecede8;
-  --text-2: #a3a69e;
-  --text-muted: #8c8f88;
-  --text-done: #6f726b;
-  --text-read: #c4c6bf;
-  --card: #1c1c1a;
-  --border: #2c2e2a;
-  --divider: #262824;
-  --chip: #2a2c28;
-  --segment-bg: #0c0d0b;
-  --ink: #34c77b;
-  --ink-hover: #48d68c;
-  --on-ink: #0b1a12;
-  --on-ink-2: #1f4d33;
+  --bg: #101419;
+  --text: #f2f5f8;
+  --text-2: #a2b0bc;
+  --text-muted: #a2b0bc;
+  --text-done: #93a5b1;
+  --text-read: #c4cfd9;
+  --card: #1a2026;
+  --border: #2a343d;
+  --divider: #2a343d;
+  --chip: #253039;
+  --segment-bg: #101419;
+  --ink: #77edbd;
+  --ink-hover: #9af6d2;
+  --on-ink: #0c241d;
+  --on-ink-2: #1f4d40;
   /* Same charcoal as the icon tile, outlined in the icon's ring green. */
   --brief-bg: #1c1c1a;
   --brief-border: #255d3f;
   --brief-text: #ecede8;
   --brief-label: #9fd9b8;
-  --brief-check: #4f7a62;
   --brief-rule: #2a3a31;
   --brief-action: #7fe3ae;
-  --accent: #34c77b;
-  --link: #5ee6a0;
-  --link-hover: #8bf0bd;
-  --danger: #ff7a6e;
-  --danger-bg: #3a1d1a;
+  --accent: #76efbf;
+  --link: #76efbf;
+  --link-hover: #a0ffdb;
+  --danger: #ff9589;
+  --danger-bg: #3b2829;
   --on-danger: #1b0907;
   --ok: #34c77b;
   --busy: #f2b443;
   --badge-ink-share: 75%;
-  --empty-border: #34362f;
+  --empty-border: #3d4d5a;
   --shadow: rgba(0, 0, 0, 0.5);
-  --backdrop: rgba(0, 0, 0, 0.6);
   --tint: 18%;
   --tint-hover: 26%;
-  --today-col: #171d19;
+  --today-col: #162822;
   --swipe-done: #2a9d62;
   --swipe-later: #3f74d6;
   --swipe-text: #ffffff;
-  --join-bg: #3f74d6;
-  --join-text: #ffffff;
-  --bar-bg: rgba(17, 18, 16, 0.8);
-  --tabbar-bg: rgba(36, 38, 34, 0.78);
-  --bar-border: rgba(255, 255, 255, 0.08);
-  --tab-pill: rgba(255, 255, 255, 0.09);
+  --join-bg: #bfc6ff;
+  --join-text: #1a1b38;
+  --tab-pill: #1b3c35;
   --press: rgba(255, 255, 255, 0.06);
   --series-1: #3987e5;
   --series-2: #d95926;
@@ -153,6 +149,11 @@
   --status-arrived: #34c77b;
   --status-closed: #7d8078;
   --status-tint: 20%;
+  --surface-shadow: none;
+  --action-shadow: none;
+  --rail: #14191f;
+  --rail-active: #213f38;
+  --badge: var(--accent);
   color-scheme: dark;
 }
 
@@ -173,6 +174,11 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: 'Manrope Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.4;
+  letter-spacing: -0.18px;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -189,6 +195,11 @@ h2 {
   font-weight: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 /* ---------- Shell ---------- */
 
 .app {
@@ -203,8 +214,8 @@ h2 {
   background: var(--bg);
   overflow: hidden;
   /* The tab bar floats over the content; screens leave this much room at the bottom so nothing ends up under it. */
-  --tabbar-h: 62px;
-  --tabbar-gap: max(12px, calc(env(safe-area-inset-bottom) - 6px));
+  --tabbar-h: 66px;
+  --tabbar-gap: max(20px, env(safe-area-inset-bottom));
   --tabbar-clear: calc(var(--tabbar-h) + var(--tabbar-gap));
 }
 
@@ -224,40 +235,47 @@ h2 {
   overflow-x: hidden;
   /* Keep the scroll (and its bounce) inside the screen instead of passing it on to the page. */
   overscroll-behavior-y: contain;
-  padding: max(28px, env(safe-area-inset-top)) 20px calc(var(--tabbar-clear) + 24px);
+  padding: max(28px, calc(env(safe-area-inset-top) + 8px)) 18px calc(var(--tabbar-clear) + 24px);
+  scroll-padding-block: calc(env(safe-area-inset-top) + 44px) calc(var(--tabbar-clear) + 24px);
   display: flex;
   flex-direction: column;
 }
 
-/* Floating, frosted tab bar (like iOS apps such as Todoist and Tiimo): the content scrolls on underneath it. */
+/* Fade the scrolling rows behind the glass without intercepting taps. */
+.app::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--tabbar-clear) + 36px);
+  background: linear-gradient(transparent, var(--bg) 93%);
+  pointer-events: none;
+}
+
 .tabbar {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: 13px;
+  right: 13px;
   bottom: var(--tabbar-gap);
   z-index: 4;
   height: var(--tabbar-h);
   display: flex;
-  align-items: center;
-  gap: 0;
-  padding: 0 5px;
+  padding: 5px;
   border: 1px solid var(--bar-border);
-  border-radius: 999px;
+  border-radius: 40px;
   background: var(--tabbar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: 0 10px 30px var(--shadow), 0 1px 3px var(--shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--tab-shadow);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
 .tab {
+  position: relative;
   flex: 1;
   min-width: 0;
-  height: 50px;
-  border-radius: 999px;
-  transition: background-color 200ms ease, color 200ms ease, transform 120ms ease;
+  border-radius: 30px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -265,21 +283,23 @@ h2 {
   gap: 3px;
   border: none;
   background: none;
-  color: var(--text-muted);
-  /* Five tabs share the bar (about 66px each on a 375px phone), so labels fit at 11px with room to spare. */
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 625;
+  letter-spacing: -0.1px;
   white-space: nowrap;
 }
 
 .tab[aria-current='page'] {
   background: var(--tab-pill);
-  color: var(--text);
-  font-weight: 800;
+  color: var(--accent);
+  font-weight: 780;
 }
 
-.tab:active { transform: scale(0.95); }
+@media (prefers-reduced-motion: no-preference) {
+  .tab { transition: transform 120ms ease; }
+  .tab:active { transform: scale(0.95); }
+}
 
 /* Takes focus during the tap that opens search so iOS raises the keyboard, then hands it to the search box. */
 .keyboard-proxy {
@@ -296,14 +316,14 @@ h2 {
 }
 
 /* More: the phone's hub for every other destination. A 2x2 grid of live tiles, then the AWS card (see .scratch/more-and-tabbar-redesign/spec.md). */
-.more-hub { display: flex; flex-direction: column; gap: 10px; }
-.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.more-hub { display: flex; flex-direction: column; gap: 12px; }
+.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
 .more-link {
   display: flex;
   width: 100%;
   min-width: 0;
-  padding: 13px 14px;
+  padding: 15px;
   color: var(--text);
   text-align: left;
   transition: transform 0.12s ease, background-color 0.12s ease;
@@ -312,38 +332,33 @@ h2 {
 .more-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .more-link { transition: none; } .more-link:active { transform: none; } }
 
-.more-tile { flex-direction: column; align-items: stretch; gap: 0; min-height: 114px; }
-.more-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+.more-tile { flex-direction: column; align-items: stretch; gap: 0; }
+.more-tile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 15px; }
 
-/* Each destination's icon, tinted in its own colour (tokens that already differ by theme). */
+/* Radar uses the same pastel icon tiles in both appearances. */
 .more-tile-ico {
-  --hub-color: var(--text-2);
   display: grid;
   place-items: center;
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--hub-color) var(--status-tint), var(--card));
-  color: var(--hub-color);
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
 }
-.more-tile-ico[data-hub='notes'] { --hub-color: var(--status-out); }
-.more-tile-ico[data-hub='house'] { --hub-color: var(--ok); }
-.more-tile-ico[data-hub='orders'] { --hub-color: var(--status-shipped); }
-.more-tile-ico[data-hub='netWorth'] { --hub-color: var(--status-ordered); }
-.more-tile-ico[data-hub='aws'] { background: var(--chip); color: var(--text-2); }
+.more-tile-ico[data-hub='notes'] { background: #fcf0d4; color: #a1680b; }
+.more-tile-ico[data-hub='house'] { background: #ebebfd; color: #564cb7; }
+.more-tile-ico[data-hub='orders'] { background: #fcebe1; color: #bb5327; }
+.more-tile-ico[data-hub='netWorth'] { background: #d9efe6; color: #16684c; }
+.more-tile-ico[data-hub='aws'] { background: #dfeafd; color: #32589d; }
+.more-tile-top > svg { margin-top: 4px; color: var(--text-2); }
 
-.more-tile-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.more-tile-title { font-size: 16px; font-weight: 800; letter-spacing: -0.28px; line-height: 1.35; }
 .more-tile-sub {
-  display: -webkit-box;
   margin-top: 3px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 550;
+  line-height: 1.4;
   color: var(--text-2);
+  overflow-wrap: anywhere;
 }
 
 /* A tile's status pill: text in the tone's colour, deepened towards the text colour so 11px stays readable
@@ -352,7 +367,6 @@ h2 {
   --badge-color: var(--text-2);
   flex-shrink: 1;
   min-width: 0;
-  overflow: hidden;
   padding: 3px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--badge-color) 14%, var(--card));
@@ -360,8 +374,7 @@ h2 {
   font-size: 11px;
   font-weight: 700;
   line-height: 1.3;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .more-badge[data-tone='danger'] { --badge-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
 .more-badge[data-tone='ok'] { --badge-color: var(--ok); }
@@ -372,25 +385,25 @@ h2 {
 .more-order-dots { display: flex; gap: 5px; padding: 6px 2px 0 0; }
 .more-order-dots > span { width: 7px; height: 7px; border-radius: 50%; background: var(--order-color); }
 
-.more-aws { align-items: center; gap: 12px; min-height: 64px; }
+.more-aws { align-items: center; gap: 15px; padding: 17px; }
 .more-aws-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.more-aws .more-tile-sub { -webkit-line-clamp: 1; }
 .more-aws-dot { flex-shrink: 0; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--text-muted); }
 .more-aws-dot[data-tone='ok'] { background: var(--ok); }
 .more-aws-dot[data-tone='busy'] { background: var(--busy); }
 .more-aws-dot[data-tone='danger'] { background: var(--danger); }
 
-/* Under the hub: Notifications & Settings, Appearance and Calendar sync, one card of 48px rows (see .scratch/more-and-tabbar-redesign/spec.md). */
-.more-body { display: flex; flex-direction: column; gap: 14px; }
-.more-util { display: flex; flex-direction: column; overflow: hidden; }
+/* Under the hub: Notifications & Settings, Appearance and Calendar sync, one card of 57px rows (see .scratch/more-and-tabbar-redesign/spec.md). */
+.more-body { display: flex; flex-direction: column; gap: 20px; }
+.more-util { display: flex; flex-direction: column; padding: 4px 20px; }
 .more-util-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
   width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
+  min-height: 57px;
+  padding: 6px 0;
   border: 0;
   background: none;
   color: var(--text);
@@ -401,7 +414,12 @@ h2 {
 button.more-util-row:active:not(:disabled) { background: var(--press); }
 button.more-util-row:disabled { cursor: default; }
 button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: var(--radius); }
-.more-util-label { min-width: 0; font-size: 14px; font-weight: 700; }
+.more-util-label { display: flex; align-items: center; gap: 13px; min-width: 0; font-size: 14px; font-weight: 600; }
+.more-util-label svg { flex: none; }
+.more-util-row:disabled .more-util-label svg { animation: sync-spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .more-util-row:disabled .more-util-label svg { animation: none; }
+}
 .more-util-value {
   display: inline-flex;
   flex-shrink: 0;
@@ -417,12 +435,13 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
 .segmented.more-theme-seg { flex-shrink: 0; gap: 2px; padding: 2px; border-radius: 9px; }
 .segmented.more-theme-seg button {
   position: relative;
-  height: 24px;
+  height: 28px;
+  min-width: 44px;
   padding: 0 9px;
   border-radius: 7px;
   font-size: 12px;
 }
-.segmented.more-theme-seg button::after { content: ''; position: absolute; inset: -12px 0; }
+.segmented.more-theme-seg button::after { content: ''; position: absolute; inset: -8px 0; }
 .more-theme-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 .more-sync-status {
@@ -434,9 +453,11 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
   font-size: 13px;
   font-weight: 700;
 }
-.more-sync-status[data-tone='ok'] { color: color-mix(in srgb, var(--ok) 80%, var(--text)); }
+.more-sync-status[data-tone='ok'] { color: var(--accent); }
 .more-sync-status[data-tone='error'] { color: var(--danger); }
 
+/* Back rows reclaim up to 14px of the usual top padding. Keep the whole row below the inset. */
+.screen:has(.more-back) { padding-top: max(28px, calc(env(safe-area-inset-top) + 14px)); }
 .more-back { align-self: flex-start; gap: 2px; min-height: 44px; margin: -12px 0 8px -6px; }
 
 /* ---------- Orders (More > Orders) ---------- */
@@ -449,85 +470,13 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
 [data-order-status='arrived'] { --order-color: var(--status-arrived); }
 .order-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 4px; background: var(--order-color); }
 
-.order-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.order-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 64px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--order-color) var(--status-tint), var(--card));
-  color: var(--text);
-  text-align: left;
-}
-.order-tile strong { font-size: 20px; font-weight: 800; line-height: 1; }
-.order-tile > span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--text-2); }
-.order-tile[aria-pressed='true'] { border-color: var(--order-color); box-shadow: inset 0 0 0 1px var(--order-color); }
-.order-tile:disabled { opacity: 0.45; background: var(--card); }
-.order-tile:not(:disabled):active { transform: scale(0.97); }
-
-.order-group-head { display: flex; align-items: center; gap: 7px; }
-.order-list { display: flex; flex-direction: column; gap: 10px; }
-.order-list > .swipe { border-radius: var(--radius); --swipe-later: #b3261e; }
-.order-swipe-content { border-radius: var(--radius); }
-.order-card { display: flex; flex-direction: column; padding: 14px 16px 4px 20px; box-shadow: inset 4px 0 0 var(--order-color); }
-.order-card:has(.row-open:active) { background: var(--press); }
-.order-card .row-open { gap: 5px; min-height: 0; padding-bottom: 10px; color: var(--text); }
-.order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.order-item { min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.order-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--order-color) var(--status-tint), var(--card));
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.order-from { font-size: 13px; font-weight: 600; color: var(--text-2); overflow-wrap: anywhere; }
-.order-eta { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
-.order-eta svg { flex-shrink: 0; color: var(--text-muted); }
-.order-eta[data-late='true'],
-.order-eta[data-late='true'] svg { color: var(--danger); }
-.order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; font-weight: 500; color: var(--text-2); }
-.order-source { display: inline-flex; align-items: center; gap: 4px; }
-.order-shipping { display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
-.order-shipping svg { flex-shrink: 0; }
-.order-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--divider); }
-.order-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.order-action:active { opacity: 0.6; }
-.order-arrived { margin-left: auto; }
-.order-show-all { display: inline; min-height: 0; min-width: 0; padding: 0; font-size: 14px; }
-.orders-desktop .order-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; }
-.orders-desktop .order-tiles { max-width: 640px; }
-.orders-desktop .segmented { max-width: 360px; }
-
 /* The sheet: a chip per status, dates and tracking side by side. */
 .order-status-picker { display: flex; flex-wrap: wrap; gap: 8px; }
 .order-status-option {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -556,13 +505,14 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 0 8px 0 14px;
+  gap: 5px;
+  padding: 6px 9px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--card);
+  box-shadow: var(--surface-shadow);
 }
+.note-capture > svg { color: var(--text-2); }
 .note-capture:focus-within { border-color: var(--link); }
 .note-capture-input {
   flex: 1;
@@ -578,49 +528,80 @@ button.more-util-row:focus-visible { outline: 2px solid var(--ink); outline-offs
   font-weight: 600;
   text-overflow: ellipsis;
 }
-.note-capture-input::placeholder { color: var(--text-2); font-weight: 500; }
+.note-capture-input::placeholder { color: var(--text-2); font-weight: 500; font-size: 13px; }
 .note-capture-research,
 .note-capture-add {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
-  height: 30px;
+  gap: 5px;
+  height: 44px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+.note-check {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--text-2);
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
   line-height: 1;
-  white-space: nowrap;
 }
-/* Stretch each pill's touch area to 44px tall without growing the bar. */
-.note-capture-research::after,
-.note-capture-add::after { content: ''; position: absolute; inset: -7px 0; }
-.note-capture-research { gap: 4px; padding: 0 11px 0 9px; background: var(--chip); color: var(--text-2); }
-.note-capture-research[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--link) 12%, var(--card));
-  color: var(--link);
+.note-capture-research[aria-pressed='true'] .note-check {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
-.note-capture-add { padding: 0 14px; background: var(--ink); color: var(--on-ink); font-weight: 800; }
+.note-capture-add { width: 44px; justify-content: center; background: var(--ink); color: var(--on-ink); border-radius: 50%; }
 .note-capture-research:active,
 .note-capture-add:active { opacity: 0.6; }
-/* Status chips under quick capture: All, Ready, Pending, Scratch, one at a time. The strip and the chips share Tasks'
-   quick-filter rules (under "Phone Tasks: one-tap filter chips"); these are Notes' own additions. */
-.notes-desktop .note-filters { margin: -6px 0; padding: 6px 0; }
-.note-filter { gap: 5px; }
-/* Ready while research or an answer hasn't been opened. */
-.note-filter[data-highlight='true'] {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--link) 12%, var(--card));
-  color: var(--link);
+/* Let a wide count or enlarged text scroll without clipping the last filter. */
+.segmented.note-filters {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  max-width: 520px;
+  background: color-mix(in srgb, var(--divider) 67%, var(--bg));
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 13px;
 }
-.note-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.note-list { display: flex; flex-direction: column; gap: 12px; }
-/* Research Dossiers (notes with findings, or long notes) at full width, with a divider over the footer. */
-.note-dossier { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 2px; }
-.note-dossier:has(.row-open:active) { background: var(--press); }
-.note-dossier .row-open { gap: 8px; min-height: 0; }
-.note-title { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.segmented.note-filters button {
+  flex: 1;
+  position: relative;
+  gap: 4px;
+  height: 36px;
+  min-width: max-content;
+  white-space: nowrap;
+  padding: 0 4px;
+  font-size: 12.5px;
+}
+.note-filters button::after { content: ''; position: absolute; inset: -4px 0; }
+.note-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--badge); }
+.note-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.note-compact-grid { display: contents; }
+.note-dossier,
+.note-mini { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 16px; }
+.note-dossier { padding-bottom: 2px; }
+.note-dossier[data-ready='true'] {
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 73%, var(--card)), var(--card));
+}
+.note-list article:has(.row-open:active) { background: var(--press); }
+.note-list .row-open { justify-content: flex-start; gap: 11px; }
+.note-title,
+.note-mini-title { font-size: 18px; font-weight: 790; line-height: 1.16; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.note-byline,
+.note-open { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12px; font-weight: 750; }
+.note-byline { flex-wrap: wrap; }
+.note-byline span { margin-left: auto; color: var(--text-2); font-weight: 500; overflow-wrap: anywhere; }
+.note-open { margin-top: auto; }
 /* Long notes show their first lines; the whole note opens in the sheet. */
 .note-text {
   display: -webkit-box;
@@ -730,9 +711,10 @@ textarea.note-field { min-height: 180px; }
 .note-dossier-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .note-dossier-head .note-new { flex: none; margin-top: 2px; }
 /* With findings, the question steps back (4 lines, secondary ink); a long note on its own reads in the main ink. */
-.note-dossier .note-text { font-size: 14.5px; }
+.note-dossier .note-text { font-size: 14px; line-height: 1.55; }
 .note-dossier .note-text[data-clamp='short'] { -webkit-line-clamp: 4; color: var(--text-2); }
-.note-dossier .note-findings { gap: 4px; }
+.note-dossier .note-findings { gap: 5px; background: none; padding: 12px 0 0; border-top: 1px solid var(--divider); border-radius: 0; }
+.note-dossier .note-findings-text { line-height: 1.6; }
 .note-dossier .note-findings-who { flex-wrap: wrap; }
 .note-findings-meta { min-width: 0; }
 .note-findings-who .note-new { margin-left: auto; }
@@ -764,7 +746,7 @@ textarea.note-field { min-height: 180px; }
   box-shadow: none;
 }
 .note-ask-compact .field:focus { outline: none; box-shadow: none; }
-.note-ask-compact .field::placeholder { font-size: 14px; }
+.note-ask-compact .field::placeholder { font-size: 14px; color: var(--text-2); }
 .note-ask-send {
   display: inline-flex;
   flex: none;
@@ -781,62 +763,28 @@ textarea.note-field { min-height: 180px; }
 }
 .note-ask-send:disabled { opacity: 0.5; }
 .note-ask-send:not(:disabled):active { opacity: 0.6; }
-.note-compact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.note-mini { display: flex; min-width: 0; min-height: 116px; padding: 12px; }
-.note-mini:has(.row-open:active) { background: var(--press); }
-.note-mini:has(.row-open:focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
-.note-mini .row-open { justify-content: flex-start; align-items: flex-start; gap: 6px; min-height: 0; outline: none; }
-.note-mini-tag {
-  --badge-color: var(--text-2);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--chip);
-  color: var(--text-2);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.note-mini-tag svg { flex-shrink: 0; }
-.note-mini-tag-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.note-mini-tag[data-tone='busy'] {
-  --badge-color: var(--busy);
-  background: color-mix(in srgb, var(--badge-color) 16%, var(--card));
-  color: color-mix(in srgb, var(--badge-color) var(--badge-ink-share), var(--text));
-}
-.note-mini-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
+.note-mini-title,
+.note-mini-text { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.note-mini-title { -webkit-line-clamp: 2; }
 .note-mini-text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  overflow: hidden;
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .note-mini-text[data-untitled='true'] { -webkit-line-clamp: 4; color: var(--text); }
-/* Desktop: the blocks stay in one column in order (a Dossier fills its row), and each run of short notes fills as many
-   240px+ columns as fit, so there's never a hole before a Dossier. */
-.notes-desktop .note-compact-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.notes-desktop .note-dossier .note-text,
-.notes-desktop .note-dossier .note-findings-text,
-.notes-desktop .note-dossier .note-question-text { max-width: 80ch; }
+.notes-desktop.dt-content { gap: 18px; }
+.notes-desktop .note-capture { padding: 9px 14px; gap: 12px; }
+.notes-desktop .note-capture-research { font-size: 13px; }
+.notes-desktop .note-capture-input::placeholder { font-size: 15px; }
+.notes-desktop .note-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.notes-desktop .note-list article { padding: 15px 19px; }
+.notes-desktop .note-list .note-dossier { grid-row: span 2; padding-bottom: 2px; }
+.notes-desktop .note-list .row-open { gap: 9px; }
+.notes-desktop .note-list h2 { font-size: 20px; }
+.notes-desktop .note-list p { font-size: 14.5px; }
 
 /* Compact title: a slim frosted bar with the screen's name, faded in once the large title scrolls away (iOS style).
    Positioned against .main, so it stays put while the screen scrolls under it. */
@@ -895,10 +843,10 @@ textarea.note-field { min-height: 180px; }
 /* ---------- Type ---------- */
 
 .title {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: 29px;
+  font-weight: 790;
+  letter-spacing: -0.045em;
+  line-height: 1.16;
 }
 
 .eyebrow-date {
@@ -934,6 +882,7 @@ textarea.note-field { min-height: 180px; }
 /* ---------- Shared pieces ---------- */
 
 .card {
+  box-shadow: var(--surface-shadow);
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1053,6 +1002,7 @@ textarea.note-field { min-height: 180px; }
 }
 
 .icon-btn.outline {
+  box-shadow: var(--surface-shadow);
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
@@ -1082,121 +1032,6 @@ textarea.note-field { min-height: 180px; }
 @media (prefers-reduced-motion: reduce) { .fab { transition: none; } }
 
 /* ---------- Today ---------- */
-
-.brief {
-  border: 1px solid var(--brief-border);
-  background: var(--brief-bg);
-  color: var(--brief-text);
-  border-radius: 22px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.brief-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.brief-head h2 {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brief-label);
-}
-
-/* Same charcoal as the card, so only the radar shows. Pulled left to line up with the checkboxes below. */
-.brief-logo { flex-shrink: 0; margin: -8px 0 -8px -6px; }
-
-/* Slim bar once today's brief is clear: compact single row with radar badge and cleared count. */
-.brief[data-clear='true'] {
-  background: var(--brief-clear-bg);
-  border: 1.5px solid var(--brief-clear-border);
-  border-radius: 18px;
-  padding: 10px 14px;
-  gap: 10px;
-}
-
-.brief[data-clear='true'] .brief-head {
-  gap: 10px;
-}
-
-.brief[data-clear='true'] .brief-logo {
-  margin: 0;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--icon-green) 32%, transparent);
-}
-
-.brief[data-clear='true'] .brief-head h2 {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  color: var(--brief-text);
-}
-
-.brief-done {
-  margin-left: auto;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--brief-clear-done);
-  white-space: nowrap;
-}
-
-.brief[data-clear='true'] .brief-undo {
-  padding-top: 8px;
-}
-
-.brief[data-clear='true'] .brief-undo button {
-  margin: -10px 0;
-}
-
-.brief-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.brief-list li {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-/* Replaces the bullet: a checkbox that clears the item. */
-.brief-check {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px -6px -6px -8px;
-  cursor: pointer;
-}
-
-.brief-check input {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  border: 2px solid var(--brief-check);
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.brief-check input:hover { border-color: var(--accent); }
-.brief-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .brief-undo {
   display: flex;
@@ -1347,28 +1182,6 @@ textarea.note-field { min-height: 180px; }
   min-height: 28px;
 }
 
-.overdue-rescue {
-  position: relative;
-  flex-shrink: 0;
-  height: 28px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--link) 12%, var(--card));
-  color: var(--link);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-/* 28px to see, 44px to tap. */
-.overdue-rescue::after {
-  content: '';
-  position: absolute;
-  inset: -8px -4px;
-}
-
 /* Move to Today's Undo, a card above the groups. */
 .task-undo.rescue-undo {
   padding: 0 6px 0 14px;
@@ -1423,11 +1236,10 @@ textarea.note-field { min-height: 180px; }
 }
 .segmented button[aria-pressed='true'] .seg-count { color: var(--text-muted); }
 
-/* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways. Notes' status
-   chips (All, Ready, Pending, Scratch), Briefings' category pills (All, News, Film, …) and House's Checklist chips
+/* Phone Tasks: one-tap filter chips (All, High, categories), a single-pick strip that scrolls sideways.
+   Briefings' category pills (All, News, Film, …) and House's Checklist chips
    (All active, Needs dates, Archived) share these rules. */
 .task-filters,
-.note-filters,
 .bf-cats,
 .house-filters {
   /* A scroll box in the screen's flex column would otherwise shrink to nothing when the list is long. */
@@ -1443,11 +1255,9 @@ textarea.note-field { min-height: 180px; }
   padding: 6px 20px;
 }
 .task-filters::-webkit-scrollbar,
-.note-filters::-webkit-scrollbar,
 .bf-cats::-webkit-scrollbar,
 .house-filters::-webkit-scrollbar { display: none; }
 .task-filter,
-.note-filter,
 .bf-cat,
 .house-filter {
   position: relative;
@@ -1467,7 +1277,6 @@ textarea.note-field { min-height: 180px; }
   white-space: nowrap;
 }
 .task-filter::after,
-.note-filter::after,
 .bf-cat::after,
 .house-filter::after {
   content: '';
@@ -1475,11 +1284,9 @@ textarea.note-field { min-height: 180px; }
   inset: -6px 0;
 }
 .task-filter:active,
-.note-filter:active,
 .bf-cat:active,
 .house-filter:active { opacity: 0.6; }
 .task-filter[aria-pressed='true'],
-.note-filter[aria-pressed='true'],
 .bf-cat[aria-pressed='true'],
 .house-filter[aria-pressed='true'] {
   border-color: transparent;
@@ -1592,27 +1399,14 @@ textarea.note-field { min-height: 180px; }
   color: var(--text);
 }
 
-/* Like the iOS Calendar strip: plain weekday letters, and the date in a circle that fills when selected. */
-.day-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
-.day-num {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-size: 17px;
-  font-weight: 700;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.day[data-today='true'] .day-label,
-.day[data-today='true'] .day-num { color: var(--link); font-weight: 800; }
-.day[aria-pressed='true'] .day-num {
-  background: var(--ink);
-  color: var(--on-ink);
-  font-weight: 800;
-}
-.day:active .day-num { background: var(--press); }
-.day[aria-pressed='true']:active .day-num { background: var(--ink); }
+/* The selected weekday and date share a single fill. Keep the dot for days with events. */
+.day-label { font-size: 11px; font-weight: 730; color: var(--text-muted); }
+.day-num { font-size: 15px; font-weight: 750; }
+.day[data-today='true'] .day-num { color: var(--link); }
+.day:active { background: var(--press); }
+.day[aria-pressed='true'] { background: var(--ink); }
+.day[aria-pressed='true'] :is(.day-num, .day-label) { color: var(--on-ink); }
+.day[aria-pressed='true'] .day-dot[data-on='true'] { background: var(--on-ink); }
 
 .day-dot {
   width: 5px;
@@ -1637,14 +1431,16 @@ textarea.note-field { min-height: 180px; }
   align-items: flex-end;
   justify-content: center;
   background: var(--backdrop);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .sheet {
-  --sheet-x: 20px;
-  --sheet-bottom: max(24px, env(safe-area-inset-bottom));
+  --sheet-x: 21px;
+  --sheet-bottom: max(40px, env(safe-area-inset-bottom));
   width: 100%;
   max-width: 430px;
-  max-height: 92dvh;
+  max-height: min(90dvh, 100dvh - env(safe-area-inset-top));
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -1652,12 +1448,17 @@ textarea.note-field { min-height: 180px; }
   gap: 14px;
   padding: 20px var(--sheet-x) var(--sheet-bottom);
   background: var(--card);
-  border-radius: 22px 22px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 28px 28px 0 0;
+  box-shadow: var(--sheet-shadow);
 }
 
 .sheet h2 {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 23px;
+  font-weight: 790;
+  letter-spacing: -0.65px;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
 }
 
 .field {
@@ -1671,6 +1472,18 @@ textarea.note-field { min-height: 180px; }
   font: inherit;
   font-size: 16px; /* avoids iOS zoom-on-focus */
 }
+
+.sheet:has(> .sheet-actions:last-child) { scroll-padding-bottom: calc(72px + var(--sheet-bottom)); }
+.sheet .field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet .field-hint[role='alert'],
+.sheet .settings-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-radius: 12px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.sheet .sheet-actions .btn:not(.primary, .danger) { background: var(--bg); }
 
 .sheet-head {
   display: flex;
@@ -1756,6 +1569,7 @@ textarea.field {
 }
 
 .btn.primary {
+  box-shadow: var(--action-shadow);
   border-color: var(--ink);
   background: var(--ink);
   color: var(--on-ink);
@@ -1837,32 +1651,6 @@ textarea.field {
 .btn.danger-outline {
   border-color: var(--danger);
   color: var(--danger);
-}
-
-/* ---------- Theme picker ---------- */
-
-.theme-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.theme-select select {
-  min-height: 44px;
-  padding: 0 32px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--card)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238c8f88' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 12px center;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  appearance: none;
-  cursor: pointer;
 }
 
 .screen-top {
@@ -1964,7 +1752,8 @@ textarea.field {
 }
 
 .update-banner button {
-  min-height: 36px;
+  min-height: 44px;
+  flex: none;
   padding: 0 14px;
   border: none;
   border-radius: 999px;
@@ -2037,6 +1826,9 @@ textarea.field {
 /* ---------- Event details (desktop panel and mobile sheet) ---------- */
 
 .detail-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.04em;
   display: flex;
   align-items: stretch;
   gap: 10px;
@@ -2045,8 +1837,9 @@ textarea.field {
   line-height: 1.2;
 }
 
+.sheet-head .detail-title { font-size: 23px; }
 .detail-bar {
-  width: 4px;
+  width: 3px;
   flex-shrink: 0;
   border-radius: 2px;
   background: var(--c);
@@ -2198,7 +1991,11 @@ textarea.field {
 
 .detail-text { min-width: 0; overflow-wrap: anywhere; }
 
-.join-meeting {
+.btn.primary.join-meeting {
+  color: var(--join-text);
+  background: var(--join-bg);
+  border-color: var(--join-bg);
+  border-radius: 999px;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -2239,31 +2036,61 @@ textarea.field {
 
 /* ---------- Settings sheet ---------- */
 
-.settings-sheet { gap: 18px; }
+.settings-sheet { gap: 14px; background: var(--bg); }
 
 .settings-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--divider);
+  padding: 15px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--surface-shadow);
+  overflow-wrap: anywhere;
 }
 
 .settings-section h3 {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
+  font-size: 18px;
+  line-height: 1.16;
+  font-weight: 790;
+  letter-spacing: -0.035em;
 }
 
 .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-height: 44px;
 }
+.settings-section > .settings-row + .settings-row {
+  margin-top: -12px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-top: 1px solid var(--divider);
+}
+.settings-section > .settings-row:first-of-type { flex-wrap: wrap; padding-bottom: 12px; }
+/* Keep the entire label tappable and align all seven switches. The time and
+   reminder fields sit between the label text and its switch. */
+.settings-row:has(> .switch-label) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+}
+.settings-row > .switch-label {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-area: 1 / 1 / 2 / -1;
+  align-items: center;
+  font-size: 14px;
+}
+.settings-row > .switch-label .switch { grid-area: 1 / 3; }
+.settings-row > .settings-field { grid-area: 1 / 2; min-width: 144px; width: max-content; padding: 0 8px; }
+@media (max-width: 359px) {
+  .settings-row > .settings-field { grid-area: 2 / 1 / 3 / -1; width: 100%; }
+}
+.settings-row > .notify-control { align-items: stretch; }
+.settings-section .segmented button[aria-pressed='true'] { color: var(--accent); background: var(--tab-pill); }
 
 .settings-label { font-size: 15px; font-weight: 700; }
 
@@ -2282,12 +2109,6 @@ textarea.field {
 
 .settings-error { font-size: 13px; font-weight: 600; color: var(--danger); }
 
-.settings-field {
-  flex: none;
-  width: auto;
-  min-width: 140px;
-}
-
 .settings-field:disabled { opacity: 0.5; }
 
 .settings-save {
@@ -2301,6 +2122,7 @@ textarea.field {
 
 .switch-label {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 12px;
   font-size: 15px;
@@ -2316,7 +2138,7 @@ textarea.field {
   height: 26px;
   margin: 0;
   border-radius: 13px;
-  background: var(--border);
+  background: var(--text-2);
   appearance: none;
   cursor: pointer;
   transition: background 150ms;
@@ -2330,13 +2152,13 @@ textarea.field {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--card);
+  background: white;
   box-shadow: 0 1px 2px var(--shadow);
   transition: transform 150ms;
 }
 
 .switch:checked { background: var(--ink); }
-.switch:checked::after { transform: translateX(18px); }
+.switch:checked::after { transform: translateX(18px); background: var(--on-ink); }
 .switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .key-list {
@@ -2347,6 +2169,7 @@ textarea.field {
 
 .key-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -2356,7 +2179,7 @@ textarea.field {
 
 .key-row:last-child { border-bottom: none; }
 .key-row[data-revoked='true'] .settings-label { color: var(--text-done); }
-.key-main { min-width: 0; }
+.key-main { min-width: 0; flex: 1 1 12em; }
 .key-id { font-family: ui-monospace, monospace; }
 
 .key-row .btn { flex: none; min-height: 44px; padding: 0 14px; font-size: 14px; }
@@ -2416,19 +2239,16 @@ textarea.field {
   white-space: nowrap;
 }
 
-.tab-icon { position: relative; display: flex; }
-
-/* Something new on this tab (unread briefings). */
+/* Unread Briefings or new research under More. */
 .tab-dot {
   position: absolute;
-  top: -2px;
-  right: -4px;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--card);
+  top: 5px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--accent);
-  box-sizing: content-box;
+  background: var(--badge);
+  box-shadow: 0 0 0 2px var(--card);
 }
 
 /* Mark all read, beside Search while any are unread: a 32px pill, its touch area stretched to 44px. */
@@ -2451,13 +2271,41 @@ textarea.field {
   inset: -6px 0;
 }
 
-.bf-list { padding: 0 14px; }
+.bf-library { gap: 9px; padding-top: max(18px, calc(env(safe-area-inset-top) + 8px)); }
+.bf-library .screen-head { flex-wrap: wrap; align-items: center; }
+.bf-library .muted-13 { order: 1; width: 100%; font-weight: 500; }
+.bf-feed { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.bf-list { padding: 9px 16px 6px; }
+.bf-heading {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 19px;
+  font-weight: 790;
+  letter-spacing: -0.65px;
+}
+.bf-heading span {
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.bf-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.bf-list-head .bf-day { padding-top: 0; }
+.bf-day { font-size: 12px; font-weight: 700; color: var(--text-2); padding-top: 4px; }
+.bf-list section + section { border-top: 1px solid var(--divider); }
+.bf-side-empty { padding: 12px 0; font-size: 13px; color: var(--text-2); }
 
-/* Phone category pills: the dot sits after the label. Narrower padding so All to Personal fit one line at 375px. */
+/* Bleed only through the 18px screen gutters. Keep the 32px pills and their full hit areas
+   inside the scroller. Absolute insets start inside the button's 1px border. */
+.bf-cats { margin: -7px -18px; padding: 7px 18px; }
+.bf-cat::after { inset: -8px -1px; }
 .bf-cat { gap: 5px; padding: 0 11px; }
 
 /* Desktop category tabs under Latest: one column per tab, labels kept on one line. */
-.bf-tabs { grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); }
+.bf-tabs { grid-template-columns: repeat(var(--tabs), minmax(max-content, 1fr)); }
 
 .bf-tabs button {
   display: inline-flex;
@@ -2470,40 +2318,33 @@ textarea.field {
 }
 
 .bf-tab-dot,
-.bf-hero-dot {
-  width: 6px;
-  height: 6px;
+.bf-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--badge);
 }
+.bf-dot { margin-left: 6px; vertical-align: 1px; }
 
+.bf-cover { display: block; flex: none; width: 46px; height: 40px; border-radius: 9px; }
 .bf-row {
   width: 100%;
-  min-height: 60px;
+  min-height: 64px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 11px;
+  padding: 4px 0;
   border: none;
-  border-bottom: 1px solid var(--divider);
   background: none;
   text-align: left;
+  overflow-wrap: anywhere;
 }
-
-.bf-row:last-child { border-bottom: none; }
-
-/* Level with the title's first line, however many lines the row runs to. */
-.bf-dot {
-  align-self: flex-start;
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  margin-top: 7px;
-  border-radius: 50%;
-}
-
-.bf-row[data-unread='true'] .bf-dot { background: var(--accent); }
+.bf-row + .bf-row { border-top: 1px solid var(--divider); }
+.bf-row .bf-text { gap: 1px; }
+.bf-row .bf-meta { font-size: 11.5px; font-weight: 500; }
+.bf-row .bf-title { font-size: 14.5px; font-weight: 740; letter-spacing: -0.25px; }
 
 .bf-text {
   flex: 1;
@@ -2514,101 +2355,40 @@ textarea.field {
 }
 
 .bf-title { font-size: 15px; font-weight: 600; line-height: 1.35; }
-.bf-row[data-unread='true'] .bf-title { font-weight: 800; }
-/* Read ones recede: softer than unread titles, still darker than the snippet under them. */
-.bf-row[data-unread='false'] .bf-title { color: var(--text-read); }
 .bf-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .bf-meta svg { margin-right: 3px; vertical-align: -1px; }
 
-/* A row's and the hero's opening lines from its page, two lines at most. */
-.bf-snippet,
-.bf-hero-deck {
+.bf-snippet {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
   overflow: hidden;
-}
-
-.bf-snippet {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-2);
 }
 
-/* Briefings screen: the briefing to read first, on the brief's dark card. */
 .bf-hero {
+  flex: none;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--brief-border);
-  border-radius: var(--radius);
-  background: var(--brief-bg);
-  color: var(--brief-text);
+  padding: 0;
+  overflow: hidden;
   text-align: left;
+  overflow-wrap: anywhere;
 }
-
-.bf-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.bf-hero-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--brief-label);
-}
-
-.bf-hero[data-unread='true'] .bf-hero-state { color: var(--brief-action); }
-
-.bf-hero-rt { flex-shrink: 0; color: var(--brief-text); }
-
+.bf-hero .bf-cover { width: 100%; height: 108px; padding: 8px; border-radius: 0; }
+.bf-hero-info { display: block; padding: 14px 17px 16px; }
+.bf-hero-info .bf-meta { display: block; font-size: 13px; font-weight: 500; }
 .bf-hero-title {
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  display: block;
+  font-size: 25px;
+  font-weight: 740;
+  letter-spacing: -1px;
+  margin: 6px 0;
 }
+.bf-hero-deck { display: block; color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.bf-hero-cta { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 14px; font-weight: 740; margin-top: 11px; }
 
-.bf-hero-deck {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--brief-label);
-}
-
-.bf-hero-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--brief-rule);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.bf-hero-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  color: var(--brief-label);
-}
-
-.bf-hero-meta svg { flex-shrink: 0; }
-.bf-hero-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bf-hero-cta { flex-shrink: 0; font-size: 13px; color: var(--brief-text); }
-
-/* Today screen: newest unread briefing. */
 .bf-latest {
   width: 100%;
   display: flex;
@@ -2885,7 +2665,7 @@ textarea.field {
   animation: sp-ping var(--sweep) linear infinite;
 }
 
-/* The small icon in the brief header and desktop sidebar: a plain square tile, no shadow. */
+/* The small icon in the brief header: a plain square tile, no shadow. */
 .radar-logo {
   flex-shrink: 0;
   border-radius: 0;
@@ -3039,22 +2819,6 @@ textarea.field {
 .brief-more:hover { background: var(--brief-rule); color: var(--brief-text); }
 .brief-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* While items remain, the cleared count sits quietly in the label colour (radar green only once all clear). */
-.brief:not([data-clear='true']) .brief-done { color: var(--brief-label); font-size: 12.5px; }
-
-/* Phone brief: items divided by rules, a round check on the right, and the actions inline under the text. */
-.app .brief-list { gap: 0; }
-.app .brief-list li { padding-top: 12px; border-top: 1px solid var(--brief-rule); }
-.app .brief-list li + li { margin-top: 12px; }
-.app .brief-check input { border-radius: 50%; }
-/* Sentence-case title like the all-clear bar, so the title and the cleared count share one line at 375px. */
-.app .brief-head h2 {
-  font-size: 14px;
-  letter-spacing: -0.01em;
-  text-transform: none;
-  color: var(--brief-text);
-}
-
 /* One wrapping row: the agent's links, Make task and Snooze (or the snooze choices and ×). */
 .brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
 .brief-actions .brief-links { display: contents; }
@@ -3122,7 +2886,7 @@ textarea.field {
 .app .sheet {
   position: relative;
   padding-top: 26px;
-  animation: sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: sheet-up 260ms cubic-bezier(0.18, 0.83, 0.28, 1);
 }
 /* Keep Due on-screen when the phone opens its picker during the tap. */
 .app .add-task-date-first { animation: none; }
@@ -3164,7 +2928,7 @@ textarea.field {
 
 /* ---------- Calendar day view (phone) ---------- */
 
-/* The month and week strip stay pinned at the top (a frosted bar once the timeline scrolls under it), so the screen
+/* The month and week strip stay pinned at the top, so the screen
    has no top padding of its own; the header covers the status bar area instead. */
 .screen.cal-screen { padding-top: 0; }
 
@@ -3172,75 +2936,72 @@ textarea.field {
   position: sticky;
   top: 0;
   z-index: 3;
-  margin: 0 -20px;
-  padding: max(16px, env(safe-area-inset-top)) 20px 4px;
+  /* Leave the timeline a share of the space above the tabs, even with many all-day events. */
+  flex: none;
+  max-height: 60%;
+  overflow-y: auto;
+  /* Keep focus rings and shadows inside the scrollport. */
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-top: max(20px, calc(env(safe-area-inset-top) + 8px)) solid var(--bg);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  border-bottom: 1px solid var(--bar-border);
-  background: var(--bar-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: var(--bg);
 }
 
 .cal-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
 }
 
-/* Sized so "September", the Today button, both arrows and Search fit on a 375px-wide phone. */
-.cal-month {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  white-space: nowrap;
-  /* Narrower phones than that cut the month short rather than pushing the buttons off the screen. */
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The year, shown only when it isn't this year. */
-.cal-month span { color: var(--text-muted); font-weight: 600; }
-
-.cal-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 2px;
-}
-
-/* The week arrows are narrower than other icon buttons (still 44px tall) to leave room for Search. */
-.cal-actions .icon-ghost { width: 36px; }
-
+.cal-month { margin-top: 3px; font-size: 13px; color: var(--text-2); font-weight: 650; }
+.cal-actions { display: flex; align-items: center; margin-left: auto; }
+.cal-actions .icon-ghost:hover { background: var(--chip); color: var(--link); }
 .cal-today {
-  height: 32px;
-  margin-right: 4px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  min-height: 44px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 720;
 }
 
-.cal-head .day { height: 58px; gap: 2px; }
-.cal-head .day-num { width: 34px; height: 34px; font-size: 16px; }
+.cal-head .day { height: 54px; gap: 3px; border-radius: 12px; }
+.cal-head .week-strip { gap: 3px; margin: 0 5px; }
+
+/* One continuous card, with the controls pinned above the scrolling timeline. */
+.cal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.cal-screen > .day-swipe {
+  padding: 0 10px 12px;
+  border: 1px solid var(--border);
+  border-top: none;
+  background: var(--card);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
 
 .cal-day {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 2px 0;
+  padding: 12px 12px 0;
 }
 
 .cal-day h2 {
-  font-size: 15px;
+  font-size: 17px;
+  letter-spacing: -0.04em;
   font-weight: 800;
   min-width: 0;
   white-space: nowrap;
@@ -3304,18 +3065,20 @@ textarea.field {
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   /* Extra vertical padding holds .cal-filter::after's 44px touch target inside the horizontal scroll box without clipping. */
-  margin: -6px -20px -2px;
-  padding: 8px 20px;
+  margin: -2px 0 0;
+  padding: 6px 12px;
 }
 .cal-filters::-webkit-scrollbar { display: none; }
 
 .cal-filter {
+  min-width: 44px;
+  justify-content: center;
   position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
+  height: 32px;
   padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -3329,19 +3092,14 @@ textarea.field {
 .cal-filter::after {
   content: '';
   position: absolute;
-  inset: -9px 0;
+  inset: -7px 0;
 }
 .cal-filter[aria-pressed='true'] {
-  border-color: var(--text);
-  box-shadow: inset 0 0 0 0.5px var(--text);
-  color: var(--text);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
 }
-:root[data-theme='dark'] .cal-filter {
-  background: color-mix(in srgb, var(--card) 70%, transparent);
-}
-:root[data-theme='dark'] .cal-filter[aria-pressed='true'] {
-  background: var(--chip);
-}
+.cal-filter[aria-pressed='true'] .cal-filter-dot { outline: 1px solid var(--on-ink); }
 .cal-filter-dot {
   width: 6px;
   height: 6px;
@@ -3376,6 +3134,7 @@ textarea.field {
 
 /* All-day events: a row above the timeline, labelled in the hour gutter. */
 .cal-allday {
+  padding-inline: 10px;
   display: flex;
   gap: 8px;
   margin-top: -4px;
@@ -3401,7 +3160,7 @@ textarea.field {
 }
 
 .cal-allday-ev {
-  min-height: 30px;
+  min-height: 44px;
   padding: 0 10px;
   overflow: hidden;
   border: none;
@@ -3523,7 +3282,7 @@ textarea.field {
 }
 
 .cal-ev-title {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -3557,8 +3316,8 @@ textarea.field {
   height: 22px;
   padding: 0 8px;
   border-radius: 6px;
-  background: var(--swipe-later);
-  color: var(--swipe-text);
+  background: var(--join-bg);
+  color: var(--join-text);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -3598,7 +3357,10 @@ textarea.field {
 }
 
 /* Short or side-by-side events: one line each, clipped. Short ones put the time beside the title. */
-.cal-ev[data-short='true'] { flex-direction: row; align-items: center; gap: 6px; padding-top: 2px; padding-bottom: 2px; }
+.cal-ev[data-short='true'] { flex-direction: row; align-items: center; gap: 6px; padding-block: 2px; overflow: visible; }
+/* Extend the tap target into empty space without distorting time. Later blocks paint above this
+   transparent area, so a back-to-back meeting still owns its entire visible slot. */
+.cal-ev[data-short='true']::after { content: ''; position: absolute; inset: 0 0 auto; height: 44px; }
 .cal-ev[data-short='true'] .cal-ev-title,
 .cal-ev[data-short='true'] .cal-ev-meta,
 .cal-ev[data-narrow='true'] .cal-ev-title,
@@ -3615,12 +3377,25 @@ textarea.field {
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 2;
-  border-top: 2px solid var(--accent);
+  z-index: auto;
+  border-top: 1px solid var(--accent);
   pointer-events: none;
 }
 
+.cal-now span {
+  position: absolute;
+  right: calc(100% + 6px);
+  bottom: -7px;
+  width: 60px;
+  text-align: center;
+  background: var(--card);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 780;
+}
+
 .cal-now::before {
+  z-index: 2;
   content: '';
   position: absolute;
   top: -6px;
@@ -3814,18 +3589,6 @@ textarea.field {
   white-space: nowrap;
 }
 
-/* The brief: each item labelled with the agent that wrote it. */
-.brief-source {
-  margin-bottom: -6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brief-label);
-}
-
-.brief-list li .brief-check { margin: -6px -8px -6px 0; }
-
 /* Day Stepper above Today's day cards: Today and the shown day as pills, arrows to step on, + Add task on the right. */
 .day-stepper {
   display: flex;
@@ -3996,15 +3759,11 @@ textarea.field {
 
 /* ---------- Global search ---------- */
 
-/* A tall sheet on the phone, a palette near the top on desktop (desktop.css). The sheet itself scrolls (so a swipe
-   down from the top closes it) with the search box pinned above the results. */
+/* Keep the active result between the pinned header and the phone keyboard. */
 .sheet.search-sheet {
-  height: 92dvh;
   gap: 0;
   padding-top: 0;
-  /* Room for the keyboard (set from the visual viewport), so the last results can scroll above it. */
-  padding-bottom: calc(var(--sheet-bottom) + var(--keyboard, 0px));
-  background: var(--bg);
+  padding-bottom: calc(max(40px, var(--sheet-bottom)) + var(--keyboard, 0px));
 }
 
 .app .sheet.search-sheet { padding-top: 0; }
@@ -4014,18 +3773,22 @@ textarea.field {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  flex-shrink: 0;
   margin: 0 calc(-1 * var(--sheet-x));
-  padding: 20px var(--sheet-x) 12px;
-  background: var(--bg);
+  padding: 22px var(--sheet-x) 12px;
+  background: var(--card);
 }
 
-.app .search-head { padding-top: 26px; }
-
-.search-box { flex: 1; min-width: 0; }
-.search-cancel { margin-right: -8px; }
+.search-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.search-title h2 { font-size: 23px; font-weight: 790; letter-spacing: -0.65px; }
+.search-box { min-height: 50px; background: var(--bg); }
+.search-box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.search-box .task-search-clear { height: 44px; }
 
 .search-results {
   display: flex;
@@ -4045,15 +3808,16 @@ textarea.field {
   color: var(--text-2);
 }
 
-.search-list { display: flex; flex-direction: column; overflow: hidden; }
+.search-list { display: flex; flex-direction: column; }
 
 .search-row {
+  scroll-margin-block: 152px var(--keyboard, 0px);
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 58px;
-  padding: 9px 14px;
+  min-height: 57px;
+  padding: 12px 0;
   border: none;
   background: none;
   color: var(--text);
@@ -4063,32 +3827,21 @@ textarea.field {
 
 .search-row + .search-row { border-top: 1px solid var(--divider); }
 
-.search-icon {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
+.search-row > svg { flex-shrink: 0; color: var(--text-2); }
+.search-row[data-active='true'] {
+  background: var(--tab-pill);
   border-radius: 10px;
-  background: var(--chip);
-  color: var(--text-2);
+  margin-inline: -8px;
+  padding-inline: 8px;
+  width: calc(100% + 16px);
 }
-
-.search-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-
-.search-row-text strong,
-.search-row-text span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-row-text strong { font-size: 15px; font-weight: 700; }
-.search-row-text span { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.search-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.search-row-text strong { font-size: 14px; font-weight: 740; letter-spacing: -0.28px; }
+.search-row-text span { font-size: 13px; color: var(--text-2); }
 .search-row-text span[data-late] { color: var(--danger); }
 .search-row[data-done] strong { font-weight: 600; color: var(--text-2); }
 
-.search-more { align-self: flex-start; min-height: 36px; }
+.search-more { align-self: flex-start; min-height: 44px; }
 
 .search-empty,
 .search-hint {
@@ -4098,7 +3851,7 @@ textarea.field {
   text-align: center;
 }
 
-.search-empty { padding-top: 32px; }
+.search-empty { padding: 0 0 14px; text-align: left; overflow-wrap: anywhere; }
 
 /* ---------- Sign-in screen that couldn't load (SignedIn.tsx) ---------- */
 
