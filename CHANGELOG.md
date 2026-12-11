@@ -24,6 +24,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - When the browser blocks saved preferences, the first screen now follows the device’s appearance.
 
 ### Behind the scenes
+- Added checks for tap areas, larger text, radar pulses and reopening a briefing after it fails to load.
 - Added repeatable checks that compare navigation and Search on the same sample day before and after the redesign.
 
 ## 2026-12-08

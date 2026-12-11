@@ -16,6 +16,10 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 - `capture.mjs` writes PNGs to `.superpowers/radar` or `RADAR_OUTPUT`, named by screen, width, appearance and source. Defaults are Today, Search and Empty. Each pair uses 390 × 844 or 1216 × 844, Light and Dark, with reduced motion. The third source is the offline prototype, variant C, at native scale with preview controls, device frame and simulated system chrome excluded. Its fictional records differ from the app's. Use it for appearance only. Desktop has direct destinations in place of More. Compare Settings and calendar sync where they live in each client. The script captures initial states, so check that any delayed data has appeared before using a shot as evidence.
 - `navigation.mjs` replays actions on both versions and checks the current design. `layout.mjs` exercises scrolling, the breakpoint and reachability, then samples the rail mark at roughly 1.3 second intervals and checks the effect of changing Reduce Motion. The frames are visual evidence, not an exact speed measurement.
 
+## Integrated verification
+
+See [ticket 08's results and commands](../../.scratch/radar-redesign/evidence/08/README.md) for the full demo, update and failure matrix. Run `08-access.mjs` and `08-readability.mjs` separately to reproduce the open target and overflow findings. The scripts report the original app for comparison where appropriate. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
+
 ## Adding an independent replay
 
 Use a separate script per ticket. The optional `before(page)` callback runs before navigation, for example to seed a saved appearance. Pass `path: '?note=n5'` for a deep link or `motion: true` for a live sweep. For the reference, pass `prototype: 'Briefings'` and scope actions and screenshots to the returned `surface`, which excludes the surrounding preview.

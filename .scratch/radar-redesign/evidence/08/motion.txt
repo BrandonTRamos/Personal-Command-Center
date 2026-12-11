@@ -1,0 +1,26 @@
+chromium
+390 light [frame, start ms, end ms, clockwise degrees from right] [["0",2156,2240,120],["1",2790,2840,161],["2",3440,3490,206],["3",4106,4140,252],["4",4756,4790,299],["5",5406,5440,346],["6",6056,6090,31],["7",6689,6739,75],["8",7339,7389,118],["switch",7389,7473,123],["clear",7856,7889,153],["undo",7973,8023,160]]
+390 light full turn and live Reduce Motion
+390 dark [frame, start ms, end ms, clockwise degrees from right] [["0",1058,1125,47],["1",1708,1775,90],["2",2358,2425,133],["3",3008,3075,176],["4",3658,3708,221],["5",4325,4391,269],["6",4975,5058,318],["7",5625,5708,2],["8",6275,6341,47],["switch",6341,6475,56],["clear",6975,7041,91],["undo",7191,7258,108]]
+390 dark full turn and live Reduce Motion
+1216 light [frame, start ms, end ms, clockwise degrees from right] [["0",1275,1375,61],["1",1892,2042,105],["2",2542,2625,148],["3",3192,3359,195],["4",3859,3942,237],["5",4492,4592,282],["6",5142,5259,326],["7",5792,5875,12],["8",6442,6525,57],["switch",6525,6659,66],["tomorrow",6792,6925,83]]
+1216 light full turn and live Reduce Motion
+1216 dark [frame, start ms, end ms, clockwise degrees from right] [["0",1224,1307,56],["1",1874,1974,102],["2",2524,2590,147],["3",3174,3240,191],["4",3824,3907,236],["5",4474,4557,280],["6",5124,5190,325],["7",5774,5840,11],["8",6424,6524,56],["switch",6524,6674,65],["tomorrow",6824,6940,85]]
+1216 dark full turn and live Reduce Motion
+390 light 352 frames, hub and contact diameter ratios 1 1.44 1.45 1.44 1.45
+390 dark 351 frames, hub and contact diameter ratios 1 1.44 1.45 1.44 1.45
+1216 light 348 frames, hub and contact diameter ratios 1 1.45 1.44 1.45 1.45 1.45
+1216 dark 352 frames, hub and contact diameter ratios 1 1.45 1.45 1.45 1.45 1.45
+webkit
+390 light [frame, start ms, end ms, clockwise degrees from right] [["0",2577,2706,151],["1",3214,3279,192],["2",3873,3942,237],["3",4517,4614,286],["4",5173,5292,335],["5",5822,5864,16],["6",6465,6583,64],["7",7124,7164,103],["8",7767,7815,147],["switch",7839,8019,156],["clear",8267,8330,182],["undo",8370,8449,188]]
+390 light full turn and live Reduce Motion
+390 dark [frame, start ms, end ms, clockwise degrees from right] [["0",2076,2180,116],["1",2735,2804,157],["2",3378,3466,202],["3",4038,4124,250],["4",4681,4761,296],["5",5324,5406,342],["6",5983,6071,28],["7",6627,6720,72],["8",7286,7359,114],["switch",7388,7469,120],["clear",7857,7917,155],["undo",8007,8099,165]]
+390 dark full turn and live Reduce Motion
+1216 light [frame, start ms, end ms, clockwise degrees from right] [["0",985,1129,38],["1",1631,1748,87],["2",2286,2382,128],["3",2935,3053,177],["4",3587,3685,220],["5",4237,4333,265],["6",4877,4990,310],["7",5536,5626,355],["8",6173,6284,40],["switch",6284,6463,54],["tomorrow",6542,6640,66]]
+1216 light full turn and live Reduce Motion
+1216 dark [frame, start ms, end ms, clockwise degrees from right] [["0",931,1031,37],["1",1581,1673,82],["2",2217,2320,127],["3",2880,2971,172],["4",3522,3645,217],["5",4173,4295,262],["6",4830,4921,306],["7",5473,5557,350],["8",6128,6227,37],["switch",6227,6423,45],["tomorrow",6626,6766,74]]
+1216 dark full turn and live Reduce Motion
+390 light 347 frames, hub and contact diameter ratios 1 1.44 1.43 1.45 1.41
+390 dark 295 frames, hub and contact diameter ratios 1 1.44 1.45 1.44 1.42
+1216 light 349 frames, hub and contact diameter ratios 1 1.43 1.44 1.41 1.45 1.4
+1216 dark 348 frames, hub and contact diameter ratios 1 1.44 1.45 1.45 1.45 1.45
