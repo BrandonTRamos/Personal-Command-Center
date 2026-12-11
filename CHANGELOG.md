@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-11
 
 ### Changed
+- House shows the month’s upkeep and progress in every view. On desktop, Home facts and Vendors sit beside the Job list.
+- Orders has illustrated delivery cards and colour-coded status filters. On desktop, delivery details stay beside the list while you browse.
 - Radar brings new Light and Dark colours, a floating phone tab bar with a green selected tab, and a narrow desktop rail. Hover over an icon or move to it with the keyboard to see its name.
 - Search opens in a bottom sheet on the phone and a centred window on desktop. The highlighted result stays in view as you move with the arrow keys.
 

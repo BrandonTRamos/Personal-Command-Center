@@ -1,0 +1,248 @@
+// Demo only. Compare the same actions on the archived app and the working tree.
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { withDemo } from './demo.mjs'
+
+const button = (root, name) => root.getByRole('button', { name, exact: true })
+const tab = (page, name) => button(page.getByRole('navigation', { name: 'Main' }), new RegExp('^' + name + '\\b'))
+async function visit(page, name) {
+  if (page.viewportSize().width >= 900) return tab(page, name).click()
+  await tab(page, 'More').click()
+  await button(page.getByRole('navigation', { name: 'More' }), new RegExp(name)).click()
+  assert.equal(await tab(page, 'More').getAttribute('aria-current'), 'page')
+}
+
+async function house(page, current) {
+  await visit(page, 'House')
+  await button(page, 'Import 27 maintenance items').click()
+  const views = page.getByRole('group', { name: 'Maintenance view' })
+  await views.waitFor()
+  if (current && page.viewportSize().width >= 900) {
+    const profile = page.getByRole('heading', { name: 'Home profile' })
+    assert.ok(await profile.isVisible(), 'Profile alongside the job list')
+    assert.ok((await profile.boundingBox()).x > (await views.boundingBox()).x + 400)
+    assert.ok(await page.getByRole('heading', { name: 'Vendors' }).isVisible())
+  }
+  for (const name of ['Upcoming', 'Home', 'History', 'Checklist']) {
+    await button(views, name).click()
+    assert.equal(await button(views, name).getAttribute('aria-pressed'), 'true')
+    if (current) {
+      assert.ok(await page.getByText('December upkeep', { exact: true }).isVisible(), 'Show the current month in every view')
+      assert.ok(await page.getByRole('progressbar', { name: 'Fall rhythm' }).isVisible())
+    }
+  }
+  const needs = button(page.getByRole('group', { name: 'Checklist filter' }), /^Needs dates\s*17/)
+  await needs.click()
+  await button(page, /Test smoke and carbon monoxide alarms/).click()
+  await page.getByLabel('Next due', { exact: true }).fill('2026-12-10')
+  await button(page, 'Save schedule').click()
+  await button(views, 'Upcoming').click()
+  await button(page, /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/).waitFor()
+  await button(views, 'Home').click()
+  await button(page, 'Add fact').click()
+  const fact = page.getByRole('dialog', { name: 'New home fact' })
+  const label = 'LongLabel'.repeat(7)
+  await fact.getByLabel('Label').fill(label)
+  await button(fact, 'Add fact').click()
+  await fact.getByRole('alert').waitFor()
+  await fact.getByLabel('Value').fill('Demo only')
+  await fact.getByLabel('Area').fill('Heating & cooling')
+  await button(fact, 'Add fact').click()
+  await button(page, new RegExp(label)).waitFor()
+  if (current) await fits(page)
+}
+
+async function orders(page, current) {
+  await visit(page, 'Orders')
+  const filters = page.getByRole('group', { name: 'Filter by status' })
+  await filters.waitFor()
+  const phone = page.viewportSize().width < 900
+  if (current) {
+    const tile = button(filters, /Delayed/)
+    const { height } = await tile.boundingBox()
+    assert.equal(height, phone ? 71 : 82, 'Radar status tile height')
+    const first = await page.getByRole('article').first().boundingBox()
+    const tiles = await filters.boundingBox()
+    assert.equal(Math.round(first.y - tiles.y - tiles.height), phone ? 14 : 19, 'Cards directly below status counts')
+    if (phone) assert.ok((await button(page, 'Search').boundingBox()).y < (await button(page, 'New order').boundingBox()).y)
+  }
+  const cards = page.getByRole('article')
+  const labels = () => cards.evaluateAll(items => items.map(item => item.getAttribute('aria-label')))
+  const names = ['Noise-cancelling headphones', 'Bookshelf', 'Running shoes', 'Coffee beans (2 bags)', 'Birthday card for Mom']
+  assert.deepEqual(await labels(), names)
+  const panel = page.getByRole('complementary', { name: 'Delivery details' })
+  if (current && !phone) {
+    assert.ok(await panel.isVisible(), 'Show delivery details alongside the orders')
+    assert.ok((await panel.boundingBox()).x > (await cards.first().boundingBox()).x + 400)
+    assert.match(await panel.innerText(), /Noise-cancelling headphones/)
+  }
+  assert.match(await cards.nth(1).innerText(), /Expected Dec 9 · 2 days late/)
+  assert.match(await cards.nth(3).innerText(), /Dec 15.*17/)
+  assert.match(await cards.last().innerText(), /No delivery date yet/)
+  for (const [index, status] of ['Out for delivery', 'Delayed', 'Shipped', 'Ordered'].entries()) {
+    const tile = button(filters, new RegExp(status))
+    await tile.click()
+    assert.equal(await tile.getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await labels(), index === 3 ? names.slice(3) : [names[index]])
+    if (current && !phone) assert.ok((await panel.innerText()).includes(names[index]))
+    await tile.click()
+  }
+  // Follow both destinations, fulfilling each popup inside Playwright before it reaches the network.
+  for (const [index, name, url] of [
+    [0, 'View order', 'https://www.amazon.com/your-orders'],
+    [1, 'Track', 'https://www.fedex.com/fedextrack/?trknbr=771234567890'],
+  ]) {
+    const link = cards.nth(index).getByRole('link', { name, exact: true })
+    assert.equal(await link.getAttribute('href'), url)
+    await page.context().route(url, route => route.fulfill({ contentType: 'text/html', body: '<p>Local demo destination</p>' }), { times: 1 })
+    const popup = page.waitForEvent('popup')
+    await link.click()
+    const opened = await popup
+    await opened.getByText('Local demo destination').waitFor()
+    assert.equal(opened.url(), url)
+    await opened.close()
+  }
+
+  const swipe = async card => {
+    // Dispatch a 120px touch drag on the visible card, also usable on WebKit.
+    await card.scrollIntoViewIfNeeded()
+    await card.evaluate(el => {
+      const { left, top } = el.getBoundingClientRect()
+      for (const [type, x] of [['touchstart', 200], ['touchmove', 80], ['touchend', 80]]) {
+        const event = new Event(type, { bubbles: true, cancelable: true })
+        Object.assign(event, { touches: type === 'touchend' ? [] : [{ clientX: left + x, clientY: top + 40 }] })
+        el.dispatchEvent(event)
+      }
+    })
+  }
+  const confirm = page.getByRole('alertdialog', { name: 'Delete this order?' })
+  await swipe(cards.first())
+  assert.equal(await confirm.count(), 0)
+  const delayed = button(filters, /Delayed/)
+  await delayed.click()
+  await button(cards.first(), /Mark .*Bookshelf.* arrived/).click()
+  await button(page, 'Show all').waitFor()
+  assert.equal(await cards.count(), 0)
+  await button(page, 'Undo').click()
+  assert.deepEqual(await labels(), ['Bookshelf'])
+  await delayed.click()
+
+  const sheet = page.getByRole('dialog')
+  await button(page, 'New order').click()
+  await sheet.getByLabel('Item', { exact: true }).fill('Demo parcel')
+  await sheet.getByLabel('Arrives', { exact: true }).fill('2026-12-12')
+  await sheet.getByLabel('Latest', { exact: true }).fill('2026-12-13')
+  await button(sheet, 'Add order').click()
+  const parcel = page.getByRole('article', { name: 'Demo parcel' })
+  await parcel.waitFor()
+  assert.equal((await labels())[3], 'Demo parcel')
+  await parcel.getByRole('button', { name: /Demo parcel/ }).first().click()
+  assert.equal(await sheet.getByLabel('Latest', { exact: true }).inputValue(), '2026-12-13')
+  await sheet.getByLabel('Latest', { exact: true }).fill('2026-12-14')
+  await button(sheet, 'Save').click()
+  assert.match(await parcel.innerText(), /Dec 12.*14/)
+  await button(parcel, /Mark .* arrived/).click()
+  await button(page, /Done · 3/).click()
+  assert.deepEqual(await labels(), ['Demo parcel', 'Phone case', 'Desk lamp'])
+  assert.match(await cards.last().innerText(), /Returned/)
+  await parcel.getByRole('button').click()
+  await sheet.getByRole('radio', { name: 'Cancelled' }).click()
+  await button(sheet, 'Save').click()
+  assert.match(await parcel.innerText(), /Cancelled/)
+  await swipe(parcel)
+  if (!phone) {
+    assert.equal(await confirm.count(), 0)
+    await parcel.getByRole('button').click()
+    await button(sheet, 'Delete').click()
+  }
+  await button(confirm, 'Cancel').click()
+  await parcel.getByRole('button').click()
+  await button(sheet, 'Delete').click()
+  await button(confirm, 'Delete').click()
+  assert.deepEqual(await labels(), ['Phone case', 'Desk lamp'])
+  if (phone) {
+    await button(page, 'Back to More').click()
+    await page.getByRole('navigation', { name: 'More' }).waitFor()
+  }
+}
+
+async function fits(page) {
+  const clipped = await page.getByRole('heading').or(page.getByRole('button')).or(page.getByRole('article'))
+    .evaluateAll(items => items.filter(el => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1)
+      .map(el => el.innerText.slice(0, 40)))
+  assert.deepEqual(clipped, [], 'Headings, controls and cards fit')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
+
+async function layout(open) {
+  for (const width of [375, 430, 899, 900, 1440]) {
+    const { page } = await open({ width, theme: 'dark' })
+    await visit(page, 'House')
+    await button(page, 'Import 27 maintenance items').click()
+    await button(page, /Chimney check/).waitFor()
+    await fits(page)
+    const views = page.getByRole('group', { name: 'Maintenance view' })
+    await button(views, 'Checklist').click()
+    await button(page, /^All active/).waitFor()
+    await fits(page)
+    await visit(page, 'Orders')
+    await page.getByRole('article').first().waitFor()
+    await fits(page)
+    const last = page.getByRole('article').last().getByRole('button').first()
+    await last.focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('dialog', { name: 'Edit order' }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.close()
+    console.log(width, 'layout passed')
+  }
+}
+
+async function capture(open, source) {
+  for (const width of [390, 1216]) {
+    for (const theme of ['light', 'dark']) {
+      for (const destination of ['House', 'Orders']) {
+        const reference = source === 'prototype'
+        const { page, surface } = await open({ width, theme, prototype: reference ? destination : undefined })
+        if (!reference) {
+          await visit(page, destination)
+          if (destination === 'House') {
+            await button(page, 'Import 27 maintenance items').click()
+            await button(page, /Chimney check/).waitFor()
+          } else await page.getByRole('article').first().waitFor()
+        }
+        await page.mouse.move(0, 0)
+        await page.evaluate(async () => { await document.fonts.ready })
+        const output = process.env.RADAR_OUTPUT || '.superpowers/radar/06'
+        await surface.screenshot({ path: `${output}/${destination.toLowerCase()}-${width}-${theme}-${source}.png`, animations: 'disabled' })
+        await page.close()
+      }
+    }
+  }
+}
+
+for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline', 'current']) {
+  await withDemo(version, async open => {
+    if (process.env.LAYOUT) return layout(open)
+    if (process.env.CAPTURE) return capture(open, version)
+    if (process.env.MAINTENANCE) {
+      // The existing end-to-end check launches its own Chromium on the same local demo.
+      const { page } = await open({ width: 390, theme: 'light' })
+      const env = { ...process.env, TZ: 'America/New_York', HOUSE_TEST_URL: page.url(),
+        HOUSE_TEST_OUTPUT: '.superpowers/radar/06/' + version }
+      const result = await promisify(execFile)(process.execPath, ['scripts/maintenance-browser-check.mjs'], { env })
+      console.log(version, result.stdout)
+      return
+    }
+    for (const width of [390, 1216]) {
+      const { page } = await open({ width, theme: 'light' })
+      await house(page, version === 'current')
+      if (width < 900) await button(page, 'Back to More').click()
+      await orders(page, version === 'current')
+      await page.close()
+      console.log(version, width, 'passed')
+    }
+  })
+}
