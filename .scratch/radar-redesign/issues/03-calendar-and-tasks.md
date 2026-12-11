@@ -52,6 +52,14 @@ Touch swipes and holds used dispatched touch events. Clipboard responses were si
 - `npm run lint` passed with the existing Date warnings in App and DesktopApp. `npm run build` passed with the chunk size warning. `npm run build:iphone`, `npx tsc --noEmit -p amplify/tsconfig.json` with ignored local env declarations, and `npm run test:browser` passed.
 - Opened the interactive architecture diagram in Chromium. Calendar highlighted the app, AppSync, DynamoDB, calendar sync, scheduler, Google and Outlook. Tasks highlighted the app, AppSync and DynamoDB. No component boxes overlapped.
 
+### Integration verification
+
+- The interrupted run did not establish a WebKit pass. Reran the full script from the beginning with each browser, using only the local demo. Both commands exited successfully after Radar 06 (`7162934`), Radar 04 (`a02017d`) and Radar 05 (`b39f9e6`). Each run covered nine baseline workflows, the same nine current workflows, `responsive` and `desktopAppearance`.
+- All three merges passed the Web and iPhone builds, lint, backend type-check and browser security checks, with the existing Date and Web chunk warnings. All 1,718 tests passed at normal time limits. On `a02017d`, the first three-worker run and an isolated retry hit the five-second timeout in the backend Node 22 upgrade test. The complete two-worker rerun passed without changes.
+- Radar 02 (`9046774`) merged at `a605343`. Kept all changelog entries. The adjacent desktop CSS deletions both stand. Today now owns its brief styles in `today.css`, and Tasks uses `task-tabs` in place of the old fixed-width `dt-segmented`. Verified the combined changes in all five shared files against both parents and the merge base.
+- Final verification on `a605343` passed all 20 checks in each engine with `BROWSER=webkit node scripts/radar/calendar-tasks.mjs` and `node scripts/radar/calendar-tasks.mjs`. Chromium also passed `node scripts/radar/today.mjs` and the architecture diagram check (Calendar and Tasks connections intact, 25 component boxes without overlaps). All 13 current screenshots match the merged app.
+- `npm test -- --maxWorkers=2` passed 1,718 tests in 100 files at the normal time limits. Lint, Web and iPhone builds, backend type-check with local declarations and browser security checks passed with the same lint and Web build warnings.
+
 ## Comments
 
 2026-12-11 — Implemented locally for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) in `11745e4` and `956e2eb`. The coordinator owns integration and release.
