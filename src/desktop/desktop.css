@@ -569,9 +569,9 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 .dt-app .sheet {
   --sheet-x: 24px;
   --sheet-bottom: 24px;
-  max-width: 420px;
+  max-width: 450px;
   padding: 24px;
-  border-radius: 22px;
+  border-radius: 24px;
 }
 
 .dt-app .sheet.wide { max-width: 560px; }
@@ -765,10 +765,7 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
 /* ---------- Global search ---------- */
 
 .dt-app .sheet.search-sheet {
-  max-width: 450px;
-  max-height: 90dvh;
   padding-top: 0;
-  border-radius: 24px;
 }
 
 .dt-app .search-head { padding-top: 24px; }
