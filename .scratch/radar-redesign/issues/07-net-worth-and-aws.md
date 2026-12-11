@@ -49,12 +49,18 @@ Branch started at `6dfe4f9` and fast-forwarded to local `t3/implement-radar` at 
 
 ### Limits
 
-Demo checks do not cover actual AWS responses, production subscriptions, installed clients, device safe areas or VoiceOver. Dense daily cost bars retain their existing narrow hit areas to fit the complete calendar month and one target per day. No console or paid service was opened.
+Demo checks do not cover actual AWS responses, production subscriptions, installed clients, device safe areas or VoiceOver. Dense daily bars still fit the complete month. The [daily cost correction](../evidence/07/README.md#aws-daily-cost-targets) provides a second full-size touch target for every available day when the columns are narrow. No console or paid service was opened.
 
 ## Comments
 
 2026-12-11 — Implemented locally for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) in `d0b0524`. Replay scripts and visual evidence in `9f158d3`. Integration and release remain with the coordinator.
 
 2026-12-11 — Completed the paired Account verification for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109) after merging local `t3/implement-radar` through `d3a8b72`. Both demo versions passed. No live services or personal data were used.
+
+2026-12-11 — Corrected the AWS day targets locally for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109), starting from `a48a046`. [Measurements, paired captures and replay steps](../evidence/07/README.md#aws-daily-cost-targets). The original December 1 check failed at 7.89 × 155 px. Chromium and WebKit now reach every available day through a 44 × 44 px or larger target, while the complete plot still accepts direct taps and hover. The 54 px extra line appears only when necessary. Future days stay disabled. No changes to requests, permissions or dates. Independent integrated verification remains with the coordinator.
+
+The correction passed `07-cost-days.mjs` and the unchanged `07.mjs` in Chromium and WebKit. The latter replayed both versions, including the project and period amounts, error state, simulated controls, refresh and navigation. The unmodified Chromium `07-accounts.mjs` printed current PASS and baseline PASS. Recapturing all 14 current views changed only the two phone Costs and two expanded desktop AWS images. The separate 125% month-end check reached all 31 dates in each engine. The local architecture view highlighted all six AWS connections without overlap among the 25 nodes.
+
+`npm test -- --maxWorkers=2` passed 1,718 tests in 100 files with default timeouts. Lint, Web and iPhone builds, the backend type-check with ignored type-only env declarations, and the browser security check all passed. The two existing Date warnings and Web chunk-size warning remain. All checks used local fixtures. No physical device, live services or paid requests.
 
 2026-12-11 — Follow-up to [the integrated review](../evidence/08/README.md) for [PR #109](https://github.com/BrandonTRamos/Personal-Command-Center/pull/109). Net worth’s Back button starts at y=59 with a 59 px Chromium inset. The title could intercept the last pixel of the target in Chromium, so the slim row now paints above it. [The phone replay](../../../scripts/radar/phone-targets.mjs) checks all 44 × 44 px and returns to More. The [Net worth captures](../evidence/07/README.md) matched at both sizes in both themes. This correction covers Back only.
