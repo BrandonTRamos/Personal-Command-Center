@@ -12,6 +12,22 @@ await withDemo('current', async open => {
     assert.match(await question.innerText(), /Dec 11.*3:41 PM/i)
     assert.equal(await question.getByRole('checkbox').count(), 0)
     const buttons = question.getByRole('group', { name: 'Choices' }).getByRole('button')
+    const snooze = question.getByRole('button', { name: 'Snooze question' })
+    await snooze.waitFor({ timeout: 2000 })
+    if (width < 900) await snooze.tap()
+    else await snooze.press('Enter')
+    const picker = question.getByRole('group', { name: 'Snooze until' })
+    const hour = picker.getByRole('button', { name: 'For an hour' })
+    await hour.waitFor()
+    assert.equal(await picker.getByRole('button').count(), 2) // Just an hour and Cancel.
+    if (width < 900) await picker.getByRole('button', { name: 'Cancel snooze' }).tap()
+    else {
+      await page.keyboard.press('Tab')
+      assert.ok(await hour.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'))
+      await page.keyboard.press('Escape')
+      assert.ok(await snooze.evaluate(el => el === document.activeElement))
+    }
+    assert.equal(await picker.count(), 0)
     assert.equal(await buttons.count(), 3)
     assert.equal(await question.getByRole('link').count(), 2)
     assert.equal(await question.getByRole('link', { name: 'Review the inspection estimate' }).getAttribute('href'),
@@ -155,6 +171,32 @@ await withDemo('current', async open => {
     assert.match(await brief.textContent(), /All clear.*1 done/s)
     assert.equal(await question.count(), 0)
     console.log(width, 'dismissal pending, failed, confirmed and retained after reload')
+    await page.close()
+  }
+
+  for (const width of [375, 1216]) {
+    const { page } = await open({ width, before: offlineReload })
+    const brief = page.getByRole('region', { name: 'Your brief' })
+    const question = brief.getByRole('article', { name: 'Which delivery?' })
+    await question.getByRole('button', { name: 'Snooze question' }).click()
+    await question.getByRole('button', { name: 'For an hour' }).click()
+    await question.getByRole('status').filter({ hasText: 'Snoozing' }).waitFor()
+    for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
+    await page.evaluate(() => window.finishAnswer({ data: {
+      id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1,
+      snoozedUntil: '2026-12-11T15:41:00.000Z', expired: false,
+    } }))
+    await brief.getByRole('status').filter({ hasText: 'Snoozed until 10:41 AM' }).waitFor()
+    await page.waitForTimeout(700)
+    await page.reload()
+    await page.locator('#splash').waitFor({ state: 'detached' })
+    await brief.getByText('All clear').waitFor()
+    assert.doesNotMatch(await brief.textContent(), /Which delivery|done/i)
+    await page.clock.setFixedTime(new Date('2026-12-11T15:41:00.000Z'))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await question.waitFor({ timeout: 3000 })
+    assert.match(await brief.textContent(), /1 (thing needs you|open)/)
+    console.log(width, 'saved snooze survived disconnected reload and woke on resume')
     await page.close()
   }
 

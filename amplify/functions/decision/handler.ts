@@ -19,26 +19,48 @@ const pending = [
 // write that records the response, including when two devices race.
 const offered = [0, 1, 2, 3].map(i => `choices[${i}].id = :choice`).join(' OR ')
 
+function responseUpdate({ action, choiceId, snoozedUntil, revision }: Event['arguments']): {
+  fields: string; condition?: string; values: Record<string, { S: string }>
+} {
+  if (revision < 0) throw new Error('Invalid revision')
+  if (action === 'answer' && choiceId && snoozedUntil == null) {
+    return {
+      fields: 'choiceId = :choice, answeredAt = :now',
+      condition: offered,
+      values: { ':choice': { S: choiceId } },
+    }
+  }
+  if (action === 'dismiss' && choiceId == null && snoozedUntil == null) {
+    return { fields: 'dismissedAt = :now', values: {} }
+  }
+  if (action === 'snooze' && snoozedUntil && choiceId == null) {
+    return {
+      fields: 'snoozedUntil = :wake',
+      condition: ':wake > :now AND expiresAt > :wake',
+      // Compare instants in the same UTC format as our server clock and MCP deadlines.
+      values: { ':wake': { S: new Date(snoozedUntil).toISOString() } },
+    }
+  }
+  throw new Error('Invalid decision response')
+}
+
 export function decisionHandler(db: DynamoDBClient, table: string | undefined, clock = () => new Date()) {
   return async ({ identity, arguments: input }: Event) => {
     if (!identity?.sub || identity.claims?.sub !== identity.sub) throw new Error('Sign in to respond')
     if (!table) throw new Error('Decision table is not configured')
-    const { id, createdAt, revision, action, choiceId } = input
-    const valid = action === 'answer' ? !!choiceId : action === 'dismiss' && choiceId == null
-    if (!valid || revision < 0) throw new Error('Invalid decision response')
+    const { id, createdAt, revision } = input
+    const update = responseUpdate(input)
     const now = clock().toISOString()
-    const outcome = choiceId ? 'choiceId = :choice, answeredAt = :now' : 'dismissedAt = :now'
     let row
     try {
       const result = await db.send(new UpdateItemCommand({
         TableName: table, Key: { id: { S: id } },
-        UpdateExpression: `SET ${outcome}, updatedAt = :now, #rev = :next`,
-        ConditionExpression: choiceId ? `${pending} AND (${offered})` : pending,
+        UpdateExpression: `SET ${update.fields}, updatedAt = :now, #rev = :next`,
+        ConditionExpression: update.condition ? `${pending} AND (${update.condition})` : pending,
         ExpressionAttributeNames: { '#rev': 'revision' },
         ExpressionAttributeValues: {
           ':revision': { N: String(revision) }, ':zero': { N: '0' }, ':null': { S: 'NULL' },
-          ...(choiceId && { ':choice': { S: choiceId } }),
-          ':now': { S: now }, ':created': { S: createdAt }, ':next': { N: String(revision + 1) },
+          ...update.values, ':now': { S: now }, ':created': { S: createdAt }, ':next': { N: String(revision + 1) },
         },
         ReturnValues: 'ALL_NEW', ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
       }))

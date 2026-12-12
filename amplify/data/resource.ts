@@ -152,6 +152,7 @@ const schema = a.schema({
       revision: a.integer().required(),
       action: a.string().required(),
       choiceId: a.string(),
+      snoozedUntil: a.datetime(),
     })
     .returns(a.ref('DecisionState'))
     .authorization((allow) => [allow.authenticated()])

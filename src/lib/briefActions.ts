@@ -32,7 +32,7 @@ export function undoneItem(cleared: Cleared): Summary {
 /** A snooze choice: `label` in full (the desktop sheet, screen readers), `shortLabel` for the phone's inline chips. */
 export type SnoozeOption = { label: string; shortLabel: string; until: Date }
 
-export function snoozeOptions(now: Date): SnoozeOption[] {
+export function snoozeOptions(now: Date, deadline?: Date): SnoozeOption[] {
   const options = [{ label: 'For an hour', shortLabel: '1h', until: new Date(now.getTime() + 60 * 60_000) }]
   const evening = new Date(now)
   evening.setHours(18, 0, 0, 0)
@@ -43,7 +43,7 @@ export function snoozeOptions(now: Date): SnoozeOption[] {
   morning.setDate(morning.getDate() + 1)
   morning.setHours(8, 0, 0, 0)
   options.push({ label: 'Until tomorrow morning (8 AM)', shortLabel: 'Tomorrow 8 AM', until: morning })
-  return options
+  return deadline ? options.filter(option => option.until < deadline) : options
 }
 
 /** "6:00 PM", or "tomorrow, 8:00 AM" when it's not today. */

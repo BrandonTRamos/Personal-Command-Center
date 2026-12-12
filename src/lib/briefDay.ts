@@ -58,6 +58,11 @@ export function nextDecisionChange(questions: Decision[], now: Date) {
   for (const question of questions) {
     const state = decisionState(question, now)
     next = Math.min(next, state.next ?? Infinity)
+    // The shortest Snooze option disappears an hour before the deadline.
+    if (state.status === 'pending') {
+      const cutoff = state.next - 60 * 60_000
+      if (cutoff > now.getTime()) next = Math.min(next, cutoff)
+    }
   }
   return next
 }
