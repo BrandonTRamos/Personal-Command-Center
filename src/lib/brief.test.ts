@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
-import { briefForToday, briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
+import { briefForToday, briefDayFilter, decisionCleanupFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 
@@ -57,6 +57,30 @@ it('mixes questions with ordinary items by creation time and counts each visible
   expect(brief.map(row => row.id)).toEqual(['old', 'visit', 'new'])
   expect(doneCount).toBe(1)
   expect(briefForToday([summaries[1]], [question], now)).toEqual({ brief: [question], doneCount: 1 })
+})
+
+it('keeps questions overnight through the spring clock change and expires only unresolved ones', () => {
+  const question = {
+    id: 'visit', source: 'House agent', text: 'When?', choices: [{ id: 'am', label: 'Morning' }, { id: 'skip', label: 'Skip' }],
+    createdAt: '2026-03-07T23:55:00-05:00', expiresAt: '2026-03-08T03:00:00.000-04:00',
+  }
+  const saved = [
+    question,
+    { ...question, id: 'skip', choiceId: 'skip', answeredAt: '2026-03-07T23:59:00-05:00' },
+    { ...question, id: 'dismiss', dismissedAt: '2026-03-08T00:00:00-05:00' },
+  ]
+  const at = (time: string) => briefForToday([], saved, new Date(time))
+  expect(at('2026-03-08T00:00:00-05:00')).toEqual({ brief: [question], doneCount: 1 })
+  expect(at('2026-03-08T01:59:59.999-05:00')).toEqual({ brief: [question], doneCount: 1 })
+  expect(at(question.expiresAt)).toEqual({ brief: [], doneCount: 1 })
+  expect(at('2026-03-09T00:00:00-04:00')).toEqual({ brief: [], doneCount: 0 })
+})
+
+it('keeps decisions created exactly 90 days ago through the fall clock change', () => {
+  // Midnight UTC daily run. Only older creations should lose their retry protection.
+  expect(decisionCleanupFilter(Date.parse('2027-01-18T00:00:00Z'), 90)).toEqual({
+    createdAt: { lt: '2026-10-20T00:00:00.000Z' },
+  })
 })
 
 describe('snooze', () => {

@@ -273,7 +273,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
+    desc: 'Daily housekeeping: deletes brief items and questions older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
@@ -440,14 +440,16 @@ const FEATURES = [
   {
     id: 'decisions', area: 'Today', name: 'Agent questions',
     what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Only the issuing key can read it through MCP.',
-    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync'],
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
-      'An opaque ID binds the issuing key to its request key. AppSync inserts a separate Decision row only if the ID is unused.',
+      'An opaque ID binds the issuing key to its request key. AppSync inserts only if that ID is unused. Identical retries return the original ID. A changed request needs a fresh key.',
       'Both layouts subscribe to the read-only model and save a copy for this session. A pending question counts once as open. Only ordinary summaries have a check-off control.',
-      'get_today checks the ID against the caller before including a pending question in decisions.',
+      'A question stays open across midnight. At the deadline or on resume, an expired question leaves both counts. An earlier answer or dismissal stands.',
+      'get_today checks the issuing key and returns open questions and the last seven days of outcomes, newest activity first. Expiry counts from the deadline.',
+      'Daily cleanup removes questions more than 90 days after creation. Retained records prevent duplicate posts even after the agent can no longer read the result.',
     ],
-    files: ['amplify/data/resource.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'src/lib/briefDay.ts', 'src/lib/useSummaries.ts', 'src/components/BriefParts.tsx'],
+    files: ['amplify/data/resource.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/cleanup/handler.ts', 'src/lib/briefDay.ts', 'src/lib/now.ts', 'src/lib/useSummaries.ts', 'src/components/BriefParts.tsx'],
   },
   {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
@@ -1085,7 +1087,7 @@ const FEATURES = [
     id: 'get-today', area: 'Agents & settings', name: 'get_today for agents',
     what: 'Agents read today\'s brief, due tasks, waiting tasks and categories so they don\'t duplicate.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
-    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use. A separate decisions list contains pending questions from the issuing key.'],
+    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use. A separate decisions list shows open questions and the last seven days of outcomes for the issuing key.'],
     files: ['amplify/functions/mcp/handler.ts'],
   },
 
@@ -1133,9 +1135,9 @@ const FEATURES = [
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',
-    what: 'Old brief items, notification records and finished repeat occurrences are cleared out daily.',
+    what: 'Old brief items, questions, notification records and finished repeat occurrences are cleared out daily.',
     edges: ['scheduler>cleanup', 'cleanup>appsync', 'appsync>dynamodb'],
-    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).', 'And it gives seasonal House jobs that were never scheduled their default anchor and first due date (see Home care), so agents see the dates even if the app is not opened.'],
+    flow: ['cleanup keeps brief items and questions 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).', 'And it gives seasonal House jobs that were never scheduled their default anchor and first due date (see Home care), so agents see the dates even if the app is not opened.'],
     files: ['amplify/functions/cleanup/handler.ts', 'src/lib/maintenanceStore.ts'],
   },
 ]

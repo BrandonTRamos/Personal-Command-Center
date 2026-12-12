@@ -36,7 +36,31 @@ export function doneOnBriefDay(items: Item[], day: string, localDate: (iso: stri
   return items.filter((item) => onBriefDay(item, day, localDate) && Boolean(item.completedAt)).length
 }
 
-export const pendingDecision = (question: Decision, now: Date) => Date.parse(question.expiresAt) > now.getTime()
+// Retry protection is measured from server creation, independent of resolution or brief day.
+export function decisionCleanupFilter(now: number, keepDays: number) {
+  return { createdAt: { lt: new Date(now - keepDays * 86_400_000).toISOString() } }
+}
+
+/** Activity is when the state took effect, even if the first read comes much later. */
+export function decisionState(question: Decision, now: Date) {
+  if (question.answeredAt) return { status: 'answered', at: Date.parse(question.answeredAt) } as const
+  if (question.dismissedAt) return { status: 'dismissed', at: Date.parse(question.dismissedAt) } as const
+  const deadline = Date.parse(question.expiresAt)
+  if (!(deadline > now.getTime())) return { status: 'expired', at: deadline } as const
+  const changed = Date.parse(question.updatedAt ?? question.createdAt)
+  const wake = question.snoozedUntil ? Date.parse(question.snoozedUntil) : 0
+  if (wake > now.getTime()) return { status: 'snoozed', at: changed, next: Math.min(deadline, wake) } as const
+  return { status: 'pending', at: Math.max(changed, wake), next: deadline } as const
+}
+
+export function nextDecisionChange(questions: Decision[], now: Date) {
+  let next = Infinity
+  for (const question of questions) {
+    const state = decisionState(question, now)
+    next = Math.min(next, state.next ?? Infinity)
+  }
+  return next
+}
 
 /** Only ordinary items belong to one particular brief day. */
 export function briefForToday(items: Summary[], questions: Decision[], now: Date) {
@@ -45,7 +69,11 @@ export function briefForToday(items: Summary[], questions: Decision[], now: Date
   const localDate = (iso: string) => toISODate(new Date(iso))
   const brief = [
     ...items.filter(s => onBriefDay(s, day, localDate) && showingNow(s, at)),
-    ...questions.filter(q => pendingDecision(q, now)),
+    ...questions.filter(q => decisionState(q, now).status === 'pending'),
   ].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
-  return { brief, doneCount: doneOnBriefDay(items, day, localDate) }
+  const resolvedToday = questions.filter(q => {
+    const resolved = q.answeredAt ?? q.dismissedAt
+    return resolved && localDate(resolved) === day
+  })
+  return { brief, doneCount: doneOnBriefDay(items, day, localDate) + resolvedToday.length }
 }

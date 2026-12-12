@@ -3,6 +3,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/cleanup'
 import type { Schema } from '../../data/resource'
+import { decisionCleanupFilter } from '../../../src/lib/briefDay'
 import { listAll, PAGE_SIZE } from '../../../src/lib/pageSize'
 import { expiredRepeat } from './tasks'
 import { repairSeries } from '../task-repeat/repair'
@@ -44,6 +45,11 @@ export const handler = async () => {
   const oldBrief = await listAll((nextToken) => client.models.Summary.list({ filter: { date: { lt: briefCutoff } }, selectionSet: ['id'], limit: PAGE_SIZE, nextToken }))
   for (const s of oldBrief) await client.models.Summary.delete({ id: s.id })
 
+  const oldDecisions = await listAll(nextToken => client.models.Decision.list({
+    filter: decisionCleanupFilter(now, keepBrief), selectionSet: ['id'], limit: PAGE_SIZE, nextToken,
+  }))
+  for (const { id } of oldDecisions) await client.models.Decision.delete({ id })
+
   const logCutoff = new Date(now - keepLog * DAY_MS).toISOString()
   const oldLogs = await listAll((nextToken) =>
     client.models.NotificationLog.list({ filter: { sentAt: { lt: logCutoff } }, selectionSet: ['id'], limit: PAGE_SIZE, nextToken }),
@@ -71,12 +77,13 @@ export const handler = async () => {
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
   console.log(
-    `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldLogs.length} notification records, ` +
+    `Removed ${oldBrief.length} brief items before ${briefCutoff}, ${oldDecisions.length} decisions, ${oldLogs.length} notification records, ` +
       `${oldBriefings.length} briefings and ${oldRepeats.length} completed repeating tasks; ` +
       `repaired ${repaired.created + repaired.adopted} repeating series (${repaired.failed} failed)`,
   )
   return {
     briefItems: oldBrief.length,
+    decisions: oldDecisions.length,
     notificationLogs: oldLogs.length,
     briefings: oldBriefings.length,
     completedRepeats: oldRepeats.length,
