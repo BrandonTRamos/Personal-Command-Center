@@ -64,6 +64,7 @@ const store: Store = {
       decisions.set(input.id, { ...input, createdAt: new Date().toISOString() })
       return true
     },
+    async get(id) { return structuredClone(decisions.get(id)) },
     async list() { return structuredClone([...decisions.values()]) },
   },
   async addSummary(input) {
@@ -335,6 +336,130 @@ describe('decisions in Your brief', () => {
     const find = (name: string) => tools.find((t: { name: string }) => t.name === name)
     expect(find('add_summary').inputSchema.properties.decision.required).toEqual(['request_key', 'choices', 'expires_at'])
     expect(find('get_today').description).toMatch(/decisions.*key/)
+  })
+
+  it('returns one ID for simultaneous identical posts and refuses changes to the original', async () => {
+    const [first, retry, conflict] = await Promise.all([
+      tool('add_summary', question), tool('add_summary', question),
+      tool('add_summary', { ...question, text: 'Which delivery?' }),
+    ])
+    expect(first.result).toEqual({ id: expect.any(String) })
+    expect(retry.result).toEqual(first.result)
+    expect(conflict.error).toMatch(/request_key/)
+    for (const changed of [
+      { links: [] }, { links: [{ ...question.links[0], url: 'https://example.org/other' }] },
+      { decision: { ...decision, choices: [...choices].reverse() } },
+      { decision: { ...decision, expires_at: '2026-10-21T17:00:00Z' } },
+    ]) expect((await tool('add_summary', { ...question, ...changed })).error).toMatch(/request_key/)
+    expect((await tool('get_today', {})).result.decisions).toMatchObject([
+      { id: first.result.id, text: question.text, choices, expiresAt: '2026-10-21T16:00:00.000Z' },
+    ])
+    const fresh = await tool('add_summary', { ...question, decision: { ...decision, request_key: 'another' } })
+    expect(fresh.result.id).not.toBe(first.result.id)
+  })
+
+  it('keeps the request key reserved after expiry and beyond the read window', async () => {
+    const posted = await tool('add_summary', question)
+    for (const instant of ['2026-10-21T16:00:00Z', '2027-01-18T15:59:59.999Z']) {
+      vi.setSystemTime(new Date(instant))
+      expect((await tool('add_summary', question)).result).toEqual(posted.result)
+      expect((await tool('add_summary', { ...question, text: 'Another visit?' })).error).toMatch(/request_key/)
+      const fresh = { ...decision, request_key: 'unseen' }
+      expect((await tool('add_summary', { ...question, decision: fresh })).error).toMatch(/expires_at/)
+    }
+    expect((await tool('get_today', {})).result.decisions).toEqual([])
+  })
+
+  it('returns expiry from the original deadline through just under seven days, regardless of brief date', async () => {
+    vi.setSystemTime(new Date('2026-10-31T23:00:00-04:00'))
+    const request = { ...decision, expires_at: '2026-11-01T01:30:00-04:00' }
+    const { result } = await tool('add_summary', { ...question, decision: request })
+    const read = async () => (await tool('get_today', { date: '2026-10-01' })).result.decisions
+    const expired = {
+      id: result.id, text: question.text, requestKey: 'visit_1', choices,
+      expiresAt: '2026-11-01T05:30:00.000Z', status: 'expired',
+    }
+    vi.setSystemTime(new Date('2026-11-01T01:29:59.999-04:00'))
+    expect(await read()).toEqual([{ ...expired, status: 'pending' }])
+    vi.setSystemTime(new Date('2026-11-01T01:30:00-04:00'))
+    expect(await read()).toEqual([expired])
+    vi.setSystemTime(new Date('2026-11-08T00:29:59.999-05:00'))
+    expect(await read()).toEqual([expired])
+    vi.setSystemTime(new Date('2026-11-08T00:30:00-05:00'))
+    expect(await read()).toEqual([])
+  })
+
+  it('keeps saved outcomes after expiry and orders by activity, including a late first read', async () => {
+    const ask = async (key: string, deadline = decision.expires_at) => {
+      const { result } = await tool('add_summary', {
+        ...question, decision: { ...decision, request_key: key, expires_at: deadline },
+      })
+      return result.id
+    }
+    const answered = await ask('visit_1')
+    const dismissed = await ask('declined')
+    const expired = await ask('timeout')
+    // Stored examples of two earlier final outcomes on the same question text.
+    decisions.set(answered, { ...decisions.get(answered)!, answeredAt: '2026-10-21T13:00:00.000Z', choiceId: 'skip' })
+    decisions.set(dismissed, { ...decisions.get(dismissed)!, dismissedAt: '2026-10-21T14:00:00.000Z' })
+    vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
+    const pending = await ask('new', '2026-10-29T12:00:00Z')
+    expect((await tool('add_summary', question)).result).toEqual({ id: answered })
+    const read = async () => (await tool('get_today', {})).result.decisions
+    const base = { text: question.text, choices, expiresAt: '2026-10-21T16:00:00.000Z' }
+    const expected = [
+      { ...base, id: pending, requestKey: 'new', expiresAt: '2026-10-29T12:00:00.000Z', status: 'pending' },
+      { ...base, id: expired, requestKey: 'timeout', status: 'expired' },
+      { ...base, id: dismissed, requestKey: 'declined', status: 'dismissed' },
+      { ...base, id: answered, requestKey: 'visit_1', status: 'answered', choiceId: 'skip',
+        choiceLabel: 'Skip this visit', answeredAt: '2026-10-21T13:00:00.000Z' },
+    ]
+    expect(await read()).toEqual(expected)
+    expect(await read()).toEqual(expected)
+    for (const [hour, remaining] of [[13, 3], [14, 2], [16, 1]]) {
+      vi.setSystemTime(new Date(`2026-10-28T${hour}:00:00Z`))
+      expect(await read()).toEqual(expected.slice(0, remaining))
+    }
+  })
+
+  it('orders active snoozes by the last change, then wakes them without changing the deadline', async () => {
+    const { result: { id } } = await tool('add_summary', question)
+    vi.setSystemTime(new Date('2026-10-20T17:00:00Z'))
+    const second = await tool('add_summary', { ...question, decision: { ...decision, request_key: 'later' } })
+    const snoozedUntil = '2026-10-21T14:00:00.000Z'
+    decisions.set(id, { ...decisions.get(id)!, updatedAt: '2026-10-20T18:00:00.000Z', snoozedUntil })
+    vi.setSystemTime(new Date('2026-10-21T13:59:59.999Z'))
+    expect((await tool('add_summary', question)).result).toEqual({ id })
+    const read = async () => (await tool('get_today', {})).result.decisions
+    const base = { id, requestKey: 'visit_1', text: question.text, choices, expiresAt: '2026-10-21T16:00:00.000Z' }
+    expect(await read()).toMatchObject([{ ...base, status: 'snoozed', snoozedUntil }, { id: second.result.id }])
+    vi.setSystemTime(new Date(snoozedUntil))
+    expect((await read())[0]).toEqual({ ...base, status: 'pending' })
+    vi.setSystemTime(new Date(base.expiresAt))
+    expect(await read()).toContainEqual({ ...base, status: 'expired' })
+  })
+
+  it('compares an explicit summary date but never adds today to a retry across midnight', async () => {
+    const dated = { ...question, date: '2026-10-20' }
+    const posted = await tool('add_summary', dated)
+    vi.setSystemTime(new Date('2026-10-21T04:00:00Z'))
+    expect((await tool('add_summary', dated)).result).toEqual(posted.result)
+    expect((await tool('add_summary', { ...dated, date: '2026-10-21' })).error).toMatch(/request_key/)
+    expect((await tool('add_summary', question)).error).toMatch(/request_key/)
+  })
+
+  it('recovers the winning post when the first read after an insert conflict has no row yet', async () => {
+    const posted = await tool('add_summary', question)
+    const lagging: Store = {
+      ...store,
+      decisions: { ...store.decisions, get: vi.fn(store.decisions.get).mockResolvedValueOnce(undefined) },
+    }
+    const retry = handleRequest(lagging, {
+      method: 'POST', headers: { authorization: 'Bearer good' },
+      body: JSON.stringify(rpc('tools/call', { name: 'add_summary', arguments: question })),
+    })
+    await vi.runAllTimersAsync()
+    expect(JSON.parse((await retry).body).result.structuredContent).toEqual(posted.result)
   })
 
   it('does not advertise a past deadline as pending', async () => {

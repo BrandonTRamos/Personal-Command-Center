@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-12
 
 ### Added
+- Questions stay in Your brief overnight and disappear at their deadline. Agents can retry a post without duplicating it and check the outcome for seven days.
 - Agents can post questions in Your brief. See who asked, compare the options, open reference links and check the deadline in your local time.
 
 ### Behind the scenes

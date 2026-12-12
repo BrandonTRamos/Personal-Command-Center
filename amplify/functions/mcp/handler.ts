@@ -119,6 +119,11 @@ const store: Store = {
       if (errors?.length || !data) throw new Error('Could not save the question')
       return true
     },
+    async get(id) {
+      const { data, errors } = await client.models.Decision.get({ id })
+      if (errors?.length) throw new Error('Could not read the question')
+      return data ? { ...toDecision(data), requestKey: data.requestKey, requestDate: data.requestDate ?? undefined } : undefined
+    },
     async list() {
       const rows = await listAll(nextToken => client.models.Decision.list({ limit: PAGE_SIZE, nextToken }))
       return rows.map(row => ({ ...toDecision(row), requestKey: row.requestKey }))

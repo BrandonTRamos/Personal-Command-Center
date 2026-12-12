@@ -28,3 +28,12 @@ export function useNow(): Date {
   }, [])
   return now
 }
+
+/** Refresh the shared clock between minute ticks, including after a change of device time. */
+export function useTickAt(at: number, now: Date) {
+  useEffect(() => {
+    if (!Number.isFinite(at)) return
+    const alarm = window.setTimeout(tick, Math.max(0, at - Date.now()))
+    return () => window.clearTimeout(alarm)
+  }, [at, now])
+}

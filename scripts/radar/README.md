@@ -23,11 +23,13 @@ BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
 
-The agent question check covers phone and desktop, then simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`.
+The agent question check covers phone and desktop, then simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
 
 ```sh
 node scripts/radar/decisions.mjs
 BROWSER=webkit node scripts/radar/decisions.mjs
+node scripts/radar/decision-expiry.mjs
+BROWSER=webkit node scripts/radar/decision-expiry.mjs
 ```
 
 ## Integrated verification

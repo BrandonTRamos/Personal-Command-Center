@@ -117,6 +117,8 @@ const schema = a.schema({
   Decision: a
     .model({
       requestKey: a.string().required(),
+      // Only for matching retries. Questions appear immediately whatever date was supplied.
+      requestDate: a.date(),
       source: a.string().required(),
       text: a.string().required(),
       choices: a.ref('DecisionChoice').required().array().required(),

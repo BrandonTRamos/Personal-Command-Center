@@ -11,6 +11,7 @@ export function toDecision(row: Schema['Decision']['type']): Decision {
     links: row.links?.flatMap(link => link ? [{ label: link.label, url: link.url }] : []),
     expiresAt: row.expiresAt,
     createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
   }
 }
 

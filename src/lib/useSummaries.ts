@@ -6,7 +6,8 @@ import type { Decision, NewTask, Summary } from '../data/types'
 import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
-import { briefDayFilter, briefForToday } from './briefDay'
+import { briefDayFilter, briefForToday, nextDecisionChange } from './briefDay'
+import { useTickAt } from './now'
 import { toISODate } from './dates'
 import { liveList, mapRows, readList } from './useLiveList'
 import { toDecision } from './modelRows'
@@ -14,7 +15,7 @@ import { toDecision } from './modelRows'
 export type Brief = {
   /** Visible ordinary items and pending questions, oldest first. */
   brief: (Summary | Decision)[]
-  /** How many items on today's brief have been cleared (checked off or made into a task). */
+  /** Cleared ordinary items plus questions answered or dismissed on this local day. */
   doneCount: number
   /** The item taken off most recently, kept for a few seconds so it can be undone. */
   cleared: Cleared | null
@@ -30,6 +31,12 @@ export type Brief = {
 export type BriefTasks = {
   add: (task: NewTask) => { id: string; saved: Promise<boolean> }
   remove: (id: string) => void
+}
+
+function useBriefView(items: Summary[], questions: Decision[] | null, now: Date) {
+  const next = useMemo(() => nextDecisionChange(questions ?? [], now), [questions, now])
+  useTickAt(next, now)
+  return useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
 }
 
 function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
@@ -81,7 +88,7 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
     forget()
   }, [cleared, forget, patch, tasks])
 
-  const view = useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
+  const view = useBriefView(items, questions, now)
   return { ...view, cleared, complete, makeTask, snooze, undo }
 }
 
@@ -164,7 +171,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
     forget()
   }, [cleared, forget, tasks, write])
 
-  const view = useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
+  const view = useBriefView(items, questions, now)
   return { ...view, cleared, complete, makeTask, snooze, undo }
 }
 
