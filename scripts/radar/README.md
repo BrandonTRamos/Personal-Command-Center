@@ -23,7 +23,7 @@ BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
 
-The agent question check covers phone and desktop, then simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
+The agent question check covers phone and desktop, including scrolled confirmations, short link targets and unavailable recovery storage. It also simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
 
 ```sh
 node scripts/radar/decisions.mjs
@@ -42,7 +42,7 @@ node_modules/.bin/vitest run amplify/functions/decision/decision-write.test.ts
 node --import tsx scripts/radar/decision-sync.mjs "$SYNTH_DIRECTORY"
 ```
 
-Set `SYNTH_DIRECTORY` to the directory printed by the runtime check. The script starts two independent Playwright contexts. A local adapter accepts only their two fictional tokens, executes operations against the synthesized schema, and uses the real response handler and MCP key authentication. Test tables hold only fictional data. Discard the database after the checks. The script simulates connectivity because a loopback-only browser can report itself offline. It exercises refreshes without subscription events, competing answers, dismissal, snooze, lost responses, recovery and local cleanup. Live AppSync, Cognito and physical devices are outside this check.
+Set `SYNTH_DIRECTORY` to the directory printed by the runtime check. The script starts two independent Playwright contexts. A local adapter accepts only their two fictional tokens, executes operations against the synthesized schema, and uses the real response handler and MCP key authentication. Test tables hold only fictional data. Discard the database after the checks. The script simulates connectivity because a loopback-only browser can report itself offline. It exercises refreshes without subscription events, competing answers, dismissal, snooze, lost responses, independent recovery of two outstanding checks across reload, an unrelated answer while both checks remain unresolved, and local cleanup. Live AppSync, Cognito and physical devices are outside this check.
 
 ## Integrated verification
 

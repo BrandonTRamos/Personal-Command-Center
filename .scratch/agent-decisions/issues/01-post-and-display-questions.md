@@ -26,3 +26,8 @@ Acceptance criteria
 - Chromium's Radar `08-states.mjs` and `today-replay.mjs` passed, including ordinary Make task, Snooze and Undo. One replay timed out loading the archived baseline. The complete rerun passed.
 
 - 2026-12-12 — PR #113 implements posting and displaying questions. All six acceptance checks passed.
+
+### 2026-12-12 — PR #113 review follow-up
+
+- The MCP request test reproduced two labels differing only by case and repeated spaces being accepted. The server now rejects both together, without posting a question or ordinary item. The tool schema and validator share identifier, label and count limits. The conditional answer write checks all positions up to that same maximum.
+- A one-letter reference link measured 40.77 × 36 CSS pixels in Chromium before the fix. The phone and desktop checks now require at least 44 × 44 with separation from other actions. The Today replay uses the same list interface as the app.

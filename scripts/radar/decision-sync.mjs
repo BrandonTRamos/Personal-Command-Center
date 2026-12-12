@@ -96,7 +96,7 @@ async function serve(route, device) {
   const sub = sessions.get(request.headers().authorization)
   if (!sub) return route.fulfill({ status: 401 })
   const { query, variables } = request.postDataJSON()
-  if (device.unreachable && query.includes('decisionStatus')) {
+  if (device.unreachable?.has(variables.id) && query.includes('decisionStatus')) {
     return route.fulfill({ json: { errors: [{ message: 'Disconnected' }] } })
   }
   const run = args => resolve({ identity: { sub, claims: { sub } }, arguments: args })
@@ -283,12 +283,44 @@ await withDemo('current', async open => {
 
   const lost = 'Hold the delivery?'
   const lostId = await show(lost)
-  phone.loseResponse = phone.unreachable = true
+  const second = 'Which window?'
+  const secondId = await show(second)
+  const urgent = 'Which pickup?'
+  const urgentId = await show(urgent)
+  phone.unreachable = new Set([lostId, secondId])
+  const hold = Promise.withResolvers()
+  const saving = Promise.withResolvers()
+  phone.beforeWrite = () => {
+    saving.resolve()
+    return hold.promise
+  }
+  phone.loseResponse = true
   await phone.tap(lost, 'Dismiss')
+  await saving.promise
+  assert.ok(await phone.question(second).getByRole('button', { name: 'Morning' }).isEnabled())
+  hold.resolve()
+  delete phone.beforeWrite
   await phone.brief.getByRole('alert').filter({ hasText: 'Dismissal unconfirmed' }).waitFor()
+  phone.loseResponse = true
+  await phone.tap(second, 'Afternoon')
+  const uncertain = action => phone.brief.getByRole('alert').filter({ hasText: action + ' unconfirmed' })
+  await uncertain('Answer').waitFor()
   await phone.page.reload()
-  await phone.brief.getByRole('alert').filter({ hasText: 'Dismissal unconfirmed' }).waitFor()
-  phone.unreachable = false
+  await uncertain('Dismissal').waitFor()
+  await uncertain('Answer').waitFor()
+  await phone.tap(urgent, 'Morning')
+  await phone.brief.getByRole('status').filter({ hasText: 'Answer saved · Morning' }).waitFor()
+  assert.equal((await read(urgentId)).choiceId, 'am')
+  phone.unreachable.delete(secondId)
+  await phone.refresh()
+  await phone.brief.getByRole('status').filter({ hasText: 'Answer saved · Afternoon' }).waitFor()
+  assert.equal((await read(secondId)).choiceId, 'pm')
+  await phone.page.reload()
+  await uncertain('Dismissal').waitFor()
+  assert.equal(await uncertain('Answer').count(), 0)
+  for (const id of [secondId, urgentId]) assert.equal(writes.filter(w => w === id).length, 1)
+  console.log('Independent saving, two unconfirmed results across reload, urgent answer and selective recovery')
+  phone.unreachable.clear()
   await phone.refresh()
   await phone.brief.getByRole('status').filter({ hasText: /dismissed/ }).waitFor()
   assert.equal(writes.filter(w => w === lostId).length, 1)

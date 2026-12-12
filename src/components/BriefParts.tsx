@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { BriefLink, Decision, Summary } from '../data/types'
 import type { Brief } from '../lib/useSummaries'
 import { clockTime, monthDay } from '../lib/dates'
@@ -13,14 +13,38 @@ import {
 import { TodayDial } from './TodayDial'
 import { Sheet } from './Sheet'
 
-export function BriefHead({ count, doneCount, phone, notice }: {
-  count: number; doneCount: number; phone?: boolean; notice: Brief['responses']['notice']
+export function BriefHead({ count, doneCount, phone, notices }: {
+  count: number; doneCount: number; phone?: boolean; notices: Brief['responses']['notices']
 }) {
+  const feedback = useRef<HTMLDivElement>(null)
+  const newest = notices[0]
+  useLayoutEffect(() => {
+    feedback.current!.scrollTop = 0
+  }, [newest])
+  useLayoutEffect(() => {
+    const panel = feedback.current!
+    const screen = panel.closest<HTMLElement>('.screen, .dt-main')!
+    // Reserve only the height actually used, including wrapping and text zoom.
+    const observer = new ResizeObserver(() => {
+      screen.style.setProperty('--feedback-height', panel.offsetHeight + 'px')
+    })
+    observer.observe(panel)
+    return () => {
+      observer.disconnect()
+      screen.style.removeProperty('--feedback-height')
+    }
+  }, [])
   return (
     <>
       <BriefCounts count={count} doneCount={doneCount} phone={phone} />
-      <div className="brief-notice" role="status">{notice && !notice.error && notice.message}</div>
-      <div className="brief-notice" role="alert">{notice?.error && notice.message}</div>
+      <div ref={feedback} className="brief-feedback" data-error-first={newest?.error}>
+        <div role="status" aria-atomic="false">
+          {notices.filter(n => !n.error).map(n => <div className="brief-notice" key={n.key}>{n.message}</div>)}
+        </div>
+        <div role="alert" aria-atomic="false">
+          {notices.filter(n => n.error).map(n => <div className="brief-notice" key={n.key}>{n.message}</div>)}
+        </div>
+      </div>
     </>
   )
 }
@@ -55,8 +79,9 @@ export function BriefSource({ source }: { source: string }) {
 }
 
 export function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
-  const { respond, saving, readOnly } = responses
-  const disabled = saving !== null || readOnly
+  const { respond, pendingFor, readOnly } = responses
+  const pending = pendingFor(question)
+  const disabled = !!pending || readOnly
   const deadline = new Date(question.expiresAt)
   return (
     <li>
@@ -84,8 +109,8 @@ export function BriefQuestion({ question, responses }: { question: Decision; res
             onSnooze={snoozedUntil => respond(question, { action: 'snooze', snoozedUntil })} />
         </div>
         {readOnly && <span role="status">Saved copy · Read-only until connected</span>}
-        {saving?.id === question.id && (
-          <span role="status">{{ answer: 'Saving answer…', dismiss: 'Dismissing…', snooze: 'Snoozing…' }[saving.action]}</span>
+        {pending?.saving && (
+          <span role="status">{{ answer: 'Saving answer…', dismiss: 'Dismissing…', snooze: 'Snoozing…' }[pending.action]}</span>
         )}
       </article>
     </li>

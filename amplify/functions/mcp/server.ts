@@ -1,5 +1,6 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
+import { DECISION_IDENTIFIER, MAX_CHOICES, MAX_LABEL_LENGTH, MIN_CHOICES } from '../decision/limits'
 import { DecisionError, decisionRequest, decisionOwner, postDecision, agentDecisions, type DecisionStore } from './decisions'
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
@@ -242,16 +243,16 @@ const TOOLS = [
         text: { type: 'string', maxLength: 500, description: 'The brief item or question, one short sentence.' },
         decision: {
           type: 'object',
-          description: 'Use a fresh request key. Give two to four options in order with unique IDs and distinct labels (ignoring case). Questions appear immediately, independent of date.',
+          description: 'Use a fresh request key. Give options in order with unique IDs and distinct labels (ignoring case and repeated whitespace). Questions appear immediately, independent of date.',
           properties: {
-            request_key: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' },
+            request_key: { type: 'string', pattern: DECISION_IDENTIFIER.source },
             choices: {
-              type: 'array', minItems: 2, maxItems: 4,
+              type: 'array', minItems: MIN_CHOICES, maxItems: MAX_CHOICES,
               items: {
                 type: 'object',
                 properties: {
-                  id: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' },
-                  label: { type: 'string', minLength: 1, maxLength: 60, description: 'Plain text.' },
+                  id: { type: 'string', pattern: DECISION_IDENTIFIER.source },
+                  label: { type: 'string', minLength: 1, maxLength: MAX_LABEL_LENGTH, description: 'Plain text.' },
                 },
                 required: ['id', 'label'], additionalProperties: false,
               },

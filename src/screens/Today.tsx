@@ -103,10 +103,10 @@ export function Today(props: TodayProps) {
       <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
 
       <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
-        <BriefHead phone count={brief.length} doneCount={doneCount} notice={briefApi.responses.notice} />
+        <BriefHead phone count={brief.length} doneCount={doneCount} notices={briefApi.responses.notices} />
         {brief.length > 0 && (
           <ul className="brief-list">
-            {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id} question={b} responses={briefApi.responses} /> : (
+            {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id + ':' + b.createdAt} question={b} responses={briefApi.responses} /> : (
               <li key={b.id}>
                 <div className="brief-body">
                   <BriefSource source={b.source} />

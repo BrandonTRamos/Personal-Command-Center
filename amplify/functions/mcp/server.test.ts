@@ -284,6 +284,7 @@ describe('decisions in Your brief', () => {
     ...['', 'a b', ' space', 'x'.repeat(65), 123].map(request_key => ({ ...decision, request_key })),
     ...[undefined, 'yes', [], [choices[0]], [1, 2, 3, 4, 5].map(n => ({ id: String(n), label: 'Option ' + n })), [choices[0], null],
       [choices[0], { ...choices[1], id: 'fri' }], [choices[0], { id: 'other', label: ' friday AFTERNOON ' }],
+      [choices[0], { id: 'other', label: 'FRIDAY  afternoon' }],
       [choices[0], { id: 'bad id', label: 'No' }], [choices[0], { id: 'x'.repeat(65), label: 'No' }],
       [choices[0], { id: '', label: 'No' }], [choices[0], { id: 'b', label: '   ' }],
       [choices[0], { id: 'b', label: 3 }], [choices[0], { id: 'b', label: 'x'.repeat(61) }],
@@ -301,7 +302,9 @@ describe('decisions in Your brief', () => {
     '2026-10-21T12:00:00+25:00', '2026-10-20T16:00:00Z', '2026-10-20T11:59:59-04:00',
     '2026-10-27T16:00:00.001Z',
   ])('refuses an invalid or out-of-window deadline %j', async expires_at => {
-    expect((await tool('add_summary', { ...question, decision: { ...decision, expires_at } })).error).toMatch(/expires_at/)
+    const post = tool('add_summary', { ...question, decision: { ...decision, expires_at } })
+    await vi.runAllTimersAsync()
+    expect((await post).error).toMatch(/expires_at/)
     expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
   })
 
@@ -376,7 +379,9 @@ describe('decisions in Your brief', () => {
       expect((await tool('add_summary', question)).result).toEqual(posted.result)
       expect((await tool('add_summary', { ...question, text: 'Another visit?' })).error).toMatch(/request_key/)
       const fresh = { ...decision, request_key: 'unseen' }
-      expect((await tool('add_summary', { ...question, decision: fresh })).error).toMatch(/expires_at/)
+      const unseen = tool('add_summary', { ...question, decision: fresh })
+      await vi.runAllTimersAsync()
+      expect((await unseen).error).toMatch(/expires_at/)
     }
     expect((await tool('get_today', {})).result.decisions).toEqual([])
   })
@@ -459,8 +464,9 @@ describe('decisions in Your brief', () => {
     expect((await tool('add_summary', question)).error).toMatch(/request_key/)
   })
 
-  it('recovers the winning post when the first read after an insert conflict has no row yet', async () => {
+  it.each(['before', 'after'])('recovers a retained post %s expiry when the first read misses', async when => {
     const posted = await tool('add_summary', question)
+    if (when === 'after') vi.setSystemTime(new Date('2026-10-21T16:00:01Z'))
     const lagging: Store = {
       ...store,
       decisions: { ...store.decisions, get: vi.fn(store.decisions.get).mockResolvedValueOnce(undefined) },

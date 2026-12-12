@@ -16,6 +16,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Changed
 - Your brief keeps questions in sync across devices. If a connection drops while saving, the app checks the result before offering another try. Offline, you can still read saved questions.
 
+### Fixed
+- Keep answering other questions while Today checks an uncertain save. If your device can’t store the recovery details, Today tells you before sending anything.
+- See the saved choice or error even after scrolling down Your brief. Short reference links are easier to tap.
+- Agents can recover a question’s ID just after expiry, and choices that look identical apart from spacing or capitalization are rejected.
+
 ### Behind the scenes
 - Search reuses its work as you type. Desktop Quick add leaves the task list alone while you enter a new task.
 - Calendar, House, Notes and Net worth do less work as your lists and history grow.

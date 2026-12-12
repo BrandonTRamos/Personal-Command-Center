@@ -3,6 +3,25 @@ import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
 await withDemo('current', async open => {
+  for (const failure of ['full', 'blocked', 'ignored']) {
+    const { page } = await open({ width: 375, before: offlineReload })
+    await page.evaluate(failure => {
+      const set = Storage.prototype.setItem
+      Storage.prototype.setItem = function (name, value) {
+        if (!name.startsWith('cc-data-decisionCheck')) return set.call(this, name, value)
+        if (failure === 'ignored') return
+        throw new DOMException('Unavailable', failure === 'full' ? 'QuotaExceededError' : 'SecurityError')
+      }
+    }, failure)
+    const porch = page.getByRole('button', { name: 'Front porch' })
+    await porch.click()
+    await visibleFeedback(page.getByRole('alert').filter({ hasText: /nothing was sent/i }))
+    assert.equal(await page.evaluate(() => !!window.finishAnswer), false)
+    assert.ok(await porch.isEnabled())
+    await page.close()
+  }
+  console.log('Full, blocked and silently dropped recovery writes sent nothing')
+
   // A retained recovery check can outlive the original record.
   {
     const { page } = await open({ width: 375, before: offlineReload })
@@ -117,8 +136,14 @@ await withDemo('current', async open => {
     assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
     await page.reload()
     await page.locator('#splash').waitFor({ state: 'detached' })
-    await question.getByRole('button', { name: 'Skip this visit' }).click()
-    await brief.getByRole('status').filter({ hasText: 'Answer saved · Skip this visit' }).waitFor({ timeout: 3000 })
+    const skip = question.getByRole('button', { name: 'Skip this visit' })
+    await skip.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    const scroll = () => brief.evaluate(el => el.closest('.screen, .dt-main').scrollTop)
+    const position = await scroll()
+    await skip.click()
+    await visibleFeedback(brief.getByRole('status').filter({ hasText: 'Answer saved · Skip this visit' }))
+    assert.ok(Math.abs(await scroll() - position) < 2, 'confirmation preserves the scroll position')
+    await page.screenshot({ path: `.superpowers/decisions/confirmed-${width}.png` })
     assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
     console.log(width, 'question, local deadline, links, dismissal, Skip, counts, Undo and reload passed')
     await page.close()
@@ -129,17 +154,29 @@ await withDemo('current', async open => {
     const brief = page.getByRole('region', { name: 'Your brief' })
     const question = brief.getByRole('article', { name: 'Which delivery?' })
     const porch = question.getByRole('button', { name: 'Front porch' })
+    const link = question.getByRole('link', { name: 'i', exact: true })
+    await link.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    const box = await link.boundingBox()
+    assert.ok(box.width >= 44 && box.height >= 44, JSON.stringify(box))
+    assert.ok(await link.evaluate(el => {
+      const target = el.getBoundingClientRect()
+      return [...el.closest('article').querySelectorAll('button, a')].every(other => {
+        const r = other.getBoundingClientRect()
+        return el === other || r.bottom < target.top || r.top > target.bottom || r.left > target.right || r.right < target.left
+      })
+    }))
+    await porch.evaluate(el => el.scrollIntoView({ block: 'center' }))
     await porch.click()
     await question.getByRole('status').filter({ hasText: 'Saving answer' }).waitFor()
     for (const choice of await question.getByRole('button').all()) assert.ok(await choice.isDisabled())
     await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
-    await brief.getByRole('alert').filter({ hasText: 'Answer unconfirmed' }).waitFor()
+    await visibleFeedback(brief.getByRole('alert').filter({ hasText: 'Answer unconfirmed' }))
     assert.ok(await porch.isDisabled())
     await page.evaluate(() => {
       window.reconnected = true
       window.dispatchEvent(new Event('online'))
     })
-    await brief.getByRole('alert').filter({ hasText: 'Try again' }).waitFor({ timeout: 3000 })
+    await visibleFeedback(brief.getByRole('alert').filter({ hasText: 'Try again' }))
     assert.doesNotMatch(await brief.innerText(), /Answer saved|All clear/i)
     await page.waitForTimeout(250)
     assert.ok(await porch.isEnabled())
@@ -150,7 +187,7 @@ await withDemo('current', async open => {
       id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1, choiceId: 'desk',
       answeredAt: '2026-12-11T14:40:00.000Z', expired: false,
     } }))
-    await brief.getByRole('status').filter({ hasText: 'Already answered · Front desk' }).waitFor()
+    await visibleFeedback(brief.getByRole('status').filter({ hasText: 'Already answered · Front desk' }))
     assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
     await page.waitForTimeout(700)
     await page.reload()
@@ -282,10 +319,21 @@ async function offlineReload(page) {
         ? { data: { id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 0, expired: false } }
         : { errors: [{ message: 'Disconnected' }] }
       export const client = { queries: { decisionStatus }, models: { Summary: model([]), Decision: model([{
-        id: 'fictional', requestKey: 'delivery', source: 'Courier', text: 'Which delivery?',
+        id: 'fictional', requestKey: 'delivery', source: 'Courier', text: 'Which delivery?', links: [{ label: 'i', url: 'https://example.org/info' }],
         createdAt: '2026-12-11T13:00:00.000Z', expiresAt: '2026-12-11T18:00:00.000Z',
         choices: [{ id: 'porch', label: 'Front porch' }, { id: 'desk', label: 'Front desk' }],
       }]) } }
     `,
   }))
+}
+
+async function visibleFeedback(message) {
+  await message.waitFor({ timeout: 3000 })
+  const box = await message.boundingBox()
+  const { width, height } = message.page().viewportSize()
+  assert.ok(box.y >= 0 && box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width, JSON.stringify(box))
+  assert.ok(await message.evaluate(el => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  }), 'feedback must be unobscured')
 }
