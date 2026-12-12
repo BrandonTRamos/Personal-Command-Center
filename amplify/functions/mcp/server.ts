@@ -1,5 +1,7 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
+import { DECISION_IDENTIFIER, MAX_CHOICES, MAX_LABEL_LENGTH, MIN_CHOICES } from '../decision/limits'
+import { DecisionError, decisionRequest, decisionOwner, postDecision, agentDecisions, type DecisionStore } from './decisions'
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
 import {
@@ -49,6 +51,8 @@ import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 export type Agent = { name: string; scopes: ToolScope[] }
+
+type Caller = Agent & { decisionId: ReturnType<typeof decisionOwner> }
 
 export type Priority = 'low' | 'normal' | 'high'
 
@@ -109,6 +113,7 @@ type TaskView = {
 }
 
 export type Store = {
+  decisions: DecisionStore
   maintenance: MaintenanceStore
   /** The Home profile's facts (House > Home). */
   homeFacts: HomeFactStore
@@ -231,11 +236,31 @@ const TOOLS = [
   {
     name: 'add_summary',
     description:
-      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries.",
+      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries. For a time-limited question, include decision. This needs both add_summary and get_today on this key. Only the issuing key can read the question and its outcome. Only the user can answer, dismiss or snooze. Retry the same payload with the same request_key to recover its ID, even after expiry while retained. Use a fresh request_key for a different question.",
     inputSchema: {
       type: 'object',
       properties: {
-        text: { type: 'string', description: 'The brief item, one short sentence.' },
+        text: { type: 'string', maxLength: 500, description: 'The brief item or question, one short sentence.' },
+        decision: {
+          type: 'object',
+          description: 'Use a fresh request key. Give options in order with unique IDs and distinct labels (ignoring case and repeated whitespace). Questions appear immediately, independent of date.',
+          properties: {
+            request_key: { type: 'string', pattern: DECISION_IDENTIFIER.source },
+            choices: {
+              type: 'array', minItems: MIN_CHOICES, maxItems: MAX_CHOICES,
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', pattern: DECISION_IDENTIFIER.source },
+                  label: { type: 'string', minLength: 1, maxLength: MAX_LABEL_LENGTH, description: 'Plain text.' },
+                },
+                required: ['id', 'label'], additionalProperties: false,
+              },
+            },
+            expires_at: { type: 'string', description: 'Future ISO timestamp with Z or an offset, at most seven days away.' },
+          },
+          required: ['request_key', 'choices', 'expires_at'], additionalProperties: false,
+        },
         date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' },
         links: {
           type: 'array',
@@ -477,7 +502,7 @@ const TOOLS = [
   {
     name: 'get_today',
     description:
-      "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything.",
+      "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything. The separate decisions list covers this key only, newest activity first, regardless of date. It includes pending or snoozed questions and the last seven days of answered, dismissed or expired results. Each has id, requestKey, text, choices, expiresAt and status. Only snoozed has snoozedUntil. Wait until then for the same question to return to pending with its original deadline. Only answered has choiceId, choiceLabel and answeredAt. Reads repeat. A choice records a preference only. An explicit Skip is an answer. Neither dismissal nor silence gives permission to act. Track processed IDs and recheck availability and deadlines before acting.",
     inputSchema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' } },
@@ -665,7 +690,7 @@ function repeat(
   }
 }
 
-async function callTool(store: Store, agent: Agent, name: string, args: Record<string, unknown>): Promise<unknown> {
+async function callTool(store: Store, agent: Caller, name: string, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
     case 'get_house': return readHouse(store.maintenance, args, store.today(), await store.vendors.list())
     case 'add_house': return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
@@ -705,7 +730,19 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
     case 'get_net_worth': return getNetWorthTool(store.netWorth, args, store.today())
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
-      const day = date(args.date, 'date') ?? store.today()
+      const requestDate = date(args.date, 'date')
+      if (args.decision !== undefined) {
+        if (!agent.scopes.includes('get_today')) throw new ToolError('A decision requires both add_summary and get_today')
+        if (Object.keys(args).some(key => !['text', 'links', 'date', 'decision'].includes(key))) {
+          throw new ToolError('Only text, links and date may accompany a decision')
+        }
+        const request = decisionRequest(args.decision)
+        const id = agent.decisionId(request.requestKey)
+        return postDecision(store.decisions, {
+          ...request, id, requestDate, source: agent.name, text: summaryText, links: links(args.links),
+        })
+      }
+      const day = requestDate ?? store.today()
       const { id } = await store.addSummary({ date: day, source: agent.name, text: summaryText, links: links(args.links) })
       return { id, date: day, source: agent.name }
     }
@@ -834,8 +871,10 @@ async function callTool(store: Store, agent: Agent, name: string, args: Record<s
           : { at: order.statusAt, by: order.statusBy }
       return { order: orderView(await store.updateOrder(id, check.fields, status)) }
     }
-    case 'get_today':
-      return store.getToday(date(args.date, 'date') ?? store.today())
+    case 'get_today': {
+      const [snapshot, rows] = await Promise.all([store.getToday(date(args.date, 'date') ?? store.today()), store.decisions.list()])
+      return { ...snapshot, decisions: agentDecisions(rows, agent.decisionId) }
+    }
     case 'publish_briefing': {
       if (typeof args.html !== 'string' || !args.html.trim()) throw new ToolError('html is required')
       const html = args.html
@@ -872,7 +911,7 @@ const json = (statusCode: number, body: unknown, extra: Record<string, string> =
   body: JSON.stringify(body),
 })
 
-async function handleMessage(store: Store, agent: Agent, msg: JsonRpcRequest): Promise<unknown | null> {
+async function handleMessage(store: Store, agent: Caller, msg: JsonRpcRequest): Promise<unknown | null> {
   // Messages without an id are notifications and get no response.
   const isNotification = msg.id === undefined
   switch (msg.method) {
@@ -905,9 +944,14 @@ async function handleMessage(store: Store, agent: Agent, msg: JsonRpcRequest): P
         })
       } catch (err) {
         // Tool failures are reported inside the result so the agent can read and correct them.
-        const readable = err instanceof ToolError || err instanceof HouseError || err instanceof NetWorthError
+        const readable = err instanceof DecisionError || err instanceof ToolError || err instanceof HouseError || err instanceof NetWorthError
         const message = readable ? err.message : 'Internal error'
-        if (!readable) console.error('Tool call failed', name, err)
+        if (!readable) {
+          // Storage diagnostics can contain private request or row data.
+          if (name === 'get_today' || (name === 'add_summary' && args.decision !== undefined)) {
+            console.error('Tool call failed', name)
+          } else console.error('Tool call failed', name, err)
+        }
         return rpcResult(msg.id, { content: [{ type: 'text', text: message }], isError: true })
       }
     }
@@ -932,7 +976,7 @@ export async function handleRequest(store: Store, req: HttpRequest): Promise<Htt
     if (err instanceof RateLimitError) return json(429, { error: 'Too many requests' }, { 'retry-after': String(err.retryAfter) })
     return json(503, { error: 'Authentication temporarily unavailable' })
   }
-  if (!agent) return json(401, { error: 'Unauthorized' }, { 'www-authenticate': 'Bearer' })
+  if (!agent || !token) return json(401, { error: 'Unauthorized' }, { 'www-authenticate': 'Bearer' })
   // Stateless: only POST is supported. Authenticated requests still consume quota for other methods.
   if (req.method !== 'POST') return json(405, { error: 'Method not allowed' }, { allow: 'POST' })
   if (new TextEncoder().encode(req.body).length > MAX_REQUEST_BYTES) return json(413, { error: 'Request body too large' })
@@ -953,12 +997,13 @@ export async function handleRequest(store: Store, req: HttpRequest): Promise<Htt
     return json(400, rpcError(null, -32600, 'Invalid Request'))
   }
 
+  const caller = { ...agent, decisionId: decisionOwner(token) }
   const results: (unknown | null)[] = new Array(messages.length)
   let next = 0
   const worker = async () => {
     while (next < messages.length) {
       const index = next++
-      results[index] = await handleMessage(store, agent, messages[index])
+      results[index] = await handleMessage(store, caller, messages[index])
     }
   }
   await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT_TOOLS, messages.length) }, worker))

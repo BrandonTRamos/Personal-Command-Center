@@ -237,7 +237,7 @@ const COMPONENTS = [
     files: ['CHANGELOG.md'],
   },
   {
-    id: 'iphone', name: 'iPhone app', sub: 'Capacitor shell · same screens', group: 'frontend', col: 2, row: 1,
+    id: 'iphone', name: 'iPhone app', sub: 'Capacitor · same screens', group: 'frontend', col: 2, row: 1,
     desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App, keeps Cognito tokens in the iPhone keychain (TokenItem.swift / TokensPlugin.swift / iphoneSession.ts), checks deployed-commit.txt natively to show a TestFlight update banner (UpdatesPlugin.swift / BuildBanner.tsx), and reaches native code only through the native bridge (src/native/, started via main.tsx → iphoneStart.ts) over our own Swift plugins. Notifications register as an Apple PushDevice row, route cold and live taps to their screens (notificationTaps.ts), clear the icon badge on open/return, track address rotation and clean up completely on sign-out.',
     files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts', 'src/native/', 'src/components/BuildBanner.tsx'],
   },
@@ -263,7 +263,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), NetWorthHoldings (an Account\'s Holdings on a day a Fidelity file was uploaded, indexed by Account), NetWorthSettings (single row "default" holding the shared Net worth history start date), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Decision (agent questions), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), NetWorthHoldings (an Account\'s Holdings on a day a Fidelity file was uploaded, indexed by Account), NetWorthSettings (single row "default" holding the shared Net worth history start date), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -273,7 +273,7 @@ const COMPONENTS = [
   },
   {
     id: 'cleanup', name: 'cleanup', sub: 'Lambda · daily', group: 'compute', col: 2, row: 3,
-    desc: 'Daily housekeeping: deletes brief items older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
+    desc: 'Daily housekeeping: deletes brief items and questions older than 90 days, briefings older than 3 days, notification records older than 14 days and ordinary completed repeat occurrences older than 90 days. Maintenance history is retained. Runs first the safety net for repeating tasks: a completion whose next occurrence task-repeat never made (its stream retries ran out) gets it.',
     files: ['amplify/functions/cleanup/handler.ts', 'amplify/functions/cleanup/resource.ts', 'amplify/functions/task-repeat/repair.ts'],
   },
   {
@@ -285,6 +285,11 @@ const COMPONENTS = [
     id: 'notify', name: 'notify', sub: 'Lambda · every 5 min', group: 'compute', col: 4, row: 3,
     desc: 'Decides what to push right now (morning brief, event reminders, task reminders, waiting-task follow-ups, new briefings, agents\' order updates, research, House bookings, failed Amplify builds; it reads Vendor names for bookings and AmplifyApp rows for builds), then hands it to delivery (deliver.ts), which sends it to every subscribed device with its own badge count through a sender for each kind of device (webPush.ts for browsers, appleSender.ts straight to Apple APNs for the iPhone app), logs it only once at least one device got it so nothing goes twice and a failed send is tried again next run, and forgets a device whose address the push service says is gone. Unset or placeholder Apple secrets skip iPhone-app devices only (logged once per run). If the NotificationSettings row can\'t be read it sends nothing that run (no guessing with the defaults) and tries again on the next.',
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts', 'amplify/functions/notify/handler.ts'],
+  },
+  {
+    id: 'decision', name: 'decision', sub: 'Lambda · responses', group: 'compute', col: 5, row: 4,
+    desc: 'Checks the signed-in identity from AppSync and records a choice, dismissal or snooze with one conditional update on the Decision table. Returns the saved outcome even if another device won the race. The same identity check protects a strongly consistent read after an uncertain save.',
+    files: ['amplify/functions/decision/handler.ts', 'amplify/functions/decision/resource.ts', 'amplify/backend.ts'],
   },
   {
     id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
@@ -351,6 +356,8 @@ const EDGES = [
   { from: 'appsync', to: 'dynamodb', label: 'read / write', labelAt: [1015, 260] },
   { from: 'appsync', to: 'agentKeysFn', label: 'key operations' },
   { from: 'agentKeysFn', to: 'keysTable', label: 'store hashes', labelAt: [215, 384] },
+  { from: 'appsync', to: 'decision', label: 'reply / check', via: [[1015, 357], [1015, 512], [1070, 512]], labelAt: [1015, 512] },
+  { from: 'decision', to: 'dynamodb', label: 'write / read', via: [[1207, 518], [1207, 312]], labelAt: [1150, 512] },
   { from: 'dynamodb', to: 'taskRepeat', label: 'Task stream', labelAt: [1155, 377] },
   { from: 'taskRepeat', to: 'appsync', label: 'next occurrence', labelAt: [1040, 377] },
   { from: 'scheduler', to: 'cleanup', label: 'daily' },
@@ -374,7 +381,7 @@ const EDGES = [
   { from: 'actions', to: 'testflight', label: 'signed build', via: [[680, 150], [680, 118], [300, 118]], labelAt: [540, 118] },
   { from: 'testflight', to: 'iphone', label: 'installs', labelAt: [400, 140] },
   { from: 'iphone', to: 'cognito', label: 'sign in', labelAt: [415, 197] },
-  { from: 'iphone', to: 'appsync', label: 'same data API', labelAt: [515, 247] },
+  { from: 'iphone', to: 'appsync', label: 'same data API', labelAt: [465, 246] },
   { from: 'testPush', to: 'apns', label: 'one test push (HTTP/2)' },
 ]
 
@@ -438,8 +445,26 @@ const FEATURES = [
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts'],
   },
   {
+    id: 'decisions', area: 'Today', name: 'Agent questions',
+    what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Choose an answer, snooze the question or dismiss it without answering. Only the issuing key can retrieve the outcome through MCP.',
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync', 'cognito>appsync', 'appsync>decision', 'decision>dynamodb', 'scheduler>cleanup', 'cleanup>appsync'],
+    flow: [
+      'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
+      'An opaque ID binds the issuing key to its request key. AppSync inserts only if that ID is unused. Identical retries return the original ID. A changed request needs a fresh key.',
+      'Both clients refresh every 15 seconds while visible, on return, on reconnect and at a day change. They retain the newest revision and show saved copies read-only offline. A pending question counts once as open. Only ordinary summaries have a check-off control.',
+      'The signed-in app sends the version it saw and a choice ID, a wake time or a dismissal. The decision function atomically checks the original request, pending state, server deadline and any chosen ID.',
+      'Before sending, the app saves and verifies a separate recovery entry for each question. If storage fails, nothing is sent. After a lost response only that question stays locked while the app checks its result, even across reload. Sign-out or confirmed session loss clears all copies.',
+      'The first answer or dismissal wins. Today keeps feedback in view as the brief scrolls, announces the saved label or dismissal and counts it once on its local day. Skip is an answer. Dismissal carries no choice. No booking or other action follows.',
+      'Snooze offers only times before the deadline. The conditional write requires a future wake time before expiry. The question leaves both counts until it wakes. Only the issuing key sees snoozedUntil during that interval.',
+      'A question stays open across midnight. At the deadline or on resume, an expired question leaves both counts. An earlier answer or dismissal stands.',
+      'get_today checks the issuing key and returns open questions and the last seven days of outcomes, newest activity first. Expiry counts from the deadline.',
+      'Daily cleanup removes questions more than 90 days after creation. Retained records prevent duplicate posts even after the agent can no longer read the result.',
+    ],
+    files: ['amplify/data/resource.ts', 'amplify/functions/decision/handler.ts', 'amplify/functions/decision/limits.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/cleanup/handler.ts', 'src/lib/briefDay.ts', 'src/lib/briefActions.ts', 'src/lib/now.ts', 'src/lib/useSummaries.ts', 'src/lib/useDecisions.ts', 'src/lib/decisionFeedback.ts', 'src/lib/backend.ts', 'src/lib/dataCache.ts', 'src/components/BriefParts.tsx'],
+  },
+  {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
-    what: 'On the phone, Make task and Snooze pills under each brief item (Snooze opens its choices inline: 1h, 6 PM, Tomorrow 8 AM); on desktop, the "⋯" menu. Either turns the item into a task due today or snoozes it, each with Undo.',
+    what: 'On the phone, Make task and Snooze pills under each ordinary brief item (Snooze opens its choices inline: 1h, 6 PM, Tomorrow 8 AM); on desktop, the "⋯" menu. Either turns the item into a task due today or snoozes it, each with Undo.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
@@ -1073,7 +1098,7 @@ const FEATURES = [
     id: 'get-today', area: 'Agents & settings', name: 'get_today for agents',
     what: 'Agents read today\'s brief, due tasks, waiting tasks and categories so they don\'t duplicate.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
-    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use.'],
+    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use. A separate decisions list shows open questions and the last seven days of outcomes for the issuing key.'],
     files: ['amplify/functions/mcp/handler.ts'],
   },
 
@@ -1121,9 +1146,9 @@ const FEATURES = [
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',
-    what: 'Old brief items, notification records and finished repeat occurrences are cleared out daily.',
+    what: 'Old brief items, questions, notification records and finished repeat occurrences are cleared out daily.',
     edges: ['scheduler>cleanup', 'cleanup>appsync', 'appsync>dynamodb'],
-    flow: ['cleanup keeps brief items 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).', 'And it gives seasonal House jobs that were never scheduled their default anchor and first due date (see Home care), so agents see the dates even if the app is not opened.'],
+    flow: ['cleanup keeps brief items and questions 90 days, notification records 14 days and completed repeat occurrences 90 days; one-off completed tasks and maintenance history are kept.', 'It also makes any next occurrence of a repeating task that task-repeat failed to make (see Repeating tasks).', 'And it gives seasonal House jobs that were never scheduled their default anchor and first due date (see Home care), so agents see the dates even if the app is not opened.'],
     files: ['amplify/functions/cleanup/handler.ts', 'src/lib/maintenanceStore.ts'],
   },
 ]

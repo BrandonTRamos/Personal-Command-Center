@@ -7,7 +7,7 @@ import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { greeting, fullDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
 import { useInView } from '../lib/useInView'
-import { BriefCheck, BriefHead, BriefSource, BriefInlineActions, BriefUndo } from '../components/BriefParts'
+import { BriefCheck, BriefHead, BriefQuestion, BriefSource, BriefInlineActions, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -103,10 +103,10 @@ export function Today(props: TodayProps) {
       <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
 
       <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
-        <BriefHead phone count={brief.length} doneCount={doneCount} />
+        <BriefHead phone count={brief.length} doneCount={doneCount} notices={briefApi.responses.notices} />
         {brief.length > 0 && (
           <ul className="brief-list">
-            {brief.map((b) => (
+            {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id + ':' + b.createdAt} question={b} responses={briefApi.responses} /> : (
               <li key={b.id}>
                 <div className="brief-body">
                   <BriefSource source={b.source} />

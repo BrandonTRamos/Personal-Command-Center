@@ -1,4 +1,5 @@
 import { Amplify } from 'aws-amplify'
+import { fetchAuthSession } from 'aws-amplify/auth'
 import { generateClient } from 'aws-amplify/data'
 import type { Schema } from '../../amplify/data/resource'
 
@@ -19,3 +20,29 @@ export const client = config ? generateClient<Schema>() : null
 
 /** The MCP endpoint agents connect to (`custom.mcpUrl` in the outputs), shown in Settings > Agent keys. */
 export const mcpUrl: string | null = (found as { custom?: { mcpUrl?: string } } | undefined)?.custom?.mcpUrl ?? null
+
+// Amplify's generated GraphQL client automatically retries POSTs (including
+// mutations) on transport errors and 503s. A decision must only be sent once.
+export async function submitDecision(
+  variables: Schema['respondToDecision']['args'], signal: AbortSignal, current: () => boolean,
+) {
+  const endpoint = Amplify.getConfig().API?.GraphQL?.endpoint
+  const token = (await fetchAuthSession()).tokens?.accessToken
+  if (!endpoint || !token || signal.aborted || !current() || !navigator.onLine) throw new Error('Unavailable')
+  const query = `mutation RespondToDecision($id: ID!, $createdAt: AWSDateTime!, $revision: Int!,
+    $action: String!, $choiceId: String, $snoozedUntil: AWSDateTime) {
+    respondToDecision(id: $id, createdAt: $createdAt, revision: $revision,
+      action: $action, choiceId: $choiceId, snoozedUntil: $snoozedUntil) {
+      id createdAt revision choiceId answeredAt dismissedAt snoozedUntil expired
+    }
+  }`
+  const response = await fetch(endpoint, {
+    method: 'POST', signal, redirect: 'error',
+    headers: { Authorization: token.toString(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  })
+  if (!response.ok) throw new Error('Response unconfirmed')
+  const { data, errors } = await response.json()
+  if (errors?.length) throw new Error('Response unconfirmed')
+  return data?.respondToDecision as Schema['DecisionState']['type'] | null
+}

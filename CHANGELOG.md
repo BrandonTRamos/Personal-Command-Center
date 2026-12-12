@@ -6,6 +6,21 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-12
 
+### Added
+- Snooze a question in Your brief for an hour, until 6 PM or until 8 AM tomorrow. You’ll only see times that leave room to answer before the deadline.
+- Dismiss a question in Your brief without choosing an answer. The agent can tell you dismissed it, even when “Skip” was one of the choices.
+- Answer an agent’s question in Your brief with one tap. See the saved choice immediately. Only the agent that asked can retrieve it, for seven days. Choosing a time leaves the booking for later.
+- Questions stay in Your brief overnight and disappear at their deadline. Agents can retry a post without duplicating it and check the outcome for seven days.
+- Agents can post questions in Your brief. See who asked, compare the options, open reference links and check the deadline in your local time.
+
+### Changed
+- Your brief keeps questions in sync across devices. If a connection drops while saving, the app checks the result before offering another try. Offline, you can still read saved questions.
+
+### Fixed
+- Keep answering other questions while Today checks an uncertain save. If your device can’t store the recovery details, Today tells you before sending anything.
+- See the saved choice or error even after scrolling down Your brief. Short reference links are easier to tap.
+- Agents can recover a question’s ID just after expiry, and choices that look identical apart from spacing or capitalization are rejected.
+
 ### Behind the scenes
 - Search reuses its work as you type. Desktop Quick add leaves the task list alone while you enter a new task.
 - Calendar, House, Notes and Net worth do less work as your lists and history grow.

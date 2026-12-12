@@ -102,6 +102,24 @@ export type Summary = {
   taskId?: string
 }
 
+export type Decision = {
+  id: string
+  source: string
+  text: string
+  choices: { id: string; label: string }[]
+  links?: BriefLink[]
+  expiresAt: string
+  /** A server-confirmed expiry takes precedence over a slow device clock. */
+  expired?: boolean
+  createdAt: string
+  choiceId?: string | null
+  answeredAt?: string | null
+  dismissedAt?: string | null
+  snoozedUntil?: string | null
+  updatedAt?: string
+  revision?: number | null
+}
+
 export type BriefLink = { label: string; url: string }
 
 /** A note on the Notes screen, the user's or an agent's (MCP add_note). */

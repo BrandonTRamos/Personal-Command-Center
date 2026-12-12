@@ -1,4 +1,7 @@
-import type { BriefLink, Summary } from '../data/types'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { BriefLink, Decision, Summary } from '../data/types'
+import type { Brief } from '../lib/useSummaries'
+import { clockTime, monthDay } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
@@ -10,7 +13,43 @@ import {
 import { TodayDial } from './TodayDial'
 import { Sheet } from './Sheet'
 
-export function BriefHead({ count, doneCount, phone }: { count: number; doneCount: number; phone?: boolean }) {
+export function BriefHead({ count, doneCount, phone, notices }: {
+  count: number; doneCount: number; phone?: boolean; notices: Brief['responses']['notices']
+}) {
+  const feedback = useRef<HTMLDivElement>(null)
+  const newest = notices[0]
+  useLayoutEffect(() => {
+    feedback.current!.scrollTop = 0
+  }, [newest])
+  useLayoutEffect(() => {
+    const panel = feedback.current!
+    const screen = panel.closest<HTMLElement>('.screen, .dt-main')!
+    // Reserve only the height actually used, including wrapping and text zoom.
+    const observer = new ResizeObserver(() => {
+      screen.style.setProperty('--feedback-height', panel.offsetHeight + 'px')
+    })
+    observer.observe(panel)
+    return () => {
+      observer.disconnect()
+      screen.style.removeProperty('--feedback-height')
+    }
+  }, [])
+  return (
+    <>
+      <BriefCounts count={count} doneCount={doneCount} phone={phone} />
+      <div ref={feedback} className="brief-feedback" data-error-first={newest?.error}>
+        <div role="status" aria-atomic="false">
+          {notices.filter(n => !n.error).map(n => <div className="brief-notice" key={n.key}>{n.message}</div>)}
+        </div>
+        <div role="alert" aria-atomic="false">
+          {notices.filter(n => n.error).map(n => <div className="brief-notice" key={n.key}>{n.message}</div>)}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function BriefCounts({ count, doneCount, phone }: { count: number; doneCount: number; phone?: boolean }) {
   return (
     <div className="brief-head">
       <div className="brief-heading">
@@ -37,6 +76,86 @@ export function BriefSource({ source }: { source: string }) {
     : /^spending/i.test(source) ? TrendIcon
     : /^tasks/i.test(source) ? CheckSquareIcon : SparkIcon
   return <span className="brief-source"><Icon size={14} />{source}</span>
+}
+
+export function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
+  const { respond, pendingFor, readOnly } = responses
+  const pending = pendingFor(question)
+  const disabled = !!pending || readOnly
+  const deadline = new Date(question.expiresAt)
+  return (
+    <li>
+      <article className="brief-body brief-question" aria-label={question.text}>
+        <BriefSource source={question.source} />
+        <span>{question.text}</span>
+        <time dateTime={question.expiresAt}>
+          <ClockIcon size={14} /> By {monthDay(deadline)} at {clockTime(deadline)}
+        </time>
+        <div className="brief-answers" role="group" aria-label="Choices">
+          {question.choices.map(choice => (
+            <button key={choice.id} type="button" disabled={disabled}
+              onClick={() => respond(question, { action: 'answer', choiceId: choice.id })}>
+              {choice.label}
+            </button>
+          ))}
+        </div>
+        <BriefLinks links={question.links} />
+        <div className="brief-actions">
+          <button type="button" className="brief-pill" disabled={disabled}
+            onClick={() => respond(question, { action: 'dismiss' })}>
+            <CloseIcon size={14} /> Dismiss
+          </button>
+          <QuestionSnooze deadline={deadline} disabled={disabled}
+            onSnooze={snoozedUntil => respond(question, { action: 'snooze', snoozedUntil })} />
+        </div>
+        {readOnly && <span role="status">Saved copy · Read-only until connected</span>}
+        {pending?.saving && (
+          <span role="status">{{ answer: 'Saving answer…', dismiss: 'Dismissing…', snooze: 'Snoozing…' }[pending.action]}</span>
+        )}
+      </article>
+    </li>
+  )
+}
+
+function QuestionSnooze({ deadline, disabled, onSnooze }: {
+  deadline: Date; disabled: boolean; onSnooze: (until: string) => void
+}) {
+  const options = snoozeOptions(useNow(), deadline)
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  if (!options.length) return null
+
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
+  return (
+    <div className="question-snooze" onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        event.stopPropagation()
+        close()
+      }
+    }}>
+      <button ref={trigger} type="button" className="brief-pill" aria-label="Snooze question"
+        disabled={disabled} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ClockIcon size={14} /> Snooze
+      </button>
+      {open && (
+        <div className="brief-actions" role="group" aria-label="Snooze until">
+          {options.map(option => (
+            <button key={option.label} type="button" className="brief-pill" data-choice="snooze"
+              disabled={disabled} aria-label={option.label} onClick={() => onSnooze(option.until.toISOString())}>
+              {option.shortLabel}
+            </button>
+          ))}
+          <button type="button" className="brief-pill" aria-label="Cancel snooze" disabled={disabled} onClick={close}>
+            <CloseIcon size={14} />
+          </button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** Checkbox that clears a brief item. The item leaves the brief right away; Undo covers misclicks. */

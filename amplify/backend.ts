@@ -12,13 +12,14 @@ import { awsMonitor } from './functions/aws-monitor/resource'
 import { CONTROL_TAG } from './functions/aws-monitor/ec2'
 import { DEPLOY_CHANGE } from './functions/aws-monitor/amplify'
 import { calendarSync } from './functions/calendar-sync/resource'
+import { decision } from './functions/decision/resource'
 import { cleanup } from './functions/cleanup/resource'
 import { mcp } from './functions/mcp/resource'
 import { notify } from './functions/notify/resource'
 import { taskRepeat } from './functions/task-repeat/resource'
 import { raiseNodeVersion } from './runtime/runtime'
 
-const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, agentKeysFn, taskRepeat, awsMonitor })
+const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, decision, agentKeysFn, taskRepeat, awsMonitor })
 
 // Functions' Node version: see amplify/runtime/runtime.ts.
 raiseNodeVersion(backend.stack)
@@ -39,6 +40,11 @@ const userPoolClient = backend.auth.resources.cfnResources.cfnUserPoolClient
 userPoolClient.accessTokenValidity = 24
 userPoolClient.idTokenValidity = 24
 userPoolClient.tokenValidityUnits = { accessToken: 'hours', idToken: 'hours' }
+
+// The signed-in resolver checks uncertain responses and makes conditional writes on the Decision table.
+const decisions = backend.data.resources.tables['Decision']
+decisions.grant(backend.decision.resources.lambda, 'dynamodb:UpdateItem', 'dynamodb:GetItem')
+backend.decision.addEnvironment('DECISION_TABLE', decisions.tableName)
 
 // MCP endpoint for external agents. Each agent gets its own API key; only the SHA-256 hash is stored.
 // Keys are made in Settings > Agent keys (or with scripts/new-agent-key.sh). The table is deliberately outside the data schema so

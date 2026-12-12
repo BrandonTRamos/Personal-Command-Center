@@ -101,7 +101,13 @@ add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today),
               links (optional, up to 3 buttons: [{"label": "Open inbox", "url": "https://..."}];
                 labels max 30 characters, URLs https, http or mailto)
               One short sentence for the brief on the Today screen. Links show as buttons
-              under it; use them to point straight at the email, PR or page involved.
+              under it. Use them to point straight at the email, PR or page involved.
+              To ask a question, include decision with request_key, 2–4 choices
+              (each with an id and label) and expires_at (a timestamp with a time
+              zone in the next seven days). Labels must differ even when case
+              and repeated spaces are ignored. Both add_summary and get_today must
+              be allowed on the same key. Retry an identical post with the same
+              request_key to recover its id. A changed offer needs a fresh key.
 
 add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               due_time (optional "HH:MM" 24-hour, New York time; needs due),
@@ -134,6 +140,14 @@ get_today     date (YYYY-MM-DD, default today)
               (taskCategories).
               Call it first so Grokbot doesn't duplicate what's
               there, and never re-add a completed item.
+              decisions lists this key’s open questions and seven days of outcomes.
+              Only the original key can read them, even if another has the same name.
+              Wait while pending or snoozed. An answered question has choiceId,
+              choiceLabel and answeredAt. Honor that exact choice, including Skip.
+              A dismissal, expiry or missing question gives no permission to act.
+              Reads repeat. Track processed decision IDs durably to prevent duplicate
+              work. Check expiresAt and confirm availability before acting. Choosing
+              a time records a preference. Mark a visit Booked only after agreement.
 
 publish_briefing  html (required, the full HTML document, max 350 KB),
               category (required: news, film, social or personal; the app files

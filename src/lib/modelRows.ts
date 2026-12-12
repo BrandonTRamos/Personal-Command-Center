@@ -1,6 +1,24 @@
 // Keep the same fields and null handling in the app and MCP. Only allowlisted fields reach saved copies.
 import type { Schema } from '../../amplify/data/resource'
-import type { HomeFact, Note, NoteFollowUp, Order, Vendor } from '../data/types'
+import type { Decision, HomeFact, Note, NoteFollowUp, Order, Vendor } from '../data/types'
+
+export function toDecision(row: Schema['Decision']['type']): Decision {
+  return {
+    id: row.id,
+    source: row.source,
+    text: row.text,
+    choices: row.choices.map(({ id, label }) => ({ id, label })),
+    links: row.links?.flatMap(link => link ? [{ label: link.label, url: link.url }] : []),
+    expiresAt: row.expiresAt,
+    choiceId: row.choiceId,
+    answeredAt: row.answeredAt,
+    dismissedAt: row.dismissedAt,
+    snoozedUntil: row.snoozedUntil,
+    revision: row.revision ?? 0,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
 
 export function toNote(n: Schema['Note']['type']): Note {
   return {

@@ -5,7 +5,7 @@ import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
 import type { Task } from '../../../src/data/types'
-import { toFollowUp, toHomeFact, toNote, toOrder, toVendor } from '../../../src/lib/modelRows'
+import { toDecision, toFollowUp, toHomeFact, toNote, toOrder, toVendor } from '../../../src/lib/modelRows'
 import { listAll, PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
@@ -110,6 +110,25 @@ const store: Store = {
   homeFacts,
   vendors,
   netWorth,
+  decisions: {
+    async create(input) {
+      // AppSync create uses a conditional PutItem (id must be absent), stamps
+      // createdAt and publishes the full row to signed-in subscribers.
+      const { data, errors } = await client.models.Decision.create(input)
+      if (errors?.some(e => 'errorType' in e && e.errorType === 'DynamoDB:ConditionalCheckFailedException')) return false
+      if (errors?.length || !data) throw new Error('Could not save the question')
+      return true
+    },
+    async get(id) {
+      const { data, errors } = await client.models.Decision.get({ id })
+      if (errors?.length) throw new Error('Could not read the question')
+      return data ? { ...toDecision(data), requestKey: data.requestKey, requestDate: data.requestDate ?? undefined } : undefined
+    },
+    async list() {
+      const rows = await listAll(nextToken => client.models.Decision.list({ limit: PAGE_SIZE, nextToken }))
+      return rows.map(row => ({ ...toDecision(row), requestKey: row.requestKey }))
+    },
+  },
   authenticate: createKeyAuthenticator(dynamo, KEYS_TABLE),
 
   today() {

@@ -12,7 +12,7 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 ```
 
 - `demo.mjs` starts a temporary loopback Vite server with `VITE_DEMO=1`. The baseline is a tracked-source archive of `74bda09ead5e430d46e2800f68386d88691553af` using the installed dependencies. Current uses the working directory. Each page gets a fresh context with no saved preferences, a fixed Date of Friday, December 11, 2026 at 09:41 Eastern, America/New_York, en-US, local Manrope, device scale 1, and System appearance following the requested scheme. Timers and CSS animations still advance. HTTP requests outside that server fail the run. Close pages after use.
-- Both app versions use their stock fictional records from `src/data/mock*.ts`. Keep those inputs identical for behaviour replay. The phone starts with Answer ready, four brief items and a Standup in progress. House has not imported its checklist. Search for `Calendar` and `zzzzzz` to reproduce the result and empty states. For new scenarios, replay the same actions on both versions and document any additional setup.
+- Both app versions use their stock fictional records from `src/data/mock*.ts`. The phone starts with Answer ready, four ordinary brief items and a Standup in progress. Current also shows an inspection question. The all-clear replay omits the question. House has not imported its checklist. Search for `Calendar` and `zzzzzz` to reproduce the result and empty states. For new scenarios, replay the same actions on both versions and document any additional setup.
 - `capture.mjs` writes PNGs to `.superpowers/radar` or `RADAR_OUTPUT`, named by screen, width, appearance and source. Defaults are Today, Search and Empty. Each pair uses 390 × 844 or 1216 × 844, Light and Dark, with reduced motion. The third source is the offline prototype, variant C, at native scale with preview controls, device frame and simulated system chrome excluded. Its fictional records differ from the app's. Use it for appearance only. Desktop has direct destinations in place of More. Compare Settings and calendar sync where they live in each client. The script captures initial states, so check that any delayed data has appeared before using a shot as evidence.
 - `navigation.mjs` replays actions on both versions and checks the current design. `layout.mjs` exercises scrolling, the breakpoint and reachability, then samples the rail mark at roughly 1.3 second intervals and checks the effect of changing Reduce Motion. The frames are visual evidence, not an exact speed measurement.
 
@@ -22,6 +22,27 @@ The full House and Net worth checks also honor `BROWSER=webkit`. Without it they
 BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
+
+The agent question check covers phone and desktop, including scrolled confirmations, short link targets and unavailable recovery storage. It also simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
+
+```sh
+node scripts/radar/decisions.mjs
+BROWSER=webkit node scripts/radar/decisions.mjs
+node scripts/radar/decision-expiry.mjs
+BROWSER=webkit node scripts/radar/decision-expiry.mjs
+```
+
+### Two signed-in sessions
+
+Run `npx tsx scripts/lambda-runtimes-check.ts` locally and keep the generated directory for the synthesized GraphQL schema and model metadata. Use a disposable network namespace with only loopback, DynamoDB Local on port 18888 with `-sharedDb`, telemetry disabled and a fresh disk directory. Use fictional credentials and no Amplify outputs. Make the Playwright browsers available inside the namespace.
+
+```sh
+export DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:18888
+node_modules/.bin/vitest run amplify/functions/decision/decision-write.test.ts
+node --import tsx scripts/radar/decision-sync.mjs "$SYNTH_DIRECTORY"
+```
+
+Set `SYNTH_DIRECTORY` to the directory printed by the runtime check. The script starts two independent Playwright contexts. A local adapter accepts only their two fictional tokens, executes operations against the synthesized schema, and uses the real response handler and MCP key authentication. Test tables hold only fictional data. Discard the database after the checks. The script simulates connectivity because a loopback-only browser can report itself offline. It exercises refreshes without subscription events, competing answers, dismissal, snooze, lost responses, independent recovery of two outstanding checks across reload, an unrelated answer while both checks remain unresolved, and local cleanup. Live AppSync, Cognito and physical devices are outside this check.
 
 ## Integrated verification
 

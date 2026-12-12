@@ -2,9 +2,11 @@
 // a cold start can show them straight away while the live queries load. Like briefingCache, saved copies belong to the
 // signed-in session: signing out (or losing the session) deletes them and stops late writes from putting them back.
 
-export type CachedPart = 'tasks' | 'brief' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders' | 'homeFacts' | 'vendors' | 'netWorthAccounts' | 'netWorthBalances' | 'fidelityLinks' | 'netWorthHoldings' | 'netWorthSettings'
+import { decisionKey, type DecisionCheck } from './decisionFeedback'
 
-const PARTS: CachedPart[] = ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders', 'homeFacts', 'vendors', 'netWorthAccounts', 'netWorthBalances', 'fidelityLinks', 'netWorthHoldings', 'netWorthSettings']
+export type CachedPart = 'tasks' | 'brief' | 'decisions' | 'decisionCheck' | 'events' | 'eventLinks' | 'ec2' | 'awsCost' | 'amplifyApps' | 'notes' | 'noteFollowUps' | 'orders' | 'homeFacts' | 'vendors' | 'netWorthAccounts' | 'netWorthBalances' | 'fidelityLinks' | 'netWorthHoldings' | 'netWorthSettings'
+
+const PARTS: CachedPart[] = ['tasks', 'brief', 'decisions', 'decisionCheck', 'events', 'eventLinks', 'ec2', 'awsCost', 'amplifyApps', 'notes', 'noteFollowUps', 'orders', 'homeFacts', 'vendors', 'netWorthAccounts', 'netWorthBalances', 'fidelityLinks', 'netWorthHoldings', 'netWorthSettings']
 /** Bump when a saved shape changes, so an older copy is ignored rather than misread. */
 const VERSION = 2
 /** Live updates can come in bursts; save the latest list once things settle. */
@@ -30,9 +32,9 @@ export function clearDataCache() {
   queued.clear()
   clearTimeout(timer)
   timer = undefined
-  for (const part of PARTS) {
+  for (const key of [...PARTS.map(keyOf), ...checkKeys()]) {
     try {
-      localStorage.removeItem(keyOf(part))
+      localStorage.removeItem(key)
     } catch {
       // Storage may be unavailable; nothing was saved then either.
     }
@@ -44,15 +46,62 @@ export function clearDataCache() {
  * another `scope`, such as yesterday's brief).
  */
 export function readCached<T>(part: CachedPart, scope?: string): T[] | null {
+  return readSaved<T>(keyOf(part), scope)
+}
+
+function readSaved<T>(key: string, scope?: string): T[] | null {
   if (!active) return null
   try {
-    const raw = localStorage.getItem(keyOf(part))
+    const raw = localStorage.getItem(key)
     if (!raw) return null
     const saved = JSON.parse(raw) as Saved<T>
     if (saved?.v !== VERSION || saved.scope !== scope || !Array.isArray(saved.items)) return null
     return saved.items
   } catch {
     return null
+  }
+}
+
+// Each outstanding check has its own entry. A completion never rewrites
+// another question's recovery data, even when storage fills up.
+const checkPrefix = keyOf('decisionCheck') + ':'
+function checkKeys() {
+  try {
+    return Object.keys(localStorage).filter(key => key.startsWith(checkPrefix))
+  } catch {
+    return []
+  }
+}
+
+export function readDecisionChecks() {
+  if (!active) return []
+  // Include the original single-check format on upgrade.
+  const checks = readCached<DecisionCheck>('decisionCheck') ?? []
+  for (const key of checkKeys()) checks.push(...(readSaved<DecisionCheck>(key) ?? []))
+  return checks
+}
+
+/** A response can only be sent once its recovery information is readable. */
+export function saveDecisionCheck(check: DecisionCheck, session: number) {
+  if (!isDataSession(session)) return false
+  const key = checkPrefix + decisionKey(check.question)
+  try {
+    const value = JSON.stringify({ v: VERSION, items: [check] })
+    localStorage.setItem(key, value)
+    return localStorage.getItem(key) === value
+  } catch {
+    return false
+  }
+}
+
+export function clearDecisionCheck(question: DecisionCheck['question'], session: number) {
+  if (!isDataSession(session)) return
+  try {
+    localStorage.removeItem(checkPrefix + decisionKey(question))
+    const legacy = readCached<DecisionCheck>('decisionCheck')?.[0]?.question
+    if (legacy && decisionKey(legacy) === decisionKey(question)) localStorage.removeItem(keyOf('decisionCheck'))
+  } catch {
+    // A leftover marker can only trigger another read on reload.
   }
 }
 
