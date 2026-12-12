@@ -24,3 +24,7 @@ Acceptance criteria
 - The shared brief tests crossed local midnight and both clock changes in conjunction with the MCP tests. Chromium and WebKit passed `decisions.mjs` and `decision-expiry.mjs` at 375 and 1216 pixels, including one millisecond before expiry, the deadline itself, resume after another expiry, counts, All clear, ordinary Undo and saved-copy reload.
 - The daily handler ran against isolated, paginated fictional data. It removed decisions older than 90 days from creation, kept the exact cutoff and preserved the ordinary summary date rule. Local synthesis confirmed a conditional insert, the optional request date and the Lambda runtime check. No live AWS calls or deployment.
 - All 1,795 tests, lint, backend TypeScript and the Web and iPhone builds passed. The interactive architecture diagram showed both clients, the issuing key check and scheduled cleanup without overlaps.
+
+### 2026-12-12 — PR #113 review follow-up
+
+- Reproduced a lost ID on a retry one second after expiry when the first read missed a retained question. The MCP request test now returns the original ID on a second read, both before and after expiry. The bounded retry also leaves changed requests and genuinely new expired posts rejected.

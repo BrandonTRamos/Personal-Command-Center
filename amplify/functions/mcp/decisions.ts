@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
+import { DECISION_IDENTIFIER, MAX_CHOICES, MAX_LABEL_LENGTH, MIN_CHOICES } from '../decision/limits'
 import { decisionState } from '../../../src/lib/briefDay'
 import { isISODate } from '../../../src/lib/dates'
 import type { Decision } from '../../../src/data/types'
@@ -51,10 +52,9 @@ export async function postDecision(store: DecisionStore, input: NewDecision) {
   // A concurrent insert may have won, or this may be a retry after expiry.
   // Compare only the normalized request. Ignore later actions and the agent's display name.
   let original = await store.get(input.id)
-  // AppSync's generated get uses an eventually consistent query. After a
-  // conditional conflict the row is known to exist, so allow it to catch up.
+  // AppSync reads can lag a successful post, even when the retry just crossed expiry.
   for (const delay of [25, 100, 250]) {
-    if (original || !valid) break
+    if (original || at > now + WEEK) break
     await new Promise(resolve => setTimeout(resolve, delay))
     original = await store.get(input.id)
   }
@@ -71,9 +71,8 @@ export async function postDecision(store: DecisionStore, input: NewDecision) {
   return { id: original.id }
 }
 
-const identifier = /^[A-Za-z0-9_-]{1,64}$/
 function checkedId(value: unknown, field: string) {
-  if (typeof value !== 'string' || !identifier.test(value)) {
+  if (typeof value !== 'string' || !DECISION_IDENTIFIER.test(value)) {
     throw new DecisionError(`${field} needs 1–64 letters, digits, hyphens or underscores`)
   }
   return value
@@ -98,19 +97,19 @@ export function decisionRequest(value: unknown) {
     throw new DecisionError('decision must contain only request_key, choices and expires_at')
   }
   const requestKey = checkedId(value.request_key, 'request_key')
-  if (!Array.isArray(value.choices) || value.choices.length < 2 || value.choices.length > 4) {
-    throw new DecisionError('Give two to four choices')
+  if (!Array.isArray(value.choices) || value.choices.length < MIN_CHOICES || value.choices.length > MAX_CHOICES) {
+    throw new DecisionError(`Give ${MIN_CHOICES} to ${MAX_CHOICES} choices`)
   }
   const choices = value.choices.map(choice => {
     if (!fields(choice, ['id', 'label']) || typeof choice.label !== 'string') {
       throw new DecisionError('Each choice needs an id and a plain-text label')
     }
     const label = choice.label.trim()
-    if (!label || label.length > 60) throw new DecisionError('Choice labels need 1–60 characters')
+    if (!label || label.length > MAX_LABEL_LENGTH) throw new DecisionError(`Choice labels need 1–${MAX_LABEL_LENGTH} characters`)
     return { id: checkedId(choice.id, 'choice id'), label }
   })
   if (new Set(choices.map(c => c.id)).size !== choices.length ||
-      new Set(choices.map(c => c.label.toLowerCase())).size !== choices.length) {
+      new Set(choices.map(c => c.label.replace(/\s+/g, ' ').toLowerCase())).size !== choices.length) {
     throw new DecisionError('Choice IDs and labels must each be unique')
   }
   return { requestKey, choices, expiresAt: deadline(value.expires_at) }

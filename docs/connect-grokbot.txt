@@ -104,7 +104,8 @@ add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today),
               under it. Use them to point straight at the email, PR or page involved.
               To ask a question, include decision with request_key, 2–4 choices
               (each with an id and label) and expires_at (a timestamp with a time
-              zone in the next seven days). Both add_summary and get_today must
+              zone in the next seven days). Labels must differ even when case
+              and repeated spaces are ignored. Both add_summary and get_today must
               be allowed on the same key. Retry an identical post with the same
               request_key to recover its id. A changed offer needs a fresh key.
 

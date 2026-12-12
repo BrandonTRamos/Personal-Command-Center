@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Decision } from '../data/types'
-import { useUndoWindow } from './useJustDone'
-import { snoozedLabel } from './briefActions'
+import { decisionFeedback, decisionKey, type DecisionCheck, type DecisionResponse, type Notice } from './decisionFeedback'
 import { backendConfigured, client, submitDecision } from './backend'
-import { reconcileDecisions } from './briefDay'
-import { dataSession, flushDataCache, isDataSession, readCached, writeCached } from './dataCache'
+import { decisionState, reconcileDecisions } from './briefDay'
+import {
+  clearDecisionCheck, dataSession, flushDataCache, isDataSession, readCached, readDecisionChecks,
+  saveDecisionCheck, writeCached,
+} from './dataCache'
 import { fromISODate } from './dates'
 import { toDecision } from './modelRows'
 import { listAll, PAGE_SIZE } from './pageSize'
@@ -18,16 +20,19 @@ function useDecisions(day: string, demo?: Decision[]) {
   const [connected, setConnected] = useState(!!demo)
   const resumed = useResumeCount()
   const since = fromISODate(day).toISOString()
-  const discard = useCallback(({ id, createdAt }: Decision) => {
-    setQuestions(old => old.filter(q => q.id !== id || q.createdAt !== createdAt))
-  }, [])
-  const receive = useCallback((rows: Decision[]) => {
-    setQuestions(old => reconcileDecisions(old, rows).filter(q => q.expiresAt >= since))
-  }, [since])
-
-  useEffect(() => {
-    if (!demo) writeCached('decisions', questions, session)
-  }, [questions, session, demo])
+  // Polls, status reads and submissions can all resolve before React renders.
+  // Merge against the last accepted rows, including other concurrent responses.
+  const latest = useRef(questions)
+  const missing = useRef(new Set<string>())
+  const receive = useCallback((rows: Decision[], removed?: Decision) => {
+    if (removed) missing.current.add(decisionKey(removed))
+    const merged = reconcileDecisions(latest.current, rows)
+      .filter(q => q.expiresAt >= since && !missing.current.has(decisionKey(q)))
+    latest.current = merged
+    setQuestions(merged)
+    if (!demo) writeCached('decisions', merged, session)
+    return merged
+  }, [demo, session, since])
 
   useEffect(() => {
     if (demo) return
@@ -63,13 +68,8 @@ function useDecisions(day: string, demo?: Decision[]) {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [demo, receive, resumed, session, since])
-  return { questions, receive, discard, connected, session }
+  return { questions, latest, receive, connected, session }
 }
-
-type DecisionResponse =
-  | { action: 'answer'; choiceId: string }
-  | { action: 'dismiss' }
-  | { action: 'snooze'; snoozedUntil: string }
 
 async function saveResponse(question: Decision, response: DecisionResponse, session: number) {
   const { id, createdAt, revision } = question
@@ -107,89 +107,105 @@ async function bounded<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-type Check = { question: Decision; action: DecisionResponse['action'] }
-type Notice = { message: string; error?: boolean }
 type Result = Awaited<ReturnType<typeof saveResponse>>
 
-function confirmation(question: Decision, result: Result, response?: DecisionResponse): Notice {
-  if (result.dismissedAt) {
-    return { message: response?.action === 'dismiss' ? 'Question dismissed' : 'Question already dismissed' }
-  }
-  const choice = question.choices.find(c => c.id === result.choiceId)
-  if (result.answeredAt && choice) {
-    const other = response && !(response.action === 'answer' && choice.id === response.choiceId)
-    return { message: (other ? 'Already answered · ' : 'Answer saved · ') + choice.label }
-  }
-  if (result.expired || Date.parse(question.expiresAt) <= Date.now()) return { error: true, message: 'This question expired.' }
-  if (result.snoozedUntil && Date.parse(result.snoozedUntil) > Date.now()) {
-    const selected = response?.action === 'snooze' && response.snoozedUntil === result.snoozedUntil
-    const until = snoozedLabel(result.snoozedUntil, new Date())
-    return { message: selected ? `Snoozed until ${until}` : `Already snoozed until ${until}` }
-  }
-  return { error: true, message: 'This question is still open. Try again.' }
+function unconfirmed({ action, question }: DecisionCheck) {
+  const label = { answer: 'Answer', dismiss: 'Dismissal', snooze: 'Snooze' }[action]
+  return { key: decisionKey(question), error: true, message: `${label} unconfirmed. Checking the saved result when connected. ${question.text}` }
+}
+
+// Independent expiry keeps a second response from erasing the first confirmation.
+function useNotices(checks: DecisionCheck[]) {
+  const [notices, setNotices] = useState<(Notice & { key: string })[]>(() => checks.map(unconfirmed))
+  const timers = useRef(new Map<string, number>())
+  useEffect(() => {
+    const active = timers.current
+    return () => active.forEach(timer => clearTimeout(timer))
+  }, [])
+  const show = useCallback(function update(key: string, notice?: Notice, persistent = false) {
+    clearTimeout(timers.current.get(key))
+    timers.current.delete(key)
+    setNotices(old => {
+      const rest = old.filter(item => item.key !== key)
+      return notice ? [{ key, ...notice }, ...rest] : rest
+    })
+    if (notice && !persistent) timers.current.set(key, window.setTimeout(() => update(key), 8000))
+  }, [])
+  return { notices, show }
 }
 
 export function useResponses(day: string, demo?: Decision[]) {
-  const { questions, receive, discard, connected, session } = useDecisions(day, demo)
-  const [saving, setSaving] = useState<{ id: string; action: DecisionResponse['action'] } | null>(null)
-  const [check, setCheck] = useState(() => demo ? null : readCached<Check>('decisionCheck')?.[0] ?? null)
-  const busy = useRef(false)
-  const { value: notice, remember, forget } = useUndoWindow<Notice>()
+  const { questions, latest, receive, connected, session } = useDecisions(day, demo)
+  const [pending, setPending] = useState<(DecisionCheck & { saving?: boolean })[]>(() => demo ? [] : readDecisionChecks())
+  const busy = useRef(new Set<string>())
+  const verifying = useRef(new Set<DecisionCheck>())
+  const { notices, show } = useNotices(pending)
 
   const finish = useCallback((question: Decision, result: Result | null, response?: DecisionResponse) => {
     if (!demo && !isDataSession(session)) return
+    const key = decisionKey(question)
     if (result) {
-      receive([{ ...question, ...result }])
-      remember(confirmation(question, result, response))
+      const saved = { ...question, ...result }
+      const current = receive([saved]).find(q => decisionKey(q) === key)
+      show(key, decisionFeedback(current ?? saved, new Date(), response))
     } else {
-      discard(question)
-      remember({ error: true, message: 'This question is no longer available.' })
+      receive([], question)
+      show(key, { error: true, message: 'This question is no longer available.' })
     }
-    if (!demo) writeCached('decisionCheck', [], session)
-    setCheck(null)
-  }, [demo, discard, receive, remember, session])
-
-  // A failed check stays read-only. Each successful feed refresh gives us
-  // another chance to read, never to resubmit the user's action.
-  useEffect(() => {
-    if (!check || !connected || !navigator.onLine || !isDataSession(session)) return
-    let closed = false
-    const { id, createdAt } = check.question
-    async function verify(question: Decision) {
-      try {
-        const { data, errors } = await bounded(client!.queries.decisionStatus({ id, createdAt }))
-        if (closed || errors?.length || data === undefined) return
-        if (data !== null && (data.id !== id || data.createdAt !== createdAt)) return
-        finish(question, data)
-      } catch {
-        // Keep the unconfirmed message and wait for recovery.
-      }
-    }
-    void verify(check.question)
-    return () => { closed = true }
-  }, [check, connected, questions, finish, session])
-
-  async function respond(question: Decision, response: DecisionResponse) {
-    if (busy.current || check || !connected || (!demo && (!navigator.onLine || !isDataSession(session)))) return
-    busy.current = true
-    const pending = { question, action: response.action }
-    setSaving({ id: question.id, action: response.action })
-    forget()
-    // Preserve only what a read needs across a reload. No submitted choice or wake time.
     if (!demo) {
-      writeCached('decisionCheck', [pending], session)
+      clearDecisionCheck(question, session)
       flushDataCache()
     }
+    setPending(old => old.filter(item => decisionKey(item.question) !== key))
+  }, [demo, receive, show, session])
+
+  // Each successful feed refresh gives unresolved checks another chance.
+  // A slow read never cancels another one or causes a second submission.
+  useEffect(() => {
+    if (!connected || !navigator.onLine || !isDataSession(session)) return
+    async function verify(check: DecisionCheck) {
+      const { id, createdAt } = check.question
+      verifying.current.add(check)
+      try {
+        const { data, errors } = await bounded(client!.queries.decisionStatus({ id, createdAt }))
+        if (errors?.length || data === undefined) return
+        if (data !== null && (data.id !== id || data.createdAt !== createdAt
+          || !Number.isInteger(data.revision) || typeof data.expired !== 'boolean')) return
+        finish(check.question, data)
+      } catch {
+        // Keep the unconfirmed message and wait for recovery.
+      } finally {
+        verifying.current.delete(check)
+      }
+    }
+    for (const check of pending) {
+      if (!check.saving && !verifying.current.has(check)) void verify(check)
+    }
+  }, [pending, connected, questions, finish, session])
+
+  const pendingFor = (q: Decision) => pending.find(item => decisionKey(item.question) === decisionKey(q))
+  async function respond(question: Decision, response: DecisionResponse) {
+    const key = decisionKey(question)
+    if (busy.current.has(key) || pendingFor(question) || !connected || (!demo && (!navigator.onLine || !isDataSession(session)))) return
+    if (!latest.current.includes(question) || decisionState(question, new Date()).status !== 'pending') return
+    const check = { question, action: response.action }
+    if (!demo && !saveDecisionCheck(check, session)) {
+      show(key, { error: true, message: 'Device storage is unavailable. Nothing was sent. Allow storage or free up space and try again.' })
+      return
+    }
+    busy.current.add(key)
+    setPending(old => [{ ...check, saving: true }, ...old])
+    show(key)
     try {
       finish(question, await saveResponse(question, response, session), response)
     } catch {
-      if (isDataSession(session)) setCheck(pending)
+      if (isDataSession(session)) {
+        show(key, unconfirmed(check), true)
+        setPending(old => old.map(item => decisionKey(item.question) === key ? check : item))
+      }
     } finally {
-      busy.current = false
-      setSaving(null)
+      busy.current.delete(key)
     }
   }
-  const action = check && { answer: 'Answer', dismiss: 'Dismissal', snooze: 'Snooze' }[check.action]
-  const warning = action && { error: true, message: `${action} unconfirmed. Checking the saved result when connected.` }
-  return { questions, responses: { respond, saving, notice: warning || notice, readOnly: !connected || !!check } }
+  return { questions, responses: { respond, pendingFor, notices, readOnly: !connected } }
 }

@@ -255,10 +255,7 @@ async function summaryFeed(page) {
         }
       }
       export const backendConfigured = true
-      const Decision = { observeQuery: () => ({ subscribe({ next }) {
-        next({ items: [], isSynced: true })
-        return { unsubscribe() {} }
-      }}) }
+      const Decision = { list: async () => ({ data: [] }) }
       export const client = { models: { Summary, Decision } }
     `,
   }))

@@ -1,3 +1,4 @@
+import { MAX_CHOICES } from './limits'
 import { ConditionalCheckFailedException, DynamoDBClient, GetItemCommand, UpdateItemCommand } from '@aws-sdk/client-dynamodb'
 import type { Schema } from '../../data/resource'
 
@@ -15,9 +16,9 @@ const pending = [
   `(#rev = :revision OR (:revision = :zero AND ${unset('#rev')}))`,
 ].join(' AND ')
 
-// A decision offers at most four options. Check the actual list in the same
+// Check the actual list in the same
 // write that records the response, including when two devices race.
-const offered = [0, 1, 2, 3].map(i => `choices[${i}].id = :choice`).join(' OR ')
+const offered = Array.from({ length: MAX_CHOICES }, (_, i) => `choices[${i}].id = :choice`).join(' OR ')
 
 function responseUpdate({ action, choiceId, snoozedUntil, revision }: Schema['respondToDecision']['args']): {
   fields: string; condition?: string; values: Record<string, { S: string }>
