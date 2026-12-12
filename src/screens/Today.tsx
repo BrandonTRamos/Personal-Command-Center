@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { EventSheet } from '../components/EventSheet'
 import { CalendarIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
@@ -56,7 +56,7 @@ type Props = {
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
-  /** Research and follow-up answers not yet opened (newResearch), as a pill below Schedule. */
+  /** Research and follow-up answers not yet opened (newResearch), as a pill below the selected day view. */
   research: NewResearch[]
   onOpenResearch: () => void
 }
@@ -99,9 +99,7 @@ export function Today({
   const dayEvents = eventsOn(allEvents, day, now)
   // Open tasks due that day, including overdue on today. Completing removes a task; Undo brings it back.
   const list = tasksOn(tasks, day, now)
-  const tasksRef = useRef<HTMLElement>(null)
-  const scheduleRef = useRef<HTMLElement>(null)
-  const [section, setSection] = useState('Tasks')
+  const [section, setSection] = useState<'Tasks' | 'Schedule'>('Tasks')
   const addLabel = isToday ? 'Add task' : `Add task for ${title}`
   const addTask = () => onAdd(isToday ? undefined : dayKey)
   // Swiping a row left moves it a day on: to tomorrow from today, else to the day after the one shown. A waiting task
@@ -218,109 +216,106 @@ export function Today({
           </button>
         </DayStepper>
 
-        <div className="today-jump" role="group" aria-label="Jump to section">
+        <div className="today-switch" role="group" aria-label="Day view">
           {(['Tasks', 'Schedule'] as const).map((name) => (
             <button
               key={name}
               type="button"
               aria-pressed={section === name}
-              onClick={() => {
-                setSection(name)
-                const target = name === 'Tasks' ? tasksRef.current : scheduleRef.current
-                target?.focus({ preventScroll: true })
-                target?.scrollIntoView({ block: 'start' })
-              }}
+              onClick={() => setSection(name)}
             >
               {name}{name === 'Tasks' && ` ${list.length}`}
             </button>
           ))}
         </div>
-        <section ref={tasksRef} tabIndex={-1} className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
-          {list.length ? (
-            // Touch and hold a row to drag it to another place; the Tasks tab shows the same order.
-            <ReorderList
-              items={sortTasks(list)}
-              className="list home-list"
-              enabled
-              onReorder={onReorder}
-              row={(t, reorder) => (
-                <SwipeRow
-                  key={t.id}
-                  className={`row row-compact${t.priority === 'high' ? ' task-row-high' : ''}`}
-                  right={{ label: 'Done', onSwipe: () => completeTask(t) }}
-                  left={{
-                    label: isToday ? 'Tomorrow' : 'Next day',
-                    onSwipe: () => later(t),
-                  }}
-                  reorder={reorder}
-                >
-                  {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
-                  <RowOpen onOpen={() => onOpen(t.id)}>
-                    <span>
-                      <Linkify text={t.title} />
-                    </span>
-                    <span className="today-task-meta">
-                      {t.category}
-                      <FollowUpTag task={t} now={now} compact />
-                      <ReminderTag task={t} compact />
-                      <RepeatTag task={t} compact />
-                      <PriorityTag task={t} />
-                    </span>
-                  </RowOpen>
-                  {isOverdue(t, now) ? (
-                    <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
-                  ) : t.dueTime && !isWaiting(t) && (
-                    <span className="row-time" data-overdue={isOverdue(t, now)}>
-                      {timeLabel(t.dueTime)}
-                    </span>
-                  )}
-                  <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
-                </SwipeRow>
-              )}
-            />
-          ) : (
-            <div className="home-empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
-          )}
-          <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
-          <button type="button" className="home-foot" onClick={() => onNavigate('tasks')}>
-            All tasks
-          </button>
-        </section>
-
-        <section ref={scheduleRef} tabIndex={-1} className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
-          <div className="home-card-head">
-            <h3>Schedule</h3>
-            <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
-              Calendar
-              <ChevronRightIcon size={14} />
+        {section === 'Tasks' ? (
+          <section className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
+            {list.length ? (
+              // Touch and hold a row to drag it to another place; the Tasks tab shows the same order.
+              <ReorderList
+                items={sortTasks(list)}
+                className="list home-list"
+                enabled
+                onReorder={onReorder}
+                row={(t, reorder) => (
+                  <SwipeRow
+                    key={t.id}
+                    className={`row row-compact${t.priority === 'high' ? ' task-row-high' : ''}`}
+                    right={{ label: 'Done', onSwipe: () => completeTask(t) }}
+                    left={{
+                      label: isToday ? 'Tomorrow' : 'Next day',
+                      onSwipe: () => later(t),
+                    }}
+                    reorder={reorder}
+                  >
+                    {/* No checkbox: swipe right to complete, or Mark done in the task sheet. */}
+                    <RowOpen onOpen={() => onOpen(t.id)}>
+                      <span>
+                        <Linkify text={t.title} />
+                      </span>
+                      <span className="today-task-meta">
+                        {t.category}
+                        <FollowUpTag task={t} now={now} compact />
+                        <ReminderTag task={t} compact />
+                        <RepeatTag task={t} compact />
+                        <PriorityTag task={t} />
+                      </span>
+                    </RowOpen>
+                    {isOverdue(t, now) ? (
+                      <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
+                    ) : t.dueTime && !isWaiting(t) && (
+                      <span className="row-time" data-overdue={isOverdue(t, now)}>
+                        {timeLabel(t.dueTime)}
+                      </span>
+                    )}
+                    <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
+                  </SwipeRow>
+                )}
+              />
+            ) : (
+              <div className="home-empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
+            )}
+            <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
+            <button type="button" className="home-foot" onClick={() => onNavigate('tasks')}>
+              All tasks
             </button>
-          </div>
-          {dayEvents.length ? (
-            <div className="sched">
-              {dayEvents.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="sched-row"
-                  {...mergedAttr(e)}
-                  style={eventColors(e) as CSSProperties}
-                  onClick={() => setOpenEvent(e)}
-                >
-                  <span className="sched-time">{listTime(e)}</span>
-                  <span className="sched-bar" aria-hidden="true" />
-                  <span className="sched-text">
-                    <span className="sched-title">{e.title}</span>
-                    {e.where && <span className="sched-where">{e.where}</span>}
-                  </span>
-                </button>
-              ))}
+          </section>
+        ) : (
+          <section className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
+            <div className="home-card-head">
+              <h3>Schedule</h3>
+              <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
+                Calendar
+                <ChevronRightIcon size={14} />
+              </button>
             </div>
-          ) : (
-            <div className="home-empty">
-              {isToday ? 'Nothing else scheduled today.' : `Nothing scheduled ${dayPhrase(day, now)}.`}
-            </div>
-          )}
-        </section>
+            {dayEvents.length ? (
+              <div className="sched">
+                {dayEvents.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    className="sched-row"
+                    {...mergedAttr(e)}
+                    style={eventColors(e) as CSSProperties}
+                    onClick={() => setOpenEvent(e)}
+                  >
+                    <span className="sched-time">{listTime(e)}</span>
+                    <span className="sched-bar" aria-hidden="true" />
+                    <span className="sched-text">
+                      <span className="sched-title">{e.title}</span>
+                      {e.where && <span className="sched-where">{e.where}</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="home-empty">
+                {isToday ? 'Nothing else scheduled today.' : `Nothing scheduled ${dayPhrase(day, now)}.`}
+              </div>
+            )}
+          </section>
+        )}
       </DaySwipe>
       <ResearchChip items={research} onOpen={onOpenResearch} />
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />

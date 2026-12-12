@@ -473,10 +473,10 @@ const FEATURES = [
   },
   {
     id: 'day-switcher', area: 'Today', name: 'Day Stepper & swipe between days',
-    what: 'On the phone, a Day Stepper above the day\'s cards (Today, Tomorrow · Sun, arrows, + Add task) or a sideways swipe shows another day\'s tasks and events, Tasks first; arrows on desktop. Back to today on reopen.',
+    what: 'On the phone, use the Day Stepper or swipe sideways to change the day shown in Tasks or Schedule. On desktop, use the arrows. Reopening the app returns to today.',
     edges: [], extra: ['pwa'],
     flow: [
-      'The phone segments jump between the task list and Schedule. Both stay visible on the page. Changing day filters the loaded records locally.',
+      'The phone shows one card at a time, starting with Tasks. Switching to Schedule replaces the task list in place. Changing days keeps the selected view and filters the loaded records locally.',
       'The stepper\'s pills and arrows come from dayStepperModel (dayView.ts) and set the same day offset the swipe steps, so the two always agree.',
       '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
@@ -498,7 +498,7 @@ const FEATURES = [
   },
   {
     id: 'latest-briefing', area: 'Today', name: 'Latest briefing card',
-    what: 'The preview below Schedule on the phone or Your brief on desktop opens the newest unread edition.',
+    what: 'The preview below the selected day view on the phone or Your brief on desktop opens the newest unread edition.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: ['Reads the Briefing list the Briefings tab already loads.'],
     files: ['src/components/BriefingParts.tsx'],
@@ -982,7 +982,7 @@ const FEATURES = [
   },
   {
     id: 'research-pill', area: 'Today', name: 'Research ready pill',
-    what: 'A pill below Schedule on the phone and in the desktop header when an agent has posted research or answered a follow-up that you haven\'t opened yet ("Research ready", "Answer ready", "3 research updates"). Tap it to open the note (several: Notes, with those notes marked New). Once you\'ve opened the note it goes away, on every device.',
+    what: 'A pill below the selected day view on the phone and in the desktop header when an agent has posted research or answered a follow-up that you haven\'t opened yet ("Research ready", "Answer ready", "3 research updates"). Tap it to open the note (several: Notes, with those notes marked New). Once you\'ve opened the note it goes away, on every device.',
     edges: ['agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'post_research stamps researchedAt on the Note, or answeredAt on the NoteFollowUp it answers.',
