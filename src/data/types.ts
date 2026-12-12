@@ -110,6 +110,11 @@ export type Decision = {
   links?: BriefLink[]
   expiresAt: string
   createdAt: string
+  choiceId?: string | null
+  answeredAt?: string | null
+  dismissedAt?: string | null
+  snoozedUntil?: string | null
+  revision?: number | null
 }
 
 export type BriefLink = { label: string; url: string }

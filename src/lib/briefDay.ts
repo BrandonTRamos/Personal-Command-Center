@@ -36,7 +36,9 @@ export function doneOnBriefDay(items: Item[], day: string, localDate: (iso: stri
   return items.filter((item) => onBriefDay(item, day, localDate) && Boolean(item.completedAt)).length
 }
 
-export const pendingDecision = (question: Decision, now: Date) => Date.parse(question.expiresAt) > now.getTime()
+export const pendingDecision = (question: Decision, now: Date) =>
+  !question.answeredAt && !question.dismissedAt && Date.parse(question.expiresAt) > now.getTime()
+  && (!question.snoozedUntil || Date.parse(question.snoozedUntil) <= now.getTime())
 
 /** Only ordinary items belong to one particular brief day. */
 export function briefForToday(items: Summary[], questions: Decision[], now: Date) {
@@ -47,5 +49,6 @@ export function briefForToday(items: Summary[], questions: Decision[], now: Date
     ...items.filter(s => onBriefDay(s, day, localDate) && showingNow(s, at)),
     ...questions.filter(q => pendingDecision(q, now)),
   ].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
-  return { brief, doneCount: doneOnBriefDay(items, day, localDate) }
+  const answers = questions.filter(q => q.answeredAt && localDate(q.answeredAt) === day)
+  return { brief, doneCount: doneOnBriefDay(items, day, localDate) + answers.length }
 }

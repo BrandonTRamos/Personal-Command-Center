@@ -1,6 +1,6 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
-import { DecisionError, decisionRequest, decisionOwner, pendingDecisions, type DecisionStore } from './decisions'
+import { DecisionError, decisionRequest, decisionOwner, agentDecisions, type DecisionStore } from './decisions'
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
 import {
@@ -235,7 +235,7 @@ const TOOLS = [
   {
     name: 'add_summary',
     description:
-      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries. For a time-limited question, include decision. This needs both add_summary and get_today on this key. Only the issuing key can read the pending question.",
+      "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries. For a time-limited question, include decision. This needs both add_summary and get_today on this key. Only the issuing key can read the question and its answer. Only the user can answer.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -501,7 +501,7 @@ const TOOLS = [
   {
     name: 'get_today',
     description:
-      "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything. The separate decisions list contains pending questions from this key only, regardless of date, with id, requestKey, text, choices, expiresAt and status.",
+      "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything. The separate decisions list contains pending questions from this key only, regardless of date, with id, requestKey, text, choices, expiresAt and status. Answers remain for seven days from answeredAt with status answered, choiceId and choiceLabel. Track processed IDs, check the original deadline and recheck availability before acting. A choice records a preference only.",
     inputSchema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD. Defaults to today.' } },
@@ -873,7 +873,7 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
     }
     case 'get_today': {
       const [snapshot, rows] = await Promise.all([store.getToday(date(args.date, 'date') ?? store.today()), store.decisions.list()])
-      return { ...snapshot, decisions: pendingDecisions(rows, agent.decisionId) }
+      return { ...snapshot, decisions: agentDecisions(rows, agent.decisionId) }
     }
     case 'publish_briefing': {
       if (typeof args.html !== 'string' || !args.html.trim()) throw new ToolError('html is required')

@@ -10,6 +10,11 @@ export function toDecision(row: Schema['Decision']['type']): Decision {
     choices: row.choices.map(({ id, label }) => ({ id, label })),
     links: row.links?.flatMap(link => link ? [{ label: link.label, url: link.url }] : []),
     expiresAt: row.expiresAt,
+    choiceId: row.choiceId,
+    answeredAt: row.answeredAt,
+    dismissedAt: row.dismissedAt,
+    snoozedUntil: row.snoozedUntil,
+    revision: row.revision ?? 0,
     createdAt: row.createdAt,
   }
 }

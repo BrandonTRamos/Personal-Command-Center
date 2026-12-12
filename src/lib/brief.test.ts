@@ -155,3 +155,16 @@ describe('undo', () => {
     }
   })
 })
+
+it('counts an explicit Skip once on the local answer day, even past expiry, independently of ordinary Undo', () => {
+  const answered = {
+    id: 'visit', source: 'House agent', text: 'When?', choices: [{ id: 'am', label: 'Morning' }, { id: 'skip', label: 'Skip' }],
+    createdAt: '2026-10-30T12:00:00.000Z', expiresAt: '2026-11-02T04:00:00.000Z',
+    choiceId: 'skip', answeredAt: '2026-11-02T03:30:00.000Z',
+  }
+  const item = { id: 'mail', date: '2026-11-01', text: 'Mail', source: 'Helper' }
+  const now = new Date('2026-11-02T03:31:00Z')
+  expect(briefForToday([{ ...item, completedAt: now.toISOString() }], [answered], now)).toEqual({ brief: [], doneCount: 2 })
+  expect(briefForToday([item], [answered], new Date('2026-11-02T04:59:59Z'))).toEqual({ brief: [item], doneCount: 1 })
+  expect(briefForToday([], [answered], new Date('2026-11-02T05:00:00Z'))).toEqual({ brief: [], doneCount: 0 })
+})

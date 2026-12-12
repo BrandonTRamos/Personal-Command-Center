@@ -2,6 +2,7 @@ import { a, defineData, type ClientSchema } from '@aws-amplify/backend'
 import { agentKeys } from '../functions/agent-keys/resource'
 import { awsMonitor } from '../functions/aws-monitor/resource'
 import { calendarSync } from '../functions/calendar-sync/resource'
+import { decision } from '../functions/decision/resource'
 import { cleanup } from '../functions/cleanup/resource'
 import { mcp } from '../functions/mcp/resource'
 import { notify } from '../functions/notify/resource'
@@ -122,8 +123,37 @@ const schema = a.schema({
       choices: a.ref('DecisionChoice').required().array().required(),
       links: a.ref('BriefLink').array(),
       expiresAt: a.datetime().required(),
+      choiceId: a.string(),
+      answeredAt: a.datetime(),
+      dismissedAt: a.datetime(),
+      snoozedUntil: a.datetime(),
+      revision: a.integer(),
     })
     .authorization((allow) => [allow.authenticated().to(['read'])]),
+
+  DecisionState: a.customType({
+    id: a.id().required(),
+    createdAt: a.datetime().required(),
+    revision: a.integer().required(),
+    choiceId: a.string(),
+    answeredAt: a.datetime(),
+    dismissedAt: a.datetime(),
+    snoozedUntil: a.datetime(),
+    expired: a.boolean().required(),
+  }),
+
+  respondToDecision: a
+    .mutation()
+    .arguments({
+      id: a.id().required(),
+      createdAt: a.datetime().required(),
+      revision: a.integer().required(),
+      action: a.string().required(),
+      choiceId: a.string(),
+    })
+    .returns(a.ref('DecisionState'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(decision)),
 
   /**
    * A note on the Notes screen (More > Notes), written by the user or an agent (MCP add_note). Rules for its fields

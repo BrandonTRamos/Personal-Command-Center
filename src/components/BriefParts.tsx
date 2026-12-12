@@ -1,4 +1,5 @@
 import type { BriefLink, Decision, Summary } from '../data/types'
+import type { Brief } from '../lib/useSummaries'
 import { clockTime, monthDay } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
@@ -11,7 +12,19 @@ import {
 import { TodayDial } from './TodayDial'
 import { Sheet } from './Sheet'
 
-export function BriefHead({ count, doneCount, phone }: { count: number; doneCount: number; phone?: boolean }) {
+export function BriefHead({ count, doneCount, phone, notice }: {
+  count: number; doneCount: number; phone?: boolean; notice: Brief['responses']['notice']
+}) {
+  return (
+    <>
+      <BriefCounts count={count} doneCount={doneCount} phone={phone} />
+      <div className="brief-notice" role="status">{notice && !notice.error && notice.message}</div>
+      <div className="brief-notice" role="alert">{notice?.error && notice.message}</div>
+    </>
+  )
+}
+
+function BriefCounts({ count, doneCount, phone }: { count: number; doneCount: number; phone?: boolean }) {
   return (
     <div className="brief-head">
       <div className="brief-heading">
@@ -40,7 +53,8 @@ export function BriefSource({ source }: { source: string }) {
   return <span className="brief-source"><Icon size={14} />{source}</span>
 }
 
-export function BriefQuestion({ question }: { question: Decision }) {
+export function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
+  const { answer, saving } = responses
   const deadline = new Date(question.expiresAt)
   return (
     <li>
@@ -50,9 +64,14 @@ export function BriefQuestion({ question }: { question: Decision }) {
         <time dateTime={question.expiresAt}>
           <ClockIcon size={14} /> By {monthDay(deadline)} at {clockTime(deadline)}
         </time>
-        <ol aria-label="Choices">
-          {question.choices.map(choice => <li key={choice.id}>{choice.label}</li>)}
-        </ol>
+        <div className="brief-answers" role="group" aria-label="Choices">
+          {question.choices.map(choice => (
+            <button key={choice.id} type="button" disabled={saving !== null} onClick={() => answer(question, choice.id)}>
+              {choice.label}
+            </button>
+          ))}
+        </div>
+        {saving === question.id && <span role="status">Saving answer…</span>}
         <BriefLinks links={question.links} />
       </article>
     </li>

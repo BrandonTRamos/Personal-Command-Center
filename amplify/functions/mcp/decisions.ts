@@ -17,13 +17,19 @@ export function decisionOwner(token: string) {
   return (requestKey: string) => createHmac('sha256', owner).update(requestKey).digest('base64url')
 }
 
-export function pendingDecisions(rows: DecisionRecord[], idFor: ReturnType<typeof decisionOwner>) {
+export function agentDecisions(rows: DecisionRecord[], idFor: ReturnType<typeof decisionOwner>) {
   const now = new Date()
+  const cutoff = now.getTime() - 7 * 86_400_000
   return rows
-    .filter(row => row.id === idFor(row.requestKey) && pendingDecision(row, now))
-    .map(({ id, requestKey, text, choices, expiresAt }) => ({
-      id, requestKey, text, choices, expiresAt, status: 'pending',
-    }))
+    .filter(row => row.id === idFor(row.requestKey))
+    .flatMap(row => {
+      const { id, requestKey, text, choices, expiresAt, answeredAt } = row
+      const request = { id, requestKey, text, choices, expiresAt }
+      if (pendingDecision(row, now)) return [{ ...request, status: 'pending' }]
+      const choice = choices.find(c => c.id === row.choiceId)
+      if (!answeredAt || !choice || Date.parse(answeredAt) <= cutoff) return []
+      return [{ ...request, status: 'answered', choiceId: choice.id, choiceLabel: choice.label, answeredAt }]
+    })
 }
 
 export class DecisionError extends Error {}

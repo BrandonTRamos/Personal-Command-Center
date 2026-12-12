@@ -11,34 +11,91 @@ await withDemo('current', async open => {
     assert.match(await question.innerText(), /House agent/i)
     assert.match(await question.innerText(), /Dec 11.*3:41 PM/i)
     assert.equal(await question.getByRole('checkbox').count(), 0)
-    assert.equal(await question.getByRole('button').count(), 0)
+    const buttons = question.getByRole('button')
+    assert.equal(await buttons.count(), 3)
     assert.equal(await question.getByRole('link').count(), 2)
     assert.equal(await question.getByRole('link', { name: 'Review the inspection estimate' }).getAttribute('href'),
       'https://example.org/inspection')
-    const labels = await question.getByRole('listitem').allTextContents()
+    const labels = await buttons.allTextContents()
     assert.deepEqual(labels, [
       'Tuesday morning, with the full furnace and thermostat check',
       'Friday afternoon, with the same inspection', 'Skip this visit',
     ])
-    for (const el of await question.locator('a, li').all()) {
+    for (const el of await question.locator('a, button').all()) {
       assert.ok(await el.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
       const box = await el.boundingBox()
       assert.ok(box.x >= 0 && box.x + box.width <= width)
     }
+    let bottom = -Infinity
+    for (const label of labels) {
+      const button = question.getByRole('button', { name: label, exact: true })
+      const box = await button.boundingBox()
+      assert.ok(box.width >= 44 && box.height >= 44 && box.y > bottom)
+      bottom = box.y + box.height
+    }
+    // Exercise actual link activation, intercepting navigation before it leaves the demo.
+    await question.getByRole('link').first().evaluate(el => el.addEventListener('click', e => e.preventDefault()))
+    await question.getByRole('link').first().click()
+    assert.equal(await buttons.count(), 3)
     assert.match(await brief.innerText(), /Daycare pickup.*Which inspection.*Spending is/s)
     const checks = brief.getByRole('checkbox')
     assert.equal(await checks.count(), 4)
     for (let i = 0; i < 4; i++) await checks.first().click()
     assert.doesNotMatch(await brief.innerText(), /All clear/i)
     assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    const friday = question.getByRole('button', { name: labels[1] })
+    if (width < 900) await friday.tap()
+    else {
+      await buttons.first().focus()
+      await page.keyboard.press('Tab')
+      assert.ok(await friday.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'))
+      await page.keyboard.press('Enter')
+    }
+    await brief.getByRole('status').filter({ hasText: 'Answer saved · ' + labels[1] }).waitFor({ timeout: 3000 })
+    assert.equal(await question.count(), 0)
+    assert.match(await brief.textContent(), /All clear.*5 done/s)
     await brief.getByRole('button', { name: 'Undo' }).click()
+    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.equal(await question.count(), 0)
     assert.equal(await checks.count(), 1)
     await page.reload()
     await page.locator('#splash').waitFor({ state: 'detached' })
     await question.waitFor()
-    assert.deepEqual(await question.getByRole('listitem').allTextContents(), labels)
+    assert.deepEqual(await buttons.allTextContents(), labels)
     await question.screenshot({ path: `.superpowers/decisions/${width}.png` })
     console.log(width, 'question, local deadline, links, counts, Undo and reload passed')
+    await page.close()
+  }
+
+  for (const width of [375, 1216]) {
+    const { page } = await open({ width, before: offlineReload })
+    const brief = page.getByRole('region', { name: 'Your brief' })
+    const question = brief.getByRole('article', { name: 'Which delivery?' })
+    const porch = question.getByRole('button', { name: 'Front porch' })
+    await porch.click()
+    await question.getByRole('status').filter({ hasText: 'Saving answer' }).waitFor()
+    for (const choice of await question.getByRole('button').all()) assert.ok(await choice.isDisabled())
+    await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
+    await brief.getByRole('alert').filter({ hasText: 'Answer unconfirmed' }).waitFor()
+    assert.doesNotMatch(await brief.innerText(), /Answer saved|All clear/i)
+    await page.waitForTimeout(250)
+    assert.ok(await porch.isEnabled())
+    await porch.click()
+    await question.getByRole('status').waitFor()
+    // The other device saved Front desk before this tap reached the server.
+    await page.evaluate(() => window.finishAnswer({ data: {
+      id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1, choiceId: 'desk',
+      answeredAt: '2026-12-11T14:40:00.000Z', expired: false,
+    } }))
+    await brief.getByRole('status').filter({ hasText: 'Already answered · Front desk' }).waitFor()
+    assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
+    await page.waitForTimeout(700)
+    await page.reload()
+    await page.locator('#splash').waitFor({ state: 'detached' })
+    await brief.getByText(/1 done/).waitFor({ timeout: 5000 })
+    assert.match(await brief.textContent(), /All clear.*1 done/s)
+    assert.equal(await question.count(), 0)
+    console.log(width, 'saving, failure, competing answer and saved answer reload passed')
     await page.close()
   }
 
@@ -74,7 +131,8 @@ async function offlineReload(page) {
         return { unsubscribe() {} }
       }}) })
       export const backendConfigured = true
-      export const client = { models: { Summary: model([]), Decision: model([{
+      const respondToDecision = () => new Promise(resolve => { window.finishAnswer = resolve })
+      export const client = { mutations: { respondToDecision }, models: { Summary: model([]), Decision: model([{
         id: 'fictional', requestKey: 'delivery', source: 'Courier', text: 'Which delivery?',
         createdAt: '2026-12-11T13:00:00.000Z', expiresAt: '2026-12-11T18:00:00.000Z',
         choices: [{ id: 'porch', label: 'Front porch' }, { id: 'desk', label: 'Front desk' }],

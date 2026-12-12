@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-12
 
 ### Added
+- Answer an agent’s question in Your brief with one tap. See the saved choice immediately. Only the agent that asked can retrieve it, for seven days. Choosing a time leaves the booking for later.
 - Agents can post questions in Your brief. See who asked, compare the options, open reference links and check the deadline in your local time.
 
 ### Behind the scenes
