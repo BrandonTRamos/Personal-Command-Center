@@ -3,6 +3,23 @@ import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
 await withDemo('current', async open => {
+  // A retained recovery check can outlive the original record.
+  {
+    const { page } = await open({ width: 375, before: offlineReload })
+    const brief = page.getByRole('region', { name: 'Your brief' })
+    const question = brief.getByRole('article', { name: 'Which delivery?' })
+    await question.getByRole('button', { name: 'Front porch' }).click()
+    await question.getByRole('status').filter({ hasText: 'Saving answer' }).waitFor()
+    await page.evaluate(() => {
+      window.missing = true
+      window.finishAnswer({ errors: [{ message: 'Disconnected' }] })
+    })
+    await brief.getByRole('alert').filter({ hasText: 'no longer available' }).waitFor({ timeout: 3000 })
+    assert.equal(await question.count(), 0)
+    assert.doesNotMatch(await brief.innerText(), /Answer saved|Try again|done/i)
+    await page.close()
+  }
+
   for (const width of [375, 1216]) {
     const { page } = await open({ width, theme: width < 900 ? 'light' : 'dark' })
     const brief = page.getByRole('region', { name: 'Your brief' })
@@ -117,6 +134,12 @@ await withDemo('current', async open => {
     for (const choice of await question.getByRole('button').all()) assert.ok(await choice.isDisabled())
     await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
     await brief.getByRole('alert').filter({ hasText: 'Answer unconfirmed' }).waitFor()
+    assert.ok(await porch.isDisabled())
+    await page.evaluate(() => {
+      window.reconnected = true
+      window.dispatchEvent(new Event('online'))
+    })
+    await brief.getByRole('alert').filter({ hasText: 'Try again' }).waitFor({ timeout: 3000 })
     assert.doesNotMatch(await brief.innerText(), /Answer saved|All clear/i)
     await page.waitForTimeout(250)
     assert.ok(await porch.isEnabled())
@@ -144,12 +167,13 @@ await withDemo('current', async open => {
     const brief = page.getByRole('region', { name: 'Your brief' })
     const question = brief.getByRole('article', { name: 'Which delivery?' })
     const dismiss = question.getByRole('button', { name: 'Dismiss', exact: true })
+    await page.evaluate(() => { window.reconnected = true })
     await dismiss.click()
     await question.getByRole('status').filter({ hasText: 'Dismissing' }).waitFor()
     for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
     assert.doesNotMatch(await brief.textContent(), /All clear|done/i)
     await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
-    await brief.getByRole('alert').filter({ hasText: 'Dismissal unconfirmed' }).waitFor({ timeout: 2000 })
+    await brief.getByRole('alert').filter({ hasText: 'Try again' }).waitFor({ timeout: 2000 })
     assert.ok(await dismiss.isEnabled())
     assert.doesNotMatch(await brief.textContent(), /Question dismissed|All clear/i)
     // One client confirms its dismissal, the other learns that a competing dismissal won.
@@ -200,6 +224,25 @@ await withDemo('current', async open => {
     await page.close()
   }
 
+  {
+    const { page } = await open({ width: 1216 })
+    const tab = name => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true })
+    await tab('House').click()
+    await page.getByRole('button', { name: 'Import 27 maintenance items' }).click()
+    const bookings = page.getByRole('button').filter({ hasText: /Booked ·|House agent booking/ })
+    await bookings.filter({ hasText: /Booked ·.*9 AM/ }).first().waitFor()
+    const original = await bookings.allInnerTexts()
+    assert.ok(original.some(text => text.includes('Pine State')))
+    await tab('Today').click()
+    await page.getByRole('button', { name: /Friday afternoon, with the same inspection/ }).click()
+    await page.getByRole('status').filter({ hasText: /Answer saved · Friday/ }).waitFor()
+    await tab('House').click()
+    await bookings.filter({ hasText: /Booked ·.*9 AM/ }).first().waitFor()
+    assert.deepEqual(await bookings.allInnerTexts(), original)
+    console.log('Answer left both House bookings unchanged')
+    await page.close()
+  }
+
   const { page } = await open({ width: 375, before: offlineReload })
   const question = page.getByRole('article', { name: 'Which delivery?' })
   await question.waitFor()
@@ -208,6 +251,8 @@ await withDemo('current', async open => {
   await page.reload()
   await question.waitFor({ timeout: 5000 })
   assert.match(await question.innerText(), /Courier.*Front porch.*Front desk/is)
+  for (const control of await question.getByRole('button').all()) assert.ok(await control.isDisabled())
+  assert.match(await question.innerText(), /read.only/i)
   console.log('Saved question survived reload without a second feed')
   await page.close()
 })
@@ -215,7 +260,7 @@ await withDemo('current', async open => {
 // Supply a fictional synced row to the live brief, then disconnect on reload.
 // Only the saved copy can supply the question on the second load.
 async function offlineReload(page) {
-  await page.route('**/src/lib/useSummaries.ts', async route => {
+  await page.route(/\/src\/lib\/use(Summaries|Decisions)\.ts$/, async route => {
     const response = await route.fetch()
     const body = (await response.text()).replace('/src/lib/backend.ts', '/demo-decisions.js')
     await route.fulfill({ response, body })
@@ -227,13 +272,16 @@ async function offlineReload(page) {
       resumeDataCache()
       const online = !sessionStorage.getItem('feed-read')
       sessionStorage.setItem('feed-read', 'yes')
-      const model = items => ({ observeQuery: () => ({ subscribe({ next }) {
+      const model = items => ({ list: async () => online ? { data: items } : { errors: [{ message: 'Offline' }] }, observeQuery: () => ({ subscribe({ next }) {
         if (online) next({ items, isSynced: true })
         return { unsubscribe() {} }
       }}) })
       export const backendConfigured = true
-      const respondToDecision = () => new Promise(resolve => { window.finishAnswer = resolve })
-      export const client = { mutations: { respondToDecision }, models: { Summary: model([]), Decision: model([{
+      export const submitDecision = () => new Promise(resolve => { window.finishAnswer = result => resolve(result.data) })
+      const decisionStatus = async () => window.missing ? { data: null } : window.reconnected
+        ? { data: { id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 0, expired: false } }
+        : { errors: [{ message: 'Disconnected' }] }
+      export const client = { queries: { decisionStatus }, models: { Summary: model([]), Decision: model([{
         id: 'fictional', requestKey: 'delivery', source: 'Courier', text: 'Which delivery?',
         createdAt: '2026-12-11T13:00:00.000Z', expiresAt: '2026-12-11T18:00:00.000Z',
         choices: [{ id: 'porch', label: 'Front porch' }, { id: 'desk', label: 'Front desk' }],

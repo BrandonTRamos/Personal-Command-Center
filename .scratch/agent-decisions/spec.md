@@ -1,6 +1,6 @@
 # Agent decisions in Today’s brief
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

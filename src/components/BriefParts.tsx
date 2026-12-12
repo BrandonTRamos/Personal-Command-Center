@@ -55,7 +55,8 @@ export function BriefSource({ source }: { source: string }) {
 }
 
 export function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
-  const { respond, saving } = responses
+  const { respond, saving, readOnly } = responses
+  const disabled = saving !== null || readOnly
   const deadline = new Date(question.expiresAt)
   return (
     <li>
@@ -67,7 +68,7 @@ export function BriefQuestion({ question, responses }: { question: Decision; res
         </time>
         <div className="brief-answers" role="group" aria-label="Choices">
           {question.choices.map(choice => (
-            <button key={choice.id} type="button" disabled={saving !== null}
+            <button key={choice.id} type="button" disabled={disabled}
               onClick={() => respond(question, { action: 'answer', choiceId: choice.id })}>
               {choice.label}
             </button>
@@ -75,13 +76,14 @@ export function BriefQuestion({ question, responses }: { question: Decision; res
         </div>
         <BriefLinks links={question.links} />
         <div className="brief-actions">
-          <button type="button" className="brief-pill" disabled={saving !== null}
+          <button type="button" className="brief-pill" disabled={disabled}
             onClick={() => respond(question, { action: 'dismiss' })}>
             <CloseIcon size={14} /> Dismiss
           </button>
-          <QuestionSnooze deadline={deadline} disabled={saving !== null}
+          <QuestionSnooze deadline={deadline} disabled={disabled}
             onSnooze={snoozedUntil => respond(question, { action: 'snooze', snoozedUntil })} />
         </div>
+        {readOnly && <span role="status">Saved copy · Read-only until connected</span>}
         {saving?.id === question.id && (
           <span role="status">{{ answer: 'Saving answer…', dismiss: 'Dismissing…', snooze: 'Snoozing…' }[saving.action]}</span>
         )}

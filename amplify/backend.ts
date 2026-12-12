@@ -41,9 +41,9 @@ userPoolClient.accessTokenValidity = 24
 userPoolClient.idTokenValidity = 24
 userPoolClient.tokenValidityUnits = { accessToken: 'hours', idToken: 'hours' }
 
-// The signed-in resolver only needs one conditional write on the Decision table.
+// The signed-in resolver checks uncertain responses and makes conditional writes on the Decision table.
 const decisions = backend.data.resources.tables['Decision']
-decisions.grant(backend.decision.resources.lambda, 'dynamodb:UpdateItem')
+decisions.grant(backend.decision.resources.lambda, 'dynamodb:UpdateItem', 'dynamodb:GetItem')
 backend.decision.addEnvironment('DECISION_TABLE', decisions.tableName)
 
 // MCP endpoint for external agents. Each agent gets its own API key; only the SHA-256 hash is stored.

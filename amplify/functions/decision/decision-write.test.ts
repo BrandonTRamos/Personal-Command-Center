@@ -102,6 +102,18 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     }))
   })
 
+  it('checks a lost response through an authenticated read without submitting another choice', async () => {
+    const id = await agentStore().post()
+    const check = decisionHandler(connect(), TableName)
+    const request = { arguments: { id, createdAt }, info: { fieldName: 'decisionStatus' as const } }
+    await expect(check(request)).rejects.toThrow('Sign in')
+    const read = () => check({ ...request, identity: { sub: 'owner', claims: { sub: 'owner' } } })
+    expect(await read()).toMatchObject({ id, revision: 0, expired: false })
+    await client('phone-session', createdAt)(id, 'fri') // Drop the response after commit.
+    expect(await read()).toMatchObject({ id, choiceId: 'fri', answeredAt: createdAt, revision: 1 })
+    expect(await agentStore().read(id)).toMatchObject([{ id, choiceId: 'fri', answeredAt: createdAt }])
+  })
+
   it('preserves dismissal without a choice on repeat taps, late answers and private MCP reads', async () => {
     const id = await agentStore().post()
     const saved = await client('phone-session', createdAt)(id, { action: 'dismiss' })

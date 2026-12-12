@@ -32,6 +32,18 @@ node scripts/radar/decision-expiry.mjs
 BROWSER=webkit node scripts/radar/decision-expiry.mjs
 ```
 
+### Two signed-in sessions
+
+Run `npx tsx scripts/lambda-runtimes-check.ts` locally and keep the generated directory for the synthesized GraphQL schema and model metadata. Use a disposable network namespace with only loopback, DynamoDB Local on port 18888 with `-sharedDb`, telemetry disabled and a fresh disk directory. Use fictional credentials and no Amplify outputs. Make the Playwright browsers available inside the namespace.
+
+```sh
+export DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:18888
+node_modules/.bin/vitest run amplify/functions/decision/decision-write.test.ts
+node --import tsx scripts/radar/decision-sync.mjs "$SYNTH_DIRECTORY"
+```
+
+Set `SYNTH_DIRECTORY` to the directory printed by the runtime check. The script starts two independent Playwright contexts. A local adapter accepts only their two fictional tokens, executes operations against the synthesized schema, and uses the real response handler and MCP key authentication. Test tables hold only fictional data. Discard the database after the checks. The script simulates connectivity because a loopback-only browser can report itself offline. It exercises refreshes without subscription events, competing answers, dismissal, snooze, lost responses, recovery and local cleanup. Live AppSync, Cognito and physical devices are outside this check.
+
 ## Integrated verification
 
 [Ticket 08](../../.scratch/radar-redesign/evidence/08/README.md) records the original failures, the integrated recheck, paired captures and the full workflow matrix. Each of these four checks should pass on the corrected integration.

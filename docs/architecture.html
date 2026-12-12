@@ -288,7 +288,7 @@ const COMPONENTS = [
   },
   {
     id: 'decision', name: 'decision', sub: 'Lambda · responses', group: 'compute', col: 5, row: 4,
-    desc: 'Checks the signed-in identity from AppSync and records a choice, dismissal or snooze with one conditional update on the Decision table. Returns the saved outcome even if another device won the race.',
+    desc: 'Checks the signed-in identity from AppSync and records a choice, dismissal or snooze with one conditional update on the Decision table. Returns the saved outcome even if another device won the race. The same identity check protects a strongly consistent read after an uncertain save.',
     files: ['amplify/functions/decision/handler.ts', 'amplify/functions/decision/resource.ts', 'amplify/backend.ts'],
   },
   {
@@ -356,8 +356,8 @@ const EDGES = [
   { from: 'appsync', to: 'dynamodb', label: 'read / write', labelAt: [1015, 260] },
   { from: 'appsync', to: 'agentKeysFn', label: 'key operations' },
   { from: 'agentKeysFn', to: 'keysTable', label: 'store hashes', labelAt: [215, 384] },
-  { from: 'appsync', to: 'decision', label: 'respond', via: [[1015, 357], [1015, 512], [1070, 512]], labelAt: [1015, 512] },
-  { from: 'decision', to: 'dynamodb', label: 'conditional write', via: [[1207, 518], [1207, 312]], labelAt: [1150, 512] },
+  { from: 'appsync', to: 'decision', label: 'reply / check', via: [[1015, 357], [1015, 512], [1070, 512]], labelAt: [1015, 512] },
+  { from: 'decision', to: 'dynamodb', label: 'write / read', via: [[1207, 518], [1207, 312]], labelAt: [1150, 512] },
   { from: 'dynamodb', to: 'taskRepeat', label: 'Task stream', labelAt: [1155, 377] },
   { from: 'taskRepeat', to: 'appsync', label: 'next occurrence', labelAt: [1040, 377] },
   { from: 'scheduler', to: 'cleanup', label: 'daily' },
@@ -451,15 +451,16 @@ const FEATURES = [
     flow: [
       'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
       'An opaque ID binds the issuing key to its request key. AppSync inserts only if that ID is unused. Identical retries return the original ID. A changed request needs a fresh key.',
-      'Both layouts subscribe to the read-only model and save a copy for this session. A pending question counts once as open. Only ordinary summaries have a check-off control.',
+      'Both clients refresh every 15 seconds while visible, on return, on reconnect and at a day change. They retain the newest revision and show saved copies read-only offline. A pending question counts once as open. Only ordinary summaries have a check-off control.',
       'The signed-in app sends the version it saw and a choice ID, a wake time or a dismissal. The decision function atomically checks the original request, pending state, server deadline and any chosen ID.',
+      'One tap sends one request. After a lost response the app checks the stored result before offering another try. Sign-out or confirmed session loss clears the saved question and recovery copy.',
       'The first answer or dismissal wins. Today announces the saved label or dismissal and counts it once on its local day. Skip is an answer. Dismissal carries no choice. No booking or other action follows.',
       'Snooze offers only times before the deadline. The conditional write requires a future wake time before expiry. The question leaves both counts until it wakes. Only the issuing key sees snoozedUntil during that interval.',
       'A question stays open across midnight. At the deadline or on resume, an expired question leaves both counts. An earlier answer or dismissal stands.',
       'get_today checks the issuing key and returns open questions and the last seven days of outcomes, newest activity first. Expiry counts from the deadline.',
       'Daily cleanup removes questions more than 90 days after creation. Retained records prevent duplicate posts even after the agent can no longer read the result.',
     ],
-    files: ['amplify/data/resource.ts', 'amplify/functions/decision/handler.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/cleanup/handler.ts', 'src/lib/briefDay.ts', 'src/lib/briefActions.ts', 'src/lib/now.ts', 'src/lib/useSummaries.ts', 'src/components/BriefParts.tsx'],
+    files: ['amplify/data/resource.ts', 'amplify/functions/decision/handler.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/cleanup/handler.ts', 'src/lib/briefDay.ts', 'src/lib/briefActions.ts', 'src/lib/now.ts', 'src/lib/useSummaries.ts', 'src/lib/useDecisions.ts', 'src/lib/backend.ts', 'src/lib/dataCache.ts', 'src/components/BriefParts.tsx'],
   },
   {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
