@@ -547,6 +547,21 @@ describe('decisions in Your brief', () => {
     expect((await call(keys[2], 'get_today')).decisions).toEqual([])
   })
 
+  it('returns the saved choice and original label for seven days from answering, even after the deadline', async () => {
+    const { result: { id } } = await tool('add_summary', question)
+    const answeredAt = '2026-10-20T17:00:00.000Z'
+    decisions.set(id, { ...decisions.get(id)!, choiceId: 'skip', answeredAt, revision: 1 })
+    for (const time of ['2026-10-20T17:00:00Z', '2026-10-21T16:00:00Z', '2026-10-27T16:59:59.999Z']) {
+      vi.setSystemTime(new Date(time))
+      expect((await tool('get_today', {})).result.decisions).toEqual([{
+        id, requestKey: 'visit_1', text: question.text, choices, expiresAt: '2026-10-21T16:00:00.000Z',
+        status: 'answered', choiceId: 'skip', choiceLabel: 'Skip this visit', answeredAt,
+      }])
+    }
+    vi.setSystemTime(new Date('2026-10-27T17:00:00Z'))
+    expect((await tool('get_today', {})).result.decisions).toEqual([])
+  })
+
   it('reads the same pending question on a new request, separate from ordinary items', async () => {
     const { result } = await tool('add_summary', question)
     expect(result).toMatchObject({ id: expect.any(String) })

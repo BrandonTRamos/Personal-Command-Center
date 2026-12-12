@@ -115,6 +115,7 @@ export type Decision = {
   dismissedAt?: string | null
   snoozedUntil?: string | null
   updatedAt?: string
+  revision?: number | null
 }
 
 export type BriefLink = { label: string; url: string }

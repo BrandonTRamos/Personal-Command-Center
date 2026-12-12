@@ -256,9 +256,26 @@
   color: var(--brief-label);
   font-size: 12.5px;
 }
-.brief-question ol { padding-inline-start: 22px; margin: 4px 0; font-size: 14px; font-weight: 550; }
-.brief-question li + li { margin-top: 5px; }
-.brief-question li::marker { color: var(--brief-label); font-weight: 750; }
+.brief-answers { display: grid; gap: 8px; margin-block: 6px; }
+.brief-answers button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--brief-rule);
+  border-radius: 12px;
+  color: var(--brief-action);
+  background: color-mix(in srgb, var(--card) 75%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.brief-answers button:hover { border-color: var(--brief-action); }
+.brief-answers button:focus-visible { outline: 2px solid var(--brief-action); outline-offset: 2px; }
+.brief-answers button:disabled { opacity: .65; }
+.brief-notice:not(:empty) { color: var(--brief-action); font-size: 14px; font-weight: 700; padding-block: 6px 12px; }
+.brief-notice[role=alert] { color: inherit; }
 .brief-question .brief-links { row-gap: 10px; margin-block: 5px; }
 .brief-question .brief-link { max-width: 100%; line-height: 1.25; padding-block: 5px; }
 .brief-check {

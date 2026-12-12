@@ -287,6 +287,11 @@ const COMPONENTS = [
     files: ['amplify/functions/notify/plan.ts', 'amplify/functions/notify/deliver.ts', 'amplify/functions/notify/webPush.ts', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify/functions/notify/appleHttp.ts', 'amplify/functions/notify/handler.ts'],
   },
   {
+    id: 'decision', name: 'decision', sub: 'Lambda · brief answers', group: 'compute', col: 5, row: 4,
+    desc: 'Checks the signed-in identity from AppSync and records a choice with one conditional update on the Decision table. Returns the saved outcome even if another device won the race.',
+    files: ['amplify/functions/decision/handler.ts', 'amplify/functions/decision/resource.ts', 'amplify/backend.ts'],
+  },
+  {
     id: 'taskRepeat', name: 'task-repeat', sub: 'Lambda · on task edits', group: 'compute', col: 5, row: 3,
     desc: 'Runs on the Task table\'s stream. When a repeating task is completed it creates the next occurrence (and removes it again if the task is unchecked), whichever device or agent made the change. Maintenance uses deterministic successors and projects root archive state; concurrent completion and Undo use conditional writes.',
     files: ['amplify/functions/task-repeat/decide.ts', 'amplify/functions/task-repeat/series.ts', 'amplify/functions/task-repeat/handler.ts'],
@@ -351,6 +356,8 @@ const EDGES = [
   { from: 'appsync', to: 'dynamodb', label: 'read / write', labelAt: [1015, 260] },
   { from: 'appsync', to: 'agentKeysFn', label: 'key operations' },
   { from: 'agentKeysFn', to: 'keysTable', label: 'store hashes', labelAt: [215, 384] },
+  { from: 'appsync', to: 'decision', label: 'save answer', via: [[1015, 357], [1015, 512], [1070, 512]], labelAt: [1015, 512] },
+  { from: 'decision', to: 'dynamodb', label: 'conditional write', via: [[1207, 518], [1207, 312]], labelAt: [1150, 512] },
   { from: 'dynamodb', to: 'taskRepeat', label: 'Task stream', labelAt: [1155, 377] },
   { from: 'taskRepeat', to: 'appsync', label: 'next occurrence', labelAt: [1040, 377] },
   { from: 'scheduler', to: 'cleanup', label: 'daily' },
@@ -439,17 +446,19 @@ const FEATURES = [
   },
   {
     id: 'decisions', area: 'Today', name: 'Agent questions',
-    what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Only the issuing key can read it through MCP.',
-    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
+    what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Pick an option to save a preference. Only the issuing key can retrieve the answer through MCP.',
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync', 'cognito>appsync', 'appsync>decision', 'decision>dynamodb', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
       'An opaque ID binds the issuing key to its request key. AppSync inserts only if that ID is unused. Identical retries return the original ID. A changed request needs a fresh key.',
       'Both layouts subscribe to the read-only model and save a copy for this session. A pending question counts once as open. Only ordinary summaries have a check-off control.',
+      'The signed-in app sends the chosen ID and the version it saw. The decision function checks the original request, pending state, server deadline and offered choice atomically.',
+      'The first answer wins. Today confirms its label and counts it as done on the local answer day. No booking or other action follows.',
       'A question stays open across midnight. At the deadline or on resume, an expired question leaves both counts. An earlier answer or dismissal stands.',
       'get_today checks the issuing key and returns open questions and the last seven days of outcomes, newest activity first. Expiry counts from the deadline.',
       'Daily cleanup removes questions more than 90 days after creation. Retained records prevent duplicate posts even after the agent can no longer read the result.',
     ],
-    files: ['amplify/data/resource.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/cleanup/handler.ts', 'src/lib/briefDay.ts', 'src/lib/now.ts', 'src/lib/useSummaries.ts', 'src/components/BriefParts.tsx'],
+    files: ['amplify/data/resource.ts', 'amplify/functions/decision/handler.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/cleanup/handler.ts', 'src/lib/briefDay.ts', 'src/lib/now.ts', 'src/lib/useSummaries.ts', 'src/components/BriefParts.tsx'],
   },
   {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useUndoWindow } from './useJustDone'
 import { mockDecisions, mockSummaries } from '../data/mock'
 import type { Schema } from '../../amplify/data/resource'
@@ -10,11 +10,13 @@ import { briefDayFilter, briefForToday, nextDecisionChange } from './briefDay'
 import { useTickAt } from './now'
 import { toISODate } from './dates'
 import { liveList, mapRows, readList } from './useLiveList'
+import { dataSession, writeCached } from './dataCache'
 import { toDecision } from './modelRows'
 
 export type Brief = {
   /** Visible ordinary items and pending questions, oldest first. */
   brief: (Summary | Decision)[]
+  responses: ReturnType<typeof useResponses>['responses']
   /** Cleared ordinary items plus questions answered or dismissed on this local day. */
   doneCount: number
   /** The item taken off most recently, kept for a few seconds so it can be undone. */
@@ -39,8 +41,63 @@ function useBriefView(items: Summary[], questions: Decision[] | null, now: Date)
   return useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
 }
 
+async function saveAnswer(question: Decision, choiceId: string) {
+  const { id, createdAt, revision } = question
+  const input = { id, createdAt, revision: revision ?? 0, action: 'answer', choiceId }
+  if (!backendConfigured) {
+    const now = new Date()
+    if (Date.parse(question.expiresAt) <= now.getTime()) return { ...question, expired: true }
+    return { ...question, choiceId, answeredAt: now.toISOString(), revision: input.revision + 1, expired: false }
+  }
+  const { data, errors } = await client!.mutations.respondToDecision(input)
+  if (errors?.length || !data || data.id !== id || data.createdAt !== createdAt) throw new Error('Answer unconfirmed')
+  return data
+}
+
+// Keep the confirmed result over older observeQuery pages. A direct conditional
+// table write does not publish a model update through AppSync.
+function useResponses(source: Decision[] | null) {
+  const [session] = useState(dataSession)
+  const [confirmed, setConfirmed] = useState<Record<string, Decision>>({})
+  const [saving, setSaving] = useState<string | null>(null)
+  const busy = useRef(false)
+  const { value: notice, remember, forget } = useUndoWindow<{ message: string; error?: boolean }>()
+  const questions = useMemo(() => (source ?? []).map(q => {
+    const result = confirmed[q.id]
+    return result?.createdAt === q.createdAt && (result.revision ?? 0) >= (q.revision ?? 0) ? result : q
+  }), [source, confirmed])
+
+  useEffect(() => {
+    if (backendConfigured && Object.keys(confirmed).length) writeCached('decisions', questions, session)
+  }, [confirmed, questions, session])
+
+  async function answer(question: Decision, choiceId: string) {
+    if (busy.current) return
+    busy.current = true
+    setSaving(question.id)
+    forget()
+    try {
+      const result = await saveAnswer(question, choiceId)
+      const choice = question.choices.find(c => c.id === result.choiceId)
+      if (result.answeredAt && choice) {
+        setConfirmed(previous => ({ ...previous, [question.id]: { ...question, ...result } }))
+        remember({ message: (choice.id === choiceId ? 'Answer saved · ' : 'Already answered · ') + choice.label })
+      } else {
+        remember({ error: true, message: result.expired ? 'This question expired.' : 'Question changed. Answer not saved.' })
+      }
+    } catch {
+      remember({ error: true, message: 'Answer unconfirmed. Check your connection and reload to see the saved result.' })
+    } finally {
+      busy.current = false
+      setSaving(null)
+    }
+  }
+  return { questions, responses: { answer, saving, notice } }
+}
+
 function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
-  const [questions] = useState(() => mockDecisions(now))
+  const [demo] = useState(() => mockDecisions(now))
+  const { questions, responses } = useResponses(demo)
   const [items, setItems] = useState<Summary[]>(() => mockSummaries(now))
   const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
   const patch = useCallback(
@@ -89,7 +146,7 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   }, [cleared, forget, patch, tasks])
 
   const view = useBriefView(items, questions, now)
-  return { ...view, cleared, complete, makeTask, snooze, undo }
+  return { ...view, responses, cleared, complete, makeTask, snooze, undo }
 }
 
 const useSummaryList = liveList(
@@ -114,7 +171,7 @@ const useDecisions = readList(
 )
 
 function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
-  const questions = useDecisions()
+  const { questions, responses } = useResponses(useDecisions())
   const { items, write } = useSummaryList(toISODate(now))
   const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
 
@@ -172,7 +229,7 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
   }, [cleared, forget, tasks, write])
 
   const view = useBriefView(items, questions, now)
-  return { ...view, cleared, complete, makeTask, snooze, undo }
+  return { ...view, responses, cleared, complete, makeTask, snooze, undo }
 }
 
 /** Today's agent-written brief items, and what can be done with them. */
