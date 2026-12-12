@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-12
 
 ### Added
+- Snooze a question in Your brief for an hour, until 6 PM or until 8 AM tomorrow. You’ll only see times that leave room to answer before the deadline.
 - Dismiss a question in Your brief without choosing an answer. The agent can tell you dismissed it, even when “Skip” was one of the choices.
 - Answer an agent’s question in Your brief with one tap. See the saved choice immediately. Only the agent that asked can retrieve it, for seven days. Choosing a time leaves the booking for later.
 - Questions stay in Your brief overnight and disappear at their deadline. Agents can retry a post without duplicating it and check the outcome for seven days.

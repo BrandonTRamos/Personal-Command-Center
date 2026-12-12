@@ -256,6 +256,8 @@
   color: var(--brief-label);
   font-size: 12.5px;
 }
+.question-snooze { display: contents; }
+.question-snooze .brief-actions { flex-basis: 100%; }
 .brief-answers { display: grid; gap: 8px; margin-block: 6px; }
 .brief-answers button {
   min-width: 44px;
@@ -273,7 +275,7 @@
 }
 .brief-answers button:hover { border-color: var(--brief-action); }
 .brief-answers button:focus-visible { outline: 2px solid var(--brief-action); outline-offset: 2px; }
-.brief-question .brief-pill { min-height: 44px; }
+.brief-question .brief-pill { min-width: 44px; min-height: 44px; }
 .brief-question button:disabled { opacity: .65; }
 .brief-notice:not(:empty) { color: var(--brief-action); font-size: 14px; font-weight: 700; padding-block: 6px 12px; }
 .brief-notice[role=alert] { color: inherit; }

@@ -39,7 +39,7 @@ function agentStore() {
         id: row.id.S!, createdAt: row.createdAt.S!, updatedAt: row.updatedAt?.S ?? createdAt, requestKey,
         source: row.source.S!, text: row.text.S!, expiresAt: row.expiresAt.S!,
         choices: row.choices.L!.map(c => ({ id: c.M!.id.S!, label: c.M!.label.S! })),
-        dismissedAt: row.dismissedAt?.S,
+        dismissedAt: row.dismissedAt?.S, snoozedUntil: row.snoozedUntil?.S,
         choiceId: row.choiceId?.S, answeredAt: row.answeredAt?.S, revision: Number(row.revision?.N ?? 0),
       }) }
     },
@@ -87,7 +87,8 @@ function client(session: string, at: string) {
   const sessions = new Map([['phone-session', 'owner'], ['web-session', 'owner']])
   const sub = sessions.get(session)
   const resolve = decisionHandler(connect(), TableName, () => new Date(at))
-  return (id: string, response: string | { action: 'dismiss'; choiceId?: string }, revision = 0) => resolve({
+  type Response = string | { action: 'dismiss' | 'snooze'; choiceId?: string; snoozedUntil?: string }
+  return (id: string, response: Response, revision = 0) => resolve({
     identity: sub ? { sub, claims: { sub } } : null,
     arguments: { id, createdAt, revision, ...(typeof response === 'string' ? { action: 'answer', choiceId: response } : response) },
   })
@@ -151,6 +152,51 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     expect(await client('phone-session', createdAt)(id, dismiss, 1)).toMatchObject({ revision: 0, expired: false })
     expect(await client('phone-session', expiresAt)(id, dismiss)).toMatchObject({ revision: 0, expired: true })
     expect(await agentStore().read(id)).toMatchObject([{ status: 'pending' }])
+  })
+
+  it('saves only the wake time and reports the snooze to the requesting key after reload', async () => {
+    const id = await agentStore().post()
+    const snoozedUntil = new Date(Date.parse(expiresAt) - 60_000).toISOString()
+    const saved = await client('phone-session', createdAt)(id, { action: 'snooze', snoozedUntil })
+    expect(saved).toMatchObject({ id, revision: 1, snoozedUntil })
+    expect(await agentStore().read(id, 'other')).toEqual([])
+    expect(await agentStore().read(id)).toEqual([{
+      id, requestKey: expect.any(String), text: 'Which visit?', choices, expiresAt, status: 'snoozed', snoozedUntil,
+    }])
+  })
+
+  it('rejects unauthorized, past and late snoozes and never replaces a winning answer', async () => {
+    const id = await agentStore().post()
+    const phone = client('phone-session', createdAt)
+    const valid = { action: 'snooze' as const, snoozedUntil: new Date(Date.parse(expiresAt) - 1).toISOString() }
+    await expect(client('issuing', createdAt)(id, valid)).rejects.toThrow('Sign in')
+    await expect(phone(id, { ...valid, choiceId: 'fri' })).rejects.toThrow('Invalid decision response')
+    for (const snoozedUntil of [new Date(Date.parse(createdAt) - 1).toISOString(), createdAt,
+      expiresAt, new Date(Date.parse(expiresAt) + 1).toISOString()]) {
+      expect(await phone(id, { action: 'snooze', snoozedUntil })).toMatchObject({ revision: 0, snoozedUntil: undefined })
+    }
+    const answered = await client('web-session', createdAt)(id, 'fri')
+    expect(await phone(id, valid, 1)).toEqual(answered)
+    expect(await agentStore().read(id)).toMatchObject([{ status: 'answered', choiceId: 'fri' }])
+    const other = await agentStore().post()
+    const dismissed = await client('web-session', createdAt)(other, { action: 'dismiss' })
+    expect(await phone(other, valid, 1)).toEqual(dismissed)
+  })
+
+  it('keeps one concurrent snooze and rejects stale taps even once the question wakes', async () => {
+    const id = await agentStore().post()
+    const wake = (minutes: number) => new Date(Date.parse(createdAt) + minutes * 60_000).toISOString()
+    const [phone, web] = await Promise.all([
+      client('phone-session', createdAt)(id, { action: 'snooze', snoozedUntil: wake(20) }),
+      client('web-session', createdAt)(id, { action: 'snooze', snoozedUntil: wake(30) }),
+    ])
+    expect(phone).toEqual(web)
+    expect([wake(20), wake(30)]).toContain(phone?.snoozedUntil)
+    expect(await client('phone-session', createdAt)(id, { action: 'snooze', snoozedUntil: wake(40) }, 1)).toEqual(phone)
+    const atWake = client('web-session', phone!.snoozedUntil!)
+    expect(await atWake(id, { action: 'snooze', snoozedUntil: wake(40) })).toEqual(phone)
+    expect(await atWake(id, 'skip')).toEqual(phone)
+    expect(await atWake(id, 'fri', 1)).toMatchObject({ revision: 2, choiceId: 'fri', answeredAt: phone!.snoozedUntil })
   })
 
   it('round trips a saved preference through fresh app and MCP clients, private to the issuing key', async () => {

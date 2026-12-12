@@ -289,6 +289,7 @@ describe('decisions in Your brief', () => {
       [choices[0], { id: 'b', label: 3 }], [choices[0], { id: 'b', label: 'x'.repeat(61) }],
       [choices[0], { ...choices[1], selected: true }],
     ].map(choices => ({ ...decision, choices })),
+    { ...decision, snoozedUntil: '2026-10-21T14:00:00.000Z' }, { ...decision, status: 'snoozed' },
     { ...decision, choice_id: 'fri' }, { ...decision, status: 'answered' }, { ...decision, owner: 'another' },
   ].map(value => ({ value })))('refuses malformed questions without posting either kind of item ($value)', async ({ value }) => {
     expect((await tool('add_summary', { ...question, decision: value })).error).toBeTruthy()
@@ -442,7 +443,7 @@ describe('decisions in Your brief', () => {
     expect((await tool('add_summary', question)).result).toEqual({ id })
     const read = async () => (await tool('get_today', {})).result.decisions
     const base = { id, requestKey: 'visit_1', text: question.text, choices, expiresAt: '2026-10-21T16:00:00.000Z' }
-    expect(await read()).toMatchObject([{ ...base, status: 'snoozed', snoozedUntil }, { id: second.result.id }])
+    expect(await read()).toEqual([{ ...base, status: 'snoozed', snoozedUntil }, expect.objectContaining({ id: second.result.id })])
     vi.setSystemTime(new Date(snoozedUntil))
     expect((await read())[0]).toEqual({ ...base, status: 'pending' })
     vi.setSystemTime(new Date(base.expiresAt))

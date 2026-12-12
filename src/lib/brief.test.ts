@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
-import { briefForToday, briefDayFilter, decisionCleanupFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
+import { briefForToday, briefDayFilter, decisionCleanupFilter, doneOnBriefDay, nextDecisionChange, onBriefDay, showingNow } from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 
@@ -85,6 +85,38 @@ it('keeps decisions created exactly 90 days ago through the fall clock change', 
 
 describe('snooze', () => {
   const at = (h: number, m = 0) => new Date(2026, 9, 22, h, m)
+
+  it('wakes once at 8 AM after the fall clock change and drops Snooze exactly one hour before expiry', () => {
+    const now = new Date('2026-10-31T23:50:00-04:00')
+    const deadline = new Date('2026-11-01T09:10:30.123-05:00')
+    const [hour, tomorrow] = snoozeOptions(now, deadline)
+    expect(hour.until.toISOString()).toBe('2026-11-01T04:50:00.000Z')
+    expect(tomorrow.until.toISOString()).toBe('2026-11-01T13:00:00.000Z')
+    const question = {
+      id: 'visit', source: 'House agent', text: 'Which visit?', createdAt: now.toISOString(),
+      choices: [{ id: 'am', label: 'Morning' }, { id: 'pm', label: 'Afternoon' }],
+      expiresAt: deadline.toISOString(), snoozedUntil: tomorrow.until.toISOString(),
+    }
+    const view = (iso: string) => briefForToday([], [question], new Date(iso))
+    const empty = { brief: [], doneCount: 0 }
+    expect(view('2026-11-01T04:00:00Z')).toEqual(empty)
+    expect(view('2026-11-01T12:59:59.999Z')).toEqual(empty)
+    expect(nextDecisionChange([question], now)).toBe(tomorrow.until.getTime())
+    expect(view(question.snoozedUntil)).toEqual({ brief: [question], doneCount: 0 })
+    const cutoff = new Date('2026-11-01T13:10:30.123Z')
+    expect(nextDecisionChange([question], tomorrow.until)).toBe(cutoff.getTime())
+    expect(nextDecisionChange([question], cutoff)).toBe(deadline.getTime())
+    expect(view(question.expiresAt)).toEqual(empty)
+    expect(view('2026-11-02T13:00:00Z')).toEqual(empty)
+  })
+
+  it('offers only brief times strictly before the question deadline', () => {
+    const times = (deadline: Date) => snoozeOptions(at(9), deadline).map(o => o.shortLabel)
+    expect(times(at(10))).toEqual([])
+    expect(times(at(18))).toEqual(['1h'])
+    expect(times(new Date(2026, 9, 23, 8))).toEqual(['1h', '6 PM'])
+    expect(times(new Date(2026, 9, 23, 8, 0, 0, 1))).toEqual(['1h', '6 PM', 'Tomorrow 8 AM'])
+  })
 
   it('offers "this evening" only while it is more than an hour off', () => {
     expect(snoozeOptions(at(9)).map((o) => o.label)).toEqual([

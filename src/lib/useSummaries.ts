@@ -3,7 +3,7 @@ import { useUndoWindow } from './useJustDone'
 import { mockDecisions, mockSummaries } from '../data/mock'
 import type { Schema } from '../../amplify/data/resource'
 import type { Decision, NewTask, Summary } from '../data/types'
-import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
+import { type Cleared, snoozedLabel, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { briefDayFilter, briefForToday, nextDecisionChange } from './briefDay'
@@ -41,7 +41,10 @@ function useBriefView(items: Summary[], questions: Decision[] | null, now: Date)
   return useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
 }
 
-type DecisionResponse = { action: 'answer'; choiceId: string } | { action: 'dismiss' }
+type DecisionResponse =
+  | { action: 'answer'; choiceId: string }
+  | { action: 'dismiss' }
+  | { action: 'snooze'; snoozedUntil: string }
 
 async function saveResponse(question: Decision, response: DecisionResponse) {
   const { id, createdAt, revision } = question
@@ -51,7 +54,7 @@ async function saveResponse(question: Decision, response: DecisionResponse) {
     if (Date.parse(question.expiresAt) <= now.getTime()) return { ...question, expired: true }
     const outcome = response.action === 'answer'
       ? { choiceId: response.choiceId, answeredAt: now.toISOString() }
-      : { dismissedAt: now.toISOString() }
+      : response.action === 'snooze' ? { snoozedUntil: response.snoozedUntil } : { dismissedAt: now.toISOString() }
     return { ...question, ...outcome, revision: input.revision + 1, expired: false }
   }
   const { data, errors } = await client!.mutations.respondToDecision(input)
@@ -79,23 +82,27 @@ function useResponses(source: Decision[] | null) {
   async function respond(question: Decision, response: DecisionResponse) {
     if (busy.current) return
     busy.current = true
-    const description = response.action === 'dismiss' ? 'Dismissal' : 'Answer'
+    const description = { dismiss: 'Dismissal', answer: 'Answer', snooze: 'Snooze' }[response.action]
     setSaving({ id: question.id, action: response.action })
     forget()
     try {
       const result = await saveResponse(question, response)
       const choice = question.choices.find(c => c.id === result.choiceId)
+      setConfirmed(previous => ({ ...previous, [question.id]: { ...question, ...result } }))
       let message: string
       if (result.dismissedAt) {
         message = response.action === 'dismiss' ? 'Question dismissed' : 'Question already dismissed'
       } else if (result.answeredAt && choice) {
         const selected = response.action === 'answer' && choice.id === response.choiceId
         message = (selected ? 'Answer saved · ' : 'Already answered · ') + choice.label
+      } else if (!result.expired && result.snoozedUntil && Date.parse(result.snoozedUntil) > Date.now()) {
+        const selected = response.action === 'snooze' && response.snoozedUntil === result.snoozedUntil
+        const until = snoozedLabel(result.snoozedUntil, new Date())
+        message = selected ? `Snoozed until ${until}` : `Already snoozed until ${until}`
       } else {
         remember({ error: true, message: result.expired ? 'This question expired.' : `Question changed. ${description} not saved.` })
         return
       }
-      setConfirmed(previous => ({ ...previous, [question.id]: { ...question, ...result } }))
       remember({ message })
     } catch {
       remember({ error: true, message: `${description} unconfirmed. Check your connection and reload to see the saved result.` })

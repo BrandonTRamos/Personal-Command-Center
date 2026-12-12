@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import type { BriefLink, Decision, Summary } from '../data/types'
 import type { Brief } from '../lib/useSummaries'
 import { clockTime, monthDay } from '../lib/dates'
@@ -78,12 +79,55 @@ export function BriefQuestion({ question, responses }: { question: Decision; res
             onClick={() => respond(question, { action: 'dismiss' })}>
             <CloseIcon size={14} /> Dismiss
           </button>
+          <QuestionSnooze deadline={deadline} disabled={saving !== null}
+            onSnooze={snoozedUntil => respond(question, { action: 'snooze', snoozedUntil })} />
         </div>
         {saving?.id === question.id && (
-          <span role="status">{saving.action === 'dismiss' ? 'Dismissing…' : 'Saving answer…'}</span>
+          <span role="status">{{ answer: 'Saving answer…', dismiss: 'Dismissing…', snooze: 'Snoozing…' }[saving.action]}</span>
         )}
       </article>
     </li>
+  )
+}
+
+function QuestionSnooze({ deadline, disabled, onSnooze }: {
+  deadline: Date; disabled: boolean; onSnooze: (until: string) => void
+}) {
+  const options = snoozeOptions(useNow(), deadline)
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  if (!options.length) return null
+
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
+  return (
+    <div className="question-snooze" onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        event.stopPropagation()
+        close()
+      }
+    }}>
+      <button ref={trigger} type="button" className="brief-pill" aria-label="Snooze question"
+        disabled={disabled} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ClockIcon size={14} /> Snooze
+      </button>
+      {open && (
+        <div className="brief-actions" role="group" aria-label="Snooze until">
+          {options.map(option => (
+            <button key={option.label} type="button" className="brief-pill" data-choice="snooze"
+              disabled={disabled} aria-label={option.label} onClick={() => onSnooze(option.until.toISOString())}>
+              {option.shortLabel}
+            </button>
+          ))}
+          <button type="button" className="brief-pill" aria-label="Cancel snooze" disabled={disabled} onClick={close}>
+            <CloseIcon size={14} />
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
