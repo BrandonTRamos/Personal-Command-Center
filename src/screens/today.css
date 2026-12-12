@@ -1,4 +1,3 @@
-/* Today keeps both sections in the scroll flow, even when using the shortcuts. */
 .screen.today, .today .day-swipe { gap: 13px; }
 .screen.today .title { font-size: 29px; letter-spacing: -1.2px; }
 .today-date, .today-summary { font-size: 13px; font-weight: 640; color: var(--text-2); margin-top: 4px; }
@@ -6,14 +5,14 @@
 .today .today-add { border: 0; background: var(--ink); color: var(--on-ink); box-shadow: var(--action-shadow); }
 .today .stat-chip { min-height: 44px; font-size: 12px; padding-inline: 10px; }
 .today > .stat-chip { justify-content: center; }
-.today-jump {
+.today-switch {
   display: flex;
   padding: 4px;
   border-radius: 13px;
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--border);
 }
-.today-jump button {
+.today-switch button {
   border: 0;
   background: none;
   flex: 1;
@@ -23,7 +22,7 @@
   color: var(--text-2);
   border-radius: 9px;
 }
-.today-jump [aria-pressed=true] { color: var(--accent); background: var(--tab-pill); }
+.today-switch [aria-pressed=true] { color: var(--accent); background: var(--tab-pill); }
 .today .home-list .row { min-height: 68px; font-weight: 650; font-size: 15px; }
 .today .day-stepper { flex-wrap: wrap; }
 .today .home-card-head .link { min-height: 44px; }
