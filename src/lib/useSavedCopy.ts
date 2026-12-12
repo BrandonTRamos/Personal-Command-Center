@@ -16,7 +16,7 @@ const splashPart = (part: CachedPart): Part | null => (SPLASH_PARTS.includes(par
  *
  * `keep` limits what is saved (tasks save only their live window, not older completed tasks loaded on request).
  */
-export function useSavedCopy<T>(part: CachedPart, scope?: string, keep?: (item: T) => boolean) {
+export function useSavedCopy<T>(part: CachedPart, scope?: string, keep?: (list: T[]) => T[]) {
   const [session] = useState(dataSession)
   const [saved] = useState(() => readCached<T>(part, scope))
   const complete = useRef(saved !== null)
@@ -32,7 +32,7 @@ export function useSavedCopy<T>(part: CachedPart, scope?: string, keep?: (item: 
       const list = items()
       if (isSynced) {
         complete.current = true
-        writeCached(part, keep ? list.filter(keep) : list, session, listScope)
+        writeCached(part, keep ? keep(list) : list, session, listScope)
       }
       return list
     },

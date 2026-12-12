@@ -1,28 +1,14 @@
 import type { Priority, Task } from '../data/types'
+import { byName, groupBy } from './lists'
 import { isBooked } from './booking'
-import { addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
+import { clockTime, addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 import { nextOccurrence, ruleLabel, type NextOccurrenceOptions } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
-import { followUpLabel, isWaiting, waitingLabel } from './waiting'
+import { followUpLabel, followUpOn, isWaiting, waitingGroups, waitingLabel } from './waiting'
 
-export type TaskGroupName =
-  | 'Overdue'
-  | 'Today'
-  | 'Tomorrow'
-  | 'This week'
-  | 'This weekend'
-  | 'Next week'
-  | 'Later'
-
-export const GROUP_ORDER: TaskGroupName[] = [
-  'Overdue',
-  'Today',
-  'Tomorrow',
-  'This week',
-  'This weekend',
-  'Next week',
-  'Later',
-]
+export const GROUP_ORDER = ['Overdue', 'Today', 'Tomorrow', 'This week', 'This weekend', 'Next week', 'Later'] as const
+export type TaskGroupName = (typeof GROUP_ORDER)[number]
+export type TaskTab = 'upcoming' | 'waiting' | 'done'
 
 /**
  * Weekdays before the coming weekend are "This week", its Saturday and Sunday "This weekend", and the Monday to Sunday
@@ -41,15 +27,35 @@ export function groupOf(task: Task, now: Date): TaskGroupName {
   return 'Later'
 }
 
+/** Phone and desktop share counts before filtering and the same row order after filtering. */
+export function taskList(tasks: Task[], now: Date, tab: TaskTab, matches: (task: Task) => boolean) {
+  const today = toISODate(now)
+  const tabs = groupBy(tasks, t => t.done ? 'done' : isWaiting(t) ? 'waiting' : 'upcoming')
+  const open = tabs.get('upcoming') ?? []
+  const waiting = tabs.get('waiting') ?? []
+  const completed = tabs.get('done') ?? []
+  const pool = tabs.get(tab) ?? []
+  const followUps = waiting.filter(t => followUpOn(t, today, true)).length
+  const due = groupBy(open, t => groupOf(t, now))
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  const overdue = (due.get('Overdue')?.length ?? 0) + (due.get('Today')?.filter(t => pastDueTime(t.dueTime, minutes)).length ?? 0)
+  const summary = [open.length + ' open', overdue && overdue + ' overdue', waiting.length && waiting.length + ' waiting'].filter(Boolean).join(' · ')
+  const groups = tab === 'done'
+    ? [{ name: 'Done', items: sortCompleted(completed.filter(matches)) }]
+    : tab === 'waiting'
+      ? waitingGroups(waiting.filter(matches), today)
+      : GROUP_ORDER.map(name => ({ name, items: sortTasks((due.get(name) ?? []).filter(matches)) }))
+  return { open, waiting, completed, pool, summary, followUps, groups: groups.filter(g => g.items.length > 0) }
+}
+
 /**
  * Where swiping a task row left moves it: a task due today, overdue or undated goes to tomorrow; one already due later
  * moves a day past its own date ("Next day").
  */
 export function oneDayLater(task: Task, now: Date): { label: 'Tomorrow' | 'Next day'; due: string } {
   const today = startOfDay(now)
-  if (task.due && dayDiff(today, fromISODate(task.due)) > 0) {
-    return { label: 'Next day', due: toISODate(addDays(fromISODate(task.due), 1)) }
-  }
+  const due = task.due && fromISODate(task.due)
+  if (due && dayDiff(today, due) > 0) return { label: 'Next day', due: toISODate(addDays(due, 1)) }
   return { label: 'Tomorrow', due: toISODate(addDays(today, 1)) }
 }
 
@@ -64,11 +70,15 @@ export function isOverdue(task: Task, now: Date): boolean {
 const atTime = (task: Task) => (task.dueTime ? ` · ${timeLabel(task.dueTime)}` : '')
 
 /** Due column in the desktop task list: "Today", "Wed, Oct 21", "Nov 3", with " · 5:30 PM" when it has a time. */
-export function dueLabel(task: Task, now: Date): string {
+export function dueLabel(task: Task, now: Date, days?: Map<string, string>): string {
   if (!task.due) return 'No date'
-  const due = fromISODate(task.due)
-  const diff = dayDiff(now, due)
-  const day = diff === 0 ? 'Today' : Math.abs(diff) <= 6 ? `${weekdayShort(due)}, ${monthDay(due)}` : monthDay(due)
+  let day = days?.get(task.due)
+  if (!day) {
+    const due = fromISODate(task.due)
+    const diff = dayDiff(now, due)
+    day = diff === 0 ? 'Today' : Math.abs(diff) <= 6 ? weekdayShort(due) + ', ' + monthDay(due) : monthDay(due)
+    days?.set(task.due, day)
+  }
   return day + atTime(task)
 }
 
@@ -153,15 +163,13 @@ export function sortTasks(tasks: Task[]): Task[] {
   )
 }
 
-const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
-
 /** When a task was added: "Today, 2:15 PM", "Yesterday, 9:03 AM", "Oct 18, 4:40 PM". Empty if unknown. */
 export function addedLabel(task: Task, now: Date): string {
   if (!task.createdAt) return ''
   const added = new Date(task.createdAt)
   if (Number.isNaN(added.getTime())) return ''
   const diff = dayDiff(now, added)
-  const time = fTime.format(added)
+  const time = clockTime(added)
   if (diff === 0) return `Today, ${time}`
   if (diff === -1) return `Yesterday, ${time}`
   return `${datedLabel(added, now)}, ${time}`
@@ -269,7 +277,7 @@ export function taskCategories(tasks: { category?: string | null }[]): string[] 
     const name = cleanCategory(t.category)
     if (name && !byKey.has(name.toLowerCase())) byKey.set(name.toLowerCase(), name)
   }
-  return [...byKey.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+  return [...byKey.values()].sort(byName)
 }
 
 /** A one-tap filter on the phone's Tasks screen: High priority, or one category. null = All. */
@@ -325,13 +333,14 @@ export function matchCategory(raw: string | null | undefined, existing: string[]
 }
 
 /** Everything a task can be found by in the search box (and global search), lower-cased. */
-export function searchText(task: Task, now: Date): string {
+export function searchText(task: Task, now: Date, days?: Map<string, string>): string {
   let repeat = ''
   try {
     repeat = task.repeat ? ruleLabel(task.repeat, task.repeatFrom) : ''
   } catch {
     // An unreadable rule (edited by hand) just isn't searchable.
   }
+  const reminder = reminderLabel(task)
   const priority = PRIORITIES.find((p) => p.value === priorityOf(task))?.label
   return [
     task.title,
@@ -342,8 +351,8 @@ export function searchText(task: Task, now: Date): string {
     task.source ?? 'You',
     priority,
     repeat,
-    task.due ? dueLabel(task, now) : 'No date',
-    reminderLabel(task) && `Reminder ${reminderLabel(task)}`,
+    dueLabel(task, now, days),
+    reminder && `Reminder ${reminder}`,
     task.done ? `Completed ${doneLabel(task, now)}` : '',
     isWaiting(task) && waitingLabel(task, now),
     isWaiting(task) && task.followUp && followUpLabel(task.followUp, now),

@@ -11,7 +11,7 @@ const found = Object.values(outputs)[0] as (Parameters<typeof Amplify.configure>
 const demo = import.meta.env.DEV && import.meta.env.VITE_DEMO === '1'
 const config = !demo && found?.auth ? found : undefined
 
-export const backendConfigured = config !== undefined
+export const backendConfigured = import.meta.env.CONFIGURED_BUILD || config !== undefined
 
 if (config) Amplify.configure(config)
 

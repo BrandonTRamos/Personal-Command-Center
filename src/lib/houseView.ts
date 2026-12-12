@@ -1,5 +1,6 @@
 // What the House screen says about the checklist as a whole (its header line and the hero's seasonal rhythm) and
 // about each job row (its pills, the line under its title and whom to call). Pure: no DOM or AWS imports, so it stays testable.
+import { houseDate } from './dates'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import { factsForArea } from './homeFacts'
 import { MAINTENANCE_JOB_COUNT, maintenanceOpenTask, maintenanceStatus, occurrenceSeason, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
@@ -174,9 +175,6 @@ export type HousePill = {
   icon?: 'check' | 'spark'
 }
 
-/** "Nov 1", with the year when it isn't `today`'s. */
-const shortDate = (date: string, today: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
-
 /**
  * A job row's pills, most urgent first: Archived or Scheduling next…; Overdue (kept beside a booking, so urgency is
  * never hidden); Booked, an agent's booking or To book, else when it's due or what it needs; waiting on someone and
@@ -190,13 +188,13 @@ export function rowStatusPills(group: MaintenanceGroup, today: string, now: Date
   else if (group.pending) pills.push({ id: 'pending', label: 'Scheduling next…', tone: 'wait' })
   else if (current) {
     const { status } = maintenanceStatus(group, today)
-    if (status === 'overdue') pills.push({ id: 'overdue', label: `Overdue · ${shortDate(current.due!, today)}`, tone: 'over' })
+    if (status === 'overdue') pills.push({ id: 'overdue', label: `Overdue · ${houseDate(current.due!, today)}`, tone: 'over' })
     if (isBooked(current)) pills.push({ id: 'booked', label: `Booked · ${appointmentLabel(current, today)}`, tone: 'booked', icon: 'check' })
     else if (isToBook(current)) pills.push(current.booker === 'agent'
       ? { id: 'booking', label: `${current.bookingBy || 'Agent'} booking`, tone: 'agent', icon: 'spark' }
       : { id: 'booking', label: 'To book', tone: 'wait' })
     else if (status === 'due_today') pills.push({ id: 'due', label: 'Due today', tone: 'wait' })
-    else if (status === 'due_soon' || status === 'later') pills.push({ id: 'due', label: `Due ${shortDate(current.due!, today)}`, tone: 'neutral' })
+    else if (status === 'due_soon' || status === 'later') pills.push({ id: 'due', label: `Due ${houseDate(current.due!, today)}`, tone: 'neutral' })
     else if (status === 'needs_scheduling') pills.push({ id: 'due', label: current.maintenanceFrequency === 'Every few years' && !current.repeat ? 'Needs interval' : 'Needs date', tone: 'neutral' })
     if (isWaiting(current)) {
       pills.push({ id: 'waiting', label: waitingLabel(current, now), tone: 'wait' })

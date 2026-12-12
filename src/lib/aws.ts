@@ -248,10 +248,13 @@ export function serviceLabel(name: string): string {
   return SERVICE_NAMES[name] ?? name.replace(/^(Amazon|AWS)\s+/, '')
 }
 
+const currencyFormat = (currency: string) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format
+const usd = currencyFormat('USD')
+
 /** "$7.12"; an amount under a cent shows as "<$0.01" rather than "$0.00". */
 export function money(n: number, currency = 'USD'): string {
-  const format = (v: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
+  const format = currency === 'USD' ? usd : currencyFormat(currency)
   if (n > 0 && n < 0.005) return `<${format(0.01)}`
   return format(Math.abs(n) < 0.005 ? 0 : n)
 }

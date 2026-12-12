@@ -38,7 +38,8 @@ export function useMoreCache(active: boolean, today: string): MoreCache {
   const [demo, setDemo] = useState<MoreCache | null>(null)
   // Demo mode: the made-up data its screens show, made again when the day changes.
   useEffect(() => {
-    if (backendConfigured) return
+    // The literal build flag also removes this dynamic import and its mock-only chunks.
+    if (import.meta.env.CONFIGURED_BUILD || backendConfigured) return
     let live = true
     import('../data/mockMoreHub')
       .then(({ mockMoreCache }) => {

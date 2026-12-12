@@ -1,11 +1,10 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { EventDetails } from '../components/EventDetails'
-import { EventMerge } from '../components/EventMerge'
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, matchesCalendarFilter, mergedAttr } from '../lib/calendars'
 import { addDays, monthLong, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
-import { carriedOver, fromOutlook } from '../lib/events'
+import { carriedOver } from '../lib/events'
 import { useNow } from '../lib/now'
 import { blockStyle, clockLabel, hourLabel, hourRange, hoursBetween, nowPercent, weekColumns, WEEK_HOUR, WEEK_PAD, WEEK_TARGET } from '../lib/timeline'
 
@@ -19,19 +18,14 @@ export function CalendarDesktop({ events }: Props) {
   const [picked, setPicked] = useState<string | null>(null)
   const [hidden, setHidden] = useState<ReadonlySet<CalendarName>>(new Set())
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const keys = days.map(toISODate)
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
+  const keys = useMemo(() => days.map(toISODate), [days])
   const todayKey = toISODate(now)
-
-  const weekEvents = events.filter((e) => keys.includes(e.date)).sort((a, b) => a.start - b.start)
+  const weekEvents = useMemo(() => events.filter(e => keys.includes(e.date)).sort((a, b) => a.start - b.start), [events, keys])
   // A merged event shows while any of its calendars is shown.
-  const visible = weekEvents.filter((e) => (e.copies ?? [e]).some((c) => !hidden.has(c.calendar)))
-  const [first, last] = hourRange(
-    weekEvents.filter((e) => !e.allDay),
-    8,
-    18,
-  )
-  const columns = weekColumns(keys, visible)
+  const visible = useMemo(() => weekEvents.filter(e => (e.copies ?? [e]).some(c => !hidden.has(c.calendar))), [weekEvents, hidden])
+  const [first, last] = useMemo(() => hourRange(weekEvents.filter(e => !e.allDay), 8, 18), [weekEvents])
+  const columns = useMemo(() => weekColumns(keys, visible), [keys, visible])
   const tracks = columns.map(({ minimum }) => `minmax(${minimum}px, 1fr)`).join(' ')
   const hours = hoursBetween(first, last)
   const nowAt = nowPercent(now, first, last)
@@ -173,22 +167,7 @@ export function CalendarDesktop({ events }: Props) {
           <section className="card side-card" aria-label="Event details">
             <div className="side-label">Event</div>
             {selected ? (
-              <>
-                <EventDetails event={selected} />
-                <EventMerge event={selected} events={events} />
-                {(selected.link || !fromOutlook(selected)) && (
-                  <div className="side-foot">
-                    <a
-                      className="link"
-                      href={selected.link ?? 'https://calendar.google.com'}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open in Google Calendar
-                    </a>
-                  </div>
-                )}
-              </>
+              <EventDetails event={selected} events={events} />
             ) : (
               <div className="muted-13">Nothing scheduled this week.</div>
             )}

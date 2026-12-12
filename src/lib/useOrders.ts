@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { toOrder } from './modelRows'
 import { mockOrders } from '../data/mock'
 import type { Order, OrderStatus } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { orderLabel, statusLabel, type OrderFields } from './orders'
 import { paged } from './pageSize'
-import { useResumeCount } from './resume'
-import { useOptimisticList } from './useOptimistic'
-import { useSavedCopy } from './useSavedCopy'
+import { listEdits, liveList, mapRows } from './useLiveList'
 
 export type OrdersApi = {
   /** Every order, outstanding and done. */
@@ -80,77 +79,27 @@ function useLocalOrders(): OrdersApi {
   }
 }
 
-// Like notes: changes show at once (useOptimisticList), and a cold start shows the copy saved on this device.
+const useOrderList = liveList(
+  'orders', 'Order',
+  () => client!.models.Order.observeQuery(paged()),
+  mapRows(toOrder),
+)
+
+const useOrderEdits = listEdits<Order, OrderFields>({
+  label: orderLabel,
+  newItem: (fields, id, now) => ({ id, ...fields, statusAt: now, createdAt: now, updatedAt: now }),
+  edit: edited,
+  create: (order) => client!.models.Order.create(row(order)),
+  update: (order) => client!.models.Order.update(row(order)),
+  remove: id => client!.models.Order.delete({ id }),
+})
+
 function useBackendOrders(): OrdersApi {
-  const { saved, accept } = useSavedCopy<Order>('orders')
-  const { items, receive, write } = useOptimisticList<Order>(() => saved ?? [])
-  const [ready, setReady] = useState(saved !== null)
-  const resumed = useResumeCount()
-
-  useEffect(() => {
-    const sub = client!.models.Order.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = accept(
-          () =>
-            items.map((o): Order => ({
-              id: o.id,
-              item: o.item,
-              store: o.store ?? undefined,
-              status: o.status ?? 'ordered',
-              eta: o.eta ?? undefined,
-              etaLatest: o.etaLatest ?? undefined,
-              carrier: o.carrier ?? undefined,
-              tracking: o.tracking ?? undefined,
-              trackingUrl: o.trackingUrl ?? undefined,
-              orderNumber: o.orderNumber ?? undefined,
-              orderUrl: o.orderUrl ?? undefined,
-              notes: o.notes ?? undefined,
-              source: o.source ?? undefined,
-              statusAt: o.statusAt ?? undefined,
-              statusBy: o.statusBy ?? undefined,
-              createdAt: o.createdAt,
-              updatedAt: o.updatedAt,
-            })),
-          isSynced,
-        )
-        if (!list) return
-        receive(list)
-        setReady(true)
-      },
-      error: (err) => {
-        setReady(true)
-        console.error('Order subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [accept, receive, resumed])
-
-  const find = useCallback((id: string) => items.find((o) => o.id === id), [items])
-
-  const add = useCallback(
-    (fields: OrderFields) => {
-      // The id is made here so the card shown now is the same row the server sends back.
-      const id = crypto.randomUUID()
-      const now = new Date().toISOString()
-      const order: Order = { id, ...fields, statusAt: now, createdAt: now, updatedAt: now }
-      void write(id, order, `add “${orderLabel(order)}”`, () => client!.models.Order.create(row(order)), { creates: true })
-    },
-    [write],
-  )
-
-  const update = useCallback(
-    (id: string, fields: OrderFields) => {
-      const order = find(id)
-      if (!order) return
-      const shown = edited(order, fields, new Date().toISOString())
-      void write(id, shown, `save “${orderLabel(shown)}”`, () => client!.models.Order.update(row(shown)))
-    },
-    [find, write],
-  )
-
+  const { items, ready, write } = useOrderList()
+  const edits = useOrderEdits({ items, write })
   const setStatus = useCallback(
     (id: string, status: OrderStatus, statusAt?: string) => {
-      const order = find(id)
+      const order = items.find(row => row.id === id)
       if (!order) return
       const at = statusAt ?? new Date().toISOString()
       // Only the status changes, so an agent's update to other fields meanwhile isn't overwritten. It's the user's own
@@ -159,19 +108,10 @@ function useBackendOrders(): OrdersApi {
         client!.models.Order.update({ id, status, statusAt: at, statusBy: null }),
       )
     },
-    [find, write],
+    [items, write],
   )
 
-  const remove = useCallback(
-    (id: string) => {
-      const order = find(id)
-      if (!order) return
-      void write(id, null, `delete “${orderLabel(order)}”`, () => client!.models.Order.delete({ id }))
-    },
-    [find, write],
-  )
-
-  return { orders: items, ready, add, update, setStatus, remove }
+  return { orders: items, ready, ...edits, setStatus }
 }
 
 /** The Orders screen's orders, and what can be done with them. */

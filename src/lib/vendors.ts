@@ -1,4 +1,5 @@
 // Vendors (House > Home): rules shared by the app and the agent tools. No DOM or AWS imports.
+import { byName } from './lists'
 import type { Vendor } from '../data/types'
 import { messageLabel } from './messageLabel'
 
@@ -75,7 +76,7 @@ export function emailHref(email: string): string {
 
 /** The Home view's list: by name, ignoring case. */
 export function sortVendors(vendors: Vendor[]): Vendor[] {
-  return [...vendors].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id))
+  return [...vendors].sort((a, b) => byName(a.name, b.name) || a.id.localeCompare(b.id))
 }
 
 /** How a Vendor is named in messages ("Couldn't delete “…”"). */

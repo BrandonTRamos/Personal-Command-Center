@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { CachedPart } from './dataCache'
+import { useResumeCount } from './resume'
+import { splashLoaded } from './splash'
+import type { SaveResult } from './optimistic'
+import { useOptimisticList } from './useOptimistic'
+import { useSavedCopy } from './useSavedCopy'
+
+type Item = { id: string; updatedAt?: string }
+
+type Query<Row> = {
+  subscribe(observer: {
+    next: (page: { items: Row[]; isSynced: boolean }) => void
+    error: (err: unknown) => void
+  }): { unsubscribe(): void }
+}
+
+export const mapRows = <Row, T>(read: (row: Row) => T) => (rows: Row[]) => rows.map(read)
+
+type Source<Row, T> = [
+  part: CachedPart,
+  label: string,
+  query: (scope: string) => Query<Row>,
+  convert: (rows: Row[]) => T[],
+]
+
+/** A render never restarts the subscription. A new brief day or a resume does. */
+function useSubscription<Row, T>(
+  [part, label, query, convert]: Source<Row, T>,
+  accept: ReturnType<typeof useSavedCopy<T>>['accept'],
+  receive: (items: T[]) => void,
+  setReady?: (ready: boolean) => void,
+  scope?: string,
+) {
+  const resumed = useResumeCount()
+  useEffect(() => {
+    let closed = false
+    const loaded = () => {
+      if (part === 'brief' || part === 'events') splashLoaded(part)
+    }
+    const sub = query(scope ?? '').subscribe({
+      next(page) {
+        if (closed) return
+        loaded()
+        const list = accept(() => convert(page.items), page.isSynced, scope)
+        if (!list) return
+        receive(list)
+        setReady?.(true)
+      },
+      error(err) {
+        if (closed) return
+        loaded()
+        setReady?.(true)
+        // A failed Fidelity query can include the account numbers in its rows.
+        const error = part === 'fidelityLinks' ? (err instanceof Error ? err.message : String(err)) : err
+        console.error(`${label} subscription failed`, error)
+      },
+    })
+    return () => {
+      closed = true
+      sub.unsubscribe()
+    }
+  }, [accept, convert, label, part, query, receive, resumed, scope, setReady])
+}
+
+/** Each editable list keeps its own saved copy, pending writes and ready state. */
+export function liveList<Row, T extends Item>(...source: Source<Row, T>) {
+  return function useLiveList(scope?: string) {
+    const { saved, accept } = useSavedCopy<T>(source[0], scope)
+    const { items, write, receive } = useOptimisticList(() => saved ?? [])
+    const [ready, setReady] = useState(saved !== null)
+    useSubscription(source, accept, receive, setReady, scope)
+    return { items, ready, write }
+  }
+}
+
+/** A read-only list stays null until it has data. Older saved rows may need adapting on first read. */
+export function readList<Row, T>(...source: Source<Row, T>) {
+  return function useReadList(restore?: (items: T[]) => T[]) {
+    const { saved, accept } = useSavedCopy<T>(source[0])
+    const [items, receive] = useState(() => saved && restore ? restore(saved) : saved)
+    useSubscription(source, accept, receive)
+    return items
+  }
+}
+
+/** Add, edit and remove a single row. Each model decides exactly which fields to send and which to clear. */
+export function listEdits<T extends Item, Fields>(model: {
+  label: (item: T) => string
+  newItem: (fields: Fields, id: string, now: string) => T
+  edit: (item: T, fields: Fields, now: string) => T
+  create: (item: T) => Promise<SaveResult>
+  update: (item: T) => Promise<SaveResult>
+  remove: (id: string) => Promise<SaveResult>
+}) {
+  return function useListEdits({ items, write }: Pick<ReturnType<typeof useOptimisticList<T>>, 'items' | 'write'>) {
+    const add = useCallback((fields: Fields) => {
+      const item = model.newItem(fields, crypto.randomUUID(), new Date().toISOString())
+      void write(item.id, item, `add “${model.label(item)}”`, () => model.create(item), { creates: true })
+    }, [write])
+
+    const update = useCallback((id: string, fields: Fields) => {
+      const item = items.find(row => row.id === id)
+      if (!item) return
+      const shown = model.edit(item, fields, new Date().toISOString())
+      void write(id, shown, `save “${model.label(shown)}”`, () => model.update(shown))
+    }, [items, write])
+
+    const remove = useCallback((id: string) => {
+      const item = items.find(row => row.id === id)
+      if (!item) return Promise.resolve(false)
+      return write(id, null, `delete “${model.label(item)}”`, () => model.remove(id))
+    }, [items, write])
+
+    return { add, update, remove }
+  }
+}

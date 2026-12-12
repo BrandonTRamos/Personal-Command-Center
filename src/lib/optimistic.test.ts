@@ -9,6 +9,18 @@ const T1 = '2026-10-22T10:05:00.000Z'
 const T2 = '2026-10-22T10:06:00.000Z'
 
 describe('optimistic list', () => {
+  it('settles mixed edits and deletions independently in one live list', () => {
+    const edit = nextSeq()
+    let s = change(synced([a, b]), 'a', { ...a, done: true }, edit)
+    s = change(s, 'b', null, nextSeq())
+    s = saved(s, 'a', edit, T2)
+    const stale = received(s, [{ ...a, updatedAt: T1 }, b])
+    expect(view(stale)).toEqual([{ ...a, done: true }])
+    // An overlapping page must not settle an edit that the first copy still predates.
+    expect(received(stale, [a, { ...a, updatedAt: T2 }]).pending).toHaveProperty('a')
+    expect(received(stale, [{ ...a, updatedAt: T2 }]).pending).toEqual({})
+  })
+
   it('shows an update before the server has it', () => {
     const seq = nextSeq()
     const s = change(synced([a, b]), 'a', { ...a, done: true }, seq)

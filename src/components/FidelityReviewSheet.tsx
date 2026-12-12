@@ -23,7 +23,7 @@ import {
   type UploadWrite,
 } from '../lib/fidelityUpload'
 import { isKind, kindLabel } from '../lib/netWorth'
-import { useSheet } from '../lib/useSheet'
+import { Sheet, SaveActions } from './Sheet'
 import { ChevronRightIcon } from './Icons'
 import { Money } from './Money'
 
@@ -51,7 +51,6 @@ const dayTitle = (day: string, today: string) => `${weekdayShort(fromISODate(day
  * skipped accounts with the reason; linked Accounts not in this file. Nothing is saved until Save.
  */
 export function FidelityReviewSheet({ file, accounts, balances, links, today, hidden, onSave, onStopIgnoring, onClose }: Props) {
-  const sheetRef = useSheet(onClose)
   const id = useId()
   const [typedDay, setTypedDay] = useState('')
   const dayCheck = checkUploadDay(file.day ?? typedDay, today)
@@ -74,108 +73,101 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <form ref={sheetRef} className="sheet fidelity-review" role="dialog" aria-modal="true" aria-label="Import from Fidelity" onClick={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
-        <h2>Import from Fidelity</h2>
-        {file.day ? (
-          <p className="fr-day">Balances for {dayTitle(file.day, today)}</p>
-        ) : (
-          <label className="field-label" htmlFor={`${id}-day`}>
-            Balances for
-            <input id={`${id}-day`} className="field" type="date" max={today} value={typedDay} onChange={(e) => setTypedDay(e.target.value)} />
-            <span className="field-hint">The file doesn’t say when it was downloaded. Pick that day.</span>
-          </label>
-        )}
-        {!dayCheck.ok && (typedDay || file.day) && (
-          <p className="field-hint account-error" role="alert">
-            {dayCheck.error}
-          </p>
-        )}
+    <Sheet label="Import from Fidelity" onClose={onClose} className="fidelity-review" onSubmit={submit} noValidate>
+      <h2>Import from Fidelity</h2>
+      {file.day ? (
+        <p className="fr-day">Balances for {dayTitle(file.day, today)}</p>
+      ) : (
+        <label className="field-label" htmlFor={`${id}-day`}>
+          Balances for
+          <input id={`${id}-day`} className="field" type="date" max={today} value={typedDay} onChange={(e) => setTypedDay(e.target.value)} />
+          <span className="field-hint">The file doesn’t say when it was downloaded. Pick that day.</span>
+        </label>
+      )}
+      {!dayCheck.ok && (typedDay || file.day) && (
+        <p className="field-hint account-error" role="alert">
+          {dayCheck.error}
+        </p>
+      )}
 
-        {plan && (
-          <>
-            {plan.rows.length > 0 && (
-              <ul className="fr-rows" aria-label="Fidelity accounts">
-                {plan.rows.map((row) => (
-                  <ReviewRow
-                    key={row.fidelity.number}
-                    row={row}
-                    plan={plan}
-                    choices={choices}
-                    context={context}
-                    hidden={hidden}
-                    onChoose={(destination) => setPicked(choose(plan, choices, row.fidelity.number, destination, context))}
-                    onEdit={(change) => setPicked(editNew(choices, row.fidelity.number, change))}
-                    onToggle={(checked) => setPicked(toggle(choices, row.fidelity.number, checked))}
-                  />
+      {plan && (
+        <>
+          {plan.rows.length > 0 && (
+            <ul className="fr-rows" aria-label="Fidelity accounts">
+              {plan.rows.map((row) => (
+                <ReviewRow
+                  key={row.fidelity.number}
+                  row={row}
+                  plan={plan}
+                  choices={choices}
+                  context={context}
+                  hidden={hidden}
+                  onChoose={(destination) => setPicked(choose(plan, choices, row.fidelity.number, destination, context))}
+                  onEdit={(change) => setPicked(editNew(choices, row.fidelity.number, change))}
+                  onToggle={(checked) => setPicked(toggle(choices, row.fidelity.number, checked))}
+                />
+              ))}
+            </ul>
+          )}
+          {plan.skipped.length > 0 && (
+            <section className="fr-section" aria-label="Skipped">
+              <h3 className="fr-section-head">Skipped</h3>
+              <ul className="fr-plain-list">
+                {plan.skipped.map(({ fidelity, reason }) => (
+                  <li key={fidelity.number}>
+                    <span className="fr-row-name">{fidelity.name}</span>
+                    <span className="fr-row-meta">
+                      Fidelity {maskNumber(fidelity.number)} · {reason}
+                    </span>
+                  </li>
                 ))}
               </ul>
-            )}
-            {plan.skipped.length > 0 && (
-              <section className="fr-section" aria-label="Skipped">
-                <h3 className="fr-section-head">Skipped</h3>
-                <ul className="fr-plain-list">
-                  {plan.skipped.map(({ fidelity, reason }) => (
-                    <li key={fidelity.number}>
-                      <span className="fr-row-name">{fidelity.name}</span>
-                      <span className="fr-row-meta">
-                        Fidelity {maskNumber(fidelity.number)} · {reason}
+            </section>
+          )}
+          {plan.notInFile.length > 0 && (
+            <section className="fr-section" aria-label="Not in this file">
+              <h3 className="fr-section-head">Not in this file</h3>
+              <p className="field-hint">These stay as they are.</p>
+              <ul className="fr-plain-list">
+                {plan.notInFile.map((a) => (
+                  <li key={a.id}>
+                    <span className="fr-row-name">{a.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {plan.ignored.length > 0 && (
+            <section className="fr-section" aria-label="Ignored">
+              <h3 className="fr-section-head">Ignored</h3>
+              <p className="field-hint">Left out of every upload.</p>
+              <ul className="fr-plain-list">
+                {plan.ignored.map((fidelity) => {
+                  const link = links.find((l) => l.id === fidelity.number)
+                  return (
+                    <li key={fidelity.number} className="fr-ignored">
+                      <span className="fr-ignored-text">
+                        <span className="fr-row-name">{fidelity.name}</span>
+                        <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)}</span>
                       </span>
+                      {link && (
+                        <button type="button" className="btn fr-unignore" aria-label={`Stop ignoring ${fidelity.name} (${maskNumber(fidelity.number)})`} onClick={() => onStopIgnoring(link)}>
+                          Stop ignoring
+                        </button>
+                      )}
                     </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {plan.notInFile.length > 0 && (
-              <section className="fr-section" aria-label="Not in this file">
-                <h3 className="fr-section-head">Not in this file</h3>
-                <p className="field-hint">These stay as they are.</p>
-                <ul className="fr-plain-list">
-                  {plan.notInFile.map((a) => (
-                    <li key={a.id}>
-                      <span className="fr-row-name">{a.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {plan.ignored.length > 0 && (
-              <section className="fr-section" aria-label="Ignored">
-                <h3 className="fr-section-head">Ignored</h3>
-                <p className="field-hint">Left out of every upload.</p>
-                <ul className="fr-plain-list">
-                  {plan.ignored.map((fidelity) => {
-                    const link = links.find((l) => l.id === fidelity.number)
-                    return (
-                      <li key={fidelity.number} className="fr-ignored">
-                        <span className="fr-ignored-text">
-                          <span className="fr-row-name">{fidelity.name}</span>
-                          <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)}</span>
-                        </span>
-                        {link && (
-                          <button type="button" className="btn fr-unignore" aria-label={`Stop ignoring ${fidelity.name} (${maskNumber(fidelity.number)})`} onClick={() => onStopIgnoring(link)}>
-                            Stop ignoring
-                          </button>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            )}
-          </>
-        )}
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
 
-        <div className="sheet-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={!writes.length || held}>
-            {count === 1 ? 'Save 1 balance' : count ? `Save ${count} balances` : writes.length ? 'Save' : 'Save 0 balances'}
-          </button>
-        </div>
-      </form>
-    </div>
+      <SaveActions onClose={onClose} disabled={!writes.length || held}>
+        {count === 1 ? 'Save 1 balance' : count ? `Save ${count} balances` : writes.length ? 'Save' : 'Save 0 balances'}
+      </SaveActions>
+    </Sheet>
   )
 }
 

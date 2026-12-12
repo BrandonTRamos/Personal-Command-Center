@@ -1,7 +1,8 @@
 // Net worth: every rule for Accounts and Balances, shared by the app and (later) the agent tools. No DOM or AWS imports.
 // Terms (Account, Kind, Asset / Debt, Balance) are defined in GLOSSARY.md; the spec is .scratch/net-worth-tracker/spec.md.
+import { byName } from './lists'
 import type { Account, AccountKind, Balance, NewTask, Task, UpdateRhythm } from '../data/types'
-import { addDays, dayDiff, fromISODate, isISODate, monthsBefore, toISODate } from './dates'
+import { shortDay, addDays, dayDiff, fromISODate, isISODate, monthsBefore, toISODate } from './dates'
 import { deviceFlag, type FlagStore } from './deviceFlag'
 import { messageLabel } from './messageLabel'
 
@@ -13,9 +14,6 @@ export const KINDS: readonly AccountKind[] = ['retirement', 'investments', 'cash
 
 const KIND_LABELS: Record<AccountKind, string> = { retirement: 'Retirement', investments: 'Investments', cash: 'Cash', property: 'Property', debt: 'Debt' }
 export const kindLabel = (kind: AccountKind) => KIND_LABELS[kind]
-/** Short names for the bar's key on the phone, where all four fit on one line (kindLabel everywhere else). */
-export const KIND_SHORT_LABELS: Record<AccountKind, string> = { retirement: 'Retire', investments: 'Inv', cash: 'Cash', property: 'Prop', debt: 'Debt' }
-export const kindShortLabel = (kind: AccountKind) => KIND_SHORT_LABELS[kind]
 export const isKind = (value: unknown): value is AccountKind => typeof value === 'string' && (KINDS as readonly string[]).includes(value)
 /** Debt Accounts are Debts; every other Kind is an Asset. */
 export const isDebt = (kind: AccountKind) => kind === 'debt'
@@ -146,11 +144,6 @@ export const formatMoney = (amount: number) => (Number.isInteger(amount) ? dolla
 /** What a hidden amount shows instead (Hide amounts, hideAmounts.ts). */
 export const HIDDEN_AMOUNT = '••••'
 
-const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-/** "Oct 15", or "Oct 15, 2025" when it isn't this year. */
-const shortDay = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? fShort : fYear).format(fromISODate(date))
-
 /** A Balance's id: its Account and day, so recording again that day (from any device or agent) writes the same row. */
 export const balanceId = (accountId: string, date: string) => `${accountId}:${date}`
 
@@ -280,19 +273,42 @@ export type NetWorthDay = {
 const sum = (amounts: number[]) => amounts.reduce((cents, a) => cents + Math.round(a * 100), 0) / 100
 
 /** Accounts by name ignoring case, then id. */
-export const byAccountName = (a: Account, b: Account) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id)
+export const byAccountName = (a: Account, b: Account) => byName(a.name, b.name) || a.id.localeCompare(b.id)
 
 /**
  * Net worth on a day: each Account at its Balance on that day, Assets minus Debts, with the page's groups and the
  * Asset Kinds' shares. Balances whose Account is gone are ignored, and an Account Closed by that day is left out.
  */
 export function netWorthOn(accounts: Account[], balances: Balance[], day: string): NetWorthDay {
+  const latest = new Map<string, Balance>()
+  for (const b of balances) {
+    if (b.date <= day && b.date > (latest.get(b.accountId)?.date ?? '')) latest.set(b.accountId, b)
+  }
+  return totalsOn(accounts, latest, day)
+}
+
+/** Walk the Balances once, carrying each Account's last value into every later chart or month-end point. */
+export function netWorthHistory(accounts: Account[], balances: Balance[], days: string[]) {
+  const ordered = [...balances].sort((a, b) => a.date.localeCompare(b.date))
+  const latest = new Map<string, Balance>()
+  let i = 0
+  return [...days].sort().map((date) => {
+    while (i < ordered.length && ordered[i].date <= date) {
+      const b = ordered[i++]
+      // As in balanceOn, the first record wins if a day appears twice.
+      if (latest.get(b.accountId)?.date !== b.date) latest.set(b.accountId, b)
+    }
+    return { date, netWorth: totalsOn(accounts, latest, date).netWorth }
+  })
+}
+
+function totalsOn(accounts: Account[], latest: Map<string, Balance>, day: string): NetWorthDay {
   const groups: KindGroup[] = []
   for (const kind of KINDS) {
     const rows = accounts
       .filter((a) => a.kind === kind && !isClosed(a, day))
       .sort(byAccountName)
-      .map((account) => ({ account, balance: balanceOn(account.id, balances, day) }))
+      .map((account) => ({ account, balance: latest.get(account.id) }))
     if (rows.length) groups.push({ kind, rows, total: sum(rows.map((r) => r.balance?.amount ?? 0)) })
   }
   const assets = sum(groups.filter((g) => !isDebt(g.kind)).map((g) => g.total))
@@ -341,7 +357,7 @@ export function freshness(account: Account, balances: Balance[], today: string):
 }
 
 /** `freshness` from the Account's latest Balance, already looked up. */
-function freshnessOf(account: Account, latest: Balance | undefined, today: string): Freshness {
+export function freshnessOf(account: Account, latest: Balance | undefined, today: string): Freshness {
   if (isClosed(account, today)) return 'closed'
   if (!latest) return 'no_balance'
   const age = dayDiff(fromISODate(latest.date), fromISODate(today))
@@ -350,8 +366,9 @@ function freshnessOf(account: Account, latest: Balance | undefined, today: strin
 
 /** An Account row's freshness line, and whether it carries the needs-updating marker (never colour alone). */
 export function accountStatus(account: Account, balances: Balance[], today: string): { needsUpdate: boolean; text: string } {
-  const state = freshness(account, balances, today)
-  const updated = balanceUpdated(balanceOn(account.id, balances, today), today)
+  const latest = balanceOn(account.id, balances, today)
+  const state = freshnessOf(account, latest, today)
+  const updated = balanceUpdated(latest, today)
   return { needsUpdate: state === 'out_of_date' || state === 'no_balance', text: state === 'out_of_date' ? `Out of date · ${updated}` : updated }
 }
 

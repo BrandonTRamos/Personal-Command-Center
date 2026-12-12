@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react'
 
-/** Current time, refreshed every minute so a long-open PWA rolls over at midnight. */
+const clocks = new Set<(now: Date) => void>()
+let timer: number
+
+function tick() {
+  const now = new Date()
+  clocks.forEach(update => update(now))
+}
+
+/** Fresh on mount, then one shared tick for all visible clocks so React can batch their updates. */
 export function useNow(): Date {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const tick = () => setNow(new Date())
-    const id = setInterval(tick, 60_000)
-    // Timers pause while a home-screen app is in the background; catch up as soon as it's back.
-    document.addEventListener('visibilitychange', tick)
+    if (!clocks.size) {
+      timer = window.setInterval(tick, 60_000)
+      // Catch up when iOS resumes a suspended home-screen app.
+      document.addEventListener('visibilitychange', tick)
+    }
+    clocks.add(setNow)
     return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', tick)
+      clocks.delete(setNow)
+      if (!clocks.size) {
+        window.clearInterval(timer)
+        document.removeEventListener('visibilitychange', tick)
+      }
     }
   }, [])
   return now

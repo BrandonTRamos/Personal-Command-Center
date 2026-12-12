@@ -1,6 +1,6 @@
 // Loaded only when signed out, so the sign-in UI and its styles stay out of the main bundle.
 import { Authenticator, ThemeProvider, defaultDarkModeOverride } from '@aws-amplify/ui-react'
-import '@aws-amplify/ui-react/styles.css'
+import './signIn.css'
 import { useThemePref } from './lib/theme'
 import { connectedIphoneSession } from './native/sessionState'
 

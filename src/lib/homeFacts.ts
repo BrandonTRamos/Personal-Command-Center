@@ -1,4 +1,5 @@
 // Home profile (House > Home): rules for Home facts, shared by the app and the agent tools. No DOM or AWS imports.
+import { byName } from './lists'
 import type { HomeFact, Task } from '../data/types'
 import { messageLabel } from './messageLabel'
 
@@ -50,7 +51,6 @@ export function checkHomeFact(
   return { ok: true, fields: fields as HomeFactFields }
 }
 
-const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' })
 const byLabel = (a: HomeFact, b: HomeFact) => byName(a.label, b.label) || a.id.localeCompare(b.id)
 
 /** The Home view's list: one group per area, areas and labels alphabetical. */

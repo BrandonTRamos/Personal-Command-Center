@@ -1,7 +1,7 @@
 import seed from '../data/maintenance.json'
 import type { Task, Vendor } from '../data/types'
 import { NO_BOOKING, UNBOOKED } from './booking'
-import { isISODate } from './dates'
+import { dayNumber, houseDate, isISODate } from './dates'
 import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
 import { isWaiting, NOT_WAITING } from './waiting'
@@ -24,9 +24,7 @@ export const maintenanceWhoChoice = (label: string | null | undefined): Maintena
 /** `who` left out keeps the Job's current label; `usualVendorId` left out keeps its usual Vendor, null clears it. */
 export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string; who?: MaintenanceWho; usualVendorId?: string | null }
 
-export const maintenanceDate = (date: string | null | undefined) => date
-  ? new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  : 'Not set'
+export const maintenanceDate = (date: string | null | undefined) => date ? houseDate(date) : 'Not set'
 
 /** Initial last-done snapshots are retained facts, separate from the occurrence chain. */
 export const maintenanceHistoryOnly = (task: Task) => !!task.maintenanceId && task.id !== task.maintenanceId && !task.repeatOf
@@ -45,6 +43,12 @@ export function maintenanceRecordId(...parts: string[]): string {
 /** How many Jobs the frozen checklist holds. */
 export const MAINTENANCE_JOB_COUNT = seed.length
 
+/** Counting missing jobs doesn't require building their recurrence schedules. */
+export function missingJobs(groups: MaintenanceGroup[]) {
+  const imported = new Set(groups.map(g => g.id))
+  return seed.filter(job => !imported.has(job.id)).length
+}
+
 /** The frozen checklist as Task rows. Seasonal Jobs get their default Anchor's next date on or after `today`. */
 export function maintenanceSeed(today: string): Task[] {
   return seed.map(row => ({
@@ -55,19 +59,39 @@ export function maintenanceSeed(today: string): Task[] {
   }))
 }
 
-export function maintenanceGroups(tasks: Task[]): MaintenanceGroup[] {
-  const families = new Map<string, Task[]>()
-  for (const task of tasks) if (task.maintenanceId) {
-    const family = families.get(task.maintenanceId) ?? []
-    family.push(task)
-    families.set(task.maintenanceId, family)
+const latestDone = (a: Task, b: Task) =>
+  (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+
+const latestOpen = (a: Task, b: Task) =>
+  (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || b.id.localeCompare(a.id)
+
+/** Find roots and current occurrences in one pass. Only House needs its history sorted. */
+function jobsById(tasks: Task[]) {
+  const jobs = new Map<string, MaintenanceGroup>()
+  for (const task of tasks) {
+    const id = task.maintenanceId
+    if (!id) continue
+    let job = jobs.get(id)
+    if (!job) {
+      job = { id, root: task, current: undefined, history: [], archived: !!task.maintenanceArchived, pending: true }
+      jobs.set(id, job)
+    } else if (task.id === id && job.root.id !== id) {
+      job.root = task
+      job.archived = !!task.maintenanceArchived
+    }
+    if (task.done) job.history.push(task)
+    else if (!job.current || latestOpen(task, job.current) < 0) {
+      job.current = task
+      job.pending = false
+    }
   }
-  return [...families].map(([id, family]) => {
-    const root = family.find(t => t.id === id) ?? family[0]
-    const history = family.filter(t => t.done).sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-    const current = family.filter(t => !t.done).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '') || b.id.localeCompare(a.id))[0]
-    return { id, root, current, history, archived: !!root.maintenanceArchived, pending: !current && history.length > 0 }
-  }).sort((a, b) => (a.current ?? a.root).title.localeCompare((b.current ?? b.root).title))
+  return jobs
+}
+
+export function maintenanceGroups(tasks: Task[]): MaintenanceGroup[] {
+  const groups = [...jobsById(tasks).values()]
+  for (const group of groups) group.history.sort(latestDone)
+  return groups.sort((a, b) => (a.current ?? a.root).title.localeCompare((b.current ?? b.root).title))
 }
 
 /** What a Job's details open on: its current occurrence, else its latest entry. */
@@ -85,17 +109,23 @@ export function maintenanceOpenTarget(groups: MaintenanceGroup[], id: string): s
 /** Retained history and undated maintenance (unless waiting on someone) belong in House, not ordinary task lists. */
 export function regularTasks(tasks: Task[]): Task[] {
   // A waiting Job shows like any waiting task (Tasks' Waiting tab, Today on its follow-up day), even before it has a date.
-  const visible = new Set(maintenanceGroups(tasks).filter(g => !g.archived && g.current && (g.current.due || isWaiting(g.current))).map(g => g.current!.id))
+  const visible = new Set<string>()
+  for (const { archived, current } of jobsById(tasks).values()) {
+    if (!archived && current && (current.due || isWaiting(current))) visible.add(current.id)
+  }
   return tasks.filter(t => !t.maintenanceId || visible.has(t.id))
 }
 
 export const clearableCompletedTasks = (tasks: Task[]) => tasks.filter(t => t.done && !t.maintenanceId)
 
-export const maintenanceHistory = (tasks: Task[]) => tasks.filter(t => t.maintenanceId && t.done)
-  .sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+export const maintenanceHistory = (tasks: Task[]) => tasks.filter(t => t.maintenanceId && t.done).sort(latestDone)
 
 export function maintenanceSections(tasks: Task[], today: string) {
-  const groups = maintenanceGroups(tasks).filter(g => !g.archived)
+  return sectionsForGroups(maintenanceGroups(tasks), today)
+}
+
+export function sectionsForGroups(all: MaintenanceGroup[], today: string) {
+  const groups = all.filter(g => !g.archived)
   const dated = groups.filter(g => g.current?.due).sort((a, b) => a.current!.due!.localeCompare(b.current!.due!))
   return {
     overdue: dated.filter(g => g.current!.due! < today),
@@ -114,8 +144,6 @@ export const DUE_SOON_DAYS = 14
 
 export type MaintenanceStatus = 'overdue' | 'due_today' | 'due_soon' | 'later' | 'needs_scheduling'
 export type MaintenanceStatusInfo = { status: MaintenanceStatus | null; daysUntilDue: number | null; daysOverdue: number | null }
-
-const dayNumber = (date: string) => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) / 86_400_000
 
 /** One status from the open occurrence's due date alone; none while the next occurrence waits on a retry. */
 export function maintenanceStatus(group: MaintenanceGroup, today: string): MaintenanceStatusInfo {

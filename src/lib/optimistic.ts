@@ -1,5 +1,6 @@
 // Shows the user's changes straight away instead of after the server echoes them back through the live query.
 // Pure (no React or AWS imports) so it can be tested; useTasks and useSummaries keep a `Synced` in state.
+import { indexById } from './lists'
 import { DROPPED, rowQueue } from './writeOrder'
 
 type Row = { id: string; updatedAt?: string }
@@ -27,17 +28,17 @@ export const nextSeq = () => ++lastSeq
 
 export const synced = <T extends Row>(server: T[] = []): Synced<T> => ({ server, pending: {} })
 
-/** True when the live list already shows the change (or something newer), so it can be dropped. */
-function reflected<T extends Row>(server: T[], id: string, change: Change<T>): boolean {
-  const row = server.find((r) => r.id === id)
-  if (!change.item) return !row
-  if (change.savedAt === undefined || !row) return false
-  return (row.updatedAt ?? '') >= change.savedAt
-}
-
+// Drop changes already reflected by the server. A batch (reorder, clear completed) scans the list just once.
 function settle<T extends Row>(server: T[], pending: Record<string, Change<T>>): Synced<T> {
-  const left = Object.fromEntries(Object.entries(pending).filter(([id, c]) => !reflected(server, id, c)))
-  return { server, pending: left }
+  const changes = Object.entries(pending)
+  if (!changes.length) return { server, pending }
+  const byId = changes.length > 1 ? indexById(server) : null
+  const left = changes.filter(([id, change]) => {
+    const row = byId ? byId.get(id) : server.find(r => r.id === id)
+    if (!change.item) return !!row
+    return !row || change.savedAt === undefined || (row.updatedAt ?? '') < change.savedAt
+  })
+  return { server, pending: Object.fromEntries(left) }
 }
 
 /** A new list from the live query. */
@@ -66,14 +67,16 @@ export function failed<T extends Row>(s: Synced<T>, id: string, seq: number): Sy
 
 /** The list to show: the server's rows with pending changes applied, new rows at the end. */
 export function view<T extends Row>(s: Synced<T>): T[] {
-  const ids = new Set(s.server.map((r) => r.id))
-  const rows = s.server.flatMap((r) => {
-    const c = s.pending[r.id]
-    if (!c) return [r]
-    return c.item ? [c.item] : []
-  })
-  const added = Object.entries(s.pending).flatMap(([id, c]) => (c.item && !ids.has(id) ? [c.item] : []))
-  return [...rows, ...added]
+  if (!Object.keys(s.pending).length) return s.server
+  const added = new Map(Object.entries(s.pending))
+  const rows: T[] = []
+  for (const row of s.server) {
+    const item = Object.hasOwn(s.pending, row.id) ? s.pending[row.id].item : row
+    if (item) rows.push(item)
+    added.delete(row.id)
+  }
+  for (const { item } of added.values()) if (item) rows.push(item)
+  return rows
 }
 
 function omit<V>(record: Record<string, V>, key: string): Record<string, V> {

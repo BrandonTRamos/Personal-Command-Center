@@ -1,7 +1,7 @@
-import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
-import { useNow } from '../lib/now'
+import { memo } from 'react'
+import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import {
-  checkRepeat,
+  type checkRepeat,
   customDefaults,
   PRESET_IDS,
   presetRule,
@@ -18,8 +18,9 @@ type Props = {
   id: string
   state: RepeatState
   onChange: (state: RepeatState) => void
-  /** The task's due date, `YYYY-MM-DD` or '' for none (today is used then). */
-  due: string
+  /** The due date, or today for an undated task, and the same validation used for Save. */
+  anchor: string
+  check: ReturnType<typeof checkRepeat>
   /** Style of the "Repeat" label, to match the form's other labels. */
   labelClassName?: string
 }
@@ -48,14 +49,11 @@ const toggled = (list: number[], value: number) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
 /** Repeat picker for the task sheets: common choices, a custom editor, or a typed rule; with a preview of dates. */
-export function RepeatField({ id, state, onChange, due, labelClassName = 'field-label' }: Props) {
-  const today = toISODate(useNow())
-  const anchor = due || today
+export const RepeatField = memo(function RepeatField({ id, state, onChange, anchor, check, labelClassName = 'field-label' }: Props) {
   const set = (patch: Partial<RepeatState>) => onChange({ ...state, ...patch })
   // Using the controls again replaces a typed rule.
   const setCustom = (patch: Partial<CustomRule>) => onChange({ ...state, custom: { ...state.custom, ...patch }, typed: '' })
   const c = state.custom
-  const check = checkRepeat(state, anchor)
 
   return (
     <div className="repeat-field">
@@ -285,4 +283,4 @@ export function RepeatField({ id, state, onChange, due, labelClassName = 'field-
       )}
     </div>
   )
-}
+})

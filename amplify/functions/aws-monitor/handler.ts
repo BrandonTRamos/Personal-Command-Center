@@ -25,6 +25,7 @@ import {
 } from '@aws-sdk/client-ec2'
 import { env } from '$amplify/env/aws-monitor'
 import type { Schema } from '../../data/resource'
+import { sweep } from './inventory'
 import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { fromStoredApp, RECENT_JOBS, sameApp, toAppRecord, toStoredApp, type ApiJob, type AppRecord } from './amplify'
 import { costsDue, costWindow, currencyOf, monthForecast, PROJECT_TAG, toCostBreakdown } from './costs'
@@ -32,8 +33,7 @@ import {
   controlError,
   controlRefusal,
   controlRequest,
-  diffInstances,
-  diffRecords,
+  sameInstance,
   fromStored,
   regionInstances,
   STATE_AFTER,
@@ -88,18 +88,6 @@ async function describe(region: string, input: DescribeInstancesCommandInput = {
   return regionInstances(region, reservations, statuses)
 }
 
-async function storedInstances(): Promise<InstanceRecord[]> {
-  const rows: InstanceRecord[] = []
-  let nextToken: string | null | undefined
-  do {
-    const res = await client.models.Ec2Instance.list({ limit: PAGE_SIZE, nextToken })
-    if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
-    rows.push(...res.data.map((r) => fromStored(r)))
-    nextToken = res.nextToken
-  } while (nextToken)
-  return rows
-}
-
 type LastAction = { lastAction: Ec2Action; lastActionAt: string }
 
 async function save(rec: InstanceRecord | (InstanceRecord & LastAction), exists: boolean) {
@@ -109,34 +97,6 @@ async function save(rec: InstanceRecord | (InstanceRecord & LastAction), exists:
   // Another run (the schedule, a state change, a second device) wrote it first: try the other way once.
   const retry = await (exists ? client.models.Ec2Instance.create(rec) : client.models.Ec2Instance.update(rec))
   if (retry.errors?.length) throw new Error(retry.errors.map((e) => e.message).join('; '))
-}
-
-/** Looks at every region and makes the stored instances match. Returns the regions that couldn't be checked. */
-async function sweepInstances(): Promise<string[]> {
-  const all = await regions()
-  const results = await Promise.allSettled(all.map((r) => describe(r)))
-  const checked: string[] = []
-  const failed: string[] = []
-  const fresh: InstanceRecord[] = []
-  results.forEach((res, i) => {
-    if (res.status === 'fulfilled') {
-      checked.push(all[i])
-      fresh.push(...res.value)
-    } else {
-      failed.push(all[i])
-      console.error(`Couldn't check ${all[i]}`, res.reason)
-    }
-  })
-  const { create, update, remove } = diffInstances(await storedInstances(), fresh, checked)
-  await Promise.all([
-    ...create.map((r) => save(r, false)),
-    ...update.map((r) => save(r, true)),
-    ...remove.map((id) => client.models.Ec2Instance.delete({ id })),
-  ])
-  if (create.length + update.length + remove.length) {
-    console.log('Instances changed', { created: create.length, updated: update.length, removed: remove.length })
-  }
-  return failed
 }
 
 /** An EC2 state change (from EventBridge): refreshes that one instance straight away. */
@@ -227,18 +187,6 @@ async function regionApps(region: string): Promise<AppRecord[]> {
   return records.filter((r): r is AppRecord => r !== null)
 }
 
-async function storedApps(): Promise<AppRecord[]> {
-  const rows: AppRecord[] = []
-  let nextToken: string | null | undefined
-  do {
-    const res = await client.models.AmplifyApp.list({ limit: PAGE_SIZE, nextToken })
-    if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
-    rows.push(...res.data.map((r) => fromStoredApp(r)))
-    nextToken = res.nextToken
-  } while (nextToken)
-  return rows
-}
-
 async function saveApp(rec: AppRecord, exists: boolean) {
   const row = toStoredApp(rec)
   const res = await (exists ? client.models.AmplifyApp.update(row) : client.models.AmplifyApp.create(row))
@@ -246,34 +194,6 @@ async function saveApp(rec: AppRecord, exists: boolean) {
   // A deploy event and a check wrote it at the same moment: try the other way once.
   const retry = await (exists ? client.models.AmplifyApp.create(row) : client.models.AmplifyApp.update(row))
   if (retry.errors?.length) throw new Error(retry.errors.map((e) => e.message).join('; '))
-}
-
-/** Looks at every region and makes the stored Amplify apps match. Returns the regions that couldn't be checked. */
-async function sweepApps(): Promise<string[]> {
-  const all = await regions()
-  const results = await Promise.allSettled(all.map((r) => regionApps(r)))
-  const checked: string[] = []
-  const failed: string[] = []
-  const fresh: AppRecord[] = []
-  results.forEach((res, i) => {
-    if (res.status === 'fulfilled') {
-      checked.push(all[i])
-      fresh.push(...res.value)
-    } else {
-      failed.push(all[i])
-      console.error(`Couldn't check Amplify in ${all[i]}`, res.reason)
-    }
-  })
-  const { create, update, remove } = diffRecords(await storedApps(), fresh, checked, sameApp)
-  await Promise.all([
-    ...create.map((r) => saveApp(r, false)),
-    ...update.map((r) => saveApp(r, true)),
-    ...remove.map((id) => client.models.AmplifyApp.delete({ id })),
-  ])
-  if (create.length + update.length + remove.length) {
-    console.log('Apps changed', { created: create.length, updated: update.length, removed: remove.length })
-  }
-  return failed
 }
 
 /** A deploy started or finished (from EventBridge): refreshes that one app straight away. */
@@ -392,13 +312,25 @@ export const handler = async (event: unknown) => {
 
   if (trigger.kind === 'control') return control(trigger.args)
 
+  // Both checks need the same enabled regions. On a failed lookup Amplify still gets its own attempt.
+  const enabled = regions()
+  const instances = sweep(enabled, {
+    label: 'Instances', load: describe, read: fromStored, same: sameInstance, save,
+    list: nextToken => client.models.Ec2Instance.list({ limit: PAGE_SIZE, nextToken }),
+    remove: id => client.models.Ec2Instance.delete({ id }),
+  })
+  const apps = sweep(enabled.catch(regions), {
+    label: 'Apps', load: regionApps, read: fromStoredApp, same: sameApp, save: saveApp,
+    list: nextToken => client.models.AmplifyApp.list({ limit: PAGE_SIZE, nextToken }),
+    remove: id => client.models.AmplifyApp.delete({ id }),
+  })
   if (trigger.kind === 'check') {
     const [failed, appsFailed, costs] = await Promise.all([
-      sweepInstances().catch((err) => {
+      instances.catch((err) => {
         console.error('Instance check failed', err)
         return null
       }),
-      sweepApps().catch((err) => {
+      apps.catch((err) => {
         console.error('App check failed', err)
         return null
       }),
@@ -414,5 +346,5 @@ export const handler = async (event: unknown) => {
   }
 
   // Once a day: costs, and EC2 and Amplify sweeps so the saved lists stay current even when the page isn't opened.
-  await Promise.all([sweepInstances(), sweepApps(), refreshCosts(true)])
+  await Promise.all([instances, apps, refreshCosts(true)])
 }

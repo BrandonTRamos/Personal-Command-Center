@@ -18,7 +18,8 @@ const logged = (err: unknown) => (err instanceof Error ? err.message : String(er
  */
 export function useHoldings(balances: Balance[], balancesReady: boolean) {
   const [session] = useState(dataSession)
-  const saved = useRef<HoldingsRecord[]>(readCached<HoldingsRecord>('netWorthHoldings') ?? [])
+  const [initial] = useState(() => readCached<HoldingsRecord>('netWorthHoldings') ?? [])
+  const saved = useRef(initial)
   const loaded = useRef(new Map<string, HoldingsRecord[]>())
   const list = useOptimisticList<HoldingsRecord>(() => saved.current)
   // Bumped when Holdings were loaded or written, so the device copy is saved again.

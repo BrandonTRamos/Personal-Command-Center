@@ -1,12 +1,12 @@
 // Global search (the search button by the tab bar, ⌘K on desktop): one query over tasks, events, notes, orders, house
 // jobs, briefings and the app's own pages. Pure, so it's tested without the UI.
 import type { Briefing, CalendarEvent, Note, Order, Task } from '../data/types'
-import { briefingMeta, categoryLabel, dayLabel } from './briefings'
+import { briefingMeta, categoryLabel, dayLabel, newestFirst } from './briefings'
 import { addDays, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
-import { maintenanceDate, maintenanceGroups } from './maintenance'
+import { maintenanceDate, maintenanceGroups, maintenanceOpenTask } from './maintenance'
 import { seriesKey } from './mergeEvents'
-import { researchState } from './notes'
-import { isOpenStatus, orderTiming, statusLabel } from './orders'
+import { researchState, shownNotes } from './notes'
+import { byEta, isOpenStatus, orderTiming, statusLabel } from './orders'
 import { isOverdue, searchText, taskMeta } from './tasks'
 
 /** Where a page result goes. `settings` opens the Settings sheet. */
@@ -92,23 +92,15 @@ function startsWord(text: string, word: string): boolean {
  */
 export function matchRank(title: string, rest: string, words: string[]): 0 | 1 | 2 | null {
   const t = normalize(title)
-  const all = `${t}\n${normalize(rest)}`
+  return rankOf(t, t + '\n' + normalize(rest), words)
+}
+
+function rankOf(t: string, all: string, words: string[]): 0 | 1 | 2 | null {
   // A single letter only matches the start of a word, or "a" would find nearly everything.
   if (!words.every((w) => (w.length > 1 ? all.includes(w) : startsWord(all, w)))) return null
   if (words.every((w) => startsWord(t, w))) return 0
   return words.every((w) => t.includes(w)) ? 1 : 2
 }
-
-type Ranked = SearchHit & { rank: number }
-
-/** Best match first, then the section's own order (the order `hits` came in). */
-const byRank = (hits: Ranked[]): SearchHit[] =>
-  hits
-    .map((hit, i) => ({ hit, i }))
-    .sort((a, b) => a.hit.rank - b.hit.rank || a.i - b.i)
-    .map(({ hit: { rank: _rank, ...hit } }) => hit)
-
-const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ')
 
 /** "Today", "Tomorrow", "Yesterday", "Mon, Nov 23", "Mon, Jan 4, 2027" for an event's day. */
 export function eventDay(date: string, now: Date): string {
@@ -121,214 +113,138 @@ export function eventDay(date: string, now: Date): string {
   return d.getFullYear() === now.getFullYear() ? label : `${label}, ${d.getFullYear()}`
 }
 
-function pageHits(words: string[]): SearchHit[] {
-  const hits: Ranked[] = []
-  for (const p of PAGES) {
-    const rank = matchRank(p.title, p.words, words)
-    if (rank !== null) hits.push({ key: `page:${p.page}`, title: p.title, meta: p.meta, rank, target: { kind: 'page', page: p.page } })
-  }
-  return byRank(hits)
+/** The lists are sorted and normalized once per snapshot. Build display text only for rows that match. */
+type Entry = { title: string; all: string; hit: () => SearchHit; series?: string }
+
+function entry(title: string, rest: string, describe: () => Omit<SearchHit, 'title'>, series?: string): Entry {
+  const t = normalize(title)
+  let result: SearchHit | undefined
+  return { title: t, all: t + '\n' + normalize(rest), hit: () => result ??= { title, ...describe() }, series }
 }
+
+const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ')
+const text = (...parts: (string | undefined)[]) => parts.filter(Boolean).join('\n')
 
 /** Ordinary tasks: open ones by due date (undated last), then completed ones, most recent first. */
-function taskHits(tasks: Task[], words: string[], now: Date): SearchHit[] {
-  const order = (a: Task, b: Task) => {
-    if (a.done !== b.done) return a.done ? 1 : -1
-    if (a.done) return (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
-    if (a.due !== b.due) return !a.due ? 1 : !b.due ? -1 : a.due.localeCompare(b.due)
-    return (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99') || a.title.localeCompare(b.title)
-  }
-  const hits: Ranked[] = []
-  for (const task of tasks.filter((t) => !t.maintenanceId).sort(order)) {
-    const rank = matchRank(task.title, searchText(task, now), words)
-    if (rank === null) continue
-    hits.push({
-      key: `task:${task.id}`,
-      title: task.title,
-      meta: join(task.category, taskMeta(task, now)),
-      late: isOverdue(task, now),
-      done: task.done,
-      rank,
-      target: { kind: 'task', id: task.id },
-    })
-  }
-  return byRank(hits)
+function taskOrder(a: Task, b: Task) {
+  if (a.done !== b.done) return a.done ? 1 : -1
+  if (a.done) return (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
+  if (a.due !== b.due) return !a.due ? 1 : !b.due ? -1 : a.due.localeCompare(b.due)
+  return (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99') || a.title.localeCompare(b.title)
 }
 
-/**
- * Events: one per series (a weekly meeting shows once), its next occurrence from today, else its latest one. Upcoming
- * soonest first, then past ones, most recent first.
- */
-function eventHits(events: CalendarEvent[], words: string[], now: Date): SearchHit[] {
-  const today = toISODate(now)
-  const order = (a: CalendarEvent, b: CalendarEvent) => {
-    const aPast = a.date < today
-    const bPast = b.date < today
-    if (aPast !== bPast) return aPast ? 1 : -1
-    const day = aPast ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
-    return day || (a.allDay === b.allDay ? a.start - b.start : a.allDay ? -1 : 1)
-  }
-  const seen = new Set<string>()
-  const hits: Ranked[] = []
-  for (const event of [...events].sort(order)) {
-    const series = seriesKey(event)
-    if (seen.has(series)) continue
-    const copies = event.copies ?? [event]
-    const calendars = copies.map((c) => c.calendar).join(' + ')
-    const rest = [event.where, event.description, calendars, ...copies.map((c) => c.title)].filter(Boolean).join('\n')
-    const rank = matchRank(event.title, rest, words)
-    if (rank === null) continue
-    seen.add(series)
-    hits.push({
-      key: `event:${series}`,
-      title: event.title,
-      meta: join(eventDay(event.date, now), event.time, calendars),
-      done: event.date < today,
-      rank,
-      target: { kind: 'event', event },
-    })
-  }
-  return byRank(hits)
+function orderByArrival(a: Order, b: Order) {
+  const open = isOpenStatus(a.status)
+  if (open !== isOpenStatus(b.status)) return open ? -1 : 1
+  return open ? byEta(a, b) : (b.statusAt ?? b.updatedAt ?? '').localeCompare(a.statusAt ?? a.updatedAt ?? '')
 }
 
 const researchMeta = { none: '', requested: 'Research requested', done: 'Research ready' } as const
+type Section = { kind: SectionKind; label: string; entries: Entry[] }
 
-/** Notes, newest first. */
-function noteHits(notes: Note[], words: string[], now: Date): SearchHit[] {
-  const hits: Ranked[] = []
-  const sorted = notes.filter((n) => !n.taskId).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
-  for (const note of sorted) {
-    const firstLine = note.text.trim().split('\n')[0]
-    const title = note.title?.trim() || firstLine
-    const rest = [note.text, note.findings, note.source || 'You'].filter(Boolean).join('\n')
-    const rank = matchRank(title, rest, words)
-    if (rank === null) continue
-    hits.push({
-      key: `note:${note.id}`,
-      title,
-      meta: join(note.source || 'You', note.createdAt && dayLabel(new Date(note.createdAt), now), researchMeta[researchState(note)]),
-      rank,
-      target: { kind: 'note', id: note.id },
-    })
-  }
-  return byRank(hits)
-}
-
-/** Orders: outstanding ones soonest first, then done ones, most recent first. */
-function orderHits(orders: Order[], words: string[], now: Date): SearchHit[] {
-  const last = (o: Order) => o.etaLatest ?? o.eta
-  const order = (a: Order, b: Order) => {
-    const aOpen = isOpenStatus(a.status)
-    if (aOpen !== isOpenStatus(b.status)) return aOpen ? -1 : 1
-    if (!aOpen) return (b.statusAt ?? b.updatedAt ?? '').localeCompare(a.statusAt ?? a.updatedAt ?? '')
-    const ae = last(a)
-    const be = last(b)
-    if (ae !== be) return !ae ? 1 : !be ? -1 : ae.localeCompare(be)
-    return (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
-  }
-  const hits: Ranked[] = []
-  for (const o of [...orders].sort(order)) {
-    const rest = [o.store, statusLabel(o.status), o.carrier, o.tracking, o.orderNumber, o.notes, o.source || 'You']
-      .filter(Boolean)
-      .join('\n')
-    const rank = matchRank(o.item, rest, words)
-    if (rank === null) continue
-    const timing = orderTiming(o, now)
-    hits.push({
-      key: `order:${o.id}`,
-      title: o.item,
-      // Done orders' timing already starts with the status ("Arrived Tue, Nov 10, …").
-      meta: join(o.store, !timing.text.startsWith(statusLabel(o.status)) && statusLabel(o.status), timing.text),
-      late: timing.late,
-      done: !isOpenStatus(o.status),
-      rank,
-      target: { kind: 'order', id: o.id },
-    })
-  }
-  return byRank(hits)
-}
-
-/** House jobs, one per job (its open occurrence, else its latest record), by title. */
-function houseHits(tasks: Task[], words: string[], now: Date): SearchHit[] {
+function sections({ tasks, events, notes, orders, briefings }: SearchSources, now: Date): Section[] {
   const today = toISODate(now)
-  const hits: Ranked[] = []
-  for (const group of maintenanceGroups(tasks)) {
-    const task = group.current ?? group.history[0] ?? group.root
-    const rest = [task.description, task.notes, task.maintenanceArea, task.maintenanceWho, task.maintenanceFrequency]
-      .filter(Boolean)
-      .join('\n')
-    const rank = matchRank(task.title, rest, words)
-    if (rank === null) continue
-    const due = group.current?.due
-    const late = !group.archived && !!due && due < today
-    const when = group.archived
-      ? 'Archived'
-      : !group.current
-        ? `Done ${maintenanceDate(task.doneAt)}`
-        : due
-          ? `Due ${maintenanceDate(due)}`
-          : 'Needs scheduling'
-    hits.push({
-      key: `house:${group.id}`,
-      title: task.title,
-      meta: join(task.maintenanceArea, when),
-      late,
-      done: group.archived,
-      rank,
-      target: { kind: 'task', id: task.id },
-    })
+  // Date labels repeat across many tasks and events. Keep them for this snapshot only.
+  const dueDays = new Map<string, string>()
+  const eventDays = new Map<string, string>()
+  function dayFor(date: string) {
+    if (!eventDays.has(date)) eventDays.set(date, eventDay(date, now))
+    return eventDays.get(date)!
   }
-  return byRank(hits)
+  // Upcoming soonest first, then past ones, most recent first.
+  const eventOrder = (a: CalendarEvent, b: CalendarEvent) => {
+    const aPast = a.date < today
+    if (aPast !== (b.date < today)) return aPast ? 1 : -1
+    const day = aPast ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
+    return day || (a.allDay === b.allDay ? a.start - b.start : a.allDay ? -1 : 1)
+  }
+  return [
+    { kind: 'pages', label: 'Go to', entries: PAGES.map(p => entry(p.title, p.words, () => ({
+      key: `page:${p.page}`, meta: p.meta, target: { kind: 'page', page: p.page },
+    }))) },
+    { kind: 'tasks', label: 'Tasks', entries: tasks.filter(t => !t.maintenanceId).sort(taskOrder).map(t =>
+      entry(t.title, searchText(t, now, dueDays), () => ({
+        key: `task:${t.id}`, meta: join(t.category, taskMeta(t, now)), late: isOverdue(t, now), done: t.done,
+        target: { kind: 'task', id: t.id },
+      }))),
+    },
+    { kind: 'events', label: 'Events', entries: [...events].sort(eventOrder).map(event => {
+      const series = seriesKey(event)
+      const copies = event.copies ?? [event]
+      const calendars = copies.map(c => c.calendar).join(' + ')
+      return entry(event.title, text(event.where, event.description, calendars, ...copies.map(c => c.title)), () => ({
+        key: `event:${series}`, meta: join(dayFor(event.date), event.time, calendars),
+        done: event.date < today, target: { kind: 'event', event },
+      }), series)
+    }) },
+    { kind: 'notes', label: 'Notes', entries: shownNotes(notes).map(note => {
+      const title = note.title?.trim() || note.text.trim().split('\n', 1)[0]
+      const who = note.source || 'You'
+      return entry(title, text(note.text, note.findings, who), () => ({
+        key: `note:${note.id}`, meta: join(who, note.createdAt && dayLabel(new Date(note.createdAt), now), researchMeta[researchState(note)]),
+        target: { kind: 'note', id: note.id },
+      }))
+    }) },
+    { kind: 'orders', label: 'Orders', entries: [...orders].sort(orderByArrival).map(o => {
+      const status = statusLabel(o.status)
+      const rest = text(o.store, status, o.carrier, o.tracking, o.orderNumber, o.notes, o.source || 'You')
+      return entry(o.item, rest, () => {
+        const timing = orderTiming(o, now)
+        return {
+          key: `order:${o.id}`, meta: join(o.store, !timing.text.startsWith(status) && status, timing.text),
+          late: timing.late, done: !isOpenStatus(o.status), target: { kind: 'order', id: o.id },
+        }
+      })
+    }) },
+    { kind: 'house', label: 'House', entries: maintenanceGroups(tasks).map(group => {
+      const t = maintenanceOpenTask(group)
+      const rest = text(t.description, t.notes, t.maintenanceArea, t.maintenanceWho, t.maintenanceFrequency)
+      return entry(t.title, rest, () => {
+        const due = group.current?.due
+        const when = group.archived ? 'Archived' : !group.current ? `Done ${maintenanceDate(t.doneAt)}`
+          : due ? `Due ${maintenanceDate(due)}` : 'Needs scheduling'
+        return {
+          key: `house:${group.id}`, meta: join(t.maintenanceArea, when), late: !group.archived && !!due && due < today,
+          done: group.archived, target: { kind: 'task', id: t.id },
+        }
+      })
+    }) },
+    { kind: 'briefings', label: 'Briefings', entries: [...briefings].sort(newestFirst).map(b =>
+      entry(b.title, text(b.source, categoryLabel(b.category)), () => ({
+        key: `briefing:${b.id}`, meta: briefingMeta(b, now), target: { kind: 'briefing', id: b.id },
+      }))),
+    },
+  ]
 }
 
-/** Briefings, newest first. */
-function briefingHits(briefings: Briefing[], words: string[], now: Date): SearchHit[] {
-  const hits: Ranked[] = []
-  for (const b of [...briefings].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))) {
-    const rank = matchRank(b.title, [b.source, categoryLabel(b.category)].filter(Boolean).join('\n'), words)
-    if (rank === null) continue
-    hits.push({ key: `briefing:${b.id}`, title: b.title, meta: briefingMeta(b, now), rank, target: { kind: 'briefing', id: b.id } })
+/** Scoped to one open sheet. A blank search never builds the index. */
+export function prepareSearch(sources: SearchSources, now: Date) {
+  let index: Section[] | undefined
+  return (query: string): SearchSection[] => {
+    const words = searchWords(query)
+    if (!words.length) return []
+    index ??= sections(sources, now)
+    const titled: SearchSection[] = [], other: SearchSection[] = []
+    const seen = new Set<string>()
+    for (const { kind, label, entries } of index) {
+      const matches: SearchHit[][] = [[], [], []]
+      for (const row of entries) {
+        // Deduplicate only matching occurrences, before ranking, so the nearest matching one wins.
+        if (row.series !== undefined && seen.has(row.series)) continue
+        const rank = rankOf(row.title, row.all, words)
+        if (rank === null) continue
+        if (row.series !== undefined) seen.add(row.series)
+        matches[rank].push(row.hit())
+      }
+      const hits = matches.flat()
+      if (hits.length) (matches[0].length || matches[1].length ? titled : other).push({ kind, label, hits })
+    }
+    return titled.concat(other)
   }
-  return byRank(hits)
 }
 
-const SECTION_ORDER: readonly { kind: SectionKind; label: string }[] = [
-  { kind: 'pages', label: 'Go to' },
-  { kind: 'tasks', label: 'Tasks' },
-  { kind: 'events', label: 'Events' },
-  { kind: 'notes', label: 'Notes' },
-  { kind: 'orders', label: 'Orders' },
-  { kind: 'house', label: 'House' },
-  { kind: 'briefings', label: 'Briefings' },
-]
-
-/**
- * Everything matching `query`, in sections with at least one result. Every word of the query has to appear somewhere
- * in a result (any order, any case). Sections whose best result matches by title come before ones that only match in
- * other text; otherwise they keep the order above. Each section lists all its results, best first; the sheet shows
- * the first few.
- */
 export function searchAll(sources: SearchSources, query: string, now: Date): SearchSection[] {
-  const words = searchWords(query)
-  if (words.length === 0) return []
-  const found: Record<SectionKind, SearchHit[]> = {
-    pages: pageHits(words),
-    tasks: taskHits(sources.tasks, words, now),
-    events: eventHits(sources.events, words, now),
-    notes: noteHits(sources.notes, words, now),
-    orders: orderHits(sources.orders, words, now),
-    house: houseHits(sources.tasks, words, now),
-    briefings: briefingHits(sources.briefings, words, now),
-  }
-  // Whether the section's best result matched in its title.
-  const titled = (kind: SectionKind) => {
-    const first = found[kind][0]
-    return !!first && words.every((w) => normalize(first.title).includes(w))
-  }
-  return SECTION_ORDER.filter((s) => found[s.kind].length > 0)
-    .map((s, i) => ({ s, i, titled: titled(s.kind) }))
-    .sort((a, b) => Number(b.titled) - Number(a.titled) || a.i - b.i)
-    .map(({ s }) => ({ kind: s.kind, label: s.label, hits: found[s.kind] }))
+  return prepareSearch(sources, now)(query)
 }
 
 /** How many results a section shows before "Show all". */

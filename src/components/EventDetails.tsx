@@ -2,23 +2,33 @@ import { useState, type CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { CALENDAR_COLORS, eventColors, mergedAttr } from '../lib/calendars'
 import { fromISODate, longDayTitle } from '../lib/dates'
-import { spanLabel } from '../lib/events'
+import { fromOutlook, spanLabel } from '../lib/events'
 import { sameTitle } from '../lib/mergeEvents'
 import { ClockIcon, PinIcon } from './Icons'
+import { EventMerge } from './EventMerge'
 import { Linkify } from './Linkify'
 
 /** An event's details with links clickable: used by the mobile event sheet and the desktop details panel. */
-export function EventDetails({ event, showTitle = true }: { event: CalendarEvent; showTitle?: boolean }) {
+export function EventDetails({ event, events, onClose }: { event: CalendarEvent; events: CalendarEvent[]; onClose?: () => void }) {
+  const title = (
+    <div className="detail-title" {...mergedAttr(event)} style={eventColors(event) as CSSProperties}>
+      <span className="detail-bar" />
+      <span><Linkify text={event.title} /></span>
+    </div>
+  )
+  const link = (event.link || !fromOutlook(event)) && (
+    <a className={onClose ? 'link sheet-link' : 'link'} href={event.link ?? 'https://calendar.google.com'} target="_blank" rel="noreferrer">
+      Open in Google Calendar
+    </a>
+  )
   return (
     <>
-      {showTitle && (
-        <div className="detail-title" {...mergedAttr(event)} style={eventColors(event) as CSSProperties}>
-          <span className="detail-bar" />
-          <span>
-            <Linkify text={event.title} />
-          </span>
+      {onClose ? (
+        <div className="sheet-head">
+          {title}
+          <span className="tag">{(event.copies ?? [event]).map(c => c.calendar).join(' + ')}</span>
         </div>
-      )}
+      ) : title}
       <div className="detail-row">
         <ClockIcon size={16} />
         {/* An event running past midnight shows its whole time, whichever day's part was opened. */}
@@ -57,6 +67,8 @@ export function EventDetails({ event, showTitle = true }: { event: CalendarEvent
         </a>
       )}
       {event.description?.trim() && <EventNotes key={event.id} text={event.description} />}
+      <EventMerge event={event} events={events} onDone={onClose} />
+      {onClose ? link : link && <div className="side-foot">{link}</div>}
     </>
   )
 }

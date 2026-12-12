@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { mockFidelityLinks, mockNetWorth } from '../data/mockNetWorth'
 import type { Account, Balance, FidelityLink, HoldingsRecord, NetWorthSettings } from '../data/types'
 import { backendConfigured, client } from './backend'
@@ -8,12 +8,10 @@ import { removeLinkAction, withoutLink } from './fidelityLinks'
 import { saveUpload, type UploadOutcome, type UploadSaves } from './fidelitySave'
 import type { UploadWrite } from './fidelityUpload'
 import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLinkRow } from './netWorthRows'
-import { NET_WORTH_SETTINGS_ID, saveNetWorthSettingsRow, settingsFromRow, startDateFromRow } from './netWorthSettings'
+import { NET_WORTH_SETTINGS_ID, saveNetWorthSettingsRow, settingsFromRow, startDateFromRow, type NetWorthSettingsRow } from './netWorthSettings'
 import { paged } from './pageSize'
-import { useResumeCount } from './resume'
 import { useHoldings } from './useHoldings'
-import { useOptimisticList } from './useOptimistic'
-import { useSavedCopy } from './useSavedCopy'
+import { liveList, mapRows } from './useLiveList'
 
 export type NetWorthApi = {
   accounts: Account[]
@@ -131,97 +129,22 @@ function useLocalNetWorth(): NetWorthApi {
   }
 }
 
-// Like Vendors: changes show at once (useOptimisticList), and a cold start shows the copy saved on this device.
+const useAccountList = liveList('netWorthAccounts', 'Account', () => client!.models.NetWorthAccount.observeQuery(paged()), accountsFromRows)
+const useBalanceList = liveList('netWorthBalances', 'Balance', () => client!.models.NetWorthBalance.observeQuery(paged()), mapRows(balanceFromRow))
+const useLinkList = liveList('fidelityLinks', 'Fidelity link', () => client!.models.FidelityLink.observeQuery(paged()), mapRows(linkFromRow))
+const useSettingsList = liveList(
+  'netWorthSettings', 'Net worth settings',
+  () => client!.models.NetWorthSettings.observeQuery(paged()),
+  (rows: NetWorthSettingsRow[]) => rows.filter(row => row.id === NET_WORTH_SETTINGS_ID).map(settingsFromRow),
+)
+
 function useBackendNetWorth(): NetWorthApi {
-  const savedAccounts = useSavedCopy<Account>('netWorthAccounts')
-  const savedBalances = useSavedCopy<Balance>('netWorthBalances')
-  const accounts = useOptimisticList<Account>(() => savedAccounts.saved ?? [])
-  const balances = useOptimisticList<Balance>(() => savedBalances.saved ?? [])
-  const savedLinks = useSavedCopy<FidelityLink>('fidelityLinks')
-  const links = useOptimisticList<FidelityLink>(() => savedLinks.saved ?? [])
-  const savedSettings = useSavedCopy<NetWorthSettings>('netWorthSettings')
-  const settings = useOptimisticList<NetWorthSettings>(() => savedSettings.saved ?? [])
-  const [accountsReady, setAccountsReady] = useState(savedAccounts.saved !== null)
-  const [balancesReady, setBalancesReady] = useState(savedBalances.saved !== null)
-  const [linksReady, setLinksReady] = useState(savedLinks.saved !== null)
-  const [settingsReady, setSettingsReady] = useState(savedSettings.saved !== null)
-  const resumed = useResumeCount()
-
-  const holdings = useHoldings(balances.items, balancesReady)
+  const accounts = useAccountList()
+  const balances = useBalanceList()
+  const links = useLinkList()
+  const settings = useSettingsList()
+  const holdings = useHoldings(balances.items, balances.ready)
   const tidyHoldings = holdings.tidy
-
-  const acceptAccounts = savedAccounts.accept
-  const receiveAccounts = accounts.receive
-  useEffect(() => {
-    const sub = client!.models.NetWorthAccount.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptAccounts(() => accountsFromRows(items), isSynced)
-        if (!list) return
-        receiveAccounts(list)
-        setAccountsReady(true)
-      },
-      error: (err) => {
-        setAccountsReady(true)
-        console.error('Account subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [acceptAccounts, receiveAccounts, resumed])
-
-  const acceptBalances = savedBalances.accept
-  const receiveBalances = balances.receive
-  useEffect(() => {
-    const sub = client!.models.NetWorthBalance.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptBalances(() => items.map(balanceFromRow), isSynced)
-        if (!list) return
-        receiveBalances(list)
-        setBalancesReady(true)
-      },
-      error: (err) => {
-        setBalancesReady(true)
-        console.error('Balance subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [acceptBalances, receiveBalances, resumed])
-
-  const acceptLinks = savedLinks.accept
-  const receiveLinks = links.receive
-  useEffect(() => {
-    const sub = client!.models.FidelityLink.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptLinks(() => items.map(linkFromRow), isSynced)
-        if (!list) return
-        receiveLinks(list)
-        setLinksReady(true)
-      },
-      error: (err) => {
-        setLinksReady(true)
-        // Never the rows themselves: they hold Fidelity account numbers.
-        console.error('Fidelity link subscription failed', err instanceof Error ? err.message : String(err))
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [acceptLinks, receiveLinks, resumed])
-
-  const acceptSettings = savedSettings.accept
-  const receiveSettings = settings.receive
-  useEffect(() => {
-    const sub = client!.models.NetWorthSettings.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptSettings(() => items.filter((r) => r.id === NET_WORTH_SETTINGS_ID).map(settingsFromRow), isSynced)
-        if (!list) return
-        receiveSettings(list)
-        setSettingsReady(true)
-      },
-      error: (err) => {
-        setSettingsReady(true)
-        console.error('Net worth settings subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [acceptSettings, receiveSettings, resumed])
 
   const writeAccount = accounts.write
   const accountList = accounts.items
@@ -356,7 +279,7 @@ function useBackendNetWorth(): NetWorthApi {
     links: linkList,
     holdings: holdings.items,
     loadHoldings: holdings.load,
-    ready: accountsReady && balancesReady && linksReady && settingsReady,
+    ready: accounts.ready && balances.ready && links.ready && settings.ready,
     addAccount,
     updateAccount,
     saveBalance,

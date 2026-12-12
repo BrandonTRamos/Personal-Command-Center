@@ -1,20 +1,13 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { TodayDial } from '../components/TodayDial'
 import { UpNext } from '../components/UpNext'
-import { EventSheet } from '../components/EventSheet'
 import { ResearchChip } from '../components/ResearchChip'
-import type { NewResearch } from '../lib/notes'
 import { LaterButton } from '../components/LaterButton'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
-import type { Tab } from '../components/TabBar'
-import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { eventColors, mergedAttr } from '../lib/calendars'
-import { addDays, dayDiff, fullDate, greeting, headerDate, toISODate } from '../lib/dates'
-import { dayPhrase, dayProgress, dayTitle, shownDay } from '../lib/dayView'
-import { isOutOfOffice } from '../lib/daySummary'
-import { useDayOffset } from '../lib/useDayOffset'
-import { useNow } from '../lib/now'
+import { dayDiff, fullDate, greeting, headerDate } from '../lib/dates'
+import { dayPhrase, dayProgress } from '../lib/dayView'
 import { BriefActionSheet, BriefCheck, BriefHead, BriefSource, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
@@ -22,76 +15,32 @@ import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
-import { NotesButton, NotesSheet } from '../components/TaskNotes'
-import { isOverdue, taskNotes } from '../lib/tasks'
-import { TaskDueTag } from '../components/TaskDueTag'
-import { timeLabel } from '../lib/taskTime'
-import type { Brief } from '../lib/useSummaries'
-import { useJustDone } from '../lib/useJustDone'
-import { isWaiting } from '../lib/waiting'
+import { NotesButton } from '../components/TaskNotes'
+import { taskNotes } from '../lib/tasks'
+import { useToday, type TodayProps } from '../lib/useToday'
+import { TodayTaskTime } from '../components/TaskDueTag'
 import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
 
 const ROW = 44
 
-type Props = {
-  /** Research and follow-up answers not yet opened (newResearch), beside Add task. */
-  research: NewResearch[]
-  onOpenResearch: () => void
-  tasks: Task[]
-  events: CalendarEvent[]
-  onToggle: (id: string) => void
-  onNavigate: (tab: Tab) => void
-  /** `due` (`YYYY-MM-DD`) is the day being shown, when it isn't today. */
-  onAdd: (due?: string) => void
-  onOpen: (id: string) => void
-  briefings: Briefing[]
-  onOpenBriefing: (id: string) => void
-  brief: Brief
-  /** Moves a task to another day (`YYYY-MM-DD`). */
-  onReschedule: (id: string, due: string) => void
-  onSetWaiting: (id: string, waiting: Waiting | null) => void
-}
-
-export function TodayDesktop({
-  research,
-  onOpenResearch,
-  tasks,
-  events: calendarEvents,
-  onToggle,
-  onNavigate,
-  onAdd,
-  onOpen,
-  briefings,
-  onOpenBriefing,
-  brief: briefApi,
-  onReschedule,
-  onSetWaiting,
-}: Props) {
-  const now = useNow()
-  // Work out-of-office blocks ("OOO") stay on Calendar but not here.
-  const allEvents = calendarEvents.filter((e) => !isOutOfOffice(e))
-  // Tasks and events show today, or another day stepped to with the arrows (back to today when the app is reopened).
-  const [offset, setOffset] = useDayOffset()
+export function TodayDesktop(props: TodayProps) {
+  const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief: briefApi, research, onOpenResearch } = props
+  const {
+    now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title,
+    addTask, completeTask, justDone, undoDone, later, eventSheet, notesSheet,
+  } = useToday(props)
   // Which way the day slid, for the slide-in animation.
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
-  const day = shownDay(now, offset)
-  const dayKey = toISODate(day)
-  const isToday = offset === 0
-  const title = dayTitle(day, now)
   const goTo = (next: number) => {
     setSlide(next > offset ? 'next' : 'prev')
     setOffset(next)
   }
   const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
-  const justDone = useJustDone()
-  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
-  const [notesFor, setNotesFor] = useState<string | null>(null)
-  const withNotes = tasks.find((t) => t.id === notesFor)
   // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
   const actionItem = brief.find((b) => b.id === actionId)
 
-  const dayEvents = allEvents.filter((e) => e.date === dayKey).sort((a, b) => a.start - b.start)
+  const dayEvents = useMemo(() => allEvents.filter(e => e.date === dayKey).sort((a, b) => a.start - b.start), [allEvents, dayKey])
   // All-day events sit above the hourly timeline instead of in it.
   const allDay = dayEvents.filter((e) => e.allDay)
   const events = dayEvents.filter((e) => !e.allDay)
@@ -100,22 +49,7 @@ export function TodayDesktop({
   const nowAt = isToday ? nowPercent(now, first, last) : null
   const slots = layoutDay(events)
 
-  const { shown, done, total, overdue } = dayProgress(tasks, day, now)
-  const addTask = () => onAdd(isToday ? undefined : dayKey)
-
-  const completeTask = (t: Task) => {
-    onToggle(t.id)
-    justDone.remember(t)
-  }
-  // The button does what the phone's swipe left does: to tomorrow from today, else to the day after the one shown.
-  // A waiting task here is due a follow-up, so that's what moves.
-  const nextDay = toISODate(addDays(isToday ? now : day, 1))
-  const later = (t: Task) =>
-    isWaiting(t) ? onSetWaiting(t.id, { on: t.waitingOn ?? '', followUp: nextDay }) : onReschedule(t.id, nextDay)
-  const undoDone = () => {
-    if (justDone.task) onToggle(justDone.task.id)
-    justDone.forget()
-  }
+  const { shown, done, total, overdue } = useMemo(() => dayProgress(tasks, day, now), [tasks, day, now])
 
   return (
     <div className="dt-content today-desktop">
@@ -197,13 +131,7 @@ export function TodayDesktop({
                     </RowOpen>
                     <span className="tb-tags">
                       <FollowUpTag task={t} now={now} compact />
-                      {isOverdue(t, now) ? (
-                        <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />
-                      ) : t.dueTime && !isWaiting(t) && (
-                        <span className="row-time" data-overdue={isOverdue(t, now)}>
-                          {timeLabel(t.dueTime)}
-                        </span>
-                      )}
+                      <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
                       <ReminderTag task={t} compact />
                       <RepeatTag task={t} compact />
                       <PriorityTag task={t} />
@@ -216,7 +144,7 @@ export function TodayDesktop({
                 {shown.length === 0 && (
                   <div className="empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
                 )}
-                <TaskDoneUndo task={justDone.task} onUndo={undoDone} />
+                <TaskDoneUndo task={justDone} onUndo={undoDone} />
               </div>
               <div className="dt-card-foot">
                 <button type="button" className="link" onClick={addTask}>
@@ -302,7 +230,7 @@ export function TodayDesktop({
           <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
         </div>
       </div>
-      {openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />}
+      {eventSheet}
       {actionItem && (
         <BriefActionSheet
           item={actionItem}
@@ -317,16 +245,7 @@ export function TodayDesktop({
           onClose={() => setActionId(null)}
         />
       )}
-      {withNotes && (
-        <NotesSheet
-          task={withNotes}
-          onClose={() => setNotesFor(null)}
-          onEdit={() => {
-            setNotesFor(null)
-            onOpen(withNotes.id)
-          }}
-        />
-      )}
+      {notesSheet}
     </div>
   )
 }

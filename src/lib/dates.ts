@@ -24,6 +24,9 @@ export function fromISODate(s: string): Date {
   return new Date(y, m - 1, d)
 }
 
+/** Calendar-day index independent of local daylight saving transitions. */
+export const dayNumber = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / MS_PER_DAY
+
 /** Whole days from `from` to `to` (negative if `to` is earlier). */
 export function dayDiff(from: Date, to: Date): number {
   return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / MS_PER_DAY)
@@ -44,21 +47,30 @@ export function greeting(now: Date): string {
 
 const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', opts)
 
+export const clockTime = fmt({ hour: 'numeric', minute: '2-digit' }).format
+const fYear = fmt({ month: 'short', day: 'numeric', year: 'numeric' })
 const fWeekdayShort = fmt({ weekday: 'short' })
 const fWeekdayLong = fmt({ weekday: 'long' })
 const fMonthDay = fmt({ month: 'short', day: 'numeric' })
 const fMonthLong = fmt({ month: 'long' })
-const fMonthShort = fmt({ month: 'short' })
 const fFull = fmt({ weekday: 'long', month: 'long', day: 'numeric' })
 const fHeader = fmt({ weekday: 'short', month: 'short', day: 'numeric' })
 
 export const weekdayShort = (d: Date) => fWeekdayShort.format(d)
 export const weekdayLong = (d: Date) => fWeekdayLong.format(d)
 export const monthDay = (d: Date) => fMonthDay.format(d)
+/** Include the year for earlier or later years. */
+export const shortDay = (date: string, today: string) =>
+  (date.slice(0, 4) === today.slice(0, 4) ? fMonthDay : fYear).format(fromISODate(date))
+
+/** House dates can also come from older imported rows. Keep the original invalid-date fallback. */
+export function houseDate(date: string, today?: string) {
+  const day = new Date(date + 'T12:00:00')
+  return Number.isNaN(day.getTime()) ? 'Invalid Date' : (date.slice(0, 4) === today?.slice(0, 4) ? fMonthDay : fYear).format(day)
+}
+
 /** "November" */
 export const monthLong = (d: Date) => fMonthLong.format(d)
-/** "Nov" */
-export const monthShort = (d: Date) => fMonthShort.format(d)
 /** "Tue, Oct 20" */
 export const headerDate = (d: Date) => fHeader.format(d)
 /** "Tuesday, October 20" */

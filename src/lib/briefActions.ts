@@ -1,4 +1,5 @@
 // What can be done with a brief item besides checking it off: turn it into a task, or snooze it.
+import { clockTime } from './dates'
 import type { NewTask, Summary } from '../data/types'
 
 /** What was just taken off the brief, kept for a few seconds so it can be undone. */
@@ -28,8 +29,6 @@ export function undoneItem(cleared: Cleared): Summary {
     : { ...item, completedAt: undefined, taskId: undefined }
 }
 
-const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
-
 /** A snooze choice: `label` in full (the desktop sheet, screen readers), `shortLabel` for the phone's inline chips. */
 export type SnoozeOption = { label: string; shortLabel: string; until: Date }
 
@@ -51,7 +50,7 @@ export function snoozeOptions(now: Date): SnoozeOption[] {
 export function snoozedLabel(until: string, now: Date): string {
   const at = new Date(until)
   const sameDay = at.toDateString() === now.toDateString()
-  return sameDay ? fTime.format(at) : `tomorrow, ${fTime.format(at)}`
+  return sameDay ? clockTime(at) : `tomorrow, ${clockTime(at)}`
 }
 
 /** The task made from a brief item: its text as the title (in full in the description if long), and its links. */

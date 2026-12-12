@@ -4,7 +4,7 @@ import type { Account, Balance, Note, NoteFollowUp, Order, OrderStatus, Task } f
 import { deployInfo, isDeploying, latestJob, type AmplifyApp } from './amplifyApps'
 import { healthInfo, isChanging, money, periodDays, sumDays, type CostSnapshot, type Instance } from './aws'
 import { isBooked } from './booking'
-import { MAINTENANCE_JOB_COUNT, maintenanceGroups, maintenanceSections } from './maintenance'
+import { MAINTENANCE_JOB_COUNT, maintenanceGroups, sectionsForGroups } from './maintenance'
 import { isClosed, staleBanner } from './netWorth'
 import { newResearch, researchQueue, shownNotes } from './notes'
 import { ordersSummary, outstandingGroups } from './orders'
@@ -49,7 +49,7 @@ export function houseHubSummary(allTasks: Task[], today: string): HouseHubSummar
   const groups = maintenanceGroups(allTasks)
   if (!groups.length) return { subtitle: `Import ${MAINTENANCE_JOB_COUNT} maintenance jobs`, badge: null }
   const active = groups.filter((g) => !g.archived)
-  const sections = maintenanceSections(allTasks, today)
+  const sections = sectionsForGroups(groups, today)
   const overdue = sections.overdue.length
   const dueToday = sections.today.length
   const needsDates = sections.needsScheduling.length

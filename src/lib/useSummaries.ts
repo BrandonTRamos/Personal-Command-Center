@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useUndoWindow } from './useJustDone'
 import { mockSummaries } from '../data/mock'
+import type { Schema } from '../../amplify/data/resource'
 import type { NewTask, Summary } from '../data/types'
 import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
 import { toISODate } from './dates'
-import { useOptimisticList } from './useOptimistic'
-import { useResumeCount } from './resume'
-import { splashLoaded } from './splash'
-import { useSavedCopy } from './useSavedCopy'
+import { liveList } from './useLiveList'
 
 export type Brief = {
   /** Items showing now: today's and any snoozed into today, not checked off or still snoozed. Oldest first. */
@@ -32,29 +31,6 @@ export type BriefTasks = {
   remove: (id: string) => void
 }
 
-const UNDO_MS = 8000
-
-/** Remembers the last cleared item briefly so the UI can offer Undo. */
-function useUndoWindow() {
-  const [cleared, setCleared] = useState<Cleared | null>(null)
-  const timer = useRef<number | undefined>(undefined)
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  const remember = useCallback((entry: Cleared) => {
-    window.clearTimeout(timer.current)
-    setCleared(entry)
-    timer.current = window.setTimeout(() => setCleared(null), UNDO_MS)
-  }, [])
-
-  const forget = useCallback(() => {
-    window.clearTimeout(timer.current)
-    setCleared(null)
-  }, [])
-
-  return { cleared, remember, forget }
-}
-
 const oldestFirst = (a: Summary, b: Summary) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
 const localDate = (iso: string) => toISODate(new Date(iso))
 
@@ -67,7 +43,7 @@ function visible(items: Summary[], now: Date): Summary[] {
 
 function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   const [items, setItems] = useState<Summary[]>(() => mockSummaries(now))
-  const { cleared, remember, forget } = useUndoWindow()
+  const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
   const patch = useCallback(
     (id: string, change: Partial<Summary>) =>
       setItems((prev) => prev.map((s) => (s.id === id ? { ...s, ...change } : s))),
@@ -118,45 +94,26 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   return { brief, doneCount, cleared, complete, makeTask, snooze, undo }
 }
 
-// Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
-// A cold start shows the brief saved on this device for today until the live query answers (useSavedCopy).
-function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
-  const date = toISODate(now)
-  const { saved, accept } = useSavedCopy<Summary>('brief', date)
-  const { items, receive, write } = useOptimisticList<Summary>(() => saved ?? [])
-  const { cleared, remember, forget } = useUndoWindow()
-  const resumed = useResumeCount()
+const useSummaryList = liveList(
+  'brief', 'Summary',
+  date => client!.models.Summary.observeQuery(paged({ filter: briefDayFilter(date) })),
+  (items: Schema['Summary']['type'][]) => items.map((s): Summary => ({
+    id: s.id,
+    date: s.date,
+    source: s.source,
+    text: s.text,
+    completedAt: s.completedAt ?? undefined,
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
+    links: (s.links ?? []).flatMap((l) => (l ? [{ label: l.label, url: l.url }] : [])),
+    snoozedUntil: s.snoozedUntil ?? undefined,
+    taskId: s.taskId ?? undefined,
+  })),
+)
 
-  useEffect(() => {
-    const sub = client!.models.Summary.observeQuery(paged({ filter: briefDayFilter(date) })).subscribe({
-      next: ({ items, isSynced }) => {
-        splashLoaded('brief')
-        const list = accept(
-          () =>
-            items.map((s): Summary => ({
-            id: s.id,
-            date: s.date,
-            source: s.source,
-            text: s.text,
-            completedAt: s.completedAt ?? undefined,
-            createdAt: s.createdAt,
-            updatedAt: s.updatedAt,
-            links: (s.links ?? []).flatMap((l) => (l ? [{ label: l.label, url: l.url }] : [])),
-            snoozedUntil: s.snoozedUntil ?? undefined,
-            taskId: s.taskId ?? undefined,
-          })),
-          isSynced,
-          date,
-        )
-        if (list) receive(list)
-      },
-      error: (err) => {
-        splashLoaded('brief')
-        console.error('Summary subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [accept, date, receive, resumed])
+function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
+  const { items, write } = useSummaryList(toISODate(now))
+  const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
 
   const find = useCallback((id: string) => items.find((s) => s.id === id), [items])
 

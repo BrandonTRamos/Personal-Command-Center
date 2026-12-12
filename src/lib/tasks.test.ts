@@ -23,6 +23,7 @@ import {
   sortCompleted,
   sortTasks,
   taskCategories,
+  taskList,
   taskMeta,
   taskNotes,
 } from './tasks'
@@ -30,6 +31,25 @@ import {
 // Thursday, Oct 22, 2026, mid-morning.
 const now = new Date(2026, 9, 22, 10, 0)
 const task = (o: Partial<Task>): Task => ({ id: 't', title: 'T', due: null, done: false, ...o })
+
+describe('taskList', () => {
+  const tasks = [
+    task({ id: 'tomorrow', due: '2026-10-23' }),
+    task({ id: 'done', done: true, waitingSince: '2026-10-01' }),
+    task({ id: 'today', due: '2026-10-22', dueTime: '09:00' }),
+    task({ id: 'waiting', due: '2026-09-01', waitingSince: '2026-10-01', followUp: '2026-10-22' }),
+    task({ id: 'past', due: '2026-10-21' }),
+  ]
+  it('counts all tasks before filtering and groups only the visible rows', () => {
+    const list = taskList(tasks, now, 'upcoming', t => t.id !== 'today')
+    expect(list.summary).toBe('3 open · 2 overdue · 1 waiting')
+    expect(list.followUps).toBe(1)
+    expect(list.pool).toHaveLength(3)
+    expect(list.groups.map(g => g.name)).toEqual(['Overdue', 'Tomorrow'])
+    expect(taskList(tasks, now, 'waiting', () => true).groups).toEqual([{ name: 'Follow up', items: [tasks[3]] }])
+    expect(taskList(tasks, now, 'done', () => true).groups).toEqual([{ name: 'Done', items: [tasks[1]] }])
+  })
+})
 
 describe('groupOf', () => {
   it.each([

@@ -18,6 +18,12 @@ const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
 describe('day summary', () => {
   const afternoon = new Date(2026, 10, 10, 13, 40)
 
+  it('preserves the original order for tied future starts and prefers the last tied running event', () => {
+    const events = ['first', 'second'].map(id => event({ id, start: 810, end: 855 }))
+    expect(upNext(events, '2026-11-10', new Date(2026, 10, 10, 13))?.event.id).toBe('first')
+    expect(upNext(events, '2026-11-10', afternoon)?.event.id).toBe('second')
+  })
+
   it('names the part of the day', () => {
     expect([9, 13, 19].map((h) => partOfDay(new Date(2026, 10, 10, h)))).toEqual(['morning', 'afternoon', 'evening'])
   })

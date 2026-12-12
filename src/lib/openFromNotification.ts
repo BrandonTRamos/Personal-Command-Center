@@ -29,24 +29,6 @@ export function targetIn(url: string, origin?: string): NotificationTarget | nul
 /** What the app was opened for, if a notification opened it. */
 export const targetFromUrl = () => targetIn(location.href)
 
-/** The note the app was opened for, if any. */
-export const noteFromUrl = () => {
-  const target = targetFromUrl()
-  return target && 'note' in target ? target.note : null
-}
-
-/** The House Job the app was opened for (a booked push), if any. */
-export const houseFromUrl = () => {
-  const target = targetFromUrl()
-  return target && 'house' in target ? target.house : null
-}
-
-/** The briefing the app was opened for, if any. */
-export const briefingFromUrl = () => {
-  const target = targetFromUrl()
-  return target && 'briefing' in target ? target.briefing : null
-}
-
 /** Calls `onOpen` when a notification is tapped while the app is open. Also tidies the URL. */
 export function useOpenFromNotification(onOpen: (target: NotificationTarget) => void) {
   const latest = useRef(onOpen)

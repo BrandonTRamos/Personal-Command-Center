@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import type { Task, Waiting } from '../data/types'
-import { useSheet } from '../lib/useSheet'
+import { Sheet } from './Sheet'
 import { canMoveToWaiting } from '../lib/booking'
 import { isWaiting, WAITING_ON_MAX, waitingFor } from '../lib/waiting'
 import { StopwatchIcon } from './Icons'
@@ -92,7 +92,6 @@ type SheetProps = {
 
 /** The waiting fields on their own: saving moves the task to Waiting (or updates it); Back to open undoes that. */
 export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
-  const sheetRef = useSheet(onClose)
   const waiting = isWaiting(task)
   const [on, setOn] = useState(task.waitingOn ?? '')
   const [followUp, setFollowUp] = useState(task.followUp ?? '')
@@ -104,52 +103,42 @@ export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <form
-        ref={sheetRef}
-        className="sheet task-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Waiting: ${task.title}`}
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-      >
-        <div className="stack-4">
-          <h2>{waiting ? 'Waiting' : 'Move to Waiting'}</h2>
-          <div className="muted-13">{task.title}</div>
-        </div>
-        <WaitingFields
-          id="waiting"
-          task={task}
-          now={now}
-          on={on}
-          onOn={setOn}
-          followUp={followUp}
-          onFollowUp={setFollowUp}
-          autoFocus={!waiting}
-        />
-        <div className="sheet-actions">
-          {waiting ? (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                onSave(task.id, null)
-                onClose()
-              }}
-            >
-              Back to open
-            </button>
-          ) : (
-            <button type="button" className="btn" onClick={onClose}>
-              Cancel
-            </button>
-          )}
-          <button type="submit" className="btn primary">
-            {waiting ? 'Save' : 'Move to Waiting'}
+    <Sheet label={`Waiting: ${task.title}`} onClose={onClose} className="task-sheet" onSubmit={submit}>
+      <div className="stack-4">
+        <h2>{waiting ? 'Waiting' : 'Move to Waiting'}</h2>
+        <div className="muted-13">{task.title}</div>
+      </div>
+      <WaitingFields
+        id="waiting"
+        task={task}
+        now={now}
+        on={on}
+        onOn={setOn}
+        followUp={followUp}
+        onFollowUp={setFollowUp}
+        autoFocus={!waiting}
+      />
+      <div className="sheet-actions">
+        {waiting ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              onSave(task.id, null)
+              onClose()
+            }}
+          >
+            Back to open
           </button>
-        </div>
-      </form>
-    </div>
+        ) : (
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+        )}
+        <button type="submit" className="btn primary">
+          {waiting ? 'Save' : 'Move to Waiting'}
+        </button>
+      </div>
+    </Sheet>
   )
 }

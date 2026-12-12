@@ -69,7 +69,7 @@ export async function states(browser, root, version, options) {
   const result = await build({
     stdin: { resolveDir: root, loader: 'jsx', contents: entry },
     write: false, bundle: true, outdir: 'out', jsx: 'automatic', loader: { '.woff2': 'dataurl', '.svg': 'dataurl' },
-    define: { 'import.meta.env.MODE': '"production"' },
+    define: { 'import.meta.env.MODE': '"production"', 'import.meta.env.CONFIGURED_BUILD': 'true' },
     plugins: [{ name: 'local-services', setup(plugin) {
       plugin.onLoad({ filter: /\/src\/lib\/backend\.ts$/ }, () => ({ contents: data }))
       plugin.onResolve({ filter: /^aws-amplify\/auth$/ }, () => ({ path: 'auth', namespace: 'fixture' }))

@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { HomeFact, Task, Vendor } from '../data/types'
 import type { TaskApi } from '../lib/useTasks'
 import type { HomeFactsApi } from '../lib/useHomeFacts'
 import type { VendorsApi } from '../lib/useVendors'
 import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/vendors'
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
-import { toISODate } from '../lib/dates'
+import { monthLong, toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
-import { MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from '../lib/maintenance'
+import { MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceDate, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, sectionsForGroups, missingJobs, type MaintenanceGroup } from '../lib/maintenance'
 import { checklistFilterChips, houseHero, houseSetupPrompt, houseSummary, rowCallVendor, rowMetaLine, rowStatusPills, seasonalRhythm, type ChecklistFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
+import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
 import { CalendarIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon, SparkIcon, WrenchIcon } from '../components/Icons'
@@ -43,7 +44,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const now = useNow()
   const today = toISODate(now)
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
-  const sections = useMemo(() => maintenanceSections(api.tasks, today), [api.tasks, today])
+  const sections = useMemo(() => sectionsForGroups(groups, today), [groups, today])
   const history = useMemo(() => maintenanceHistory(api.tasks), [api.tasks])
   const [view, setView] = useState<View>('upcoming')
   const [filter, setFilter] = useState<ChecklistFilter>('active')
@@ -57,7 +58,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   }
   const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState(false)
-  const [justDone, setJustDone] = useState<Task | null>(null)
+  const { value: justDone, remember: setJustDone, forget: forgetJustDone } = useUndoWindow<Task>()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The Home view's fact sheet: 'new' to add one, else the fact being edited; and the fact waiting on Remove's confirmation.
   const [editingFact, setEditingFact] = useState<HomeFact | 'new' | null>(null)
@@ -69,17 +70,11 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const [removingVendor, setRemovingVendor] = useState<Vendor | null>(null)
   const vendorList = useMemo(() => sortVendors(vendors.vendors), [vendors.vendors])
   const vendorJobs = (vendor: Vendor) => jobsUsingVendor(groups, vendor.id)
-  const missing = maintenanceSeed(today).filter(t => !api.tasks.some(existing => existing.maintenanceId === t.id)).length
+  const missing = useMemo(() => missingJobs(groups), [groups])
   const active = groups.filter(g => !g.archived)
   const openTask = api.tasks.find(t => t.id === openId)
   const selected = openTask ?? (desktop ? (sections.overdue[0] ?? sections.today[0] ?? sections.coming[0] ?? sections.needsScheduling[0])?.current : undefined)
   const selectedGroup = selected && groups.find(g => g.id === selected.maintenanceId)
-
-  useEffect(() => {
-    if (!justDone) return
-    const timer = window.setTimeout(() => setJustDone(null), 8000)
-    return () => window.clearTimeout(timer)
-  }, [justDone])
 
   const startImport = async () => {
     setBusy(true); setImportError(false)
@@ -126,7 +121,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
           {missing > 0 && <div className="house-partial" role="status"><span>{MAINTENANCE_JOB_COUNT - missing} of {MAINTENANCE_JOB_COUNT} imported.</span><button type="button" className="btn ghost" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import remaining items'}</button></div>}
           <section className="house-hero" data-clear={hero.clear}>
             <img src={landscape} alt="" />
-            <div className="house-month">{now.toLocaleString('en-US', { month: 'long' })} upkeep</div>
+            <div className="house-month">{monthLong(now)} upkeep</div>
             <h2>{hero.headline}</h2><p>{hero.detail}</p>
             {rhythm && <div className="house-rhythm">
               <div className="house-rhythm-head"><span>{rhythm.label} · {rhythm.done} of {rhythm.total} done</span><b>{rhythm.percent}%</b></div>
@@ -162,7 +157,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
           </div>}
         </>}
         {importError && <p className="maintenance-validation" role="alert">Some items could not be imported. Retry to add missing items; saved work is kept.</p>}
-        <TaskDoneUndo task={justDone} onUndo={() => { if (justDone) void api.maintenance.undo(justDone.id).then(ok => { if (ok) setJustDone(null) }) }} />
+        <TaskDoneUndo task={justDone} onUndo={() => { if (justDone) void api.maintenance.undo(justDone.id).then(ok => { if (ok) forgetJustDone() }) }} />
       </div>
       {desktop && groups.length > 0 && <aside className="house-side">
         {view !== 'home' && !openTask && <>

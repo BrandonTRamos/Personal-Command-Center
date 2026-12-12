@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import type { Priority, Task, TaskPatch } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
@@ -6,7 +6,7 @@ import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { addedLabel, priorityOf, skipNext } from '../lib/tasks'
-import { useSheet } from '../lib/useSheet'
+import { Sheet, SaveActions } from './Sheet'
 import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
@@ -28,7 +28,6 @@ type Props = {
 }
 
 export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories }: Props) {
-  const sheetRef = useSheet(onClose)
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.description ?? '')
   const [due, setDue] = useState(task.due ?? '')
@@ -43,9 +42,10 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   const now = useNow()
   const today = toISODate(now)
   const [repeat, setRepeat] = useState(() => stateFor(task.repeat, task.repeatFrom, task.due ?? today))
-  const repeatCheck = checkRepeat(repeat, due || today)
+  const anchor = due || today
+  const repeatCheck = useMemo(() => checkRepeat(repeat, anchor), [repeat, anchor])
   // Offered for the saved schedule; changes in the form apply once saved.
-  const skipTo = !task.done && skipNext(task, today)
+  const skipTo = useMemo(() => !task.done && skipNext(task, today), [task, today])
   const added = addedLabel(task, now)
   const links = findLinks(title, notes, task.note)
 
@@ -70,133 +70,97 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <form
-        ref={sheetRef}
-        className="sheet wide task-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Task details"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-      >
-        <div className="sheet-head">
-          <h2>Task</h2>
-          {task.source && <span className="tag">{task.source}</span>}
-          <button
-            type="button"
-            className="btn task-done-btn"
-            aria-pressed={task.done}
-            onClick={() => {
-              onToggle(task.id)
-              onClose()
-            }}
-          >
-            {task.done ? 'Mark not done' : 'Mark done'}
-          </button>
-        </div>
-        {added && <div className="muted-13">Added {added}</div>}
-        <label className="field-label">
-          Title
-          <input className="field" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        {!task.done && (
-          <div className="field-label">
-            Status
-            <div className="segmented" role="group" aria-label="Status">
-              <button type="button" aria-pressed={!waiting} onClick={() => setWaiting(false)}>
-                Open
-              </button>
-              <button type="button" aria-pressed={waiting} onClick={() => setWaiting(true)}>
-                Waiting on someone
-              </button>
-            </div>
-          </div>
-        )}
-        {!task.done && waiting && (
-          <WaitingFields
-            id="task"
-            task={task}
-            now={now}
-            on={waitingOn}
-            onOn={setWaitingOn}
-            followUp={followUp}
-            onFollowUp={setFollowUp}
-          />
-        )}
-        <label className="field-label">
-          Notes
-          <textarea
-            className="field"
-            rows={4}
-            placeholder="Details, links, anything worth remembering"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </label>
+    <Sheet label="Task details" onClose={onClose} className="wide task-sheet" onSubmit={submit}>
+      <div className="sheet-head">
+        <h2>Task</h2>
+        {task.source && <span className="tag">{task.source}</span>}
+        <button
+          type="button"
+          className="btn task-done-btn"
+          aria-pressed={task.done}
+          onClick={() => {
+            onToggle(task.id)
+            onClose()
+          }}
+        >
+          {task.done ? 'Mark not done' : 'Mark done'}
+        </button>
+      </div>
+      {added && <div className="muted-13">Added {added}</div>}
+      <label className="field-label">
+        Title
+        <input className="field" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      {!task.done && (
         <div className="field-label">
-          <label htmlFor="task-due">Due</label>
-          <div className="qa-due">
-            <input
-              id="task-due"
-              className="field"
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-            />
-            <button type="button" className="btn qa-nodate" aria-pressed={due === ''} onClick={() => setDue('')}>
-              No date
+          Status
+          <div className="segmented" role="group" aria-label="Status">
+            <button type="button" aria-pressed={!waiting} onClick={() => setWaiting(false)}>
+              Open
+            </button>
+            <button type="button" aria-pressed={waiting} onClick={() => setWaiting(true)}>
+              Waiting on someone
             </button>
           </div>
         </div>
-        <DueTimeFields id="task" due={due} time={time} onTime={setTime} reminder={reminder} onReminder={setReminder} />
-        <RepeatField id="task" state={repeat} onChange={setRepeat} due={due} />
-        {skipTo && (
-          <button
-            type="button"
-            className="link-btn repeat-skip"
-            onClick={() => {
-              onSkip(task.id)
-              onClose()
-            }}
-          >
-            Skip this one · next is {weekdayShort(fromISODate(skipTo.due))}, {monthDay(fromISODate(skipTo.due))}
-          </button>
-        )}
+      )}
+      {!task.done && waiting && (
+        <WaitingFields
+          id="task"
+          task={task}
+          now={now}
+          on={waitingOn}
+          onOn={setWaitingOn}
+          followUp={followUp}
+          onFollowUp={setFollowUp}
+        />
+      )}
+      <label className="field-label">
+        Notes
+        <textarea
+          className="field"
+          rows={4}
+          placeholder="Details, links, anything worth remembering"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+      </label>
+      <DueTimeFields id="task" due={due} onDue={setDue} time={time} onTime={setTime} reminder={reminder} onReminder={setReminder} />
+      <RepeatField id="task" state={repeat} onChange={setRepeat} anchor={anchor} check={repeatCheck} />
+      {skipTo && (
+        <button
+          type="button"
+          className="link-btn repeat-skip"
+          onClick={() => {
+            onSkip(task.id)
+            onClose()
+          }}
+        >
+          Skip this one · next is {weekdayShort(fromISODate(skipTo.due))}, {monthDay(fromISODate(skipTo.due))}
+        </button>
+      )}
+      <div className="field-label">
+        Priority
+        <PriorityPicker value={priority} onChange={setPriority} />
+      </div>
+      <CategoryField id="task" value={category} onChange={setCategory} suggestions={categories} />
+      {links.length > 0 && (
         <div className="field-label">
-          Priority
-          <PriorityPicker value={priority} onChange={setPriority} />
-        </div>
-        <CategoryField id="task" value={category} onChange={setCategory} suggestions={categories} />
-        {links.length > 0 && (
-          <div className="field-label">
-            Links
-            <div className="link-list">
-              {links.map((l) => (
-                <a
-                  key={l.href}
-                  className="inline-link"
-                  {...linkAttrs(l.href, isAppleMobile())}
-                >
-                  {l.text}
-                </a>
-              ))}
-            </div>
+          Links
+          <div className="link-list">
+            {links.map((l) => (
+              <a
+                key={l.href}
+                className="inline-link"
+                {...linkAttrs(l.href, isAppleMobile())}
+              >
+                {l.text}
+              </a>
+            ))}
           </div>
-        )}
-        <div className="sheet-actions">
-          <button type="button" className="btn danger-outline" onClick={onDelete}>
-            Delete
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
-            Save
-          </button>
         </div>
-      </form>
-    </div>
+      )}
+      <SaveActions onClose={onClose} onDelete={onDelete} disabled={!title.trim() || !repeatCheck.ok}>Save</SaveActions>
+    </Sheet>
   )
 }
