@@ -21,21 +21,24 @@ const offered = [0, 1, 2, 3].map(i => `choices[${i}].id = :choice`).join(' OR ')
 
 export function decisionHandler(db: DynamoDBClient, table: string | undefined, clock = () => new Date()) {
   return async ({ identity, arguments: input }: Event) => {
-    if (!identity?.sub || identity.claims?.sub !== identity.sub) throw new Error('Sign in to answer')
+    if (!identity?.sub || identity.claims?.sub !== identity.sub) throw new Error('Sign in to respond')
     if (!table) throw new Error('Decision table is not configured')
     const { id, createdAt, revision, action, choiceId } = input
-    if (action !== 'answer' || !choiceId || revision < 0) throw new Error('Invalid decision response')
+    const valid = action === 'answer' ? !!choiceId : action === 'dismiss' && choiceId == null
+    if (!valid || revision < 0) throw new Error('Invalid decision response')
     const now = clock().toISOString()
+    const outcome = choiceId ? 'choiceId = :choice, answeredAt = :now' : 'dismissedAt = :now'
     let row
     try {
       const result = await db.send(new UpdateItemCommand({
         TableName: table, Key: { id: { S: id } },
-        UpdateExpression: 'SET choiceId = :choice, answeredAt = :now, updatedAt = :now, #rev = :next',
-        ConditionExpression: `${pending} AND (${offered})`,
+        UpdateExpression: `SET ${outcome}, updatedAt = :now, #rev = :next`,
+        ConditionExpression: choiceId ? `${pending} AND (${offered})` : pending,
         ExpressionAttributeNames: { '#rev': 'revision' },
         ExpressionAttributeValues: {
           ':revision': { N: String(revision) }, ':zero': { N: '0' }, ':null': { S: 'NULL' },
-          ':choice': { S: choiceId }, ':now': { S: now }, ':created': { S: createdAt }, ':next': { N: String(revision + 1) },
+          ...(choiceId && { ':choice': { S: choiceId } }),
+          ':now': { S: now }, ':created': { S: createdAt }, ':next': { N: String(revision + 1) },
         },
         ReturnValues: 'ALL_NEW', ReturnValuesOnConditionCheckFailure: 'ALL_OLD',
       }))

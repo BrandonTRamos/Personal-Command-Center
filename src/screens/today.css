@@ -273,7 +273,8 @@
 }
 .brief-answers button:hover { border-color: var(--brief-action); }
 .brief-answers button:focus-visible { outline: 2px solid var(--brief-action); outline-offset: 2px; }
-.brief-answers button:disabled { opacity: .65; }
+.brief-question .brief-pill { min-height: 44px; }
+.brief-question button:disabled { opacity: .65; }
 .brief-notice:not(:empty) { color: var(--brief-action); font-size: 14px; font-weight: 700; padding-block: 6px 12px; }
 .brief-notice[role=alert] { color: inherit; }
 .brief-question .brief-links { row-gap: 10px; margin-block: 5px; }

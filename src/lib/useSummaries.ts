@@ -41,16 +41,21 @@ function useBriefView(items: Summary[], questions: Decision[] | null, now: Date)
   return useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
 }
 
-async function saveAnswer(question: Decision, choiceId: string) {
+type DecisionResponse = { action: 'answer'; choiceId: string } | { action: 'dismiss' }
+
+async function saveResponse(question: Decision, response: DecisionResponse) {
   const { id, createdAt, revision } = question
-  const input = { id, createdAt, revision: revision ?? 0, action: 'answer', choiceId }
+  const input = { id, createdAt, revision: revision ?? 0, ...response }
   if (!backendConfigured) {
     const now = new Date()
     if (Date.parse(question.expiresAt) <= now.getTime()) return { ...question, expired: true }
-    return { ...question, choiceId, answeredAt: now.toISOString(), revision: input.revision + 1, expired: false }
+    const outcome = response.action === 'answer'
+      ? { choiceId: response.choiceId, answeredAt: now.toISOString() }
+      : { dismissedAt: now.toISOString() }
+    return { ...question, ...outcome, revision: input.revision + 1, expired: false }
   }
   const { data, errors } = await client!.mutations.respondToDecision(input)
-  if (errors?.length || !data || data.id !== id || data.createdAt !== createdAt) throw new Error('Answer unconfirmed')
+  if (errors?.length || !data || data.id !== id || data.createdAt !== createdAt) throw new Error('Response unconfirmed')
   return data
 }
 
@@ -59,7 +64,7 @@ async function saveAnswer(question: Decision, choiceId: string) {
 function useResponses(source: Decision[] | null) {
   const [session] = useState(dataSession)
   const [confirmed, setConfirmed] = useState<Record<string, Decision>>({})
-  const [saving, setSaving] = useState<string | null>(null)
+  const [saving, setSaving] = useState<{ id: string; action: DecisionResponse['action'] } | null>(null)
   const busy = useRef(false)
   const { value: notice, remember, forget } = useUndoWindow<{ message: string; error?: boolean }>()
   const questions = useMemo(() => (source ?? []).map(q => {
@@ -71,28 +76,35 @@ function useResponses(source: Decision[] | null) {
     if (backendConfigured && Object.keys(confirmed).length) writeCached('decisions', questions, session)
   }, [confirmed, questions, session])
 
-  async function answer(question: Decision, choiceId: string) {
+  async function respond(question: Decision, response: DecisionResponse) {
     if (busy.current) return
     busy.current = true
-    setSaving(question.id)
+    const description = response.action === 'dismiss' ? 'Dismissal' : 'Answer'
+    setSaving({ id: question.id, action: response.action })
     forget()
     try {
-      const result = await saveAnswer(question, choiceId)
+      const result = await saveResponse(question, response)
       const choice = question.choices.find(c => c.id === result.choiceId)
-      if (result.answeredAt && choice) {
-        setConfirmed(previous => ({ ...previous, [question.id]: { ...question, ...result } }))
-        remember({ message: (choice.id === choiceId ? 'Answer saved · ' : 'Already answered · ') + choice.label })
+      let message: string
+      if (result.dismissedAt) {
+        message = response.action === 'dismiss' ? 'Question dismissed' : 'Question already dismissed'
+      } else if (result.answeredAt && choice) {
+        const selected = response.action === 'answer' && choice.id === response.choiceId
+        message = (selected ? 'Answer saved · ' : 'Already answered · ') + choice.label
       } else {
-        remember({ error: true, message: result.expired ? 'This question expired.' : 'Question changed. Answer not saved.' })
+        remember({ error: true, message: result.expired ? 'This question expired.' : `Question changed. ${description} not saved.` })
+        return
       }
+      setConfirmed(previous => ({ ...previous, [question.id]: { ...question, ...result } }))
+      remember({ message })
     } catch {
-      remember({ error: true, message: 'Answer unconfirmed. Check your connection and reload to see the saved result.' })
+      remember({ error: true, message: `${description} unconfirmed. Check your connection and reload to see the saved result.` })
     } finally {
       busy.current = false
       setSaving(null)
     }
   }
-  return { questions, responses: { answer, saving, notice } }
+  return { questions, responses: { respond, saving, notice } }
 }
 
 function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
