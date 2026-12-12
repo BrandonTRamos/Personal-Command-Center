@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Acceptance criteria
 
@@ -24,3 +24,5 @@ Acceptance criteria
 - `node scripts/radar/decisions.mjs` passed in Chromium and WebKit with fictional data at 375 and 1216 pixels. It checks the local deadline, wrapping choices, links, open count after clearing ordinary items, Undo and reload. A separate simulated subscription supplied a question once, then the device's saved copy restored it after reload with the feed disconnected.
 - `npm test` passed (1,786 tests), as did lint, the Web and iPhone builds, backend TypeScript and the Lambda runtime check. Checked both clients' paths in the interactive architecture diagram. No live AWS data, deployment or physical iPhone was used.
 - Chromium's Radar `08-states.mjs` and `today-replay.mjs` passed, including ordinary Make task, Snooze and Undo. One replay timed out loading the archived baseline. The complete rerun passed.
+
+- 2026-12-12 — PR #113 implements posting and displaying questions. All six acceptance checks passed.
