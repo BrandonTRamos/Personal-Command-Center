@@ -237,7 +237,7 @@ const COMPONENTS = [
     files: ['CHANGELOG.md'],
   },
   {
-    id: 'iphone', name: 'iPhone app', sub: 'Capacitor shell · same screens', group: 'frontend', col: 2, row: 1,
+    id: 'iphone', name: 'iPhone app', sub: 'Capacitor · same screens', group: 'frontend', col: 2, row: 1,
     desc: 'The same web code as the App, built without the service worker, the home-screen install pieces and the Refresh banner, and bundled inside a native shell (Capacitor) named Command. Its page carries the live site\'s content security policy itself, since hosting\'s headers don\'t reach bundled files. It talks to the same Cognito and AppSync as the App, keeps Cognito tokens in the iPhone keychain (TokenItem.swift / TokensPlugin.swift / iphoneSession.ts), checks deployed-commit.txt natively to show a TestFlight update banner (UpdatesPlugin.swift / BuildBanner.tsx), and reaches native code only through the native bridge (src/native/, started via main.tsx → iphoneStart.ts) over our own Swift plugins. Notifications register as an Apple PushDevice row, route cold and live taps to their screens (notificationTaps.ts), clear the icon badge on open/return, track address rotation and clean up completely on sign-out.',
     files: ['capacitor.config.json', 'ios/App/', 'vite.config.ts', 'scripts/iphone/page.ts', 'src/native/', 'src/components/BuildBanner.tsx'],
   },
@@ -263,7 +263,7 @@ const COMPONENTS = [
   },
   {
     id: 'dynamodb', name: 'DynamoDB', sub: 'tables · Task stream', group: 'storage', col: 5, row: 2,
-    desc: 'One table per model: Task, Summary (brief items), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), NetWorthHoldings (an Account\'s Holdings on a day a Fidelity file was uploaded, indexed by Account), NetWorthSettings (single row "default" holding the shared Net worth history start date), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
+    desc: 'One table per model: Task, Summary (brief items), Decision (agent questions), Note, NoteFollowUp (questions about research findings), Order, HomeFact (Home profile facts), Vendor (companies hired for home upkeep), NetWorthAccount and NetWorthBalance (the Net worth page\'s Accounts and their dated Balances), FidelityLink (which Account each Fidelity account number goes to), NetWorthHoldings (an Account\'s Holdings on a day a Fidelity file was uploaded, indexed by Account), NetWorthSettings (single row "default" holding the shared Net worth history start date), Event, CalendarSync, Briefing, BriefingBody, PushDevice, NotificationSettings, NotificationLog, Ec2Instance, AmplifyApp, AwsCost. Task also stores home-maintenance occurrences linked by a stable root ID, with permanent completion history. The Task table streams its changes to task-repeat.',
     files: ['amplify/data/resource.ts'],
   },
   {
@@ -374,7 +374,7 @@ const EDGES = [
   { from: 'actions', to: 'testflight', label: 'signed build', via: [[680, 150], [680, 118], [300, 118]], labelAt: [540, 118] },
   { from: 'testflight', to: 'iphone', label: 'installs', labelAt: [400, 140] },
   { from: 'iphone', to: 'cognito', label: 'sign in', labelAt: [415, 197] },
-  { from: 'iphone', to: 'appsync', label: 'same data API', labelAt: [515, 247] },
+  { from: 'iphone', to: 'appsync', label: 'same data API', labelAt: [465, 246] },
   { from: 'testPush', to: 'apns', label: 'one test push (HTTP/2)' },
 ]
 
@@ -438,8 +438,20 @@ const FEATURES = [
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts'],
   },
   {
+    id: 'decisions', area: 'Today', name: 'Agent questions',
+    what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Only the issuing key can read it through MCP.',
+    edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync'],
+    flow: [
+      'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
+      'An opaque ID binds the issuing key to its request key. AppSync inserts a separate Decision row only if the ID is unused.',
+      'Both layouts subscribe to the read-only model and save a copy for this session. A pending question counts once as open. Only ordinary summaries have a check-off control.',
+      'get_today checks the ID against the caller before including a pending question in decisions.',
+    ],
+    files: ['amplify/data/resource.ts', 'amplify/functions/mcp/decisions.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'src/lib/briefDay.ts', 'src/lib/useSummaries.ts', 'src/components/BriefParts.tsx'],
+  },
+  {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
-    what: 'On the phone, Make task and Snooze pills under each brief item (Snooze opens its choices inline: 1h, 6 PM, Tomorrow 8 AM); on desktop, the "⋯" menu. Either turns the item into a task due today or snoozes it, each with Undo.',
+    what: 'On the phone, Make task and Snooze pills under each ordinary brief item (Snooze opens its choices inline: 1h, 6 PM, Tomorrow 8 AM); on desktop, the "⋯" menu. Either turns the item into a task due today or snoozes it, each with Undo.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
@@ -1073,7 +1085,7 @@ const FEATURES = [
     id: 'get-today', area: 'Agents & settings', name: 'get_today for agents',
     what: 'Agents read today\'s brief, due tasks, waiting tasks and categories so they don\'t duplicate.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
-    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use.'],
+    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use. A separate decisions list contains pending questions from the issuing key.'],
     files: ['amplify/functions/mcp/handler.ts'],
   },
 

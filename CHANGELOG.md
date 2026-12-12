@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-12
 
+### Added
+- Agents can post questions in Your brief. See who asked, compare the options, open reference links and check the deadline in your local time.
+
 ### Behind the scenes
 - Search reuses its work as you type. Desktop Quick add leaves the task list alone while you enter a new task.
 - Calendar, House, Notes and Net worth do less work as your lists and history grow.

@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GetItemCommand } from '@aws-sdk/client-dynamodb'
+import { hashKey } from '../agent-keys/keys'
+import { createKeyAuthenticator } from './access'
+import type { DecisionRecord } from './decisions'
 import { handleRequest, htmlTitle, type Store } from './server'
 import { DEFAULT_SCOPES, RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
 import type { Account, Balance, HoldingsRecord, HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
@@ -8,6 +12,8 @@ import { netWorthChart } from '../../../src/lib/netWorthChart'
 import { memoryMaintenanceStore } from '../../../src/test/memoryMaintenanceStore'
 
 let calls: [string, Record<string, unknown>][] = []
+const decisions = new Map<string, DecisionRecord>()
+let summaries: { id: string; text: string; source: string }[] = []
 let notes: Note[] = []
 let followUps: NoteFollowUp[] = []
 let orders: Order[] = []
@@ -52,7 +58,16 @@ const store: Store = {
     return token === 'good' ? { name: 'Grokbot', scopes: [...TOOL_SCOPES] } : null
   },
   today: () => '2026-10-20',
+  decisions: {
+    async create(input) {
+      if (decisions.has(input.id)) return false
+      decisions.set(input.id, { ...input, createdAt: new Date().toISOString() })
+      return true
+    },
+    async list() { return structuredClone([...decisions.values()]) },
+  },
   async addSummary(input) {
+    summaries.push({ id: 's1', text: input.text, source: input.source })
     calls.push(['summary', input])
     return { id: 's1' }
   },
@@ -101,7 +116,7 @@ const store: Store = {
     return ['Errands', 'Home']
   },
   async getToday(date) {
-    return { date, summaries: [], completedSummaries: [], overdue: [], today: [], waiting: [], taskCategories: ['Errands', 'Home'] }
+    return { date, summaries, completedSummaries: [], overdue: [], today: [], waiting: [], taskCategories: ['Errands', 'Home'] }
   },
   async publishBriefing(input) {
     calls.push(['briefing', input])
@@ -126,6 +141,8 @@ async function tool(name: string, args: Record<string, unknown>) {
 
 beforeEach(() => {
   calls = []
+  decisions.clear()
+  summaries = []
   houseRows.clear()
   factRows.clear()
   factCount = 0
@@ -248,6 +265,175 @@ describe('transport', () => {
     expect(tools).toEqual(['add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order', 'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing', 'record_balance', 'get_net_worth'])
     expect(JSON.parse((await post(rpc('tools/call', { name: 'nope' }))).body).error.code).toBe(-32602)
     expect(JSON.parse((await post(rpc('wat'))).body).error.code).toBe(-32601)
+  })
+})
+
+describe('decisions in Your brief', () => {
+  const choices = [{ id: 'fri', label: 'Friday afternoon' }, { id: 'skip', label: 'Skip this visit' }]
+  const decision = { request_key: 'visit_1', choices, expires_at: '2026-10-21T12:00:00-04:00' }
+  const question = { text: 'Which visit?', decision, links: [{ label: 'Details', url: 'https://example.org/visit' }] }
+  const now = Date.parse('2026-10-20T16:00:00Z')
+  beforeEach(() => {
+    vi.useFakeTimers({ now })
+    return () => { vi.useRealTimers() }
+  })
+
+  it.each([
+    null, false, [], 'ask', {}, { ...decision, request_key: undefined },
+    ...['', 'a b', ' space', 'x'.repeat(65), 123].map(request_key => ({ ...decision, request_key })),
+    ...[undefined, 'yes', [], [choices[0]], [1, 2, 3, 4, 5].map(n => ({ id: String(n), label: 'Option ' + n })), [choices[0], null],
+      [choices[0], { ...choices[1], id: 'fri' }], [choices[0], { id: 'other', label: ' friday AFTERNOON ' }],
+      [choices[0], { id: 'bad id', label: 'No' }], [choices[0], { id: 'x'.repeat(65), label: 'No' }],
+      [choices[0], { id: '', label: 'No' }], [choices[0], { id: 'b', label: '   ' }],
+      [choices[0], { id: 'b', label: 3 }], [choices[0], { id: 'b', label: 'x'.repeat(61) }],
+      [choices[0], { ...choices[1], selected: true }],
+    ].map(choices => ({ ...decision, choices })),
+    { ...decision, choice_id: 'fri' }, { ...decision, status: 'answered' }, { ...decision, owner: 'another' },
+  ].map(value => ({ value })))('refuses malformed questions without posting either kind of item ($value)', async ({ value }) => {
+    expect((await tool('add_summary', { ...question, decision: value })).error).toBeTruthy()
+    expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
+  })
+
+  it.each([
+    undefined, null, 123, 'tomorrow', '2026-10-21', '2026-10-21T12:00:00', '2026-10-21T24:00:00Z',
+    '2026-10-21T12:00:00+25:00', '2026-10-20T16:00:00Z', '2026-10-20T11:59:59-04:00',
+    '2026-10-27T16:00:00.001Z',
+  ])('refuses an invalid or out-of-window deadline %j', async expires_at => {
+    expect((await tool('add_summary', { ...question, decision: { ...decision, expires_at } })).error).toMatch(/expires_at/)
+    expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
+  })
+
+  it('rejects impossible days instead of silently rolling into the following month', async () => {
+    vi.setSystemTime(new Date('2026-02-28T12:00:00Z'))
+    const bad = { ...decision, expires_at: '2026-02-29T14:00:00Z' }
+    expect((await tool('add_summary', { ...question, decision: bad })).error).toMatch(/expires_at/)
+  })
+
+  it('accepts the inclusive limits and returns trimmed labels in the original order', async () => {
+    const full = {
+      request_key: 'X-'.repeat(32), expires_at: '2026-10-27T12:00:00-04:00',
+      choices: [...choices, { id: '_'.repeat(64), label: 'Z'.repeat(60) }, { id: 'A', label: '  A  ' }],
+    }
+    const links = [1, 2, 3].map(i => ({ label: 'Link ' + i, url: 'https://example.org/' + i }))
+    const result = await tool('add_summary', { text: 'x'.repeat(500), links, decision: full })
+    expect(result.error).toBeUndefined()
+    expect((await tool('get_today', {})).result.decisions[0].choices)
+      .toEqual([...choices, full.choices[2], { id: 'A', label: 'A' }])
+  })
+
+  it.each([
+    { text: 'x'.repeat(501) }, { text: '  ' }, { links: Array(4).fill(question.links[0]) },
+    { links: [{ label: 'Open', url: 'javascript:alert(1)' }] },
+    { answer: 'fri' }, { choice_id: 'fri' }, { source: 'Fake agent' },
+  ])('rejects invalid question fields without a fallback summary (%j)', async fields => {
+    expect((await tool('add_summary', { ...question, ...fields })).error).toBeTruthy()
+    expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
+  })
+
+  it('advertises decision inputs and key-specific readback', async () => {
+    const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools
+    const find = (name: string) => tools.find((t: { name: string }) => t.name === name)
+    expect(find('add_summary').inputSchema.properties.decision.required).toEqual(['request_key', 'choices', 'expires_at'])
+    expect(find('get_today').description).toMatch(/decisions.*key/)
+  })
+
+  it('does not advertise a past deadline as pending', async () => {
+    await tool('add_summary', question)
+    vi.setSystemTime(new Date('2026-10-21T16:00:00Z'))
+    const rows = (await tool('get_today', {})).result.decisions
+    expect(rows).not.toContainEqual(expect.objectContaining({ status: 'pending' }))
+  })
+
+  it('requires both scopes on one key and leaves ordinary posting available to a writer', async () => {
+    const call = async (scope: 'add_summary' | 'get_today', args: object) => {
+      const res = await handleRequest({
+        ...store, authenticate: async () => ({ name: 'Helper', scopes: [scope] }),
+      }, { method: 'POST', headers: { authorization: 'Bearer good' },
+        body: JSON.stringify(rpc('tools/call', { name: 'add_summary', arguments: args })) })
+      return JSON.parse(res.body)
+    }
+    expect((await call('get_today', question)).error.code).toBe(-32602)
+    expect((await call('add_summary', question)).result.isError).toBe(true)
+    expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
+    expect((await call('add_summary', { text: 'Mail arrived' })).result.structuredContent)
+      .toEqual({ id: 's1', date: '2026-10-20', source: 'Helper' })
+  })
+
+  it('keeps private diagnostics out of question errors and logs', async () => {
+    const token = 'fictional-diagnostic-token'
+    const broken: Store = {
+      ...store, authenticate: async () => ({ name: 'Helper', scopes: ['get_today', 'add_summary'] }),
+      decisions: { ...store.decisions, async create() { throw new Error(token + hashKey(token)) } },
+    }
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const res = await handleRequest(broken, {
+        method: 'POST', headers: { authorization: 'Bearer ' + token },
+        body: JSON.stringify(rpc('tools/call', { name: 'add_summary', arguments: question })),
+      })
+      expect(JSON.parse(res.body).result.isError).toBe(true)
+      const output = res.body + log.mock.calls.flat().map(String).join(' ')
+      expect(output).not.toContain(token)
+      expect(output).not.toContain(hashKey(token))
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('binds pending questions to the admitted key across same-name agents, revocation and replacement', async () => {
+    const keys = ['issuing-token', 'other-token', 'replacement-token']
+    const revoked = new Set<string>()
+    const authenticate = createKeyAuthenticator({
+      async send(command) {
+        if (!(command instanceof GetItemCommand)) return {}
+        const hash = command.input.Key?.keyHash.S
+        const token = keys.find(key => hashKey(key) === hash)
+        if (!token) return {}
+        return { Item: {
+          keyHash: { S: hash! }, agent: { S: 'Twin' }, expiresAt: { S: '2026-12-01T00:00:00.000Z' },
+          scopes: { SS: ['add_summary', 'get_today'] },
+          ...(revoked.has(token) && { revokedAt: { S: new Date().toISOString() } }),
+        } }
+      },
+    }, 'fictional-keys')
+    const call = async (token: string, name: string, args = {}) => {
+      const res = await handleRequest({ ...store, authenticate }, {
+        method: 'POST', headers: { authorization: 'Bearer ' + token },
+        body: JSON.stringify(rpc('tools/call', { name, arguments: args })),
+      })
+      for (const key of keys) {
+        expect(res.body).not.toContain(key)
+        expect(res.body).not.toContain(hashKey(key))
+      }
+      if (res.statusCode === 401) return 'unauthorized'
+      return JSON.parse(res.body).result.structuredContent
+    }
+    const posted = await call(keys[0], 'add_summary', question)
+    expect((await call(keys[1], 'get_today')).decisions).toEqual([])
+    const other = await call(keys[1], 'add_summary', { ...question, text: 'Another visit?' })
+    expect(other.id).not.toBe(posted.id)
+    expect((await call(keys[0], 'get_today')).decisions).toEqual([{
+      id: posted.id, requestKey: 'visit_1', text: question.text, choices,
+      expiresAt: '2026-10-21T16:00:00.000Z', status: 'pending',
+    }])
+    revoked.add(keys[0])
+    expect(await call(keys[0], 'get_today')).toBe('unauthorized')
+    expect(await call(keys[0], 'add_summary', question)).toBe('unauthorized')
+    expect((await call(keys[2], 'get_today')).decisions).toEqual([])
+  })
+
+  it('reads the same pending question on a new request, separate from ordinary items', async () => {
+    const { result } = await tool('add_summary', question)
+    expect(result).toMatchObject({ id: expect.any(String) })
+    const ordinary = await tool('add_summary', { text: 'Mail arrived' })
+    expect(ordinary.result).toEqual({ id: 's1', date: '2026-10-20', source: 'Grokbot' })
+    for (let read = 0; read < 2; read++) {
+      expect((await tool('get_today', {})).result).toMatchObject({
+        summaries: [{ id: 's1', text: 'Mail arrived', source: 'Grokbot' }], completedSummaries: [],
+        decisions: [{ id: result.id, requestKey: 'visit_1', text: 'Which visit?', choices,
+          expiresAt: '2026-10-21T16:00:00.000Z', status: 'pending' }],
+      })
+    }
   })
 })
 

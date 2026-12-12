@@ -8,7 +8,7 @@ import { CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '..
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { dayDiff, fullDate, greeting, headerDate } from '../lib/dates'
 import { dayPhrase, dayProgress } from '../lib/dayView'
-import { BriefActionSheet, BriefCheck, BriefHead, BriefSource, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
+import { BriefActionSheet, BriefCheck, BriefHead, BriefQuestion, BriefSource, BriefLinks, BriefMore, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -209,7 +209,7 @@ export function TodayDesktop(props: TodayProps) {
             <BriefHead count={brief.length} doneCount={doneCount} />
             {brief.length > 0 && (
               <ul className="brief-list">
-                {brief.map((b) => (
+                {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id} question={b} /> : (
                   <li key={b.id}>
                     <div className="brief-body">
                       <span>
@@ -231,7 +231,7 @@ export function TodayDesktop(props: TodayProps) {
         </div>
       </div>
       {eventSheet}
-      {actionItem && (
+      {actionItem && !('choices' in actionItem) && (
         <BriefActionSheet
           item={actionItem}
           onTask={() => {

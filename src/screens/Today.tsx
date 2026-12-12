@@ -7,7 +7,7 @@ import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { greeting, fullDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
 import { useInView } from '../lib/useInView'
-import { BriefCheck, BriefHead, BriefSource, BriefInlineActions, BriefUndo } from '../components/BriefParts'
+import { BriefCheck, BriefHead, BriefQuestion, BriefSource, BriefInlineActions, BriefUndo } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -106,7 +106,7 @@ export function Today(props: TodayProps) {
         <BriefHead phone count={brief.length} doneCount={doneCount} />
         {brief.length > 0 && (
           <ul className="brief-list">
-            {brief.map((b) => (
+            {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id} question={b} /> : (
               <li key={b.id}>
                 <div className="brief-body">
                   <BriefSource source={b.source} />

@@ -12,7 +12,7 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 ```
 
 - `demo.mjs` starts a temporary loopback Vite server with `VITE_DEMO=1`. The baseline is a tracked-source archive of `74bda09ead5e430d46e2800f68386d88691553af` using the installed dependencies. Current uses the working directory. Each page gets a fresh context with no saved preferences, a fixed Date of Friday, December 11, 2026 at 09:41 Eastern, America/New_York, en-US, local Manrope, device scale 1, and System appearance following the requested scheme. Timers and CSS animations still advance. HTTP requests outside that server fail the run. Close pages after use.
-- Both app versions use their stock fictional records from `src/data/mock*.ts`. Keep those inputs identical for behaviour replay. The phone starts with Answer ready, four brief items and a Standup in progress. House has not imported its checklist. Search for `Calendar` and `zzzzzz` to reproduce the result and empty states. For new scenarios, replay the same actions on both versions and document any additional setup.
+- Both app versions use their stock fictional records from `src/data/mock*.ts`. The phone starts with Answer ready, four ordinary brief items and a Standup in progress. Current also shows an inspection question. The all-clear replay omits the question. House has not imported its checklist. Search for `Calendar` and `zzzzzz` to reproduce the result and empty states. For new scenarios, replay the same actions on both versions and document any additional setup.
 - `capture.mjs` writes PNGs to `.superpowers/radar` or `RADAR_OUTPUT`, named by screen, width, appearance and source. Defaults are Today, Search and Empty. Each pair uses 390 × 844 or 1216 × 844, Light and Dark, with reduced motion. The third source is the offline prototype, variant C, at native scale with preview controls, device frame and simulated system chrome excluded. Its fictional records differ from the app's. Use it for appearance only. Desktop has direct destinations in place of More. Compare Settings and calendar sync where they live in each client. The script captures initial states, so check that any delayed data has appeared before using a shot as evidence.
 - `navigation.mjs` replays actions on both versions and checks the current design. `layout.mjs` exercises scrolling, the breakpoint and reachability, then samples the rail mark at roughly 1.3 second intervals and checks the effect of changing Reduce Motion. The frames are visual evidence, not an exact speed measurement.
 
@@ -21,6 +21,13 @@ The full House and Net worth checks also honor `BROWSER=webkit`. Without it they
 ```sh
 BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
+```
+
+The agent question check covers phone and desktop, then simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`.
+
+```sh
+node scripts/radar/decisions.mjs
+BROWSER=webkit node scripts/radar/decisions.mjs
 ```
 
 ## Integrated verification

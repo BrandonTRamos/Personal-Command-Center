@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
-import { briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
+import { briefForToday, briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 
@@ -39,6 +39,24 @@ describe('which items are on a day’s brief', () => {
     ]
     expect(doneOnBriefDay(items, '2026-10-22', ny)).toBe(2)
   })
+})
+
+it('mixes questions with ordinary items by creation time and counts each visible question once', () => {
+  const now = new Date('2026-10-22T15:00:00Z')
+  const item = { date: '2026-10-22', source: 'Helper', text: 'Mail arrived' }
+  const question = {
+    id: 'visit', source: 'House agent', text: 'When?', choices: [{ id: 'am', label: 'Morning' }, { id: 'pm', label: 'Afternoon' }],
+    createdAt: '2026-10-22T13:00:00.000Z', expiresAt: '2026-10-22T17:00:00.000Z',
+  }
+  const summaries = [
+    { ...item, id: 'new', createdAt: '2026-10-22T14:00:00.000Z' },
+    { ...item, id: 'done', completedAt: '2026-10-22T12:00:00.000Z' },
+    { ...item, id: 'old', createdAt: '2026-10-22T12:00:00.000Z' },
+  ]
+  const { brief, doneCount } = briefForToday(summaries, [question], now)
+  expect(brief.map(row => row.id)).toEqual(['old', 'visit', 'new'])
+  expect(doneCount).toBe(1)
+  expect(briefForToday([summaries[1]], [question], now)).toEqual({ brief: [question], doneCount: 1 })
 })
 
 describe('snooze', () => {

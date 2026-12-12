@@ -108,6 +108,23 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.authenticated()]),
 
+  DecisionChoice: a.customType({
+    id: a.string().required(),
+    label: a.string().required(),
+  }),
+
+  /** Agent questions are separate so a Summary mutation can never clear one. */
+  Decision: a
+    .model({
+      requestKey: a.string().required(),
+      source: a.string().required(),
+      text: a.string().required(),
+      choices: a.ref('DecisionChoice').required().array().required(),
+      links: a.ref('BriefLink').array(),
+      expiresAt: a.datetime().required(),
+    })
+    .authorization((allow) => [allow.authenticated().to(['read'])]),
+
   /**
    * A note on the Notes screen (More > Notes), written by the user or an agent (MCP add_note). Rules for its fields
    * are in src/lib/notes.ts. Kept until the user deletes it.

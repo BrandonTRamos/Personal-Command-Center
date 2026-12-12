@@ -3,7 +3,7 @@
 import { addDays, startOfDay, toISODate } from '../lib/dates'
 import { toCalendarEvents } from '../lib/events'
 import type { JobBooking } from '../lib/maintenanceStore'
-import type { Briefing, CalendarEvent, HomeFact, Note, NoteFollowUp, Order, Summary, Task, Vendor } from './types'
+import type { Briefing, CalendarEvent, Decision, HomeFact, Note, NoteFollowUp, Order, Summary, Task, Vendor } from './types'
 
 export function mockTasks(now: Date): Task[] {
   const day = (n: number) => toISODate(addDays(startOfDay(now), n))
@@ -44,16 +44,34 @@ export function mockTasks(now: Date): Task[] {
   ]
 }
 
+export function mockDecisions(now: Date): Decision[] {
+  return [{
+    id: 'inspection', source: 'House agent', text: 'Which inspection visit should I request?',
+    createdAt: new Date(now.getTime() - 25 * 60_000).toISOString(),
+    expiresAt: new Date(now.getTime() + 6 * 3_600_000).toISOString(),
+    choices: [
+      { id: 'tue', label: 'Tuesday morning, with the full furnace and thermostat check' },
+      { id: 'fri', label: 'Friday afternoon, with the same inspection' },
+      { id: 'skip', label: 'Skip this visit' },
+    ],
+    links: [
+      { label: 'Review the inspection estimate', url: 'https://example.org/inspection' },
+      { label: 'Visit details', url: 'https://example.org/visits' },
+    ],
+  }]
+}
+
 export function mockSummaries(now: Date): Summary[] {
+  const at = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString()
   const date = toISODate(now)
   return [
-    { id: 's1', date, source: 'Calendar agent', text: 'Daycare pickup overlaps your 5:15 call. Move the call or ask for coverage?' },
+    { id: 's1', createdAt: at(40), date, source: 'Calendar agent', text: 'Daycare pickup overlaps your 5:15 call. Move the call or ask for coverage?' },
     {
-      id: 's2', date, source: 'Inbox agent', text: '3 emails flagged for a reply, one waiting since yesterday.',
+      id: 's2', createdAt: at(30), date, source: 'Inbox agent', text: '3 emails flagged for a reply, one waiting since yesterday.',
       links: [{ label: 'Open inbox', url: 'https://mail.google.com' }, { label: 'Oldest one', url: 'https://mail.google.com/#search/is:starred' }],
     },
-    { id: 's3', date, source: 'Spending agent', text: 'Spending is on pace for the week. No unusual charges.' },
-    { id: 's4', date, source: 'Tasks agent', text: 'Car registration is two days overdue.' },
+    { id: 's3', createdAt: at(20), date, source: 'Spending agent', text: 'Spending is on pace for the week. No unusual charges.' },
+    { id: 's4', createdAt: at(10), date, source: 'Tasks agent', text: 'Car registration is two days overdue.' },
   ]
 }
 

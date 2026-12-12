@@ -102,6 +102,16 @@ export type Summary = {
   taskId?: string
 }
 
+export type Decision = {
+  id: string
+  source: string
+  text: string
+  choices: { id: string; label: string }[]
+  links?: BriefLink[]
+  expiresAt: string
+  createdAt: string
+}
+
 export type BriefLink = { label: string; url: string }
 
 /** A note on the Notes screen, the user's or an agent's (MCP add_note). */

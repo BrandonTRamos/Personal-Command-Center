@@ -1,18 +1,19 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useUndoWindow } from './useJustDone'
-import { mockSummaries } from '../data/mock'
+import { mockDecisions, mockSummaries } from '../data/mock'
 import type { Schema } from '../../amplify/data/resource'
-import type { NewTask, Summary } from '../data/types'
+import type { Decision, NewTask, Summary } from '../data/types'
 import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
-import { briefDayFilter, doneOnBriefDay, onBriefDay, showingNow } from './briefDay'
+import { briefDayFilter, briefForToday } from './briefDay'
 import { toISODate } from './dates'
-import { liveList } from './useLiveList'
+import { liveList, mapRows, readList } from './useLiveList'
+import { toDecision } from './modelRows'
 
 export type Brief = {
-  /** Items showing now: today's and any snoozed into today, not checked off or still snoozed. Oldest first. */
-  brief: Summary[]
+  /** Visible ordinary items and pending questions, oldest first. */
+  brief: (Summary | Decision)[]
   /** How many items on today's brief have been cleared (checked off or made into a task). */
   doneCount: number
   /** The item taken off most recently, kept for a few seconds so it can be undone. */
@@ -31,17 +32,8 @@ export type BriefTasks = {
   remove: (id: string) => void
 }
 
-const oldestFirst = (a: Summary, b: Summary) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
-const localDate = (iso: string) => toISODate(new Date(iso))
-
-/** Today's brief from a list of items. */
-function visible(items: Summary[], now: Date): Summary[] {
-  const day = toISODate(now)
-  const at = now.toISOString()
-  return items.filter((s) => onBriefDay(s, day, localDate) && showingNow(s, at)).sort(oldestFirst)
-}
-
 function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
+  const [questions] = useState(() => mockDecisions(now))
   const [items, setItems] = useState<Summary[]>(() => mockSummaries(now))
   const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
   const patch = useCallback(
@@ -89,9 +81,8 @@ function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
     forget()
   }, [cleared, forget, patch, tasks])
 
-  const brief = useMemo(() => visible(items, now), [items, now])
-  const doneCount = useMemo(() => doneOnBriefDay(items, toISODate(now), localDate), [items, now])
-  return { brief, doneCount, cleared, complete, makeTask, snooze, undo }
+  const view = useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
+  return { ...view, cleared, complete, makeTask, snooze, undo }
 }
 
 const useSummaryList = liveList(
@@ -111,7 +102,12 @@ const useSummaryList = liveList(
   })),
 )
 
+const useDecisions = readList(
+  'decisions', 'Decision', () => client!.models.Decision.observeQuery(paged()), mapRows(toDecision),
+)
+
 function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
+  const questions = useDecisions()
   const { items, write } = useSummaryList(toISODate(now))
   const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
 
@@ -168,9 +164,8 @@ function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
     forget()
   }, [cleared, forget, tasks, write])
 
-  const brief = useMemo(() => visible(items, now), [items, now])
-  const doneCount = useMemo(() => doneOnBriefDay(items, toISODate(now), localDate), [items, now])
-  return { brief, doneCount, cleared, complete, makeTask, snooze, undo }
+  const view = useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
+  return { ...view, cleared, complete, makeTask, snooze, undo }
 }
 
 /** Today's agent-written brief items, and what can be done with them. */
