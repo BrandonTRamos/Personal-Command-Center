@@ -144,6 +144,13 @@ const schema = a.schema({
     expired: a.boolean().required(),
   }),
 
+  decisionStatus: a
+    .query()
+    .arguments({ id: a.id().required(), createdAt: a.datetime().required() })
+    .returns(a.ref('DecisionState'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(decision)),
+
   respondToDecision: a
     .mutation()
     .arguments({

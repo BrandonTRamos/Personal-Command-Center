@@ -1,17 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useUndoWindow } from './useJustDone'
 import { mockDecisions, mockSummaries } from '../data/mock'
 import type { Schema } from '../../amplify/data/resource'
 import type { Decision, NewTask, Summary } from '../data/types'
-import { type Cleared, snoozedLabel, taskFromSummary, undoFields, undoneItem } from './briefActions'
+import { type Cleared, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { briefDayFilter, briefForToday, nextDecisionChange } from './briefDay'
 import { useTickAt } from './now'
 import { toISODate } from './dates'
-import { liveList, mapRows, readList } from './useLiveList'
-import { dataSession, writeCached } from './dataCache'
-import { toDecision } from './modelRows'
+import { liveList } from './useLiveList'
+import { useResponses } from './useDecisions'
 
 export type Brief = {
   /** Visible ordinary items and pending questions, oldest first. */
@@ -41,82 +40,9 @@ function useBriefView(items: Summary[], questions: Decision[] | null, now: Date)
   return useMemo(() => briefForToday(items, questions ?? [], now), [items, questions, now])
 }
 
-type DecisionResponse =
-  | { action: 'answer'; choiceId: string }
-  | { action: 'dismiss' }
-  | { action: 'snooze'; snoozedUntil: string }
-
-async function saveResponse(question: Decision, response: DecisionResponse) {
-  const { id, createdAt, revision } = question
-  const input = { id, createdAt, revision: revision ?? 0, ...response }
-  if (!backendConfigured) {
-    const now = new Date()
-    if (Date.parse(question.expiresAt) <= now.getTime()) return { ...question, expired: true }
-    const outcome = response.action === 'answer'
-      ? { choiceId: response.choiceId, answeredAt: now.toISOString() }
-      : response.action === 'snooze' ? { snoozedUntil: response.snoozedUntil } : { dismissedAt: now.toISOString() }
-    return { ...question, ...outcome, revision: input.revision + 1, expired: false }
-  }
-  const { data, errors } = await client!.mutations.respondToDecision(input)
-  if (errors?.length || !data || data.id !== id || data.createdAt !== createdAt) throw new Error('Response unconfirmed')
-  return data
-}
-
-// Keep the confirmed result over older observeQuery pages. A direct conditional
-// table write does not publish a model update through AppSync.
-function useResponses(source: Decision[] | null) {
-  const [session] = useState(dataSession)
-  const [confirmed, setConfirmed] = useState<Record<string, Decision>>({})
-  const [saving, setSaving] = useState<{ id: string; action: DecisionResponse['action'] } | null>(null)
-  const busy = useRef(false)
-  const { value: notice, remember, forget } = useUndoWindow<{ message: string; error?: boolean }>()
-  const questions = useMemo(() => (source ?? []).map(q => {
-    const result = confirmed[q.id]
-    return result?.createdAt === q.createdAt && (result.revision ?? 0) >= (q.revision ?? 0) ? result : q
-  }), [source, confirmed])
-
-  useEffect(() => {
-    if (backendConfigured && Object.keys(confirmed).length) writeCached('decisions', questions, session)
-  }, [confirmed, questions, session])
-
-  async function respond(question: Decision, response: DecisionResponse) {
-    if (busy.current) return
-    busy.current = true
-    const description = { dismiss: 'Dismissal', answer: 'Answer', snooze: 'Snooze' }[response.action]
-    setSaving({ id: question.id, action: response.action })
-    forget()
-    try {
-      const result = await saveResponse(question, response)
-      const choice = question.choices.find(c => c.id === result.choiceId)
-      setConfirmed(previous => ({ ...previous, [question.id]: { ...question, ...result } }))
-      let message: string
-      if (result.dismissedAt) {
-        message = response.action === 'dismiss' ? 'Question dismissed' : 'Question already dismissed'
-      } else if (result.answeredAt && choice) {
-        const selected = response.action === 'answer' && choice.id === response.choiceId
-        message = (selected ? 'Answer saved · ' : 'Already answered · ') + choice.label
-      } else if (!result.expired && result.snoozedUntil && Date.parse(result.snoozedUntil) > Date.now()) {
-        const selected = response.action === 'snooze' && response.snoozedUntil === result.snoozedUntil
-        const until = snoozedLabel(result.snoozedUntil, new Date())
-        message = selected ? `Snoozed until ${until}` : `Already snoozed until ${until}`
-      } else {
-        remember({ error: true, message: result.expired ? 'This question expired.' : `Question changed. ${description} not saved.` })
-        return
-      }
-      remember({ message })
-    } catch {
-      remember({ error: true, message: `${description} unconfirmed. Check your connection and reload to see the saved result.` })
-    } finally {
-      busy.current = false
-      setSaving(null)
-    }
-  }
-  return { questions, responses: { respond, saving, notice } }
-}
-
 function useLocalSummaries(now: Date, tasks: BriefTasks): Brief {
   const [demo] = useState(() => mockDecisions(now))
-  const { questions, responses } = useResponses(demo)
+  const { questions, responses } = useResponses(toISODate(now), demo)
   const [items, setItems] = useState<Summary[]>(() => mockSummaries(now))
   const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
   const patch = useCallback(
@@ -185,12 +111,8 @@ const useSummaryList = liveList(
   })),
 )
 
-const useDecisions = readList(
-  'decisions', 'Decision', () => client!.models.Decision.observeQuery(paged()), mapRows(toDecision),
-)
-
 function useBackendSummaries(now: Date, tasks: BriefTasks): Brief {
-  const { questions, responses } = useResponses(useDecisions())
+  const { questions, responses } = useResponses(toISODate(now))
   const { items, write } = useSummaryList(toISODate(now))
   const { value: cleared, remember, forget } = useUndoWindow<Cleared>()
 

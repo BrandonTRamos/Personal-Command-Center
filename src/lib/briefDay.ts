@@ -46,7 +46,7 @@ export function decisionState(question: Decision, now: Date) {
   if (question.answeredAt) return { status: 'answered', at: Date.parse(question.answeredAt) } as const
   if (question.dismissedAt) return { status: 'dismissed', at: Date.parse(question.dismissedAt) } as const
   const deadline = Date.parse(question.expiresAt)
-  if (!(deadline > now.getTime())) return { status: 'expired', at: deadline } as const
+  if (question.expired || !(deadline > now.getTime())) return { status: 'expired', at: deadline } as const
   const changed = Date.parse(question.updatedAt ?? question.createdAt)
   const wake = question.snoozedUntil ? Date.parse(question.snoozedUntil) : 0
   if (wake > now.getTime()) return { status: 'snoozed', at: changed, next: Math.min(deadline, wake) } as const
@@ -57,6 +57,12 @@ export function nextDecisionChange(questions: Decision[], now: Date) {
   let next = Infinity
   for (const question of questions) {
     const state = decisionState(question, now)
+    if (state.status === 'answered' || state.status === 'dismissed') {
+      // The done count changes at local midnight, even on a 23- or 25-hour day.
+      if (new Date(state.at).toDateString() === now.toDateString()) {
+        next = Math.min(next, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime())
+      }
+    }
     next = Math.min(next, state.next ?? Infinity)
     // The shortest Snooze option disappears an hour before the deadline.
     if (state.status === 'pending') {
@@ -81,4 +87,19 @@ export function briefForToday(items: Summary[], questions: Decision[], now: Date
     return resolved && localDate(resolved) === day
   })
   return { brief, doneCount: doneOnBriefDay(items, day, localDate) + resolvedToday.length }
+}
+
+/** A late page may omit a new question. IDs can be reused after retention, with a new creation time. */
+export function reconcileDecisions(current: Decision[], incoming: Decision[]) {
+  const rows = new Map(current.map(q => [q.id, q]))
+  for (const q of incoming) {
+    const old = rows.get(q.id)
+    if (!old || Date.parse(q.createdAt) > Date.parse(old.createdAt)) {
+      rows.set(q.id, q)
+    } else if (q.createdAt === old.createdAt) {
+      const change = (q.revision ?? 0) - (old.revision ?? 0)
+      if (change > 0 || (change === 0 && q.expired)) rows.set(q.id, q)
+    }
+  }
+  return [...rows.values()]
 }

@@ -109,6 +109,8 @@ export type Decision = {
   choices: { id: string; label: string }[]
   links?: BriefLink[]
   expiresAt: string
+  /** A server-confirmed expiry takes precedence over a slow device clock. */
+  expired?: boolean
   createdAt: string
   choiceId?: string | null
   answeredAt?: string | null

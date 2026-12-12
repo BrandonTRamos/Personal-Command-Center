@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
-import { briefForToday, briefDayFilter, decisionCleanupFilter, doneOnBriefDay, nextDecisionChange, onBriefDay, showingNow } from './briefDay'
+import { reconcileDecisions, briefForToday, briefDayFilter, decisionCleanupFilter, doneOnBriefDay, nextDecisionChange, onBriefDay, showingNow } from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 
@@ -223,4 +223,45 @@ it('counts an explicit Skip once on the local answer day, even past expiry, inde
   expect(briefForToday([{ ...item, completedAt: now.toISOString() }], [answered], now)).toEqual({ brief: [], doneCount: 2 })
   expect(briefForToday([item], [answered], new Date('2026-11-02T04:59:59Z'))).toEqual({ brief: [item], doneCount: 1 })
   expect(briefForToday([], [answered], new Date('2026-11-02T05:00:00Z'))).toEqual({ brief: [], doneCount: 0 })
+})
+
+it('keeps the newest revision across delayed pages, missing rows and reuse after cleanup', () => {
+  const now = new Date('2026-12-12T12:00:00Z')
+  const original = {
+    id: 'visit', source: 'Agent', text: 'Which day?', choices: [{ id: 'fri', label: 'Friday' }],
+    createdAt: '2026-12-11T13:00:00Z', expiresAt: '2026-12-13T13:00:00Z',
+  }
+  const asleep = { ...original, revision: 1, snoozedUntil: '2026-12-12T14:00:00Z' }
+  const done = { ...original, revision: 2, choiceId: 'fri', answeredAt: '2026-12-12T11:00:00Z' }
+  const old = { ...done, createdAt: '2026-08-01T13:00:00Z', revision: 5 }
+  const view = (previous: typeof original[], page: typeof original[]) =>
+    briefForToday([], reconcileDecisions(previous, page), now)
+  expect(view([asleep], [original])).toEqual({ brief: [], doneCount: 0 })
+  expect(view([done], [asleep, original])).toEqual({ brief: [], doneCount: 1 })
+  expect(view([done], [])).toEqual({ brief: [], doneCount: 1 })
+  expect(view([old], [original])).toEqual({ brief: [original], doneCount: 0 })
+  expect(view([original], [old])).toEqual({ brief: [original], doneCount: 0 })
+})
+
+it('honors expiry reported by the server even if the device clock is behind or a late page says pending', () => {
+  const now = new Date('2026-12-12T12:00:00Z')
+  const question = {
+    id: 'visit', source: 'Agent', text: 'When?', choices: [], revision: 1,
+    createdAt: '2026-12-12T11:00:00Z', expiresAt: '2026-12-12T12:00:05Z',
+  }
+  const closed = reconcileDecisions([question], [{ ...question, expired: true }])
+  expect(briefForToday([], reconcileDecisions(closed, [question]), now)).toEqual({ brief: [], doneCount: 0 })
+})
+
+it('drops the done count at local midnight between minute ticks, including a 25-hour day', () => {
+  const dismissedAt = '2026-11-01T04:00:00Z'
+  const question = {
+    id: 'visit', source: 'Agent', text: 'When?', choices: [], dismissedAt,
+    createdAt: '2026-10-31T12:00:00Z', expiresAt: '2026-11-01T18:00:00Z',
+  }
+  const before = new Date('2026-11-02T04:59:59.990Z')
+  const next = nextDecisionChange([question], before)
+  expect(briefForToday([], [question], before).doneCount).toBe(1)
+  expect(next).toBe(Date.parse('2026-11-02T05:00:00Z'))
+  expect(briefForToday([], [question], new Date(next)).doneCount).toBe(0)
 })
