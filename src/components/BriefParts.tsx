@@ -54,7 +54,7 @@ export function BriefSource({ source }: { source: string }) {
 }
 
 export function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
-  const { answer, saving } = responses
+  const { respond, saving } = responses
   const deadline = new Date(question.expiresAt)
   return (
     <li>
@@ -66,13 +66,22 @@ export function BriefQuestion({ question, responses }: { question: Decision; res
         </time>
         <div className="brief-answers" role="group" aria-label="Choices">
           {question.choices.map(choice => (
-            <button key={choice.id} type="button" disabled={saving !== null} onClick={() => answer(question, choice.id)}>
+            <button key={choice.id} type="button" disabled={saving !== null}
+              onClick={() => respond(question, { action: 'answer', choiceId: choice.id })}>
               {choice.label}
             </button>
           ))}
         </div>
-        {saving === question.id && <span role="status">Saving answer…</span>}
         <BriefLinks links={question.links} />
+        <div className="brief-actions">
+          <button type="button" className="brief-pill" disabled={saving !== null}
+            onClick={() => respond(question, { action: 'dismiss' })}>
+            <CloseIcon size={14} /> Dismiss
+          </button>
+        </div>
+        {saving?.id === question.id && (
+          <span role="status">{saving.action === 'dismiss' ? 'Dismissing…' : 'Saving answer…'}</span>
+        )}
       </article>
     </li>
   )

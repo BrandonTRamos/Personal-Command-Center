@@ -39,6 +39,7 @@ function agentStore() {
         id: row.id.S!, createdAt: row.createdAt.S!, updatedAt: row.updatedAt?.S ?? createdAt, requestKey,
         source: row.source.S!, text: row.text.S!, expiresAt: row.expiresAt.S!,
         choices: row.choices.L!.map(c => ({ id: c.M!.id.S!, label: c.M!.label.S! })),
+        dismissedAt: row.dismissedAt?.S,
         choiceId: row.choiceId?.S, answeredAt: row.answeredAt?.S, revision: Number(row.revision?.N ?? 0),
       }) }
     },
@@ -86,9 +87,9 @@ function client(session: string, at: string) {
   const sessions = new Map([['phone-session', 'owner'], ['web-session', 'owner']])
   const sub = sessions.get(session)
   const resolve = decisionHandler(connect(), TableName, () => new Date(at))
-  return (id: string, choiceId: string, revision = 0) => resolve({
+  return (id: string, response: string | { action: 'dismiss'; choiceId?: string }, revision = 0) => resolve({
     identity: sub ? { sub, claims: { sub } } : null,
-    arguments: { id, createdAt, revision, action: 'answer', choiceId },
+    arguments: { id, createdAt, revision, ...(typeof response === 'string' ? { action: 'answer', choiceId: response } : response) },
   })
 }
 
@@ -98,6 +99,58 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
       TableName, BillingMode: 'PAY_PER_REQUEST', AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
       KeySchema: [{ AttributeName: 'id', KeyType: 'HASH' }],
     }))
+  })
+
+  it('preserves dismissal without a choice on repeat taps, late answers and private MCP reads', async () => {
+    const id = await agentStore().post()
+    const saved = await client('phone-session', createdAt)(id, { action: 'dismiss' })
+    expect(saved).toMatchObject({ id, revision: 1, dismissedAt: createdAt, expired: false })
+    expect(saved?.choiceId).toBeUndefined()
+    expect(saved?.answeredAt).toBeUndefined()
+    const later = new Date(Date.parse(createdAt) + 1000).toISOString()
+    expect(await client('web-session', later)(id, { action: 'dismiss' })).toEqual(saved)
+    expect(await client('web-session', later)(id, 'skip', 1)).toEqual(saved)
+    expect(await agentStore().read(id, 'other')).toEqual([])
+    expect(await agentStore().read(id)).toEqual([{
+      id, requestKey: expect.any(String), text: 'Which visit?', choices, expiresAt, status: 'dismissed',
+    }])
+  })
+
+  it('keeps an explicit Skip answer even if a dismissal arrives with the current revision', async () => {
+    const id = await agentStore().post()
+    const saved = await client('web-session', createdAt)(id, 'skip')
+    expect(await client('phone-session', createdAt)(id, { action: 'dismiss' }, 1)).toEqual(saved)
+    expect(await agentStore().read(id)).toMatchObject([{
+      id, status: 'answered', choiceId: 'skip', choiceLabel: 'Skip this visit', answeredAt: createdAt,
+    }])
+  })
+
+  it('lets one of a concurrent answer and dismissal win and reports that same outcome after reload', async () => {
+    const id = await agentStore().post()
+    const [phone, web] = await Promise.all([
+      client('phone-session', createdAt)(id, { action: 'dismiss' }),
+      client('web-session', createdAt)(id, 'skip'),
+    ])
+    expect(phone).toEqual(web)
+    expect(phone?.revision).toBe(1)
+    const [outcome] = await agentStore().read(id)
+    if (phone?.dismissedAt) {
+      expect(phone.answeredAt).toBeUndefined()
+      expect(outcome.status).toBe('dismissed')
+    } else {
+      expect(phone?.choiceId).toBe('skip')
+      expect(outcome).toMatchObject({ status: 'answered', choiceId: 'skip', answeredAt: createdAt })
+    }
+  })
+
+  it('refuses dismissal from an agent, with a choice, against a stale version or at the deadline', async () => {
+    const id = await agentStore().post()
+    const dismiss = { action: 'dismiss' } as const
+    await expect(client('issuing', createdAt)(id, dismiss)).rejects.toThrow('Sign in')
+    await expect(client('web-session', createdAt)(id, { ...dismiss, choiceId: 'skip' })).rejects.toThrow('Invalid')
+    expect(await client('phone-session', createdAt)(id, dismiss, 1)).toMatchObject({ revision: 0, expired: false })
+    expect(await client('phone-session', expiresAt)(id, dismiss)).toMatchObject({ revision: 0, expired: true })
+    expect(await agentStore().read(id)).toMatchObject([{ status: 'pending' }])
   })
 
   it('round trips a saved preference through fresh app and MCP clients, private to the issuing key', async () => {

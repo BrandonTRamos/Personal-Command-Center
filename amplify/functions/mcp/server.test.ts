@@ -331,11 +331,21 @@ describe('decisions in Your brief', () => {
     expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
   })
 
+  it('refuses to dismiss through MCP and keeps the original question pending', async () => {
+    const { result: { id } } = await tool('add_summary', question)
+    const attempt = rpc('tools/call', { name: 'respondToDecision', arguments: { id, action: 'dismiss' } })
+    expect(JSON.parse((await post(attempt)).body).error.code).toBe(-32602)
+    expect((await tool('add_summary', { ...question, action: 'dismiss' })).error).toBeTruthy()
+    expect((await tool('add_summary', { ...question, decision: { ...decision, status: 'dismissed' } })).error).toBeTruthy()
+    expect((await tool('get_today', {})).result.decisions).toMatchObject([{ id, status: 'pending' }])
+  })
+
   it('advertises decision inputs and key-specific readback', async () => {
     const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools
     const find = (name: string) => tools.find((t: { name: string }) => t.name === name)
     expect(find('add_summary').inputSchema.properties.decision.required).toEqual(['request_key', 'choices', 'expires_at'])
     expect(find('get_today').description).toMatch(/decisions.*key/)
+    expect(find('get_today').description).toMatch(/dismissal.*silence.*permission/i)
   })
 
   it('returns one ID for simultaneous identical posts and refuses changes to the original', async () => {

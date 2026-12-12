@@ -11,7 +11,7 @@ await withDemo('current', async open => {
     assert.match(await question.innerText(), /House agent/i)
     assert.match(await question.innerText(), /Dec 11.*3:41 PM/i)
     assert.equal(await question.getByRole('checkbox').count(), 0)
-    const buttons = question.getByRole('button')
+    const buttons = question.getByRole('group', { name: 'Choices' }).getByRole('button')
     assert.equal(await buttons.count(), 3)
     assert.equal(await question.getByRole('link').count(), 2)
     assert.equal(await question.getByRole('link', { name: 'Review the inspection estimate' }).getAttribute('href'),
@@ -63,7 +63,31 @@ await withDemo('current', async open => {
     await question.waitFor()
     assert.deepEqual(await buttons.allTextContents(), labels)
     await question.screenshot({ path: `.superpowers/decisions/${width}.png` })
-    console.log(width, 'question, local deadline, links, counts, Undo and reload passed')
+    const dismiss = question.getByRole('button', { name: 'Dismiss', exact: true })
+    assert.equal(await dismiss.count(), 1)
+    const bounds = await dismiss.boundingBox()
+    assert.ok(bounds.width >= 44 && bounds.height >= 44)
+    for (let i = 0; i < 4; i++) await checks.first().click()
+    if (width < 900) await dismiss.tap()
+    else {
+      await question.getByRole('link').last().focus()
+      await page.keyboard.press('Tab')
+      assert.ok(await dismiss.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'))
+      await page.keyboard.press('Space')
+    }
+    await brief.getByRole('status').filter({ hasText: 'Question dismissed' }).waitFor({ timeout: 3000 })
+    assert.equal(await question.count(), 0)
+    assert.match(await brief.textContent(), /All clear.*5 done/s)
+    await brief.getByRole('button', { name: 'Undo' }).click()
+    assert.equal(await checks.count(), 1)
+    assert.equal(await question.count(), 0)
+    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    await page.reload()
+    await page.locator('#splash').waitFor({ state: 'detached' })
+    await question.getByRole('button', { name: 'Skip this visit' }).click()
+    await brief.getByRole('status').filter({ hasText: 'Answer saved · Skip this visit' }).waitFor({ timeout: 3000 })
+    assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
+    console.log(width, 'question, local deadline, links, dismissal, Skip, counts, Undo and reload passed')
     await page.close()
   }
 
@@ -96,6 +120,41 @@ await withDemo('current', async open => {
     assert.match(await brief.textContent(), /All clear.*1 done/s)
     assert.equal(await question.count(), 0)
     console.log(width, 'saving, failure, competing answer and saved answer reload passed')
+    await page.close()
+  }
+
+  for (const width of [375, 1216]) {
+    const { page } = await open({ width, before: offlineReload })
+    const brief = page.getByRole('region', { name: 'Your brief' })
+    const question = brief.getByRole('article', { name: 'Which delivery?' })
+    const dismiss = question.getByRole('button', { name: 'Dismiss', exact: true })
+    await dismiss.click()
+    await question.getByRole('status').filter({ hasText: 'Dismissing' }).waitFor()
+    for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
+    assert.doesNotMatch(await brief.textContent(), /All clear|done/i)
+    await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
+    await brief.getByRole('alert').filter({ hasText: 'Dismissal unconfirmed' }).waitFor({ timeout: 2000 })
+    assert.ok(await dismiss.isEnabled())
+    assert.doesNotMatch(await brief.textContent(), /Question dismissed|All clear/i)
+    // One client confirms its dismissal, the other learns that a competing dismissal won.
+    if (width < 900) await dismiss.tap()
+    else await question.getByRole('button', { name: 'Front desk' }).click()
+    await question.getByRole('status').waitFor()
+    await page.evaluate(() => window.finishAnswer({ data: {
+      id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1,
+      dismissedAt: '2026-12-11T14:40:00.000Z', expired: false,
+    } }))
+    const message = width < 900 ? 'Question dismissed' : 'Question already dismissed'
+    await brief.getByRole('status').filter({ hasText: message }).waitFor({ timeout: 3000 })
+    assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
+    assert.equal(await question.count(), 0)
+    await page.waitForTimeout(700)
+    await page.reload()
+    await page.locator('#splash').waitFor({ state: 'detached' })
+    await brief.getByText(/1 done/).waitFor({ timeout: 5000 })
+    assert.match(await brief.textContent(), /All clear.*1 done/s)
+    assert.equal(await question.count(), 0)
+    console.log(width, 'dismissal pending, failed, confirmed and retained after reload')
     await page.close()
   }
 
