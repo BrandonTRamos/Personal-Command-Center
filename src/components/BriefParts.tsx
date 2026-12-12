@@ -1,4 +1,5 @@
-import type { BriefLink, Summary } from '../data/types'
+import type { BriefLink, Decision, Summary } from '../data/types'
+import { clockTime, monthDay } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
@@ -37,6 +38,25 @@ export function BriefSource({ source }: { source: string }) {
     : /^spending/i.test(source) ? TrendIcon
     : /^tasks/i.test(source) ? CheckSquareIcon : SparkIcon
   return <span className="brief-source"><Icon size={14} />{source}</span>
+}
+
+export function BriefQuestion({ question }: { question: Decision }) {
+  const deadline = new Date(question.expiresAt)
+  return (
+    <li>
+      <article className="brief-body brief-question" aria-label={question.text}>
+        <BriefSource source={question.source} />
+        <span>{question.text}</span>
+        <time dateTime={question.expiresAt}>
+          <ClockIcon size={14} /> By {monthDay(deadline)} at {clockTime(deadline)}
+        </time>
+        <ol aria-label="Choices">
+          {question.choices.map(choice => <li key={choice.id}>{choice.label}</li>)}
+        </ol>
+        <BriefLinks links={question.links} />
+      </article>
+    </li>
+  )
 }
 
 /** Checkbox that clears a brief item. The item leaves the brief right away; Undo covers misclicks. */

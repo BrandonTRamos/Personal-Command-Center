@@ -28,7 +28,7 @@ async function swipe(target, dx, dy = 0) {
   await target.dispatchEvent('touchend', { touches: [] })
 }
 
-async function briefActions(page, phone) {
+async function briefActions(page, phone, hasQuestion) {
   const card = brief(page)
   const actions = phone ? card : dialog(page, 'Brief item')
   const snooze = async () => {
@@ -37,7 +37,7 @@ async function briefActions(page, phone) {
   }
   assert.equal(await checks(page).count(), 4)
   assert.doesNotMatch(await card.innerText(), /Evening Edition|Renew car registration/)
-  assert.equal(await card.getByRole('link').count(), 2)
+  assert.equal(await card.getByRole('link').count(), hasQuestion ? 4 : 2)
   await snooze()
   await button(actions, 'Until this evening (6 PM)').waitFor()
   if (phone) {
@@ -69,7 +69,8 @@ async function briefActions(page, phone) {
     assert.equal(await checks(page).count(), left)
     assert.match(await card.innerText(), new RegExp((4 - left) + ' done', 'i'))
   }
-  assert.match(await card.innerText(), /all clear/i)
+  if (hasQuestion) assert.match(await card.textContent(), /1 (thing needs you|open)/)
+  else assert.match(await card.innerText(), /all clear/i)
   await undo(page).click()
   assert.equal(await checks(page).count(), 1)
   await snooze()
@@ -90,7 +91,8 @@ async function briefActions(page, phone) {
   assert.ok((await card.boundingBox()).height < 102)
 }
 
-async function day(page, phone, hasDaySwitch) {
+async function day(page, phone, current) {
+  const hasDaySwitch = phone && current
   const tasks = region(page, phone ? 'Tasks today' : 'Tasks')
   await button(tasks, 'Notes: Order groceries').click()
   const notes = dialog(page, 'Notes: Order groceries')
@@ -207,8 +209,8 @@ async function extraRecords(page) {
   }))
 }
 
-async function multiple(page, phone, hasDaySwitch) {
-  if (hasDaySwitch) await view(page, 'Schedule').click()
+async function multiple(page, phone, current) {
+  if (phone && current) await view(page, 'Schedule').click()
   assert.doesNotMatch(await page.locator('body').innerText(), /Work PTO/)
   assert.match(await region(page, 'Events today').innerText(), /Jake.s birthday/i)
   if (phone) await button(page, '3 events').waitFor()
@@ -253,7 +255,11 @@ async function summaryFeed(page) {
         }
       }
       export const backendConfigured = true
-      export const client = { models: { Summary } }
+      const Decision = { observeQuery: () => ({ subscribe({ next }) {
+        next({ items: [], isSynced: true })
+        return { unsubscribe() {} }
+      }}) }
+      export const client = { models: { Summary, Decision } }
     `,
   }))
 }
@@ -287,7 +293,7 @@ for (const version of ['baseline', 'current']) {
         const { page } = await open({ width, theme: 'light', before })
         page.setDefaultTimeout(12000)
         console.log(version, width, replay.name)
-        await replay(page, phone, phone && version === 'current').catch(error => { console.error(width, replay.name, error); process.exitCode = 1 })
+        await replay(page, phone, version === 'current').catch(error => { console.error(width, replay.name, error); process.exitCode = 1 })
         await page.close()
       }
     }))

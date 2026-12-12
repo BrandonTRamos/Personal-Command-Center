@@ -1,5 +1,7 @@
 // Which brief items belong on a day's brief. Shared by the app, the MCP endpoint and the notify function, so no DOM
 // or AWS imports.
+import type { Decision, Summary } from '../data/types'
+import { toISODate } from './dates'
 
 type Item = { date: string; snoozedUntil?: string | null; completedAt?: string | null }
 
@@ -32,4 +34,18 @@ export const showingNow = (item: Item, now: string) => !item.completedAt && (!it
 /** How many items on `day`'s brief have been cleared (checked off or made into a task). */
 export function doneOnBriefDay(items: Item[], day: string, localDate: (iso: string) => string): number {
   return items.filter((item) => onBriefDay(item, day, localDate) && Boolean(item.completedAt)).length
+}
+
+export const pendingDecision = (question: Decision, now: Date) => Date.parse(question.expiresAt) > now.getTime()
+
+/** Only ordinary items belong to one particular brief day. */
+export function briefForToday(items: Summary[], questions: Decision[], now: Date) {
+  const day = toISODate(now)
+  const at = now.toISOString()
+  const localDate = (iso: string) => toISODate(new Date(iso))
+  const brief = [
+    ...items.filter(s => onBriefDay(s, day, localDate) && showingNow(s, at)),
+    ...questions.filter(q => pendingDecision(q, now)),
+  ].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
+  return { brief, doneCount: doneOnBriefDay(items, day, localDate) }
 }

@@ -1,4 +1,4 @@
-// States absent from the static gallery. Only the demo article source is delayed.
+// States absent from the static gallery. Delay a demo article and leave out questions so checking off four summaries clears the brief.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
@@ -10,6 +10,7 @@ function delayed(page) {
     contentType: 'text/javascript',
     body: `
       export * from '/src/data/mock.ts?stock'
+      export const mockDecisions = () => []
       import { mockBriefingHtml as stock } from '/src/data/mock.ts?stock'
       let available = false
       window.addEventListener('restore-demo', () => { available = true })
