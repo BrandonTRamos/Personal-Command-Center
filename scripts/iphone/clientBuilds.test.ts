@@ -99,6 +99,18 @@ describe('the Web app', () => {
     expect(web.scripts.includes(REFRESH_BANNER)).toBe(true)
   })
 
+  it('keeps the sign-in controls and authenticator setup styles out of the offline download', () => {
+    const sheet = web.files.find(name => /\/SignInScreen-.*\.css$/.test(name))
+    expect(sheet).toBeDefined()
+    const css = readText(web, sheet!)
+    for (const selector of ['[data-amplify-authenticator]', '.amplify-passwordfield', '.amplify-alert', '[data-amplify-copy]']) {
+      expect(css.includes(selector), selector).toBe(true)
+    }
+    expect(css.includes('.amplify-storage-browser')).toBe(false)
+    expect(web.page.includes(sheet!)).toBe(false)
+    expect(readText(web, 'sw.js').includes('SignInScreen-')).toBe(false)
+  })
+
   it('has no native code and no build banner', () => {
     for (const text of BUILD_BANNER) expect(web.scripts.includes(text), text).toBe(false)
     for (const text of NATIVE) expect(web.scripts.includes(text), text).toBe(false)

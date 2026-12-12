@@ -6,7 +6,7 @@ import { useNow } from '../lib/now'
 import { mcpUrl } from '../lib/backend'
 import { useAgentKeys, type NewKey } from '../lib/useAgentKeys'
 import { useNotificationSettings } from '../lib/useNotificationSettings'
-import { useSheet } from '../lib/useSheet'
+import { Sheet } from './Sheet'
 import { setThemePref, THEME_OPTIONS, useThemePref } from '../lib/theme'
 import { NotifyToggle } from './NotifyToggle'
 import { SignOutButton } from './SignOutButton'
@@ -14,29 +14,19 @@ import { DEFAULT_SCOPES, TOOL_SCOPES, type ToolScope } from '../../amplify/funct
 
 /** Settings: appearance (this device's theme), notifications (this device, plus what's sent and when), MCP agent keys and sign-out. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
-  const sheetRef = useSheet(onClose)
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div
-        ref={sheetRef}
-        className="sheet wide settings-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Settings"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2>Settings</h2>
-        <AppearanceSection />
-        <NotificationSection />
-        <AgentKeySection />
-        <SignOutButton />
-        <div className="sheet-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            Done
-          </button>
-        </div>
+    <Sheet label="Settings" onClose={onClose} className="wide settings-sheet">
+      <h2>Settings</h2>
+      <AppearanceSection />
+      <NotificationSection />
+      <AgentKeySection />
+      <SignOutButton />
+      <div className="sheet-actions">
+        <button type="button" className="btn" onClick={onClose}>
+          Done
+        </button>
       </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -56,6 +46,16 @@ function AppearanceSection() {
     </section>
   )
 }
+
+const NOTIFICATIONS = [
+  ['briefEnabled', 'Morning brief'],
+  ['remindersEnabled', 'Event reminders'],
+  ['briefingsEnabled', 'New briefings'],
+  ['ordersEnabled', 'Order updates'],
+  ['researchEnabled', 'Research and answers'],
+  ['bookingsEnabled', 'Bookings'],
+  ['buildsEnabled', 'Failed builds'],
+] as const
 
 function NotificationSection() {
   const { settings, failed, retry, save } = useNotificationSettings()
@@ -105,111 +105,43 @@ function NotificationSection() {
         <p className="settings-hint">Loading…</p>
       ) : (
         <>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.briefEnabled}
-                onChange={(e) => change({ briefEnabled: e.target.checked })}
-              />
-              Morning brief
-            </label>
-            <input
-              className="field settings-field"
-              type="time"
-              aria-label="Morning brief time"
-              value={current.briefTime}
-              disabled={!current.briefEnabled}
-              onChange={(e) => e.target.value && change({ briefTime: e.target.value })}
-            />
-          </div>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.remindersEnabled}
-                onChange={(e) => change({ remindersEnabled: e.target.checked })}
-              />
-              Event reminders
-            </label>
-            <select
-              className="field settings-field"
-              aria-label="Reminder lead time"
-              value={current.reminderMinutes}
-              disabled={!current.remindersEnabled}
-              onChange={(e) => change({ reminderMinutes: Number(e.target.value) })}
-            >
-              {REMINDER_OPTIONS.map((m) => (
-                <option key={m} value={m}>
-                  {m === 60 ? '1 hour' : `${m} min`} before
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.briefingsEnabled}
-                onChange={(e) => change({ briefingsEnabled: e.target.checked })}
-              />
-              New briefings
-            </label>
-          </div>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.ordersEnabled}
-                onChange={(e) => change({ ordersEnabled: e.target.checked })}
-              />
-              Order updates
-            </label>
-          </div>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.researchEnabled}
-                onChange={(e) => change({ researchEnabled: e.target.checked })}
-              />
-              Research and answers
-            </label>
-          </div>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.bookingsEnabled}
-                onChange={(e) => change({ bookingsEnabled: e.target.checked })}
-              />
-              Bookings
-            </label>
-          </div>
-          <div className="settings-row">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={current.buildsEnabled}
-                onChange={(e) => change({ buildsEnabled: e.target.checked })}
-              />
-              Failed builds
-            </label>
-          </div>
+          {NOTIFICATIONS.map(([key, label]) => (
+            <div className="settings-row" key={key}>
+              <label className="switch-label">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={current[key]}
+                  onChange={e => change({ [key]: e.target.checked })}
+                />
+                {label}
+              </label>
+              {key === 'briefEnabled' && (
+                <input
+                  className="field settings-field"
+                  type="time"
+                  aria-label="Morning brief time"
+                  value={current.briefTime}
+                  disabled={!current.briefEnabled}
+                  onChange={e => e.target.value && change({ briefTime: e.target.value })}
+                />
+              )}
+              {key === 'remindersEnabled' && (
+                <select
+                  className="field settings-field"
+                  aria-label="Reminder lead time"
+                  value={current.reminderMinutes}
+                  disabled={!current.remindersEnabled}
+                  onChange={e => change({ reminderMinutes: Number(e.target.value) })}
+                >
+                  {REMINDER_OPTIONS.map(m => (
+                    <option key={m} value={m}>{m === 60 ? '1 hour' : m + ' min'} before</option>
+                  ))}
+                </select>
+              )}
+            </div>
+          ))}
           <div className="settings-save">
             <span className="settings-hint">
               {status === 'saved'

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
+import { netWorthHistory, netWorthOn } from './netWorth'
 import { axisMoney, changeLine, chartGeometry, heroChange, historyStart, nearestPoint, netWorthChange, netWorthChart, PERIODS, periodStart, pointLabel, type ChartPoint } from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
@@ -15,6 +16,14 @@ describe('netWorthChart', () => {
     balance('k', '2026-10-01', 130_000),
     balance('m', '2026-10-15', 48_000),
   ]
+
+  it('keeps cents, tie order, carry-forward and closing dates when walking unordered records', () => {
+    const list = [...accounts, account({ id: 'c', kind: 'cash', closedOn: '2026-10-01' })]
+    const rows = [balance('k', '2026-10-01', 125.31), ...balances, balance('c', '2025-06-01', 1.02), balance('gone', today, 99)]
+    const days = ['2025-05-01', '2025-12-31', '2026-09-01', '2026-10-01', today]
+    expect(netWorthHistory(list, rows, days)).toEqual(days.map(date => ({ date, netWorth: netWorthOn(list, rows, date).netWorth })))
+    expect(rows[0].amount).toBe(125.31)
+  })
 
   it('has a point at the start of the period, one per day a Balance was recorded, and today', () => {
     expect(netWorthChart(accounts, balances, '1y', today)).toEqual([

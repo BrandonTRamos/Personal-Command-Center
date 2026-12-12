@@ -8,6 +8,7 @@ const region = (page, name) => page.getByRole('region', { name, exact: true })
 const brief = page => region(page, 'Your brief')
 const checks = page => brief(page).getByRole('checkbox')
 const undo = page => button(brief(page), 'Undo')
+const view = (page, name) => button(page.getByRole('group', { name: 'Day view' }), name)
 const today = (page, phone) => phone
   ? button(page.getByRole('group', { name: 'Choose day' }), 'Today')
   : button(page, 'Back to today')
@@ -89,7 +90,7 @@ async function briefActions(page, phone) {
   assert.ok((await card.boundingBox()).height < 102)
 }
 
-async function day(page, phone) {
+async function day(page, phone, hasDaySwitch) {
   const tasks = region(page, phone ? 'Tasks today' : 'Tasks')
   await button(tasks, 'Notes: Order groceries').click()
   const notes = dialog(page, 'Notes: Order groceries')
@@ -109,7 +110,12 @@ async function day(page, phone) {
     await swipe(groceries, -105)
     assert.equal(await fence.count(), 0)
     assert.equal(await groceries.count(), 0)
+    if (hasDaySwitch) await view(page, 'Schedule').click()
     await swipe(region(page, 'Events today'), -100)
+    if (hasDaySwitch) {
+      await region(page, 'Events tomorrow').waitFor()
+      await view(page, /^Tasks \d+$/).click()
+    }
   } else {
     await button(tasks, 'Move to tomorrow: Get quote for fence repair').click()
     await button(tasks, 'Move to tomorrow: Order groceries').click()
@@ -118,6 +124,7 @@ async function day(page, phone) {
   const tomorrow = region(page, phone ? 'Tasks tomorrow' : 'Tasks')
   assert.ok(await button(tomorrow, /^Get quote for fence repair/).isVisible())
   assert.ok(await button(tomorrow, /^Order groceries/).isVisible())
+  if (hasDaySwitch) await view(page, 'Schedule').click()
   const schedule = region(page, 'Events tomorrow')
   assert.match(await schedule.innerText(), /Farmers market/)
   await button(page, /^Add task/).first().click()
@@ -200,7 +207,8 @@ async function extraRecords(page) {
   }))
 }
 
-async function multiple(page, phone) {
+async function multiple(page, phone, hasDaySwitch) {
+  if (hasDaySwitch) await view(page, 'Schedule').click()
   assert.doesNotMatch(await page.locator('body').innerText(), /Work PTO/)
   assert.match(await region(page, 'Events today').innerText(), /Jake.s birthday/i)
   if (phone) await button(page, '3 events').waitFor()
@@ -279,7 +287,7 @@ for (const version of ['baseline', 'current']) {
         const { page } = await open({ width, theme: 'light', before })
         page.setDefaultTimeout(12000)
         console.log(version, width, replay.name)
-        await replay(page, phone).catch(error => { console.error(width, replay.name, error); process.exitCode = 1 })
+        await replay(page, phone, phone && version === 'current').catch(error => { console.error(width, replay.name, error); process.exitCode = 1 })
         await page.close()
       }
     }))

@@ -1,12 +1,12 @@
 // Run against VITE_DEMO=1 npm run dev. Uses in-memory demo data; makes no backend writes.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 
 const base = process.env.HOUSE_TEST_URL ?? 'http://127.0.0.1:5173/'
 const output = process.env.HOUSE_TEST_OUTPUT ?? '.superpowers/sdd/2026-11-08-home-maintenance/browser'
 await mkdir(output, { recursive: true })
-const browser = await chromium.launch({ headless: true })
+const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch({ headless: true })
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York', colorScheme: 'light' })
 const page = await context.newPage()
 const errors = []

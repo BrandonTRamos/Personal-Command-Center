@@ -14,7 +14,10 @@ export function taskRecord(value: unknown): Task {
   const raw = value as Record<string, unknown>
   if (!raw || typeof raw.id !== 'string' || typeof raw.title !== 'string' || typeof raw.done !== 'boolean')
     throw new Error('Invalid task record.')
-  return { ...Object.fromEntries(fields.map(k => [k, raw[k] === null ? undefined : raw[k]])), due: raw.due ?? null } as Task
+  const task: Record<string, unknown> = {}
+  for (const key of fields) task[key] = raw[key] ?? undefined
+  task.due = raw.due ?? null
+  return task as Task
 }
 
 /** Undefined explicitly clears a field in a partial update, rather than leaving the stored value. */

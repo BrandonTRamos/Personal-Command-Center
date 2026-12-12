@@ -1,5 +1,6 @@
 // Shows the same event from several calendars (e.g. a work invite copied onto the family calendar) as one.
 // Display only: the calendars and the stored events are untouched. Pure so it can be tested.
+import { groupBy } from './lists'
 import type { CalendarEvent, CalendarName, EventCopy, EventSpan } from '../data/types'
 import { CALENDAR_PRIORITY } from './calendars'
 import { fromISODate } from './dates'
@@ -85,19 +86,18 @@ function spanOf(e: CalendarEvent): EventSpan {
   return { startsAt: at(e.start), endsAt: at(e.end) }
 }
 
-/** Events merge automatically when they're on different calendars, start together and have similar titles. */
-function autoMatch(a: CalendarEvent, b: CalendarEvent): boolean {
-  if (a.allDay !== b.allDay) return false
+/** Same actual start for an automatic match, including later parts of events past midnight. */
+function startTogether(a: CalendarEvent, b: CalendarEvent): boolean {
   // The later days' parts of events past midnight all start at 0, so compare when they really started.
   if (carriedOver(a) || carriedOver(b)) {
     if (!carriedOver(a) || !carriedOver(b) || startMinute(a.span!) !== startMinute(b.span!)) return false
   } else if (!a.allDay && a.start !== b.start) return false
-  return similarTitles(a.title, b.title)
+  return true
 }
 
 /** For a remembered "same" choice: the two occurrences on a day that overlap in time (or are both all-day). */
 function overlap(a: CalendarEvent, b: CalendarEvent): boolean {
-  if (a.allDay || b.allDay) return a.allDay && b.allDay
+  if (a.allDay) return true
   return a.start < Math.max(b.end, b.start + 1) && b.start < Math.max(a.end, a.start + 1)
 }
 
@@ -139,34 +139,43 @@ function combine(members: CalendarEvent[]): CalendarEvent {
  */
 export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): CalendarEvent[] {
   const ruleOf = new Map(rules.map((r) => [pairKey(r.a, r.b), r.same]))
-  const series = events.map(seriesKey)
+  const series = rules.length ? events.map(seriesKey) : null
   const parent = events.map((_, i) => i)
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])))
-  const calendarsOf = new Map<number, Set<CalendarName>>(events.map((e, i) => [i, new Set([e.calendar])]))
+  const calendarsOf = new Map<number, Set<CalendarName>>()
   const join = (i: number, j: number) => {
     const ri = root(i)
     const rj = root(j)
     if (ri === rj) return
-    const ci = calendarsOf.get(ri)!
-    const cj = calendarsOf.get(rj)!
+    const ci = calendarsOf.get(ri) ?? new Set([events[ri].calendar])
+    const cj = calendarsOf.get(rj) ?? [events[rj].calendar]
     for (const c of cj) if (ci.has(c)) return
+    calendarsOf.set(ri, ci)
     parent[rj] = ri
     for (const c of cj) ci.add(c)
   }
 
-  const byDate = new Map<string, number[]>()
-  events.forEach((e, i) => byDate.set(e.date, [...(byDate.get(e.date) ?? []), i]))
-  for (const idx of byDate.values()) {
-    const pairs: [number, number][] = []
-    for (let x = 0; x < idx.length; x++)
-      for (let y = x + 1; y < idx.length; y++) if (events[idx[x]].calendar !== events[idx[y]].calendar) pairs.push([idx[x], idx[y]])
-    // Remembered "same" choices first, then automatic matches.
-    for (const [i, j] of pairs) if (ruleOf.get(pairKey(series[i], series[j])) === true && overlap(events[i], events[j])) join(i, j)
-    for (const [i, j] of pairs) if (!ruleOf.has(pairKey(series[i], series[j])) && autoMatch(events[i], events[j])) join(i, j)
+  // Only matched pairs need to be kept. Apply remembered links before automatic ones, in input order.
+  const byDate = groupBy(parent, i => events[i].date)
+  for (const day of byDate.values()) {
+    const automatic: [number, number][] = []
+    for (let x = 0; x < day.length; x++) {
+      const i = day[x]
+      for (let y = x + 1; y < day.length; y++) {
+        const j = day[y]
+        const a = events[i], b = events[j]
+        if (a.calendar === b.calendar || a.allDay !== b.allDay) continue
+        const together = startTogether(a, b)
+        if (!together && (!series || !overlap(a, b))) continue
+        const choice = series ? ruleOf.get(pairKey(series[i], series[j])) : undefined
+        if (choice === true && overlap(a, b)) join(i, j)
+        else if (choice === undefined && together && similarTitles(a.title, b.title)) automatic.push([i, j])
+      }
+    }
+    for (const [i, j] of automatic) join(i, j)
   }
-
-  const groups = new Map<number, CalendarEvent[]>()
-  events.forEach((e, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), e]))
+  if (!calendarsOf.size) return events.slice()
+  const groups = groupBy(events, (_, i) => root(i))
   const out: CalendarEvent[] = []
   events.forEach((e, i) => {
     if (root(i) !== i) return

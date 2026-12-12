@@ -6,7 +6,8 @@ import { toAmplifyApp, type AmplifyApp } from './amplifyApps'
 import { fromSavedCost, isChanging, toCostSnapshot, toInstance, type CostSnapshot, type Ec2Action, type Instance } from './aws'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
-import { useSavedCopy } from './useSavedCopy'
+import type { Schema } from '../../amplify/data/resource'
+import { mapRows, readList } from './useLiveList'
 
 /** How often the open AWS page checks EC2. */
 export const CHECK_EVERY_MS = 30_000
@@ -74,57 +75,19 @@ function usePolling(tick: () => void, changing: boolean) {
   }, [tick, changing])
 }
 
+const useInstances = readList('ec2', 'EC2', () => client!.models.Ec2Instance.observeQuery(paged()), mapRows(toInstance))
+const useApps = readList('amplifyApps', 'Amplify', () => client!.models.AmplifyApp.observeQuery(paged()), mapRows(toAmplifyApp))
+const useCosts = readList(
+  'awsCost', 'Cost', () => client!.models.AwsCost.observeQuery(paged()),
+  (rows: Schema['AwsCost']['type'][]) => rows.filter(r => r.id === 'current').map(toCostSnapshot),
+)
+
 function useBackendAws(): AwsApi {
   const resumed = useResumeCount()
-
-  // EC2 instances: live from the Ec2Instance model (written by aws-monitor), shown from this device's copy until then.
-  const ec2Copy = useSavedCopy<Instance>('ec2')
-  const [instances, setInstances] = useState<Instance[] | null>(() => ec2Copy.saved?.map(toInstance) ?? null)
-  const acceptEc2 = ec2Copy.accept
-  useEffect(() => {
-    const sub = client!.models.Ec2Instance.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptEc2(() => items.map((r) => toInstance(r)), isSynced)
-        if (list) setInstances(list)
-      },
-      error: (err) => console.error('EC2 subscription failed', err),
-    })
-    return () => sub.unsubscribe()
-  }, [acceptEc2, resumed])
-
-  // Amplify apps: live from the AmplifyApp model (written by aws-monitor), shown from this device's copy until then.
-  const appsCopy = useSavedCopy<AmplifyApp>('amplifyApps')
-  const [apps, setApps] = useState<AmplifyApp[] | null>(() => appsCopy.saved ?? null)
-  const acceptApps = appsCopy.accept
-  useEffect(() => {
-    const sub = client!.models.AmplifyApp.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptApps(() => items.map((r) => toAmplifyApp(r)), isSynced)
-        if (list) setApps(list)
-      },
-      error: (err) => console.error('Amplify subscription failed', err),
-    })
-    return () => sub.unsubscribe()
-  }, [acceptApps, resumed])
-
-  // Costs: the single AwsCost row.
-  const costCopy = useSavedCopy<CostSnapshot>('awsCost')
-  const [cost, setCost] = useState<CostSnapshot | null>(() => {
-    // A copy saved by an older app version has no project costs: show them as not available yet.
-    const saved = costCopy.saved?.[0]
-    return saved ? fromSavedCost(saved) : null
-  })
-  const acceptCost = costCopy.accept
-  useEffect(() => {
-    const sub = client!.models.AwsCost.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptCost(() => items.filter((r) => r.id === 'current').map(toCostSnapshot), isSynced)
-        if (list) setCost(list[0] ?? null)
-      },
-      error: (err) => console.error('Cost subscription failed', err),
-    })
-    return () => sub.unsubscribe()
-  }, [acceptCost, resumed])
+  const instances = useInstances(rows => rows.map(toInstance))
+  const apps = useApps()
+  // A saved copy from before project costs existed still shows the rest of the snapshot.
+  const cost = useCosts(rows => rows[0] ? [fromSavedCost(rows[0])] : [])?.[0] ?? null
 
   // Live checks: on open, on return to the app, and every 30 s while the page is on screen (5 s while one is changing).
   const [check, setCheck] = useState<AwsCheck>({ checkedAt: null, error: null, appsError: null })

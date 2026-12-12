@@ -13,13 +13,51 @@ type Props = {
   labelClassName?: string
 }
 
+function focusDueDate(input: HTMLInputElement | null) {
+  if (!input || input === document.activeElement) return
+  // iOS presents its date picker on focus. Chromium needs showPicker during the same tap.
+  input.focus()
+  if (!navigator.userActivation?.isActive) return
+  try {
+    input.showPicker?.()
+  } catch {
+    // If the browser blocks opening the picker, the date field still has focus.
+  }
+}
+
+export function DueTimeFields({ onDue, dateFirst, ...time }: Props & { onDue: (due: string) => void; dateFirst?: boolean }) {
+  const id = time.id + '-due'
+  return (
+    <>
+      <div className={time.labelClassName ?? 'field-label'}>
+        <label htmlFor={id}>Due</label>
+        <div className="qa-due">
+          <input
+            ref={dateFirst ? focusDueDate : undefined}
+            id={id}
+            className="field"
+            type="date"
+            value={time.due}
+            onChange={e => onDue(e.target.value)}
+            onClick={e => e.currentTarget.showPicker?.()}
+          />
+          <button type="button" className="btn qa-nodate" aria-pressed={time.due === ''} onClick={() => onDue('')}>
+            No date
+          </button>
+        </div>
+      </div>
+      <TimeFields {...time} />
+    </>
+  )
+}
+
 const encode = (r: Reminder) => (r.kind === 'before' ? `before:${r.minutes}` : r.kind)
 
 /**
  * Optional due time under the due date, and once there's a time, a push reminder: some minutes or hours before, or at
  * a set time that day. The notify function sends it (amplify/functions/notify/plan.ts).
  */
-export function DueTimeFields({ id, due, time, onTime, reminder, onReminder, labelClassName = 'field-label' }: Props) {
+function TimeFields({ id, due, time, onTime, reminder, onReminder, labelClassName = 'field-label' }: Props) {
   if (!due) return null
   // A lead time set elsewhere (e.g. 45 minutes by an agent) is kept as a choice.
   const leads =

@@ -1,9 +1,9 @@
 // Net worth over time: the chart's periods and points, the change line, and the chart's geometry and readout.
 // Pure (no DOM or AWS imports), next to the rules in netWorth.ts; the spec is .scratch/net-worth-tracker/spec.md.
 import type { Account, Balance } from '../data/types'
-import { fromISODate, isISODate, monthsBefore } from './dates'
+import { dayNumber, shortDay, weekdayShort, fromISODate, isISODate, monthsBefore } from './dates'
 import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
-import { formatMoney, netWorthOn } from './netWorth'
+import { formatMoney, netWorthHistory } from './netWorth'
 
 export type Period = '3m' | '1y' | 'all'
 /** The period switch, in order; the page opens on a year. `shortLabel` is shown beside the figure, `label` read out. */
@@ -24,7 +24,7 @@ export function periodStart(period: Exclude<Period, 'all'>, today: string): stri
 /**
  * The earliest day history can begin: the first Balance on or before `today` (never before anything is known), raised
  * to `startDate` when set. Undefined when there are no Balances on or before `today` for any known Account.
- * Balances recorded earlier than `startDate` still carry forward into `startDate` and later via `netWorthOn`.
+ * Balances recorded earlier than `startDate` still carry forward into `startDate` and later.
  */
 export function historyStart(accounts: Account[], balances: Balance[], today: string, startDate?: string | null): string | undefined {
   const ids = new Set(accounts.map((a) => a.id))
@@ -56,7 +56,7 @@ export function netWorthChart(
   // A closing day is a point too, so the line drops on it rather than sloping down from the Balance before.
   const closings = accounts.flatMap((a) => (a.closedOn && a.closedOn <= today ? [a.closedOn] : []))
   const days = new Set([start, today, ...[...dates, ...closings].filter((d) => d > start)])
-  return [...days].sort().map((date) => ({ date, netWorth: netWorthOn(accounts, balances, date).netWorth }))
+  return netWorthHistory(accounts, balances, [...days])
 }
 
 export type NetWorthChange = {
@@ -77,12 +77,10 @@ export function netWorthChange(points: ChartPoint[]): NetWorthChange | null {
   return { amount, percent: first.netWorth > 0 ? amount / first.netWorth : null, since: first.date }
 }
 
-const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const fPercent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
 
 /** "Nov 1", or "Nov 26, 2025" when it isn't this year. */
-export const chartDay = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? fShort : fYear).format(fromISODate(date))
+export const chartDay = shortDay
 
 /**
  * "Up $12,400 (1.5%) since Oct 26", "Down $4,000 since Oct 26" (no percentage from zero or less), "No change since …".
@@ -126,8 +124,6 @@ export type ChartGeometry = {
   /** Round amounts for the gridlines, bottom to top, the lowest and highest at the box's edges. */
   ticks: Array<{ value: number; y: number; label: string }>
 }
-
-const dayNumber = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000
 
 /** A round gridline step (1, 2, 2.5 or 5 times a power of ten) giving about three gaps over `span`. */
 function niceStep(span: number): number {
@@ -179,6 +175,5 @@ const fCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: '
 /** A gridline's amount, shortened: "$812.4K", "$1.25M". */
 export const axisMoney = (value: number) => fCompact.format(value)
 
-const fWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' })
 /** The readout: "Tue, Nov 24 · $812,400" (the year when it isn't this year; dots for the amount while hidden). */
-export const pointLabel = (point: ChartPoint, today: string, hidden = false) => `${fWeekday.format(fromISODate(point.date))}, ${chartDay(point.date, today)} · ${shownMoney(point.netWorth, hidden)}`
+export const pointLabel = (point: ChartPoint, today: string, hidden = false) => `${weekdayShort(fromISODate(point.date))}, ${chartDay(point.date, today)} · ${shownMoney(point.netWorth, hidden)}`

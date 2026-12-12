@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { toVendor } from './modelRows'
 import { mockVendors } from '../data/mock'
 import type { Vendor } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { vendorLabel, type VendorFields } from './vendors'
 import { paged } from './pageSize'
-import { useResumeCount } from './resume'
-import { useOptimisticList } from './useOptimistic'
-import { useSavedCopy } from './useSavedCopy'
+import { listEdits, liveList, mapRows } from './useLiveList'
 
 export type VendorsApi = {
   /** Every Vendor. */
@@ -21,9 +20,9 @@ export type VendorsApi = {
 }
 
 /** A Vendor with the sheet's fields in place of its own: fields left out are cleared, who added it stays. */
-function withFields(vendor: Vendor, fields: VendorFields): Vendor {
+function withFields(vendor: Vendor, fields: VendorFields, now: string): Vendor {
   const { phone: _p, email: _e, services: _s, notes: _n, ...rest } = vendor
-  return { ...rest, ...fields, updatedAt: new Date().toISOString() }
+  return { ...rest, ...fields, updatedAt: now }
 }
 
 /** The fields as written to the server, with null for an empty one so it's cleared there too. */
@@ -44,7 +43,7 @@ function useLocalVendors(): VendorsApi {
       const now = new Date().toISOString()
       setVendors((prev) => [...prev, { id: crypto.randomUUID(), ...fields, createdAt: now, updatedAt: now }])
     }, []),
-    update: useCallback((id: string, fields: VendorFields) => setVendors((prev) => prev.map((v) => (v.id === id ? withFields(v, fields) : v))), []),
+    update: useCallback((id: string, fields: VendorFields) => setVendors((prev) => prev.map((v) => (v.id === id ? withFields(v, fields, new Date().toISOString()) : v))), []),
     remove: useCallback(async (id: string) => {
       setVendors((prev) => prev.filter((v) => v.id !== id))
       return true
@@ -52,77 +51,25 @@ function useLocalVendors(): VendorsApi {
   }
 }
 
-// Like Home facts and orders: changes show at once (useOptimisticList), and a cold start shows the copy saved on this device.
+const useVendorList = liveList(
+  'vendors', 'Vendor',
+  () => client!.models.Vendor.observeQuery(paged()),
+  mapRows(toVendor),
+)
+
+const useVendorEdits = listEdits<Vendor, VendorFields>({
+  label: vendorLabel,
+  newItem: (fields, id, now) => ({ id, ...fields, createdAt: now, updatedAt: now }),
+  edit: withFields,
+  create: (vendor) => client!.models.Vendor.create({ id: vendor.id, ...row(vendor) }),
+  update: (vendor) => client!.models.Vendor.update({ id: vendor.id, ...row(vendor) }),
+  remove: id => client!.models.Vendor.delete({ id }),
+})
+
 function useBackendVendors(): VendorsApi {
-  const { saved, accept } = useSavedCopy<Vendor>('vendors')
-  const { items, receive, write } = useOptimisticList<Vendor>(() => saved ?? [])
-  const [ready, setReady] = useState(saved !== null)
-  const resumed = useResumeCount()
-
-  useEffect(() => {
-    const sub = client!.models.Vendor.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = accept(
-          () =>
-            items.map((v): Vendor => ({
-              id: v.id,
-              name: v.name,
-              phone: v.phone ?? undefined,
-              email: v.email ?? undefined,
-              services: v.services ?? undefined,
-              notes: v.notes ?? undefined,
-              source: v.source ?? undefined,
-              createdAt: v.createdAt,
-              updatedAt: v.updatedAt,
-            })),
-          isSynced,
-        )
-        if (!list) return
-        receive(list)
-        setReady(true)
-      },
-      error: (err) => {
-        setReady(true)
-        console.error('Vendor subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [accept, receive, resumed])
-
-  const find = useCallback((id: string) => items.find((v) => v.id === id), [items])
-
-  const add = useCallback(
-    (fields: VendorFields) => {
-      // The id is made here so the row shown now is the same row the server sends back.
-      const id = crypto.randomUUID()
-      const now = new Date().toISOString()
-      const vendor: Vendor = { id, ...fields, createdAt: now, updatedAt: now }
-      void write(id, vendor, `add “${vendorLabel(vendor)}”`, () => client!.models.Vendor.create({ id, ...row(fields) }), { creates: true })
-    },
-    [write],
-  )
-
-  const update = useCallback(
-    (id: string, fields: VendorFields) => {
-      const vendor = find(id)
-      if (!vendor) return
-      const shown = withFields(vendor, fields)
-      // Only the sheet's fields are written; who added it stays.
-      void write(id, shown, `save “${vendorLabel(shown)}”`, () => client!.models.Vendor.update({ id, ...row(fields) }))
-    },
-    [find, write],
-  )
-
-  const remove = useCallback(
-    (id: string) => {
-      const vendor = find(id)
-      if (!vendor) return Promise.resolve(false)
-      return write(id, null, `delete “${vendorLabel(vendor)}”`, () => client!.models.Vendor.delete({ id }))
-    },
-    [find, write],
-  )
-
-  return { vendors: items, ready, add, update, remove }
+  const list = useVendorList()
+  const edits = useVendorEdits(list)
+  return { vendors: list.items, ready: list.ready, ...edits }
 }
 
 /** House's Vendor list (House > Home), and what can be done with it. */

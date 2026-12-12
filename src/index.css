@@ -7,14 +7,12 @@
   --text-muted: #566878;
   --text-done: #637583;
   /* A read briefing's title: softer than --text, still a step above --text-2 (its snippet). */
-  --text-read: #405462;
   --card: #ffffff;
   --border: #dde5e9;
   --divider: #dde5e9;
   --chip: #eaf0f3;
   --segment-bg: #e4ecef;
   --ink: #00785e;
-  --brief-bg: #1c1c1a;
   --brief-text: #f2f2ee;
   --brief-label: #c9c9c2;
   --accent: #006d56;
@@ -39,7 +37,6 @@
   --ink-hover: #00614c;
   --on-ink: #ffffff;
   --on-ink-2: #e2fff6;
-  --brief-border: transparent;
   --brief-rule: #34342f;
   --brief-action: #f4b08a;
   --danger-bg: #ffede9;
@@ -50,7 +47,6 @@
   /* How strongly event blocks are tinted with their calendar colour. */
   --tint: 9%;
   --tint-hover: 16%;
-  --today-col: #eaf6f3;
   /* Swipe actions on task rows. */
   --swipe-done: #2e9c6a;
   --swipe-later: #3b6fd8;
@@ -97,7 +93,6 @@
   --text-2: #a2b0bc;
   --text-muted: #a2b0bc;
   --text-done: #93a5b1;
-  --text-read: #c4cfd9;
   --card: #1a2026;
   --border: #2a343d;
   --divider: #2a343d;
@@ -108,8 +103,6 @@
   --on-ink: #0c241d;
   --on-ink-2: #1f4d40;
   /* Same charcoal as the icon tile, outlined in the icon's ring green. */
-  --brief-bg: #1c1c1a;
-  --brief-border: #255d3f;
   --brief-text: #ecede8;
   --brief-label: #9fd9b8;
   --brief-rule: #2a3a31;
@@ -127,7 +120,6 @@
   --shadow: rgba(0, 0, 0, 0.5);
   --tint: 18%;
   --tint-hover: 26%;
-  --today-col: #162822;
   --swipe-done: #2a9d62;
   --swipe-later: #3f74d6;
   --swipe-text: #ffffff;
@@ -1160,18 +1152,6 @@ textarea.note-field { min-height: 180px; }
 .row-meta { font-size: 12px; font-weight: 600; color: var(--text-2); }
 .row-meta[data-overdue='true'] { color: var(--danger); }
 .done-text { color: var(--text-done); text-decoration: line-through; }
-
-.group-head {
-  padding-left: 4px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-
-.group-head[data-overdue='true'] { color: var(--danger); }
-.group-head[data-follow-up='true'] { color: var(--link); }
 
 /* Phone Tasks: a group's heading with its count, and Move to Today on the right of Overdue's. */
 .group-head-row {
@@ -2558,7 +2538,7 @@ textarea.field {
 .waiting-tag { align-items: flex-start; white-space: normal; text-align: left; }
 .waiting-tag svg { margin-top: 2px; }
 
-/* Due time on compact task rows (Today), red once it has passed. */
+/* Due time on Today. Overdue tasks get TaskDueTag instead. */
 .row-time {
   flex-shrink: 0;
   font-size: 13px;
@@ -2567,15 +2547,13 @@ textarea.field {
   font-variant-numeric: tabular-nums;
 }
 
-.row-time[data-overdue='true'] { color: var(--danger); }
 .repeat-mark { display: inline-flex; flex-shrink: 0; color: var(--text-2); }
 
 .repeat-field { display: flex; flex-direction: column; gap: 10px; }
 
 /* ---------- Launch screen (#splash in index.html) ---------- */
 
-/* Sizes are in the icon's 512-unit grid (public/favicon.svg), scaled by --u. The sp-tile radar is also the app's
-   Logo (src/components/Logo.tsx), which sets --u for its size. */
+/* Sizes are in the icon's 512-unit grid (public/favicon.svg), scaled by --u. */
 #splash {
   --u: calc(104px / 512);
   position: fixed;
@@ -2663,13 +2641,6 @@ textarea.field {
   background: var(--icon-blip);
   box-shadow: 0 0 calc(var(--u) * 24) calc(var(--u) * 6) color-mix(in srgb, var(--icon-blip) 45%, transparent);
   animation: sp-ping var(--sweep) linear infinite;
-}
-
-/* The small icon in the brief header: a plain square tile, no shadow. */
-.radar-logo {
-  flex-shrink: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 @keyframes sp-turn {

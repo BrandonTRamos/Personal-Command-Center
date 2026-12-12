@@ -8,7 +8,7 @@ import {
   MailIcon, MoreIcon, PlusIcon, SparkIcon, TrendIcon,
 } from './Icons'
 import { TodayDial } from './TodayDial'
-import { useSheet } from '../lib/useSheet'
+import { Sheet } from './Sheet'
 
 export function BriefHead({ count, doneCount, phone }: { count: number; doneCount: number; phone?: boolean }) {
   return (
@@ -143,41 +143,31 @@ type SheetProps = {
 
 /** What can be done with a brief item besides checking it off. */
 export function BriefActionSheet({ item, onTask, onSnooze, onClose }: SheetProps) {
-  const sheetRef = useSheet(onClose)
   const now = useNow()
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div
-        ref={sheetRef}
-        className="sheet brief-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Brief item"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <p className="brief-sheet-text">{item.text}</p>
-        <button type="button" className="btn brief-choice" onClick={onTask}>
-          <CheckSquareIcon size={18} />
-          Make it a task
-          <span className="brief-choice-hint">due today</span>
+    <Sheet label="Brief item" onClose={onClose} className="brief-sheet">
+      <p className="brief-sheet-text">{item.text}</p>
+      <button type="button" className="btn brief-choice" onClick={onTask}>
+        <CheckSquareIcon size={18} />
+        Make it a task
+        <span className="brief-choice-hint">due today</span>
+      </button>
+      <div className="field-label">Snooze</div>
+      {snoozeOptions(now).map((o) => (
+        <button
+          key={o.label}
+          type="button"
+          className="btn brief-choice"
+          onClick={() => onSnooze(o.until.toISOString())}
+        >
+          <ClockIcon size={18} />
+          {o.label}
         </button>
-        <div className="field-label">Snooze</div>
-        {snoozeOptions(now).map((o) => (
-          <button
-            key={o.label}
-            type="button"
-            className="btn brief-choice"
-            onClick={() => onSnooze(o.until.toISOString())}
-          >
-            <ClockIcon size={18} />
-            {o.label}
-          </button>
-        ))}
-        <button type="button" className="btn" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </div>
+      ))}
+      <button type="button" className="btn" onClick={onClose}>
+        Cancel
+      </button>
+    </Sheet>
   )
 }
 

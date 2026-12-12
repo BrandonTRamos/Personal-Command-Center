@@ -266,7 +266,7 @@ for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline',
     if (process.env.LAYOUT) return layout(open)
     if (process.env.CAPTURE) return capture(open, version)
     if (process.env.MAINTENANCE) {
-      // The existing end-to-end check launches its own Chromium on the same local demo.
+      // The existing end-to-end check launches its own browser on the same local demo.
       const { page } = await open({ width: 390, theme: 'light' })
       const env = { ...process.env, TZ: 'America/New_York', HOUSE_TEST_URL: page.url(),
         HOUSE_TEST_OUTPUT: '.superpowers/radar/06/' + version }

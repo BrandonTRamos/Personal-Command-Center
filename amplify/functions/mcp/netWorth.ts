@@ -4,7 +4,7 @@
 import type { Account, Balance, HoldingsRecord } from '../../../src/data/types'
 import { isISODate } from '../../../src/lib/dates'
 import { byValue, dropsHoldings, newestHoldings } from '../../../src/lib/holdings'
-import { balanceOn, byAccountName, closedAccounts, freshness, isClosed, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
+import { balanceOn, byAccountName, closedAccounts, freshnessOf, isClosed, netWorthHistory, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
 import { historyStart } from '../../../src/lib/netWorthChart'
 import { validateKeys } from './house'
 
@@ -31,10 +31,11 @@ const openAccounts = (accounts: Account[], today: string) => accounts.filter((a)
 
 /** An open Account as a recording agent sees it: no amounts. `lastUpdated` null = no Balance yet. */
 function accountView(account: Account, balances: Balance[], today: string) {
+  const balance = balanceOn(account.id, balances, today)
   return {
     id: account.id, name: account.name, kind: account.kind, heldAt: account.heldAt ?? null,
-    lastUpdated: balanceOn(account.id, balances, today)?.date ?? null,
-    outOfDate: freshness(account, balances, today) === 'out_of_date',
+    lastUpdated: balance?.date ?? null,
+    outOfDate: freshnessOf(account, balance, today) === 'out_of_date',
   }
 }
 
@@ -117,7 +118,7 @@ function monthEnds(today: string, months: number): string[] {
 /**
  * get_net_worth. Read-only: Net worth today with its Assets and Debts, the total per Kind, each open Account at its
  * Balance (with its date, who recorded it and whether it is Out of date), the Closed Accounts, and Net worth at each of
- * the last `months` month ends. Every figure comes from `netWorthOn`, so the totals add up from the Accounts and the
+ * the last `months` month ends. Both views share the same totals, so the totals add up from the Accounts and the
  * history matches the page's chart on the same days. With `holdings: true`, each open Account also carries its newest
  * Holdings that still count (or null); Closed Accounts carry none.
  */
@@ -138,7 +139,7 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
   const held = records && new Map(newestHoldings(records, balances).map((r) => [r.accountId, r]))
   const day = netWorthOn(accounts, balances, today)
   // Before the first Balance nothing is known, and never before the configured start date (like the chart, earlier
-  // Balances still carry forward into later dates via netWorthOn).
+  // Balances still carry forward into later dates).
   const floor = historyStart(accounts, balances, today, startDate)
   const historyStartDate = startDate && isISODate(startDate) ? startDate : null
   return {
@@ -151,12 +152,10 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
     accounts: day.groups.flatMap((g) => g.rows).map(({ account, balance }) => ({
       id: account.id, name: account.name, kind: account.kind, heldAt: account.heldAt ?? null,
       balance: balance?.amount ?? null, date: balance?.date ?? null, recordedBy: balance ? recorder(balance) : null,
-      outOfDate: freshness(account, balances, today) === 'out_of_date',
+      outOfDate: freshnessOf(account, balance, today) === 'out_of_date',
       ...(held ? { holdings: holdingsView(held.get(account.id)) } : {}),
     })),
     closedAccounts: closedAccounts(accounts, today).map((a) => ({ id: a.id, name: a.name, kind: a.kind, heldAt: a.heldAt ?? null, closedOn: a.closedOn! })),
-    history: monthEnds(today, months)
-      .filter((date) => floor !== undefined && date >= floor)
-      .map((date) => ({ date, netWorth: netWorthOn(accounts, balances, date).netWorth })),
+    history: floor ? netWorthHistory(accounts, balances, monthEnds(today, months).filter((date) => date >= floor)) : [],
   }
 }

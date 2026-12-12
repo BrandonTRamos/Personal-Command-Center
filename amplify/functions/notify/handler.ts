@@ -4,7 +4,7 @@ import { generateClient } from 'aws-amplify/data'
 import webpush from 'web-push'
 import { env } from '$amplify/env/notify'
 import type { Schema } from '../../data/resource'
-import { PAGE_SIZE } from '../../../src/lib/pageSize'
+import { listAll, PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay, showingNow } from '../../../src/lib/briefDay'
 import { isWaiting } from '../../../src/lib/waiting'
 import { settingsForRun } from '../../../src/lib/notificationSettings'
@@ -31,18 +31,6 @@ function skipMessage(kind: Device['kind'], count: number): string {
   const label = kind === 'apple' ? 'Apple push' : 'Web push'
   const noun = kind === 'apple' ? 'iPhone-app' : 'browser'
   return `Notifications: ${label} is not configured; skipping ${count} ${noun} device(s)`
-}
-
-async function listAll<T>(page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>) {
-  const items: T[] = []
-  let nextToken: string | undefined
-  do {
-    const res = await page(nextToken)
-    if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
-    items.push(...res.data)
-    nextToken = res.nextToken ?? undefined
-  } while (nextToken)
-  return items
 }
 
 export const handler = async () => {
@@ -85,26 +73,46 @@ export const handler = async () => {
   const researchSince = new Date(now.getTime() - RESEARCH_WINDOW * 60_000).toISOString()
   const [stored, logs, summaries, allTasks, events, briefings, orders, researched, answered, vendors, apps] = await Promise.all([
     client.models.NotificationSettings.get({ id: 'default' }),
-    listAll((nextToken) => client.models.NotificationLog.list({ limit: PAGE_SIZE, nextToken })),
-    listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
-    listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.NotificationLog.list({ selectionSet: ['id'], limit: PAGE_SIZE, nextToken })),
+    listAll(nextToken => client.models.Summary.list({
+      filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken,
+      selectionSet: ['date', 'text', 'snoozedUntil', 'completedAt', 'createdAt'],
+    })),
+    listAll(nextToken => client.models.Task.list({
+      filter: { done: { eq: false } }, limit: PAGE_SIZE, nextToken,
+      selectionSet: [
+        'id', 'title', 'done', 'due', 'dueTime', 'remindAt', 'remindBefore', 'createdAt', 'source',
+        'waitingSince', 'waitingOn', 'followUp', 'maintenanceArchived', 'maintenanceId',
+        'bookingState', 'bookingVendorId', 'bookingBy', 'bookingAt',
+      ],
+    })),
     // Timed events for reminders, and birthdays for the morning brief.
     listAll((nextToken) =>
       client.models.Event.list({
+        selectionSet: ['id', 'title', 'location', 'allDay', 'startsAt', 'calendar'],
         filter: { or: [{ allDay: { eq: false } }, { calendar: { eq: 'Birthdays' } }] },
         limit: PAGE_SIZE,
         nextToken,
       }),
     ),
     // A few days' worth at most (the cleanup function deletes older ones).
-    listAll((nextToken) => client.models.Briefing.list({ limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.Briefing.list({ selectionSet: ['id', 'title', 'source', 'publishedAt', 'readAt'], limit: PAGE_SIZE, nextToken })),
     // Only orders whose status changed recently can be pushed.
-    listAll((nextToken) => client.models.Order.list({ filter: { statusAt: { gt: orderSince } }, limit: PAGE_SIZE, nextToken })),
+    listAll(nextToken => client.models.Order.list({
+      filter: { statusAt: { gt: orderSince } }, limit: PAGE_SIZE, nextToken,
+      selectionSet: ['id', 'item', 'store', 'status', 'eta', 'etaLatest', 'statusAt', 'statusBy', 'createdAt'],
+    })),
     // Likewise research findings and follow-up answers posted recently.
-    listAll((nextToken) => client.models.Note.list({ filter: { researchedAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
-    listAll((nextToken) => client.models.NoteFollowUp.list({ filter: { answeredAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken })),
+    listAll(nextToken => client.models.Note.list({
+      filter: { researchedAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken,
+      selectionSet: ['id', 'title', 'text', 'taskId', 'findings', 'researchSource', 'researchedAt'],
+    })),
+    listAll(nextToken => client.models.NoteFollowUp.list({
+      filter: { answeredAt: { gt: researchSince } }, limit: PAGE_SIZE, nextToken,
+      selectionSet: ['id', 'noteId', 'answer', 'answeredBy', 'answeredAt'],
+    })),
     // House's Vendors, to name a booked Job's Vendor (a handful of rows).
-    listAll((nextToken) => client.models.Vendor.list({ limit: PAGE_SIZE, nextToken })),
+    listAll((nextToken) => client.models.Vendor.list({ selectionSet: ['id', 'name'], limit: PAGE_SIZE, nextToken })),
     // The AWS page's Amplify apps (a handful of rows, kept current by aws-monitor), for failed builds.
     listAll((nextToken) => client.models.AmplifyApp.list({ limit: PAGE_SIZE, nextToken })),
   ])
@@ -114,7 +122,7 @@ export const handler = async () => {
   const answers = (
     await Promise.all(
       answered.map(async (f): Promise<PlanAnswer | null> => {
-        const { data: note } = await client.models.Note.get({ id: f.noteId })
+        const { data: note } = await client.models.Note.get({ id: f.noteId }, { selectionSet: ['id', 'title', 'text', 'taskId'] })
         if (!note || !f.answer || !f.answeredAt) return null
         return {
           id: f.id,
@@ -129,8 +137,9 @@ export const handler = async () => {
   const tasks = allTasks.filter(t => !t.maintenanceArchived)
   // What the brief shows right now: today's items and ones snoozed into today, minus checked-off and still-snoozed.
   const localDate = (iso: string) => localNow(new Date(iso), TIMEZONE).date
+  const nowIso = now.toISOString()
   const brief = summaries
-    .filter((s) => onBriefDay(s, date, localDate) && showingNow(s, now.toISOString()))
+    .filter((s) => onBriefDay(s, date, localDate) && showingNow(s, nowIso))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 
   const notes = plan({
@@ -144,7 +153,7 @@ export const handler = async () => {
     events,
     briefings,
     tasks,
-    vendors: vendors.map((v) => ({ id: v.id, name: v.name })),
+    vendors,
     apps: apps.map(fromStoredApp),
     orders: orders.map((o) => ({
       id: o.id,

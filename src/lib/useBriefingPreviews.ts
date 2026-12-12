@@ -37,7 +37,7 @@ export function useBriefingPreviews(
         if (stopped) return
         if (html === null) continue
         const preview = briefingPreview(html, b.title)
-        setPreviews((prev) => new Map(keepListed(prev, listed)).set(key, preview))
+        setPreviews((prev) => keepListed(prev, listed).set(key, preview))
       }
     })()
     return () => {

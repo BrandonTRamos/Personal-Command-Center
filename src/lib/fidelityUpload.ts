@@ -5,7 +5,7 @@
 // A Fidelity account goes to an Account Brandon already has, a New account (made on Save) or Ignore (issues 01, 02).
 // Each checked row also writes that day's Holdings record (issue 04, src/lib/holdings.ts) before its Balance.
 import type { Account, AccountKind, Balance, FidelityLink, HoldingsRecord } from '../data/types'
-import { fromISODate, isISODate } from './dates'
+import { shortDay, isISODate } from './dates'
 import type { FidelityAccount, FidelityFile } from './fidelityFile'
 import type { UploadOutcome } from './fidelitySave'
 import { shownMoney } from './hideAmounts'
@@ -53,11 +53,6 @@ export type UploadPlan = {
   /** Every Fidelity account in the file, in its order (each linked one's name is refreshed on Save). */
   file: Pick<FidelityAccount, 'number' | 'name'>[]
 }
-
-const fShort = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
-const fYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-/** "Nov 1", or "Nov 1, 2025" when it isn't this year. */
-const shortDay = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? fShort : fYear).format(fromISODate(date))
 
 /** The day the file's Balances are for: the file's own, or the one picked when it has none. Never after today. */
 export function checkUploadDay(day: string | null | undefined, today: string): { ok: true; day: string } | { ok: false; error: string } {

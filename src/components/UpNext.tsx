@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type { CalendarEvent } from '../data/types'
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { addDays, toISODate } from '../lib/dates'
@@ -11,7 +11,7 @@ import { clockLabel, hourLabel } from '../lib/timeline'
 type Props = { events: CalendarEvent[]; now: Date; onOpen: (event: CalendarEvent) => void }
 
 /** Always today, even while stepping through the schedule. Join remains separate from details. */
-export function UpNext({ events, now, onOpen }: Props) {
+export const UpNext = memo(function UpNext({ events, now, onOpen }: Props) {
   const todayKey = toISODate(now)
   const next = upNext(events, todayKey, now)
   const joinUrl = next?.event.meetingUrl
@@ -62,7 +62,7 @@ export function UpNext({ events, now, onOpen }: Props) {
       )}
     </div>
   )
-}
+})
 
 /** A strip of the next few hours with today's events on it and a marker for now (from an hour ago, 7 hours wide). */
 function MiniDay({ events, now }: { events: CalendarEvent[]; now: Date }) {

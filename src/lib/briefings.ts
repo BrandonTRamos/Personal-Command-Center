@@ -1,7 +1,7 @@
 // Helpers for agent-published HTML briefings: making a page safe to show, the words in the lists, and how the
 // Briefings screens order and group the list. A briefing's deck and read time are worked out in briefingPreview.ts.
 import type { Briefing } from '../data/types'
-import { addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
+import { clockTime, addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 
 /** How long briefings are kept (KEEP_BRIEFING_DAYS in amplify/functions/cleanup/resource.ts). */
 export const KEEP_DAYS = 3
@@ -83,10 +83,8 @@ export function prepareBriefing(html: string): string {
   return `<!doctype html><html><head>${INJECT}${html}`
 }
 
-const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
-
 /** "9:45 PM" */
-export const briefingTime = (b: Briefing) => fTime.format(new Date(b.publishedAt))
+export const briefingTime = (b: Briefing) => clockTime(new Date(b.publishedAt))
 
 /** "Today", "Yesterday" or "Mon, Oct 19" */
 export function dayLabel(date: Date, now: Date): string {

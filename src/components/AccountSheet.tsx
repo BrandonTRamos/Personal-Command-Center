@@ -21,7 +21,7 @@ import {
   type AccountFields,
 } from '../lib/netWorth'
 import { holdingsSection, replacesText } from '../lib/holdings'
-import { useSheet } from '../lib/useSheet'
+import { Sheet, SaveActions } from './Sheet'
 import { BalanceHistory } from './BalanceHistory'
 import { FidelityLinkSection } from './FidelityLinkSection'
 import { HoldingsList } from './HoldingsList'
@@ -62,7 +62,6 @@ type Props = {
  * Account's whole history moves to the other group. At the bottom, Close account (on a day) or Reopen, and Delete.
  */
 export function AccountSheet({ account, accounts, balances, holdings = [], onLoadHoldings, today, hidden = false, onAdd, onUpdate, onBalance, onDeleteBalance, onSetClosed, onDelete, link, onRemoveLink, onClose }: Props) {
-  const sheetRef = useSheet(onClose)
   const id = useId()
   const [name, setName] = useState(account?.name ?? '')
   const [kind, setKind] = useState<AccountKind | undefined>(account?.kind)
@@ -113,103 +112,85 @@ export function AccountSheet({ account, accounts, balances, holdings = [], onLoa
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <form
-        ref={sheetRef}
-        className="sheet account-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={account ? account.name : 'New account'}
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-        noValidate
-      >
-        <h2>{account ? account.name : 'New account'}</h2>
-        {account && (
-          <div className="account-current">
-            <span className="account-current-amount">{current ? <Money amount={current.amount} hidden={hidden} /> : '—'}</span>
-            <span className="muted-13">{closed ? `${closedLine(account, today)} · ${balanceUpdated(current, today)}` : balanceUpdated(current, today)}</span>
-          </div>
-        )}
-
-        <div className="account-balance-fields">
-          <label className="field-label" htmlFor={`${id}-amount`}>
-            {closed ? 'Add an earlier balance' : account ? 'Update balance' : 'Balance'}
-            <input
-              id={`${id}-amount`}
-              className="field"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={kind === 'debt' ? 'What you owe, e.g. 268,400' : account ? 'e.g. 268,400.50' : 'Optional, e.g. 268,400.50'}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </label>
-          <label className="field-label" htmlFor={`${id}-date`}>
-            Date
-            <input id={`${id}-date`} className="field" type="date" max={lastDay} value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
+    <Sheet label={account ? account.name : 'New account'} onClose={onClose} className="account-sheet" onSubmit={submit} noValidate>
+      <h2>{account ? account.name : 'New account'}</h2>
+      {account && (
+        <div className="account-current">
+          <span className="account-current-amount">{current ? <Money amount={current.amount} hidden={hidden} /> : '—'}</span>
+          <span className="muted-13">{closed ? `${closedLine(account, today)} · ${balanceUpdated(current, today)}` : balanceUpdated(current, today)}</span>
         </div>
-        {balance?.ok && balance.replaces && <p className="field-hint">{replacesText(balance.replaces, today, hidden, holdings, balances)}</p>}
-        {section && <HoldingsList heading={section.heading} note={section.updatedSince} lines={section.lines} />}
-        {account && (
-          <BalanceHistory account={account} accounts={accounts} balances={balances} holdings={holdings} today={today} hidden={hidden} onBalance={onBalance} onDelete={onDeleteBalance} />
-        )}
+      )}
 
-        <label className="field-label" htmlFor={`${id}-name`}>
-          Name
-          <input id={`${id}-name`} className="field" placeholder="e.g. Fidelity 401k" autoFocus={!account} maxLength={ACCOUNT_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
+      <div className="account-balance-fields">
+        <label className="field-label" htmlFor={`${id}-amount`}>
+          {closed ? 'Add an earlier balance' : account ? 'Update balance' : 'Balance'}
+          <input
+            id={`${id}-amount`}
+            className="field"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={kind === 'debt' ? 'What you owe, e.g. 268,400' : account ? 'e.g. 268,400.50' : 'Optional, e.g. 268,400.50'}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
         </label>
-        <div className="field-label">
-          Kind
-          <div className="account-kind-picker" role="radiogroup" aria-label="Kind">
-            {KINDS.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={kind === k} className="account-kind-option" data-kind={k} onClick={() => setKind(k)}>
-                <span className="kind-dot" />
-                {kindLabel(k)}
-              </button>
-            ))}
-          </div>
-        </div>
-        {warning && (
-          <p className="field-hint account-warning" role="status">
-            {warning}
-          </p>
-        )}
-        <label className="field-label" htmlFor={`${id}-held`}>
-          Held at
-          <input id={`${id}-held`} className="field" placeholder="Optional, e.g. Fidelity" maxLength={ACCOUNT_HELD_AT_MAX} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
+        <label className="field-label" htmlFor={`${id}-date`}>
+          Date
+          <input id={`${id}-date`} className="field" type="date" max={lastDay} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <div className="field-label">
-          Update every
-          <div className="account-kind-picker account-rhythm-picker" role="radiogroup" aria-label="Update every">
-            {RHYTHMS.map((every) => (
-              <button key={every} type="button" role="radio" aria-checked={updateEvery === every} className="account-kind-option" onClick={() => setPicked(every)}>
-                {RHYTHM_CHOICES[every]}
-              </button>
-            ))}
-          </div>
-          <span className="field-hint">Marked Out of date when its balance is older than this.</span>
-        </div>
+      </div>
+      {balance?.ok && balance.replaces && <p className="field-hint">{replacesText(balance.replaces, today, hidden, holdings, balances)}</p>}
+      {section && <HoldingsList heading={section.heading} note={section.updatedSince} lines={section.lines} />}
+      {account && (
+        <BalanceHistory account={account} accounts={accounts} balances={balances} holdings={holdings} today={today} hidden={hidden} onBalance={onBalance} onDelete={onDeleteBalance} />
+      )}
 
-        {account && link && onRemoveLink && <FidelityLinkSection account={account} link={link} onRemove={onRemoveLink} />}
-        {account && <AccountLifecycle account={account} accounts={accounts} balances={balances} today={today} onSetClosed={onSetClosed} onDelete={() => onDelete(account)} />}
-
-        {shownError && (
-          <p className="field-hint account-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="sheet-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary">
-            {account ? (warning ? 'Move and save' : 'Save') : 'Add account'}
-          </button>
+      <label className="field-label" htmlFor={`${id}-name`}>
+        Name
+        <input id={`${id}-name`} className="field" placeholder="e.g. Fidelity 401k" autoFocus={!account} maxLength={ACCOUNT_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <div className="field-label">
+        Kind
+        <div className="account-kind-picker" role="radiogroup" aria-label="Kind">
+          {KINDS.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={kind === k} className="account-kind-option" data-kind={k} onClick={() => setKind(k)}>
+              <span className="kind-dot" />
+              {kindLabel(k)}
+            </button>
+          ))}
         </div>
-      </form>
-    </div>
+      </div>
+      {warning && (
+        <p className="field-hint account-warning" role="status">
+          {warning}
+        </p>
+      )}
+      <label className="field-label" htmlFor={`${id}-held`}>
+        Held at
+        <input id={`${id}-held`} className="field" placeholder="Optional, e.g. Fidelity" maxLength={ACCOUNT_HELD_AT_MAX} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
+      </label>
+      <div className="field-label">
+        Update every
+        <div className="account-kind-picker account-rhythm-picker" role="radiogroup" aria-label="Update every">
+          {RHYTHMS.map((every) => (
+            <button key={every} type="button" role="radio" aria-checked={updateEvery === every} className="account-kind-option" onClick={() => setPicked(every)}>
+              {RHYTHM_CHOICES[every]}
+            </button>
+          ))}
+        </div>
+        <span className="field-hint">Marked Out of date when its balance is older than this.</span>
+      </div>
+
+      {account && link && onRemoveLink && <FidelityLinkSection account={account} link={link} onRemove={onRemoveLink} />}
+      {account && <AccountLifecycle account={account} accounts={accounts} balances={balances} today={today} onSetClosed={onSetClosed} onDelete={() => onDelete(account)} />}
+
+      {shownError && (
+        <p className="field-hint account-error" role="alert">
+          {error}
+        </p>
+      )}
+      <SaveActions onClose={onClose}>{account ? (warning ? 'Move and save' : 'Save') : 'Add account'}</SaveActions>
+    </Sheet>
   )
 }
 

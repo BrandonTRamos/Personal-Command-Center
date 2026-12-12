@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
@@ -15,8 +15,7 @@ import {
   filterForNewNote,
   findingsMeta,
   followUpCount,
-  followUpsOf,
-  latestResearchAt,
+  followUpThreads,
   layoutNotes,
   matchesNoteFilter,
   newResearch,
@@ -31,6 +30,7 @@ import {
   type NewResearch,
   type NoteFilter,
 } from '../lib/notes'
+import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
 import type { NoteFields, NotesApi } from '../lib/useNotes'
@@ -54,8 +54,6 @@ type Props = {
   onBack?: () => void
 }
 
-const UNDO_MS = 8000
-
 /** Notes: one card per note, the user's and agents' (MCP add_note), newest first. */
 export function Notes({ api, tasks, categories, desktop = false, openNoteId, onOpened, onBack }: Props) {
   const now = useNow()
@@ -73,16 +71,17 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   // The note being made into a task, as it stood (with any edits from the sheet).
   const [making, setMaking] = useState<{ note: Note; followUps: NoteFollowUp[] } | null>(null)
   // The note just moved to Tasks, for Undo.
-  const [moved, setMoved] = useState<{ note: Note; taskId: string } | null>(null)
+  const { value: moved, remember: setMoved, forget: forgetMoved } = useUndoWindow<{ note: Note; taskId: string }>()
   const editNote = editing?.id ? api.notes.find((n) => n.id === editing.id) : undefined
   const deleteNote = api.notes.find((n) => n.id === deleteId)
   // Notes with findings or answers not yet opened ("New"; Today's pill). Opening one marks it seen, and so does an
   // answer arriving while it's open.
   // Which kind of new thing each note has, for its "New findings" / "New answer" pill.
-  const unseen = new Map(newResearch(api.notes, api.followUps).map((r) => [r.note.id, r.kind]))
+  const thread = useMemo(() => followUpThreads(api.followUps), [api.followUps])
+  const unseen = useMemo(() => new Map(newResearch(api.notes, api.followUps).map(r => [r.note.id, r])), [api.notes, api.followUps])
   const { markSeen } = api
   const openId = editNote?.id
-  const seenUpTo = editNote && unseen.has(editNote.id) ? latestResearchAt(editNote, followUpsOf(editNote.id, api.followUps)) : undefined
+  const seenUpTo = openId ? unseen.get(openId)?.at : undefined
   // Once per note and time, so a failed save (offline) isn't retried in a loop; it stays new until opened again.
   const marked = useRef('')
   useEffect(() => {
@@ -91,17 +90,11 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     markSeen(openId, seenUpTo)
   }, [openId, seenUpTo, markSeen])
 
-  useEffect(() => {
-    if (!moved) return
-    const timer = window.setTimeout(() => setMoved(null), UNDO_MS)
-    return () => window.clearTimeout(timer)
-  }, [moved])
-
   // The task carries the note's follow-ups too, unless they're being removed with the findings.
   const makeTask = (note: Note, dropFollowUps = false) => {
     const open = () => {
       setEditing(null)
-      setMaking({ note, followUps: dropFollowUps ? [] : followUpsOf(note.id, api.followUps) })
+      setMaking({ note, followUps: dropFollowUps ? [] : thread(note.id) })
     }
     if (desktop) open()
     else flushSync(open)
@@ -118,17 +111,16 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     if (!moved) return
     tasks.remove(moved.taskId)
     api.restore(moved.note.id)
-    setMoved(null)
+    forgetMoved()
   }
 
   // Status chips (All, Ready, Pending, Scratch): one at a time; tapping the one that's on, or All, goes back to All.
   const [filter, setFilter] = useState<NoteFilter>('all')
-  const chips = noteFilterChips(api.notes, api.followUps, filter)
-  const visible = api.notes.filter((n) => matchesNoteFilter(n, filter))
+  const chips = useMemo(() => noteFilterChips(api.notes, api.followUps, filter), [api.notes, api.followUps, filter])
   const filterLabel = chips.find((c) => c.id === filter)?.label ?? ''
   // The visible notes as Dossier cards and runs of compact cards.
-  const blocks = layoutNotes(visible)
-  const summary = api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'
+  const blocks = useMemo(() => layoutNotes(api.notes.filter(n => matchesNoteFilter(n, filter))), [api.notes, filter])
+  const summary = useMemo(() => api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…', [api.ready, api.notes, api.followUps])
 
   // Adds a note (quick capture or the + sheet) and shows it: back to All when the chip that's on would hide it.
   const addNote = (fields: NoteFields) => {
@@ -232,16 +224,16 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
           </div>
         )}
 
-        {visible.length > 0 ? (
+        {blocks.length > 0 ? (
           <div className="note-list">
             {blocks.map((block) =>
               block.kind === 'dossier' ? (
                 <NoteDossier
                   key={block.note.id}
                   note={block.note}
-                  followUps={followUpsOf(block.note.id, api.followUps)}
+                  followUps={thread(block.note.id)}
                   now={now}
-                  unseen={unseen.get(block.note.id)}
+                  unseen={unseen.get(block.note.id)?.kind}
                   onOpen={() => setEditing({ id: block.note.id })}
                   onAsk={(question) => api.ask(block.note.id, question)}
                   onMakeTask={() => makeTask(block.note)}
@@ -277,7 +269,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
           note={editNote}
           onSave={(fields) => (editNote ? api.update(editNote.id, fields) : addNote(fields))}
           onClose={() => setEditing(null)}
-          followUps={editNote ? followUpsOf(editNote.id, api.followUps) : undefined}
+          followUps={editNote ? thread(editNote.id) : undefined}
           onAsk={editNote ? (question) => api.ask(editNote.id, question) : undefined}
           onMakeTask={
             editNote

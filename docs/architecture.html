@@ -224,7 +224,7 @@ const COMPONENTS = [
   {
     id: 'pwa', name: 'App (PWA)', sub: 'React · offline · push', group: 'frontend', col: 2, row: 0, span: 2,
     desc: 'The Vite + React + TypeScript app on phone and desktop, installed to the home screen. The service worker precaches the app, shows the update banner, receives push notifications and sets the icon badge. Briefing pages, plus the last-known tasks, brief and events, are cached for instant launch and offline reading.',
-    files: ['src/App.tsx', 'src/desktop/', 'public/push-sw.js', 'vite.config.ts'],
+    files: ['src/App.tsx', 'src/AppLayout.tsx', 'src/lib/usePanels.ts', 'src/desktop/', 'public/push-sw.js', 'vite.config.ts'],
   },
   {
     id: 'hosting', name: 'Amplify Hosting', sub: 'CloudFront · CI/CD', group: 'frontend', col: 4, row: 0,
@@ -481,7 +481,7 @@ const FEATURES = [
       '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
     ],
-    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/screens/Today.tsx'],
+    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/lib/useToday.tsx', 'src/screens/Today.tsx'],
   },
   {
     id: 'today-tasks', area: 'Today', name: 'Task checklist & swipe to complete',
@@ -659,11 +659,11 @@ const FEATURES = [
     what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button in phone headers outside the full-screen AWS dialog, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'Search precedes Add task on Today and Tasks. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search uses what the app already has loaded: tasks, events and briefings from the open app, notes and orders from their live lists (saved on the device, so they show at once). No new server calls or tables.',
-      'searchAll needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next one) and one per house job, and puts sections that match by title first.',
+      'Search precedes Add task on Today and Tasks. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
+      'prepareSearch needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next matching occurrence or latest matching past occurrence) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
-    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/desktop/DesktopRail.tsx', 'src/components/SearchButton.tsx', 'src/lib/searchContext.ts', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/desktop/DesktopApp.tsx'],
+    files: ['src/lib/search.ts', 'src/components/SearchSheet.tsx', 'src/desktop/DesktopRail.tsx', 'src/components/SearchButton.tsx', 'src/lib/searchContext.ts', 'src/lib/useSearchShortcut.ts', 'src/App.tsx', 'src/AppLayout.tsx'],
   },
   // Orders
   {
@@ -698,7 +698,7 @@ const FEATURES = [
     what: 'A line chart of Net worth over 3 months, a year (the default) or all time, with how much it changed ("▲ $12,400 (+1.5%) · since Oct 26", green up, red down, grey while amounts are hidden) and a configurable History start date (defaulting to Nov 27, 2026); touching or hovering it reads the date and figure at a point. A Balance can be recorded for today or any earlier day, and each Account\'s sheet lists its Balances newest first, each one correctable (amount or day) or deletable.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'netWorthChart.ts (pure, tested) makes the chart\'s points from the same Accounts and Balances: the start of the period (never before the first Balance or the configured start date, historyStart; "All" starts there), each day a Balance was recorded and today, each with netWorthOn for that day, so earlier Balances still carry forward and an Account added late with a backdated Balance causes no jump. It also gives the change line, the gridlines and point positions, and the readout.',
+      'netWorthChart.ts (pure, tested) makes the chart\'s points from the same Accounts and Balances: the start of the period (never before the first Balance or the configured start date, historyStart; "All" starts there), each day a Balance was recorded, each closing day and today. netWorthHistory walks the ordered Balances once, carrying forward the latest value per Account and using the same totals as netWorthOn. It also gives the change line, the gridlines and point positions, and the readout.',
       'The History start date lives in the single NetWorthSettings row (id "default", defaulting to 2026-11-27 when unset, clearable to null for the first Balance). netWorthSettings.ts validates and formats it; tapping "History starts" in the figure card opens NetWorthStartDateSheet and saves through useOptimisticList / writeEither, shared across devices and MCP get_net_worth.',
       'The chart is inline SVG (line and fill tinted by the change, neutral when hidden, dashed gridlines, no chart library); scrubbing it shows the readout in place of the change line. Recording or correcting a Balance goes through recordBalance / correctBalance in netWorth.ts (a future day is refused); moving one to another day deletes the old row and replaces any Balance on the new day.',
       'Every change is a NetWorthBalance or NetWorthSettings write through the instant-change layer, as before; the page and chart follow the live list.',
@@ -745,8 +745,8 @@ const FEATURES = [
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
     flow: [
       'The agent calls get_net_worth on the MCP endpoint, which checks the key holds that permission. Like record_balance it is in OPT_IN_SCOPES, so no default grants it; a key holding only record_balance is refused it, and one holding only get_net_worth cannot record.',
-      'mcp/netWorth.ts reads the NetWorthAccount, NetWorthBalance and NetWorthSettings (id "default", defaulting to 2026-11-27 when missing) rows and writes nothing. Every figure comes from netWorthOn in src/lib/netWorth.ts (the page\'s rule), so the totals add up from the Accounts it lists, in whole cents.',
-      'History: netWorthOn at each of the last months month ends on or before today, oldest first, leaving out those before historyStart (the later of the first Balance and the configured startDate, while still carrying forward earlier Balances), so it matches the page\'s chart on the same days. months outside 1 to 120, a non-number or an unknown argument is refused.',
+      'mcp/netWorth.ts reads the NetWorthAccount, NetWorthBalance and NetWorthSettings (id "default", defaulting to 2026-11-27 when missing) rows and writes nothing. The chart and agent tools share the whole-cent totals in src/lib/netWorth.ts.',
+      'netWorthHistory calculates each month end on or before today, oldest first, leaving out those before historyStart (the later of the first Balance and the configured startDate, while still carrying forward earlier Balances), so it matches the page\'s chart on the same days. months outside 1 to 120, a non-number or an unknown argument is refused.',
       'holdings: true (else false; anything else refused) also reads the NetWorthHoldings rows, only then: newestHoldings in src/lib/holdings.ts keeps each Account\'s newest record that still counts for its Balance, so one corrected, typed over or recorded over is left out. Items largest value first, missing values null; null for an Account with none; Closed Accounts carry none. As of that day, not live prices. Same permission; no Fidelity account number or link is ever returned.',
     ],
     files: ['amplify/functions/mcp/netWorth.ts', 'src/lib/netWorth.ts', 'src/lib/netWorthChart.ts', 'src/lib/netWorthSettings.ts', 'src/lib/holdings.ts', 'amplify/functions/mcp/server.ts', 'amplify/functions/mcp/handler.ts', 'amplify/functions/agent-keys/policy.ts', 'src/components/SettingsSheet.tsx'],
@@ -799,7 +799,7 @@ const FEATURES = [
       'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
       'Desktop Quick add: its Due date follows today (moving on at midnight while the tab stays open) until a date is picked (quickAddDue).',
     ],
-    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx'],
+    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/components/DueTimeFields.tsx', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx'],
   },
   {
     id: 'reorder', area: 'Tasks', name: 'Drag to reorder',
@@ -1009,13 +1009,13 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>awsMonitor', 'awsMonitor>appsync', 'awsMonitor>awsApis', 'awsApis>awsMonitor', 'appsync>dynamodb'],
     extra: ['scheduler'],
     flow: [
-      'While the page is open the app calls checkAws on open and every 30 s; aws-monitor describes every region and updates the Ec2Instance rows, which reach the page over its live subscription.',
+      'The app calls checkAws on open and every 30 seconds while visible, or every 5 seconds during a state change. EC2 and Amplify share the enabled region lookup. A failed region keeps its stored rows. Changes reach the page over its live subscriptions.',
       'The EC2 instances, Apps and Costs cards start collapsed on phone and desktop. Tap a heading to expand it independently. Counts and summaries remain visible while closed. Status dots accompany the instance and deployment labels. The daily chart keeps partial days faded. Tap or hover over a bar to see the daily cost. When bars are too narrow to tap easily, a scrollable row of date buttons below the full chart selects the same days.',
       'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
       'Once a day at 6 AM New York time (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service and the month\'s forecast from Cost Explorer into the AwsCost row.',
       'Instances and costs are saved on the device, so the page opens at once and offline.',
     ],
-    files: ['src/screens/Aws.tsx', 'src/aws.css', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/handler.ts'],
+    files: ['src/screens/Aws.tsx', 'src/aws.css', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/inventory.ts', 'amplify/functions/aws-monitor/handler.ts'],
   },
   {
     id: 'aws-cost-projects', area: 'AWS', name: 'Costs by project',
@@ -1040,7 +1040,7 @@ const FEATURES = [
       'It writes the new state (Stopping, Starting) and the action with its time to the Ec2Instance row, which reaches every open app over the live subscription.',
       'While anything is changing the page checks every 5 s; us-east-1 instances also settle through the EventBridge state-change event.',
     ],
-    files: ['src/components/InstanceSheet.tsx', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/handler.ts', 'amplify/functions/aws-monitor/ec2.ts', 'amplify/backend.ts'],
+    files: ['src/components/InstanceSheet.tsx', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/inventory.ts', 'amplify/functions/aws-monitor/handler.ts', 'amplify/functions/aws-monitor/ec2.ts', 'amplify/backend.ts'],
   },
   {
     id: 'amplify-apps', area: 'AWS', name: 'Amplify apps and deploys',
@@ -1073,7 +1073,7 @@ const FEATURES = [
     id: 'get-today', area: 'Agents & settings', name: 'get_today for agents',
     what: 'Agents read today\'s brief, due tasks, waiting tasks and categories so they don\'t duplicate.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb'],
-    flow: ['Returns brief items (incl. checked-off and snoozed), overdue and today tasks, waiting tasks and categories in use.'],
+    flow: ['Reads Task pages once for all categories and all open tasks. Returns checked-off and snoozed brief items along with active ones, overdue tasks, tasks due today, waiting tasks and categories in use.'],
     files: ['amplify/functions/mcp/handler.ts'],
   },
 
@@ -1087,7 +1087,7 @@ const FEATURES = [
       'In the iPhone app, iphoneStart.ts binds Cognito\'s token storage to iphoneSession.ts over TokenItem.swift / TokensPlugin.swift (one device-only keychain item, never iCloud), migrates any earlier web-storage tokens once (write, read back, compare, remove), opens on saved copies with backoff retry if the keychain is unreadable, and on sign-out empties the keychain first (confirmed by read-back) before clearing caches, push and Cognito.',
       'The sign-in screen is not precached. If its file can\'t load (an older version still running after a deploy), the app lets a waiting service worker take over and reloads once by itself; otherwise, or offline, it shows a Try again message.',
     ],
-    files: ['src/SignInScreen.tsx', 'src/SignedIn.tsx', 'src/lib/signInLoad.ts', 'src/lib/signInRecovery.ts', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'src/native/iphoneStart.ts', 'src/native/iphoneSession.ts', 'ios/App/App/TokenItem.swift', 'ios/App/App/TokensPlugin.swift', 'amplify/auth/resource.ts'],
+    files: ['src/SignInScreen.tsx', 'src/signIn.css', 'src/SignedIn.tsx', 'src/lib/signInLoad.ts', 'src/lib/signInRecovery.ts', 'src/components/SignOutButton.tsx', 'src/lib/briefingCache.ts', 'src/lib/dataCache.ts', 'src/native/iphoneStart.ts', 'src/native/iphoneSession.ts', 'ios/App/App/TokenItem.swift', 'ios/App/App/TokensPlugin.swift', 'amplify/auth/resource.ts'],
   },
   {
     id: 'deploy', area: 'Platform', name: 'Deploys & update banner',
@@ -1106,18 +1106,18 @@ const FEATURES = [
     what: 'Lists update live, reload after the app was in the background, open instantly with the last-known tasks, brief and events, and briefings work offline.',
     edges: ['pwa>appsync'],
     flow: [
-      'Live queries restart after more than 30 seconds in the background or on coming back online (useResumeCount), since iOS drops the connection while the app is suspended. Shorter app switches keep the existing queries.',
+      'useLiveList shares subscription handling and saved copies across editable and read-only lists. Live queries restart after more than 30 seconds in the background or on coming back online (useResumeCount), since iOS drops the connection while the app is suspended. Shorter app switches keep the existing queries.',
       'Tasks, today\'s brief, events and merge choices are saved on the device after each complete load (dataCache.ts); a cold start shows that copy at once, and partial pages never replace a complete list (useSavedCopy).',
       'Tasks load only open ones, those completed in the last 30 days and maintenance rows (taskFeed.ts), 1000 rows per request; older completed tasks load when the Completed tab opens.',
     ],
-    files: ['src/lib/resume.ts', 'src/lib/dataCache.ts', 'src/lib/useSavedCopy.ts', 'src/lib/taskFeed.ts', 'src/lib/useBriefings.ts'],
+    files: ['src/lib/resume.ts', 'src/lib/dataCache.ts', 'src/lib/useSavedCopy.ts', 'src/lib/useLiveList.ts', 'src/lib/modelRows.ts', 'src/lib/taskFeed.ts', 'src/lib/useBriefings.ts'],
   },
   {
     id: 'look', area: 'Platform', name: 'Look & feel',
     what: 'Radar launch screen while data loads; System / Light / Dark theme per device (Settings > Appearance); native-style phone chrome (floating frosted tab bar, compact title on scroll, sheets that slide up and close with a swipe down).',
     edges: [], extra: ['pwa', 'hosting'],
-    flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.', 'The launch screen goes once tasks, brief and events are showing: at least 0.6 s, no pause when all came from the saved copy, at most 5 s (splashTiming.ts).', 'Sheets share useSheet: Escape on desktop, swipe down on the phone (rules in sheetDrag.ts).'],
-    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/lib/useSheet.ts', 'src/index.css'],
+    flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.', 'The launch screen goes once tasks, brief and events are showing: at least 0.6 s, no pause when all came from the saved copy, at most 5 s (splashTiming.ts).', 'Sheet handles Escape, backdrop clicks and swiping down on the phone through useSheet and sheetDrag.ts.'],
+    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/components/Sheet.tsx', 'src/lib/useSheet.ts', 'src/AppLayout.tsx', 'src/index.css'],
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Briefing, CalendarEvent, Note, Order, Task } from '../data/types'
-import { eventDay, matchRank, normalize, searchAll, type SearchSources } from './search'
+import { eventDay, matchRank, normalize, prepareSearch, searchAll, type SearchSources } from './search'
 
 // Fri, Nov 20, 2026, 10:00 AM (tests run in America/New_York).
 const now = new Date(2026, 10, 20, 10, 0)
@@ -45,6 +45,15 @@ describe('normalize and matchRank', () => {
 })
 
 describe('searchAll', () => {
+  it('chooses the nearest matching occurrence afresh as the search changes', () => {
+    const first = event({ id: 'e_20261120', title: 'Book club', date: '2026-11-20', where: 'Cafe' })
+    const second = event({ id: 'e_20261127', title: 'Book club', date: '2026-11-27', where: 'Library' })
+    const find = prepareSearch({ ...empty, events: [second, first] }, now)
+    for (const [word, wanted] of [['club', first], ['library', second], ['cafe', first]] as const) {
+      expect(find(word).find(s => s.kind === 'events')?.hits.map(h => h.target)).toEqual([{ kind: 'event', event: wanted }])
+    }
+  })
+
   it('returns nothing for an empty query', () => {
     expect(search({ tasks: [task({ id: '1', title: 'Anything' })] }, '   ')).toEqual([])
   })

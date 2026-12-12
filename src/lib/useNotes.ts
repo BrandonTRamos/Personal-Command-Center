@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { toNote, toFollowUp } from './modelRows'
 import { mockFollowUps, mockNotes } from '../data/mock'
 import type { Note, NoteFollowUp } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { noteLabel, shownNotes } from './notes'
 import { paged } from './pageSize'
-import { useResumeCount } from './resume'
-import { useOptimisticList } from './useOptimistic'
-import { useSavedCopy } from './useSavedCopy'
+import { liveList, mapRows } from './useLiveList'
 
 export type NoteFields = { title?: string; text: string; research: boolean }
 /**
@@ -84,86 +83,32 @@ function useLocalNotes(): NotesApi {
   }
 }
 
-// Changes show at once (useOptimisticList); a cold start shows the copy saved on this device until the live query
-// answers (useSavedCopy).
+const useNoteList = liveList(
+  'notes', 'Note',
+  () => client!.models.Note.observeQuery(paged()),
+  mapRows(toNote),
+)
+
+const useFollowUpList = liveList(
+  'noteFollowUps', 'Follow-up',
+  () => client!.models.NoteFollowUp.observeQuery(paged()),
+  mapRows(toFollowUp),
+)
+
 function useBackendNotes(): NotesApi {
-  const { saved, accept } = useSavedCopy<Note>('notes')
-  const { items, receive, write } = useOptimisticList<Note>(() => saved ?? [])
-  const [ready, setReady] = useState(saved !== null)
-  const resumed = useResumeCount()
-
-  useEffect(() => {
-    const sub = client!.models.Note.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = accept(
-          () =>
-            items.map((n): Note => ({
-              id: n.id,
-              title: n.title ?? undefined,
-              text: n.text,
-              source: n.source ?? undefined,
-              taskId: n.taskId ?? undefined,
-              research: n.research ?? undefined,
-              findings: n.findings ?? undefined,
-              researchSource: n.researchSource ?? undefined,
-              researchedAt: n.researchedAt ?? undefined,
-              researchSeenAt: n.researchSeenAt ?? undefined,
-              createdAt: n.createdAt,
-              updatedAt: n.updatedAt,
-            })),
-          isSynced,
-        )
-        if (!list) return
-        receive(list)
-        setReady(true)
-      },
-      error: (err) => {
-        setReady(true)
-        console.error('Note subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [accept, receive, resumed])
-
-  const followUpCopy = useSavedCopy<NoteFollowUp>('noteFollowUps')
-  const acceptFollowUps = followUpCopy.accept
-  const followUpList = useOptimisticList<NoteFollowUp>(() => followUpCopy.saved ?? [])
-  const { receive: receiveFollowUps, write: writeFollowUp } = followUpList
-
-  useEffect(() => {
-    const sub = client!.models.NoteFollowUp.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        const list = acceptFollowUps(
-          () =>
-            items.map((f): NoteFollowUp => ({
-              id: f.id,
-              noteId: f.noteId,
-              question: f.question,
-              answer: f.answer ?? undefined,
-              answeredBy: f.answeredBy ?? undefined,
-              answeredAt: f.answeredAt ?? undefined,
-              createdAt: f.createdAt,
-              updatedAt: f.updatedAt,
-            })),
-          isSynced,
-        )
-        if (list) receiveFollowUps(list)
-      },
-      error: (err) => console.error('Follow-up subscription failed', err),
-    })
-    return () => sub.unsubscribe()
-  }, [acceptFollowUps, receiveFollowUps, resumed])
+  const { items, ready, write } = useNoteList()
+  const { items: followUps, write: writeFollowUp } = useFollowUpList()
 
   const find = useCallback((id: string) => items.find((n) => n.id === id), [items])
 
   // A note's follow-ups go with it (or with its findings), once the note's own change has saved.
   const dropFollowUps = useCallback(
     (noteId: string) => {
-      for (const f of followUpList.items.filter((f) => f.noteId === noteId)) {
+      for (const f of followUps.filter((f) => f.noteId === noteId)) {
         void writeFollowUp(f.id, null, 'remove a follow-up question', () => client!.models.NoteFollowUp.delete({ id: f.id }))
       }
     },
-    [followUpList.items, writeFollowUp],
+    [followUps, writeFollowUp],
   )
 
   const add = useCallback(
@@ -256,7 +201,7 @@ function useBackendNotes(): NotesApi {
   )
 
   const notes = useMemo(() => shownNotes(items), [items])
-  return { notes, ready, add, update, remove, moveToTask, restore, followUps: followUpList.items, ask, markSeen }
+  return { notes, ready, add, update, remove, moveToTask, restore, followUps, ask, markSeen }
 }
 
 /** The Notes screen's notes, and what can be done with them. */

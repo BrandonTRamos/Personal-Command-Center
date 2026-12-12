@@ -1,4 +1,6 @@
 // Notes: rules shared by the app and the MCP add_note tool. No DOM or AWS imports.
+import { groupBy } from './lists'
+import { clockTime } from './dates'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { dayLabel } from './briefings'
 import { messageLabel } from './messageLabel'
@@ -34,12 +36,10 @@ export function shownNotes(notes: Note[]): Note[] {
   return notes.filter((n) => !n.taskId).sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
 }
 
-const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
-
 function whoWhen(who: string, iso: string | undefined, now: Date): string {
   if (!iso) return who
   const at = new Date(iso)
-  return `${who} · ${dayLabel(at, now)}, ${fTime.format(at)}`
+  return `${who} · ${dayLabel(at, now)}, ${clockTime(at)}`
 }
 
 /** "Inbox agent · Today, 9:14 AM", "You · Yesterday, 6:02 PM", "You · Mon, Oct 19, 8:00 AM". */
@@ -101,6 +101,12 @@ export function canAskFollowUp(note: Pick<Note, 'findings' | 'taskId'>): boolean
 /** A note's follow-up questions, in the order they were asked. */
 export function followUpsOf(noteId: string, followUps: NoteFollowUp[]): NoteFollowUp[] {
   return followUps.filter((f) => f.noteId === noteId).sort(askedOrder)
+}
+
+export function followUpThreads(followUps: NoteFollowUp[]) {
+  const threads = groupBy(followUps, f => f.noteId)
+  for (const thread of threads.values()) thread.sort(askedOrder)
+  return (noteId: string) => threads.get(noteId) ?? []
 }
 
 const askedOrder = (a: NoteFollowUp, b: NoteFollowUp) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.id.localeCompare(b.id)
@@ -192,10 +198,11 @@ export type NewResearch = { note: Note; kind: 'findings' | 'answer'; at: string 
  * first. `answer` when the newest unseen thing is a follow-up answer, else `findings`. Shown as a pill on Today.
  */
 export function newResearch(notes: Note[], followUps: NoteFollowUp[]): NewResearch[] {
+  const byNote = groupBy(followUps, f => f.noteId)
   return notes
     .flatMap((note): NewResearch[] => {
       if (!canAskFollowUp(note)) return []
-      const at = latestResearchAt(note, followUpsOf(note.id, followUps))
+      const at = latestResearchAt(note, byNote.get(note.id) ?? [])
       if (!at || (note.researchSeenAt && note.researchSeenAt >= at)) return []
       return [{ note, kind: at === note.researchedAt ? 'findings' : 'answer', at }]
     })

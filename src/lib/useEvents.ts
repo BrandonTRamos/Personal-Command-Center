@@ -4,56 +4,38 @@ import type { CalendarEvent } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { paged } from './pageSize'
 import { useResumeCount } from './resume'
-import { splashLoaded } from './splash'
 import { fromISODate, toISODate } from './dates'
 import { lastRunOf, toCalendarEvents, toSyncState, type EventRecord, type SyncState } from './events'
 import { mergeEvents } from './mergeEvents'
 import { useNow } from './now'
 import { useEventLinks } from './useEventLinks'
-import { useSavedCopy } from './useSavedCopy'
+import type { Schema } from '../../amplify/data/resource'
+import { readList } from './useLiveList'
 
 function useLocalEvents(): CalendarEvent[] {
   const day = toISODate(useNow())
   return useMemo(() => mockEvents(fromISODate(day)), [day])
 }
 
-// A cold start shows the events saved on this device until the live query answers (useSavedCopy).
+const useEventRecords = readList(
+  'events', 'Event', () => client!.models.Event.observeQuery(paged()),
+  (rows: Schema['Event']['type'][]) => rows.map((e): EventRecord => ({
+    id: e.id,
+    calendar: e.calendar,
+    title: e.title,
+    location: e.location,
+    allDay: e.allDay,
+    startsAt: e.startsAt,
+    endsAt: e.endsAt,
+    link: e.link,
+    description: e.description,
+    meetingUrl: e.meetingUrl,
+  })),
+)
+
 function useBackendEvents(): CalendarEvent[] {
-  const { saved, accept } = useSavedCopy<EventRecord>('events')
-  const [records, setRecords] = useState<EventRecord[]>(() => saved ?? [])
-  const resumed = useResumeCount()
-
-  useEffect(() => {
-    const sub = client!.models.Event.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        splashLoaded('events')
-        const list = accept(
-          () =>
-            items.map((e): EventRecord => ({
-              id: e.id,
-              calendar: e.calendar,
-              title: e.title,
-              location: e.location,
-              allDay: e.allDay,
-              startsAt: e.startsAt,
-              endsAt: e.endsAt,
-              link: e.link,
-              description: e.description,
-              meetingUrl: e.meetingUrl,
-            })),
-          isSynced,
-        )
-        if (list) setRecords(list)
-      },
-      error: (err) => {
-        splashLoaded('events')
-        console.error('Event subscription failed', err)
-      },
-    })
-    return () => sub.unsubscribe()
-  }, [accept, resumed])
-
-  return useMemo(() => toCalendarEvents(records), [records])
+  const records = useEventRecords()
+  return useMemo(() => toCalendarEvents(records ?? []), [records])
 }
 
 const useRawEvents = backendConfigured ? useBackendEvents : useLocalEvents

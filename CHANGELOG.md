@@ -4,6 +4,15 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-12
+
+### Behind the scenes
+- Search reuses its work as you type. Desktop Quick add leaves the task list alone while you enter a new task.
+- Calendar, House, Notes and Net worth do less work as your lists and history grow.
+- The Web and iPhone apps leave demo data out of live builds and load fewer styles when signing in.
+- Phone and desktop now share more of the code for navigation, forms, sheets, timers and saved copies.
+- Daily summaries, notifications, cleanup and the AWS dashboard read less data or make fewer requests.
+
 ## 2026-12-11
 
 ### Changed

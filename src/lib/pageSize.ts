@@ -11,3 +11,18 @@ export const PAGE_SIZE = 1000
 export function paged<T extends object>(options?: T): T {
   return { ...options, limit: PAGE_SIZE } as T
 }
+
+/** Follows `nextToken` until a list query is exhausted. */
+export async function listAll<T>(
+  page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>,
+): Promise<T[]> {
+  const items: T[] = []
+  let nextToken: string | undefined
+  do {
+    const res = await page(nextToken)
+    if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
+    items.push(...res.data)
+    nextToken = res.nextToken ?? undefined
+  } while (nextToken)
+  return items
+}

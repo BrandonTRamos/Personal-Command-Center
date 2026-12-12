@@ -1,9 +1,10 @@
-import { useState, type SubmitEvent } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import type { NewTask, Priority } from '../data/types'
 import { toISODate } from '../lib/dates'
+import { chooseDue, initialDue, quickAddDue } from '../lib/quickAdd'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
-import { useSheet } from '../lib/useSheet'
+import { Sheet } from './Sheet'
 import { type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
@@ -23,30 +24,32 @@ type Props = {
   start?: Pick<NewTask, 'title' | 'description' | 'source'>
 }
 
-function focusDueDate(input: HTMLInputElement | null) {
-  if (!input || input === document.activeElement) return
-  // iOS presents its date picker on focus. Chromium needs showPicker during the same tap.
-  input.focus()
-  if (!navigator.userActivation?.isActive) return
-  try {
-    input.showPicker?.()
-  } catch {
-    // If the browser blocks opening the picker, the date field still has focus.
-  }
+export function AddTaskSheet(props: Props) {
+  return <NewTaskForm {...props} />
 }
 
-export function AddTaskSheet({ onAdd, onClose, categories, due: startDue, dateFirst = false, start }: Props) {
-  const sheetRef = useSheet(onClose)
+/** A separate form so typing never re-renders the task list. Its chosen date persists across submissions. */
+export function QuickAdd(props: Pick<Props, 'onAdd' | 'categories'>) {
+  return <NewTaskForm {...props} />
+}
+
+function NewTaskForm({ onAdd, onClose, categories, due: startDue, dateFirst = false, start }: Omit<Props, 'onClose'> & { onClose?: () => void }) {
+  const quick = !onClose
+  const id = quick ? 'quick-add' : 'add-task'
+  const labelClassName = quick ? 'qa-label' : 'field-label'
+  const today = toISODate(useNow())
   const [title, setTitle] = useState(start?.title ?? '')
   const [description, setDescription] = useState(start?.description ?? '')
-  const [due, setDue] = useState(() => startDue ?? toISODate(new Date()))
+  // Only Quick add follows today until the user chooses a date. An open sheet keeps its initial date.
+  const [choice, setChoice] = useState(() => quick ? initialDue() : startDue ?? today)
+  const due = quickAddDue(choice, today)
+  const anchor = due || today
   const [time, setTime] = useState('')
   const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
   const [priority, setPriority] = useState<Priority>('normal')
   const [category, setCategory] = useState('')
-  const [repeat, setRepeat] = useState(() => stateFor(null, null, startDue ?? toISODate(new Date())))
-  const today = toISODate(useNow())
-  const repeatCheck = checkRepeat(repeat, due || today)
+  const [repeat, setRepeat] = useState(() => stateFor(null, null, startDue ?? today))
+  const repeatCheck = useMemo(() => checkRepeat(repeat, anchor), [repeat, anchor])
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -65,80 +68,66 @@ export function AddTaskSheet({ onAdd, onClose, categories, due: startDue, dateFi
       repeatFrom: repeatCheck.value?.from,
       ...(start?.source ? { source: start.source } : {}),
     })
-    onClose()
+    if (onClose) return onClose()
+    setTitle('')
+    setDescription('')
+    setPriority('normal')
+    setCategory('')
+    setTime('')
+    setReminder({ kind: 'none' })
+    setRepeat(stateFor(null, null, today))
   }
 
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <form
-        ref={sheetRef}
-        className={dateFirst ? 'sheet task-sheet add-task-date-first' : 'sheet task-sheet'}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Add task"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-      >
-        <h2>New task</h2>
-        <input
-          className="field"
-          type="text"
-          placeholder="What needs doing?"
-          aria-label="Title"
-          autoFocus={!dateFirst}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <label className="field-label">
-          Notes
-          <textarea
-            className="field"
-            rows={3}
-            placeholder="Optional"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <div className="field-label">
-          <label htmlFor="add-task-due">Due</label>
-          <div className="qa-due">
-            <input
-              ref={dateFirst ? focusDueDate : undefined}
-              id="add-task-due"
-              className="field"
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-            />
-            <button type="button" className="btn qa-nodate" aria-pressed={due === ''} onClick={() => setDue('')}>
-              No date
-            </button>
-          </div>
-        </div>
-        <DueTimeFields
-          id="add-task"
-          due={due}
-          time={time}
-          onTime={setTime}
-          reminder={reminder}
-          onReminder={setReminder}
-        />
-        <RepeatField id="add-task" state={repeat} onChange={setRepeat} due={due} />
-        <div className="field-label">
-          Priority
-          <PriorityPicker value={priority} onChange={setPriority} />
-        </div>
-        <CategoryField id="add-task" value={category} onChange={setCategory} suggestions={categories} />
-        <div className="sheet-actions">
-          <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
-            Add task
-          </button>
-        </div>
-      </form>
+  const titleField = (
+    <input
+      className="field"
+      type="text"
+      placeholder="What needs doing?"
+      aria-label={quick ? undefined : 'Title'}
+      autoFocus={!quick && !dateFirst}
+      value={title}
+      onChange={e => setTitle(e.target.value)}
+    />
+  )
+  const priorityField = (
+    <div className={labelClassName}>
+      Priority
+      <PriorityPicker value={priority} onChange={setPriority} />
     </div>
+  )
+  const fields = (
+    <>
+      {quick ? <label className="qa-label">Task{titleField}</label> : titleField}
+      <label className={labelClassName}>
+        Notes
+        <textarea className="field" rows={3} placeholder="Optional" value={description} onChange={e => setDescription(e.target.value)} />
+      </label>
+      {quick && priorityField}
+      <DueTimeFields
+        id={id} labelClassName={labelClassName} dateFirst={dateFirst} due={due} onDue={value => setChoice(chooseDue(value))}
+        time={time} onTime={setTime} reminder={reminder} onReminder={setReminder}
+      />
+      <RepeatField id={id} labelClassName={labelClassName} state={repeat} onChange={setRepeat} anchor={anchor} check={repeatCheck} />
+      {!quick && priorityField}
+      <CategoryField id={id} labelClassName={labelClassName} value={category} onChange={setCategory} suggestions={categories} />
+    </>
+  )
+  const save = <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>Add task</button>
+  if (!onClose) return (
+    <form className="card side-card" onSubmit={submit} aria-label="Quick add">
+      <div className="side-label">Quick add</div>
+      {fields}
+      {save}
+    </form>
+  )
+  return (
+    <Sheet label="Add task" onClose={onClose} className={dateFirst ? 'task-sheet add-task-date-first' : 'task-sheet'} onSubmit={submit}>
+      <h2>New task</h2>
+      {fields}
+      <div className="sheet-actions">
+        <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+        {save}
+      </div>
+    </Sheet>
   )
 }

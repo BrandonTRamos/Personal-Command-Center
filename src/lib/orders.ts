@@ -1,7 +1,7 @@
 // Orders (More > Orders): rules shared by the app and the MCP order tools. No DOM or AWS imports.
 import type { Order, OrderStatus } from '../data/types'
 import { dayLabel } from './briefings'
-import { toISODate } from './dates'
+import { clockTime, toISODate } from './dates'
 import { messageLabel } from './messageLabel'
 
 export const ORDER_STATUSES: readonly { id: OrderStatus; label: string; open: boolean }[] = [
@@ -128,7 +128,7 @@ export function orderLabel(order: Pick<Order, 'item'>): string {
 const lastDay = (order: Pick<Order, 'eta' | 'etaLatest'>) => order.etaLatest ?? order.eta
 
 /** Soonest expected first; undated last; then oldest first. */
-function byEta(a: Order, b: Order): number {
+export function byEta(a: Order, b: Order): number {
   const ae = lastDay(a)
   const be = lastDay(b)
   if (ae !== be) return !ae ? 1 : !be ? -1 : ae.localeCompare(be)
@@ -177,7 +177,6 @@ export function ordersSummary(orders: Order[], today: string): string {
 
 const fDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const fMonthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-const fTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`)
 const daysBetween = (from: string, to: string) => Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000)
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -211,7 +210,7 @@ export function orderTiming(order: Order, now: Date): { text: string; late: bool
     const day = dayLabel(at, now)
     // Mid-sentence: "Arrived today", "Arrived yesterday", "Arrived Mon, Nov 9".
     const when = day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day
-    return { text: `${label} ${when}, ${fTime.format(at)}`, late: false }
+    return { text: `${label} ${when}, ${clockTime(at)}`, late: false }
   }
   return arrivalTiming(order, today)
 }
@@ -249,7 +248,7 @@ export function orderMeta(order: Order, now: Date): string {
   const who = order.source || 'You'
   if (!order.createdAt) return who
   const at = new Date(order.createdAt)
-  return `${who} · ${dayLabel(at, now)}, ${fTime.format(at)}`
+  return `${who} · ${dayLabel(at, now)}, ${clockTime(at)}`
 }
 
 const CARRIER_LINKS: [RegExp, (n: string) => string][] = [

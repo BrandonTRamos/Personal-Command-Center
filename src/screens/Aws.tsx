@@ -2,14 +2,13 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import '../aws.css'
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
 import { AppSheet } from '../components/AppSheet'
-import { InstanceSheet } from '../components/InstanceSheet'
+import { InstanceSheet, InstanceState, InstanceHealth } from '../components/InstanceSheet'
 import { appSummary, buildLabel, commitLine, deployInfo, deployTiming, latestJob, sortApps, type AmplifyApp } from '../lib/amplifyApps'
 import {
   barLabel,
   chartBars,
   COST_EXPLORER_URL,
   COST_PERIODS,
-  healthInfo,
   instanceSummary,
   money,
   periodDays,
@@ -20,10 +19,7 @@ import {
   serviceBreakdown,
   serviceSlots,
   sortInstances,
-  stateInfo,
-  stoppedSince,
   sumDays,
-  uptime,
   type Bar,
   type CostPeriod,
   type CostSnapshot,
@@ -161,32 +157,16 @@ function Instances({ api }: { api: AwsApi }) {
 }
 
 function InstanceCard({ rec, now, onOpen }: { rec: Instance; now: Date; onOpen: () => void }) {
-  const state = stateInfo(rec.state)
-  const health = healthInfo(rec)
-  const up = uptime(rec, now) ?? stoppedSince(rec, now)
   return (
     <button type="button" className="aws-instance" onClick={onOpen}>
       <div className="aws-instance-top">
         <span className="aws-instance-name">{rec.name ?? rec.id}</span>
-        <span className="aws-state" data-tone={state.tone}>
-          <span className="aws-dot" aria-hidden="true" />
-          {state.label}
-        </span>
+        <InstanceState rec={rec} />
       </div>
       <div className="aws-instance-meta">
         {[rec.instanceType, rec.region, rec.platform].filter(Boolean).join(' · ')}
       </div>
-      {(health || up) && (
-        <div className="aws-instance-health">
-          {health && (
-            <span className="aws-health" data-tone={health.tone}>
-              <span className="aws-dot" aria-hidden="true" />
-              {health.label}
-            </span>
-          )}
-          {up && <span>{up}</span>}
-        </div>
-      )}
+      <InstanceHealth rec={rec} now={now} />
       <div className="aws-instance-ids">
         {rec.publicIp && <span>{rec.publicIp}</span>}
         {rec.name && <span>{rec.id}</span>}

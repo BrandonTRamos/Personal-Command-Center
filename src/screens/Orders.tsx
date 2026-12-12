@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Order, OrderStatus } from '../data/types'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { ArrowUpRightIcon, CheckSquareIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PackageIcon, PlusIcon, SparkIcon, TruckIcon } from '../components/Icons'
@@ -8,6 +8,7 @@ import { OrderSheet } from '../components/OrderSheet'
 import { SwipeRow } from '../components/SwipeRow'
 import { toISODate } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
+import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import {
   deliveryProgress,
@@ -41,8 +42,6 @@ type Props = {
   open?: { id: string } | null
 }
 
-const UNDO_MS = 8000
-
 /** More > Orders: what's on the way, grouped and coloured by status, with when each should arrive. */
 export function Orders({ desktop = false, onBack, open }: Props) {
   const api = useOrders()
@@ -58,7 +57,7 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   // The order just marked arrived, as it was, for Undo.
-  const [arrived, setArrived] = useState<Order | null>(null)
+  const { value: arrived, remember: setArrived, forget: forgetArrived } = useUndoWindow<Order>()
   // The order picked in search, opened once on the view that lists it (On the way / Done).
   const [opened, setOpened] = useState<object | null>(null)
   if (open && open !== opened && api.ready) {
@@ -82,12 +81,6 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   const count = (status: OrderStatus) => groups.find((g) => g.status === status)?.orders.length ?? 0
   const openCount = groups.reduce((n, g) => n + g.orders.length, 0)
 
-  useEffect(() => {
-    if (!arrived) return
-    const timer = window.setTimeout(() => setArrived(null), UNDO_MS)
-    return () => window.clearTimeout(timer)
-  }, [arrived])
-
   const markArrived = (order: Order) => {
     api.setStatus(order.id, 'arrived')
     setArrived(order)
@@ -96,7 +89,7 @@ export function Orders({ desktop = false, onBack, open }: Props) {
   const undoArrived = () => {
     if (!arrived) return
     api.setStatus(arrived.id, arrived.status, arrived.statusAt)
-    setArrived(null)
+    forgetArrived()
   }
 
   const summary = api.ready ? ordersSummary(api.orders, today) : 'Loading…'

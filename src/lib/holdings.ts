@@ -1,6 +1,7 @@
 // Holdings: what an Account held on a day a Fidelity file was uploaded, kept beside that day's Balance. Whether a record
 // counts, the Account sheet's list and the warnings before a change removes them. No DOM or AWS imports; shared by the
 // app and the agent tools. Spec: .scratch/fidelity-positions-upload/spec.md (Holdings); docs/adr/0003.
+import { indexById } from './lists'
 import type { Balance, Holding, HoldingsRecord } from '../data/types'
 import { HIDDEN_AMOUNT, shownMoney } from './hideAmounts'
 import { balanceOn, FIDELITY_FILE, formatMoney } from './netWorth'
@@ -14,7 +15,10 @@ const cents = (dollars: number) => Math.round(dollars * 100)
  * everywhere, so a Balance corrected, typed over, recorded over by an agent or deleted loses its Holdings at once.
  */
 export function holdingsCount(record: HoldingsRecord, balances: readonly Balance[]): boolean {
-  const balance = balances.find((b) => b.id === record.id)
+  return matchesBalance(record, balances.find((b) => b.id === record.id))
+}
+
+function matchesBalance(record: HoldingsRecord, balance: Balance | undefined): boolean {
   return !!balance && balance.source === FIDELITY_FILE && cents(balance.amount) === cents(record.total)
 }
 
@@ -27,10 +31,11 @@ export function latestHoldings(accountId: string, records: readonly HoldingsReco
 
 /** Each Account's newest Holdings that still count, one per Account (in the order first seen). */
 export function newestHoldings(records: readonly HoldingsRecord[], balances: readonly Balance[]): HoldingsRecord[] {
+  const byId = indexById(balances)
   const newest = new Map<string, HoldingsRecord>()
   for (const r of records) {
     const seen = newest.get(r.accountId)
-    if ((!seen || r.date > seen.date) && holdingsCount(r, balances)) newest.set(r.accountId, r)
+    if ((!seen || r.date > seen.date) && matchesBalance(r, byId.get(r.id))) newest.set(r.accountId, r)
   }
   return [...newest.values()]
 }

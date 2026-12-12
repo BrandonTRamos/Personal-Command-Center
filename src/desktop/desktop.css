@@ -57,14 +57,6 @@
 
 .dt-day .link { margin-left: auto; }
 
-.dt-cols {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: stretch;
-}
-
 .dt-split {
   flex: 1;
   display: grid;
@@ -484,18 +476,6 @@ button.ev:hover { background: color-mix(in srgb, var(--c) var(--tint-hover), var
 
 .tb-row:last-child { border-bottom: none; }
 
-.tb-group {
-  padding: 16px 0 4px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-
-.tb-group[data-overdue='true'] { color: var(--danger); }
-.tb-group[data-follow-up='true'] { color: var(--link); }
-
 .tb-row .tag { align-self: center; }
 
 .tb-due {
@@ -648,14 +628,10 @@ button.ad-pill:hover { background: color-mix(in srgb, var(--c) var(--tint-hover)
   .dt-split { grid-template-columns: minmax(0, 1fr) 300px; }
 }
 
-/* Side panels move below the main card, and the Today cards stack, when there isn't room for two columns. */
+/* Side panels move below the main card when there isn't room for two columns. */
 @media (max-width: 1200px) {
   .dt-split { grid-template-columns: minmax(0, 1fr); }
   .dt-split > aside { align-self: stretch; }
-}
-
-@media (max-width: 1000px) {
-  .dt-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Briefings ---------- */

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { groupBy } from '../lib/lists'
 import { DaySwipe } from '../components/DaySwipe'
 import { EventSheet } from '../components/EventSheet'
 import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
@@ -92,17 +93,18 @@ export function Calendar({ events, sync, initialDay }: Props) {
   const isToday = selectedKey === todayKey
   const weekStart = startOfWeek(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const filteredEvents = calendarFilter ? events.filter((e) => matchesCalendarFilter(e, calendarFilter)) : events
-  const hasEvents = new Set(filteredEvents.map((e) => e.date))
-
-  const unfilteredDayEvents = events.filter((e) => e.date === selectedKey).sort((a, b) => a.start - b.start)
-  const allTimedCount = unfilteredDayEvents.filter((e) => !e.allDay).length
-  const dayEvents = calendarFilter ? unfilteredDayEvents.filter((e) => matchesCalendarFilter(e, calendarFilter)) : unfilteredDayEvents
-  const allDay = dayEvents.filter((e) => e.allDay)
-  const timed = dayEvents.filter((e) => !e.allDay)
-  const hiddenByFilter = calendarFilter !== null && unfilteredDayEvents.length > 0 && dayEvents.length === 0
-  const slots = layoutDay(timed)
-  const gaps = freeGaps(timed)
+  const byDate = useMemo(() => groupBy(events, e => e.date), [events])
+  const { allTimedCount, dayEvents, allDay, timed, slots, gaps, total } = useMemo(() => {
+    const rows = byDate.get(selectedKey) ?? []
+    const dayEvents = rows.filter(e => matchesCalendarFilter(e, calendarFilter)).sort((a, b) => a.start - b.start)
+    const allDay = dayEvents.filter(e => e.allDay)
+    const timed = dayEvents.filter(e => !e.allDay)
+    return {
+      total: rows.length, allTimedCount: rows.filter(e => !e.allDay).length,
+      dayEvents, allDay, timed, slots: layoutDay(timed), gaps: freeGaps(timed),
+    }
+  }, [byDate, selectedKey, calendarFilter])
+  const hiddenByFilter = calendarFilter !== null && total > 0 && !dayEvents.length
   const nowAt = isToday ? nowPercent(now, 0, 23) : null
   const pill = syncPillLabel(sync, now, { syncing: syncControl.syncing, failed: syncControl.failed })
 
@@ -277,7 +279,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
                 >
                   <span className="day-label">{weekdayShort(d)}</span>
                   <span className="day-num">{d.getDate()}</span>
-                  <span className="day-dot" data-on={hasEvents.has(key)} aria-hidden="true" />
+                  <span className="day-dot" data-on={byDate.get(key)?.some(e => matchesCalendarFilter(e, calendarFilter)) ?? false} aria-hidden="true" />
                 </button>
               )
             })}
@@ -290,7 +292,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
               aria-pressed={calendarFilter === null}
               onClick={() => setCalendarFilter(null)}
             >
-              {calendarFilter === null && unfilteredDayEvents.length > 0 ? `All · ${unfilteredDayEvents.length}` : 'All'}
+              {calendarFilter === null && total > 0 ? `All · ${total}` : 'All'}
             </button>
             {CALENDAR_NAMES.map((name) => {
               const active = calendarFilter === name

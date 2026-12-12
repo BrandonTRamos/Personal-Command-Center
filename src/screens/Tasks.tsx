@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { ChevronRightIcon, NotesIcon, PlusIcon } from '../components/Icons'
@@ -17,8 +17,8 @@ import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
-  GROUP_ORDER,
-  groupOf,
+  taskList,
+  type TaskTab,
   isOverdue,
   matchesTaskFilter,
   movableOverdueTasks,
@@ -26,18 +26,14 @@ import {
   priorityOf,
   restorableRescued,
   sameTaskFilter,
-  sortCompleted,
-  sortTasks,
   taskFilterChips,
   taskMeta,
   taskNotes,
   type TaskQuickFilter,
 } from '../lib/tasks'
-import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
+import { isWaiting } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 import './tasks.css'
-
-type Filter = 'upcoming' | 'waiting' | 'done'
 
 /** What Move to Today moved: each task's date before, and the day it went to, so Undo can put it back. */
 type Rescued = { to: string; items: { id: string; title: string; due: string }[] }
@@ -104,10 +100,10 @@ export function Tasks({
   allCompleted,
   onLoadCompleted,
 }: Props) {
-  const [filter, setFilterState] = useState<Filter>('upcoming')
+  const [filter, setFilterState] = useState<TaskTab>('upcoming')
   // One quick filter chip (High or a category) at a time; null = All. Each tab starts on All.
   const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>(null)
-  const setFilter = (next: Filter) => {
+  const setFilter = (next: TaskTab) => {
     setFilterState(next)
     setQuickFilter(null)
   }
@@ -118,36 +114,13 @@ export function Tasks({
   const showDone = filter === 'done'
   const today = toISODate(now)
 
-  // Waiting tasks have their own tab; Upcoming is what you can act on.
-  const open = tasks.filter((t) => !t.done && !isWaiting(t))
-  const waiting = tasks.filter(isWaiting)
-  const overdueCount = open.filter((t) => isOverdue(t, now)).length
-  const summary = [
-    `${open.length} open`,
-    overdueCount && `${overdueCount} overdue`,
-    waiting.length && `${waiting.length} waiting`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
-  const completed = tasks.filter((t) => t.done)
+  const { open, waiting, completed, pool, summary, followUps, groups: visible } = useMemo(
+    () => taskList(tasks, now, filter, t => matchesTaskFilter(t, quickFilter)),
+    [tasks, now, filter, quickFilter],
+  )
   // The active chip stays (pressed) even once nothing is left under it, so it can be seen and cleared.
-  const chips = taskFilterChips(filter === 'done' ? completed : filter === 'waiting' ? waiting : open, quickFilter)
-  // Tapping the active chip (or All) goes back to All.
+  const chips = useMemo(() => taskFilterChips(pool, quickFilter), [pool, quickFilter])
   const pickChip = (next: TaskQuickFilter) => setQuickFilter(sameTaskFilter(next, quickFilter) ? null : next)
-
-  const found = (list: Task[]) => list.filter((t) => matchesTaskFilter(t, quickFilter))
-  const groups =
-    filter === 'done'
-      ? [{ name: 'Done', items: sortCompleted(found(completed)) }]
-      : filter === 'waiting'
-        ? waitingGroups(found(waiting), today)
-        : GROUP_ORDER.map((name) => ({
-            name,
-            items: sortTasks(found(open.filter((t) => groupOf(t, now) === name))),
-          }))
-  const visible = groups.filter((g) => g.items.length > 0)
-  const followUps = waiting.filter((t) => followUpOn(t, today, true)).length
 
   // Swiping left: a day later for an open task (tomorrow, or the day after its date if it's due later); back to open
   // for a waiting one.
@@ -239,7 +212,7 @@ export function Tasks({
       )}
 
       {/* Only once every completed task is loaded, so "all" means all. */}
-      {showDone && allCompleted && tasks.some((t) => t.done) && (
+      {showDone && allCompleted && completed.length > 0 && (
         <button type="button" className="btn danger-outline clear-done" onClick={onClearCompleted}>
           Delete all completed
         </button>

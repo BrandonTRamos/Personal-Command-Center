@@ -4,8 +4,9 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/mcp'
 import type { Schema } from '../../data/resource'
-import type { HomeFact, Note, NoteFollowUp, Order, Task, Vendor } from '../../../src/data/types'
-import { PAGE_SIZE } from '../../../src/lib/pageSize'
+import type { Task } from '../../../src/data/types'
+import { toFollowUp, toHomeFact, toNote, toOrder, toVendor } from '../../../src/lib/modelRows'
+import { listAll, PAGE_SIZE } from '../../../src/lib/pageSize'
 import { briefDayFilter, onBriefDay } from '../../../src/lib/briefDay'
 import { ruleLabel } from '../../../src/lib/repeat'
 import { taskCategories } from '../../../src/lib/tasks'
@@ -30,96 +31,9 @@ const dynamo = new DynamoDBClient({})
 const KEYS_TABLE = process.env.AGENT_KEYS_TABLE
 const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'
 
-/** Follows `nextToken` until a list query is exhausted. */
-async function listAll<T>(
-  page: (nextToken?: string) => Promise<{ data: T[]; nextToken?: string | null; errors?: unknown }>,
-): Promise<T[]> {
-  const items: T[] = []
-  let nextToken: string | undefined
-  do {
-    const res = await page(nextToken)
-    if (res.errors) throw new Error(`List failed: ${JSON.stringify(res.errors)}`)
-    items.push(...res.data)
-    nextToken = res.nextToken ?? undefined
-  } while (nextToken)
-  return items
-}
-
 function checked<T>(res: { data: T | null; errors?: unknown }): T {
   if (res.errors || !res.data) throw new Error(`Write failed: ${JSON.stringify(res.errors)}`)
   return res.data
-}
-
-type NoteRow = Schema['Note']['type']
-
-function toNote(n: NoteRow): Note {
-  return {
-    id: n.id,
-    title: n.title ?? undefined,
-    text: n.text,
-    source: n.source ?? undefined,
-    taskId: n.taskId ?? undefined,
-    research: n.research ?? undefined,
-    findings: n.findings ?? undefined,
-    researchSource: n.researchSource ?? undefined,
-    researchedAt: n.researchedAt ?? undefined,
-    researchSeenAt: n.researchSeenAt ?? undefined,
-    createdAt: n.createdAt,
-    updatedAt: n.updatedAt,
-  }
-}
-
-type FollowUpRow = Schema['NoteFollowUp']['type']
-
-function toFollowUp(f: FollowUpRow): NoteFollowUp {
-  return {
-    id: f.id,
-    noteId: f.noteId,
-    question: f.question,
-    answer: f.answer ?? undefined,
-    answeredBy: f.answeredBy ?? undefined,
-    answeredAt: f.answeredAt ?? undefined,
-    createdAt: f.createdAt,
-    updatedAt: f.updatedAt,
-  }
-}
-
-type OrderRow = Schema['Order']['type']
-
-function toOrder(o: OrderRow): Order {
-  return {
-    id: o.id,
-    item: o.item,
-    store: o.store ?? undefined,
-    status: o.status ?? 'ordered',
-    eta: o.eta ?? undefined,
-    etaLatest: o.etaLatest ?? undefined,
-    carrier: o.carrier ?? undefined,
-    tracking: o.tracking ?? undefined,
-    trackingUrl: o.trackingUrl ?? undefined,
-    orderNumber: o.orderNumber ?? undefined,
-    orderUrl: o.orderUrl ?? undefined,
-    notes: o.notes ?? undefined,
-    source: o.source ?? undefined,
-    statusAt: o.statusAt ?? undefined,
-    statusBy: o.statusBy ?? undefined,
-    createdAt: o.createdAt,
-    updatedAt: o.updatedAt,
-  }
-}
-
-type HomeFactRow = Schema['HomeFact']['type']
-
-function toHomeFact(f: HomeFactRow): HomeFact {
-  return {
-    id: f.id,
-    label: f.label,
-    value: f.value,
-    area: f.area,
-    source: f.source ?? undefined,
-    createdAt: f.createdAt,
-    updatedAt: f.updatedAt,
-  }
 }
 
 const homeFacts: HomeFactStore = {
@@ -135,22 +49,6 @@ const homeFacts: HomeFactStore = {
   async remove(id) {
     checked(await client.models.HomeFact.delete({ id }))
   },
-}
-
-type VendorRow = Schema['Vendor']['type']
-
-function toVendor(v: VendorRow): Vendor {
-  return {
-    id: v.id,
-    name: v.name,
-    phone: v.phone ?? undefined,
-    email: v.email ?? undefined,
-    services: v.services ?? undefined,
-    notes: v.notes ?? undefined,
-    source: v.source ?? undefined,
-    createdAt: v.createdAt,
-    updatedAt: v.updatedAt,
-  }
 }
 
 const vendors: VendorStore = {
@@ -320,20 +218,31 @@ const store: Store = {
   },
 
   async taskCategories() {
-    return taskCategories(await listAll((nextToken) => client.models.Task.list({ limit: PAGE_SIZE, nextToken })))
+    return taskCategories(await listAll((nextToken) => client.models.Task.list({ selectionSet: ['category'], limit: PAGE_SIZE, nextToken })))
   },
 
   async getToday(date): Promise<TodaySnapshot> {
-    const localDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date(iso))
-    const [listed, open, categories] = await Promise.all([
-      listAll((nextToken) => client.models.Summary.list({ filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken })),
-      listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: false } }, limit: PAGE_SIZE, nextToken })),
-      store.taskCategories(),
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE })
+    const localDate = (iso: string) => day.format(new Date(iso))
+    // Categories include completed tasks. The same pages supply the open list, without a second Task scan.
+    const [listed, tasks] = await Promise.all([
+      listAll(nextToken => client.models.Summary.list({
+        filter: briefDayFilter(date), limit: PAGE_SIZE, nextToken,
+        selectionSet: ['id', 'date', 'source', 'text', 'completedAt', 'snoozedUntil', 'taskId'],
+      })),
+      listAll(nextToken => client.models.Task.list({
+        limit: PAGE_SIZE, nextToken,
+        selectionSet: [
+          'id', 'title', 'done', 'due', 'dueTime', 'remindAt', 'remindBefore', 'priority', 'source', 'note',
+          'category', 'repeat', 'repeatFrom', 'maintenanceArchived', 'waitingSince', 'waitingOn', 'followUp',
+        ],
+      })),
     ])
+    const open = tasks.filter(t => t.done === false && !t.maintenanceArchived)
     // Waiting tasks are listed on their own, not as overdue or due today.
-    const due = open.filter((t) => !t.maintenanceArchived && !isWaiting(t) && t.due && t.due <= date)
+    const due = open.filter((t) => !isWaiting(t) && t.due && t.due <= date)
     const waiting = open
-      .filter(t => !t.maintenanceArchived && isWaiting(t))
+      .filter(isWaiting)
       .sort((a, b) => (a.waitingSince ?? '').localeCompare(b.waitingSince ?? ''))
     const view = (t: (typeof open)[number]) => ({
       id: t.id,
@@ -376,7 +285,7 @@ const store: Store = {
         waitingSince: t.waitingSince!,
         followUp: t.followUp ?? null,
       })),
-      taskCategories: categories,
+      taskCategories: taskCategories(tasks),
     }
   },
 
@@ -384,7 +293,7 @@ const store: Store = {
     const publishedAt = new Date().toISOString()
     const existing = key
       ? await listAll((nextToken) =>
-          client.models.Briefing.list({ filter: { source: { eq: source }, replaceKey: { eq: key } }, limit: PAGE_SIZE, nextToken }),
+          client.models.Briefing.list({ filter: { source: { eq: source }, replaceKey: { eq: key } }, selectionSet: ['id', 'publishedAt'], limit: PAGE_SIZE, nextToken }),
         )
       : []
     const match = existing.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0]

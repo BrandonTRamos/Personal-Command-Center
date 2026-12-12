@@ -45,13 +45,18 @@ export type UpNext = { event: CalendarEvent; now: boolean; minutes: number }
 export function upNext(events: CalendarEvent[], today: string, now: Date): UpNext | null {
   const at = now.getHours() * 60 + now.getMinutes()
   // The middle day of a multi-day timed event (a trip) is on now all day, unless something later-started is on.
-  const timed = events.filter((e) => e.date === today && !e.allDay).sort((a, b) => a.start - b.start)
-  const current = timed.filter((e) => e.start <= at && e.end > at).pop()
+  let current: CalendarEvent | undefined
+  let next: CalendarEvent | undefined
+  for (const e of events) {
+    if (e.date !== today || e.allDay) continue
+    // Preserve start-time ties: last running event, first future event.
+    if (e.start <= at && e.end > at && (!current || e.start >= current.start)) current = e
+    if (e.start > at && (!next || e.start < next.start)) next = e
+  }
   // An event running past midnight ends at its real end, not at midnight.
   const endsIn = (e: CalendarEvent) =>
     e.span ? Math.max(1, Math.round((new Date(e.span.endsAt).getTime() - now.getTime()) / 60_000)) : e.end - at
   if (current) return { event: current, now: true, minutes: endsIn(current) }
-  const next = timed.find((e) => e.start > at)
   return next ? { event: next, now: false, minutes: next.start - at } : null
 }
 

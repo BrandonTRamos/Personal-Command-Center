@@ -1,10 +1,8 @@
-import { useState, type SubmitEvent } from 'react'
-import { CategoryField, CategoryTag } from '../components/CategoryField'
-import { DueTimeFields } from '../components/DueTimeFields'
+import { useMemo, useState } from 'react'
+import { QuickAdd } from '../components/AddTaskSheet'
+import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { PriorityPicker } from '../components/PriorityPicker'
 import { PriorityTag } from '../components/PriorityTag'
-import { RepeatField } from '../components/RepeatField'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { LaterButton } from '../components/LaterButton'
@@ -13,32 +11,25 @@ import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag, WaitingTag } from '../components/WaitingTag'
 import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
-import type { NewTask, Priority, Task, Waiting } from '../data/types'
+import type { NewTask, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { chooseDue, initialDue, quickAddDue } from '../lib/quickAdd'
-import { checkRepeat, stateFor } from '../lib/repeat'
-import type { Reminder } from '../lib/taskTime'
 import {
-  GROUP_ORDER,
+  taskList,
+  type TaskTab,
   addedLabel,
   doneLabel,
   dueLabel,
-  groupOf,
   isOverdue,
   matchesSearch,
   oneDayLater,
   priorityOf,
-  sortCompleted,
-  sortTasks,
   taskCategories,
   taskNotes,
 } from '../lib/tasks'
-import { followUpOn, isWaiting, waitingGroups } from '../lib/waiting'
+import { followUpOn, isWaiting } from '../lib/waiting'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import '../screens/tasks.css'
-
-type Filter = 'upcoming' | 'waiting' | 'done'
 
 type Props = {
   tasks: Task[]
@@ -72,12 +63,8 @@ export function TasksDesktop({
   onLoadCompleted,
 }: Props) {
   const now = useNow()
-  const [filter, setFilter] = useState<Filter>('upcoming')
+  const [filter, setFilter] = useState<TaskTab>('upcoming')
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [priority, setPriority] = useState<Priority>('normal')
-  const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = tasks.find((t) => t.id === notesFor)
@@ -85,44 +72,17 @@ export function TasksDesktop({
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
   const waitingTask = tasks.find((t) => t.id === waitingFor)
   const today = toISODate(now)
-  // Follows today (so a tab left open overnight moves on) until a date is picked. `YYYY-MM-DD`, or '' for no date.
-  const [dueChoice, setDueChoice] = useState(initialDue)
-  const due = quickAddDue(dueChoice, today)
-  const setDue = (value: string) => setDueChoice(chooseDue(value))
-  const [time, setTime] = useState('')
-  const [reminder, setReminder] = useState<Reminder>({ kind: 'none' })
-  const [repeat, setRepeat] = useState(() => stateFor(null, null, today))
-  const repeatCheck = checkRepeat(repeat, due || today)
   const showDone = filter === 'done'
   const showWaiting = filter === 'waiting'
 
-  // Waiting tasks have their own tab; Upcoming is what you can act on.
-  const open = tasks.filter((t) => !t.done && !isWaiting(t))
-  const waiting = tasks.filter(isWaiting)
-  const overdueCount = open.filter((t) => isOverdue(t, now)).length
-  const summary = [
-    `${open.length} open`,
-    overdueCount && `${overdueCount} overdue`,
-    waiting.length && `${waiting.length} waiting`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const followUps = waiting.filter((t) => followUpOn(t, today, true)).length
-
-  const sources = [...new Set(tasks.map(sourceOf))].sort((a, b) =>
+  const { open, waiting, completed, summary, followUps, groups } = useMemo(
+    () => taskList(tasks, now, filter, t => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now)),
+    [tasks, now, filter, hidden, query],
+  )
+  const sources = useMemo(() => [...new Set(tasks.map(sourceOf))].sort((a, b) =>
     a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b),
-  )
-  const completed = tasks.filter((t) => t.done)
-  const pool = (showDone ? completed : showWaiting ? waiting : open).filter(
-    (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now),
-  )
-  const groups = (
-    showDone
-      ? [{ name: 'Done', items: sortCompleted(pool) }]
-      : showWaiting
-        ? waitingGroups(pool, today)
-        : GROUP_ORDER.map((name) => ({ name, items: sortTasks(pool.filter((t) => groupOf(t, now) === name)) }))
-  ).filter((g) => g.items.length > 0)
+  ), [tasks])
+  const categories = useMemo(() => taskCategories(tasks), [tasks])
   // The date beside each row is the completion day, follow-up day while waiting, or due date.
   const dateColumn = (t: Task) => {
     if (t.done) return doneLabel(t, now)
@@ -139,31 +99,6 @@ export function TasksDesktop({
       if (!next.delete(source)) next.add(source)
       return next
     })
-
-  const submit = (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const trimmed = title.trim()
-    if (!trimmed || !repeatCheck.ok) return
-    onAdd({
-      title: trimmed,
-      due: due || null,
-      dueTime: time || undefined,
-      remindBefore: reminder.kind === 'before' ? reminder.minutes : undefined,
-      remindAt: reminder.kind === 'at' ? reminder.time : undefined,
-      description: description.trim() || undefined,
-      priority,
-      category: category.trim() || undefined,
-      repeat: repeatCheck.value?.rule,
-      repeatFrom: repeatCheck.value?.from,
-    })
-    setTitle('')
-    setDescription('')
-    setPriority('normal')
-    setCategory('')
-    setTime('')
-    setReminder({ kind: 'none' })
-    setRepeat(stateFor(null, null, today))
-  }
 
   return (
     <div className="dt-content dt-tasks">
@@ -202,7 +137,7 @@ export function TasksDesktop({
             <TaskSearch value={query} onChange={setQuery} />
           </div>
           {/* Only once every completed task is loaded, so "all" means all. */}
-          {showDone && allCompleted && tasks.some((t) => t.done) && (
+          {showDone && allCompleted && completed.length > 0 && (
             <button type="button" className="pill danger" onClick={onClearCompleted}>
               Delete all completed
             </button>
@@ -290,69 +225,7 @@ export function TasksDesktop({
         </section>
 
         <aside className="stack-16">
-          <form className="card side-card" onSubmit={submit} aria-label="Quick add">
-            <div className="side-label">Quick add</div>
-            <label className="qa-label">
-              Task
-              <input
-                className="field"
-                type="text"
-                placeholder="What needs doing?"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
-            <label className="qa-label">
-              Notes
-              <textarea
-                className="field"
-                rows={3}
-                placeholder="Optional"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
-            <div className="qa-label">
-              Priority
-              <PriorityPicker value={priority} onChange={setPriority} />
-            </div>
-            <div className="qa-label">
-              <label htmlFor="quick-add-due">Due</label>
-              <div className="qa-due">
-                <input
-                  id="quick-add-due"
-                  className="field"
-                  type="date"
-                  value={due}
-                  onChange={(e) => setDue(e.target.value)}
-                  onClick={(e) => e.currentTarget.showPicker?.()}
-                />
-                <button type="button" className="btn qa-nodate" aria-pressed={due === ''} onClick={() => setDue('')}>
-                  No date
-                </button>
-              </div>
-            </div>
-            <DueTimeFields
-              id="quick-add"
-              due={due}
-              time={time}
-              onTime={setTime}
-              reminder={reminder}
-              onReminder={setReminder}
-              labelClassName="qa-label"
-            />
-            <RepeatField id="quick-add" state={repeat} onChange={setRepeat} due={due} labelClassName="qa-label" />
-            <CategoryField
-              id="quick-add"
-              value={category}
-              onChange={setCategory}
-              suggestions={taskCategories(tasks)}
-              labelClassName="qa-label"
-            />
-            <button type="submit" className="btn primary" disabled={!title.trim() || !repeatCheck.ok}>
-              Add task
-            </button>
-          </form>
+          <QuickAdd onAdd={onAdd} categories={categories} />
 
           <section className="card side-card" aria-label="Added by">
             <div className="side-label">Added by</div>

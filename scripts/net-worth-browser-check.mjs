@@ -23,12 +23,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 
 const base = process.env.NET_WORTH_TEST_URL ?? 'http://127.0.0.1:5173/'
 const output = process.env.NET_WORTH_TEST_OUTPUT ?? '.superpowers/net-worth/browser'
 await mkdir(output, { recursive: true })
-const browser = await chromium.launch({ headless: true })
+const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch({ headless: true })
 const errors = []
 // Optional fixed sample day for the paired Radar replay. Leave browser timers running.
 const fixedTime = process.env.NET_WORTH_TEST_TIME
