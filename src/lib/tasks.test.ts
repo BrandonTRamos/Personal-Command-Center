@@ -592,3 +592,30 @@ describe('restorableRescued', () => {
     expect(restorableRescued(moved, [waiting, booked], to)).toEqual([])
   })
 })
+
+describe('taskList and Sunday weekend boundaries', () => {
+  it('groups Sunday tasks so the coming weekend is next Sat/Sun and preserves group ordering', () => {
+    const sunday = new Date(2026, 9, 25, 10, 0) // Sun Oct 25, 2026
+    const items = [
+      task({ id: 'ov', title: 'Overdue', due: '2026-10-24' }),
+      task({ id: 'td', title: 'Today', due: '2026-10-25' }),
+      task({ id: 'tm', title: 'Tomorrow', due: '2026-10-26' }),
+      task({ id: 'tw', title: 'Fri', due: '2026-10-30' }),
+      task({ id: 'we1', title: 'Sat', due: '2026-10-31' }),
+      task({ id: 'we2', title: 'Sun', due: '2026-11-01' }),
+      task({ id: 'nw', title: 'Next Sun', due: '2026-11-08' }),
+      task({ id: 'lt', title: 'Later', due: '2026-11-09' }),
+    ]
+    const list = taskList(items, sunday, 'upcoming', () => true)
+    expect(list.groups.map((g) => [g.name, g.items.map((t) => t.id)])).toEqual([
+      ['Overdue', ['ov']],
+      ['Today', ['td']],
+      ['Tomorrow', ['tm']],
+      ['This week', ['tw']],
+      ['This weekend', ['we1', 'we2']],
+      ['Next week', ['nw']],
+      ['Later', ['lt']],
+    ])
+    expect(list.summary).toBe('8 open · 1 overdue')
+  })
+})

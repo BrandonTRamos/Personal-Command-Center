@@ -173,4 +173,20 @@ describe('outlookEvents', () => {
   it('cleans descriptions without a Teams block untouched', () => {
     expect(cleanDescription('Line one  \n\n\n\nLine two')).toBe('Line one\n\nLine two')
   })
+
+  it('preserves exact wall-clock instants across spring-forward and fall-back DST transition days', () => {
+    const events = outlookEvents(
+      feed(
+        ['UID:dst-spring', 'SUMMARY:Morning check', 'DTSTART;TZID=Eastern Standard Time:20260307T090000', 'DTEND;TZID=Eastern Standard Time:20260307T100000', 'RRULE:FREQ=DAILY;COUNT=3'],
+        ['UID:dst-fall', 'SUMMARY:Night check', 'DTSTART;TZID=Eastern Standard Time:20261101T003000', 'DTEND;TZID=Eastern Standard Time:20261101T033000'],
+      ),
+      { calendar: 'Work', timeMin: '2026-03-01T00:00:00Z', timeMax: '2026-11-10T00:00:00Z', fallbackZone: 'America/New_York' },
+    )
+    expect(events.map((e) => [e.title, e.startsAt, e.endsAt])).toEqual([
+      ['Morning check', '2026-03-07T14:00:00.000Z', '2026-03-07T15:00:00.000Z'],
+      ['Morning check', '2026-03-08T13:00:00.000Z', '2026-03-08T14:00:00.000Z'],
+      ['Morning check', '2026-03-09T13:00:00.000Z', '2026-03-09T14:00:00.000Z'],
+      ['Night check', '2026-11-01T04:30:00.000Z', '2026-11-01T08:30:00.000Z'],
+    ])
+  })
 })

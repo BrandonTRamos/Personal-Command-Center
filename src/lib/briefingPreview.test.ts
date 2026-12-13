@@ -91,4 +91,11 @@ describe('briefingPreview', () => {
     briefingPreview(html, 'Title')
     expect(performance.now() - started).toBeLessThan(200)
   })
+
+  it('keeps self-closing non-prose tags, entity-free text, and the 20-word read-time boundary exact', () => {
+    expect(briefingPreview('<svg/><p>Alpha &amp; Beta</p><script/><div>Gamma</div>').deck).toBe('Alpha & Beta Gamma')
+    const nineteen = Array.from({ length: 19 }, (_, i) => `w${i}`).join(' ')
+    expect(briefingPreview(`<p>${nineteen}</p>`).readMinutes).toBeNull()
+    expect(briefingPreview(`<p>${nineteen} last</p>`).readMinutes).toBe(1)
+  })
 })
