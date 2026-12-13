@@ -60,11 +60,14 @@ export const PAGES: readonly { page: SearchPage; title: string; meta: string; wo
   { page: 'settings', title: 'Settings', meta: 'Notifications, agent keys, sign out', words: 'notifications keys mcp account' },
 ]
 
-const NON_ASCII = /[^\x00-\x7f]/
+function hasNonAscii(s: string): boolean {
+  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) return true
+  return false
+}
 
 /** Lower-cased, accents dropped and curly quotes made straight, so "cafe" finds "Café" and "moms" style typing works. */
 export function normalize(text: string): string {
-  if (!NON_ASCII.test(text)) return text.toLowerCase()
+  if (!hasNonAscii(text)) return text.toLowerCase()
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase()
 }
 
