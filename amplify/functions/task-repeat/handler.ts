@@ -3,7 +3,7 @@ import { decide, taskFromImage, type Image } from './decide'
 import { createNext, undoNext } from './series'
 import { dataSeriesStore } from './store'
 import { ensureMaintenanceNext, settleMaintenanceUndo, syncMaintenanceArchive } from '../../../src/lib/maintenanceStore'
-import { iamMaintenanceStore, initDataClient } from '../shared/data'
+import { iamMaintenanceStore, initDataClient } from '../../runtime/dataClient'
 
 const client = await initDataClient(env)
 const maintenanceStore = iamMaintenanceStore(client)

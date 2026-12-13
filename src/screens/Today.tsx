@@ -34,7 +34,7 @@ export function Today(props: TodayProps) {
   const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief: briefApi, research, onOpenResearch, onReorder, onOpenSettings } = props
   const {
     now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title,
-    addTask, completeTask, justDone, undoDone, later, eventSheet, notesSheet,
+    addTask, completeTask, justDone, undoDone, later, notesSheet,
   } = useToday(props)
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
@@ -243,7 +243,6 @@ export function Today(props: TodayProps) {
       </DaySwipe>
       <ResearchChip items={research} onOpen={onOpenResearch} />
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
-      {eventSheet}
       {notesSheet}
     </div>
   )

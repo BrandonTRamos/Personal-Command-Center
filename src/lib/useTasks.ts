@@ -7,7 +7,7 @@ import { useOptimisticList } from './useOptimistic'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
 import { useSavedCopy } from './useSavedCopy'
-import { PAGE_SIZE } from './pageSize'
+import { listAll, PAGE_SIZE } from './pageSize'
 import { startOfDay, toISODate } from './dates'
 import { firstOnOrAfter, type RepeatFrom } from './repeat'
 import { orderUpdates } from './reorder'
@@ -22,6 +22,7 @@ import { reportSaveError } from './saveErrors'
 import { maintenanceMutation } from './maintenanceMutation'
 import { completedTaskFilter, inLiveWindow, liveTaskFilter, recentCutoff, taskFeed, type FeedMessage } from './taskFeed'
 import type { GraphQLQuery } from 'aws-amplify/api'
+import type { ListWrite } from './useLiveList'
 
 // A maintenance command may save its completion before a later successor write fails.
 const reportMaintenanceError = (what: string, error: unknown) => reportSaveError(what, error, false)
@@ -29,174 +30,137 @@ const reportMaintenanceError = (what: string, error: unknown) => reportSaveError
 export type TaskApi = {
   tasks: Task[]
   maintenance: MaintenanceActions
-  /**
-   * Completing a repeating task also creates its next occurrence; unchecking it removes that again if untouched.
-   * With a backend the task-repeat function does that, so it works from any device or app version.
-   */
   toggle: (id: string) => void
-  /** Shows the task at once; `saved` resolves to false (and the task goes away again) if it couldn't be saved. */
   add: (task: NewTask) => { id: string; saved: Promise<boolean> }
   update: (id: string, patch: TaskPatch) => void
   remove: (id: string) => void
   removeMany: (ids: string[]) => void
-  /** Move a task to another due date (`YYYY-MM-DD`). */
   reschedule: (id: string, due: string) => void
-  /** Move a repeating task to its next occurrence without completing it. */
   skip: (id: string) => void
-  /** Put a task in waiting (or change who / when to follow up), or back to open with null. */
   setWaiting: (id: string, waiting: Waiting | null) => void
-  /** A list the user dragged into a new order (task ids, top to bottom); saves each task's new place. */
   reorder: (ids: string[]) => void
-  /**
-   * `tasks` holds open tasks, ones completed in the last RECENT_DONE_DAYS days and all maintenance rows. The Completed
-   * tab calls `loadCompleted` to add every older completed task; `allCompleted` is true once they're in.
-   */
   allCompleted: boolean
   loadCompleted: () => void
 }
 
 const noop = () => {}
-
-/** Tasks saved on the device for a quick start: the live window only, not older completed tasks. */
-function savedWindow(tasks: Task[]) {
-  const cutoff = recentCutoff(new Date())
-  return tasks.filter(t => inLiveWindow(t, cutoff))
-}
-
-/** A Task row from the data API as the app holds it. */
-const fromRecord = (raw: unknown): Task => {
-  const task = taskRecord(raw)
-  task.priority ??= 'normal'
-  return task
-}
-
+const savedWindow = (tasks: Task[]) => { const cutoff = recentCutoff(new Date()); return tasks.filter((t) => inLiveWindow(t, cutoff)) }
+const fromRecord = (raw: unknown): Task => { const task = taskRecord(raw); task.priority ??= 'normal'; return task }
 const today = () => toISODate(startOfDay(new Date()))
 
-/** A repeating task needs a date: its first occurrence from today (or today, when counted from completion). */
 function dueFor(due: string | null, repeat: string | null | undefined, from: RepeatFrom | undefined): string | null {
   if (due || !repeat) return due
   return from === 'done' ? today() : (firstOnOrAfter(repeat, today()) ?? today())
 }
 
-/** A new task as it shows before the server has it. `existing` lends its spelling to a category typed in another case. */
+function shownTime(due: string | null, dueTime: string | null | undefined, reminder: Parameters<typeof timeFields>[2]) {
+  const t = timeFields(due, dueTime, reminder)
+  return { due, dueTime: t.dueTime ?? undefined, remindBefore: t.remindBefore ?? undefined, remindAt: t.remindAt ?? undefined }
+}
+
+function shownWaiting(t: Task, waiting: Waiting | null) {
+  const w = waitingFields(waiting, t, new Date().toISOString())
+  return { waitingSince: w.waitingSince ?? undefined, waitingOn: w.waitingOn ?? undefined, followUp: w.followUp ?? undefined }
+}
+
 function newTask(id: string, task: NewTask, existing: Task[]): Task {
   const now = new Date().toISOString()
   return {
-    id,
-    done: false,
-    priority: 'normal',
-    createdAt: now,
-    updatedAt: now,
-    ...task,
+    id, done: false, priority: 'normal', createdAt: now, updatedAt: now, ...task,
     category: matchCategory(task.category, taskCategories(existing)),
     ...shownTime(dueFor(task.due, task.repeat, task.repeatFrom), task.dueTime, task),
   }
 }
 
-/** Due date plus its time and reminder as a Task holds them (undefined rather than null for "none"). */
-function shownTime(due: string | null, dueTime: string | null | undefined, reminder: Parameters<typeof timeFields>[2]) {
-  const t = timeFields(due, dueTime, reminder)
-  return {
-    due,
-    dueTime: t.dueTime ?? undefined,
-    remindBefore: t.remindBefore ?? undefined,
-    remindAt: t.remindAt ?? undefined,
-  }
-}
-
-/** Waiting fields as a Task holds them (undefined rather than null for "none"). */
-function shownWaiting(t: Task, waiting: Waiting | null) {
-  const w = waitingFields(waiting, t, new Date().toISOString())
-  return {
-    waitingSince: w.waitingSince ?? undefined,
-    waitingOn: w.waitingOn ?? undefined,
-    followUp: w.followUp ?? undefined,
-  }
-}
-
-/** A task moved to another day goes to the bottom of that day's list (its dragged place was for the old one). */
-const movedDay = (t: Task, due: string | null) => (t.due ?? null) !== due
-
-/** The task with the detail sheet's changes. */
 function patched(task: Task, patch: TaskPatch, existing: Task[]): Task {
   const due = dueFor(patch.due, patch.repeat, patch.repeatFrom)
   return {
-    ...task,
-    title: patch.title,
-    ...shownTime(due, patch.dueTime, patch),
-    sortOrder: movedDay(task, due) ? undefined : task.sortOrder,
-    description: patch.description || undefined,
-    priority: patch.priority,
-    category: matchCategory(patch.category, taskCategories(existing.filter(x => x.id !== task.id))),
-    repeat: patch.repeat ?? undefined,
-    repeatFrom: patch.repeat ? patch.repeatFrom : undefined,
-    ...shownWaiting(task, patch.waiting),
-    updatedAt: new Date().toISOString(),
+    ...task, title: patch.title, ...shownTime(due, patch.dueTime, patch),
+    sortOrder: (task.due ?? null) !== due ? undefined : task.sortOrder,
+    description: patch.description || undefined, priority: patch.priority,
+    category: matchCategory(patch.category, taskCategories(existing.filter((x) => x.id !== task.id))),
+    repeat: patch.repeat ?? undefined, repeatFrom: patch.repeat ? patch.repeatFrom : undefined,
+    ...shownWaiting(task, patch.waiting), updatedAt: new Date().toISOString(),
   }
 }
 
-/** Only the fields common to both task forms. Omitted optionals clear the previous value on edit. */
 const formFields = (task: Task) => ({
-  id: task.id,
-  title: task.title,
-  due: task.due,
-  dueTime: task.dueTime ?? null,
-  remindBefore: task.remindBefore ?? null,
-  remindAt: task.remindAt ?? null,
-  description: task.description || null,
-  priority: task.priority ?? 'normal',
-  category: task.category ?? null,
+  id: task.id, title: task.title, due: task.due, dueTime: task.dueTime ?? null,
+  remindBefore: task.remindBefore ?? null, remindAt: task.remindAt ?? null,
+  description: task.description || null, priority: task.priority ?? 'normal', category: task.category ?? null,
 })
 
-/** Demo mode: the occurrence a completed task created, if it hasn't been changed since. */
 const untouchedNext = (tasks: Task[], id: string) =>
   tasks.find((t) => t.repeatOf === id && !t.done && (!t.updatedAt || t.updatedAt === t.createdAt))
 
-/** The current Vendor list as a stable getter, so maintenance actions use the latest list without being rebuilt. */
+type TaskSource = {
+  tasks: Task[]
+  write: ListWrite<Task>
+  maintenance: MaintenanceActions
+  allCompleted: boolean
+  loadCompleted: () => void
+  localToggle?: (id: string) => void
+}
+
 function useVendorList(list: Vendor[]) {
   const ref = useRef(list)
   useEffect(() => { ref.current = list }, [list])
   return useCallback(() => ref.current, [])
 }
 
-function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
-  const vendors = useVendorList(vendorList)
+function useLocalSource(vendors: () => Vendor[]): TaskSource {
   const [tasks, setTasks] = useState<Task[]>(() => mockTasks(new Date()))
   const taskRef = useRef(tasks)
-  useEffect(() => { taskRef.current = tasks }, [tasks])
+  const commit = useCallback((next: Task[] | ((prev: Task[]) => Task[])) => {
+    setTasks((prev) => {
+      const rows = typeof next === 'function' ? next(prev) : next
+      taskRef.current = rows
+      return rows
+    })
+  }, [])
+
+  const write: ListWrite<Task> = useCallback((id, next) => {
+    commit((prev) =>
+      next === null ? prev.filter((t) => t.id !== id) : prev.some((t) => t.id === id) ? prev.map((t) => (t.id === id ? next : t)) : [...prev, next],
+    )
+    return Promise.resolve(true)
+  }, [commit])
+
   const [store] = useState<MaintenanceStore>(() => {
-    const commit = (rows: Task[]) => { taskRef.current = rows; setTasks(rows) }
+    const check = (task: Task, expected?: Partial<Task>) => {
+      if (expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('The maintenance item changed. Try again.')
+    }
     return {
-      get: async id => taskRef.current.find(t => t.id === id) ?? null,
+      get: async (id) => taskRef.current.find((t) => t.id === id) ?? null,
       list: async () => [...taskRef.current],
-      create: async task => {
-        if (taskRef.current.some(t => t.id === task.id)) throw new Error('Already exists')
-        const timestamp = new Date().toISOString()
-        const created = { ...task, createdAt: timestamp, updatedAt: timestamp }
+      create: async (task) => {
+        if (taskRef.current.some((t) => t.id === task.id)) throw new Error('Already exists')
+        const ts = new Date().toISOString()
+        const created = { ...task, createdAt: ts, updatedAt: ts }
         commit([...taskRef.current, created])
         return created
       },
       update: async (id, patch, expected) => {
-        const task = taskRef.current.find(t => t.id === id)
+        const task = taskRef.current.find((t) => t.id === id)
         if (!task) throw new Error('Item not found')
-        if (expected && Object.entries(expected).some(([key, value]) => task[key as keyof Task] !== value)) throw new Error('The maintenance item changed. Try again.')
-        const timestamp = new Date(Math.max(Date.now(), Date.parse(task.updatedAt ?? '') + 1 || 0)).toISOString()
-        const updated = { ...task, ...patch, updatedAt: timestamp }
-        commit(taskRef.current.map(t => t.id === id ? updated : t))
+        check(task, expected)
+        const ts = new Date(Math.max(Date.now(), Date.parse(task.updatedAt ?? '') + 1 || 0)).toISOString()
+        const updated = { ...task, ...patch, updatedAt: ts }
+        commit(taskRef.current.map((t) => (t.id === id ? updated : t)))
         return updated
       },
       remove: async (id, expected) => {
-        const task = taskRef.current.find(t => t.id === id)
-        if (task && expected && Object.entries(expected).some(([key, value]) => task[key as keyof Task] !== value)) throw new Error('The maintenance item changed. Try again.')
-        commit(taskRef.current.filter(t => t.id !== id))
+        const task = taskRef.current.find((t) => t.id === id)
+        if (task) check(task, expected)
+        commit(taskRef.current.filter((t) => t.id !== id))
       },
     }
   })
+
   const maintenance = useMemo<MaintenanceActions>(() => {
     const actions = maintenanceActions(store, today, reportMaintenanceError, vendors)
     return {
       ...actions,
-      // Add the demo bookings after the real checklist import rules have run.
       async import() {
         const ok = await actions.import()
         if (ok) await applyBookings(store, mockBookings(new Date()), today(), vendors())
@@ -205,108 +169,42 @@ function useLocalTasks(vendorList: Vendor[] = []): TaskApi {
     }
   }, [store, vendors])
 
-  const toggle = useCallback((id: string) => {
-    const item = taskRef.current.find(t => t.id === id)
-    if (item?.maintenanceId) { void (item.done ? maintenance.undo(id) : maintenance.complete(id)); return }
-    setTasks((prev) => {
+  const localToggle = useCallback((id: string) => {
+    commit((prev) => {
       const task = prev.find((t) => t.id === id)
       if (!task) return prev
       if (task.done) {
         const spawned = untouchedNext(prev, id)
-        return prev
-          .filter((t) => t.id !== spawned?.id)
-          .map((t) => (t.id === id ? { ...t, done: false, doneAt: undefined } : t))
+        return prev.filter((t) => t.id !== spawned?.id).map((t) => (t.id === id ? { ...t, done: false, doneAt: undefined } : t))
       }
       const next = nextOf(task, today(), { keepMissedDailyDates: true })
-      const now = new Date().toISOString()
       const done = prev.map((t) => (t.id === id ? { ...t, done: true, doneAt: today() } : t))
       if (!next) return done
-      const fields = occurrenceAfter(task, next)
-      return [...done, { ...fields, id: crypto.randomUUID(), createdAt: now, updatedAt: now }]
+      const now = new Date().toISOString()
+      return [...done, { ...occurrenceAfter(task, next), id: crypto.randomUUID(), createdAt: now, updatedAt: now }]
     })
-  }, [maintenance])
+  }, [commit])
 
-  const add = useCallback((task: NewTask) => {
-    const id = crypto.randomUUID()
-    setTasks((prev) => [...prev, newTask(id, task, prev)])
-    return { id, saved: Promise.resolve(true) }
-  }, [])
-
-  const update = useCallback((id: string, patch: TaskPatch) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? patched(t, patch, prev) : t)))
-  }, [])
-
-  const remove = useCallback((id: string) => {
-    if (taskRef.current.find(t => t.id === id)?.maintenanceId) { void maintenance.archive(id, true); return }
-    setTasks((prev) => {
-      // An open repeating task becomes its next occurrence instead (afterDelete), as in the live app.
-      const task = prev.find((t) => t.id === id)
-      const moved = task && afterDelete(task, today())
-      return moved ? prev.map((t) => (t.id === id ? moved : t)) : prev.filter((t) => t.id !== id)
-    })
-  }, [maintenance])
-
-  const removeMany = useCallback((ids: string[]) => {
-    const gone = new Set(ids)
-    setTasks((prev) => prev.filter((t) => t.maintenanceId || !gone.has(t.id)))
-  }, [])
-
-  const reschedule = useCallback((id: string, due: string) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...movedFields(t, due) } : t)))
-  }, [])
-
-  const skip = useCallback((id: string) => {
-    setTasks((prev) =>
-      prev.map((t) => {
-        const next = t.id === id ? skipNext(t, today()) : null
-        return next ? { ...t, due: next.due, repeat: next.repeat } : t
-      }),
-    )
-  }, [])
-
-  const setWaiting = useCallback((id: string, waiting: Waiting | null) => {
-    if (waitAsJob(taskRef.current.find(t => t.id === id), waiting, maintenance)) return
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...shownWaiting(t, waiting) } : t)))
-  }, [maintenance])
-
-  const reorder = useCallback((ids: string[]) => {
-    const place = new Map(ids.map((id, i) => [id, i]))
-    setTasks((prev) => prev.map((t) => (place.has(t.id) ? { ...t, sortOrder: place.get(t.id) } : t)))
-  }, [])
-
-  return {
-    tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder,
-    allCompleted: true, loadCompleted: noop,
-  }
+  return { tasks, write, maintenance, allCompleted: true, loadCompleted: noop, localToggle }
 }
 
-// Changes show at once (useOptimisticList) rather than when the live query echoes them a few seconds later.
-// A cold start shows the tasks saved on this device until the live query has the complete list (useSavedCopy).
-function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
-  const vendors = useVendorList(vendorList)
+function useBackendSource(vendors: () => Vendor[]): TaskSource {
   const { saved, accept } = useSavedCopy<Task>('tasks', undefined, savedWindow)
   const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
-  const provider = useMemo<TaskPersistence>(() => ({
-    get: id => client!.models.Task.get({ id }),
-    list: nextToken => client!.models.Task.list({ limit: PAGE_SIZE, nextToken }),
-    create: task => {
-      const { createdAt, updatedAt, ...fields } = task
-      void createdAt; void updatedAt
-      return client!.models.Task.create(fields)
-    },
-    update: (id, patch, expected) => expected
-      ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'update', id, patch, expected)
-      : client!.models.Task.update({ ...taskUpdateFields(patch), id }),
-    remove: (id, expected) => expected
-      ? maintenanceMutation((query, variables) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables }), 'delete', id, {}, expected)
-      : client!.models.Task.delete({ id }),
-  }), [])
+  const provider = useMemo<TaskPersistence>(() => {
+    const gql = (query: string, variables: Record<string, unknown>) => client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables })
+    return {
+      get: (id) => client!.models.Task.get({ id }),
+      list: (nextToken) => client!.models.Task.list({ limit: PAGE_SIZE, nextToken }),
+      create: ({ createdAt: _c, updatedAt: _u, ...fields }) => client!.models.Task.create(fields),
+      update: (id, patch, expected) => expected ? maintenanceMutation(gql, 'update', id, patch, expected) : client!.models.Task.update({ ...taskUpdateFields(patch), id }),
+      remove: (id, expected) => expected ? maintenanceMutation(gql, 'delete', id, {}, expected) : client!.models.Task.delete({ id }),
+    }
+  }, [])
   const store = useMemo(() => maintenanceDataStore(provider, () => tasks, write), [provider, tasks, write])
   const maintenance = useMemo(() => maintenanceActions(store, today, reportMaintenanceError, vendors), [store, vendors])
   const resumed = useResumeCount()
 
-  // The live list: open tasks, recent completions and maintenance rows (taskFeed.ts), not every task ever completed.
-  // Subscriptions are unfiltered so a change to a task outside that window (an old one reopened) still shows.
   const feedRef = useRef<ReturnType<typeof taskFeed<Task>> | null>(null)
   const show = useCallback(() => {
     const feed = feedRef.current
@@ -319,10 +217,7 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
     const feed = taskFeed<Task>()
     feedRef.current = feed
     let closed = false
-    const failed = (err: unknown) => {
-      splashLoaded('tasks')
-      console.error('Task subscription failed', err)
-    }
+    const failed = (err: unknown) => { splashLoaded('tasks'); console.error('Task subscription failed', err) }
     const listen = (type: FeedMessage<Task>['type']) => ({
       next: (item: unknown) => {
         if (closed || !item) return
@@ -348,172 +243,112 @@ function useBackendTasks(vendorList: Vendor[] = []): TaskApi {
         splashLoaded('tasks')
         show()
       } while (nextToken)
-    })().catch((err) => {
-      if (!closed) failed(err)
-    })
-    return () => {
-      closed = true
-      subs.forEach((s) => s.unsubscribe())
-    }
+    })().catch((err) => { if (!closed) failed(err) })
+    return () => { closed = true; subs.forEach((s) => s.unsubscribe()) }
   }, [show, resumed])
 
-  // Older completed tasks: loaded once the Completed tab asks for them, and again after a resume.
   const [wantCompleted, setWantCompleted] = useState(false)
-  // The resume they were loaded for: a resume starts a new live list, which loads them again.
   const [loadedFor, setLoadedFor] = useState(-1)
-  const allCompleted = loadedFor === resumed
   useEffect(() => {
     const feed = feedRef.current
     if (!wantCompleted || !feed) return
     let closed = false
-    void (async () => {
-      const found: Task[] = []
-      let nextToken: string | null | undefined
-      do {
-        const { data, errors, nextToken: next } = await client!.models.Task.list({
-          filter: completedTaskFilter,
-          limit: PAGE_SIZE,
-          nextToken,
-        })
+    void listAll((nextToken) => client!.models.Task.list({ filter: completedTaskFilter, limit: PAGE_SIZE, nextToken }))
+      .then((rows) => {
         if (closed) return
-        if (errors?.length) throw new Error(errors[0].message)
-        found.push(...data.map(fromRecord))
-        nextToken = next
-      } while (nextToken)
-      feed.older(found)
-      setLoadedFor(resumed)
-      show()
-    })().catch((err) => {
-      if (!closed) console.error('Loading completed tasks failed', err)
-    })
-    return () => {
-      closed = true
-    }
+        feed.older(rows.map(fromRecord))
+        setLoadedFor(resumed)
+        show()
+      })
+      .catch((err) => { if (!closed) console.error('Loading completed tasks failed', err) })
+    return () => { closed = true }
   }, [wantCompleted, show, resumed])
-  const loadCompleted = useCallback(() => setWantCompleted(true), [])
 
-  // Keep a partial change partial on the wire, even while another device is editing this task.
+  return { tasks, write, maintenance, allCompleted: loadedFor === resumed, loadCompleted: useCallback(() => setWantCompleted(true), []) }
+}
+
+const useTaskSource = backendConfigured ? useBackendSource : useLocalSource
+
+/** `vendors` (House's Vendor list) names the Vendor on Service details and gives who did it its default. */
+export function useTasks(vendorList: Vendor[] = []): TaskApi {
+  const vendors = useVendorList(vendorList)
+  const { tasks, write, maintenance, allCompleted, loadCompleted, localToggle } = useTaskSource(vendors)
+
   const savePatch = useCallback((task: Task, fields: Partial<Task>, what: string) => {
-    void write(task.id, { ...task, ...fields }, what, () =>
-      client!.models.Task.update({ ...taskUpdateFields(fields), id: task.id }),
-    )
+    void write(task.id, { ...task, ...fields }, what, () => client!.models.Task.update({ ...taskUpdateFields(fields), id: task.id }))
   }, [write])
 
-  const toggle = useCallback(
-    (id: string) => {
-      const task = tasks.find((t) => t.id === id)
-      if (!task) return
-      if (task.maintenanceId) { void (task.done ? maintenance.undo(id) : maintenance.complete(id)); return }
-      const done = !task.done
-      const doneAt = done ? today() : undefined
-      // `null` clears doneAt; undefined would leave the stored value untouched. The next occurrence of a repeating
-      // task arrives a moment later from the task-repeat function (amplify/functions/task-repeat).
-      savePatch(task, { done, doneAt }, `${done ? 'complete' : 'reopen'} “${task.title}”`)
-    },
-    [tasks, savePatch, maintenance],
-  )
+  const toggle = useCallback((id: string) => {
+    const task = tasks.find((t) => t.id === id)
+    if (!task) return
+    if (task.maintenanceId) { void (task.done ? maintenance.undo(id) : maintenance.complete(id)); return }
+    if (localToggle) { localToggle(id); return }
+    const done = !task.done
+    savePatch(task, { done, doneAt: done ? today() : undefined }, `${done ? 'complete' : 'reopen'} “${task.title}”`)
+  }, [tasks, savePatch, maintenance, localToggle])
 
-  const add = useCallback(
-    (task: NewTask) => {
-      // The id is made here so the task shown now is the same row the server sends back.
-      const id = crypto.randomUUID()
-      const shown = newTask(id, task, tasks)
-      const saved = write(id, shown, `add “${task.title}”`, () =>
-        client!.models.Task.create({
-          ...formFields(shown),
-          repeat: task.repeat || null,
-          repeatFrom: task.repeat ? (task.repeatFrom ?? 'due') : null,
-          source: task.source || null,
-          done: false,
-        }),
-        { creates: true },
-      )
-      return { id, saved }
-    },
-    [tasks, write],
-  )
+  const add = useCallback((task: NewTask) => {
+    const id = crypto.randomUUID()
+    const shown = newTask(id, task, tasks)
+    const saved = write(id, shown, `add “${task.title}”`, () =>
+      client!.models.Task.create({
+        ...formFields(shown), repeat: task.repeat || null,
+        repeatFrom: task.repeat ? (task.repeatFrom ?? 'due') : null, source: task.source || null, done: false,
+      }), { creates: true },
+    )
+    return { id, saved }
+  }, [tasks, write])
 
-  const update = useCallback(
-    (id: string, patch: TaskPatch) => {
-      const task = tasks.find((t) => t.id === id)
-      if (!task) return
-      const shown = patched(task, patch, tasks)
-      void write(id, shown, `save “${patch.title}”`, () =>
-        client!.models.Task.update({
-          ...formFields(shown),
-          sortOrder: shown.sortOrder ?? null,
-          repeat: patch.repeat,
-          repeatFrom: patch.repeat ? patch.repeatFrom : null,
-          waitingSince: shown.waitingSince ?? null,
-          waitingOn: shown.waitingOn ?? null,
-          followUp: shown.followUp ?? null,
-        }),
-      )
-    },
-    [tasks, write],
-  )
+  const update = useCallback((id: string, patch: TaskPatch) => {
+    const task = tasks.find((t) => t.id === id)
+    if (!task) return
+    const shown = patched(task, patch, tasks)
+    void write(id, shown, `save “${patch.title}”`, () =>
+      client!.models.Task.update({
+        ...formFields(shown), sortOrder: shown.sortOrder ?? null, repeat: patch.repeat,
+        repeatFrom: patch.repeat ? patch.repeatFrom : null,
+        waitingSince: shown.waitingSince ?? null, waitingOn: shown.waitingOn ?? null, followUp: shown.followUp ?? null,
+      }),
+    )
+  }, [tasks, write])
 
   const removeTask = useCallback((id: string, task?: Task) => {
     if (task?.maintenanceId) { void maintenance.archive(id, true); return }
-    // An open repeating task becomes its next occurrence instead, atomically.
     const moved = task && afterDelete(task, today())
     const what = `delete “${task?.title ?? 'task'}”`
     if (task && moved) savePatch(task, { due: moved.due, repeat: moved.repeat, ...NOT_WAITING }, what)
     else void write(id, null, what, () => client!.models.Task.delete({ id }))
   }, [maintenance, savePatch, write])
 
-  const remove = useCallback((id: string) => removeTask(id, tasks.find(t => t.id === id)), [tasks, removeTask])
+  const remove = useCallback((id: string) => removeTask(id, tasks.find((t) => t.id === id)), [tasks, removeTask])
   const removeMany = useCallback((ids: string[]) => {
     const byId = indexById(tasks)
-    for (const id of ids) {
-      const task = byId.get(id)
-      if (!task?.maintenanceId) removeTask(id, task)
-    }
+    for (const id of ids) { const task = byId.get(id); if (!task?.maintenanceId) removeTask(id, task) }
   }, [tasks, removeTask])
 
   const reschedule = useCallback((id: string, due: string) => {
-    const task = tasks.find(t => t.id === id)
-    // Moving a booked House job clears its booking and time (the screens ask first).
+    const task = tasks.find((t) => t.id === id)
     if (task) savePatch(task, movedFields(task, due), `move “${task.title}”`)
   }, [tasks, savePatch])
 
   const skip = useCallback((id: string) => {
-    const task = tasks.find(t => t.id === id)
+    const task = tasks.find((t) => t.id === id)
     const next = task && skipNext(task, today())
     if (task && next) savePatch(task, next, `skip “${task.title}”`)
   }, [tasks, savePatch])
 
-  const setWaiting = useCallback(
-    (id: string, waiting: Waiting | null) => {
-      const task = tasks.find((t) => t.id === id)
-      if (!task || waitAsJob(task, waiting, maintenance)) return
-      const what = !waiting
-        ? `move “${task.title}” back to open`
-        : task.waitingSince
-          ? `update “${task.title}”`
-          : `move “${task.title}” to Waiting`
-      savePatch(task, shownWaiting(task, waiting), what)
-    },
-    [tasks, savePatch, maintenance],
-  )
+  const setWaiting = useCallback((id: string, waiting: Waiting | null) => {
+    const task = tasks.find((t) => t.id === id)
+    if (!task || waitAsJob(task, waiting, maintenance)) return
+    const what = !waiting ? `move “${task.title}” back to open` : task.waitingSince ? `update “${task.title}”` : `move “${task.title}” to Waiting`
+    savePatch(task, shownWaiting(task, waiting), what)
+  }, [tasks, savePatch, maintenance])
 
-  const reorder = useCallback(
-    (ids: string[]) => {
-      const byId = new Map(tasks.map((t) => [t.id, t]))
-      const ordered = ids.flatMap((id) => byId.get(id) ?? [])
-      for (const { id, sortOrder } of orderUpdates(ordered)) {
-        const task = byId.get(id)!
-        savePatch(task, { sortOrder }, `move “${task.title}”`)
-      }
-    },
-    [tasks, savePatch],
-  )
+  const reorder = useCallback((ids: string[]) => {
+    const byId = indexById(tasks)
+    const ordered = ids.flatMap((id) => byId.get(id) ?? [])
+    for (const { id, sortOrder } of orderUpdates(ordered)) savePatch(byId.get(id)!, { sortOrder }, `move “${byId.get(id)!.title}”`)
+  }, [tasks, savePatch])
 
-  return {
-    tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder,
-    allCompleted, loadCompleted,
-  }
+  return { tasks, maintenance, toggle, add, update, remove, removeMany, reschedule, skip, setWaiting, reorder, allCompleted, loadCompleted }
 }
-
-/** `vendors` (House's Vendor list) names the Vendor on Service details and gives who did it its default. */
-export const useTasks: (vendors?: Vendor[]) => TaskApi = backendConfigured ? useBackendTasks : useLocalTasks

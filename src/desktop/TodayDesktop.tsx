@@ -27,7 +27,7 @@ export function TodayDesktop(props: TodayProps) {
   const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief: briefApi, research, onOpenResearch } = props
   const {
     now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title,
-    addTask, completeTask, justDone, undoDone, later, eventSheet, notesSheet,
+    addTask, completeTask, justDone, undoDone, later, notesSheet,
   } = useToday(props)
   // Which way the day slid, for the slide-in animation.
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
@@ -230,7 +230,6 @@ export function TodayDesktop(props: TodayProps) {
           <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
         </div>
       </div>
-      {eventSheet}
       {actionItem && !('choices' in actionItem) && (
         <BriefActionSheet
           item={actionItem}

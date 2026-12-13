@@ -1,76 +1,33 @@
-import { useCallback, useState } from 'react'
 import { toVendor } from './modelRows'
 import { mockVendors } from '../data/mock'
 import type { Vendor } from '../data/types'
-import { backendConfigured, client } from './backend'
+import { client } from './backend'
 import { vendorLabel, type VendorFields } from './vendors'
 import { paged } from './pageSize'
-import { listEdits, liveList, mapRows } from './useLiveList'
+import { listEdits, mapRows, syncedList } from './useLiveList'
 
 export type VendorsApi = {
-  /** Every Vendor. */
-  vendors: Vendor[]
-  /** False until the first list (saved or live) has arrived. */
-  ready: boolean
-  /** Fields already checked with `checkVendor`; an optional field left out is cleared. */
+  vendors: Vendor[]; ready: boolean
   add: (fields: VendorFields) => void
   update: (id: string, fields: VendorFields) => void
-  /** True once the server has deleted it (false: the red message is shown and the Vendor is back). */
   remove: (id: string) => Promise<boolean>
 }
 
-/** A Vendor with the sheet's fields in place of its own: fields left out are cleared, who added it stays. */
-function withFields(vendor: Vendor, fields: VendorFields, now: string): Vendor {
-  const { phone: _p, email: _e, services: _s, notes: _n, ...rest } = vendor
-  return { ...rest, ...fields, updatedAt: now }
-}
-
-/** The fields as written to the server, with null for an empty one so it's cleared there too. */
-const row = (fields: VendorFields) => ({
-  name: fields.name,
-  phone: fields.phone ?? null,
-  email: fields.email ?? null,
-  services: fields.services ?? null,
-  notes: fields.notes ?? null,
+const newVendor = (fields: VendorFields, id: string, now: string): Vendor => ({ id, ...fields, createdAt: now, updatedAt: now })
+const withFields = ({ phone: _p, email: _e, services: _s, notes: _n, ...rest }: Vendor, fields: VendorFields, now: string): Vendor => ({
+  ...rest, ...fields, updatedAt: now,
 })
+const row = (f: VendorFields) => ({ name: f.name, phone: f.phone ?? null, email: f.email ?? null, services: f.services ?? null, notes: f.notes ?? null })
 
-function useLocalVendors(): VendorsApi {
-  const [vendors, setVendors] = useState<Vendor[]>(() => mockVendors(new Date()))
-  return {
-    vendors,
-    ready: true,
-    add: useCallback((fields: VendorFields) => {
-      const now = new Date().toISOString()
-      setVendors((prev) => [...prev, { id: crypto.randomUUID(), ...fields, createdAt: now, updatedAt: now }])
-    }, []),
-    update: useCallback((id: string, fields: VendorFields) => setVendors((prev) => prev.map((v) => (v.id === id ? withFields(v, fields, new Date().toISOString()) : v))), []),
-    remove: useCallback(async (id: string) => {
-      setVendors((prev) => prev.filter((v) => v.id !== id))
-      return true
-    }, []),
-  }
-}
-
-const useVendorList = liveList(
-  'vendors', 'Vendor',
-  () => client!.models.Vendor.observeQuery(paged()),
-  mapRows(toVendor),
-)
-
+const useVendorList = syncedList(() => mockVendors(new Date()), 'vendors', 'Vendor', () => client!.models.Vendor.observeQuery(paged()), mapRows(toVendor))
 const useVendorEdits = listEdits<Vendor, VendorFields>({
-  label: vendorLabel,
-  newItem: (fields, id, now) => ({ id, ...fields, createdAt: now, updatedAt: now }),
-  edit: withFields,
-  create: (vendor) => client!.models.Vendor.create({ id: vendor.id, ...row(vendor) }),
-  update: (vendor) => client!.models.Vendor.update({ id: vendor.id, ...row(vendor) }),
-  remove: id => client!.models.Vendor.delete({ id }),
+  label: vendorLabel, newItem: newVendor, edit: withFields,
+  create: (v) => client!.models.Vendor.create({ id: v.id, ...row(v) }),
+  update: (v) => client!.models.Vendor.update({ id: v.id, ...row(v) }),
+  remove: (id) => client!.models.Vendor.delete({ id }),
 })
 
-function useBackendVendors(): VendorsApi {
+export function useVendors(): VendorsApi {
   const list = useVendorList()
-  const edits = useVendorEdits(list)
-  return { vendors: list.items, ready: list.ready, ...edits }
+  return { vendors: list.items, ready: list.ready, ...useVendorEdits(list) }
 }
-
-/** House's Vendor list (House > Home), and what can be done with it. */
-export const useVendors = backendConfigured ? useBackendVendors : useLocalVendors

@@ -6,22 +6,12 @@ import { useResumeCount } from './resume'
 import { reportSaveError } from './saveErrors'
 import { useSavedCopy } from './useSavedCopy'
 
-// Choices just made in this app, shown at once and kept on top of the server's list until it catches up (or, in demo
-// mode, for the session).
 const pending = new Map<string, EventLinkRule>()
 const listeners = new Set<() => void>()
 let version = 0
-const changed = () => {
-  version++
-  listeners.forEach((l) => l())
-}
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const changed = () => { version++; listeners.forEach((l) => l()) }
+const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l) }
 
-// A cold start uses the choices saved on this device until the live query answers, so merged events don't show
-// apart for a moment (useSavedCopy).
 function useServerRules(): EventLinkRule[] {
   const { saved, accept } = useSavedCopy<EventLinkRule>('eventLinks')
   const [rules, setRules] = useState<EventLinkRule[]>(() => saved ?? [])
@@ -32,7 +22,6 @@ function useServerRules(): EventLinkRule[] {
       next: ({ items, isSynced }) => {
         const list = accept(() => items.map((r) => ({ a: r.seriesA, b: r.seriesB, same: r.same })), isSynced)
         if (!list) return
-        // Drop pending choices the server now has.
         let dropped = false
         for (const r of list) {
           const key = pairKey(r.a, r.b)
@@ -48,7 +37,6 @@ function useServerRules(): EventLinkRule[] {
   return rules
 }
 
-/** Remembered "Same as…" / "Not the same event" choices, including ones still being saved. */
 export function useEventLinks(): EventLinkRule[] {
   const server = useServerRules()
   const v = useSyncExternalStore(subscribe, () => version)
@@ -60,7 +48,6 @@ export function useEventLinks(): EventLinkRule[] {
   }, [server, v])
 }
 
-/** Saves choices (shown at once). If saving fails they're undone and the red message says so. */
 export async function saveEventLinks(rules: EventLinkRule[], what: string) {
   for (const r of rules) pending.set(pairKey(r.a, r.b), r)
   changed()

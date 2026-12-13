@@ -13,7 +13,7 @@ import type { HomeFactStore, VendorStore } from './homeProfile'
 import type { NetWorthStore } from './netWorth'
 import { accountsFromRows, balanceFromRow, holdingsFromRow, saveBalanceRow } from '../../../src/lib/netWorthRows'
 import { NET_WORTH_SETTINGS_ID, startDateFromRow } from '../../../src/lib/netWorthSettings'
-import { checked, checkedGet, iamMaintenanceStore, initDataClient } from '../shared/data'
+import { checked, checkedGet, iamMaintenanceStore, initDataClient } from '../../runtime/dataClient'
 
 const client = await initDataClient(env)
 const dynamo = new DynamoDBClient({})

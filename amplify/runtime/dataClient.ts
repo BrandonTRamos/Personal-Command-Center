@@ -2,12 +2,12 @@ import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtim
 import { Amplify } from 'aws-amplify'
 import type { GraphQLQuery } from 'aws-amplify/api'
 import { generateClient } from 'aws-amplify/data'
-import type { Task } from '../../../src/data/types'
-import { maintenanceDataStore } from '../../../src/lib/maintenanceDataStore'
-import { maintenanceMutation } from '../../../src/lib/maintenanceMutation'
-import { PAGE_SIZE } from '../../../src/lib/pageSize'
-import { taskUpdateFields } from '../../../src/lib/taskRecord'
-import type { Schema } from '../../data/resource'
+import type { Task } from '../../src/data/types'
+import { maintenanceDataStore } from '../../src/lib/maintenanceDataStore'
+import { maintenanceMutation } from '../../src/lib/maintenanceMutation'
+import { PAGE_SIZE } from '../../src/lib/pageSize'
+import { taskUpdateFields } from '../../src/lib/taskRecord'
+import type { Schema } from '../data/resource'
 
 export type DataClient = ReturnType<typeof generateClient<Schema>>
 

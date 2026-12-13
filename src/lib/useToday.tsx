@@ -1,7 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { NotesSheet } from '../components/TaskNotes'
-
-const EventSheet = lazy(() => import('../components/EventSheet').then((m) => ({ default: m.EventSheet })))
 import type { Tab } from '../components/tabs'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { addDays, toISODate } from './dates'
@@ -31,14 +29,14 @@ export type TodayProps = {
   briefings: Briefing[]
   onOpenBriefing: (id: string) => void
   brief: Brief
-  /** Research and follow-up answers not yet opened (newResearch), as a pill below the selected day view. */
   research: NewResearch[]
   onOpenResearch: () => void
+  onOpenEvent: (event: CalendarEvent) => void
   onOpenSettings?: () => void
 }
 
 /** Shared day navigation, task actions and details. Each layout chooses which events to show for that day. */
-export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting, onReschedule }: TodayProps) {
+export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting, onReschedule, onOpenEvent }: TodayProps) {
   const now = useNow()
   const [offset, setOffset] = useDayOffset()
   const day = useMemo(() => shownDay(now, offset), [now, offset])
@@ -47,7 +45,6 @@ export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting,
   const addTask = () => onAdd(isToday ? undefined : dayKey)
   // Keep work out-of-office blocks on Calendar only.
   const allEvents = useMemo(() => events.filter(e => !isOutOfOffice(e)), [events])
-  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const withNotes = notesFor ? tasks.find(t => t.id === notesFor) : undefined
 
@@ -68,9 +65,8 @@ export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting,
   }
 
   return {
-    now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title: dayTitle(day, now),
+    now, allEvents, setOpenEvent: onOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title: dayTitle(day, now),
     addTask, completeTask, justDone: justDone.task, undoDone, later,
-    eventSheet: openEvent && <Suspense fallback={null}><EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} /></Suspense>,
     notesSheet: withNotes && (
       <NotesSheet task={withNotes} onClose={() => setNotesFor(null)} onEdit={() => { setNotesFor(null); onOpen(withNotes.id) }} />
     ),

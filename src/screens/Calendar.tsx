@@ -1,9 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { groupBy } from '../lib/lists'
 import { DaySwipe } from '../components/DaySwipe'
 import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
-
-const EventSheet = lazy(() => import('../components/EventSheet').then((m) => ({ default: m.EventSheet })))
 import { useNow } from '../lib/now'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { syncPillLabel, type SyncState } from '../lib/events'
@@ -39,8 +37,8 @@ import { SearchButton } from '../components/SearchButton'
 type Props = {
   events: CalendarEvent[]
   sync: SyncState
-  /** Day to open on (`YYYY-MM-DD`), e.g. the day Today was showing; today when not given. */
   initialDay?: string
+  onOpenEvent: (event: CalendarEvent) => void
 }
 
 /** Height of one hour in the day view. */
@@ -70,13 +68,11 @@ function timelineScrollTop(
  * top, then an hour-by-hour timeline that opens near now (today) or the first event. Swipe the strip for another
  * week, or the timeline for the next or previous day. The Google Calendar link sits at the bottom.
  */
-export function Calendar({ events, sync, initialDay }: Props) {
+export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }: Props) {
   const now = useNow()
   const [selected, setSelected] = useState(() => (initialDay ? fromISODate(initialDay) : startOfDay(now)))
-  // Which way the week strip should slide in after a week change.
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
-  const [openEvent, setOpenEvent] = useState<CalendarEvent | null>(null)
   const [calendarFilter, setCalendarFilterState] = useState<CalendarName | null>(sessionCalendarFilter)
   const setCalendarFilter = (next: CalendarName | null) => {
     sessionCalendarFilter = next
@@ -418,8 +414,6 @@ export function Calendar({ events, sync, initialDay }: Props) {
           <span>Back to now</span>
         </button>
       )}
-
-      {openEvent && <Suspense fallback={null}><EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} /></Suspense>}
     </div>
   )
 }

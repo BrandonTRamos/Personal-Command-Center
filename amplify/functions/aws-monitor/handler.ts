@@ -17,7 +17,7 @@ import {
   controlError, controlRefusal, controlRequest, sameInstance, fromStored, regionInstances,
   STATE_AFTER, triggerOf, type Ec2Action, type InstanceRecord,
 } from './ec2'
-import { initDataClient } from '../shared/data'
+import { initDataClient } from '../../runtime/dataClient'
 
 // Writes go through the data API so an open AWS page gets live updates.
 const client = await initDataClient(env)

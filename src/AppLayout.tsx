@@ -146,12 +146,13 @@ export function AppLayout({ data, panels, desktop }: Props) {
               brief={brief}
               research={research}
               onOpenResearch={openResearch}
+              onOpenEvent={setOpenEvent}
               onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
           {page === 'calendar' && (desktop
             ? <desktop.CalendarDesktop events={events} />
-            : <Calendar events={events} sync={sync} initialDay={calendarDay} />)}
+            : <Calendar events={events} sync={sync} initialDay={calendarDay} onOpenEvent={setOpenEvent} />)}
           {page === 'tasks' && (desktop
             ? <desktop.TasksDesktop {...taskList} onAdd={add} onDelete={setDeleteId} />
             : <Tasks {...taskList} onAdd={() => openAdd()} onReorder={reorder} />)}

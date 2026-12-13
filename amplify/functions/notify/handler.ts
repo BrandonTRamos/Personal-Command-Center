@@ -11,7 +11,7 @@ import { deliver, deviceFromRecord, partitionDevices, type Device, type Senders 
 import { postToApple } from './appleHttp'
 import { appleConfig, appleSender, createTokenCache } from './appleSender'
 import { webPushSender } from './webPush'
-import { initDataClient } from '../shared/data'
+import { initDataClient } from '../../runtime/dataClient'
 
 const client = await initDataClient(env)
 const TIMEZONE = process.env.APP_TIMEZONE ?? 'America/New_York'

@@ -5,7 +5,7 @@ import {
   syncWindow, toStoredEvent, type CalendarName, type GoogleCalendar, type GoogleEvent, type StoredEvent,
 } from './google'
 import { feedUrl, isOutlookId, outlookEvents } from './outlook'
-import { initDataClient } from '../shared/data'
+import { initDataClient } from '../../runtime/dataClient'
 
 const client = await initDataClient(env)
 const GOOGLE_API = 'https://www.googleapis.com/calendar/v3'

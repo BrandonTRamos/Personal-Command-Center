@@ -5,7 +5,7 @@ import { expiredRepeat } from './tasks'
 import { repairSeries } from '../task-repeat/repair'
 import { dataSeriesStore } from '../task-repeat/store'
 import type { Task } from '../../../src/data/types'
-import { initDataClient } from '../shared/data'
+import { initDataClient } from '../../runtime/dataClient'
 
 const client = await initDataClient(env)
 const DAY_MS = 86_400_000
