@@ -1,4 +1,5 @@
 import { useRef, useState, type SubmitEvent } from 'react'
+import './settings.css'
 import { REMINDER_OPTIONS, type NotifySettings } from '../../amplify/functions/notify/plan'
 import { monthDay } from '../lib/dates'
 import { ago } from '../lib/events'

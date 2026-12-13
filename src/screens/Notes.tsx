@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import './notes.css'
 import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'

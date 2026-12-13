@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import './search.css'
 import type { Briefing, CalendarEvent, Task } from '../data/types'
 import { useNow } from '../lib/now'
 import { PAGES, SECTION_LIMIT, prepareSearch, type SearchHit, type SearchTarget, type SectionKind } from '../lib/search'
