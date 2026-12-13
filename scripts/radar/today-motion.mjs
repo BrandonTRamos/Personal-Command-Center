@@ -36,12 +36,11 @@ await withDemo('current', async open => {
       const phone = width === 390
       const card = page.getByRole('region', { name: phone ? 'Your brief' : 'Task progress' })
       const pixels = async (name, clear = false) => {
-        const { x, y, width: w, height: h } = await card.boundingBox()
-        const clip = phone
-          ? clear
-            ? { x: x + w - 70, y: y + 9, width: 52, height: 45 }
-            : { x: x + w - 108, y: y + 5, width: 90, height: 78 }
-          : { x: Math.round(x + w - 262), y: Math.round(y + (h - 212) / 2), width: 244, height: 212 }
+        const dial = card.locator('.today-dial')
+        await dial.scrollIntoViewIfNeeded()
+        const { x, y, width, height } = await dial.boundingBox()
+        assert.equal(height, phone ? clear ? 45 : 78 : 82)
+        const clip = { x: Math.round(x), y: Math.round(y), width: Math.round(width), height }
         const shot = await page.screenshot({ clip })
         if (name) await writeFile(`${output}/dial-${width}-${theme}-${name}.png`, shot)
         return PNG.sync.read(shot)
@@ -67,6 +66,7 @@ await withDemo('current', async open => {
       await page.emulateMedia({ colorScheme: other })
       await sample('switch', other)
       if (phone) {
+        await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
         for (let i = 0; i < 4; i++) await card.getByRole('checkbox').first().click()
         await sample('clear', other, true)
         await card.getByRole('button', { name: 'Undo' }).click()

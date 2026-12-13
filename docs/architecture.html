@@ -502,12 +502,14 @@ const FEATURES = [
     what: 'On the phone, use the Day Stepper or swipe sideways to change the day shown in Tasks or Schedule. On desktop, use the arrows. Reopening the app returns to today.',
     edges: [], extra: ['pwa'],
     flow: [
+      'The desktop day planner puts progress and arrows beside Up next. The arrows change progress, tasks and Schedule, leaving Up next and the brief on today.',
+      'At 1200px and wider, Task queue, Schedule and Your brief start together. Narrower desktops put Schedule below tasks. Briefings follows the brief in both layouts.',
       'The phone shows one card at a time, starting with Tasks. Switching to Schedule replaces the task list in place. Changing days keeps the selected view and filters the loaded records locally.',
       'The stepper\'s pills and arrows come from dayStepperModel (dayView.ts) and set the same day offset the swipe steps, so the two always agree.',
       '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
     ],
-    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/lib/useToday.tsx', 'src/screens/Today.tsx'],
+    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/lib/useToday.tsx', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx', 'src/screens/today.css'],
   },
   {
     id: 'today-tasks', area: 'Today', name: 'Task checklist & swipe to complete',
