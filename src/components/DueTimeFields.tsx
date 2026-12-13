@@ -1,16 +1,8 @@
 import { beforeLabel, REMIND_BEFORE_OPTIONS, type Reminder } from '../lib/taskTime'
 
 type Props = {
-  /** Prefix for input ids, unique on the page. */
-  id: string
-  /** `YYYY-MM-DD`, or '' for no date: the time only shows with a date. */
-  due: string
-  /** "HH:MM", or '' for no time: the reminder only shows with a time. */
-  time: string
-  onTime: (time: string) => void
-  reminder: Reminder
-  onReminder: (reminder: Reminder) => void
-  labelClassName?: string
+  id: string; due: string; time: string; onTime: (time: string) => void
+  reminder: Reminder; onReminder: (reminder: Reminder) => void; labelClassName?: string
 }
 
 function focusDueDate(input: HTMLInputElement | null) {
@@ -18,11 +10,7 @@ function focusDueDate(input: HTMLInputElement | null) {
   // iOS presents its date picker on focus. Chromium needs showPicker during the same tap.
   input.focus()
   if (!navigator.userActivation?.isActive) return
-  try {
-    input.showPicker?.()
-  } catch {
-    // If the browser blocks opening the picker, the date field still has focus.
-  }
+  try { input.showPicker?.() } catch { /* Focus stays on the date field if the picker is blocked. */ }
 }
 
 export function DueTimeFields({ onDue, dateFirst, ...time }: Props & { onDue: (due: string) => void; dateFirst?: boolean }) {
@@ -32,18 +20,9 @@ export function DueTimeFields({ onDue, dateFirst, ...time }: Props & { onDue: (d
       <div className={time.labelClassName ?? 'field-label'}>
         <label htmlFor={id}>Due</label>
         <div className="qa-due">
-          <input
-            ref={dateFirst ? focusDueDate : undefined}
-            id={id}
-            className="field"
-            type="date"
-            value={time.due}
-            onChange={e => onDue(e.target.value)}
-            onClick={e => e.currentTarget.showPicker?.()}
-          />
-          <button type="button" className="btn qa-nodate" aria-pressed={time.due === ''} onClick={() => onDue('')}>
-            No date
-          </button>
+          <input ref={dateFirst ? focusDueDate : undefined} id={id} className="field" type="date" value={time.due}
+            onChange={e => onDue(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} />
+          <button type="button" className="btn qa-nodate" aria-pressed={time.due === ''} onClick={() => onDue('')}>No date</button>
         </div>
       </div>
       <TimeFields {...time} />
@@ -53,18 +32,12 @@ export function DueTimeFields({ onDue, dateFirst, ...time }: Props & { onDue: (d
 
 const encode = (r: Reminder) => (r.kind === 'before' ? `before:${r.minutes}` : r.kind)
 
-/**
- * Optional due time under the due date, and once there's a time, a push reminder: some minutes or hours before, or at
- * a set time that day. The notify function sends it (amplify/functions/notify/plan.ts).
- */
 function TimeFields({ id, due, time, onTime, reminder, onReminder, labelClassName = 'field-label' }: Props) {
   if (!due) return null
-  // A lead time set elsewhere (e.g. 45 minutes by an agent) is kept as a choice.
-  const leads =
-    reminder.kind === 'before' && !REMIND_BEFORE_OPTIONS.includes(reminder.minutes)
-      ? [...REMIND_BEFORE_OPTIONS, reminder.minutes].sort((a, b) => a - b)
-      : REMIND_BEFORE_OPTIONS
-
+  // Keep any lead time set elsewhere (e.g. 45 minutes by an agent) as a choice.
+  const leads = reminder.kind === 'before' && !REMIND_BEFORE_OPTIONS.includes(reminder.minutes)
+    ? [...REMIND_BEFORE_OPTIONS, reminder.minutes].sort((a, b) => a - b)
+    : REMIND_BEFORE_OPTIONS
   const pick = (value: string) => {
     if (value === 'none') onReminder({ kind: 'none' })
     else if (value === 'at') onReminder({ kind: 'at', time: reminder.kind === 'at' ? reminder.time : '08:00' })
@@ -76,46 +49,24 @@ function TimeFields({ id, due, time, onTime, reminder, onReminder, labelClassNam
       <div className={labelClassName}>
         <label htmlFor={`${id}-time`}>Time</label>
         <div className="qa-due">
-          <input
-            id={`${id}-time`}
-            className="field"
-            type="time"
-            value={time}
-            onChange={(e) => onTime(e.target.value)}
-            onClick={(e) => e.currentTarget.showPicker?.()}
-          />
-          <button type="button" className="btn qa-nodate" aria-pressed={time === ''} onClick={() => onTime('')}>
-            No time
-          </button>
+          <input id={`${id}-time`} className="field" type="time" value={time}
+            onChange={e => onTime(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} />
+          <button type="button" className="btn qa-nodate" aria-pressed={time === ''} onClick={() => onTime('')}>No time</button>
         </div>
       </div>
       {time && (
         <div className={labelClassName}>
           <label htmlFor={`${id}-remind`}>Reminder</label>
           <div className="qa-due">
-            <select
-              id={`${id}-remind`}
-              className="field"
-              value={encode(reminder)}
-              onChange={(e) => pick(e.target.value)}
-            >
+            <select id={`${id}-remind`} className="field" value={encode(reminder)} onChange={e => pick(e.target.value)}>
               <option value="none">None</option>
-              {leads.map((m) => (
-                <option key={m} value={`before:${m}`}>
-                  {beforeLabel(m)}
-                </option>
-              ))}
+              {leads.map(m => <option key={m} value={`before:${m}`}>{beforeLabel(m)}</option>)}
               <option value="at">At a set time…</option>
             </select>
             {reminder.kind === 'at' && (
-              <input
-                className="field remind-at"
-                type="time"
-                aria-label="Reminder time"
-                value={reminder.time}
-                onChange={(e) => e.target.value && onReminder({ kind: 'at', time: e.target.value })}
-                onClick={(e) => e.currentTarget.showPicker?.()}
-              />
+              <input className="field remind-at" type="time" aria-label="Reminder time" value={reminder.time}
+                onChange={e => e.target.value && onReminder({ kind: 'at', time: e.target.value })}
+                onClick={e => e.currentTarget.showPicker?.()} />
             )}
           </div>
           {reminder.kind !== 'none' && (

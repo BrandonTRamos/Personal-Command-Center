@@ -29,26 +29,19 @@ export function TodayDesktop(props: TodayProps) {
     now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title,
     addTask, completeTask, justDone, undoDone, later, notesSheet,
   } = useToday(props)
-  // Which way the day slid, for the slide-in animation.
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
-  const goTo = (next: number) => {
-    setSlide(next > offset ? 'next' : 'prev')
-    setOffset(next)
-  }
+  const goTo = (next: number) => { setSlide(next > offset ? 'next' : 'prev'); setOffset(next) }
   const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
-  // The brief item whose actions (make it a task, snooze) are open.
   const [actionId, setActionId] = useState<string | null>(null)
-  const actionItem = brief.find((b) => b.id === actionId)
+  const actionItem = brief.find(b => b.id === actionId)
 
   const dayEvents = useMemo(() => allEvents.filter(e => e.date === dayKey).sort((a, b) => a.start - b.start), [allEvents, dayKey])
-  // All-day events sit above the hourly timeline instead of in it.
-  const allDay = dayEvents.filter((e) => e.allDay)
-  const events = dayEvents.filter((e) => !e.allDay)
+  const allDay = dayEvents.filter(e => e.allDay)
+  const events = dayEvents.filter(e => !e.allDay)
   const [first, last] = hourRange(events, 9, 18)
   const hours = hoursBetween(first, last)
   const nowAt = isToday ? nowPercent(now, first, last) : null
   const slots = layoutDay(events)
-
   const { shown, done, total, overdue } = useMemo(() => dayProgress(tasks, day, now), [tasks, day, now])
 
   return (
@@ -60,9 +53,7 @@ export function TodayDesktop(props: TodayProps) {
         </div>
         <div className="dt-actions">
           <ResearchChip items={research} onOpen={onOpenResearch} />
-          <button type="button" className="pill solid" onClick={addTask}>
-            <PlusIcon size={16} /> Add task
-          </button>
+          <button type="button" className="pill solid" onClick={addTask}><PlusIcon size={16} /> Add task</button>
         </div>
       </header>
 
@@ -93,11 +84,7 @@ export function TodayDesktop(props: TodayProps) {
               {title}
               {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
             </h2>
-            {!isToday && (
-              <button type="button" className="link" onClick={() => goTo(0)}>
-                Back to today
-              </button>
-            )}
+            {!isToday && <button type="button" className="link" onClick={() => goTo(0)}>Back to today</button>}
           </div>
           <div className="today-column day-slide" key={dayKey} data-slide={slide ?? undefined}>
             <section className="card dt-card today-queue" aria-label="Tasks">
@@ -108,26 +95,15 @@ export function TodayDesktop(props: TodayProps) {
                 </button>
               </div>
               <div className="dt-card-body">
-                {shown.map((t) => (
+                {shown.map(t => (
                   <div key={t.id} className="tb-row compact">
                     <label className="check">
-                      <input
-                        type="checkbox"
-                        aria-label={`Complete ${t.title}`}
-                        checked={false}
-                        onChange={() => completeTask(t)}
-                      />
+                      <input type="checkbox" aria-label={`Complete ${t.title}`} checked={false} onChange={() => completeTask(t)} />
                     </label>
                     <RowOpen onOpen={() => onOpen(t.id)}>
-                      <span>
-                        <Linkify text={t.title} />
-                      </span>
+                      <span><Linkify text={t.title} /></span>
                       {t.category && <span className="row-sub">{t.category}</span>}
-                      {taskNotes(t) && (
-                        <span className="row-sub">
-                          <Linkify text={taskNotes(t)} />
-                        </span>
-                      )}
+                      {taskNotes(t) && <span className="row-sub"><Linkify text={taskNotes(t)} /></span>}
                     </RowOpen>
                     <span className="tb-tags">
                       <FollowUpTag task={t} now={now} compact />
@@ -147,9 +123,7 @@ export function TodayDesktop(props: TodayProps) {
                 <TaskDoneUndo task={justDone} onUndo={undoDone} />
               </div>
               <div className="dt-card-foot">
-                <button type="button" className="link" onClick={addTask}>
-                  <PlusIcon size={17} /> Add task
-                </button>
+                <button type="button" className="link" onClick={addTask}><PlusIcon size={17} /> Add task</button>
               </div>
             </section>
 
@@ -161,44 +135,27 @@ export function TodayDesktop(props: TodayProps) {
               <div className="dt-card-body fill">
                 {allDay.length > 0 && (
                   <div className="ad-row">
-                    {allDay.map((e) => (
-                      <span key={e.id} className="ad-pill" {...mergedAttr(e)} style={eventColors(e) as CSSProperties}>
-                        {e.title}
-                      </span>
+                    {allDay.map(e => (
+                      <span key={e.id} className="ad-pill" {...mergedAttr(e)} style={eventColors(e) as CSSProperties}>{e.title}</span>
                     ))}
                   </div>
                 )}
                 <div className="tl" style={{ minHeight: hours.length * ROW }}>
-                  {hours.map((h) => (
-                    <div key={h} className="tl-row">
-                      <span className="tl-label">{hourLabel(h)}</span>
-                    </div>
-                  ))}
+                  {hours.map(h => <div key={h} className="tl-row"><span className="tl-label">{hourLabel(h)}</span></div>)}
                   <div className="tl-events">
-                    {events.map((e) => {
-                      const style = {
-                        ...blockStyle(e, first, last, slots.get(e.id), 8, 0, 36),
-                        ...eventColors(e),
-                      }
-                      return (
-                        <div key={e.id} className="ev plain" {...mergedAttr(e)} style={style as CSSProperties}>
-                          <span className="ev-title">
-                            <Linkify text={e.title} />
-                          </span>
-                          <span className="ev-meta">
-                            <Linkify text={[e.time, e.where].filter(Boolean).join(' · ')} />
-                          </span>
-                        </div>
-                      )
-                    })}
+                    {events.map(e => (
+                      <div key={e.id} className="ev plain" {...mergedAttr(e)}
+                        style={{ ...blockStyle(e, first, last, slots.get(e.id), 8, 0, 36), ...eventColors(e) } as CSSProperties}>
+                        <span className="ev-title"><Linkify text={e.title} /></span>
+                        <span className="ev-meta"><Linkify text={[e.time, e.where].filter(Boolean).join(' · ')} /></span>
+                      </div>
+                    ))}
                   </div>
                   {nowAt !== null && <div className="tl-now" style={{ top: `${nowAt}%` }} />}
                 </div>
               </div>
               <div className="dt-card-foot">
-                <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
-                  Open in Google Calendar
-                </a>
+                <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">Open in Google Calendar</a>
               </div>
             </section>
           </div>
@@ -209,12 +166,10 @@ export function TodayDesktop(props: TodayProps) {
             <BriefHead count={brief.length} doneCount={doneCount} notices={briefApi.responses.notices} />
             {brief.length > 0 && (
               <ul className="brief-list">
-                {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id + ':' + b.createdAt} question={b} responses={briefApi.responses} /> : (
+                {brief.map(b => 'choices' in b ? <BriefQuestion key={b.id + ':' + b.createdAt} question={b} responses={briefApi.responses} /> : (
                   <li key={b.id}>
                     <div className="brief-body">
-                      <span>
-                        <Linkify text={b.text} />
-                      </span>
+                      <span><Linkify text={b.text} /></span>
                       <BriefSource source={b.source} />
                       <BriefLinks links={b.links} />
                     </div>
@@ -226,21 +181,14 @@ export function TodayDesktop(props: TodayProps) {
             )}
             <BriefUndo cleared={cleared} onUndo={undo} />
           </section>
-
           <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
         </div>
       </div>
       {actionItem && !('choices' in actionItem) && (
         <BriefActionSheet
           item={actionItem}
-          onTask={() => {
-            makeTask(actionItem.id)
-            setActionId(null)
-          }}
-          onSnooze={(until) => {
-            snooze(actionItem.id, until)
-            setActionId(null)
-          }}
+          onTask={() => { makeTask(actionItem.id); setActionId(null) }}
+          onSnooze={until => { snooze(actionItem.id, until); setActionId(null) }}
           onClose={() => setActionId(null)}
         />
       )}
