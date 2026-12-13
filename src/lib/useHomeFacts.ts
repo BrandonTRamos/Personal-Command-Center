@@ -1,10 +1,10 @@
 import { toHomeFact } from './modelRows'
 import { mockHomeFacts } from '../data/mock'
 import type { HomeFact } from '../data/types'
-import { client } from './backend'
+import { backendConfigured, client } from './backend'
 import { homeFactLabel, type HomeFactFields } from './homeFacts'
 import { paged } from './pageSize'
-import { listEdits, mapRows, syncedList } from './useLiveList'
+import { listEdits, liveList, localList, mapRows } from './useLiveList'
 
 export type HomeFactsApi = {
   facts: HomeFact[]; ready: boolean
@@ -16,7 +16,9 @@ export type HomeFactsApi = {
 const newFact = (fields: HomeFactFields, id: string, now: string): HomeFact => ({ id, ...fields, createdAt: now, updatedAt: now })
 const editFact = (fact: HomeFact, fields: HomeFactFields, now: string): HomeFact => ({ ...fact, ...fields, updatedAt: now })
 
-const useHomeFactList = syncedList(() => mockHomeFacts(new Date()), 'homeFacts', 'Home fact', () => client!.models.HomeFact.observeQuery(paged()), mapRows(toHomeFact))
+const useHomeFactList = backendConfigured
+  ? liveList('homeFacts', 'Home fact', () => client!.models.HomeFact.observeQuery(paged()), mapRows(toHomeFact))
+  : localList(() => mockHomeFacts(new Date()))
 const useHomeFactEdits = listEdits<HomeFact, HomeFactFields>({
   label: homeFactLabel, newItem: newFact, edit: editFact,
   create: ({ id, label, value, area }) => client!.models.HomeFact.create({ id, label, value, area }),

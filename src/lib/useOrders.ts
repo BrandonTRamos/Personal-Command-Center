@@ -2,10 +2,10 @@ import { useCallback } from 'react'
 import { toOrder } from './modelRows'
 import { mockOrders } from '../data/mock'
 import type { Order, OrderStatus } from '../data/types'
-import { client } from './backend'
+import { backendConfigured, client } from './backend'
 import { orderLabel, statusLabel, type OrderFields } from './orders'
 import { paged } from './pageSize'
-import { listEdits, mapRows, syncedList } from './useLiveList'
+import { listEdits, liveList, localList, mapRows } from './useLiveList'
 
 export type OrdersApi = {
   orders: Order[]; ready: boolean
@@ -27,7 +27,9 @@ const row = (o: Order) => ({
   statusAt: o.statusAt ?? null, statusBy: o.statusBy ?? null,
 })
 
-const useOrderList = syncedList(() => mockOrders(new Date()), 'orders', 'Order', () => client!.models.Order.observeQuery(paged()), mapRows(toOrder))
+const useOrderList = backendConfigured
+  ? liveList('orders', 'Order', () => client!.models.Order.observeQuery(paged()), mapRows(toOrder))
+  : localList(() => mockOrders(new Date()))
 const useOrderEdits = listEdits<Order, OrderFields>({
   label: orderLabel, newItem: newOrder, edit: edited,
   create: (o) => client!.models.Order.create(row(o)),

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { backendConfigured } from './backend'
 import type { CachedPart } from './dataCache'
 import { useResumeCount } from './resume'
 import { splashLoaded } from './splash'
@@ -69,10 +68,6 @@ export function localList<T extends Item>(defaultSeed: () => T[]) {
     }, [])
     return { items, ready: true, write }
   }
-}
-
-export function syncedList<Row, T extends Item>(seed: () => T[], ...source: Source<Row, T>) {
-  return backendConfigured ? liveList(...source) : localList(seed)
 }
 
 export function readList<Row, T>(...source: Source<Row, T>) {

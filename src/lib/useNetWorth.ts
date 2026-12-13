@@ -11,7 +11,7 @@ import { accountsFromRows, balanceFromRow, linkFromRow, saveBalanceRow, saveLink
 import { NET_WORTH_SETTINGS_ID, saveNetWorthSettingsRow, settingsFromRow, startDateFromRow, type NetWorthSettingsRow } from './netWorthSettings'
 import { paged } from './pageSize'
 import { useHoldings } from './useHoldings'
-import { mapRows, syncedList } from './useLiveList'
+import { liveList, localList, mapRows } from './useLiveList'
 
 export type NetWorthApi = {
   accounts: Account[]; balances: Balance[]; links: FidelityLink[]; holdings: HoldingsRecord[]
@@ -34,15 +34,22 @@ const withFields = ({ heldAt: _h, updateEvery: _u, ...rest }: Account, fields: A
 const withClosed = ({ closedOn: _c, ...rest }: Account, closedOn: string | null): Account => stamp(closedOn ? { ...rest, closedOn } : rest)
 const accountRow = ({ id, name, kind, heldAt, updateEvery }: Account) => ({ id, name, kind, heldAt: heldAt ?? null, updateEvery: updateEvery ?? null })
 
-const useAccountList = syncedList((): Account[] => [], 'netWorthAccounts', 'Account', () => client!.models.NetWorthAccount.observeQuery(paged()), accountsFromRows)
-const useBalanceList = syncedList((): Balance[] => [], 'netWorthBalances', 'Balance', () => client!.models.NetWorthBalance.observeQuery(paged()), mapRows(balanceFromRow))
-const useLinkList = syncedList(() => mockFidelityLinks, 'fidelityLinks', 'Fidelity link', () => client!.models.FidelityLink.observeQuery(paged()), mapRows(linkFromRow))
-const useSettingsList = syncedList(
-  (): NetWorthSettings[] => [{ id: NET_WORTH_SETTINGS_ID, startDate: null }],
-  'netWorthSettings', 'Net worth settings',
-  () => client!.models.NetWorthSettings.observeQuery(paged()),
-  (rows: NetWorthSettingsRow[]) => rows.filter((row) => row.id === NET_WORTH_SETTINGS_ID).map(settingsFromRow),
-)
+const useAccountList = backendConfigured
+  ? liveList('netWorthAccounts', 'Account', () => client!.models.NetWorthAccount.observeQuery(paged()), accountsFromRows)
+  : localList((): Account[] => [])
+const useBalanceList = backendConfigured
+  ? liveList('netWorthBalances', 'Balance', () => client!.models.NetWorthBalance.observeQuery(paged()), mapRows(balanceFromRow))
+  : localList((): Balance[] => [])
+const useLinkList = backendConfigured
+  ? liveList('fidelityLinks', 'Fidelity link', () => client!.models.FidelityLink.observeQuery(paged()), mapRows(linkFromRow))
+  : localList(() => mockFidelityLinks)
+const useSettingsList = backendConfigured
+  ? liveList(
+    'netWorthSettings', 'Net worth settings',
+    () => client!.models.NetWorthSettings.observeQuery(paged()),
+    (rows: NetWorthSettingsRow[]) => rows.filter((row) => row.id === NET_WORTH_SETTINGS_ID).map(settingsFromRow),
+  )
+  : localList((): NetWorthSettings[] => [{ id: NET_WORTH_SETTINGS_ID, startDate: null }])
 
 export function useNetWorth(): NetWorthApi {
   const [demo] = useState(() => (backendConfigured ? null : mockNetWorth(new Date())))

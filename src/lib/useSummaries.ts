@@ -9,7 +9,7 @@ import { paged } from './pageSize'
 import { briefDayFilter, briefForToday, nextDecisionChange } from './briefDay'
 import { useTickAt } from './now'
 import { toISODate } from './dates'
-import { syncedList } from './useLiveList'
+import { liveList, localList } from './useLiveList'
 import { useResponses } from './useDecisions'
 
 export type Brief = {
@@ -28,17 +28,18 @@ export type BriefTasks = {
   remove: (id: string) => void
 }
 
-const useSummaryList = syncedList(
-  () => mockSummaries(new Date()),
-  'brief', 'Summary',
-  (date) => client!.models.Summary.observeQuery(paged({ filter: briefDayFilter(date) })),
-  (items: Schema['Summary']['type'][]) => items.map((s): Summary => ({
-    id: s.id, date: s.date, source: s.source, text: s.text,
-    completedAt: s.completedAt ?? undefined, createdAt: s.createdAt, updatedAt: s.updatedAt,
-    links: (s.links ?? []).flatMap((l) => (l ? [{ label: l.label, url: l.url }] : [])),
-    snoozedUntil: s.snoozedUntil ?? undefined, taskId: s.taskId ?? undefined,
-  })),
-)
+const useSummaryList = backendConfigured
+  ? liveList(
+    'brief', 'Summary',
+    (date) => client!.models.Summary.observeQuery(paged({ filter: briefDayFilter(date) })),
+    (items: Schema['Summary']['type'][]) => items.map((s): Summary => ({
+      id: s.id, date: s.date, source: s.source, text: s.text,
+      completedAt: s.completedAt ?? undefined, createdAt: s.createdAt, updatedAt: s.updatedAt,
+      links: (s.links ?? []).flatMap((l) => (l ? [{ label: l.label, url: l.url }] : [])),
+      snoozedUntil: s.snoozedUntil ?? undefined, taskId: s.taskId ?? undefined,
+    })),
+  )
+  : localList(() => mockSummaries(new Date()))
 
 export function useSummaries(now: Date, tasks: BriefTasks): Brief {
   const [demo] = useState(() => (backendConfigured ? undefined : mockDecisions(now)))

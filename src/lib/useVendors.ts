@@ -1,10 +1,10 @@
 import { toVendor } from './modelRows'
 import { mockVendors } from '../data/mock'
 import type { Vendor } from '../data/types'
-import { client } from './backend'
+import { backendConfigured, client } from './backend'
 import { vendorLabel, type VendorFields } from './vendors'
 import { paged } from './pageSize'
-import { listEdits, mapRows, syncedList } from './useLiveList'
+import { listEdits, liveList, localList, mapRows } from './useLiveList'
 
 export type VendorsApi = {
   vendors: Vendor[]; ready: boolean
@@ -19,7 +19,9 @@ const withFields = ({ phone: _p, email: _e, services: _s, notes: _n, ...rest }: 
 })
 const row = (f: VendorFields) => ({ name: f.name, phone: f.phone ?? null, email: f.email ?? null, services: f.services ?? null, notes: f.notes ?? null })
 
-const useVendorList = syncedList(() => mockVendors(new Date()), 'vendors', 'Vendor', () => client!.models.Vendor.observeQuery(paged()), mapRows(toVendor))
+const useVendorList = backendConfigured
+  ? liveList('vendors', 'Vendor', () => client!.models.Vendor.observeQuery(paged()), mapRows(toVendor))
+  : localList(() => mockVendors(new Date()))
 const useVendorEdits = listEdits<Vendor, VendorFields>({
   label: vendorLabel, newItem: newVendor, edit: withFields,
   create: (v) => client!.models.Vendor.create({ id: v.id, ...row(v) }),

@@ -2,10 +2,10 @@ import { useCallback, useMemo } from 'react'
 import { toNote, toFollowUp } from './modelRows'
 import { mockFollowUps, mockNotes } from '../data/mock'
 import type { Note, NoteFollowUp } from '../data/types'
-import { client } from './backend'
+import { backendConfigured, client } from './backend'
 import { noteLabel, shownNotes } from './notes'
 import { paged } from './pageSize'
-import { mapRows, syncedList } from './useLiveList'
+import { liveList, localList, mapRows } from './useLiveList'
 
 export type NoteFields = { title?: string; text: string; research: boolean }
 export type NoteEdit = NoteFields & { removeFindings?: boolean }
@@ -28,8 +28,12 @@ export type NotesApi = {
   markSeen: (id: string, at: string) => void
 }
 
-const useNoteList = syncedList(() => mockNotes(new Date()), 'notes', 'Note', () => client!.models.Note.observeQuery(paged()), mapRows(toNote))
-const useFollowUpList = syncedList(() => mockFollowUps(new Date()), 'noteFollowUps', 'Follow-up', () => client!.models.NoteFollowUp.observeQuery(paged()), mapRows(toFollowUp))
+const useNoteList = backendConfigured
+  ? liveList('notes', 'Note', () => client!.models.Note.observeQuery(paged()), mapRows(toNote))
+  : localList(() => mockNotes(new Date()))
+const useFollowUpList = backendConfigured
+  ? liveList('noteFollowUps', 'Follow-up', () => client!.models.NoteFollowUp.observeQuery(paged()), mapRows(toFollowUp))
+  : localList(() => mockFollowUps(new Date()))
 
 export function useNotes(): NotesApi {
   const { items, ready, write } = useNoteList()

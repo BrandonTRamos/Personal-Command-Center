@@ -111,12 +111,12 @@ function useVendorList(list: Vendor[]) {
 function useLocalSource(vendors: () => Vendor[]): TaskSource {
   const [tasks, setTasks] = useState<Task[]>(() => mockTasks(new Date()))
   const taskRef = useRef(tasks)
+  useEffect(() => { taskRef.current = tasks }, [tasks])
+  // Synchronous ref update lets sequential async store writes (like 27-item import + bookings) read each prior write immediately.
   const commit = useCallback((next: Task[] | ((prev: Task[]) => Task[])) => {
-    setTasks((prev) => {
-      const rows = typeof next === 'function' ? next(prev) : next
-      taskRef.current = rows
-      return rows
-    })
+    const rows = typeof next === 'function' ? next(taskRef.current) : next
+    taskRef.current = rows
+    setTasks(rows)
   }, [])
 
   const write: ListWrite<Task> = useCallback((id, next) => {
