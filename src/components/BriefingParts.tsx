@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEventHandler } from 'react'
+import type { MouseEventHandler } from 'react'
 import type { Briefing } from '../data/types'
 import { briefingMeta, briefingTime, categoryLabel, heroLabels, type BriefingTab } from '../lib/briefings'
 import type { BriefingPreview } from '../lib/briefingPreview'
@@ -6,12 +6,12 @@ import { useNow } from '../lib/now'
 import { BriefingCover } from './BriefingCover'
 import { ChevronRightIcon, NewspaperIcon } from './Icons'
 
-export function BriefingRow({ briefing: b, selected, showCategory, preview, onOpen }: {
-  briefing: Briefing; selected?: boolean; showCategory?: boolean; preview?: BriefingPreview; onOpen: MouseEventHandler<HTMLButtonElement>
+export function BriefingRow({ briefing: b, showCategory, preview, onOpen }: {
+  briefing: Briefing; showCategory?: boolean; preview?: BriefingPreview; onOpen: MouseEventHandler<HTMLButtonElement>
 }) {
   const category = showCategory ? categoryLabel(b.category) : undefined
   return (
-    <button type="button" className="bf-row" aria-current={selected ? 'true' : undefined} onClick={onOpen}>
+    <button type="button" className="bf-row" onClick={onOpen}>
       <BriefingCover category={b.category} />
       <span className="bf-text">
         <span className="bf-meta">
@@ -57,18 +57,6 @@ function TabLabel({ tab, dot }: { tab: BriefingTab; dot: boolean }) {
       {tab.label}
       {dot && <><span className="bf-tab-dot" aria-hidden="true" /><span className="sr-only">, {tab.unread} unread</span></>}
     </>
-  )
-}
-
-export function BriefingTabs({ tabs, active, onChange }: { tabs: BriefingTab[]; active: BriefingTab; onChange: (id: string) => void }) {
-  return (
-    <div className="segmented bf-tabs" role="group" aria-label="Category" style={{ '--tabs': tabs.length } as CSSProperties}>
-      {tabs.map((t) => (
-        <button key={t.id} type="button" aria-pressed={t.id === active.id} onClick={() => onChange(t.id)}>
-          <TabLabel tab={t} dot={t.unread > 0} />
-        </button>
-      ))}
-    </div>
   )
 }
 

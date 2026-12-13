@@ -905,7 +905,7 @@ const FEATURES = [
   // Briefings
   {
     id: 'briefings', area: 'Briefings', name: 'Publish & read briefings',
-    what: 'Browse illustrated editions by day and category. Read the published HTML in a sandboxed reader.',
+    what: 'Browse editions by day and category. Read the published HTML in a sandboxed reader.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (prefetched for offline use).',
@@ -913,8 +913,8 @@ const FEATURES = [
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
       'Opening one marks it read at once, and Mark all read (phone and desktop header, while any are unread) does the same for every unread one; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
       'On the phone the screen leads with a hero card for the newest unread briefing (else the newest), with its category, a read time and the opening lines, worked out on the device from the page already saved for offline reading (briefingPreview, in one pass so hostile markup can\'t stall it; useBriefingPreviews inside useBriefings, one page at a time, kept while the app is open): no extra requests and no schema change.',
-      'Under the hero, phone pills (All, News, Film, Social, Personal; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Rows on phone and desktop show local category illustrations, opening lines and read time from the same previews.',
-      'Desktop opens the selected edition on the left automatically, defaulting to the newest. The right column shows the rest of Latest and all earlier editions, with category filters for the older group. All includes every older edition in date order and counts only unread editions there. Keyboard selection of the newest edition moves focus to the heading when its row disappears. Both layouts use briefingSummary for the totals and retention line.',
+      'Under the hero, phone pills (All, News, Film, Social, Personal; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Phone rows show local category illustrations, opening lines and read time from the same previews.',
+      'Desktop groups every headline by day on the left. The category menu filters the full list without changing the reader or marking matches read. Selecting a headline keeps focus on its row and opens the edition on the right, with a small category illustration, source, time and available read length above the page. The newest opens by default. Both layouts use briefingSummary for the totals and retention line.',
     ],
     files: ['src/lib/briefings.ts', 'src/components/BriefingCover.tsx', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
   },

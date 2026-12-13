@@ -53,8 +53,8 @@ async function library(open, news, width, theme) {
     const reader = page.getByRole('region', { name: 'Morning edition' })
     const feed = page.getByRole('navigation', { name: 'Briefings' })
     assert.equal(await feed.getByRole('button').filter({ hasText: /This week at home/ }).count(), 1)
-    assert.ok((await reader.boundingBox()).x < (await feed.boundingBox()).x)
-    assert.equal(await button(feed, /Morning edition/).count(), 0)
+    assert.ok((await reader.boundingBox()).x > (await feed.boundingBox()).x)
+    assert.equal(await button(feed, /Morning edition/).count(), 1)
   }
   const lastVisible = button(page, phone ? /Afternoon headlines/ : /The morning commute/)
   const row = await lastVisible.boundingBox()
@@ -123,8 +123,10 @@ async function sizes(open, width, version, news) {
     const { page } = await open({ width, theme: 'light', before: editions(news, count) })
     await visit(page, 'Briefings')
     await page.getByText(/Kept for 3 days/).waitFor()
-    const categories = page.getByRole('group', { name: 'Category' })
-    assert.equal(await categories.count(), Number(count > (phone ? 1 : 3)))
+    const split = !phone && version === 'current'
+    const categories = split ? page.getByRole('combobox', { name: 'Filter editions by category' })
+      : page.getByRole('group', { name: 'Category' })
+    assert.equal(await categories.count(), Number(count > (phone ? 1 : split ? 0 : 3)))
     if (!count) {
       await page.getByText(/No briefings yet/).waitFor()
       assert.equal(await page.locator('iframe').count(), 0)
@@ -141,10 +143,10 @@ async function sizes(open, width, version, news) {
         }
       } else {
         await frame(page).getByText(/A regional rail/).waitFor()
-        if (count > 3) {
-          if (version === 'current') assert.equal(await last.count(), 1)
-          await button(categories, category).click()
-        }
+        if (split) {
+          assert.equal(await last.count(), 1)
+          await categories.selectOption({ label: category })
+        } else if (count > 3) await button(categories, category).click()
       }
       if (phone || count > 1) {
         await last.scrollIntoViewIfNeeded()

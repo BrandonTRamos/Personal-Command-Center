@@ -115,7 +115,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
             ? <desktop.TasksDesktop {...taskList} onAdd={add} onDelete={setDeleteId} />
             : <Tasks {...taskList} onAdd={() => openAdd()} onReorder={reorder} />)}
           {page === 'briefings' && (desktop
-            ? <desktop.BriefingsDesktop api={briefings} selectedId={briefingId} onSelect={setBriefingId} onDelete={setDeleteBriefingId} />
+            ? <desktop.BriefingsDesktop deleting={!!deleteBriefing} api={briefings} selectedId={briefingId} onSelect={setBriefingId} onDelete={setDeleteBriefingId} />
             : <Briefings api={briefings} onOpen={setBriefingId} />)}
           {!desktop && (page === 'more' || page === 'aws') && (
             <More active={page === 'more'} onNavigate={goTo} notes={notesApi.notes} followUps={notesApi.followUps}
