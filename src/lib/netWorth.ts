@@ -289,7 +289,7 @@ export function netWorthOn(accounts: Account[], balances: Balance[], day: string
 
 /** Walk the Balances once, carrying each Account's last value into every later chart or month-end point. */
 export function netWorthHistory(accounts: Account[], balances: Balance[], days: string[]) {
-  const ordered = [...balances].sort((a, b) => a.date.localeCompare(b.date))
+  const ordered = [...balances].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   const latest = new Map<string, Balance>()
   let i = 0
   return [...days].sort().map((date) => {
@@ -298,7 +298,15 @@ export function netWorthHistory(accounts: Account[], balances: Balance[], days: 
       // As in balanceOn, the first record wins if a day appears twice.
       if (latest.get(b.accountId)?.date !== b.date) latest.set(b.accountId, b)
     }
-    return { date, netWorth: totalsOn(accounts, latest, date).netWorth }
+    let cents = 0
+    for (const a of accounts) {
+      if (isClosed(a, date)) continue
+      const b = latest.get(a.id)
+      if (!b) continue
+      const c = Math.round(b.amount * 100)
+      cents += isDebt(a.kind) ? -c : c
+    }
+    return { date, netWorth: cents / 100 }
   })
 }
 

@@ -60,27 +60,25 @@ export const PAGES: readonly { page: SearchPage; title: string; meta: string; wo
   { page: 'settings', title: 'Settings', meta: 'Notifications, agent keys, sign out', words: 'notifications keys mcp account' },
 ]
 
+const NON_ASCII = /[^\x00-\x7f]/
+
 /** Lower-cased, accents dropped and curly quotes made straight, so "cafe" finds "Café" and "moms" style typing works. */
 export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .toLowerCase()
+  if (!NON_ASCII.test(text)) return text.toLowerCase()
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase()
 }
 
-/** The query's words; every one has to be found for a result to show. */
 export function searchWords(query: string): string[] {
   return normalize(query).split(/\s+/).filter(Boolean)
 }
 
-const isWordChar = (c: string | undefined) => !!c && /[a-z0-9]/.test(c)
+function isWordChar(code: number): boolean {
+  return (code >= 97 && code <= 122) || (code >= 48 && code <= 57)
+}
 
-/** True when `word` starts a word somewhere in `text` ("filter" in "HVAC filter", not in "refilter"). */
 function startsWord(text: string, word: string): boolean {
   for (let i = text.indexOf(word); i !== -1; i = text.indexOf(word, i + 1)) {
-    if (!isWordChar(text[i - 1])) return true
+    if (i === 0 || !isWordChar(text.charCodeAt(i - 1))) return true
   }
   return false
 }
@@ -125,37 +123,51 @@ function entry(title: string, rest: string, describe: () => Omit<SearchHit, 'tit
 const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ')
 const text = (...parts: (string | undefined)[]) => parts.filter(Boolean).join('\n')
 
-/** Ordinary tasks: open ones by due date (undated last), then completed ones, most recent first. */
+const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
 function taskOrder(a: Task, b: Task) {
   if (a.done !== b.done) return a.done ? 1 : -1
-  if (a.done) return (b.doneAt ?? '').localeCompare(a.doneAt ?? '') || (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
-  if (a.due !== b.due) return !a.due ? 1 : !b.due ? -1 : a.due.localeCompare(b.due)
-  return (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99') || a.title.localeCompare(b.title)
+  if (a.done) return cmp(b.doneAt ?? '', a.doneAt ?? '') || cmp(b.updatedAt ?? '', a.updatedAt ?? '')
+  if (a.due !== b.due) return !a.due ? 1 : !b.due ? -1 : cmp(a.due, b.due)
+  return cmp(a.dueTime ?? '99', b.dueTime ?? '99') || a.title.localeCompare(b.title)
 }
 
 function orderByArrival(a: Order, b: Order) {
   const open = isOpenStatus(a.status)
   if (open !== isOpenStatus(b.status)) return open ? -1 : 1
-  return open ? byEta(a, b) : (b.statusAt ?? b.updatedAt ?? '').localeCompare(a.statusAt ?? a.updatedAt ?? '')
+  return open ? byEta(a, b) : cmp(b.statusAt ?? b.updatedAt ?? '', a.statusAt ?? a.updatedAt ?? '')
 }
 
 const researchMeta = { none: '', requested: 'Research requested', done: 'Research ready' } as const
 type Section = { kind: SectionKind; label: string; entries: Entry[] }
 
 function sections({ tasks, events, notes, orders, briefings }: SearchSources, now: Date): Section[] {
-  const today = toISODate(now)
-  // Date labels repeat across many tasks and events. Keep them for this snapshot only.
+  const todayDate = startOfDay(now)
+  const today = toISODate(todayDate)
+  const tomorrow = toISODate(addDays(todayDate, 1))
+  const yesterday = toISODate(addDays(todayDate, -1))
+  const nowYear = now.getFullYear()
   const dueDays = new Map<string, string>()
   const eventDays = new Map<string, string>()
   function dayFor(date: string) {
-    if (!eventDays.has(date)) eventDays.set(date, eventDay(date, now))
-    return eventDays.get(date)!
+    let label = eventDays.get(date)
+    if (label === undefined) {
+      if (date === today) label = 'Today'
+      else if (date === tomorrow) label = 'Tomorrow'
+      else if (date === yesterday) label = 'Yesterday'
+      else {
+        const d = fromISODate(date)
+        label = `${weekdayShort(d)}, ${monthDay(d)}`
+        if (d.getFullYear() !== nowYear) label += `, ${d.getFullYear()}`
+      }
+      eventDays.set(date, label)
+    }
+    return label
   }
-  // Upcoming soonest first, then past ones, most recent first.
   const eventOrder = (a: CalendarEvent, b: CalendarEvent) => {
     const aPast = a.date < today
     if (aPast !== (b.date < today)) return aPast ? 1 : -1
-    const day = aPast ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)
+    const day = aPast ? cmp(b.date, a.date) : cmp(a.date, b.date)
     return day || (a.allDay === b.allDay ? a.start - b.start : a.allDay ? -1 : 1)
   }
   return [

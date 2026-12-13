@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
-import { EventSheet } from '../components/EventSheet'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { NotesSheet } from '../components/TaskNotes'
+
+const EventSheet = lazy(() => import('../components/EventSheet').then((m) => ({ default: m.EventSheet })))
 import type { Tab } from '../components/tabs'
 import type { Briefing, CalendarEvent, Task, Waiting } from '../data/types'
 import { addDays, toISODate } from './dates'
@@ -33,6 +34,7 @@ export type TodayProps = {
   /** Research and follow-up answers not yet opened (newResearch), as a pill below the selected day view. */
   research: NewResearch[]
   onOpenResearch: () => void
+  onOpenSettings?: () => void
 }
 
 /** Shared day navigation, task actions and details. Each layout chooses which events to show for that day. */
@@ -68,7 +70,7 @@ export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting,
   return {
     now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title: dayTitle(day, now),
     addTask, completeTask, justDone: justDone.task, undoDone, later,
-    eventSheet: openEvent && <EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} />,
+    eventSheet: openEvent && <Suspense fallback={null}><EventSheet event={openEvent} events={allEvents} onClose={() => setOpenEvent(null)} /></Suspense>,
     notesSheet: withNotes && (
       <NotesSheet task={withNotes} onClose={() => setNotesFor(null)} onEdit={() => { setNotesFor(null); onOpen(withNotes.id) }} />
     ),

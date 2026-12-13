@@ -10,40 +10,57 @@ export const GROUP_ORDER = ['Overdue', 'Today', 'Tomorrow', 'This week', 'This w
 export type TaskGroupName = (typeof GROUP_ORDER)[number]
 export type TaskTab = 'upcoming' | 'waiting' | 'done'
 
+const cmpIso = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+function weekBounds(now: Date) {
+  const today = startOfDay(now)
+  const sat = (6 - now.getDay() + 7) % 7
+  return {
+    today: toISODate(today),
+    tomorrow: toISODate(addDays(today, 1)),
+    sat: toISODate(addDays(today, sat)),
+    sun: toISODate(addDays(today, sat + 1)),
+    nextSun: toISODate(addDays(today, sat + 8)),
+  }
+}
+
+function groupWithBounds(due: string | null | undefined, b: ReturnType<typeof weekBounds>): TaskGroupName {
+  if (!due) return 'Later'
+  if (due < b.today) return 'Overdue'
+  if (due === b.today) return 'Today'
+  if (due === b.tomorrow) return 'Tomorrow'
+  if (due < b.sat) return 'This week'
+  if (due <= b.sun) return 'This weekend'
+  if (due <= b.nextSun) return 'Next week'
+  return 'Later'
+}
+
 /**
  * Weekdays before the coming weekend are "This week", its Saturday and Sunday "This weekend", and the Monday to Sunday
  * after it "Next week" (on a Sunday, the weekend ahead is the next one). Today and Tomorrow come first.
  */
 export function groupOf(task: Task, now: Date): TaskGroupName {
   if (!task.due) return 'Later'
-  const diff = dayDiff(now, fromISODate(task.due))
-  if (diff < 0) return 'Overdue'
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Tomorrow'
-  const saturday = (6 - now.getDay() + 7) % 7
-  if (diff < saturday) return 'This week'
-  if (diff <= saturday + 1) return 'This weekend'
-  if (diff <= saturday + 8) return 'Next week'
-  return 'Later'
+  return groupWithBounds(task.due, weekBounds(now))
 }
 
 /** Phone and desktop share counts before filtering and the same row order after filtering. */
 export function taskList(tasks: Task[], now: Date, tab: TaskTab, matches: (task: Task) => boolean) {
-  const today = toISODate(now)
+  const b = weekBounds(now)
   const tabs = groupBy(tasks, t => t.done ? 'done' : isWaiting(t) ? 'waiting' : 'upcoming')
   const open = tabs.get('upcoming') ?? []
   const waiting = tabs.get('waiting') ?? []
   const completed = tabs.get('done') ?? []
   const pool = tabs.get(tab) ?? []
-  const followUps = waiting.filter(t => followUpOn(t, today, true)).length
-  const due = groupBy(open, t => groupOf(t, now))
+  const followUps = waiting.filter(t => followUpOn(t, b.today, true)).length
+  const due = groupBy(open, t => groupWithBounds(t.due, b))
   const minutes = now.getHours() * 60 + now.getMinutes()
   const overdue = (due.get('Overdue')?.length ?? 0) + (due.get('Today')?.filter(t => pastDueTime(t.dueTime, minutes)).length ?? 0)
   const summary = [open.length + ' open', overdue && overdue + ' overdue', waiting.length && waiting.length + ' waiting'].filter(Boolean).join(' · ')
   const groups = tab === 'done'
     ? [{ name: 'Done', items: sortCompleted(completed.filter(matches)) }]
     : tab === 'waiting'
-      ? waitingGroups(waiting.filter(matches), today)
+      ? waitingGroups(waiting.filter(matches), b.today)
       : GROUP_ORDER.map(name => ({ name, items: sortTasks((due.get(name) ?? []).filter(matches)) }))
   return { open, waiting, completed, pool, summary, followUps, groups: groups.filter(g => g.items.length > 0) }
 }
@@ -127,29 +144,21 @@ export const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'high', label: 'High' },
 ]
 
+const PRIORITY_LABEL: Record<Priority, string> = { low: 'Low', normal: 'Normal', high: 'High' }
 export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
 
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
 
-/**
- * Completed tasks as the Completed tab shows them (phone and desktop): latest completion day first, then the most
- * recently changed (completion is stored as a day only), with tasks that have no completion day last. The id breaks
- * any remaining tie, so the order doesn't depend on the order rows arrive in.
- */
 export function sortCompleted(tasks: Task[]): Task[] {
   return [...tasks].sort(
     (a, b) =>
       Number(!a.doneAt) - Number(!b.doneAt) ||
-      (b.doneAt ?? '').localeCompare(a.doneAt ?? '') ||
-      (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') ||
+      cmpIso(b.doneAt ?? '', a.doneAt ?? '') ||
+      cmpIso(b.updatedAt ?? '', a.updatedAt ?? '') ||
       a.id.localeCompare(b.id),
   )
 }
 
-/**
- * Tasks the user arranged by dragging come first, in that order (`sortOrder`). The rest follow: highest priority
- * first, then earliest due (timed ones first on a day, by time), then oldest. Returns a new array.
- */
 export function sortTasks(tasks: Task[]): Task[] {
   const placed = (t: Task) => t.sortOrder !== undefined && t.sortOrder !== null
   return [...tasks].sort(
@@ -157,9 +166,9 @@ export function sortTasks(tasks: Task[]): Task[] {
       Number(placed(b)) - Number(placed(a)) ||
       (placed(a) && placed(b) ? a.sortOrder! - b.sortOrder! : 0) ||
       RANK[priorityOf(a)] - RANK[priorityOf(b)] ||
-      (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
-      (a.dueTime ?? '99:99').localeCompare(b.dueTime ?? '99:99') ||
-      (a.createdAt ?? '').localeCompare(b.createdAt ?? ''),
+      cmpIso(a.due ?? '9999-12-31', b.due ?? '9999-12-31') ||
+      cmpIso(a.dueTime ?? '99:99', b.dueTime ?? '99:99') ||
+      cmpIso(a.createdAt ?? '', b.createdAt ?? ''),
   )
 }
 
@@ -341,7 +350,6 @@ export function searchText(task: Task, now: Date, days?: Map<string, string>): s
     // An unreadable rule (edited by hand) just isn't searchable.
   }
   const reminder = reminderLabel(task)
-  const priority = PRIORITIES.find((p) => p.value === priorityOf(task))?.label
   return [
     task.title,
     task.description,
@@ -349,7 +357,7 @@ export function searchText(task: Task, now: Date, days?: Map<string, string>): s
     task.note,
     task.category,
     task.source ?? 'You',
-    priority,
+    PRIORITY_LABEL[priorityOf(task)],
     repeat,
     dueLabel(task, now, days),
     reminder && `Reminder ${reminder}`,

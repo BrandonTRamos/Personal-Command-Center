@@ -9,14 +9,13 @@ import { pagePolicy, withoutHomeScreenTags, withPolicy } from './scripts/iphone/
 /** `vite build --mode iphone` builds what the iPhone app's native shell bundles (README, "iPhone app"). */
 const IPHONE = 'iphone'
 
-// Keep React cacheable across app edits and combine the small modules shared by several screens.
-// A two-entry threshold also pulled code used only by lazy screens into startup.
+// Keep React cacheable across app edits and group core shared modules without pulling lazy-only domain libs into startup.
 const rolldownOptions = {
   output: {
     codeSplitting: {
       groups: [
         { name: 'react', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
-        { name: 'common', test: /\/src\/(?:lib|components)\//, minShareCount: 3 },
+        { name: 'common', test: /\/src\/(?:lib|components)\/(?!(?:aws|amplifyApps|netWorth|fidelity|holdings|orders|houseView|SettingsSheet|EventSheet))/, minShareCount: 3 },
       ],
     },
   },

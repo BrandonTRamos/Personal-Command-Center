@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { groupBy } from '../lib/lists'
 import { DaySwipe } from '../components/DaySwipe'
-import { EventSheet } from '../components/EventSheet'
 import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
+
+const EventSheet = lazy(() => import('../components/EventSheet').then((m) => ({ default: m.EventSheet })))
 import { useNow } from '../lib/now'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { syncPillLabel, type SyncState } from '../lib/events'
@@ -418,7 +419,7 @@ export function Calendar({ events, sync, initialDay }: Props) {
         </button>
       )}
 
-      {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
+      {openEvent && <Suspense fallback={null}><EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} /></Suspense>}
     </div>
   )
 }

@@ -28,20 +28,37 @@ export function useBriefingPreviews(
     const listed = new Set(briefings.map(previewKey))
     const hero = featuredBriefing(briefings)
     const order = hero ? [hero, ...briefings.filter((b) => b !== hero)] : briefings
+    const pending = new Map<string, BriefingPreview>()
+    let timer: number | undefined
+    const flush = () => {
+      timer = undefined
+      if (stopped || pending.size === 0) return
+      const batch = new Map(pending)
+      pending.clear()
+      setPreviews((prev) => {
+        const next = keepListed(prev, listed)
+        for (const [k, v] of batch) next.set(k, v)
+        return next
+      })
+    }
     void (async () => {
       for (const b of order) {
         const key = previewKey(b)
         if (stopped) return
         if (done.current.has(key)) continue
         const html = await load(b).catch(() => null)
-        if (stopped) return
-        if (html === null) continue
-        const preview = briefingPreview(html, b.title)
-        setPreviews((prev) => keepListed(prev, listed).set(key, preview))
+        if (stopped || html === null) continue
+        pending.set(key, briefingPreview(html, b.title))
+        if (timer === undefined) timer = window.setTimeout(flush, 0)
+      }
+      if (!stopped && pending.size > 0) {
+        if (timer !== undefined) window.clearTimeout(timer)
+        flush()
       }
     })()
     return () => {
       stopped = true
+      if (timer !== undefined) window.clearTimeout(timer)
     }
   }, [briefings, load])
 

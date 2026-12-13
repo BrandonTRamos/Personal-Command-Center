@@ -19,10 +19,10 @@ const DECK_LENGTH = 160
 /** A cut on a word ending earlier than this cuts mid-word instead, so a deck isn't left short by one long word. */
 const DECK_MIN = 100
 
-/** A plain-text deck and read time from a briefing's HTML (agent-written, so treated as hostile). */
 export function briefingPreview(html: string, title?: string): BriefingPreview {
   const text = proseOf(html, title)
-  const words = text.split(' ').filter(Boolean).length
+  let words = text ? 1 : 0
+  for (let i = text.indexOf(' '); i !== -1; i = text.indexOf(' ', i + 1)) words++
   return {
     deck: deckOf(text),
     readMinutes: words >= MIN_WORDS ? Math.max(1, Math.round(words / WORDS_PER_MINUTE)) : null,
@@ -38,49 +38,54 @@ function deckOf(text: string): string {
   return `${cut.replace(/[\s,;:]+$/, '')}…`
 }
 
-// Elements whose contents aren't prose: they go with their tags. (The head needs no entry: everything in it that
-// has text is one of these.)
 const NOT_PROSE = new Set(['script', 'style', 'noscript', 'template', 'title', 'svg', 'textarea'])
+const NOT_PROSE_CLOSE = new Map([...NOT_PROSE].map((n) => [n, new RegExp(`</${n}[\\t\\n\\f\\r />]`, 'gi')]))
 
-// Formatting that sits inside a word ("<b>Up</b>date"). Every other tag (blocks, links, spans, buttons) keeps the
-// words either side of it apart, so a row of links doesn't run together.
+// Formatting that sits inside a word ("<b>Up</b>date"). Every other tag keeps surrounding words apart.
 const JOINS = new Set(['b', 'i', 'em', 'strong', 'u', 's', 'sup', 'sub', 'small', 'mark', 'code', 'abbr', 'wbr'])
 
-const TAG_NAME = /<(\/?)([a-z][a-z0-9-]*)/iy
-const SPACE = /[\t\n\f\r ]/
+const isAlpha = (c: number) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90)
+const isTagChar = (c: number) => isAlpha(c) || (c >= 48 && c <= 57) || c === 45
+const isSpace = (c: number) => c === 32 || c === 9 || c === 10 || c === 13 || c === 12
 
 /**
  * The page's prose as plain text with single spaces, leaving out a leading <h1>/<h2> that repeats the title.
  *
- * One pass from start to end, never looking back, so the time grows with the page's length whatever it holds (a
- * pattern that retries from every "<" took seconds on a long run of unclosed tags). Like the browser, a tag or
- * comment still open at the end of the page drops the rest of it, and a "<" that can't start a tag is text.
+ * One pass from start to end, never looking back, so the time grows with the page's length whatever it holds. Like the
+ * browser, a tag or comment still open at the end of the page drops the rest of it, and a "<" that can't start a tag is text.
  */
 function proseOf(html: string, title?: string): string {
   const out: string[] = []
   let seenText = false
   let heading: { name: string; start: number; end?: number } | undefined
   let i = 0
-  while (i < html.length) {
+  const len = html.length
+  while (i < len) {
     const lt = html.indexOf('<', i)
-    const text = html.slice(i, lt < 0 ? html.length : lt)
-    if (text) {
-      out.push(text)
-      if (!seenText && /\S/.test(text)) seenText = true
+    const sliceEnd = lt < 0 ? len : lt
+    if (sliceEnd > i) {
+      const chunk = html.slice(i, sliceEnd)
+      out.push(chunk)
+      if (!seenText) {
+        for (let k = i; k < sliceEnd; k++) {
+          if (!isSpace(html.charCodeAt(k))) { seenText = true; break }
+        }
+      }
     }
     if (lt < 0) break
 
-    if (html.startsWith('<!--', lt)) {
+    const nextC = html.charCodeAt(lt + 1)
+    if (nextC === 33 && html.startsWith('<!--', lt)) {
       const close = html.indexOf('-->', lt + 4)
       if (close < 0) break
       i = close + 3
       continue
     }
-    TAG_NAME.lastIndex = lt
-    const tag = TAG_NAME.exec(html)
-    if (!tag) {
+    const closing = nextC === 47
+    const nameStart = closing ? lt + 2 : lt + 1
+    if (!isAlpha(html.charCodeAt(nameStart))) {
       // "<!doctype …>", "<?xml …>" and "</ …>" are skipped up to their ">"; any other "<" is text.
-      if (/[!?/]/.test(html[lt + 1] ?? '')) {
+      if (nextC === 33 || nextC === 63 || closing) {
         const close = html.indexOf('>', lt)
         if (close < 0) break
         i = close + 1
@@ -90,18 +95,19 @@ function proseOf(html: string, title?: string): string {
       }
       continue
     }
-    const end = tagEnd(html, TAG_NAME.lastIndex)
+    let nameEnd = nameStart + 1
+    while (nameEnd < len && isTagChar(html.charCodeAt(nameEnd))) nameEnd++
+    const end = tagEnd(html, nameEnd)
     if (end < 0) break
     i = end
-    const closing = tag[1] === '/'
-    const name = tag[2].toLowerCase()
+    const name = html.slice(nameStart, nameEnd).toLowerCase()
 
-    if (!closing && NOT_PROSE.has(name) && html[end - 2] !== '/') {
-      const close = new RegExp(`</${name}[\\t\\n\\f\\r />]`, 'gi')
+    if (!closing && NOT_PROSE.has(name) && html.charCodeAt(end - 2) !== 47) {
+      const close = NOT_PROSE_CLOSE.get(name)!
       close.lastIndex = end
       const found = close.exec(html)
       if (!found) break
-      i = found.index // its closing tag is read next, as a tag
+      i = found.index
       continue
     }
     if ((name === 'h1' || name === 'h2') && !heading && !closing && !seenText) heading = { name, start: out.length }
@@ -116,20 +122,17 @@ function proseOf(html: string, title?: string): string {
   return plainText(out.join(''))
 }
 
-/**
- * Where a tag that has its name read up to `from` ends: just past its ">", skipping a ">" inside a quoted attribute
- * value, or -1 when the page ends first. Each character is looked at once.
- */
 function tagEnd(html: string, from: number): number {
+  if (html.charCodeAt(from) === 62) return from + 1
   for (let i = from; i < html.length; i++) {
-    const c = html[i]
-    if (c === '>') return i + 1
-    if (c !== '=') continue
+    const c = html.charCodeAt(i)
+    if (c === 62) return i + 1
+    if (c !== 61) continue
     let j = i + 1
-    while (j < html.length && SPACE.test(html[j])) j++
-    const quote = html[j]
-    if (quote === '"' || quote === "'") {
-      const close = html.indexOf(quote, j + 1)
+    while (j < html.length && isSpace(html.charCodeAt(j))) j++
+    const quote = html.charCodeAt(j)
+    if (quote === 34 || quote === 39) {
+      const close = html.indexOf(quote === 34 ? '"' : "'", j + 1)
       if (close < 0) return -1
       i = close
     } else i = j - 1
@@ -168,6 +171,7 @@ const ENTITIES: Record<string, string> = {
  * surrogate pair, or past the last one), stay as written. One pass, so "&amp;lt;" → "&lt;".
  */
 function decodeEntities(text: string): string {
+  if (!text.includes('&')) return text
   return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
     if (name[0] === '#') {
       const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10)

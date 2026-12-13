@@ -4,11 +4,7 @@ import type { DesktopViews } from './desktop/DesktopApp'
 import type { usePanels } from './lib/usePanels'
 import { flushSync } from 'react-dom'
 import { AddTaskSheet } from './components/AddTaskSheet'
-import { BriefingReader } from './components/BriefingReader'
 import { ConfirmDeleteSheet } from './components/ConfirmDeleteSheet'
-import { EventSheet } from './components/EventSheet'
-import { SettingsSheet } from './components/SettingsSheet'
-import { TaskDetailSheet } from './components/TaskDetailSheet'
 import { SearchContext } from './lib/searchContext'
 import { TabBar } from './components/TabBar'
 import { mobileTabOf, type Page } from './components/tabs'
@@ -32,6 +28,10 @@ const NetWorth = lazy(() => import('./screens/NetWorth').then(m => ({ default: m
 const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.AwsScreen })))
 const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ default: m.SearchSheet })))
 const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
+const SettingsSheet = lazy(() => import('./components/SettingsSheet').then(m => ({ default: m.SettingsSheet })))
+const EventSheet = lazy(() => import('./components/EventSheet').then(m => ({ default: m.EventSheet })))
+const BriefingReader = lazy(() => import('./components/BriefingReader').then(m => ({ default: m.BriefingReader })))
+const TaskDetailSheet = lazy(() => import('./components/TaskDetailSheet').then(m => ({ default: m.TaskDetailSheet })))
 
 type Props = { data: AppData; panels: ReturnType<typeof usePanels>; desktop?: DesktopViews }
 
@@ -146,6 +146,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
               brief={brief}
               research={research}
               onOpenResearch={openResearch}
+              onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
           {page === 'calendar' && (desktop
@@ -212,34 +213,38 @@ export function AppLayout({ data, panels, desktop }: Props) {
             />
           </Suspense>
         )}
-        {openEvent && <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />}
-        {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+        {openEvent && <Suspense fallback={null}><EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} /></Suspense>}
+        {settingsOpen && <Suspense fallback={null}><SettingsSheet onClose={() => setSettingsOpen(false)} /></Suspense>}
         {reading && (
-          <BriefingReader
-            briefing={reading}
-            api={briefings}
-            onClose={() => setBriefingId(null)}
-            onDelete={() => setDeleteBriefingId(reading.id)}
-          />
+          <Suspense fallback={null}>
+            <BriefingReader
+              briefing={reading}
+              api={briefings}
+              onClose={() => setBriefingId(null)}
+              onDelete={() => setDeleteBriefingId(reading.id)}
+            />
+          </Suspense>
         )}
         {!desktop && deleteBriefingSheet}
         {!desktop && movingSheet}
         {adding && <AddTaskSheet due={adding.due} dateFirst={!desktop} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
         {openTask && openMaintenance && <Suspense fallback={null}><MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFactsApi.facts} vendors={vendorsApi.vendors} onClose={() => setOpenId(null)} onCurrent={setOpenId} /></Suspense>}
         {openTask && !openMaintenance && (
-          <TaskDetailSheet
-            key={openTask.id}
-            task={openTask}
-            onSave={update}
-            onSkip={skip}
-            onToggle={toggle}
-            categories={categories}
-            onClose={() => setOpenId(null)}
-            onDelete={() => {
-              setOpenId(null)
-              setDeleteId(openTask.id)
-            }}
-          />
+          <Suspense fallback={null}>
+            <TaskDetailSheet
+              key={openTask.id}
+              task={openTask}
+              onSave={update}
+              onSkip={skip}
+              onToggle={toggle}
+              categories={categories}
+              onClose={() => setOpenId(null)}
+              onDelete={() => {
+                setOpenId(null)
+                setDeleteId(openTask.id)
+              }}
+            />
+          </Suspense>
         )}
         {deleteTask && (
           <ConfirmDeleteSheet

@@ -2,7 +2,6 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { CalendarIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
-import { SettingsSheet } from '../components/SettingsSheet'
 import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { greeting, fullDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
@@ -32,13 +31,12 @@ import { SearchButton } from '../components/SearchButton'
 import './today.css'
 
 export function Today(props: TodayProps) {
-  const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief: briefApi, research, onOpenResearch, onReorder } = props
+  const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief: briefApi, research, onOpenResearch, onReorder, onOpenSettings } = props
   const {
     now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title,
     addTask, completeTask, justDone, undoDone, later, eventSheet, notesSheet,
   } = useToday(props)
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
   // The brief item whose snooze choices are showing inline (one at a time).
   const [snoozeId, setSnoozeId] = useState<string | null>(null)
@@ -71,7 +69,7 @@ export function Today(props: TodayProps) {
               type="button"
               className="icon-btn outline"
               aria-label="Settings"
-              onClick={() => setSettingsOpen(true)}
+              onClick={onOpenSettings}
             >
               <SettingsIcon size={18} />
             </button>
@@ -246,9 +244,6 @@ export function Today(props: TodayProps) {
       <ResearchChip items={research} onOpen={onOpenResearch} />
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
       {eventSheet}
-      {settingsOpen && (
-        <SettingsSheet onClose={() => setSettingsOpen(false)} />
-      )}
       {notesSheet}
     </div>
   )
