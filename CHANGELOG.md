@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-13
 
 ### Changed
+- Desktop Today puts progress, day controls and Up next together above tasks, Schedule and your brief. On narrower screens, Schedule sits below tasks.
 - Desktop Briefings now lists headlines by day on the left and opens the article on the right. Filter all editions by category without losing your place.
 - Switching tabs now slides the new page into view as the highlight moves. Today, Tasks, House and Orders use a shorter slide between sections. Reduce Motion keeps both changes instant.
 

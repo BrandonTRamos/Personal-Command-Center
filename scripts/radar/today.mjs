@@ -68,12 +68,12 @@ async function desktopLayout(open) {
   assert.match(await progress.innerText(), /1 of 6 done/)
   const dial = await box(progress)
   const meeting = await box(button(page, /Now .*Standup/i))
-  assert.equal(dial.x, 125)
-  assert.equal(dial.height, 234)
+  assert.ok(dial.height <= 150, 'Compact planner band')
   assert.equal(meeting.y, dial.y)
-  assert.equal(meeting.x - dial.x - dial.width, 21)
-  assert.ok(Math.abs(dial.width / meeting.width - 1.38) < 0.01)
-  assert.equal((await box(region(page, 'Your brief'))).y - meeting.y - meeting.height, 19)
+  assert.equal(meeting.x, dial.x + dial.width)
+  assert.equal(meeting.height, dial.height)
+  assert.ok(Math.abs(dial.width - meeting.width) < 1)
+  assert.equal((await box(region(page, 'Your brief'))).y - meeting.y - meeting.height, 17)
   await page.getByRole('checkbox', { name: 'Complete Reply to inbox flags' }).click()
   assert.match(await progress.innerText(), /2 of 6 done/)
   await button(page, 'Undo').click()
@@ -90,7 +90,7 @@ async function desktopLayout(open) {
 
 async function responsive(open) {
   const { page } = await open({ width: 375, theme: 'light' })
-  for (const width of [375, 430, 899, 900, 1440]) {
+  for (const width of [375, 430, 899, 900, 1199, 1200, 1216, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     const phone = width < 900
     const target = region(page, phone ? 'Tasks today' : 'Tasks')
@@ -107,6 +107,22 @@ async function responsive(open) {
       assert.ok(await schedule.evaluate(el => document.activeElement === el))
       assert.ok(await region(page, 'Events today').isVisible())
       await button(views, /^Tasks/).click()
+    }
+    if (!phone) {
+      const queue = await box(target)
+      const schedule = await box(region(page, 'Events today'))
+      const brief = await box(region(page, 'Your brief'))
+      assert.equal(queue.y, brief.y, 'Day planner lists start together')
+      assert.ok(Math.abs(queue.width - brief.width) < 1)
+      assert.ok((await box(preview)).y >= brief.y + brief.height)
+      if (width < 1200) {
+        assert.equal(schedule.x, queue.x)
+        assert.equal(schedule.y, queue.y + queue.height + 16)
+      } else {
+        assert.equal(schedule.y, queue.y)
+        assert.ok(queue.x < schedule.x && schedule.x < brief.x)
+        assert.ok(Math.abs(schedule.width / queue.width - 30 / 35) < .01)
+      }
     }
     for (const area of [target, preview, region(page, 'Your brief')]) {
       assert.ok(await area.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'No overflow at ' + width)
