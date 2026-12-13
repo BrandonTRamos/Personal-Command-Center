@@ -90,8 +90,11 @@ function proseOf(html: string, title?: string): string {
         if (close < 0) break
         i = close + 1
       } else {
-        out.push('<')
-        i = lt + 1
+        let j = lt + 1
+        while (j < len && html.charCodeAt(j) === 60) j++
+        if (j < len && j > lt + 1) j--
+        out.push(html.slice(lt, j))
+        i = j
       }
       continue
     }
