@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-13
 
+### Changed
+- Switching tabs now slides the new page into view as the highlight moves. Today, Tasks, House and Orders use a shorter slide between sections. Reduce Motion keeps both changes instant.
+
 ### Behind the scenes
 - Outlook calendar expansion, global search, briefing previews, task grouping and Net worth history run significantly faster without changing how any screen looks or works.
 - Settings, event details, task details, the briefing reader and lazy screen stylesheets now load only when opened, trimming startup styles and script work.

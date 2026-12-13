@@ -412,10 +412,11 @@ const FEATURES = [
     flow: [
       'The page reads the saved appearance before first paint. System follows device changes, including when storage is blocked. Settings, More and the rail use the same preference.',
       'The phone keeps five tabs. The desktop rail links directly to all nine pages, with names on hover and focus, plus Search, Theme, sync and Settings. The radar stops when Reduce Motion is on.',
+      'Selecting a tab slides and fades in the new page while the highlight moves along the bar or rail. Today on phones, Tasks, House and Orders use a shorter slide between sections. Reduce Motion keeps both changes instant.',
       'Settings groups appearance, notifications, agent keys and account controls in cards. Sheets share a blurred backdrop, rounded corners and room to scroll above pinned actions. Phone sheets have a grabber and desktop dialogs are centred.',
       'Appearance and navigation are local. The existing screens and calendar sync action own their data connections.',
     ],
-    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx', 'src/components/SettingsSheet.tsx', 'src/lib/useSheet.ts', 'src/desktop/desktop.css'],
+    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/lib/useTabMotion.ts', 'src/lib/tabMotion.ts', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/components/ThemeSelect.tsx', 'src/components/SyncStatus.tsx', 'src/components/SettingsSheet.tsx', 'src/lib/useSheet.ts', 'src/desktop/desktop.css'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',

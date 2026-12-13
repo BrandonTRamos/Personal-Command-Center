@@ -1,3 +1,4 @@
+import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
@@ -50,6 +51,7 @@ type Props = {
 
 export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onReschedule, onSetWaiting, onReorder, allCompleted, onLoadCompleted }: Props) {
   const [filter, setFilterState] = useState<TaskTab>('upcoming')
+  const { content: motionRef, onClickCapture } = useTabMotion(filter)
   const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>(null)
   const setFilter = (next: TaskTab) => { setFilterState(next); setQuickFilter(null) }
   const [addRef, addInView] = useInView<HTMLButtonElement>()
@@ -93,7 +95,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onResc
         </div>
       </header>
 
-      <div className="segmented three task-tabs" role="group" aria-label="Filter">
+      <div onClickCapture={onClickCapture} className="segmented three task-tabs" role="group" aria-label="Filter">
         <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
           Upcoming{open.length > 0 && <span className="seg-count">{open.length}</span>}
         </button>
@@ -128,7 +130,7 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onResc
         </div>
       )}
 
-      <div className="task-groups">
+      <div ref={motionRef} className="task-groups">
         {visible.map((g) => (
           <section key={g.name} className="card task-panel">
             <div className="group-head-row">

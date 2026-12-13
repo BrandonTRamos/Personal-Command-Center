@@ -981,3 +981,9 @@ textarea.field { min-height: 0; padding: 12px 14px; line-height: 1.4; resize: ve
   .week-strip[data-slide], .day-slide[data-slide], .save-error, .app .sheet-backdrop, .app .sheet,
   .sp-sweep, .sp-blip, .sp-caret, .sp-parts li::before { animation: none; }
 }
+
+/* Keep the active button and its focus ring in place while its background moves. */
+[data-gliding]:not(.tabbar) { position: relative; }
+[data-gliding] { isolation: isolate; }
+.moving-selection { position: absolute; top: 0; left: 0; pointer-events: none; z-index: -1; }
+:is(nav, div)[data-gliding] > button:is([aria-current], [aria-pressed='true']) { background: none; box-shadow: none; }

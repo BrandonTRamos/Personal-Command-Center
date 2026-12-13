@@ -1,11 +1,12 @@
 /* Desktop layout: sidebar + wide content. Only rendered at >= 900px (see useIsDesktop). */
 
-.dt-app { display: flex; height: 100dvh; background: var(--bg); }
+.dt-app { overflow: clip; display: flex; height: 100dvh; background: var(--bg); }
 .dt-app .title { font-size: 36px; }
 
 /* ---------- Page frame ---------- */
 
 .dt-main { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 32px 41px; }
+.dt-main:has([data-entering]) { overflow-x: hidden; }
 /* Fills the window: the cards below stretch to the bottom. */
 .dt-content { flex: 1; width: 100%; max-width: 1680px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 .dt-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
