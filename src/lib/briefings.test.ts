@@ -9,7 +9,6 @@ import {
   heroLabels,
   groupBriefings,
   prepareBriefing,
-  splitBriefings,
 } from './briefings'
 
 describe('prepareBriefing', () => {
@@ -78,7 +77,7 @@ describe('grouping and labels', () => {
   })
 })
 
-describe('splitBriefings', () => {
+describe('desktop edition list', () => {
   const at = (h: number) => new Date(2026, 9, 22, h, 0).toISOString()
   const b = (id: string, h: number, category?: string, read = true): Briefing => ({
     id,
@@ -89,7 +88,7 @@ describe('splitBriefings', () => {
     readAt: read ? at(h + 1) : undefined,
   })
 
-  it('summarizes all editions, including Latest, and leaves out zero unread', () => {
+  it('summarizes all editions, including the newest, and leaves out zero unread', () => {
     const read = b('one', 1)
     expect(briefingSummary([read])).toEqual({ unread: 0, text: '1 edition · Kept for 3 days' })
     expect(briefingSummary([read, b('two', 2, 'news', false)])).toEqual({
@@ -97,8 +96,8 @@ describe('splitBriefings', () => {
     })
   })
 
-  it('keeps the newest three on top and files the rest by category, newest first', () => {
-    const { latest, tabs } = splitBriefings([
+  it('filters every edition by category for the desktop split, newest first', () => {
+    const tabs = briefingCategoryTabs([
       b('film-old', 1, 'film'),
       b('news-new', 9, 'news'),
       b('social', 8, 'social'),
@@ -108,21 +107,20 @@ describe('splitBriefings', () => {
       b('legacy', 3),
       b('retired', 4, 'sports'),
     ])
-    expect(latest.map((x) => x.id)).toEqual(['news-new', 'social', 'personal'])
     expect(tabs.map((t) => [t.id, t.label, t.items.map((x) => x.id), t.unread])).toEqual([
-      ['all', 'All', ['news-mid', 'retired', 'legacy', 'news-old', 'film-old'], 2],
-      ['news', 'News', ['news-mid', 'news-old'], 2],
+      ['all', 'All', ['news-new', 'social', 'personal', 'news-mid', 'retired', 'legacy', 'news-old', 'film-old'], 2],
+      ['news', 'News', ['news-new', 'news-mid', 'news-old'], 2],
       ['film', 'Film', ['film-old'], 0],
-      ['social', 'Social', [], 0],
-      ['personal', 'Personal', [], 0],
+      ['social', 'Social', ['social'], 0],
+      ['personal', 'Personal', ['personal'], 0],
     ])
   })
 
   it('has every category tab, even empty ones', () => {
-    const { latest, tabs } = splitBriefings([b('a', 1, 'news'), b('b', 2, 'film')])
-    expect(latest.map((x) => x.id)).toEqual(['b', 'a'])
+    const tabs = briefingCategoryTabs([b('a', 1, 'news'), b('b', 2, 'film')])
+    expect(tabs[0].items.map((x) => x.id)).toEqual(['b', 'a'])
     expect(tabs.map((t) => t.id)).toEqual(['all', 'news', 'film', 'social', 'personal'])
-    expect(tabs.every((t) => t.items.length === 0)).toBe(true)
+    expect(tabs.slice(3).every((t) => t.items.length === 0)).toBe(true)
   })
 
   it('puts the category in front of the agent line', () => {

@@ -2,7 +2,6 @@ import type { Briefing } from '../data/types'
 import { clockTime, addDays, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
 
 export const KEEP_DAYS = 3
-export const LATEST_COUNT = 3
 export const ALL = { id: 'all', label: 'All' } as const
 export const BRIEFING_CATEGORIES = [
   { id: 'news', label: 'News' }, { id: 'film', label: 'Film' }, { id: 'social', label: 'Social' }, { id: 'personal', label: 'Personal' },
@@ -27,11 +26,6 @@ function categoryTabs(list: Briefing[], heroId?: string): BriefingTab[] {
     tab(ALL.id, ALL.label, list.filter((b) => b.id !== heroId)),
     ...BRIEFING_CATEGORIES.map((c) => tab(c.id, c.label, list.filter((b) => b.category === c.id))),
   ]
-}
-
-export function splitBriefings(list: Briefing[]): { latest: Briefing[]; tabs: BriefingTab[] } {
-  const sorted = [...list].sort(newestFirst)
-  return { latest: sorted.slice(0, LATEST_COUNT), tabs: categoryTabs(sorted.slice(LATEST_COUNT)) }
 }
 
 const CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; media-src https: data:"
