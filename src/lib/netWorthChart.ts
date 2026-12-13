@@ -48,14 +48,21 @@ export function netWorthChart(
   startDate?: string | null,
 ): ChartPoint[] {
   const ids = new Set(accounts.map((a) => a.id))
-  const dates = balances.filter((b) => ids.has(b.accountId) && b.date <= today).map((b) => b.date)
-  // Before the first Balance nothing is known (and never before a configured start date), so no period starts earlier.
-  const floor = historyStart(accounts, balances, today, startDate)
+  let earliest: string | undefined
+  const validDates: string[] = []
+  for (const b of balances) {
+    if (!ids.has(b.accountId) || b.date > today) continue
+    validDates.push(b.date)
+    if (!earliest || b.date < earliest) earliest = b.date
+  }
+  const floor = earliest && startDate && isISODate(startDate) && startDate > earliest ? startDate : earliest
   const first = floor && floor < today ? floor : today
-  const start = period === 'all' ? first : [periodStart(period, today), first].sort()[1]
+  const nom = period === 'all' ? first : periodStart(period, today)
+  const start = nom > first ? nom : first
+  const days = new Set<string>([start, today])
+  for (const d of validDates) if (d > start) days.add(d)
   // A closing day is a point too, so the line drops on it rather than sloping down from the Balance before.
-  const closings = accounts.flatMap((a) => (a.closedOn && a.closedOn <= today ? [a.closedOn] : []))
-  const days = new Set([start, today, ...[...dates, ...closings].filter((d) => d > start)])
+  for (const a of accounts) if (a.closedOn && a.closedOn <= today && a.closedOn > start) days.add(a.closedOn)
   return netWorthHistory(accounts, balances, [...days])
 }
 
@@ -164,11 +171,16 @@ export function chartGeometry(points: ChartPoint[], { width, height }: { width: 
 
 /** The index of the point nearest across to `x` (the readout follows a finger or the pointer). */
 export function nearestPoint(geometry: ChartGeometry, x: number): number {
-  let best = 0
-  geometry.points.forEach((p, i) => {
-    if (Math.abs(p.x - x) < Math.abs(geometry.points[best].x - x)) best = i
-  })
-  return best
+  const pts = geometry.points
+  if (pts.length <= 1 || x <= pts[0].x) return 0
+  let lo = 0, hi = pts.length - 1
+  if (x >= pts[hi].x) return hi
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1
+    if (pts[mid].x <= x) lo = mid
+    else hi = mid
+  }
+  return Math.abs(pts[hi].x - x) < Math.abs(pts[lo].x - x) ? hi : lo
 }
 
 const fCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 2 })

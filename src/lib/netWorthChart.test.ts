@@ -335,6 +335,8 @@ describe('the chart’s geometry', () => {
   it('finds the point nearest a spot on the chart, for the readout', () => {
     const g = chartGeometry(line, size)
     expect([-5, 49, 51, 160, 500].map((x) => nearestPoint(g, x))).toEqual([0, 0, 1, 2, 2])
+    // Exact midpoint between two points keeps the earlier point.
+    expect(nearestPoint(g, (g.points[0].x + g.points[1].x) / 2)).toBe(0)
   })
 })
 

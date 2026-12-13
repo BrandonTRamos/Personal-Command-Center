@@ -1,61 +1,32 @@
-import { useCallback, useState } from 'react'
 import { toHomeFact } from './modelRows'
 import { mockHomeFacts } from '../data/mock'
 import type { HomeFact } from '../data/types'
 import { backendConfigured, client } from './backend'
 import { homeFactLabel, type HomeFactFields } from './homeFacts'
 import { paged } from './pageSize'
-import { listEdits, liveList, mapRows } from './useLiveList'
+import { listEdits, liveList, localList, mapRows } from './useLiveList'
 
 export type HomeFactsApi = {
-  /** Every Home fact. */
-  facts: HomeFact[]
-  /** False until the first list (saved or live) has arrived. */
-  ready: boolean
-  /** Fields already checked with `checkHomeFact`. */
+  facts: HomeFact[]; ready: boolean
   add: (fields: HomeFactFields) => void
   update: (id: string, fields: HomeFactFields) => void
   remove: (id: string) => void
 }
 
-function useLocalHomeFacts(): HomeFactsApi {
-  const [facts, setFacts] = useState<HomeFact[]>(() => mockHomeFacts(new Date()))
-  return {
-    facts,
-    ready: true,
-    add: useCallback((fields: HomeFactFields) => {
-      const now = new Date().toISOString()
-      setFacts((prev) => [...prev, { id: crypto.randomUUID(), ...fields, createdAt: now, updatedAt: now }])
-    }, []),
-    update: useCallback(
-      (id: string, fields: HomeFactFields) =>
-        setFacts((prev) => prev.map((f) => (f.id === id ? { ...f, ...fields, updatedAt: new Date().toISOString() } : f))),
-      [],
-    ),
-    remove: useCallback((id: string) => setFacts((prev) => prev.filter((f) => f.id !== id)), []),
-  }
-}
+const newFact = (fields: HomeFactFields, id: string, now: string): HomeFact => ({ id, ...fields, createdAt: now, updatedAt: now })
+const editFact = (fact: HomeFact, fields: HomeFactFields, now: string): HomeFact => ({ ...fact, ...fields, updatedAt: now })
 
-const useHomeFactList = liveList(
-  'homeFacts', 'Home fact',
-  () => client!.models.HomeFact.observeQuery(paged()),
-  mapRows(toHomeFact),
-)
-
+const useHomeFactList = backendConfigured
+  ? liveList('homeFacts', 'Home fact', () => client!.models.HomeFact.observeQuery(paged()), mapRows(toHomeFact))
+  : localList(() => mockHomeFacts(new Date()))
 const useHomeFactEdits = listEdits<HomeFact, HomeFactFields>({
-  label: homeFactLabel,
-  newItem: (fields, id, now) => ({ id, ...fields, createdAt: now, updatedAt: now }),
-  edit: (fact, fields, now) => ({ ...fact, ...fields, updatedAt: now }),
+  label: homeFactLabel, newItem: newFact, edit: editFact,
   create: ({ id, label, value, area }) => client!.models.HomeFact.create({ id, label, value, area }),
   update: ({ id, label, value, area }) => client!.models.HomeFact.update({ id, label, value, area }),
-  remove: id => client!.models.HomeFact.delete({ id }),
+  remove: (id) => client!.models.HomeFact.delete({ id }),
 })
 
-function useBackendHomeFacts(): HomeFactsApi {
+export function useHomeFacts(): HomeFactsApi {
   const list = useHomeFactList()
-  const edits = useHomeFactEdits(list)
-  return { facts: list.items, ready: list.ready, ...edits }
+  return { facts: list.items, ready: list.ready, ...useHomeFactEdits(list) }
 }
-
-/** The Home profile's facts (House > Home and each Job's details), and what can be done with them. */
-export const useHomeFacts = backendConfigured ? useBackendHomeFacts : useLocalHomeFacts

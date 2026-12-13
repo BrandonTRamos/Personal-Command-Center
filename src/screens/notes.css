@@ -1,0 +1,104 @@
+/* Notes screen, NoteSheet, and NoteFollowUps (loaded lazily with Notes). */
+
+.note-capture {
+  flex: none; display: flex; align-items: center; gap: 5px; padding: 6px 9px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); box-shadow: var(--surface-shadow);
+}
+.note-capture > svg { color: var(--text-2); }
+.note-capture:focus-within, .note-ask-compact:focus-within { border-color: var(--link); }
+.note-capture-input {
+  flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; outline: none; background: none; color: var(--text);
+  font: inherit; font-size: 16px; /* avoids iOS zoom-on-focus */ font-weight: 600; text-overflow: ellipsis;
+}
+.note-capture-input::placeholder { color: var(--text-2); font-weight: 500; font-size: 13px; }
+.note-capture-research, .note-capture-add {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 44px;
+  padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 650;
+}
+.note-check { width: 15px; height: 15px; border: 1px solid var(--text-2); border-radius: 4px; display: grid; place-items: center; line-height: 1; }
+.note-capture-research[aria-pressed='true'] .note-check { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.note-capture-add { width: 44px; justify-content: center; background: var(--ink); color: var(--on-ink); border-radius: 50%; }
+.note-capture-research:active, .note-capture-add:active, .note-task-btn:active, .note-ask-send:not(:disabled):active { opacity: 0.6; }
+
+/* Let a wide count or enlarged text scroll without clipping the last filter. */
+.segmented.note-filters {
+  display: flex; flex: none; gap: 2px; padding: 4px; max-width: 520px;
+  background: color-mix(in srgb, var(--divider) 67%, var(--bg)); overflow-x: auto; scrollbar-width: none; border-radius: 13px;
+}
+.segmented.note-filters button { flex: 1; position: relative; gap: 4px; height: 36px; min-width: max-content; white-space: nowrap; padding: 0 4px; font-size: 12.5px; }
+.note-filters button::after { content: ''; position: absolute; inset: -4px 0; }
+.note-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--badge); }
+.note-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.note-compact-grid { display: contents; }
+.note-dossier, .note-mini { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 16px; }
+.note-dossier { padding-bottom: 2px; }
+.note-dossier[data-ready='true'] { background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 73%, var(--card)), var(--card)); }
+.note-list article:has(.row-open:active) { background: var(--press); }
+.note-list .row-open { justify-content: flex-start; gap: 11px; }
+.note-title, .note-mini-title { font-size: 18px; font-weight: 790; line-height: 1.16; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.note-byline, .note-open { display: flex; align-items: center; gap: 7px; color: var(--accent); font-size: 12px; font-weight: 750; }
+.note-byline { flex-wrap: wrap; }
+.note-byline span { margin-left: auto; color: var(--text-2); font-weight: 500; overflow-wrap: anywhere; }
+.note-open { margin-top: auto; }
+.note-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--divider); }
+.note-meta { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; text-overflow: ellipsis; }
+.note-meta svg, .note-findings-who svg { flex-shrink: 0; }
+.note-task-btn { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--link); font-size: 13px; font-weight: 700; }
+textarea.note-field { min-height: 180px; }
+.note-make-task { display: flex; flex: none; align-items: center; justify-content: center; gap: 8px; }
+.note-research-switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.note-research-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.note-research-label strong { font-size: 15px; font-weight: 700; }
+.note-research-label span { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.note-research-tag { display: inline-flex; align-self: flex-start; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--chip); color: var(--text-2); font-size: 12px; font-weight: 700; }
+.note-findings { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--chip); }
+.note-findings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.note-findings-head .link-btn { min-height: 32px; font-size: 13px; }
+.note-findings-who { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.note-new { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--link) 12%, var(--card)); color: var(--link); font-size: 11px; font-weight: 800; }
+.note-findings-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-findings-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.note-findings-removed .link-btn { display: inline; min-height: 0; padding: 0; font-size: 13px; }
+.note-follow-ups { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.note-follow-up { display: flex; flex-direction: column; gap: 6px; }
+.note-question { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.note-question-who { font-size: 12px; font-weight: 700; color: var(--text-2); }
+.note-question-text { font-size: 14px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-ask { display: flex; gap: 8px; }
+.note-ask .field { flex: 1; min-width: 0; }
+.note-ask .btn { flex: none; padding: 0 18px; }
+
+.note-dossier-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.note-dossier-head .note-new { flex: none; margin-top: 2px; }
+.note-dossier .note-text { font-size: 14px; line-height: 1.55; }
+.note-dossier .note-text[data-clamp='short'] { -webkit-line-clamp: 4; color: var(--text-2); }
+.note-dossier .note-findings { gap: 5px; background: none; padding: 12px 0 0; border-top: 1px solid var(--divider); border-radius: 0; }
+.note-dossier .note-findings-text { line-height: 1.6; }
+.note-dossier .note-findings-who { flex-wrap: wrap; }
+.note-findings-meta { min-width: 0; }
+.note-findings-who .note-new { margin-left: auto; }
+.note-dossier .note-findings-text.clamped { -webkit-line-clamp: 5; }
+.note-dossier .note-follow-ups { gap: 6px; }
+.note-dossier .note-question-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13.5px; }
+.note-dossier .note-follow-up .note-findings-text.clamped { -webkit-line-clamp: 3; font-size: 13.5px; }
+.note-ask-compact { align-items: center; gap: 4px; min-height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.note-ask-compact .field { height: 44px; min-height: 0; margin: -1px 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 16px; box-shadow: none; }
+.note-ask-compact .field:focus { outline: none; box-shadow: none; }
+.note-ask-compact .field::placeholder { font-size: 14px; color: var(--text-2); }
+.note-ask-send { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 44px; margin: -1px 0; padding: 0 8px; border: 0; background: none; color: var(--link); font-size: 13px; font-weight: 800; }
+.note-ask-send:disabled { opacity: 0.5; }
+.note-mini-title, .note-mini-text { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.note-mini-title { -webkit-line-clamp: 2; }
+.note-mini-text { -webkit-line-clamp: 3; font-size: 14px; line-height: 1.55; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-mini-text[data-untitled='true'] { -webkit-line-clamp: 4; color: var(--text); }
+.notes-desktop.dt-content { gap: 18px; }
+.notes-desktop .note-capture { padding: 9px 14px; gap: 12px; }
+.notes-desktop .note-capture-research { font-size: 13px; }
+.notes-desktop .note-capture-input::placeholder { font-size: 15px; }
+.notes-desktop .note-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.notes-desktop .note-list article { padding: 15px 19px; }
+.notes-desktop .note-list .note-dossier { grid-row: span 2; padding-bottom: 2px; }
+.notes-desktop .note-list .row-open { gap: 9px; }
+.notes-desktop .note-list h2 { font-size: 20px; }
+.notes-desktop .note-list p { font-size: 14.5px; }

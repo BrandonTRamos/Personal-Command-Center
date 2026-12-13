@@ -1692,4 +1692,41 @@ describe('get_net_worth', () => {
       }
     })
   })
+
+  it('exposes the complete tool schema contract for all scopes', async () => {
+    const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools as {
+      name: string
+      description: string
+      inputSchema: { type: string; properties?: Record<string, unknown>; required?: string[]; additionalProperties: boolean }
+    }[]
+    expect(tools.map((t) => [t.name, t.inputSchema.required ?? [], Object.keys(t.inputSchema.properties ?? {})])).toEqual([
+      ['add_summary', ['text'], ['text', 'decision', 'date', 'links']],
+      ['add_task', ['title'], ['title', 'due', 'due_time', 'remind_minutes_before', 'remind_at', 'note', 'notes', 'priority', 'category', 'repeat', 'repeat_from', 'waiting_on', 'follow_up']],
+      ['add_note', ['text'], ['text', 'title']],
+      ['get_research_requests', [], []],
+      ['post_research', ['note_id', 'findings'], ['note_id', 'findings', 'follow_up_id']],
+      ['get_orders', [], ['include_done']],
+      ['add_order', ['item'], ['item', 'store', 'status', 'eta', 'eta_latest', 'carrier', 'tracking_number', 'tracking_url', 'order_number', 'order_url', 'notes']],
+      ['update_order', ['order_id'], ['order_id', 'item', 'store', 'status', 'eta', 'eta_latest', 'carrier', 'tracking_number', 'tracking_url', 'order_number', 'order_url', 'notes']],
+      ['get_house', [], ['within_days']],
+      ['add_house', ['title', 'area', 'who', 'frequency'], ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'last_done', 'interval', 'anchor']],
+      ['update_house', ['id'], ['id', 'title', 'description', 'notes', 'who', 'due', 'last_done', 'interval', 'anchor']],
+      ['house_action', ['id', 'action'], ['id', 'action', 'completed_on', 'vendor_id', 'done_by', 'cost', 'visit_notes']],
+      ['postpone_house', ['id'], ['id', 'days', 'date']],
+      ['get_home_profile', [], []],
+      ['save_home_fact', [], ['id', 'label', 'value', 'area', 'remove']],
+      ['save_vendor', [], ['id', 'name', 'phone', 'email', 'services', 'notes', 'usual_for', 'clear_usual_for', 'remove']],
+      ['record_house_service', ['id'], ['id', 'vendor_id', 'done_by', 'cost', 'visit_notes']],
+      ['book_house', ['id', 'state'], ['id', 'state', 'booker', 'vendor_id', 'date', 'time', 'waiting_on', 'follow_up']],
+      ['get_today', [], ['date']],
+      ['publish_briefing', ['html', 'category'], ['html', 'title', 'category', 'key']],
+      ['record_balance', [], ['account', 'amount', 'date', 'confirm']],
+      ['get_net_worth', [], ['months', 'holdings']],
+    ])
+    for (const t of tools) {
+      expect(t.description.length).toBeGreaterThan(20)
+      expect(t.inputSchema.type).toBe('object')
+      expect(t.inputSchema.additionalProperties).toBe(false)
+    }
+  })
 })

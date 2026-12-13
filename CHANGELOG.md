@@ -4,6 +4,13 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-13
+
+### Behind the scenes
+- Outlook calendar expansion, global search, briefing previews, task grouping and Net worth history run significantly faster without changing how any screen looks or works.
+- Settings, event details, task details, the briefing reader and lazy screen stylesheets now load only when opened, trimming startup styles and script work.
+- Shared data client, list-hook, component and stylesheet helpers reduced maintained app code by over 30% with no UI or behavioral changes.
+
 ## 2026-12-12
 
 ### Added

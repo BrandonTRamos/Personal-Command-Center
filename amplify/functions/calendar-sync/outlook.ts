@@ -161,27 +161,35 @@ export function ianaZone(tzid: string | undefined, fallback: string): string {
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
+const dayOffsets = new Map<string, number | null>()
 
-/** How far `zone`'s clocks are ahead of UTC at instant `t` (ms). */
-function offsetAt(zone: string, t: number): number {
+function rawOffsetAt(zone: string, t: number): number {
   let f = formatters.get(zone)
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', {
-      timeZone: zone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
+      timeZone: zone, hourCycle: 'h23',
+      year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
     })
     formatters.set(zone, f)
   }
-  const parts: Record<string, number> = {}
-  for (const p of f.formatToParts(new Date(t))) if (p.type !== 'literal') parts[p.type] = Number(p.value)
-  const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute, parts.second)
-  return wall - Math.floor(t / 1000) * 1000
+  const p: Record<string, number> = {}
+  for (const part of f.formatToParts(new Date(t))) if (part.type !== 'literal') p[part.type] = +part.value
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - Math.floor(t / 1000) * 1000
+}
+
+/** How far `zone`'s clocks are ahead of UTC at instant `t` (ms). Whole-day cached when no DST shift occurs that day. */
+function offsetAt(zone: string, t: number): number {
+  const dayStart = Math.floor(t / DAY) * DAY
+  const key = `${zone}:${dayStart}`
+  let cached = dayOffsets.get(key)
+  if (cached === undefined) {
+    const o0 = rawOffsetAt(zone, dayStart)
+    const o1 = rawOffsetAt(zone, dayStart + DAY - 1000)
+    cached = o0 === o1 ? o0 : null
+    if (dayOffsets.size >= 2000) dayOffsets.clear()
+    dayOffsets.set(key, cached)
+  }
+  return cached ?? rawOffsetAt(zone, t)
 }
 
 /**
@@ -326,24 +334,23 @@ export function cleanDescription(description: string): string {
     .trim()
 }
 
-function toStored(p: Parsed, start: number, key: string, calendar: CalendarName): StoredEvent {
+function toStored(p: Parsed, start: number, startInstant: number, key: string, calendar: CalendarName): StoredEvent {
   const c = p.component
-  const description = cleanDescription(text(c, 'DESCRIPTION'))
+  const rawDescription = text(c, 'DESCRIPTION')
+  const description = cleanDescription(rawDescription)
   const location = text(c, 'LOCATION')
-  const timed = (floating: number) => new Date(floatingToInstant(floating, p.zone)).toISOString()
   return {
     id: key,
     calendar,
     title: text(c, 'SUMMARY') || '(No title)',
     location: location || null,
     allDay: p.allDay,
-    startsAt: p.allDay ? isoDate(start) : timed(start),
-    endsAt: p.allDay ? isoDate(start + p.length) : timed(start + p.length),
-    // Outlook feeds have no link to a single event.
+    startsAt: p.allDay ? isoDate(start) : new Date(startInstant).toISOString(),
+    endsAt: p.allDay ? isoDate(start + p.length) : new Date(floatingToInstant(start + p.length, p.zone)).toISOString(),
     link: null,
     updated: text(c, 'LAST-MODIFIED'),
     description: description.slice(0, DESCRIPTION_MAX) || null,
-    meetingUrl: meetingUrl(c, text(c, 'DESCRIPTION'), location),
+    meetingUrl: meetingUrl(c, rawDescription, location),
   }
 }
 
@@ -414,7 +421,7 @@ export function outlookEvents(
     let id = key
     for (let n = 2; seen.has(id); n++) id = `${key}~${n}`
     seen.add(id)
-    out.push(toStored(p, start, id, calendar))
+    out.push(toStored(p, start, startInstant, id, calendar))
   }
 
   for (const p of parsed) {

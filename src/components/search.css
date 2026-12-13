@@ -1,0 +1,30 @@
+/* Global search sheet (loaded lazily with SearchSheet). */
+
+.sheet.search-sheet { gap: 0; padding-top: 0; padding-bottom: calc(max(40px, var(--sheet-bottom)) + var(--keyboard, 0px)); }
+.app .sheet.search-sheet { padding-top: 0; }
+.app .sheet.search-sheet::before { z-index: 2; }
+.search-head { position: sticky; top: 0; z-index: 1; flex-shrink: 0; margin: 0 calc(-1 * var(--sheet-x)); padding: 22px var(--sheet-x) 12px; background: var(--card); }
+.search-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.search-title h2 { font-size: 23px; font-weight: 790; letter-spacing: -0.65px; }
+.search-box { min-height: 50px; background: var(--bg); }
+.search-box:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.search-box .task-search-clear { height: 44px; }
+.search-results { display: flex; flex-direction: column; gap: 20px; padding-top: 6px; }
+.search-section { display: flex; flex-direction: column; gap: 8px; }
+.search-section-title { padding: 0 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.search-list { display: flex; flex-direction: column; }
+.search-row {
+  scroll-margin-block: 152px var(--keyboard, 0px); display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 57px; padding: 12px 0; border: none; background: none; color: var(--text); font: inherit; text-align: left;
+}
+.search-row + .search-row { border-top: 1px solid var(--divider); }
+.search-row > svg { flex-shrink: 0; color: var(--text-2); }
+.search-row[data-active='true'] { background: var(--tab-pill); border-radius: 10px; margin-inline: -8px; padding-inline: 8px; width: calc(100% + 16px); }
+.search-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.search-row-text strong { font-size: 14px; font-weight: 740; letter-spacing: -0.28px; }
+.search-row-text span { font-size: 13px; color: var(--text-2); }
+.search-row-text span[data-late] { color: var(--danger); }
+.search-row[data-done] strong { font-weight: 600; color: var(--text-2); }
+.search-more { align-self: flex-start; min-height: 44px; }
+.search-empty, .search-hint { padding: 8px 12px 24px; font-size: 14px; color: var(--text-2); text-align: center; }
+.search-empty { padding: 0 0 14px; text-align: left; overflow-wrap: anywhere; }

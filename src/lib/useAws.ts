@@ -9,51 +9,26 @@ import { useResumeCount } from './resume'
 import type { Schema } from '../../amplify/data/resource'
 import { mapRows, readList } from './useLiveList'
 
-/** How often the open AWS page checks EC2. */
 export const CHECK_EVERY_MS = 30_000
-/** …and while an instance is starting or stopping, so other regions settle as quickly as us-east-1's pushed changes. */
 export const CHECK_CHANGING_MS = 5_000
-
-export type AwsCheck = {
-  /** The last live check that answered (null until one has, this session). */
-  checkedAt: Date | null
-  /** Why the last check didn't work fully (a region unreachable, offline). */
-  error: string | null
-  /** The same for Amplify apps. */
-  appsError: string | null
-}
+export type AwsCheck = { checkedAt: Date | null; error: string | null; appsError: string | null }
 
 export type AwsApi = {
-  /** Null until the list has loaded (or a saved copy shown). */
-  instances: Instance[] | null
-  /** Amplify apps (live), null until loaded. */
-  apps: AmplifyApp[] | null
-  cost: CostSnapshot | null
-  check: AwsCheck
-  /** The Refresh button: checks EC2 and fetches costs (unless fetched in the last 15 minutes). */
-  refresh: () => void
-  refreshing: boolean
-  /** What Refresh did with costs, when worth saying ("updated in the last 15 minutes", or the error). */
-  refreshNote: string | null
-  /** Starts, stops or reboots an instance. Resolves to null when AWS accepted it, else why not. */
+  instances: Instance[] | null; apps: AmplifyApp[] | null; cost: CostSnapshot | null; check: AwsCheck
+  refresh: () => void; refreshing: boolean; refreshNote: string | null
   control: (rec: Instance, action: Ec2Action) => Promise<string | null>
 }
 
 type CheckResult = { checkedAt: string; error?: string | null; appsError?: string | null; costs?: string | null; costError?: string | null }
 
-/** One live check on the server (`costs`: also fetch costs). Null when it couldn't be made. */
 async function checkAws(costs: boolean): Promise<CheckResult | null> {
   try {
     const res = await client!.mutations.checkAws({ costs })
     if (res.errors?.length || !res.data) throw new Error(res.errors?.map((e) => e.message).join('; ') || 'No answer')
     return res.data
-  } catch (err) {
-    console.error('AWS check failed', err)
-    return null
-  }
+  } catch (err) { console.error('AWS check failed', err); return null }
 }
 
-/** Start, stop or reboot on the server. The function writes the new state, which arrives over the subscription. */
 async function controlEc2(rec: Instance, action: Ec2Action): Promise<string | null> {
   try {
     const res = await client!.mutations.controlEc2({ instanceId: rec.id, region: rec.region, action })
@@ -66,8 +41,6 @@ async function controlEc2(rec: Instance, action: Ec2Action): Promise<string | nu
 }
 
 const offline = () => (navigator.onLine ? "Couldn't reach AWS." : "You're offline.")
-
-/** Checks on a timer while the page is on screen: every 30 s, or every 5 s while `changing`. */
 function usePolling(tick: () => void, changing: boolean) {
   useEffect(() => {
     const id = window.setInterval(tick, changing ? CHECK_CHANGING_MS : CHECK_EVERY_MS)
@@ -77,36 +50,26 @@ function usePolling(tick: () => void, changing: boolean) {
 
 const useInstances = readList('ec2', 'EC2', () => client!.models.Ec2Instance.observeQuery(paged()), mapRows(toInstance))
 const useApps = readList('amplifyApps', 'Amplify', () => client!.models.AmplifyApp.observeQuery(paged()), mapRows(toAmplifyApp))
-const useCosts = readList(
-  'awsCost', 'Cost', () => client!.models.AwsCost.observeQuery(paged()),
-  (rows: Schema['AwsCost']['type'][]) => rows.filter(r => r.id === 'current').map(toCostSnapshot),
+const useCosts = readList('awsCost', 'Cost', () => client!.models.AwsCost.observeQuery(paged()), (rows: Schema['AwsCost']['type'][]) =>
+  rows.filter((r) => r.id === 'current').map(toCostSnapshot),
 )
 
 function useBackendAws(): AwsApi {
   const resumed = useResumeCount()
-  const instances = useInstances(rows => rows.map(toInstance))
+  const instances = useInstances((rows) => rows.map(toInstance))
   const apps = useApps()
-  // A saved copy from before project costs existed still shows the rest of the snapshot.
-  const cost = useCosts(rows => rows[0] ? [fromSavedCost(rows[0])] : [])?.[0] ?? null
-
-  // Live checks: on open, on return to the app, and every 30 s while the page is on screen (5 s while one is changing).
+  const cost = useCosts((rows) => (rows[0] ? [fromSavedCost(rows[0])] : []))?.[0] ?? null
   const [check, setCheck] = useState<AwsCheck>({ checkedAt: null, error: null, appsError: null })
   const polling = useRef(false)
+
   const record = useCallback((res: CheckResult | null) => {
-    setCheck((c) =>
-      res
-        ? { checkedAt: new Date(res.checkedAt), error: res.error ?? null, appsError: res.appsError ?? null }
-        : { ...c, error: offline(), appsError: offline() },
-    )
+    setCheck((c) => res ? { checkedAt: new Date(res.checkedAt), error: res.error ?? null, appsError: res.appsError ?? null } : { ...c, error: offline(), appsError: offline() })
   }, [])
 
   const tick = useCallback(() => {
     if (polling.current || document.visibilityState !== 'visible') return
     polling.current = true
-    void checkAws(false).then((res) => {
-      polling.current = false
-      record(res)
-    })
+    void checkAws(false).then((res) => { polling.current = false; record(res) })
   }, [record])
   useEffect(() => {
     tick()
@@ -119,11 +82,9 @@ function useBackendAws(): AwsApi {
   const [refreshNote, setRefreshNote] = useState<string | null>(null)
   const refresh = useCallback(() => {
     if (refreshing) return
-    setRefreshing(true)
-    setRefreshNote(null)
+    setRefreshing(true); setRefreshNote(null)
     void checkAws(true).then((res) => {
-      record(res)
-      setRefreshing(false)
+      record(res); setRefreshing(false)
       if (res?.costs === 'recent') setRefreshNote('Costs were updated in the last 15 minutes.')
       else if (res?.costs === 'failed') setRefreshNote(res.costError ?? "Couldn't load costs.")
     })
@@ -132,10 +93,8 @@ function useBackendAws(): AwsApi {
   return { instances, apps, cost, check, refresh, refreshing, refreshNote, control: controlEc2 }
 }
 
-/** How long a demo instance takes to finish starting or stopping. */
 const DEMO_SETTLE_MS = 6_000
 
-/** Demo mode: generated instances and costs; checks and Refresh just pretend, and actions play out locally. */
 function useLocalAws(): AwsApi {
   const [instances, setInstances] = useState(() => mockInstances(new Date()))
   const [cost] = useState(() => mockCosts(new Date()))
@@ -165,13 +124,9 @@ function useLocalAws(): AwsApi {
 
   const refresh = useCallback(() => {
     setRefreshing(true)
-    window.setTimeout(() => {
-      setCheckedAt(new Date())
-      setRefreshing(false)
-    }, 900)
+    window.setTimeout(() => { setCheckedAt(new Date()); setRefreshing(false) }, 900)
   }, [])
   return { instances, apps, cost, check: { checkedAt, error: null, appsError: null }, refresh, refreshing, refreshNote: null, control }
 }
 
-/** The AWS page's data: EC2 instances and Amplify apps (live) and the account's costs. */
 export const useAws = backendConfigured ? useBackendAws : useLocalAws

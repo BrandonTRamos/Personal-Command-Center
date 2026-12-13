@@ -1,95 +1,68 @@
 const MS_PER_DAY = 86_400_000
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const p2 = (n: number) => (n < 10 ? '0' + n : '' + n)
 
-export function startOfDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
-}
-
-export function addDays(d: Date, n: number): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
-}
-
-/** Local `YYYY-MM-DD`, used as the date key for tasks and events. */
-export function toISODate(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${m}-${day}`
-}
+export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+export const toISODate = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 
 /** Whether `s` is a real calendar day written `YYYY-MM-DD` (not Feb 30, month 13 or another shape). */
 export const isISODate = (s: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s
 
-export function fromISODate(s: string): Date {
-  const [y, m, d] = s.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
+export const fromISODate = (s: string) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
 
 /** Calendar-day index independent of local daylight saving transitions. */
 export const dayNumber = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / MS_PER_DAY
 
-/** Whole days from `from` to `to` (negative if `to` is earlier). */
-export function dayDiff(from: Date, to: Date): number {
-  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / MS_PER_DAY)
-}
+export const dayDiff = (from: Date, to: Date) =>
+  (Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / MS_PER_DAY
 
-/** Monday of the week containing `d`. */
-export function startOfWeek(d: Date): Date {
-  const offset = (d.getDay() + 6) % 7
-  return addDays(startOfDay(d), -offset)
-}
+export const startOfWeek = (d: Date) => addDays(startOfDay(d), -((d.getDay() + 6) % 7))
 
 export function greeting(now: Date): string {
   const h = now.getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', opts)
+export const clockTime = (d: Date) => {
+  const h = d.getHours()
+  return `${h % 12 || 12}:${p2(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`
+}
+export const weekdayShort = (d: Date) => DAY_SHORT[d.getDay()]
+export const weekdayLong = (d: Date) => DAY_LONG[d.getDay()]
+export const monthDay = (d: Date) => `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`
+export const monthLong = (d: Date) => MONTH_LONG[d.getMonth()]
+export const headerDate = (d: Date) => `${DAY_SHORT[d.getDay()]}, ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`
+export const fullDate = (d: Date) => `${DAY_LONG[d.getDay()]}, ${MONTH_LONG[d.getMonth()]} ${d.getDate()}`
+export const longDayTitle = (d: Date) => `${DAY_LONG[d.getDay()]}, ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`
 
-export const clockTime = fmt({ hour: 'numeric', minute: '2-digit' }).format
-const fYear = fmt({ month: 'short', day: 'numeric', year: 'numeric' })
-const fWeekdayShort = fmt({ weekday: 'short' })
-const fWeekdayLong = fmt({ weekday: 'long' })
-const fMonthDay = fmt({ month: 'short', day: 'numeric' })
-const fMonthLong = fmt({ month: 'long' })
-const fFull = fmt({ weekday: 'long', month: 'long', day: 'numeric' })
-const fHeader = fmt({ weekday: 'short', month: 'short', day: 'numeric' })
+const formatShortOrYear = (d: Date, sameYear: boolean) =>
+  sameYear ? monthDay(d) : `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
 
-export const weekdayShort = (d: Date) => fWeekdayShort.format(d)
-export const weekdayLong = (d: Date) => fWeekdayLong.format(d)
-export const monthDay = (d: Date) => fMonthDay.format(d)
-/** Include the year for earlier or later years. */
 export const shortDay = (date: string, today: string) =>
-  (date.slice(0, 4) === today.slice(0, 4) ? fMonthDay : fYear).format(fromISODate(date))
+  formatShortOrYear(fromISODate(date), date.slice(0, 4) === today.slice(0, 4))
 
 /** House dates can also come from older imported rows. Keep the original invalid-date fallback. */
 export function houseDate(date: string, today?: string) {
   const day = new Date(date + 'T12:00:00')
-  return Number.isNaN(day.getTime()) ? 'Invalid Date' : (date.slice(0, 4) === today?.slice(0, 4) ? fMonthDay : fYear).format(day)
+  return Number.isNaN(day.getTime()) ? 'Invalid Date' : formatShortOrYear(day, date.slice(0, 4) === today?.slice(0, 4))
 }
 
-/** "November" */
-export const monthLong = (d: Date) => fMonthLong.format(d)
-/** "Tue, Oct 20" */
-export const headerDate = (d: Date) => fHeader.format(d)
-/** "Tuesday, October 20" */
-export const fullDate = (d: Date) => fFull.format(d)
-/** "Oct 19 – 25, 2026" for the week starting `start`. */
 export function weekRange(start: Date): string {
   const end = addDays(start, 6)
   const endPart = start.getMonth() === end.getMonth() ? String(end.getDate()) : monthDay(end)
   return `${monthDay(start)} – ${endPart}, ${end.getFullYear()}`
 }
-/** "Tuesday, Oct 20" */
-export const longDayTitle = (d: Date) => `${weekdayLong(d)}, ${monthDay(d)}`
 
 /** The same day `months` earlier, clamped to the end of a shorter month (3 months before May 31 is Feb 28). */
 export function monthsBefore(date: string, months: number): string {
-  const [y, m, d] = date.split('-').map(Number)
-  const total = y * 12 + (m - 1) - months
+  const total = +date.slice(0, 4) * 12 + (+date.slice(5, 7) - 1) - months
   const year = Math.floor(total / 12)
   const month = (total % 12) + 1
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`
+  return `${year}-${p2(month)}-${p2(Math.min(+date.slice(8, 10), last))}`
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { FIDELITY_FILE, accountChanged, accountLabel, accountMonthlyDelta, formatAccountDelta, debtRatioLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, kindChangeWarning, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import { FIDELITY_FILE, accountChanged, accountLabel, accountMonthlyDelta, formatAccountDelta, debtRatioLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, kindChangeWarning, netWorthHistory, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
 const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
@@ -422,5 +422,28 @@ describe('formatAccountDelta', () => {
   it('shows only dots when amounts are hidden, with no sign or dollar', () => {
     expect(formatAccountDelta({ amount: -620, tone: 'good' }, true)).toBe('•••• (1M)')
     expect(formatAccountDelta({ amount: 2_180, tone: 'good' }, true)).toBe('•••• (1M)')
+  })
+})
+
+describe('netWorthHistory parity', () => {
+  it('matches netWorthOn across assets, debts, closed accounts, cents, and duplicate-day rows', () => {
+    const accounts = [
+      account({ id: 'a1', name: 'Checking', kind: 'cash' }),
+      account({ id: 'a2', name: 'Old IRA', kind: 'retirement', closedOn: '2026-06-15' }),
+      account({ id: 'd1', name: 'Mortgage', kind: 'debt' }),
+    ]
+    const balances = [
+      balance({ accountId: 'a1', date: '2026-05-01', amount: 1000.1 }),
+      balance({ accountId: 'a1', date: '2026-06-15', amount: 1500.2 }),
+      balance({ accountId: 'a1', date: '2026-06-15', amount: 9999.99 }),
+      balance({ accountId: 'a2', date: '2026-05-01', amount: 5000.05 }),
+      balance({ accountId: 'd1', date: '2026-05-10', amount: 2000.05 }),
+      balance({ accountId: 'gone', date: '2026-05-01', amount: 50000 }),
+    ]
+    const days = ['2026-07-01', '2026-05-01', '2026-05-10', '2026-06-14', '2026-06-15']
+    const history = netWorthHistory(accounts, balances, days)
+    expect(history).toEqual(
+      [...days].sort().map((date) => ({ date, netWorth: netWorthOn(accounts, balances, date).netWorth })),
+    )
   })
 })
