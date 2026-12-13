@@ -25,6 +25,7 @@ function RadarMark() {
 }
 
 type Props = {
+  onClickCapture: React.MouseEventHandler<HTMLElement>
   tab: Page
   go: (page: Page) => void
   unreadBriefings: boolean
@@ -34,7 +35,7 @@ type Props = {
   onSettings: () => void
 }
 
-export function DesktopRail({ tab, go, unreadBriefings, newResearch, sync, onSearch, onSettings }: Props) {
+export function DesktopRail({ onClickCapture, tab, go, unreadBriefings, newResearch, sync, onSearch, onSettings }: Props) {
   return (
     <aside className="dt-side" aria-label="Command Center">
       <RadarMark />
@@ -42,7 +43,7 @@ export function DesktopRail({ tab, go, unreadBriefings, newResearch, sync, onSea
         <SearchIcon size={18} strokeWidth={1.8} />
         <span className="rail-label">Search · {isApple() ? '⌘K' : 'Ctrl K'}</span>
       </button>
-      <nav aria-label="Main">
+      <nav onClickCapture={onClickCapture} aria-label="Main">
         {TABS.map(({ id, label, Icon }) => {
           const dot = (id === 'briefings' && unreadBriefings) || (id === 'notes' && newResearch)
           return (

@@ -1,3 +1,4 @@
+import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import { QuickAdd } from '../components/AddTaskSheet'
 import { CategoryTag } from '../components/CategoryField'
@@ -42,6 +43,7 @@ export function TasksDesktop({
 }: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<TaskTab>('upcoming')
+  const { content: motionRef, onClickCapture } = useTabMotion(filter)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [query, setQuery] = useState('')
   const [notesFor, setNotesFor] = useState<string | null>(null)
@@ -82,7 +84,7 @@ export function TasksDesktop({
 
       <div className="dt-split">
         <section className="tb task-groups" aria-label="Task list">
-          <div className="segmented three task-tabs" role="group" aria-label="Filter">
+          <div onClickCapture={onClickCapture} className="segmented three task-tabs" role="group" aria-label="Filter">
             <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
               Upcoming <span>{open.length}</span>
             </button>
@@ -100,70 +102,72 @@ export function TasksDesktop({
             </button>
           </div>
           <div className="tb-search"><TaskSearch value={query} onChange={setQuery} /></div>
-          {/* Only once every completed task is loaded, so "all" means all. */}
-          {showDone && allCompleted && completed.length > 0 && (
-            <button type="button" className="pill danger" onClick={onClearCompleted}>Delete all completed</button>
-          )}
-          {groups.map(g => (
-            <div key={g.name} className="card task-panel">
-              <h2 aria-label={`${g.name} · ${g.items.length}`}>{g.name} <span>{g.items.length}</span></h2>
-              {g.items.map(t => (
-                <div key={t.id} className="tb-row">
-                  <label className="check">
-                    <input type="checkbox" aria-label={`Complete ${t.title}`} checked={t.done} onChange={() => onToggle(t.id)} />
-                  </label>
-                  <RowOpen onOpen={() => onOpen(t.id)}>
-                    <span className={t.done ? 'done-text' : undefined}><Linkify text={t.title} /></span>
-                    <span className="tb-tagline">
-                      <WaitingTag task={t} now={now} />
-                      {!showWaiting && <FollowUpTag task={t} now={now} />}
-                      <RepeatTag task={t} />
-                      <ReminderTag task={t} />
-                      <CategoryTag task={t} />
-                      {priorityOf(t) === 'normal' ? 'Normal' : <PriorityTag task={t} />}
-                      <span>{sourceOf(t)}</span>
-                      {t.createdAt && <span>Added {addedLabel(t, now)}</span>}
+          <div ref={motionRef} className="task-groups">
+            {/* Only once every completed task is loaded, so "all" means all. */}
+            {showDone && allCompleted && completed.length > 0 && (
+              <button type="button" className="pill danger" onClick={onClearCompleted}>Delete all completed</button>
+            )}
+            {groups.map(g => (
+              <div key={g.name} className="card task-panel">
+                <h2 aria-label={`${g.name} · ${g.items.length}`}>{g.name} <span>{g.items.length}</span></h2>
+                {g.items.map(t => (
+                  <div key={t.id} className="tb-row">
+                    <label className="check">
+                      <input type="checkbox" aria-label={`Complete ${t.title}`} checked={t.done} onChange={() => onToggle(t.id)} />
+                    </label>
+                    <RowOpen onOpen={() => onOpen(t.id)}>
+                      <span className={t.done ? 'done-text' : undefined}><Linkify text={t.title} /></span>
+                      <span className="tb-tagline">
+                        <WaitingTag task={t} now={now} />
+                        {!showWaiting && <FollowUpTag task={t} now={now} />}
+                        <RepeatTag task={t} />
+                        <ReminderTag task={t} />
+                        <CategoryTag task={t} />
+                        {priorityOf(t) === 'normal' ? 'Normal' : <PriorityTag task={t} />}
+                        <span>{sourceOf(t)}</span>
+                        {t.createdAt && <span>Added {addedLabel(t, now)}</span>}
+                      </span>
+                      {taskNotes(t) && <span className="row-sub"><Linkify text={taskNotes(t)} /></span>}
+                    </RowOpen>
+                    <span className="tb-due" data-overdue={isOverdue(t, now)} data-follow-up={showWaiting && followUpOn(t, today, true)}>
+                      <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
+                      {dateColumn(t)}
                     </span>
-                    {taskNotes(t) && <span className="row-sub"><Linkify text={taskNotes(t)} /></span>}
-                  </RowOpen>
-                  <span className="tb-due" data-overdue={isOverdue(t, now)} data-follow-up={showWaiting && followUpOn(t, today, true)}>
-                    <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
-                    {dateColumn(t)}
-                  </span>
-                  <RowActions
-                    title={t.title}
-                    before={
-                      <>
-                        {!t.done && !isWaiting(t) && (
-                          <LaterButton
-                            title={t.title}
-                            label={oneDayLater(t, now).label}
-                            onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
-                          />
-                        )}
-                        <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
-                        <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
-                      </>
-                    }
-                    onEdit={() => onOpen(t.id)}
-                    onDelete={() => onDelete(t.id)}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-          {groups.length === 0 && (allCompleted || !showDone) && (
-            <div className="empty tb-empty">
-              {query.trim()
-                ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
-                : showDone ? 'Nothing completed yet.'
-                  : showWaiting ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
-                    : 'All clear. Nothing coming up.'}
-            </div>
-          )}
-          {showDone && !allCompleted && (
-            <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
-          )}
+                    <RowActions
+                      title={t.title}
+                      before={
+                        <>
+                          {!t.done && !isWaiting(t) && (
+                            <LaterButton
+                              title={t.title}
+                              label={oneDayLater(t, now).label}
+                              onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
+                            />
+                          )}
+                          <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
+                          <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
+                        </>
+                      }
+                      onEdit={() => onOpen(t.id)}
+                      onDelete={() => onDelete(t.id)}
+                    />
+                  </div>
+                ))}
+              </div>
+            ))}
+            {groups.length === 0 && (allCompleted || !showDone) && (
+              <div className="empty tb-empty">
+                {query.trim()
+                  ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
+                  : showDone ? 'Nothing completed yet.'
+                    : showWaiting ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
+                      : 'All clear. Nothing coming up.'}
+              </div>
+            )}
+            {showDone && !allCompleted && (
+              <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
+            )}
+          </div>
         </section>
 
         <aside className="stack-16">

@@ -1,3 +1,4 @@
+import { useTabMotion } from './lib/useTabMotion'
 import { lazy, Suspense, useRef } from 'react'
 import type { AppData } from './App'
 import type { DesktopViews } from './desktop/DesktopApp'
@@ -50,6 +51,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
   const desktopTab = data.page === 'more' ? 'today' : data.page
   const page = desktop ? desktopTab : data.page
   const tab = mobileTabOf(page)
+  const { content: motionRef, onClickCapture } = useTabMotion(page, true)
   // iOS only raises the keyboard for a field focused during the tap itself; this hidden field hands focus to the lazy search box.
   const keyboardRef = useRef<HTMLInputElement>(null)
   const goTo = (next: Page | 'more', day?: string) => { changeTab(next); setOrderFocus(null); setCalendarDay(day) }
@@ -88,7 +90,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
   )
   const back = () => goTo('more')
   const destination = desktop ? { desktop: true } : { onBack: back }
-  const loading = (name: string) => <div className={desktop ? undefined : 'screen'}>Loading {name}…</div>
+  const loading = (name: string) => <div data-tab-loading="" className={desktop ? undefined : 'screen'}>Loading {name}…</div>
   const TodayView = desktop?.TodayDesktop ?? Today
   const taskActions = { tasks, onToggle: toggle, onOpen: setOpenId, onReschedule: moveTask, onSetWaiting: setWaiting }
   const taskList = { ...taskActions, onClearCompleted: () => setClearing(true), allCompleted: taskApi.allCompleted, onLoadCompleted: taskApi.loadCompleted }
@@ -97,10 +99,10 @@ export function AppLayout({ data, panels, desktop }: Props) {
     <SearchContext.Provider value={desktop ? null : openSearch}>
       <div className={desktop ? 'dt-app' : 'app'}>
         {desktop && (
-          <desktop.DesktopRail tab={desktopTab} go={goTo} unreadBriefings={unreadBriefings} newResearch={research.length > 0}
+          <desktop.DesktopRail onClickCapture={onClickCapture} tab={desktopTab} go={goTo} unreadBriefings={unreadBriefings} newResearch={research.length > 0}
             sync={sync} onSearch={openSearch} onSettings={() => setSettingsOpen(true)} />
         )}
-        <main className={desktop ? 'dt-main' : 'main'}>
+        <main ref={motionRef} className={desktop ? 'dt-main' : 'main'}>
           {page === 'today' && (
             <TodayView {...taskActions} events={events} onNavigate={goTo} onAdd={openAdd} onReorder={reorder}
               briefings={briefings.briefings} onOpenBriefing={openBriefing} brief={brief} research={research}
@@ -139,7 +141,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
         </main>
         {!desktop && (
           <>
-            <TabBar active={tab} onChange={next => goTo(next)} dots={{ briefings: unreadBriefings, more: research.length > 0 }} />
+            <TabBar onClickCapture={onClickCapture} active={tab} onChange={next => goTo(next)} dots={{ briefings: unreadBriefings, more: research.length > 0 }} />
             <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
           </>
         )}

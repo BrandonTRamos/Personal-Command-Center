@@ -113,3 +113,6 @@
   .dt-side { overflow-y: auto; scrollbar-width: none; padding-block: 12px; }
   .rail-label { position: fixed; left: 88px; top: 50%; }
 }
+
+/* A page arriving from the left passes behind the fixed rail. */
+.dt-app:has(.dt-main[data-entering]) .dt-side { z-index: 1; }

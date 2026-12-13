@@ -1,3 +1,4 @@
+import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { CalendarIcon, CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, PlusIcon, SettingsIcon } from '../components/Icons'
@@ -40,6 +41,7 @@ export function Today(props: TodayProps) {
   const dayEvents = useMemo(() => eventsOn(allEvents, day, now), [allEvents, day, now])
   const list = useMemo(() => sortTasks(tasksOn(tasks, day, now)), [tasks, day, now])
   const [section, setSection] = useState<'Tasks' | 'Schedule'>('Tasks')
+  const { content: motionRef, onClickCapture } = useTabMotion(section)
   const addLabel = isToday ? 'Add task' : `Add task for ${title}`
   const todayKey = toISODate(now)
   const todayEvents = isToday ? dayEvents : eventsOn(allEvents, now, now)
@@ -102,7 +104,7 @@ export function Today(props: TodayProps) {
           <button type="button" className="day-step-add" aria-label={addLabel} onClick={addTask}><PlusIcon size={15} strokeWidth={2.5} />Add task</button>
         </DayStepper>
 
-        <div className="today-switch" role="group" aria-label="Day view">
+        <div onClickCapture={onClickCapture} className="today-switch" role="group" aria-label="Day view">
           {(['Tasks', 'Schedule'] as const).map((name) => (
             <button key={name} type="button" aria-pressed={section === name} onClick={() => setSection(name)}>
               {name}{name === 'Tasks' && ` ${list.length}`}
@@ -110,7 +112,7 @@ export function Today(props: TodayProps) {
           ))}
         </div>
         {section === 'Tasks' ? (
-          <section className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
+          <section ref={motionRef} className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
             {list.length ? (
               <ReorderList items={list} className="list home-list" enabled onReorder={onReorder}
                 row={(t, reorder) => (
@@ -132,7 +134,7 @@ export function Today(props: TodayProps) {
             <button type="button" className="home-foot" onClick={() => onNavigate('tasks')}>All tasks</button>
           </section>
         ) : (
-          <section className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
+          <section ref={motionRef} className="card home-card" aria-label={`Events ${dayPhrase(day, now)}`}>
             <div className="home-card-head">
               <h3>Schedule</h3>
               <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>Calendar<ChevronRightIcon size={14} /></button>

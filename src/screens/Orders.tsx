@@ -1,3 +1,4 @@
+import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import type { Order, OrderStatus } from '../data/types'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
@@ -29,6 +30,7 @@ export function Orders({ desktop = false, onBack, open }: { desktop?: boolean; o
   const today = toISODate(now)
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [view, setView] = useState<'open' | 'done'>('open')
+  const { content: motionRef, onClickCapture } = useTabMotion(view)
   const [filter, setFilter] = useState<OrderStatus | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
@@ -81,7 +83,7 @@ export function Orders({ desktop = false, onBack, open }: { desktop?: boolean; o
 
         <div className="orders-layout">
           <div className="orders-feed">
-            <div className="segmented destination-tabs" role="group" aria-label="Show">
+            <div onClickCapture={onClickCapture} className="segmented destination-tabs" role="group" aria-label="Show">
               <button type="button" aria-pressed={view === 'open'} onClick={() => setView('open')}>On the way{openCount ? ` · ${openCount}` : ''}</button>
               <button type="button" aria-pressed={view === 'done'} onClick={() => setView('done')}>Done{done.length ? ` · ${done.length}` : ''}</button>
             </div>
@@ -93,39 +95,41 @@ export function Orders({ desktop = false, onBack, open }: { desktop?: boolean; o
               </div>
             )}
 
-            {view === 'open' && openCount > 0 && (
-              <div className="order-tiles" role="group" aria-label="Filter by status">
-                {OPEN_ORDER.map((status) => (
-                  <button key={status} type="button" className="order-tile" data-order-status={status}
-                    aria-pressed={filter === status} disabled={count(status) === 0 && filter !== status}
-                    onClick={() => setFilter((f) => (f === status ? null : status))}>
-                    <strong>{count(status)}</strong><span>{statusLabel(status)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            <div ref={motionRef} className="orders-feed">
+              {view === 'open' && openCount > 0 && (
+                <div className="order-tiles" role="group" aria-label="Filter by status">
+                  {OPEN_ORDER.map((status) => (
+                    <button key={status} type="button" className="order-tile" data-order-status={status}
+                      aria-pressed={filter === status} disabled={count(status) === 0 && filter !== status}
+                      onClick={() => setFilter((f) => (f === status ? null : status))}>
+                      <strong>{count(status)}</strong><span>{statusLabel(status)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
-            {view === 'open' && (shown.length > 0 ? shown.map((group) => (
-              <section key={group.status} aria-label={group.label}>
-                <h2 className="sr-only">{group.label} · {group.orders.length}</h2>
-                <div className="order-list">{group.orders.map(card)}</div>
-              </section>
-            )) : api.ready && (
-              <div className="empty">
-                {filter ? <>Nothing {statusLabel(filter).toLowerCase()} right now. <button type="button" className="link-btn order-show-all" onClick={() => setFilter(null)}>Show all</button></>
-                  : 'Nothing on the way. Tap + to track an order; agents can add them from your email too.'}
-              </div>
-            ))}
+              {view === 'open' && (shown.length > 0 ? shown.map((group) => (
+                <section key={group.status} aria-label={group.label}>
+                  <h2 className="sr-only">{group.label} · {group.orders.length}</h2>
+                  <div className="order-list">{group.orders.map(card)}</div>
+                </section>
+              )) : api.ready && (
+                <div className="empty">
+                  {filter ? <>Nothing {statusLabel(filter).toLowerCase()} right now. <button type="button" className="link-btn order-show-all" onClick={() => setFilter(null)}>Show all</button></>
+                    : 'Nothing on the way. Tap + to track an order; agents can add them from your email too.'}
+                </div>
+              ))}
 
-            {view === 'done' && (done.length > 0 ? (
-              <div className="order-list">
-                {done.map((order) => desktop ? card(order) : (
-                  <SwipeRow key={order.id} className="order-swipe-content" left={{ label: 'Delete', onSwipe: () => setDeleteId(order.id) }}>
-                    {card(order)}
-                  </SwipeRow>
-                ))}
-              </div>
-            ) : api.ready && <div className="empty">Orders you mark arrived, returned or cancelled show here.</div>)}
+              {view === 'done' && (done.length > 0 ? (
+                <div className="order-list">
+                  {done.map((order) => desktop ? card(order) : (
+                    <SwipeRow key={order.id} className="order-swipe-content" left={{ label: 'Delete', onSwipe: () => setDeleteId(order.id) }}>
+                      {card(order)}
+                    </SwipeRow>
+                  ))}
+                </div>
+              ) : api.ready && <div className="empty">Orders you mark arrived, returned or cancelled show here.</div>)}
+            </div>
           </div>
           {selected && <DeliveryDetails order={selected} now={now} onArrived={() => markArrived(selected)} />}
         </div>
