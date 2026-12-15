@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-15
+
+### Changed
+- House now opens to one Maintenance tab on phone and desktop. See urgent jobs first, expand Needs dates for unscheduled work, or filter the list to find undated or archived jobs.
+
 ## 2026-12-14
 
 ### Changed

@@ -32,11 +32,6 @@ export function seasonalRhythm(groups: MaintenanceGroup[], today: string): Seaso
   return { label: 'Schedule coverage', done: scheduled, total: active.length, percent: percentOf(scheduled, active.length) }
 }
 
-export function houseSetupPrompt(sections: Sections): string | null {
-  const n = sections.needsScheduling.length
-  return n ? `${n} ${n === 1 ? 'job needs a date' : 'jobs need dates'}` : null
-}
-
 const rowVendor = (group: MaintenanceGroup, task: Task, vendors: Vendor[]) => bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
 
 export function rowCallVendor(group: MaintenanceGroup, vendors: Vendor[]): Vendor | null {
@@ -77,10 +72,10 @@ export function historyMonths(history: Task[]) {
   return [...months]
 }
 
-export type ChecklistFilter = 'active' | 'needs' | 'archived'
-export type ChecklistChip = { id: ChecklistFilter; label: string; count: number | null }
+export type MaintenanceFilter = 'active' | 'needs' | 'archived'
+export type MaintenanceChip = { id: MaintenanceFilter; label: string; count: number | null }
 
-export function checklistFilterChips(groups: MaintenanceGroup[], sections: Sections): ChecklistChip[] {
+export function maintenanceFilterChips(groups: MaintenanceGroup[], sections: Sections): MaintenanceChip[] {
   const archived = groups.filter((g) => g.archived).length
   return [
     { id: 'active', label: 'Active', count: groups.length - archived },

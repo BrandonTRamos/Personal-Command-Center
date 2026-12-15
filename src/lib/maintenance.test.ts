@@ -275,7 +275,7 @@ describe('a House job waiting on someone', () => {
     expect(tasksOn(regularTasks([waiting]), followUpDay, followUpDay).map(t => t.id)).toEqual([waiting.id])
     expect(waitingGroups(regularTasks([waiting]), '2026-11-23')[0].items.map(t => t.id)).toEqual([waiting.id])
   })
-  it('still shows in House Upcoming under its due date, with its waiting line', () => {
+  it('still shows in House Maintenance under its due date, with its waiting line', () => {
     expect(maintenanceSections([waiting], '2026-11-20').overdue.map(g => g.current?.id)).toEqual([waiting.id])
     expect(waitingLabel(waiting, now)).toBe('Waiting on Lawn Doctor · 3 days')
   })

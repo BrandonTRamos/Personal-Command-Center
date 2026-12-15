@@ -9,7 +9,7 @@ import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { fromISODate, isISODate, monthDay, toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
 import { MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, sectionsForGroups, missingJobs, type MaintenanceGroup } from '../lib/maintenance'
-import { agendaRow, checklistFilterChips, historyMonths, houseSetupPrompt, rowCallVendor, seasonalRhythm, type ChecklistFilter } from '../lib/houseView'
+import { agendaRow, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm, type MaintenanceFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
@@ -24,8 +24,8 @@ import './house-orders.css'
 import '../house.css'
 import { SearchButton } from '../components/SearchButton'
 
-type View = 'upcoming' | 'checklist' | 'history' | 'home'
-const VIEWS: [View, string][] = [['home', 'Home'], ['upcoming', 'Upcoming'], ['checklist', 'Checklist'], ['history', 'History']]
+type View = 'maintenance' | 'history' | 'home'
+const VIEWS: [View, string][] = [['home', 'Home'], ['maintenance', 'Maintenance'], ['history', 'History']]
 
 type Props = {
   api: TaskApi
@@ -45,9 +45,10 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
   const sections = useMemo(() => sectionsForGroups(groups, today), [groups, today])
   const history = useMemo(() => historyMonths(maintenanceHistory(api.tasks)), [api.tasks])
-  const [view, setView] = useState<View>('upcoming')
+  const [view, setView] = useState<View>('maintenance')
   const { content: motionRef, onClickCapture } = useTabMotion(view)
-  const [filter, setFilter] = useState<ChecklistFilter>('active')
+  const [filter, setFilter] = useState<MaintenanceFilter>('active')
+  const [showUndated, setShowUndated] = useState(false)
   const [chosenId, setChosenId] = useState<string | null>(null)
   // Opened from a booked push: that Job's details, once it's in the list (it may still be loading), until the next pick.
   const notified = openJobId ? maintenanceOpenTarget(groups, openJobId) : null
@@ -71,7 +72,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const vendorList = useMemo(() => sortVendors(vendors.vendors), [vendors.vendors])
   const vendorJobs = (vendor: Vendor) => jobsUsingVendor(groups, vendor.id)
   const missing = useMemo(() => missingJobs(groups), [groups])
-  const active = groups.filter(g => !g.archived)
+  const archived = groups.filter(g => g.archived)
   const openTask = api.tasks.find(t => t.id === openId)
   const selectedGroup = openTask && groups.find(g => g.id === openTask.maintenanceId)
 
@@ -105,13 +106,10 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
     </section>
   )
   const rhythm = seasonalRhythm(groups, today)
-  const setupPrompt = houseSetupPrompt(sections)
   const scheduleNext = () => {
-    setView('checklist')
     setFilter(sections.needsScheduling.length ? 'needs' : 'active')
     titleRef.current?.scrollIntoView({ block: 'nearest' })
   }
-  const checklist = filter === 'archived' ? groups.filter(g => g.archived) : filter === 'needs' ? sections.needsScheduling : active
   const onComplete = (task: Task) => { setJustDone(task); setOpenId(null) }
   const detailProps = openTask && selectedGroup ? { task: openTask, group: selectedGroup, api, homeFacts: homeFacts.facts, vendors: vendors.vendors, onComplete, onCurrent: setOpenId } : null
 
@@ -121,30 +119,51 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
       {!desktop && onBack && <div className="destination-back"><button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}><ChevronLeftIcon size={20} />More</button><SearchButton /></div>}
       <header className="house-header destination-header">
         <h1 ref={titleRef}>House</h1>
-        {groups.length > 0 && (view === 'upcoming' || view === 'checklist') && (
+        {groups.length > 0 && view === 'maintenance' && (
           <button type="button" className="btn house-schedule" onClick={scheduleNext}><CalendarIcon />Schedule</button>
         )}
       </header>
       <div className="house-feed">
         {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: {MAINTENANCE_JOB_COUNT} jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : `Import ${MAINTENANCE_JOB_COUNT} maintenance items`}</button><small>Spring and fall jobs start on April 1 and October 1. Schedule the rest when you’re ready.</small></section> : <>
-          <div onClickCapture={onClickCapture} className="segmented house-tabs destination-tabs" role="group" aria-label="Maintenance view">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
+          <div onClickCapture={onClickCapture} className="segmented three house-tabs destination-tabs" role="group" aria-label="Maintenance view">{VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}</div>
           {missing > 0 && <div className="house-partial" role="status"><span>{MAINTENANCE_JOB_COUNT - missing} of {MAINTENANCE_JOB_COUNT} imported.</span><button type="button" className="btn ghost" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : 'Import remaining items'}</button></div>}
           <div ref={motionRef}>
-            {view === 'upcoming' && <>
-              {list('Needs attention', [...sections.overdue, ...sections.today])}
-              {list('Coming up', sections.coming)}
-              {!sections.overdue.length && !sections.today.length && !sections.coming.length && !sections.pending.length &&
-                <p className="house-empty">{active.length ? 'No jobs scheduled yet.' : 'No active jobs. Restore jobs from Checklist.'}</p>}
-              {sections.pending.length > 0 && <section className="house-group"><h2>Next occurrence</h2><div className="house-list">{sections.pending.map(g => <div key={g.id} className="house-pending"><strong>{(g.history[0] ?? g.root).title}</strong><p>{(g.history[0] ?? g.root).maintenanceError ?? 'Completion recorded. Waiting for its next occurrence.'}</p><button type="button" className="btn" onClick={() => void api.maintenance.retry((g.history[0] ?? g.root).id)}>Retry next occurrence</button></div>)}</div></section>}
-              <div className="house-progress">
-                {setupPrompt && <button type="button" className="link-btn house-setup" onClick={scheduleNext}>{setupPrompt} →</button>}
-                {rhythm && <span>{rhythm.label} · {rhythm.done} of {rhythm.total} {rhythm.label === 'Schedule coverage' ? 'scheduled' : 'done'}</span>}
+            {view === 'maintenance' && <>
+              <div className="house-filters" role="group" aria-label="Maintenance filter">
+                {maintenanceFilterChips(groups, sections).map(chip => (
+                  <button key={chip.id} type="button" className="house-filter" aria-pressed={filter === chip.id} onClick={() => setFilter(chip.id)}>
+                    {chip.label}{chip.count != null && <> <span className="house-filter-count">{chip.count}</span></>}
+                  </button>
+                ))}
               </div>
-            </>}
-            {view === 'checklist' && <>
-              <div className="house-filters" role="group" aria-label="Checklist filter">{checklistFilterChips(groups, sections).map(chip => <button key={chip.id} type="button" className="house-filter" aria-pressed={filter === chip.id} onClick={() => setFilter(chip.id)}>{chip.label}{chip.count != null && <> <span className="house-filter-count">{chip.count}</span></>}</button>)}</div>
-              {list(filter === 'archived' ? 'Archived items' : filter === 'needs' ? 'Needs dates' : 'Your checklist', checklist)}
-              {!checklist.length && <p className="house-empty">{filter === 'archived' ? 'No archived items.' : filter === 'needs' ? 'Every active item has a date.' : 'No active items. Restore jobs from Archived.'}</p>}
+              {filter === 'active' && <>
+                {list('Needs attention', [...sections.overdue, ...sections.today])}
+                {list('Coming up', sections.coming)}
+                {sections.pending.length > 0 && <section className="house-group">
+                  <h2>Next occurrence</h2>
+                  <div className="house-list">{sections.pending.map(group => {
+                    const task = maintenanceOpenTask(group)
+                    return <div key={group.id} className="house-pending">
+                      {row(group)}
+                      <p>{task.maintenanceError ?? 'Completion recorded. Waiting for its next occurrence.'}</p>
+                      <button type="button" className="btn" onClick={() => void api.maintenance.retry(task.id)}>Retry next occurrence</button>
+                    </div>
+                  })}</div>
+                </section>}
+                {sections.needsScheduling.length > 0 && <section className="house-group">
+                  <h2>
+                    <button type="button" className="house-undated" aria-expanded={showUndated} onClick={() => setShowUndated(!showUndated)}>
+                      Needs dates <span>{sections.needsScheduling.length}</span><ChevronRightIcon size={18} />
+                    </button>
+                  </h2>
+                  {showUndated && <div className="house-list">{sections.needsScheduling.map(row)}</div>}
+                </section>}
+                {rhythm
+                  ? <p className="house-progress">{rhythm.label} · {rhythm.done} of {rhythm.total} {rhythm.label === 'Schedule coverage' ? 'scheduled' : 'done'}</p>
+                  : <p className="house-empty">No active jobs. Restore jobs from Archived.</p>}
+              </>}
+              {filter === 'needs' && (list('Needs dates', sections.needsScheduling) || <p className="house-empty">Every active job has a date.</p>)}
+              {filter === 'archived' && (list('Archived jobs', archived) || <p className="house-empty">No archived jobs.</p>)}
             </>}
             {view === 'history' && (history.length ? history.map(([month, entries]) => (
               <section key={month} className="house-group">
