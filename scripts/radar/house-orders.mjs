@@ -20,7 +20,7 @@ async function house(page, current) {
   await views.waitFor()
   if (current) {
     assert.equal(await page.locator('.maintenance-details').count(), 0)
-    await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
+    assert.doesNotMatch(await page.locator('.house-feed').innerText(), /(?:Fall|Spring) upkeep|Schedule coverage/)
   }
   for (const name of current ? ['Home', 'History', 'Maintenance'] : ['Upcoming', 'Home', 'History', 'Checklist']) {
     await button(views, name).click()
@@ -193,8 +193,8 @@ async function scheduleCoverage(open, current) {
   const { page } = await open({ width: 390, theme: 'dark' })
   await visit(page, 'House')
   await button(page, 'Import 27 maintenance items').click()
-  await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
   if (current) await button(page, /^Later\b/).click()
+  else await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
   // Four jobs keep their Fall anchor. The fifth already has a booked appointment.
   const fall = button(page, /Oct 1, 2027|Chimney check/)
   for (let n = 5; n > 0; n--) {
@@ -204,7 +204,11 @@ async function scheduleCoverage(open, current) {
     await button(page, 'Archive item').click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
   }
-  await page.getByText('Schedule coverage · 5 of 22 scheduled').waitFor()
+  if (current) {
+    await button(page, /^Active\s*22$/).waitFor()
+    await button(page, /^Archived\s*5$/).waitFor()
+    assert.doesNotMatch(await page.locator('.house-feed').innerText(), /(?:Fall|Spring) upkeep|Schedule coverage/)
+  } else await page.getByText('Schedule coverage · 5 of 22 scheduled').waitFor()
   await page.close()
 }
 

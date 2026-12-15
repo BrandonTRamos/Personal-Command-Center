@@ -25,7 +25,6 @@
 .house-toggle span { color:var(--text-2); font-size:14px; font-weight:600; }
 .house-toggle svg { margin-left:auto; color:var(--text-2); }
 .house-toggle[aria-expanded=true] svg { transform:rotate(90deg); }
-.house-progress { margin:16px 1px 0; font-size:12.5px; color:var(--text-2); text-align:right; }
 .house .house-filter[aria-pressed=true] { color:var(--accent); background:var(--tab-pill); }
 .house-home-add.link-btn { display:inline-flex; align-items:center; margin-left:auto; padding:0 2px; gap:4px; font-size:13px; }
 .house-home .house-group { margin-top:12px; }
@@ -45,7 +44,7 @@
 .house-desktop .house-job .house-row-body { flex-direction:row; align-items:center; gap:20px; justify-content:space-between; }
 .house-desktop .house-job .house-row-body span { text-align:right; max-width:44%; }
 .house-desktop .house-date { width:126px; margin-right:8px; }
-.house-desktop :is(.house-row-body > span,.house-value,.house-date,.house-progress,.link-btn) { font-size:14px; }
+.house-desktop :is(.house-row-body > span,.house-value,.house-date,.link-btn) { font-size:14px; }
 .house-desktop .house-row-body strong { font-size:16px; }
 .house-desktop .house-import { max-width:570px; }
 @media(max-width:360px) {

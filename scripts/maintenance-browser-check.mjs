@@ -110,7 +110,7 @@ try {
   assert.equal(await undated.getAttribute('aria-expanded'), 'false')
   assert.match(await undated.innerText(), /17/)
   assert.equal(await page.locator('.maintenance-details, .house-home, .house-hero').count(), 0)
-  assert.match(await page.locator('.house-progress').innerText(), /upkeep · 0 of 5 done/)
+  assert.doesNotMatch(await page.locator('.house-feed').innerText(), /(?:Fall|Spring) upkeep|Schedule coverage/)
   assert.equal(await page.getByRole('button', { name: 'Schedule', exact: true }).count(), 0)
   assert.equal(await later.getAttribute('aria-expanded'), 'false')
   assert.equal(await page.locator('.house-month').count(), 0)

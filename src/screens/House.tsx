@@ -9,7 +9,7 @@ import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { fromISODate, isISODate, monthDay, toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
 import { DUE_SOON_DAYS, MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, sectionsForGroups, missingJobs, type MaintenanceGroup } from '../lib/maintenance'
-import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm, type MaintenanceFilter } from '../lib/houseView'
+import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor, type MaintenanceFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
@@ -107,7 +107,6 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
       <div className="house-list">{items.map(row)}</div>
     </section>
   )
-  const rhythm = seasonalRhythm(groups, today)
   const sectionToggle = (label: string, count: number, expanded: boolean, setExpanded: (value: boolean) => void) => (
     <h2>
       <button type="button" className="house-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -165,9 +164,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
                   {sectionToggle('Needs dates', sections.needsScheduling.length, showUndated, setShowUndated)}
                   {showUndated && <div className="house-list">{sections.needsScheduling.map(row)}</div>}
                 </section>}
-                {rhythm
-                  ? <p className="house-progress">{rhythm.label} · {rhythm.done} of {rhythm.total} {rhythm.label === 'Schedule coverage' ? 'scheduled' : 'done'}</p>
-                  : <p className="house-empty">No active jobs. Restore jobs from Archived.</p>}
+                {archived.length === groups.length && <p className="house-empty">No active jobs. Restore jobs from Archived.</p>}
               </>}
               {filter === 'needs' && (list('Needs dates', sections.needsScheduling) || <p className="house-empty">Every active job has a date.</p>)}
               {filter === 'archived' && (list('Archived jobs', archived) || <p className="house-empty">No archived jobs.</p>)}
