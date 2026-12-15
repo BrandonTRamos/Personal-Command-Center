@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-15
 
 ### Changed
+- House now shows overdue jobs, today’s jobs and the next 14 days up front. Expand Later to see future work by month. The Schedule shortcut is gone. Open a job to set its date.
 - House now opens to one Maintenance tab on phone and desktop. See urgent jobs first, expand Needs dates for unscheduled work, or filter the list to find undated or archived jobs.
 
 ## 2026-12-14

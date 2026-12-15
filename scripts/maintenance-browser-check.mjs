@@ -102,11 +102,25 @@ try {
   assert.equal(await tab('Maintenance').getAttribute('aria-pressed'), 'true')
   assert.equal(await chip('Active').getAttribute('aria-pressed'), 'true')
   assert.match(await chip('Active').innerText(), /27/)
+  const later = page.getByRole('heading').getByRole('button', { name: /^Later/ })
+  const openLater = async () => {
+    if (await later.getAttribute('aria-expanded') === 'false') await later.click()
+  }
   const undated = page.getByRole('heading').getByRole('button', { name: /^Needs dates/ })
   assert.equal(await undated.getAttribute('aria-expanded'), 'false')
   assert.match(await undated.innerText(), /17/)
   assert.equal(await page.locator('.maintenance-details, .house-home, .house-hero').count(), 0)
   assert.match(await page.locator('.house-progress').innerText(), /upkeep · 0 of 5 done/)
+  assert.equal(await page.getByRole('button', { name: 'Schedule', exact: true }).count(), 0)
+  assert.equal(await later.getAttribute('aria-expanded'), 'false')
+  assert.equal(await page.locator('.house-month').count(), 0)
+  const soon = page.locator('.house-group').filter({ has: page.getByRole('heading', { name: 'Next 14 days' }) })
+  assert.equal(await soon.getByText(chimney, { exact: true }).count(), 1)
+  const laterDates = ['04-01', '10-01'].map(nextAnchor).filter(date => date > plusDays(14)).sort()
+  const monthName = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  await later.click()
+  assert.deepEqual(await page.locator('.house-month h3').allInnerTexts(), laterDates.map(monthName))
+  assert.equal(await undated.getAttribute('aria-expanded'), 'false')
   const rows = await page.locator('.house-row').allInnerTexts()
   assert.equal(rows.length, 10, 'The 10 Spring and Fall jobs are scheduled on import')
   // The demo books one Fall job three days from now. The AC service keeps its Spring date.
@@ -266,7 +280,7 @@ try {
   await closeSheet()
   assert.match(await row(seasonal).innerText(), new RegExp(anchorDate('04-01')))
 
-  await page.locator('.house-schedule').click()
+  await chip('Needs dates').click()
   assert.equal(await chip('Needs dates').getAttribute('aria-pressed'), 'true')
   assert.equal(await page.locator('.house-row').count(), 17)
   assert.equal(await page.locator('.house-group h2').first().innerText(), 'Needs dates')
@@ -314,6 +328,9 @@ try {
   await page.getByText('No completions recorded yet.', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
+  assert.equal(await row(alarm).count(), 0, 'A postponed job more than 14 days away leaves the visible list')
+  await openLater()
+  assert.equal(await page.locator('.house-month').filter({ has: row(alarm) }).locator('h3').innerText(), monthName(plusDays(25)))
   assert.match(await row(alarm).innerText(), new RegExp(rowDate(plusDays(25))))
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 0, 'A postponed job is not added to service history')
@@ -395,6 +412,7 @@ try {
   assert.match(await booking().innerText(), /Getting someone in\?/, 'Postponing a Booked job clears the booking')
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
+  await openLater()
   await row('Air conditioning service').click()
   await expand('Booking & waiting')
   await booking().getByRole('button', { name: 'Clear booking', exact: true }).click()
@@ -441,6 +459,7 @@ try {
   assert.match(await page.locator('.task-row').filter({ hasText: chimney }).innerText(), /· 10 AM/)
 
   await openHouse()
+  await openLater()
   await row(alarm).click()
   await page.getByRole('button', { name: 'Mark done', exact: true }).click()
   await closeSheet()
@@ -573,9 +592,12 @@ try {
       await page.emulateMedia({ colorScheme: theme })
       assert.equal(await tab('Maintenance').getAttribute('aria-pressed'), 'true')
       assert.equal(await chip('Active').getAttribute('aria-pressed'), 'true')
+      await openLater()
       await undated.click()
       assert.equal(await page.locator('.house-job').count(), 27)
       await undated.click()
+      await later.click()
+      assert.equal(await page.locator('.house-month').count(), 0)
       await noOverflow()
       assert.equal(await page.locator('.house-drawer').count(), 0, 'No automatic selection')
       if (width === 1440) {
@@ -613,6 +635,7 @@ try {
         await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Waiting/ }).click()
         await page.getByRole('button', { name: `Waiting details: ${roof}` }).waitFor()
         await nav('House').click()
+        await openLater()
         assert.match(await row(roof).innerText(), /Waiting on Roofer · since today/, 'The Job is waiting')
         await nav('Tasks').click()
         await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Waiting/ }).click()
@@ -621,6 +644,7 @@ try {
         await page.getByRole('button', { name: `Waiting details: ${roof}` }).waitFor({ state: 'detached' })
         await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Upcoming\b/ }).click()
         await nav('House').click()
+        await openLater()
         assert.doesNotMatch(await row(roof).innerText(), /Waiting/, 'Back to open')
         assert.match(await row(dryer).innerText(), /Booked · /, 'Cancelling keeps the booking')
       }
@@ -632,6 +656,7 @@ try {
       }
     }
   }
+  await openLater()
   await row(alarm).click()
   await page.locator('.maintenance-sheet').getByRole('button', { name: 'Mark done', exact: true }).click()
   await tab('History').click()

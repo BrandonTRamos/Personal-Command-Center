@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
 import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
-import { agendaRow, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm } from './houseView'
+import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm } from './houseView'
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
@@ -124,6 +124,28 @@ describe('agendaRow', () => {
     expect(row({ maintenanceArchived: true, bookingState: 'to_book' })).toEqual({ meta: 'DIY', date: 'Archived' })
     const pending = maintenanceGroups([doneOn(seed[0], today)])[0]
     expect(agendaRow(pending, today, now, true).date).toBe('Scheduling next…')
+  })
+})
+
+describe('futureAgenda', () => {
+  it('keeps tomorrow through day 14 visible and groups later jobs in date order by month and year', () => {
+    const dates = ['2027-11-23', '2026-11-23', '2026-11-09', '2026-11-22', '2026-11-26', '2027-01-05', today, null]
+    const tasks = dates.map((due, i) => ({ ...seed[i], due }))
+    const coming = maintenanceSections(tasks, today).coming
+    const { soon, later } = futureAgenda(coming, today)
+    expect(soon).toEqual(coming.slice(0, 2))
+    expect(soon.map(group => group.current?.due)).toEqual(['2026-11-09', '2026-11-22'])
+    expect(later).toEqual([
+      ['November 2026', coming.slice(2, 4)],
+      ['January 2027', [coming[4]]],
+      ['November 2027', [coming[5]]],
+    ])
+  })
+
+  it('moves a later job into the visible list as the day changes', () => {
+    const coming = [job(airFilter, { due: '2026-11-23' })]
+    expect(futureAgenda(coming, today).soon).toEqual([])
+    expect(futureAgenda(coming, '2026-11-09')).toEqual({ soon: coming, later: [] })
   })
 })
 

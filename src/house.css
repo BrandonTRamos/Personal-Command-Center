@@ -1,5 +1,4 @@
 .house-feed { min-width:0; }
-.house-schedule.btn { display:inline-flex; align-items:center; flex:none; gap:7px; min-height:44px; padding:0 15px; background:var(--ink); color:var(--on-ink); border:0; font-size:14px; }
 .house-group { margin-top:20px; overflow-wrap:anywhere; }
 .house-group > h2 { display:flex; align-items:center; margin:0 0 9px; font-size:18px; font-weight:760; letter-spacing:-.55px; }
 .house-list { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--surface-shadow); overflow:hidden; }
@@ -19,10 +18,13 @@
 .house-date:is([data-status=due_today],[data-status=needs_scheduling]) { color:var(--ink); font-weight:700; }
 .house-call-btn { display:grid; place-items:center; width:44px; min-height:44px; }
 .house-call-btn svg { color:var(--link); }
-.house-undated { display:flex; align-items:center; gap:8px; min-height:44px; width:100%; padding:0; background:none; border:0; font:inherit; letter-spacing:inherit; color:inherit; }
-.house-undated span { color:var(--text-2); font-size:14px; font-weight:600; }
-.house-undated svg { margin-left:auto; color:var(--text-2); }
-.house-undated[aria-expanded=true] svg { transform:rotate(90deg); }
+.house .house-fold + .house-fold { border-top:1px solid var(--divider); margin-top:10px; padding-top:10px; }
+.house-month + .house-month { margin-top:18px; }
+.house-month h3 { font-size:14px; font-weight:700; color:var(--text-2); margin:0 0 8px; }
+.house-toggle { display:flex; align-items:center; gap:8px; min-height:44px; width:100%; padding:0; background:none; border:0; font:inherit; letter-spacing:inherit; color:inherit; }
+.house-toggle span { color:var(--text-2); font-size:14px; font-weight:600; }
+.house-toggle svg { margin-left:auto; color:var(--text-2); }
+.house-toggle[aria-expanded=true] svg { transform:rotate(90deg); }
 .house-progress { margin:16px 1px 0; font-size:12.5px; color:var(--text-2); text-align:right; }
 .house .house-filter[aria-pressed=true] { color:var(--accent); background:var(--tab-pill); }
 .house-home-add.link-btn { display:inline-flex; align-items:center; margin-left:auto; padding:0 2px; gap:4px; font-size:13px; }

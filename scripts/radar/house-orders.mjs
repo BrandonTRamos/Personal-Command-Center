@@ -189,11 +189,12 @@ async function fits(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
 
-async function scheduleCoverage(open) {
+async function scheduleCoverage(open, current) {
   const { page } = await open({ width: 390, theme: 'dark' })
   await visit(page, 'House')
   await button(page, 'Import 27 maintenance items').click()
   await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
+  if (current) await button(page, /^Later\b/).click()
   // Four jobs keep their Fall anchor. The fifth already has a booked appointment.
   const fall = button(page, /Oct 1, 2027|Chimney check/)
   for (let n = 5; n > 0; n--) {
@@ -258,7 +259,7 @@ async function capture(open, source) {
 for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline', 'current']) {
   await withDemo(version, async open => {
     if (process.env.COVERAGE) {
-      await scheduleCoverage(open)
+      await scheduleCoverage(open, version === 'current')
       console.log(version, 'Schedule coverage passed')
       return
     }
