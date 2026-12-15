@@ -93,7 +93,6 @@ async function briefActions(page, phone, current) {
 }
 
 async function day(page, phone, current) {
-  const hasDaySwitch = phone && current
   const tasks = region(page, phone ? 'Tasks today' : 'Tasks')
   await button(tasks, 'Notes: Order groceries').click()
   const notes = dialog(page, 'Notes: Order groceries')
@@ -113,9 +112,9 @@ async function day(page, phone, current) {
     await swipe(groceries, -105)
     assert.equal(await fence.count(), 0)
     assert.equal(await groceries.count(), 0)
-    if (hasDaySwitch) await view(page, 'Schedule').click()
+    if (current) await view(page, /^Schedule/).click()
     await swipe(region(page, 'Events today'), -100)
-    if (hasDaySwitch) {
+    if (current) {
       await region(page, 'Events tomorrow').waitFor()
       await view(page, /^Tasks \d+$/).click()
     }
@@ -127,7 +126,7 @@ async function day(page, phone, current) {
   const tomorrow = region(page, phone ? 'Tasks tomorrow' : 'Tasks')
   assert.ok(await button(tomorrow, /^Get quote for fence repair/).isVisible())
   assert.ok(await button(tomorrow, /^Order groceries/).isVisible())
-  if (hasDaySwitch) await view(page, 'Schedule').click()
+  if (current) await view(page, /^Schedule/).click()
   const schedule = region(page, 'Events tomorrow')
   assert.match(await schedule.innerText(), /Farmers market/)
   await button(page, /^Add task/).first().click()
@@ -146,6 +145,7 @@ async function day(page, phone, current) {
   } else {
     assert.equal(await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'), 'https://calendar.google.com')
     await today(page, false).click()
+    if (current) await view(page, /^Tasks/).click()
     await button(tasks, 'All tasks').click()
     await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   }
@@ -211,7 +211,7 @@ async function extraRecords(page) {
 }
 
 async function multiple(page, phone, current) {
-  if (phone && current) await view(page, 'Schedule').click()
+  if (current) await view(page, /^Schedule/).click()
   assert.doesNotMatch(await page.locator('body').innerText(), /Work PTO/)
   assert.match(await region(page, 'Events today').innerText(), /Jake.s birthday/i)
   if (phone) await button(page, '3 events').waitFor()

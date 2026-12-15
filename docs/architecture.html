@@ -435,7 +435,7 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'Your brief appears below Up next on the phone and to its left on desktop. Both use the same card with a completion circle and up to three links per update. The radar tracks open brief items and shrinks when all are clear.',
+    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The radar tracks open brief items and shrinks when all are clear.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_summary on the MCP endpoint with its key.',
@@ -502,14 +502,14 @@ const FEATURES = [
     what: 'On the phone, use the Day Stepper or swipe sideways to change the day shown in Tasks or Schedule. On desktop, use the arrows. Reopening the app returns to today.',
     edges: [], extra: ['pwa'],
     flow: [
-      'Desktop arrows below Up next change the task queue, its progress and Schedule. Up next and the brief stay on today.',
-      'The left column shows Your brief followed by Briefings. On the right, Task queue and Schedule sit side by side at 1200px and wider. Narrower desktops put Schedule below tasks.',
-      'The phone shows one card at a time, starting with Tasks. Switching to Schedule replaces the task list in place. Changing days keeps the selected view and filters the loaded records locally.',
+      'Desktop Today uses one centered column. Up next and Your brief stay on today above the day controls.',
+      'Desktop arrows change the date for Tasks and Schedule. The switch beside the arrows shows the task and event counts for the selected day.',
+      'Both layouts show one card at a time, starting with Tasks. Switching to Schedule replaces the task list in place. Changing days keeps the selected view and filters the loaded records locally.',
       'The stepper\'s pills and arrows come from dayStepperModel (dayView.ts) and set the same day offset the swipe steps, so the two always agree.',
       '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
     ],
-    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/lib/useToday.tsx', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx', 'src/screens/today.css'],
+    files: ['src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/lib/useToday.tsx', 'src/lib/useTabMotion.ts', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx', 'src/screens/today.css'],
   },
   {
     id: 'today-tasks', area: 'Today', name: 'Task checklist & swipe to complete',
@@ -526,7 +526,7 @@ const FEATURES = [
   },
   {
     id: 'latest-briefing', area: 'Today', name: 'Latest briefing card',
-    what: 'The preview below the selected day view on the phone or Your brief on desktop opens the newest unread edition.',
+    what: 'The preview below the selected day view opens the newest unread edition on both layouts.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: ['Reads the Briefing list the Briefings tab already loads.'],
     files: ['src/components/BriefingParts.tsx'],
