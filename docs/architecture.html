@@ -572,7 +572,7 @@ const FEATURES = [
   // House
   {
     id: 'home-maintenance', area: 'House', name: 'Home care, scheduling & service history',
-    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Phone: More > House; desktop: House in the sidebar. The tabs run left to right: Home, Upcoming, Checklist, History. Upcoming opens by default. The header says how many jobs are active and what needs doing ("27 active jobs · 4 need dates"), and Upcoming opens with a Spring or Fall progress bar for the season and a button to the jobs that still need a first date.',
+    what: 'Import the 27 maintenance jobs once, schedule work, postpone it, mark it done, and keep its service history. Due jobs also appear in Today and Tasks. Open House through More on phones or the desktop sidebar. Home, Upcoming, Checklist and History share one column. Upcoming opens first with overdue and due-today jobs under Needs attention, followed by Coming up.',
     edges: ['pwa>appsync', 'agents>mcp', 'mcp>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'Scoped MCP tools read and create House jobs, edit schedules and details, record, undo, archive, restore or retry work, and postpone jobs (postpone_house) through the same maintenance operations.',
@@ -584,11 +584,11 @@ const FEATURES = [
       'Intervals run from actual completion; seasonal jobs retain their annual anchor and come due once per season: the next one is on the first anchor date after both its season\'s anchor (the next anchor on or after the completed due date if at most 90 days ahead, else the latest one on or before it) and the completion day, so a job booked or moved before its anchor day still comes back next year and one postponed past it, however far, comes back on the next anchor still ahead (maintenanceSuccessor, shared by the app, task-repeat and house_action). Unknown multi-year intervals keep the next occurrence undated.',
       'App and stream create the same deterministic successor. Conditional mutations protect concurrent completion and Undo; subscriptions stay live.',
       'The root owns archive state. Archiving keeps history; cleanup and completed-task clearing retain every maintenance completion.',
-      'Each House view shows the current month and an illustrated summary with Seasonal rhythm or Schedule coverage. Desktop previews Home facts and Vendors above the default Job until a Job is selected. The editor still uses the same Task as Today and Tasks.',
-      'The header line (houseSummary), the hero\'s headline (houseHero) and its seasonal rhythm (seasonalRhythm: this season\'s active Spring or Fall jobs with a completion since Jan 1 / Jul 1 whose occurrence belongs to this season by the same rule as scheduling, so last season\'s finished late doesn\'t count; schedule coverage when none of the season is active; the hero has a green border only with nothing overdue, due today or needing a first date) are worked out on the device from the same job list, in src/lib/houseView.ts. So are each job row\'s pills (rowStatusPills: Overdue, Booked, an agent\'s booking or To book, due, waiting, DIY / Pro), the line under its title (rowMetaLine: the booked or usual vendor, else a matching home fact from rowHomeFactHint) and its Call button (rowCallVendor: the booked or usual vendor with a phone number, not while an agent arranges the booking), and Checklist\'s filter chips with their live counts (checklistFilterChips: All active, Needs dates, Archived).',
+      'Select a job or open a notification to see its details in a bottom sheet on phones or a right drawer on desktop. Expand sections for instructions, bookings, waiting, scheduling, service records and archiving. The same Task powers Today and Tasks.',
+      'The app derives agenda dates, booking and waiting labels, vendor call links, checklist counts and monthly service history locally. The Upcoming footer links to undated jobs and counts completed jobs for the current season, falling back to schedule coverage when no seasonal jobs are active.',
       'The DIY / Pro label (maintenanceWho) is changed on the open occurrence (job sheet, or update_house who) and carried to the next by the successor; completed occurrences keep theirs. Two imported mixed labels ("DIY or Pro", "DIY check; Pro if problems") show as-is until DIY or Pro is picked.',
     ],
-    files: ['src/screens/House.tsx', 'src/house.css', 'src/screens/house-orders.css', 'src/lib/houseView.ts', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts'],
+    files: ['src/screens/House.tsx', 'src/house.css', 'src/screens/house-orders.css', 'src/lib/houseView.ts', 'src/components/MaintenanceSheet.tsx', 'src/components/MaintenanceDetails.tsx', 'src/components/MaintenancePostpone.tsx', 'src/components/MaintenanceSheet.tsx', 'src/lib/maintenance.ts', 'src/lib/maintenanceStore.ts', 'src/lib/maintenanceMutation.ts', 'src/lib/useTasks.ts', 'amplify/functions/mcp/house.ts'],
   },
   {
     id: 'home-profile', area: 'House', name: 'Home profile (Home facts)',
@@ -598,14 +598,14 @@ const FEATURES = [
       'The app keeps a live list of HomeFact rows (useHomeFacts, started in App so a job opened from Today or Tasks has them too), saved on the device for a quick and offline start.',
       'The sheet checks a fact with checkHomeFact: label, value and area required and length-capped, the area spelled like an existing Job area when only the case differs, and a second fact with the same label and area refused.',
       'Adds, edits and removals show at once (useOptimisticList); a failed save puts the list back and shows the red message.',
-      'MaintenanceDetails lists factsForArea for the job\'s area, on the phone sheet and the desktop panel.',
+      'MaintenanceDetails lists factsForArea for the job\'s area, on the phone sheet and the desktop drawer.',
       'Agents (each tool its own key permission): get_home_profile returns every fact grouped by area with its id and addedBy; save_home_fact adds one (tagged with the agent), edits one by id (only the given fields) or removes one by id, through the same checkHomeFact rules. A duplicate is refused with the existing fact\'s id.',
     ],
     files: ['src/lib/homeFacts.ts', 'src/lib/useHomeFacts.ts', 'src/components/HomeFactSheet.tsx', 'src/screens/House.tsx', 'src/components/MaintenanceDetails.tsx', 'amplify/functions/mcp/homeProfile.ts', 'amplify/data/resource.ts'],
   },
   {
     id: 'house-vendors', area: 'House', name: 'Vendors',
-    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Tap the number to call or the address to email. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Agents read them with get_home_profile and add, edit or remove them with save_vendor. Phone: House > Home (its own tab); desktop: House > Home.',
+    what: 'House > Home lists Vendors under the Home facts: the companies and people hired for home upkeep, with name, phone, email, what they do and notes. Use the phone or mail icon to contact a vendor. Add, edit and remove them (removal asks first); a Vendor an agent added shows its name. Agents read them with get_home_profile and add, edit or remove them with save_vendor. Phone: House > Home (its own tab); desktop: House > Home.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'The app keeps a live list of Vendor rows (useVendors, started in App), saved on the device for a quick and offline start.',
@@ -644,7 +644,7 @@ const FEATURES = [
   },
   {
     id: 'house-booking', area: 'House', name: 'Booking a Vendor for a job',
-    what: 'Any House job, DIY or Pro, can be marked To book (with a Booker, you or the agent, and a Vendor, defaulting to the usual one) and then Booked with an appointment date and time, which becomes the job\'s due date and time, so it isn\'t overdue while booked and shows on Today that day. Clear booking keeps the date. House rows and the job\'s details show To book or Booked with the Vendor, the Booker and the appointment. Agents do the same with book_house once Brandon says yes, and see each job\'s booking and waiting in get_house. Demo mode has one of each.',
+    what: 'Any House job, DIY or Pro, can be marked To book (with a Booker, you or the agent, and a Vendor, defaulting to the usual one) and then Booked with an appointment date and time, which becomes the job\'s due date and time, so it isn\'t overdue while booked and shows on Today that day. Clear booking keeps the date. House rows show booking status and time. Job details include the Vendor, Booker and appointment. Agents do the same with book_house once Brandon says yes, and see each job\'s booking and waiting in get_house. Demo mode has one of each.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'dynamodb>taskRepeat', 'taskRepeat>appsync', 'agents>mcp', 'mcp>keysTable', 'mcp>appsync'],
     flow: [
       'bookingPatch (booking.ts) checks the change and bookMaintenance writes bookingState, booker, bookingVendorId, bookingBy (the agent, unset for an app change) and bookingAt on the open occurrence, version-checked; Booked also sets due and dueTime and ends any Waiting on. Archived jobs are refused.',

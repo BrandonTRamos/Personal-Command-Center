@@ -20,9 +20,13 @@ const openHouse = async () => {
   assert.equal(await nav(/^More\b/).getAttribute('aria-current'), 'page', 'More stays selected on House')
 }
 const tab = name => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
-// Checklist's filter chips carry a live count ("All active 27"), so they're matched by their label alone.
+// Checklist's filter chips carry a live count ("Active 27"), so they're matched by their label alone.
 const chip = label => page.getByRole('group', { name: 'Checklist filter' }).getByRole('button', { name: new RegExp(`^${label}\\s*\\d*$`) })
 const row = title => page.locator('.house-row').filter({ has: page.getByText(title, { exact: true }) })
+const expand = async name => {
+  const summary = page.locator('.maintenance-section > summary').filter({ hasText: name })
+  await summary.click()
+}
 const alarm = 'Test smoke and carbon monoxide alarms'
 const chimney = 'Chimney check (if you have a fireplace)'
 const dryer = 'Clean the dryer vent line all the way outside'
@@ -30,8 +34,8 @@ const booking = () => page.getByRole('region', { name: 'Booking', exact: true })
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
 // Seasonal jobs first come due on the next April 1 / October 1 on or after today.
 const nextAnchor = monthDay => `${today.slice(5) <= monthDay ? today.slice(0, 4) : Number(today.slice(0, 4)) + 1}-${monthDay}`
-// A row pill's date: "Dec 9", with the year only when it isn't this year's.
-const pillDate = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(iso.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
+// A row's date: "Dec 9", with the year only when it isn't this year's.
+const rowDate = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(iso.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })
 const plusDays = days => new Date(Date.parse(today + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
 const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
 const closeSheet = async () => page.getByRole('dialog', { name: 'Maintenance details' }).waitFor({ state: 'hidden' })
@@ -93,35 +97,38 @@ try {
   await page.goto(base)
   await openHouse()
   await page.getByRole('button', { name: 'Import 27 maintenance items', exact: true }).click()
-  await page.locator('.house-setup-pill').filter({ hasText: '17 jobs need a first date' }).waitFor()
-  assert.match(await page.locator('.house-hero').innerText(), /first date/)
-  assert.equal(await page.locator('.house-hero').getAttribute('data-clear'), 'false', 'No all-clear edge while jobs still need a first date')
+  await page.locator('.house-setup').filter({ hasText: '17 jobs need dates' }).waitFor()
+  assert.equal(await page.locator('.maintenance-details, .house-home, .house-hero').count(), 0)
+  assert.match(await page.locator('.house-progress').innerText(), /upkeep · 0 of 5 done/)
   const rows = await page.locator('.house-row').allInnerTexts()
   assert.equal(rows.length, 10, 'The 10 Spring and Fall jobs are scheduled on import')
-  // The demo books one Fall job (the chimney check, 3 days from now at 9 AM) and marks the AC service To book; a
-  // booking's pill takes the place of the Due pill.
-  assert.equal(rows.filter(text => text.includes('Spring') && text.includes(`Due ${pillDate(nextAnchor('04-01'))}`)).length, 4)
-  assert.equal(rows.filter(text => text.includes('Fall') && text.includes(`Due ${pillDate(nextAnchor('10-01'))}`)).length, 4)
-  // Rows: the vendor in the meta line, the booking as a pill; a Call link (beside the row's button, not in it) unless an agent is arranging it.
-  assert.match(await row(chimney).innerText(), /Fireplace \/ chimney · Fall · Chimney Sweeps of Maine[\s\S]*Booked · .* · 9 AM[\s\S]*Pro/)
+  // The demo books one Fall job three days from now. The AC service keeps its Spring date.
+  const unbooked = rows.filter(text => !text.includes('Booked ·'))
+  const anchorDate = md => nextAnchor(md) === today ? 'Today' : rowDate(nextAnchor(md))
+  assert.equal(unbooked.filter(text => text.includes(anchorDate('04-01'))).length, 5)
+  assert.equal(unbooked.filter(text => text.includes(anchorDate('10-01'))).length, 4)
+  assert.match(await row(chimney).innerText(), /Booked · 9 AM/)
   assert.equal(await row(chimney).locator('a.house-call-btn').getAttribute('href'), 'tel:5557721200,3')
   assert.equal(await row(chimney).locator('a.house-call-btn').getAttribute('aria-label'), 'Call Chimney Sweeps of Maine, (555) 772-1200 ext. 3')
   assert.equal(await row(chimney).locator('button a').count(), 0, 'The Call link is never inside the row button')
-  assert.match(await row('Air conditioning service').innerText(), /Pine State Heating & Air[\s\S]*House agent booking[\s\S]*Pro/)
+  assert.match(await row('Air conditioning service').innerText(), /House agent booking/)
   assert.equal(await row('Air conditioning service').locator('.house-call-btn').count(), 0, 'No Call button while an agent is arranging it')
-  // The air filter shows the Home fact it depends on.
+  // Facts live in the sheet, keeping dates aligned on the list.
   await tab('Checklist').click()
-  assert.equal(await row('Check the heating/cooling air filter').locator('.house-row-fact').innerText(), 'Filter 16×25×1')
-  assert.equal(await row('Flush the water heater and test its pressure-relief valve').locator('.house-row-fact').innerText(), 'Rheem 50 gal gas')
+  await row('Check the heating/cooling air filter').click()
+  assert.match(await page.locator('.maintenance-home-facts').innerText(), /Furnace filter size\s+16×25×1/)
+  await page.keyboard.press('Escape')
+  await closeSheet()
   await tab('Upcoming').click()
-  assert.equal(await page.locator('.house-group h2').filter({ hasText: 'Overdue' }).count(), 0)
+
+  assert.equal(await page.locator('.house-date[data-status=overdue]').count(), 0)
   const tops = await page.locator('.house-tabs button').evaluateAll(items => items.map(el => el.getBoundingClientRect().top))
   assert.equal(new Set(tops).size, 1, 'Phone view tabs must fit on one row')
   await noOverflow()
 
   // Home view: the demo's facts grouped by area; adding, editing, refusing and removing facts; a Job's details list its area's facts.
   await tab('Home').click()
-  assert.match(await page.getByRole('region', { name: 'Heating & cooling', exact: true }).innerText(), /Furnace filter size\s+16×25×1/)
+  assert.match(await factRow('Furnace filter size').innerText(), /Heating & cooling[\s\S]*16×25×1/)
   assert.match(await factRow('Furnace model').innerText(), /Added by House agent/)
   await page.getByRole('button', { name: 'Add fact', exact: true }).click()
   let factSheet = page.getByRole('dialog', { name: 'New home fact' })
@@ -138,7 +145,7 @@ try {
   await fillFact(factSheet, { value: 'Ecobee3 lite' })
   await factSheet.getByRole('button', { name: 'Save', exact: true }).click()
   await factSheet.waitFor({ state: 'hidden' })
-  assert.match(await page.getByRole('region', { name: 'Heating & cooling', exact: true }).innerText(), /Thermostat\s+Ecobee3 lite/)
+  assert.match(await factRow('Thermostat').innerText(), /Heating & cooling[\s\S]*Ecobee3 lite/)
   await page.screenshot({ path: `${output}/phone-home.png` })
   await tab('Checklist').click()
   await row('Furnace or heat pump service').click()
@@ -191,16 +198,19 @@ try {
   const furnace = 'Furnace or heat pump service'
   await tab('Checklist').click()
   await row(gutters).click()
+  await expand('Schedule & job settings')
   assert.equal(await usualVendor().inputValue(), '')
   assert.deepEqual(await usualVendor().locator('option').allInnerTexts(), ['None', 'Ace Gutters', 'Chimney Sweeps of Maine', 'Lawn Doctor', 'Pine State Heating & Air'])
   await usualVendor().selectOption({ label: 'Ace Gutters' })
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
   await closeSheet()
   await row(furnace).click()
+  await expand('Schedule & job settings')
   await usualVendor().selectOption({ label: 'Pine State Heating & Air' })
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
   await closeSheet()
   await row(furnace).click()
+  await expand('Schedule & job settings')
   assert.match(await page.locator('.maintenance-vendor').innerText(), /Pine State Heating & Air/)
   assert.equal(await page.locator('.maintenance-vendor').getByRole('link', { name: /^Call / }).getAttribute('href'), 'tel:5553180099')
   assert.equal(await page.locator('.maintenance-vendor').getByRole('link', { name: /^Email / }).getAttribute('href'), 'mailto:office@pinestatehvac.example.com')
@@ -227,6 +237,7 @@ try {
   await vendorItem('Ace Gutters').waitFor({ state: 'detached' })
   await tab('Checklist').click()
   await row(gutters).click()
+  await expand('Schedule & job settings')
   assert.equal(await page.locator('.maintenance-vendor').count(), 0, 'A removed vendor leaves its jobs with no usual vendor')
   assert.equal(await usualVendor().inputValue(), '')
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
@@ -234,18 +245,19 @@ try {
   await tab('Upcoming').click()
 
   // Clearing a seasonal job's due date brings it back to its anchor instead of Needs scheduling.
-  // (Not the AC service: its agent booking's pill stands in for the Due pill.)
-  const seasonal = (await page.locator('.house-row').filter({ hasText: 'Spring' }).filter({ hasNotText: 'booking' }).first().locator('strong').innerText()).trim()
+  // Pick a job on the Spring anchor without an agent booking.
+  const seasonal = await page.locator('.house-row').filter({ hasText: anchorDate('04-01') }).filter({ hasNotText: /booking|Booked/ }).first().locator('strong').innerText()
   await row(seasonal).click()
+  await expand('Schedule & job settings')
   assert.equal(await page.getByLabel('Annual spring anchor', { exact: false }).inputValue(), nextAnchor('04-01'))
   await page.getByLabel('Next due', { exact: true }).fill('')
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
   await closeSheet()
-  assert.match(await row(seasonal).innerText(), new RegExp(`Due ${pillDate(nextAnchor('04-01'))}`))
+  assert.match(await row(seasonal).innerText(), new RegExp(anchorDate('04-01')))
 
-  await page.locator('.house-setup-pill').click()
+  await page.locator('.house-setup').click()
   assert.equal(await page.locator('.house-row').count(), 17)
-  assert.equal((await page.locator('.house-feed > .house-group > h2').first().innerText()).replace(/\s+/g, ' ').trim().toUpperCase(), 'NEEDS DATES 17', 'The list is headed like its chip')
+  assert.equal(await page.locator('.house-group h2').first().innerText(), 'Needs dates')
   await row(alarm).click()
   await page.getByLabel('Next due', { exact: true }).fill(today)
   await usualVendor().selectOption({ label: 'Lawn Doctor' })
@@ -253,6 +265,8 @@ try {
   await closeSheet()
   await tab('Upcoming').click()
   assert.equal(await row(alarm).count(), 1)
+  assert.equal(await page.locator('.house-group h2').first().innerText(), 'Needs attention')
+  assert.equal(await row(alarm).locator('.house-date').innerText(), 'Today')
   await page.screenshot({ path: `${output}/phone-due.png` })
 
   await nav('Today').click()
@@ -267,6 +281,7 @@ try {
   // Postpone: 1 week, 2 weeks and Pick a date move the due date later without recording it as done.
   await openHouse()
   await row(alarm).click()
+  await page.getByRole('button', { name: 'Reschedule', exact: true }).click()
   const postpone = page.getByRole('group', { name: 'Postpone', exact: true })
   await postpone.getByRole('button', { name: '1 week', exact: true }).click()
   await page.getByText(/^Postponed to /).waitFor()
@@ -281,10 +296,11 @@ try {
   await page.screenshot({ path: `${output}/phone-postpone.png` })
   await postpone.getByRole('button', { name: 'Postpone', exact: true }).click()
   await page.waitForFunction(due => document.querySelector('.maintenance-details input[type=date]')?.value === due, plusDays(25))
+  await expand('History & archive')
   await page.getByText('No completions recorded yet.', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
-  assert.match(await row(alarm).innerText(), new RegExp(`Due ${pillDate(plusDays(25))}`))
+  assert.match(await row(alarm).innerText(), new RegExp(rowDate(plusDays(25))))
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 0, 'A postponed job is not added to service history')
   await tab('Upcoming').click()
@@ -312,6 +328,7 @@ try {
   await tab('Checklist').click()
   await chip('Needs dates').click()
   await row(dryer).click()
+  await expand('Booking & waiting')
   await booking().getByRole('button', { name: 'Book a pro', exact: true }).click()
   await booking().getByLabel(/^Vendor/).selectOption({ label: 'Lawn Doctor' })
   await booking().getByRole('group', { name: 'Booker' }).getByRole('button', { name: 'Agent', exact: true }).click()
@@ -333,13 +350,16 @@ try {
   await page.screenshot({ path: `${output}/phone-booked.png`, fullPage: true })
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
-  await chip('All active').click()
-  assert.match(await row(dryer).innerText(), /Lawn Doctor[\s\S]*Booked · .* · 9:30 AM/)
+  await chip('Active').click()
+  assert.match(await row(dryer).innerText(), /Booked · 9:30 AM/)
   await page.screenshot({ path: `${output}/phone-booked-rows.png` })
   await nav('Tasks').click()
   assert.match(await page.locator('.task-row').filter({ hasText: dryer }).innerText(), /9:30 AM/)
   await openHouse()
   await row(chimney).click()
+  await expand('Booking & waiting')
+  await expand('Service details')
+  await expand('Schedule & job settings')
   assert.equal(await serviceWho().inputValue(), 'vendor:v3', 'Completing a Booked job defaults to the booked vendor')
   // Pick a date on a Booked job: the picker stays open (with the picked date) until the question is answered.
   const postponeGroup = page.getByRole('group', { name: 'Postpone', exact: true })
@@ -364,6 +384,7 @@ try {
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
   await row('Air conditioning service').click()
+  await expand('Booking & waiting')
   await booking().getByRole('button', { name: 'Clear booking', exact: true }).click()
   await page.getByText('Booking cleared.', { exact: true }).waitFor()
   assert.equal(await page.getByLabel('Next due', { exact: true }).inputValue(), nextAnchor('04-01'), 'Clearing a booking keeps the date')
@@ -376,6 +397,7 @@ try {
   // Booked ends the waiting.
   const waitingRegion = () => page.getByRole('region', { name: 'Waiting on', exact: true })
   await row(chimney).click()
+  await expand('Booking & waiting')
   await waitingRegion().getByRole('button', { name: 'Waiting on someone', exact: true }).click()
   await waitingRegion().getByLabel(/^Waiting on/).fill('Chimney Sweeps of Maine')
   await waitingRegion().getByLabel('Follow up', { exact: true }).fill(plusDays(2))
@@ -387,7 +409,8 @@ try {
   await page.screenshot({ path: `${output}/phone-waiting.png`, fullPage: true })
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await closeSheet()
-  assert.match(await row(chimney).innerText(), new RegExp(`Due ${pillDate(plusDays(10))}[\\s\\S]*Waiting on Chimney Sweeps of Maine · since today[\\s\\S]*Follow up `), 'Still in House Upcoming under its due date')
+  assert.match(await row(chimney).innerText(), /Waiting on Chimney Sweeps of Maine · since today[\s\S]*Follow up /)
+  assert.equal(await row(chimney).locator('.house-date').innerText(), rowDate(plusDays(10)))
   await nav('Tasks').click()
   assert.equal(await page.locator('.task-row').filter({ hasText: chimney }).count(), 0, 'A waiting job leaves Upcoming')
   await page.getByRole('group', { name: 'Filter' }).getByRole('button', { name: /^Waiting/ }).click()
@@ -418,7 +441,7 @@ try {
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 1)
   assert.match(await row(alarm).innerText(), /· DIY/)
-  assert.match(await row(alarm).innerText(), /\nYou$/, 'A DIY job done from its sheet defaults to you')
+  assert.match(await row(alarm).innerText(), /DIY · You/, 'A DIY job done from its sheet defaults to you')
 
   // Service details on a history entry: added later, refused when the cost breaks the rules, shown in History and the job's details.
   await row(alarm).click()
@@ -436,6 +459,7 @@ try {
   await page.getByRole('button', { name: 'Save service details', exact: true }).click()
   await page.getByText('Service details saved.', { exact: true }).waitFor()
   assert.match(await page.locator('.maintenance-facts').first().innerText(), /Done by\s+Lawn Doctor[\s\S]*Cost\s+\$85\.50/)
+  await expand('History & archive')
   assert.match(await page.locator('.maintenance-history-small').innerText(), /Lawn Doctor · \$85\.50/)
   await noOverflow()
   await page.screenshot({ path: `${output}/phone-service-details.png`, fullPage: true })
@@ -453,6 +477,7 @@ try {
   // A Pro job's completion defaults who did it to its usual vendor; a typed name records a one-off hire.
   await tab('Checklist').click()
   await row(furnace).click()
+  await expand('Service details')
   assert.equal(await serviceWho().inputValue(), 'vendor:v2', 'A Pro job defaults to its usual vendor')
   await serviceWho().selectOption({ label: 'Someone else…' })
   await page.getByLabel(/^Name/).fill('Joe from next door')
@@ -464,6 +489,7 @@ try {
   assert.equal(await page.locator('.house-row').count(), 2)
   await row(furnace).click()
   await page.getByRole('button', { name: 'Current item', exact: true }).click()
+  await expand('Service details')
   assert.equal(await serviceCost().inputValue(), '', 'The next occurrence starts with no service details')
   assert.equal(await serviceWho().inputValue(), 'vendor:v2')
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
@@ -471,6 +497,7 @@ try {
   const whoChoice = name => page.getByRole('group', { name: 'DIY or Pro' }).getByRole('button', { name, exact: true })
   await row(alarm).click()
   await page.getByRole('button', { name: 'Current item', exact: true }).click()
+  await expand('Schedule & job settings')
   assert.equal(await whoChoice('DIY').getAttribute('aria-pressed'), 'true')
   assert.match(await page.locator('.maintenance-vendor').innerText(), /Lawn Doctor/, 'The next occurrence keeps the usual vendor')
   await whoChoice('Pro').click()
@@ -479,20 +506,24 @@ try {
   assert.match(await row(alarm).innerText(), /· DIY/, 'A completion keeps the label it had')
   await row(alarm).click()
   await page.getByRole('button', { name: 'Current item', exact: true }).click()
+  await expand('Schedule & job settings')
   assert.equal(await whoChoice('Pro').getAttribute('aria-pressed'), 'true')
+  await expand('History & archive')
   await page.getByRole('button', { name: 'Archive item', exact: true }).click()
   await closeSheet()
   await tab('Checklist').click()
   await chip('Archived').click()
   await row(alarm).click()
+  await expand('Schedule & job settings')
   assert.equal(await whoChoice('DIY').isDisabled(), true, 'An archived job\'s label is locked until it is restored')
   assert.equal(await usualVendor().isDisabled(), true, 'An archived job\'s usual vendor is locked until it is restored')
   assert.match(await page.locator('.maintenance-vendor').innerText(), /Lawn Doctor/)
+  await expand('History & archive')
   await page.getByRole('button', { name: 'Restore item', exact: true }).click()
   await closeSheet()
-  await chip('All active').click()
+  await chip('Active').click()
   const heater = 'Flush the water heater and test its pressure-relief valve'
-  assert.equal(await row(heater).locator('.house-pill[data-tone=neutral]').last().innerText(), 'DIY or Pro', 'Mixed imported labels show as they are')
+  assert.match(await row(heater).innerText(), /DIY or Pro/, 'Mixed imported labels show as they are')
   await row(heater).click()
   assert.equal(await page.locator('.maintenance-who [aria-pressed=true]').count(), 0)
   await page.getByText('Imported as “DIY or Pro”', { exact: false }).waitFor()
@@ -527,15 +558,19 @@ try {
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme })
       await noOverflow()
-      if (width >= 900) assert.equal(await page.locator('.house-detail-panel').count(), 1)
+      assert.equal(await page.locator('.house-drawer').count(), 0, 'No automatic selection')
       if (width === 1440) {
         // The desktop panel opens a history entry with its service details, in both themes.
         await tab('History').click()
         await row(alarm).click()
-        assert.equal(await page.locator('.house-detail-panel').getByLabel(/^Cost/).inputValue(), '85.50')
+        await page.locator('.maintenance-sheet').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
+        const drawer = await page.locator('.maintenance-sheet').boundingBox()
+        assert.equal(Math.round(drawer.x + drawer.width), width)
+        assert.equal(await page.locator('.maintenance-sheet').getByLabel(/^Cost/).inputValue(), '85.50')
         await noOverflow()
         await page.screenshot({ path: `${output}/${width}-${theme}-service.png` })
-        await page.locator('.house-detail-panel').getByRole('button', { name: 'Current item', exact: true }).click()
+        await page.locator('.maintenance-sheet').getByRole('button', { name: 'Current item', exact: true }).click()
+        await page.getByRole('button', { name: 'Close maintenance details' }).click()
         await tab('Upcoming').click()
       }
       if (width === 1440 && theme === 'light') {
@@ -579,7 +614,8 @@ try {
       }
     }
   }
-  await page.locator('.house-detail-panel').getByRole('button', { name: 'Mark done', exact: true }).click()
+  await row(alarm).click()
+  await page.locator('.maintenance-sheet').getByRole('button', { name: 'Mark done', exact: true }).click()
   await tab('History').click()
   assert.equal(await page.locator('.house-row').count(), 4, 'The phone and desktop completions plus recorded last done must remain in history; the undone completion must not')
 
@@ -588,8 +624,9 @@ try {
   const chimneyId = 'home-maintenance-v1-row-18'
   await nav('Today').click()
   await tapPush(`/?house=${chimneyId}`)
-  await page.locator('.house-detail-panel').getByText(chimney, { exact: true }).first().waitFor()
+  await page.locator('.maintenance-sheet').getByText(chimney, { exact: true }).first().waitFor()
   await page.screenshot({ path: `${output}/1440-push-open.png` })
+  await page.keyboard.press('Escape')
   await nav('Today').click()
   await page.setViewportSize({ width: 390, height: 844 })
   await nav('Today').click()
@@ -617,7 +654,7 @@ try {
   await cold.screenshot({ path: `${output}/390-push-cold.png` })
   await cold.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), job rows (booking, Due and DIY / Pro pills, the vendor or a Home fact in the meta line, a Call link beside the row button but not while an agent arranges it), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), job rows (booking, date, DIY / Pro, Home facts in details, a Call link beside the row button but not while an agent arranges it), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }
