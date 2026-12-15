@@ -22,7 +22,7 @@ async function house(page, current) {
     assert.equal(await page.locator('.maintenance-details').count(), 0)
     await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
   }
-  for (const name of ['Upcoming', 'Home', 'History', 'Checklist']) {
+  for (const name of current ? ['Home', 'History', 'Maintenance'] : ['Upcoming', 'Home', 'History', 'Checklist']) {
     await button(views, name).click()
     assert.equal(await button(views, name).getAttribute('aria-pressed'), 'true')
     if (current) {
@@ -31,12 +31,13 @@ async function house(page, current) {
       }
     }
   }
-  const needs = button(page.getByRole('group', { name: 'Checklist filter' }), /^Needs dates\s*17/)
+  const needs = button(page.getByRole('group', { name: current ? 'Maintenance filter' : 'Checklist filter' }), /^Needs dates\s*17/)
   await needs.click()
   await button(page, /Test smoke and carbon monoxide alarms/).click()
   await page.getByLabel('Next due', { exact: true }).fill('2026-12-10')
   await button(page, 'Save schedule').click()
-  await button(views, 'Upcoming').click()
+  if (current) await button(page, /^Active\b/).click()
+  else await button(views, 'Upcoming').click()
   await button(page, current ? /Test smoke and carbon monoxide alarms.*1 day late/ : /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/).waitFor()
   await button(views, 'Home').click()
   await button(page, 'Add fact').click()
@@ -206,7 +207,7 @@ async function scheduleCoverage(open) {
   await page.close()
 }
 
-async function layout(open) {
+async function layout(open, current) {
   for (const width of [375, 430, 899, 900, 1440]) {
     const { page } = await open({ width, theme: 'dark' })
     await visit(page, 'House')
@@ -214,7 +215,7 @@ async function layout(open) {
     await button(page, /Chimney check/).waitFor()
     await fits(page)
     const views = page.getByRole('group', { name: 'Maintenance view' })
-    await button(views, 'Checklist').click()
+    await button(views, current ? 'Maintenance' : 'Checklist').click()
     await button(page, /^(All active|Active)/).waitFor()
     await fits(page)
     await visit(page, 'Orders')
@@ -261,7 +262,7 @@ for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline',
       console.log(version, 'Schedule coverage passed')
       return
     }
-    if (process.env.LAYOUT) return layout(open)
+    if (process.env.LAYOUT) return layout(open, version === 'current')
     if (process.env.CAPTURE) return capture(open, version)
     if (process.env.MAINTENANCE) {
       // The existing end-to-end check launches its own browser on the same local demo.

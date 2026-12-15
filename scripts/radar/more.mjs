@@ -99,7 +99,7 @@ async function settingsWorkflow(page, phone) {
   assert.ok(await sync.isEnabled())
 }
 
-async function destinations(page, phone) {
+async function destinations(page, phone, current) {
   if (phone) {
     await tile(page, '1 new Notes 5 notes · 1 research ready').waitFor()
     await tile(page, 'House Import 27 maintenance jobs').waitFor()
@@ -118,8 +118,8 @@ async function destinations(page, phone) {
       await page.keyboard.press('Escape')
     } else if (name === 'House') {
       await button(page, 'Import 27 maintenance items').click()
-      await button(page, 'Checklist').click()
-      await page.getByRole('group', { name: 'Checklist filter' }).waitFor()
+      await button(page, current ? 'Maintenance' : 'Checklist').click()
+      await page.getByRole('group', { name: current ? 'Maintenance filter' : 'Checklist filter' }).waitFor()
     } else if (name === 'Orders') {
       await button(page, /Running shoes.*Shipped/).click()
       const edit = dialog(page, 'Edit order')
@@ -287,7 +287,7 @@ for (const version of ['baseline', 'current']) {
       }
       await settingsWorkflow(page, phone)
       console.log(version, width, 'settings and sync')
-      await destinations(page, phone)
+      await destinations(page, phone, version === 'current')
       if (phone && process.env.BROWSER !== 'webkit') await swipe(page)
       console.log(version, width, 'destinations, confirmation and return')
       await page.close()

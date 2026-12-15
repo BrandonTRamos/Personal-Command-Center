@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
 import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
-import { agendaRow, checklistFilterChips, historyMonths, houseSetupPrompt, rowCallVendor, seasonalRhythm } from './houseView'
+import { agendaRow, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm } from './houseView'
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
@@ -63,17 +63,6 @@ describe('seasonalRhythm', () => {
   it('is null with no active jobs', () => {
     expect(rhythm([], today)).toBeNull()
     expect(rhythm(seed.map(t => ({ ...t, maintenanceArchived: true })), today)).toBeNull()
-  })
-})
-
-describe('houseSetupPrompt', () => {
-  const prompt = (tasks: Task[]) => houseSetupPrompt(maintenanceSections(tasks, today))
-  it('counts the jobs needing a first date', () => {
-    expect(prompt(seed)).toBe('17 jobs need dates')
-    expect(prompt([{ ...seed[0], due: null }])).toBe('1 job needs a date')
-  })
-  it('is null once every job has a date', () => {
-    expect(prompt(seed.map(t => ({ ...t, due: '2026-12-01' })))).toBeNull()
   })
 })
 
@@ -145,8 +134,8 @@ it('groups history by completion month and year without losing undated entries',
   ])
 })
 
-describe('checklistFilterChips', () => {
-  const chips = (tasks: Task[]) => checklistFilterChips(maintenanceGroups(tasks), maintenanceSections(tasks, today))
+describe('maintenanceFilterChips', () => {
+  const chips = (tasks: Task[]) => maintenanceFilterChips(maintenanceGroups(tasks), maintenanceSections(tasks, today))
   it('counts active jobs and those needing dates, with no count on Archived while nothing is archived', () => {
     expect(chips(seed)).toEqual([
       { id: 'active', label: 'Active', count: 27 },
