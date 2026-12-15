@@ -1,4 +1,5 @@
 import { fromISODate, houseDate, isISODate, monthLong } from './dates'
+import { groupBy } from './lists'
 import type { Task, Vendor } from '../data/types'
 import { timeLabel } from './taskTime'
 import { maintenanceOpenTask, maintenanceStatus, occurrenceSeason, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
@@ -59,17 +60,20 @@ export function agendaRow(group: MaintenanceGroup, today: string, now: Date, des
   return { meta, date, status }
 }
 
+const monthLabel = (date: string | null | undefined, fallback: string) =>
+  date && isISODate(date) ? `${monthLong(fromISODate(date))} ${date.slice(0, 4)}` : fallback
+
+/** Keep the due-date order from sectionsForGroups and use the same cutoff as job details. */
+export function futureAgenda(coming: MaintenanceGroup[], today: string) {
+  const byStatus = groupBy(coming, group => maintenanceStatus(group, today).status)
+  const soon = byStatus.get('due_soon') ?? []
+  const later = groupBy(byStatus.get('later') ?? [], group => monthLabel(group.current?.due, 'Other dates'))
+  return { soon, later: [...later] }
+}
+
 /** Preserve the newest-first order of maintenanceHistory, including undated legacy records. */
 export function historyMonths(history: Task[]) {
-  const months = new Map<string, Task[]>()
-  for (const task of history) {
-    const date = task.doneAt
-    const label = date && isISODate(date) ? `${monthLong(fromISODate(date))} ${date.slice(0, 4)}` : 'Other completions'
-    const entries = months.get(label)
-    if (entries) entries.push(task)
-    else months.set(label, [task])
-  }
-  return [...months]
+  return [...groupBy(history, task => monthLabel(task.doneAt, 'Other completions'))]
 }
 
 export type MaintenanceFilter = 'active' | 'needs' | 'archived'

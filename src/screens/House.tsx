@@ -8,13 +8,13 @@ import { emailHref, phoneHref, sortVendors, vendorRemovalMessage } from '../lib/
 import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { fromISODate, isISODate, monthDay, toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
-import { MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, sectionsForGroups, missingJobs, type MaintenanceGroup } from '../lib/maintenance'
-import { agendaRow, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm, type MaintenanceFilter } from '../lib/houseView'
+import { DUE_SOON_DAYS, MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, sectionsForGroups, missingJobs, type MaintenanceGroup } from '../lib/maintenance'
+import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm, type MaintenanceFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { HomeFactSheet } from '../components/HomeFactSheet'
@@ -44,10 +44,12 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const today = toISODate(now)
   const groups = useMemo(() => maintenanceGroups(api.tasks), [api.tasks])
   const sections = useMemo(() => sectionsForGroups(groups, today), [groups, today])
+  const { soon, later } = useMemo(() => futureAgenda(sections.coming, today), [sections, today])
   const history = useMemo(() => historyMonths(maintenanceHistory(api.tasks)), [api.tasks])
   const [view, setView] = useState<View>('maintenance')
   const { content: motionRef, onClickCapture } = useTabMotion(view)
   const [filter, setFilter] = useState<MaintenanceFilter>('active')
+  const [showLater, setShowLater] = useState(false)
   const [showUndated, setShowUndated] = useState(false)
   const [chosenId, setChosenId] = useState<string | null>(null)
   // Opened from a booked push: that Job's details, once it's in the list (it may still be loading), until the next pick.
@@ -106,10 +108,13 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
     </section>
   )
   const rhythm = seasonalRhythm(groups, today)
-  const scheduleNext = () => {
-    setFilter(sections.needsScheduling.length ? 'needs' : 'active')
-    titleRef.current?.scrollIntoView({ block: 'nearest' })
-  }
+  const sectionToggle = (label: string, count: number, expanded: boolean, setExpanded: (value: boolean) => void) => (
+    <h2>
+      <button type="button" className="house-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {label} <span>{count}</span><ChevronRightIcon size={18} />
+      </button>
+    </h2>
+  )
   const onComplete = (task: Task) => { setJustDone(task); setOpenId(null) }
   const detailProps = openTask && selectedGroup ? { task: openTask, group: selectedGroup, api, homeFacts: homeFacts.facts, vendors: vendors.vendors, onComplete, onCurrent: setOpenId } : null
 
@@ -119,9 +124,6 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
       {!desktop && onBack && <div className="destination-back"><button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}><ChevronLeftIcon size={20} />More</button><SearchButton /></div>}
       <header className="house-header destination-header">
         <h1 ref={titleRef}>House</h1>
-        {groups.length > 0 && view === 'maintenance' && (
-          <button type="button" className="btn house-schedule" onClick={scheduleNext}><CalendarIcon />Schedule</button>
-        )}
       </header>
       <div className="house-feed">
         {!groups.length ? <section className="house-import"><h2>Give your home a rhythm.</h2><p>Your maintenance checklist is ready: {MAINTENANCE_JOB_COUNT} jobs, with instructions and DIY or pro guidance.</p><p>Import once, then manage dates and keep your service history here.</p><button type="button" className="btn" disabled={busy} onClick={startImport}>{busy ? 'Importing…' : `Import ${MAINTENANCE_JOB_COUNT} maintenance items`}</button><small>Spring and fall jobs start on April 1 and October 1. Schedule the rest when you’re ready.</small></section> : <>
@@ -138,7 +140,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
               </div>
               {filter === 'active' && <>
                 {list('Needs attention', [...sections.overdue, ...sections.today])}
-                {list('Coming up', sections.coming)}
+                {list(`Next ${DUE_SOON_DAYS} days`, soon)}
                 {sections.pending.length > 0 && <section className="house-group">
                   <h2>Next occurrence</h2>
                   <div className="house-list">{sections.pending.map(group => {
@@ -150,12 +152,17 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
                     </div>
                   })}</div>
                 </section>}
-                {sections.needsScheduling.length > 0 && <section className="house-group">
-                  <h2>
-                    <button type="button" className="house-undated" aria-expanded={showUndated} onClick={() => setShowUndated(!showUndated)}>
-                      Needs dates <span>{sections.needsScheduling.length}</span><ChevronRightIcon size={18} />
-                    </button>
-                  </h2>
+                {later.length > 0 && <section className="house-group house-fold">
+                  {sectionToggle('Later', sections.coming.length - soon.length, showLater, setShowLater)}
+                  {showLater && later.map(([month, jobs]) => (
+                    <section className="house-month" key={month}>
+                      <h3>{month}</h3>
+                      <div className="house-list">{jobs.map(row)}</div>
+                    </section>
+                  ))}
+                </section>}
+                {sections.needsScheduling.length > 0 && <section className="house-group house-fold">
+                  {sectionToggle('Needs dates', sections.needsScheduling.length, showUndated, setShowUndated)}
                   {showUndated && <div className="house-list">{sections.needsScheduling.map(row)}</div>}
                 </section>}
                 {rhythm
