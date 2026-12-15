@@ -165,11 +165,6 @@ function seasonAnchor(rule: string, due: string): string | null {
   return before && before <= due ? before : after
 }
 
-export function occurrenceSeason(task: Pick<Task, 'repeat' | 'due'>): string | null {
-  if (!task.repeat || !task.due) return null
-  try { return seasonAnchor(task.repeat, task.due) } catch { return null }
-}
-
 function maintenanceNext(task: Task, completedOn: string) {
   if (!isSeasonal(task) || !task.repeat || !task.due || task.repeatFrom === 'done') return nextOf(task, completedOn)
   try {

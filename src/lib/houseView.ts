@@ -2,36 +2,11 @@ import { fromISODate, houseDate, isISODate, monthLong } from './dates'
 import { groupBy } from './lists'
 import type { Task, Vendor } from '../data/types'
 import { timeLabel } from './taskTime'
-import { maintenanceOpenTask, maintenanceStatus, occurrenceSeason, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
+import { maintenanceOpenTask, maintenanceStatus, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
 import { bookingVendorOf, isBooked, isToBook } from './booking'
 import { followUpLabel, isWaiting, waitingLabel } from './waiting'
 
 type Sections = ReturnType<typeof maintenanceSections>
-const activeGroups = (groups: MaintenanceGroup[]) => groups.filter((g) => !g.archived)
-const percentOf = (done: number, total: number) => Math.round((done / total) * 100)
-
-export type SeasonalRhythm = { label: string; done: number; total: number; percent: number }
-
-export function seasonalRhythm(groups: MaintenanceGroup[], today: string): SeasonalRhythm | null {
-  const year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7))
-  const isSpring = month >= 3 && month <= 8, fallYear = month <= 2 ? year - 1 : year, season = isSpring ? 'Spring' : 'Fall'
-  // String comparison so Feb 29 works as an upper bound in any year.
-  const [start, end] = isSpring ? [`${year}-01-01`, `${year}-08-31`] : [`${fallYear}-07-01`, `${fallYear + 1}-02-29`]
-  const active = activeGroups(groups), inSeason = (date: string) => date >= start && date <= end
-  const doneThisSeason = (h: Task) => {
-    if (!h.doneAt || !inSeason(h.doneAt)) return false
-    const anchor = occurrenceSeason(h)
-    return !anchor || inSeason(anchor)
-  }
-  const seasonal = active.filter((g) => (g.current ?? g.root).maintenanceFrequency === season)
-  if (seasonal.length) {
-    const done = seasonal.filter((g) => g.history.some(doneThisSeason)).length
-    return { label: `${season} upkeep`, done, total: seasonal.length, percent: percentOf(done, seasonal.length) }
-  }
-  if (!active.length) return null
-  const scheduled = active.filter((g) => !!g.current?.due || g.pending).length
-  return { label: 'Schedule coverage', done: scheduled, total: active.length, percent: percentOf(scheduled, active.length) }
-}
 
 const rowVendor = (group: MaintenanceGroup, task: Task, vendors: Vendor[]) => bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
 

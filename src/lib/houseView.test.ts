@@ -1,70 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
 import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
-import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor, seasonalRhythm } from './houseView'
+import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor } from './houseView'
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
-// A completed occurrence of a seed job on `doneAt` (due that day unless `due` says otherwise), kept in its history beside the open one.
-const doneOn = (task: Task, doneAt: string, due = doneAt): Task => ({ ...task, id: `${task.id}:${doneAt}`, done: true, doneAt, due })
-const spring = seed.filter(t => t.maintenanceFrequency === 'Spring')
-const fall = seed.filter(t => t.maintenanceFrequency === 'Fall')
-const rhythm = (tasks: Task[], day: string) => seasonalRhythm(maintenanceGroups(tasks), day)
-
-describe('seasonalRhythm', () => {
-  it('counts Fall jobs done this cycle in the fall', () => {
-    const tasks = [...seed, ...fall.slice(0, 3).map(t => doneOn(t, '2026-10-04'))]
-    expect(rhythm(tasks, today)).toEqual({ label: 'Fall upkeep', done: 3, total: 5, percent: 60 })
-  })
-  it('starts each Fall cycle at 0% and reaches 100% with every Fall job done', () => {
-    expect(rhythm(seed, '2026-09-01')).toEqual({ label: 'Fall upkeep', done: 0, total: 5, percent: 0 })
-    const tasks = [...seed, ...fall.map(t => doneOn(t, '2026-09-20'))]
-    expect(rhythm(tasks, '2026-12-31')).toMatchObject({ done: 5, total: 5, percent: 100 })
-  })
-  it('keeps counting last fall in January and February', () => {
-    const tasks = [...seed, ...fall.slice(0, 2).map(t => doneOn(t, '2026-10-04')), doneOn(fall[2], '2027-02-10')]
-    expect(rhythm(tasks, '2027-01-15')).toEqual({ label: 'Fall upkeep', done: 3, total: 5, percent: 60 })
-    expect(rhythm(tasks, '2027-02-28')).toMatchObject({ label: 'Fall upkeep', done: 3 })
-  })
-  it('counts a Fall job done up to 90 days early, from July, but not one from last year', () => {
-    const tasks = [...seed, doneOn(fall[0], '2026-07-05'), doneOn(fall[1], '2025-10-01'), doneOn(fall[2], '2026-06-30')]
-    expect(rhythm(tasks, '2026-10-01')).toMatchObject({ done: 1, total: 5 })
-  })
-  it('counts Spring jobs from March to August, including ones done early in the year', () => {
-    const tasks = [...seed, doneOn(spring[0], '2027-01-05'), doneOn(spring[1], '2027-04-02'), doneOn(spring[2], '2026-12-20')]
-    expect(rhythm(tasks, '2027-03-01')).toEqual({ label: 'Spring upkeep', done: 2, total: 5, percent: 40 })
-    expect(rhythm(tasks, '2027-08-31')).toMatchObject({ label: 'Spring upkeep', done: 2 })
-  })
-  it('only counts the season it is, not the other season’s work', () => {
-    const tasks = [...seed, ...spring.map(t => doneOn(t, '2026-04-02'))]
-    expect(rhythm(tasks, '2026-10-01')).toMatchObject({ label: 'Fall upkeep', done: 0, total: 5 })
-  })
-  it('doesn’t count last season’s occurrence finished late, which is due again this season', () => {
-    // Last spring's, due Apr 1, 2026, done Feb 10, 2027: the next one is due Apr 1, 2027, so this spring isn't done.
-    const lateSpring = [...seed, doneOn(spring[0], '2027-02-10', '2026-04-01'), doneOn(spring[1], '2027-02-10', '2027-04-01')]
-    expect(rhythm(lateSpring, '2027-03-15')).toMatchObject({ label: 'Spring upkeep', done: 1 })
-    // Last fall's, due Oct 1, 2025, done Jul 20, 2026.
-    const lateFall = [...seed, doneOn(fall[0], '2026-07-20', '2025-10-01'), doneOn(fall[1], '2026-07-20', '2026-10-01')]
-    expect(rhythm(lateFall, '2026-09-15')).toMatchObject({ label: 'Fall upkeep', done: 1 })
-  })
-  it('counts one Booked or moved up to 90 days before its Anchor day as this season’s', () => {
-    const early = [...seed, doneOn(spring[0], '2027-01-10', '2027-01-10'), doneOn(spring[1], '2026-12-20', '2026-12-20')]
-    expect(rhythm(early, '2027-03-15')).toMatchObject({ done: 1 })
-  })
-  it('leaves archived seasonal jobs out of the count', () => {
-    const tasks = seed.map(t => t.id === fall[0].id ? { ...t, maintenanceArchived: true } : t)
-    expect(rhythm(tasks, today)).toMatchObject({ total: 4 })
-  })
-  it('falls back to schedule coverage when every job of the season is archived', () => {
-    const tasks = seed.map(t => t.maintenanceFrequency === 'Fall' ? { ...t, maintenanceArchived: true } : t)
-    // 5 Spring jobs are dated; the other 17 active ones still need a date.
-    expect(rhythm(tasks, today)).toEqual({ label: 'Schedule coverage', done: 5, total: 22, percent: 23 })
-  })
-  it('is null with no active jobs', () => {
-    expect(rhythm([], today)).toBeNull()
-    expect(rhythm(seed.map(t => ({ ...t, maintenanceArchived: true })), today)).toBeNull()
-  })
-})
+const doneOn = (task: Task, doneAt: string): Task => ({ ...task, id: `${task.id}:${doneAt}`, done: true, doneAt, due: doneAt })
 
 // One Job's group from its open occurrence (plus optional history), as House builds it.
 const job = (title: string, change: Partial<Task> = {}, history: Task[] = []): MaintenanceGroup => {
