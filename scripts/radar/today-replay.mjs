@@ -28,26 +28,27 @@ async function swipe(target, dx, dy = 0) {
   await target.dispatchEvent('touchend', { touches: [] })
 }
 
-async function briefActions(page, phone, hasQuestion) {
+async function briefActions(page, phone, current) {
   const card = brief(page)
-  const actions = phone ? card : dialog(page, 'Brief item')
+  const inline = phone || current
+  const actions = inline ? card : dialog(page, 'Brief item')
   const snooze = async () => {
-    await button(card, phone ? 'Snooze' : /^More for:/).first().click()
+    await button(card, inline ? 'Snooze' : /^More for:/).first().click()
     await button(actions, 'For an hour').waitFor()
   }
   assert.equal(await checks(page).count(), 4)
   assert.doesNotMatch(await card.innerText(), /Evening Edition|Renew car registration/)
-  assert.equal(await card.getByRole('link').count(), hasQuestion ? 4 : 2)
+  assert.equal(await card.getByRole('link').count(), current ? 4 : 2)
   await snooze()
   await button(actions, 'Until this evening (6 PM)').waitFor()
-  if (phone) {
+  if (inline) {
     await button(card, 'Snooze').first().click()
     assert.equal(await card.getByRole('group', { name: /^Snooze:/ }).count(), 1)
   }
-  await button(actions, phone ? 'Cancel snooze' : 'Cancel').click()
+  await button(actions, inline ? 'Cancel snooze' : 'Cancel').click()
   await button(page, 'Next day').click()
-  if (!phone) await button(card, /^More for: 3 emails/).click()
-  await (phone ? button(card, 'Make task').nth(1) : button(actions, /^Make it a task/)).click()
+  if (!inline) await button(card, /^More for: 3 emails/).click()
+  await (inline ? button(card, 'Make task').nth(1) : button(actions, /^Make it a task/)).click()
   assert.equal(await checks(page).count(), 3)
   assert.match(await card.innerText(), /1 done/i)
   assert.equal(await button(page, /^3 emails flagged/).count(), 0)
@@ -69,7 +70,7 @@ async function briefActions(page, phone, hasQuestion) {
     assert.equal(await checks(page).count(), left)
     assert.match(await card.innerText(), new RegExp((4 - left) + ' done', 'i'))
   }
-  if (hasQuestion) assert.match(await card.textContent(), /1 (thing needs you|open)/)
+  if (current) assert.match(await card.textContent(), /1 (thing needs you|open)/)
   else assert.match(await card.innerText(), /all clear/i)
   await undo(page).click()
   assert.equal(await checks(page).count(), 1)

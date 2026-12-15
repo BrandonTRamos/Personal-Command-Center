@@ -8,13 +8,38 @@ import { useNow } from '../lib/now'
 import { type Cleared, snoozedLabel, snoozeOptions } from '../lib/briefActions'
 import {
   ArrowUpRightIcon, CalendarIcon, CheckIcon, CheckSquareIcon, ClockIcon, CloseIcon,
-  MailIcon, MoreIcon, PlusIcon, SparkIcon, TrendIcon,
+  MailIcon, PlusIcon, SparkIcon, TrendIcon,
 } from './Icons'
 import { TodayDial } from './TodayDial'
-import { Sheet } from './Sheet'
+import { Linkify } from './Linkify'
 
-export function BriefHead({ count, doneCount, phone, notices }: {
-  count: number; doneCount: number; phone?: boolean; notices: Brief['responses']['notices']
+export function TodayBrief({ brief, doneCount, cleared, complete, makeTask, snooze, undo, responses }: Brief) {
+  const [snoozeId, setSnoozeId] = useState<string | null>(null)
+  return (
+    <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
+      <BriefHead count={brief.length} doneCount={doneCount} notices={responses.notices} />
+      {brief.length > 0 && (
+        <ul className="brief-list">
+          {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id + ':' + b.createdAt} question={b} responses={responses} /> : (
+            <li key={b.id}>
+              <div className="brief-body">
+                <BriefSource source={b.source} />
+                <span><Linkify text={b.text} /></span>
+                <BriefInlineActions item={b} snoozing={snoozeId === b.id} onSnoozing={(open) => setSnoozeId(open ? b.id : null)}
+                  onTask={() => { setSnoozeId(null); makeTask(b.id) }} onSnooze={(until) => { setSnoozeId(null); snooze(b.id, until) }} />
+              </div>
+              <BriefCheck text={b.text} onDone={() => complete(b.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <BriefUndo cleared={cleared} onUndo={undo} />
+    </section>
+  )
+}
+
+function BriefHead({ count, doneCount, notices }: {
+  count: number; doneCount: number; notices: Brief['responses']['notices']
 }) {
   const feedback = useRef<HTMLDivElement>(null)
   const newest = notices[0]
@@ -32,12 +57,11 @@ export function BriefHead({ count, doneCount, phone, notices }: {
           <h2>Your brief</h2>
           <div className="brief-count" aria-live="polite">
             {count === 0 ? <><CheckIcon size={16} /> All clear</>
-              : phone ? <><i />{count} {count === 1 ? 'thing needs' : 'things need'} you</>
-                : <span>{count}<span className="sr-only"> open</span></span>}
+              : <><i />{count} {count === 1 ? 'thing needs' : 'things need'} you</>}
             {doneCount > 0 && <span>· {doneCount} done</span>}
           </div>
         </div>
-        {phone && <TodayDial open={count} done={doneCount} />}
+        <TodayDial open={count} done={doneCount} />
       </div>
       <div ref={feedback} className="brief-feedback" data-error-first={newest?.error}>
         <div role="status" aria-atomic="false">
@@ -51,7 +75,7 @@ export function BriefHead({ count, doneCount, phone, notices }: {
   )
 }
 
-export function BriefSource({ source }: { source: string }) {
+function BriefSource({ source }: { source: string }) {
   const Icon = /^calendar/i.test(source) ? CalendarIcon
     : /^inbox/i.test(source) ? MailIcon
       : /^spending/i.test(source) ? TrendIcon
@@ -59,7 +83,7 @@ export function BriefSource({ source }: { source: string }) {
   return <span className="brief-source"><Icon size={14} />{source}</span>
 }
 
-export function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
+function BriefQuestion({ question, responses }: { question: Decision; responses: Brief['responses'] }) {
   const { respond, pendingFor, readOnly } = responses
   const pending = pendingFor(question), disabled = !!pending || readOnly, deadline = new Date(question.expiresAt)
   return (
@@ -115,7 +139,7 @@ function QuestionSnooze({ deadline, disabled, onSnooze }: { deadline: Date; disa
   )
 }
 
-export function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {
+function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {
   return (
     <label className="brief-check">
       <CheckIcon size={16} />
@@ -124,7 +148,7 @@ export function BriefCheck({ text, onDone }: { text: string; onDone: () => void 
   )
 }
 
-export function BriefLinks({ links }: { links?: BriefLink[] }) {
+function BriefLinks({ links }: { links?: BriefLink[] }) {
   if (!links?.length) return null
   return (
     <span className="brief-links">
@@ -137,15 +161,7 @@ export function BriefLinks({ links }: { links?: BriefLink[] }) {
   )
 }
 
-export function BriefMore({ text, onOpen }: { text: string; onOpen: () => void }) {
-  return (
-    <button type="button" className="brief-more" aria-label={`More for: ${text}`} onClick={onOpen}>
-      <MoreIcon size={18} />
-    </button>
-  )
-}
-
-export function BriefInlineActions({ item, snoozing, onTask, onSnoozing, onSnooze }: {
+function BriefInlineActions({ item, snoozing, onTask, onSnoozing, onSnooze }: {
   item: Summary; snoozing: boolean; onTask: () => void; onSnoozing: (open: boolean) => void; onSnooze: (until: string) => void
 }) {
   const now = useNow()
@@ -172,28 +188,7 @@ export function BriefInlineActions({ item, snoozing, onTask, onSnoozing, onSnooz
   )
 }
 
-export function BriefActionSheet({ item, onTask, onSnooze, onClose }: {
-  item: Summary; onTask: () => void; onSnooze: (until: string) => void; onClose: () => void
-}) {
-  const now = useNow()
-  return (
-    <Sheet label="Brief item" onClose={onClose} className="brief-sheet">
-      <p className="brief-sheet-text">{item.text}</p>
-      <button type="button" className="btn brief-choice" onClick={onTask}>
-        <CheckSquareIcon size={18} />Make it a task<span className="brief-choice-hint">due today</span>
-      </button>
-      <div className="field-label">Snooze</div>
-      {snoozeOptions(now).map((o) => (
-        <button key={o.label} type="button" className="btn brief-choice" onClick={() => onSnooze(o.until.toISOString())}>
-          <ClockIcon size={18} />{o.label}
-        </button>
-      ))}
-      <button type="button" className="btn" onClick={onClose}>Cancel</button>
-    </Sheet>
-  )
-}
-
-export function BriefUndo({ cleared, onUndo }: { cleared: Cleared | null; onUndo: () => void }) {
+function BriefUndo({ cleared, onUndo }: { cleared: Cleared | null; onUndo: () => void }) {
   const now = useNow()
   if (!cleared) return null
   const text = cleared.kind === 'task' ? `Moved to Tasks: “${cleared.item.text}”`

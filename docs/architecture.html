@@ -435,12 +435,12 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'One-off agent updates appear below Up next, with a completion circle and up to three links each. The phone dial shows the open items and shrinks when all are clear.',
+    what: 'Your brief appears below Up next on the phone and to its left on desktop. Both use the same card with a completion circle and up to three links per update. The radar tracks open brief items and shrinks when all are clear.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_summary on the MCP endpoint with its key.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
-      'The open app gets it over its live subscription and shows it on the brief.',
+      'The open app gets it over its live subscription and shows it on the brief. The dial sweeps every 5.2 seconds unless Reduce Motion is on.',
       'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
     ],
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts'],
@@ -465,7 +465,7 @@ const FEATURES = [
   },
   {
     id: 'brief-actions', area: 'Today', name: 'Make it a task · Snooze',
-    what: 'On the phone, Make task and Snooze pills under each ordinary brief item (Snooze opens its choices inline: 1h, 6 PM, Tomorrow 8 AM); on desktop, the "⋯" menu. Either turns the item into a task due today or snoozes it, each with Undo.',
+    what: 'On both layouts, Make task and Snooze appear under each ordinary brief item. Make task creates a task due today. Snooze shows its choices inline. Both actions offer Undo.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Make it a task creates a Task (agent kept as source, links copied into its notes) and sets taskId on the Summary.',
@@ -502,8 +502,8 @@ const FEATURES = [
     what: 'On the phone, use the Day Stepper or swipe sideways to change the day shown in Tasks or Schedule. On desktop, use the arrows. Reopening the app returns to today.',
     edges: [], extra: ['pwa'],
     flow: [
-      'The desktop day planner puts progress and arrows beside Up next. The arrows change progress, tasks and Schedule, leaving Up next and the brief on today.',
-      'At 1200px and wider, Task queue, Schedule and Your brief start together. Narrower desktops put Schedule below tasks. Briefings follows the brief in both layouts.',
+      'Desktop arrows below Up next change the task queue, its progress and Schedule. Up next and the brief stay on today.',
+      'The left column shows Your brief followed by Briefings. On the right, Task queue and Schedule sit side by side at 1200px and wider. Narrower desktops put Schedule below tasks.',
       'The phone shows one card at a time, starting with Tasks. Switching to Schedule replaces the task list in place. Changing days keeps the selected view and filters the loaded records locally.',
       'The stepper\'s pills and arrows come from dayStepperModel (dayView.ts) and set the same day offset the swipe steps, so the two always agree.',
       '+ Add task on the stepper adds a task due on the day shown (no date forced on today).',
@@ -517,12 +517,12 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
-      'Desktop dayProgress pairs the sorted open queue and its overdue count with loaded completions dated on the shown day. The dial sweeps every 5.2 seconds unless Reduce Motion is on. No history request is needed.',
+      'Desktop task progress appears inside Task queue. dayProgress pairs the sorted open queue and its overdue count with loaded completions dated on the shown day. No history request is needed.',
       'Overdue tasks show a red due-date pill shared with the Tasks tab, including the time when set; tap it to open the task.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
     ],
-    files: ['src/lib/dayView.ts', 'src/lib/useTasks.ts', 'src/lib/useJustDone.ts', 'src/components/TaskDueTag.tsx', 'src/components/SwipeRow.tsx', 'src/components/LaterButton.tsx', 'src/desktop/TodayDesktop.tsx', 'src/components/TodayDial.tsx'],
+    files: ['src/lib/dayView.ts', 'src/lib/useTasks.ts', 'src/lib/useJustDone.ts', 'src/components/TaskDueTag.tsx', 'src/components/SwipeRow.tsx', 'src/components/LaterButton.tsx', 'src/desktop/TodayDesktop.tsx'],
   },
   {
     id: 'latest-briefing', area: 'Today', name: 'Latest briefing card',

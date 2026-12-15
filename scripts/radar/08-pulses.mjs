@@ -3,15 +3,13 @@
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
-const points = [[0, 0], [55, -40], [-34, -53], [-49, 26], [23, 54], [26, -78]]
+const points = [[0, 0], [55, -40], [-34, -53], [-49, 26], [23, 54]]
 
 await withDemo('current', async open => {
   for (const width of [390, 1216]) {
     for (const theme of ['light', 'dark']) {
-      const phone = width === 390
       const { page } = await open({ width, theme, motion: true })
-      const card = page.getByRole('region', { name: phone ? 'Your brief' : 'Task progress' })
-      const contacts = points.slice(0, phone ? 5 : 6)
+      const card = page.getByRole('region', { name: 'Your brief' })
       const frames = await card.evaluate(async (el, contacts) => {
         const box = node => node.getBoundingClientRect()
         const [disc] = [...el.querySelectorAll('svg')].sort((a, b) => box(b).height - box(a).height)
@@ -46,8 +44,8 @@ await withDemo('current', async open => {
           })])
         } while (rows.at(-1)[0] - rows[0][0] < 5600)
         return rows
-      }, contacts)
-      const ratios = contacts.map(([x, y], i) => {
+      }, points)
+      const ratios = points.map(([x, y], i) => {
         const series = frames.map(row => row[i + 2])
         const range = axis => {
           const values = series.map(sample => sample[axis])

@@ -7,7 +7,7 @@ import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { greeting, fullDate, toISODate } from '../lib/dates'
 import { dayPhrase, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
 import { useInView } from '../lib/useInView'
-import { BriefCheck, BriefHead, BriefQuestion, BriefSource, BriefInlineActions, BriefUndo } from '../components/BriefParts'
+import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
@@ -30,14 +30,12 @@ import { SearchButton } from '../components/SearchButton'
 import './today.css'
 
 export function Today(props: TodayProps) {
-  const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief: briefApi, research, onOpenResearch, onReorder, onOpenSettings } = props
+  const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief, research, onOpenResearch, onReorder, onOpenSettings } = props
   const {
     now, allEvents, setOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title,
     addTask, completeTask, justDone, undoDone, later, notesSheet,
   } = useToday(props)
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  const { brief, doneCount, cleared, complete, makeTask, snooze, undo } = briefApi
-  const [snoozeId, setSnoozeId] = useState<string | null>(null)
   const dayEvents = useMemo(() => eventsOn(allEvents, day, now), [allEvents, day, now])
   const list = useMemo(() => sortTasks(tasksOn(tasks, day, now)), [tasks, day, now])
   const [section, setSection] = useState<'Tasks' | 'Schedule'>('Tasks')
@@ -79,25 +77,7 @@ export function Today(props: TodayProps) {
 
       <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
 
-      <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
-        <BriefHead phone count={brief.length} doneCount={doneCount} notices={briefApi.responses.notices} />
-        {brief.length > 0 && (
-          <ul className="brief-list">
-            {brief.map((b) => 'choices' in b ? <BriefQuestion key={b.id + ':' + b.createdAt} question={b} responses={briefApi.responses} /> : (
-              <li key={b.id}>
-                <div className="brief-body">
-                  <BriefSource source={b.source} />
-                  <span><Linkify text={b.text} /></span>
-                  <BriefInlineActions item={b} snoozing={snoozeId === b.id} onSnoozing={(open) => setSnoozeId(open ? b.id : null)}
-                    onTask={() => { setSnoozeId(null); makeTask(b.id) }} onSnooze={(until) => { setSnoozeId(null); snooze(b.id, until) }} />
-                </div>
-                <BriefCheck text={b.text} onDone={() => complete(b.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <BriefUndo cleared={cleared} onUndo={undo} />
-      </section>
+      <TodayBrief {...brief} />
 
       <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
         <DayStepper model={dayStepperModel(now, offset)} onChoose={setOffset}>
