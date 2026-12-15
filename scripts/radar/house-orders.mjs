@@ -18,18 +18,17 @@ async function house(page, current) {
   await button(page, 'Import 27 maintenance items').click()
   const views = page.getByRole('group', { name: 'Maintenance view' })
   await views.waitFor()
-  if (current && page.viewportSize().width >= 900) {
-    const profile = page.getByRole('heading', { name: 'Home profile' })
-    assert.ok(await profile.isVisible(), 'Profile alongside the job list')
-    assert.ok((await profile.boundingBox()).x > (await views.boundingBox()).x + 400)
-    assert.ok(await page.getByRole('heading', { name: 'Vendors' }).isVisible())
+  if (current) {
+    assert.equal(await page.locator('.maintenance-details').count(), 0)
+    await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
   }
   for (const name of ['Upcoming', 'Home', 'History', 'Checklist']) {
     await button(views, name).click()
     assert.equal(await button(views, name).getAttribute('aria-pressed'), 'true')
     if (current) {
-      assert.ok(await page.getByText('December upkeep', { exact: true }).isVisible(), 'Show the current month in every view')
-      assert.ok(await page.getByRole('progressbar', { name: 'Fall rhythm' }).isVisible())
+      for (const heading of ['Home profile', 'Vendors']) {
+        assert.equal(await page.getByRole('heading', { name: heading }).isVisible(), name === 'Home')
+      }
     }
   }
   const needs = button(page.getByRole('group', { name: 'Checklist filter' }), /^Needs dates\s*17/)
@@ -38,7 +37,7 @@ async function house(page, current) {
   await page.getByLabel('Next due', { exact: true }).fill('2026-12-10')
   await button(page, 'Save schedule').click()
   await button(views, 'Upcoming').click()
-  await button(page, /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/).waitFor()
+  await button(page, current ? /Test smoke and carbon monoxide alarms.*1 day late/ : /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/).waitFor()
   await button(views, 'Home').click()
   await button(page, 'Add fact').click()
   const fact = page.getByRole('dialog', { name: 'New home fact' })
@@ -193,18 +192,17 @@ async function scheduleCoverage(open) {
   const { page } = await open({ width: 390, theme: 'dark' })
   await visit(page, 'House')
   await button(page, 'Import 27 maintenance items').click()
-  await page.getByRole('progressbar', { name: 'Fall rhythm' }).waitFor()
-  // All five Fall jobs are dated, the five Spring jobs stay scheduled.
-  const fall = button(page, /· Fall/)
+  await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
+  // Four jobs keep their Fall anchor. The fifth already has a booked appointment.
+  const fall = button(page, /Oct 1, 2027|Chimney check/)
   for (let n = 5; n > 0; n--) {
     assert.equal(await fall.count(), n)
     await fall.first().click()
+    await page.getByText('History & archive', { exact: true }).click()
     await button(page, 'Archive item').click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
   }
-  const coverage = page.getByRole('progressbar', { name: 'Schedule coverage' })
-  assert.equal(await coverage.getAttribute('aria-valuetext'), '5 of 22 done')
-  assert.equal(await coverage.getAttribute('aria-valuenow'), '23')
+  await page.getByText('Schedule coverage · 5 of 22 scheduled').waitFor()
   await page.close()
 }
 
@@ -217,7 +215,7 @@ async function layout(open) {
     await fits(page)
     const views = page.getByRole('group', { name: 'Maintenance view' })
     await button(views, 'Checklist').click()
-    await button(page, /^All active/).waitFor()
+    await button(page, /^(All active|Active)/).waitFor()
     await fits(page)
     await visit(page, 'Orders')
     await page.getByRole('article').first().waitFor()

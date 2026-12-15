@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-14
 
 ### Changed
+- House now shows one agenda on desktop and phone. Overdue and due-today jobs come first, job details open on demand, and service history is grouped by month.
 - Desktop Today now stacks Up next, your brief and the day planner in one centered column. Switch between Tasks and Schedule beside the date.
 - Desktop Today now shows your brief at the top left with the same radar, Make task and Snooze controls as on iPhone. Task progress stays in the task queue.
 

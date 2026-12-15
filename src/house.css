@@ -1,57 +1,58 @@
-.house-layout,.house-feed { min-width:0; }
-.house-tabs { margin-bottom:14px; grid-template-columns:repeat(4,minmax(0,1fr)); max-width:520px; }
-.house-hero { position:relative; isolation:isolate; overflow:hidden; min-height:123px; padding:15px 16px; background:linear-gradient(100deg,var(--card),var(--tab-pill)); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--surface-shadow); }
-.house-hero[data-clear=true] { border-color:var(--accent); }
-.house-hero img { position:absolute; bottom:0; right:0; width:37%; max-width:220px; z-index:-1; }
-.house-hero > :is(p, .house-rhythm) { width:65%; }
-.house-hero:not(:has(.house-setup-pill)) h2 { width:65%; }
-.house-month { color:var(--accent); text-transform:uppercase; font-size:10px; font-weight:800; letter-spacing:1px; }
-.house-hero h2 { font-size:21px; font-weight:800; letter-spacing:-.8px; margin:10px 0 6px; line-height:1.15; }
-.house-hero p { font-size:14px; line-height:1.4; color:var(--text-2); }
-.house-rhythm { margin-top:10px; }
-.house-rhythm-head { display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:11px; color:var(--text-2); font-weight:650; }
-.house-rhythm-head b { color:var(--accent); }
-.house-rhythm-track { height:4px; margin-top:5px; border-radius:999px; overflow:hidden; background:var(--segment-bg); }
-.house-rhythm-track > span { display:block; height:100%; border-radius:inherit; background:var(--ink); }
-.house-desktop .house-hero { min-height:145px; padding:25px 20px; }
-.house-desktop .house-hero img { width:39%; }
-@media(min-width:600px) { .house-hero:has(.house-setup-pill) h2 { max-width:72%; } }
-.house-desktop .house-month { font-size:11px; letter-spacing:1.1px; }
-.house-desktop .house-hero h2 { font-size:26px; }
-.house-setup-pill { display:inline-flex; align-items:center; gap:6px; min-height:44px; margin-top:10px; padding:4px 8px; max-width:65%; border:0; border-radius:999px; background:var(--tab-pill); color:var(--accent); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-.house-setup-pill:active { opacity:.7; }
-.house-group, .house-detail-panel { margin-top:14px; padding:15px 16px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--surface-shadow); overflow-wrap:anywhere; }
-.house-group > h2 { display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:18px; font-weight:800; letter-spacing:-.6px; }
-.house-group > h2 > span { display:grid; place-items:center; background:var(--bg); min-width:23px; height:23px; border-radius:8px; color:var(--text-2); font-size:12px; font-weight:800; }
-.house-group > h2[data-overdue=true] { color:var(--danger); }
-.house-row { display:flex; align-items:center; text-align:left; gap:8px; width:100%; min-height:66px; padding:10px 0; border:0; border-bottom:1px solid var(--divider); background:transparent; color:var(--text); }
-.house-row:last-child { border-bottom:0; }
-.house-row:hover,.house-row[data-selected=true] { background:var(--press); }
-.house-row > svg { flex-shrink:0; color:var(--text-muted); }
-.house-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
-.house-row-body strong { font-size:14px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
-.house-row-body > span { font-size:12px; color:var(--text-2); line-height:1.4; }
-.house-row small { color:var(--text-muted); font-size:12px; line-height:1.4; }
-/* Job rows (Upcoming and Checklist): the main button and, beside it, a Call link for the booked or usual vendor. */
-.house-row.house-job { padding:0; gap:4px; }
-.house-row-main { flex:1; min-width:0; display:flex; align-items:center; gap:8px; padding:12px 0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; }
-.house-row-main > svg { flex-shrink:0; color:var(--text-muted); }
-.house-row-body > .house-row-meta { overflow-wrap:anywhere; }
-.house-row-fact { font-style:normal; font-weight:650; color:var(--text); }
-.house-pills { display:flex; flex-wrap:wrap; gap:5px; margin-top:1px; }
-/* Pill tones from the shared tokens, mixed like More's badges so text stays at least 4.5:1 in both themes. */
-.house-pill { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 8px; border-radius:7px; background:var(--chip); color:var(--text-2); font-size:11.5px; font-weight:700; line-height:1.4; }
-.house-pill > svg { flex-shrink:0; }
-.house-pill[data-tone='over'] { background:var(--danger-bg); color:var(--danger); }
-.house-pill[data-tone='booked'],.house-call-btn,.house-history-check { --pill-tone:var(--ok); }
-.house-pill[data-tone='agent'] { --pill-tone:var(--status-shipped); }
-.house-pill[data-tone='wait'] { --pill-tone:var(--busy); }
-/* One tinted look for every toned pill, the Call button and History's check. */
-.house-pill:is([data-tone='booked'],[data-tone='agent'],[data-tone='wait']),.house-call-btn,.house-history-check { background:color-mix(in srgb, var(--pill-tone) var(--status-tint), var(--card)); color:color-mix(in srgb, var(--pill-tone) var(--badge-ink-share), var(--text)); }
-/* A 36px circle with a 44×44 touch area. */
-.house-call-btn { position:relative; flex-shrink:0; align-self:center; display:grid; place-items:center; width:36px; height:36px; margin-right:4px; border-radius:50%; }
-.house-call-btn::after { content:''; position:absolute; inset:-4px; }
-.house-call-btn:active { opacity:.7; }
+.house-feed { min-width:0; }
+.house-tabs.segmented { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.house-schedule.btn { display:inline-flex; align-items:center; flex:none; gap:7px; min-height:44px; padding:0 15px; background:var(--ink); color:var(--on-ink); border:0; font-size:14px; }
+.house-group { margin-top:20px; overflow-wrap:anywhere; }
+.house-group > h2 { display:flex; align-items:center; margin:0 0 9px; font-size:18px; font-weight:760; letter-spacing:-.55px; }
+.house-list { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--surface-shadow); overflow:hidden; }
+.house-row, .house-row-main { display:flex; align-items:center; gap:9px; color:var(--text); background:none; border:0; font:inherit; text-align:left; width:100%; min-height:64px; padding:10px 15px; }
+.house-row + .house-row, .house-fact-group + .house-fact-group, .house-vendor + .house-vendor { border-top:1px solid var(--divider); }
+.house-row:hover { background:var(--press); }
+.house-list :focus-visible { outline-offset:-3px; }
+.house-row svg { flex-shrink:0; color:var(--text-muted); }
+.house-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.house-row-body strong { font-size:15px; font-weight:690; line-height:1.35; letter-spacing:-.2px; overflow-wrap:anywhere; }
+.house-row-body > span, .house-row small, .house-date, .house-value { font-size:13px; color:var(--text-2); line-height:1.4; }
+.house-row.house-job { padding:0; gap:0; }
+.house-job .house-row-main { flex:1; min-width:0; padding-right:0; }
+.house-row-main > svg { box-sizing:content-box; padding-inline:14px; margin-left:-9px; }
+.house-date { text-align:right; max-width:32%; font-variant-numeric:tabular-nums; font-weight:580; }
+.house-date[data-status=overdue] { color:var(--danger); font-weight:700; }
+.house-date:is([data-status=due_today],[data-status=needs_scheduling]) { color:var(--ink); font-weight:700; }
+.house-call-btn { display:grid; place-items:center; width:44px; min-height:44px; }
+.house-call-btn svg { color:var(--link); }
+.house-progress { display:flex; justify-content:space-between; align-items:center; gap:4px 12px; flex-wrap:wrap; margin:10px 1px 0; font-size:12.5px; color:var(--text-2); min-height:44px; }
+.house-progress span { margin-left:auto; }
+.house-setup.link-btn { padding:0; font-size:13px; }
+.house .house-filter[aria-pressed=true] { color:var(--accent); background:var(--tab-pill); }
+.house-home-add.link-btn { display:inline-flex; align-items:center; margin-left:auto; padding:0 2px; gap:4px; font-size:13px; }
+.house-home .house-group { margin-top:12px; }
+.house-home .house-group h2 { margin-bottom:2px; }
+.house-value { white-space:pre-wrap; text-align:right; max-width:50%; }
+.house-vendor { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.house-vendor .house-vendor-contact { margin:0; padding:0 6px 0 0; gap:0; }
+.house-vendor .house-vendor-contact a { width:44px; justify-content:center; background:none; }
+.house-vendor-jobs { grid-column:1/-1; }
+.house-desktop { width:100%; max-width:1060px; margin:0 auto; }
+.house-desktop .house-tabs.segmented { display:flex; gap:28px; background:none; padding:0; border-bottom:1px solid var(--divider); border-radius:0; }
+.house-desktop .house-tabs button { background:none; box-shadow:none; min-height:44px; border-radius:0; font-size:15px; color:var(--text-2); padding:0 2px 8px; }
+.house-desktop .house-tabs button[aria-pressed=true] { color:var(--ink); box-shadow:inset 0 -2px var(--ink); }
+.house-desktop .house-group { margin-top:26px; }
+.house-desktop .house-group > h2 { font-size:20px; margin-bottom:12px; }
+.house-desktop :is(.house-row,.house-row-main) { min-height:62px; }
+.house-desktop .house-job .house-row-body { flex-direction:row; align-items:center; gap:20px; justify-content:space-between; }
+.house-desktop .house-job .house-row-body span { text-align:right; max-width:44%; }
+.house-desktop .house-date { width:126px; margin-right:8px; }
+.house-desktop :is(.house-row-body > span,.house-value,.house-date,.house-progress,.link-btn) { font-size:14px; }
+.house-desktop .house-row-body strong { font-size:16px; }
+.house-desktop .house-import { max-width:570px; }
+@media(max-width:360px) {
+  .house-row,.house-row-main { padding-inline:10px; gap:5px; }
+  .house-row-main > svg { margin-left:-5px; }
+  .house-filter { padding-inline:9px; font-size:12px; }
+  .house-row-body strong { font-size:14px; }
+  .house-date { font-size:12px; }
+  .house-tabs.destination-tabs button { font-size:11.5px; }
+}
 .house-import { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
 .house-import h2 { font-size:24px; letter-spacing:-.8px; line-height:1.3; margin:0 0 14px; }
 .house-import p { font-size:13px; line-height:1.8; margin-bottom:14px; color:var(--text-2); }
@@ -68,8 +69,6 @@
 .house-empty { color:var(--text-2); font-size:13px; line-height:1.8; margin:24px 0; }
 .house-pending { padding:18px; font-size:13px; }
 .house-pending p { color:var(--text-2); font-size:12px; line-height:1.7; margin:8px 0 12px; }
-.house-symbol, .house-history-check { flex-shrink:0; display:grid; place-items:center; width:35px; height:35px; border-radius:11px; color:var(--accent); background:color-mix(in srgb,var(--accent) 14%,var(--card)); }
-.house-pill[data-tone=neutral]:last-child { background:none; color:var(--accent); padding-inline:2px; }
 .house .task-undo { margin-top:18px; }
 .maintenance-sheet { padding:0!important; }
 .maintenance-details { padding:24px; min-width:0; }
@@ -122,44 +121,19 @@
 .maintenance-archive { margin-top:24px; min-height:44px; }
 .maintenance-notice { margin-top:16px; background:var(--chip); padding:13px; border-radius:12px; font-size:12px; line-height:1.8; }
 .maintenance-notice .btn { display:block; margin-top:10px; }
-.house-profile > h2 { margin-bottom:4px; }
-.house-home-add { margin-left:auto; flex:0 0 auto; width:auto; display:inline-flex; align-items:center; gap:5px; font-size:13px; padding:8px 14px; min-height:44px; }
-.house-fact-group { margin-top:16px; }
-.house-fact-group > h3 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; font-size:12px; font-weight:750; color:var(--text-2); }
-.house-fact-group > h3 > span { color:var(--text-muted); font-weight:500; }
-.house-fact .house-fact-label { font-size:12.5px; color:var(--text-2); }
-.house-fact strong { white-space:pre-wrap; }
 .maintenance-home-facts dd { white-space:pre-wrap; overflow-wrap:anywhere; max-width:60%; }
 .home-fact-error { color:var(--danger); font-weight:600; }
-.house-vendors > h2 { margin-bottom:4px; }
-.house-vendor { border-bottom:1px solid var(--divider); }
-.house-vendor:last-child { border-bottom:0; }
-.house-vendor > .house-row { border-bottom:0; }
 .house-vendor .house-vendor-notes { white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .house-vendor-contact { display:flex; flex-wrap:wrap; gap:8px; padding:0 0 14px; margin-top:-6px; }
 .house-vendor-contact a { display:inline-flex; align-items:center; gap:6px; min-height:44px; max-width:100%; padding:0 12px; border-radius:999px; background:var(--chip); color:var(--link); font-size:12px; font-weight:650; text-decoration:none; }
 .house-vendor-contact a > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .house-vendor-contact svg { flex-shrink:0; }
-.house-vendor-jobs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 0 14px; margin-top:-6px; }
+.house-vendor-jobs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 15px 12px; }
 .house-vendor-jobs > span { width:100%; color:var(--text-2); font-size:12px; font-weight:650; }
 .house-vendor-jobs button { min-height:44px; max-width:100%; padding:0 12px; border:0; border-radius:999px; background:var(--chip); color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit; font-size:12px; font-weight:650; }
 .maintenance-vendor { display:grid; gap:2px; margin-bottom:8px; }
 .maintenance-vendor > span { color:var(--text-2); font-size:13px; }
 .maintenance-vendor .house-vendor-contact { padding:8px 0 0; margin-top:0; }
-.house-desktop .house-layout { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:20px; }
-.house-desktop .house-tabs { margin-bottom:19px; }
-.house-desktop .house-group { padding:18px 21px; margin-top:19px; }
-.house-desktop .house-group > h2 { font-size:20px; }
-.house-desktop .house-row-main { gap:11px; }
-.house-desktop .house-row-body strong { font-size:14.5px; }
-.house-side { min-width:0; }
-.house-side > :first-child { margin-top:62px; }
-.house-summary-fact, .house-summary-vendor { display:flex; align-items:center; gap:11px; min-height:52px; padding:8px 0; font-size:14px; }
-.house-summary-fact b { margin-left:auto; text-align:right; }
-.house-summary-vendor { min-height:66px; }
-.house-summary-fact + .house-summary-fact, .house-summary-vendor + .house-summary-vendor { border-top:1px solid var(--border); }
-.house-detail-panel { padding:0; position:sticky; top:0; max-height:calc(100dvh - 64px); overflow:auto; }
-.house-desktop .house-feed:only-child { grid-column:1 / -1; max-width:570px; }
 .maintenance-detail-kicker .icon-btn { min-height:44px; min-width:44px; }
 .maintenance-edit summary { min-height:44px; padding-block:12px; }
 .maintenance-facts dd, .maintenance-details { overflow-wrap:anywhere; }
@@ -177,3 +151,34 @@
 .maintenance-booking-when .field-label { flex:1 1 0; min-width:0; }
 .maintenance-booking input[type=time] { min-height:44px; }
 .maintenance-booking .maintenance-facts .tag { margin:0; }
+
+/* The House agenda opens one job at a time, anchored to the right on desktop. */
+.dt-app .house-drawer { justify-content:flex-end; }
+.dt-app .house-drawer .sheet { width:min(480px,100%); height:100dvh; max-height:none; border-radius:0; }
+@media(prefers-reduced-motion:no-preference) {
+  .dt-app .house-drawer .sheet { animation:house-in 200ms ease-out; }
+}
+@keyframes house-in { from { transform:translateX(100%); } }
+.house-drawer .maintenance-details { padding:24px 22px var(--sheet-bottom); }
+.house-drawer .maintenance-detail-kicker { text-transform:uppercase; letter-spacing:1.2px; font-weight:700; }
+.house-drawer .maintenance-details h2 { margin:6px 0; }
+.house-drawer .maintenance-tags { gap:4px 8px; margin-bottom:16px; }
+.house-drawer .maintenance-tags .tag + .tag:not(.maintenance-booking-tag,.maintenance-waiting-tag)::before { content:'·'; margin-right:8px; color:var(--text-2); }
+.house-drawer .maintenance-tags :is(.maintenance-booking-tag,.maintenance-waiting-tag) { flex-basis:100%; }
+.house-drawer .maintenance-tags .tag { background:none; padding:0; font-size:13px; }
+.house-drawer .maintenance-facts { background:var(--bg); padding:0 14px; border-radius:14px; margin:0 0 12px; }
+.house-drawer .maintenance-facts > div { font-size:14px; }
+.house-drawer .maintenance-facts > div:last-child { border-bottom:none; }
+.house-drawer .maintenance-detail-kicker .icon-btn { color:var(--text); background:var(--bg); border:0; border-radius:50%; }
+.house-drawer .maintenance-section { border-bottom:1px solid var(--divider); scroll-margin-top:18px; }
+.house-drawer .maintenance-section[open] { padding-bottom:14px; }
+.maintenance-section > summary { display:flex; align-items:center; justify-content:space-between; min-height:49px; font-size:14px; font-weight:670; cursor:pointer; list-style:none; }
+.maintenance-section > summary::-webkit-details-marker { display:none; }
+.maintenance-section > summary::after { content:''; width:7px; height:7px; border:solid var(--text-2); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin-right:6px; }
+.maintenance-section[open] > summary::after { transform:rotate(225deg); }
+.house-drawer :is(.maintenance-complete,.maintenance-booking,.maintenance-details form:not(.maintenance-service-edit)) { margin:0; padding:0; border:0; }
+.house-drawer .maintenance-complete-actions { display:flex; gap:10px; margin:20px 0 8px; }
+.house-drawer .maintenance-complete-actions .btn { display:flex; align-items:center; justify-content:center; margin:0; gap:6px; min-width:0; }
+.house-drawer .maintenance-complete-actions .btn:first-child { background:var(--chip); color:var(--ink); border:0; }
+.house-drawer .maintenance-done { border:0; background:var(--ink); color:var(--on-ink); }
+.house-drawer .maintenance-message:empty { margin:0; }
