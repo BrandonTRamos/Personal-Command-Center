@@ -34,12 +34,12 @@ await withDemo('current', async open => {
     for (const theme of ['light', 'dark']) {
       const { page } = await open({ width, theme, motion: true, before: page => page.setDefaultTimeout(90000) })
       const phone = width === 390
-      const card = page.getByRole('region', { name: phone ? 'Your brief' : 'Task progress' })
+      const card = page.getByRole('region', { name: 'Your brief' })
       const pixels = async (name, clear = false) => {
         const dial = card.locator('.today-dial')
         await dial.scrollIntoViewIfNeeded()
         const { x, y, width, height } = await dial.boundingBox()
-        assert.equal(height, phone ? clear ? 45 : 78 : 82)
+        assert.equal(height, clear ? 45 : 78)
         const clip = { x: Math.round(x), y: Math.round(y), width: Math.round(width), height }
         const shot = await page.screenshot({ clip })
         if (name) await writeFile(`${output}/dial-${width}-${theme}-${name}.png`, shot)
@@ -65,16 +65,15 @@ await withDemo('current', async open => {
       const other = theme === 'light' ? 'dark' : 'light'
       await page.emulateMedia({ colorScheme: other })
       await sample('switch', other)
-      if (phone) {
-        await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
-        for (let i = 0; i < 4; i++) await card.getByRole('checkbox').first().click()
-        await sample('clear', other, true)
-        await card.getByRole('button', { name: 'Undo' }).click()
-        await sample('undo', other)
-      } else {
+      if (!phone) {
         await page.getByRole('button', { name: 'Next day', exact: true }).click()
         await sample('tomorrow', other)
       }
+      await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
+      for (let i = 0; i < 4; i++) await card.getByRole('checkbox').first().click()
+      await sample('clear', other, true)
+      await card.getByRole('button', { name: 'Undo' }).click()
+      await sample('undo', other)
       console.log(width, theme, '[frame, start ms, end ms, clockwise degrees from right]', JSON.stringify(samples))
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
       const still = await pixels('still')

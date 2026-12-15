@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-14
+
+### Changed
+- Desktop Today now shows your brief at the top left with the same radar, Make task and Snooze controls as on iPhone. Task progress stays in the task queue.
+
 ## 2026-12-13
 
 ### Changed
