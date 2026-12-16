@@ -31,6 +31,16 @@ describe('maintenance persistence', () => {
     expect((await store.get(root().id))?.maintenanceTags).toEqual(['Air quality', 'Outside'])
   })
 
+  it('records the tags saved with Last done and keeps them when the current job changes', async () => {
+    const { store } = memory([root()])
+    const patch = { title: root().title, description: '', notes: '', due: today }
+    await saveMaintenance(store, root().id, { ...patch, lastDone: '2026-10-01', tags: [' Indoor ', 'Annual'] }, today)
+    await saveMaintenance(store, root().id, { ...patch, tags: ['Annual'] }, today)
+    const [job] = maintenanceGroups(await store.list())
+    expect(job.current?.maintenanceTags).toEqual(['Annual'])
+    expect(job.history[0]).toMatchObject({ doneAt: '2026-10-01', maintenanceTags: ['Indoor', 'Annual'] })
+  })
+
   it('copies tags even when the successor has no repeat interval', () => {
     const job = { ...root(), repeat: undefined, maintenanceTags: ['Seasonal'] }
     expect(maintenanceSuccessor(job, today)).toMatchObject({ due: null, maintenanceTags: ['Seasonal'] })

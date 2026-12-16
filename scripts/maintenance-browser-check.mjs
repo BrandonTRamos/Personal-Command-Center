@@ -44,10 +44,14 @@ const checkColumns = async width => {
         const header = headers.find(h => h.dataset.column === cell.dataset.column)
         const a = header.getBoundingClientRect()
         const b = cell.getBoundingClientRect()
-        return !desktop || (Math.abs(a.left - b.left) < 1 && Math.abs(a.right - b.right) < 1)
+        // A four-column grid can fit inside the phone shell by wrapping titles a letter at a time.
+        if (cell.dataset.column === 'description') {
+          if (a.width < 140 || b.width < 140 || a.height > 2 * parseFloat(getComputedStyle(header).fontSize)) return false
+        }
+        return (!desktop && cell.dataset.column !== 'description') || (Math.abs(a.left - b.left) < 1 && Math.abs(a.right - b.right) < 1)
       })
     }, width >= 900)
-    assert.ok(fits, `Aligned columns and no clipped content at ${width}px`)
+    assert.ok(fits, `Readable descriptions, aligned columns and no clipped content at ${width}px`)
   }
 }
 const alarm = 'Test smoke and carbon monoxide alarms'
@@ -556,6 +560,8 @@ try {
   // A Pro job's completion defaults who did it to its usual vendor; a typed name records a one-off hire.
   await tab('Maintenance').click()
   await row(furnace).click()
+  await expand('Schedule & job settings')
+  await tagInput().fill('Heating') // Mark done should include this even without pressing Add tag.
   await expand('Service details')
   assert.equal(await serviceWho().inputValue(), 'vendor:v2', 'A Pro job defaults to its usual vendor')
   await serviceWho().selectOption({ label: 'Someone else…' })
@@ -567,7 +573,10 @@ try {
   assert.match(await row(furnace).innerText(), /Joe from next door · \$40\.00/)
   assert.equal(await page.locator('.house-row').count(), 2)
   await row(furnace).click()
+  const savedTags = page.getByRole('group', { name: 'Saved tags' })
+  assert.equal(await savedTags.innerText(), 'Heating')
   await page.getByRole('button', { name: 'Current item', exact: true }).click()
+  assert.equal(await savedTags.innerText(), 'Heating')
   await expand('Service details')
   assert.equal(await serviceCost().inputValue(), '', 'The next occurrence starts with no service details')
   assert.equal(await serviceWho().inputValue(), 'vendor:v2')
@@ -639,7 +648,7 @@ try {
   await page.getByRole('button', { name: 'Close maintenance details' }).click()
   await tab('Maintenance').click()
 
-  for (const width of [320, 390, 1000, 1440]) {
+  for (const width of [320, 390, 768, 899, 900, 1000, 1440]) {
     await page.setViewportSize({ width, height: 950 })
     await page.locator(width >= 900 ? '.house-desktop' : '.screen.house').waitFor()
     for (const theme of ['light', 'dark']) {
@@ -753,7 +762,7 @@ try {
   await cold.screenshot({ path: `${output}/390-push-cold.png` })
   await cold.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: agenda column alignment, tag editing, reuse and recurrence, 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), job rows (booking, date, DIY / Pro, Home facts in details, a Call link beside the row button but not while an agent arranges it), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: agenda column alignment, tag editing, reuse and recurrence, 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), job rows (booking, date, DIY / Pro, Home facts in details, a Call link beside the row button but not while an agent arranges it), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/768/899/900/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

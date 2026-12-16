@@ -39,17 +39,16 @@
 .job-tag-input { display:flex; gap:8px; }
 .job-tag-input .btn { flex:none; min-height:44px; padding-inline:12px; }
 .job-tag-choices summary { cursor:pointer; color:var(--link); font-size:13px; font-weight:650; padding-block:12px; }
-@media(max-width:699px) {
-  .house-agenda [role=row] { grid-template-columns:minmax(0,1fr) minmax(0,39%); gap:0 6px; padding-left:10px; }
-  .house-columns :is([data-column=tags],[data-column=who]) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  .house-columns [data-column=due] { padding-right:44px; }
-  .house-job [data-column=due] { grid-column:2; grid-row:1/3; gap:0; }
-  .house-job [data-column=who] { grid-column:1; grid-row:2; margin-top:3px; font-size:13px; }
-  .house-job [data-column=tags] { grid-column:1/-1; grid-row:3; display:flex; align-items:baseline; padding-right:10px; }
-  .house-job [data-column=tags]:not(:empty) { margin-top:7px; }
-  .house-job .house-cell-label { display:inline-block; flex:none; white-space:nowrap; margin-right:6px; font-size:12px; font-weight:700; color:var(--text-2); }
-  .house-job :is([data-column=description],[data-column=due]) .house-cell-label { display:none; }
-}
+/* The phone shell stays narrow even in a tablet-sized window. Follow the layout selected by House. */
+.screen.house .house-agenda [role=row] { grid-template-columns:minmax(0,1fr) minmax(0,39%); gap:0 6px; padding-left:10px; }
+.screen.house .house-columns :is([data-column=tags],[data-column=who]) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.screen.house .house-columns [data-column=due] { padding-right:44px; }
+.screen.house .house-job [data-column=due] { grid-column:2; grid-row:1/3; gap:0; }
+.screen.house .house-job [data-column=who] { grid-column:1; grid-row:2; margin-top:3px; font-size:13px; }
+.screen.house .house-job [data-column=tags] { grid-column:1/-1; grid-row:3; display:flex; align-items:baseline; padding-right:10px; }
+.screen.house .house-job [data-column=tags]:not(:empty) { margin-top:7px; }
+.screen.house .house-job .house-cell-label { display:inline-block; flex:none; white-space:nowrap; margin-right:6px; font-size:12px; font-weight:700; color:var(--text-2); }
+.screen.house .house-job :is([data-column=description],[data-column=due]) .house-cell-label { display:none; }
 .house .house-fold + .house-fold { border-top:1px solid var(--divider); margin-top:10px; padding-top:10px; }
 .house-month + .house-month { margin-top:18px; }
 .house-month h3 { font-size:14px; font-weight:700; color:var(--text-2); margin:0 0 8px; }
