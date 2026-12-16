@@ -1083,11 +1083,37 @@ describe('House tools', () => {
     expect(houseRows.get(id)?.maintenanceWho).toBe('Pro')
   })
 
-  it('lets a key made before within_days use it', async () => {
-    await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20', tags: ['Indoor'] })
+  it('lets an existing House key create and edit tags and read them with within_days', async () => {
     const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action'] }) }
-    const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_house', arguments: { within_days: 7 } })) })
-    expect(JSON.parse(res.body).result.structuredContent).toMatchObject({ jobs: [{ status: 'due_today', daysUntilDue: 0, current: { maintenanceTags: ['Indoor'] } }] })
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name, arguments: args })) })
+      return JSON.parse(res.body).result.structuredContent
+    }
+    const { job } = await call('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20', tags: ['Indoor'] })
+    expect(job.maintenanceTags).toEqual(['Indoor'])
+    await call('update_house', { id: job.id, tags: ['Air quality'] })
+    expect(await call('get_house', { within_days: 7 })).toMatchObject({
+      jobs: [{ status: 'due_today', daysUntilDue: 0, current: { maintenanceTags: ['Air quality'] } }],
+    })
+  })
+
+  it('accepts empty and blank-only tag lists on creation', async () => {
+    for (const tags of [[], [' ', '\t']]) {
+      const added = await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', tags })
+      expect(houseRows.get(added.result.job.id)?.maintenanceTags).toEqual([])
+    }
+  })
+
+  it('passes tags to an undated successor and refuses tag edits while archived', async () => {
+    const tags = ['Outdoor']
+    const added = await tool('add_house', { title: 'Stain deck', area: 'Deck', who: 'DIY', frequency: 'Every few years', tags })
+    const { id } = added.result.job
+    const completed = await tool('house_action', { id, action: 'complete' })
+    expect(completed.result).toMatchObject({ job: { current: { due: null, maintenanceTags: tags }, history: [{ id, maintenanceTags: tags }] } })
+    await tool('house_action', { id, action: 'archive' })
+    const before = structuredClone(houseRows)
+    expect((await tool('update_house', { id, tags: [] })).error).toMatch(/restore/i)
+    expect(houseRows).toEqual(before)
   })
 })
 
