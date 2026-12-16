@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { mockBriefingHtml, mockBriefings } from '../data/mock'
 import type { Briefing } from '../data/types'
 import { backendConfigured, client } from './backend'
-import { paged } from './pageSize'
+import { listAll, PAGE_SIZE } from './pageSize'
 import { useResumeCount } from './resume'
 import { newestFirst } from './briefings'
 import type { BriefingPreview } from './briefingPreview'
@@ -15,7 +15,9 @@ import {
   briefingSync, briefingsToSave, emptyBriefingsText, deleteFailed, deleteSaved, deleteStarted,
   readFailed, readAllLocally, readLocally, readRecorded, readsToSave, readsToSend, received, shownBriefings,
 } from './briefingSync'
+import { briefingFeed, REFRESH_MS, retryDelay } from './briefingFeed'
 import { reportSaveError } from './saveErrors'
+import type { FeedMessage } from './taskFeed'
 
 export type BriefingsApi = {
   briefings: Briefing[]
@@ -56,6 +58,14 @@ async function fetchHtml(id: string): Promise<string> {
   return data.html
 }
 
+type Row = Briefing & { updatedAt?: string }
+const toRow = (b: {
+  id: string; title: string; source: string; publishedAt: string; readAt?: string | null; category?: string | null; updatedAt?: string
+}): Row => ({
+  id: b.id, title: b.title, source: b.source, publishedAt: b.publishedAt,
+  readAt: b.readAt ?? undefined, category: b.category ?? undefined, updatedAt: b.updatedAt,
+})
+
 function useBackendBriefings(): BriefingsApi {
   const [session] = useState(briefingSession)
   const [state, setState] = useState(() => briefingSync(readBriefingList(), readPendingReads()))
@@ -66,24 +76,76 @@ function useBackendBriefings(): BriefingsApi {
   const kept = useMemo(() => briefingsToSave(state), [state])
   const online = useOnline()
   const sending = useRef(new Set<string>())
+  const [attempt, setAttempt] = useState(0)
+  const subscribeFailures = useRef(0)
 
   useEffect(() => {
-    let stopped = false
-    const sub = client!.models.Briefing.observeQuery(paged()).subscribe({
-      next: ({ items, isSynced }) => {
-        if (stopped || !isSynced || !isBriefingSession(session)) return
-        const list = items.map((b) => ({
-          id: b.id, title: b.title, source: b.source, publishedAt: b.publishedAt,
-          readAt: b.readAt ?? undefined, category: b.category ?? undefined,
-        })).sort(newestFirst)
-        setState((s) => received(s, list))
-        setReady(true)
-        setFailed(false)
+    const feed = briefingFeed<Row>()
+    let closed = false
+    let failures = 0
+    let retry: number | undefined
+    let resubscribe: number | undefined
+
+    const show = () => {
+      const rows = feed.items()
+      if (!rows) return
+      const list = rows.map(({ updatedAt: _u, ...b }) => b).sort(newestFirst)
+      setState((s) => received(s, list))
+      setReady(true)
+    }
+
+    const refresh = () => {
+      if (closed || document.hidden || !navigator.onLine || !isBriefingSession(session)) return
+      window.clearTimeout(retry)
+      const load = feed.loadStarted(Date.now())
+      listAll((nextToken) => client!.models.Briefing.list({ limit: PAGE_SIZE, nextToken }))
+        .then((rows) => {
+          if (closed || !isBriefingSession(session) || !feed.loaded(load, rows.map(toRow))) return
+          failures = 0
+          setFailed(false)
+          show()
+        })
+        .catch((err: unknown) => {
+          if (closed || !feed.loadFailed(load)) return
+          console.error('Loading briefings failed', err)
+          setFailed(true)
+          retry = window.setTimeout(refresh, retryDelay(++failures))
+        })
+    }
+
+    const listen = (type: FeedMessage<Row>['type']) => ({
+      next: (item: Parameters<typeof toRow>[0] | null) => {
+        if (closed || !item || !isBriefingSession(session)) return
+        subscribeFailures.current = 0
+        feed.message({ type, item: toRow(item) }, Date.now())
+        show()
       },
-      error: (err) => { console.error('Briefing subscription failed', err); if (!stopped) setFailed(true) },
+      // An error ends the live messages for good, so subscribe again. The timed reads carry on meanwhile.
+      error: (err: unknown) => {
+        if (closed) return
+        console.error('Briefing subscription failed', err)
+        resubscribe ??= window.setTimeout(() => setAttempt((n) => n + 1), retryDelay(++subscribeFailures.current))
+      },
     })
-    return () => { stopped = true; sub.unsubscribe() }
-  }, [resumed, session])
+    const subs = [
+      client!.models.Briefing.onCreate().subscribe(listen('create')),
+      client!.models.Briefing.onUpdate().subscribe(listen('update')),
+      client!.models.Briefing.onDelete().subscribe(listen('delete')),
+    ]
+
+    refresh()
+    const timer = window.setInterval(refresh, REFRESH_MS)
+    // Any return to the app, however short: a briefing may have been published while it was away.
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      closed = true
+      subs.forEach((s) => s.unsubscribe())
+      window.clearInterval(timer)
+      window.clearTimeout(retry)
+      window.clearTimeout(resubscribe)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [resumed, session, attempt])
 
   useEffect(() => {
     writeBriefingList(kept, session)

@@ -914,6 +914,7 @@ const FEATURES = [
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'publish_briefing stores a Briefing row (list + live updates) and a BriefingBody row with the HTML (prefetched for offline use).',
+      'The app hears about a new briefing through a live message and also reads the list again each time the app returns and once a minute while it is showing (briefingFeed.ts), so one published while the connection was down still shows within a minute. A failed read keeps the list and is retried; a broken live connection is set up again.',
       'A trusted CSP is parsed before all agent HTML. The opaque-origin iframe allows inline interactivity and HTTPS media, while blocking fetches, frames, forms and app-token access. The same trusted head keeps text at the page\'s own size when an iPhone is turned (text-size-adjust), so it isn\'t left enlarged after landscape.',
       'Pages are cached for offline reading; logout clears them and invalidates late writes.',
       'Opening one marks it read at once, and Mark all read (phone and desktop header, while any are unread) does the same for every unread one; a read that can\'t be sent (offline) is kept on the device and sent again with the next server list. Delete removes the list row, then the page; if the row can\'t be deleted the briefing comes back with the red save-error message (briefingSync.ts).',
@@ -921,7 +922,7 @@ const FEATURES = [
       'Under the hero, phone pills (All, News, Film, Social, Personal; briefingCategoryTabs) pick what the day-grouped list shows: All is everything but the hero, a category every briefing in it, and a pill\'s unread dot leaves the hero out. Phone rows show local category illustrations, opening lines and read time from the same previews.',
       'Desktop groups every headline by day on the left. The category menu filters the full list without changing the reader or marking matches read. Selecting a headline keeps focus on its row and opens the edition on the right, with a small category illustration, source, time and available read length above the page. The newest opens by default. Both layouts use briefingSummary for the totals and retention line.',
     ],
-    files: ['src/lib/briefings.ts', 'src/components/BriefingCover.tsx', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
+    files: ['src/lib/briefings.ts', 'src/components/BriefingCover.tsx', 'src/components/BriefingFrame.tsx', 'src/lib/useBriefings.ts', 'src/lib/briefingFeed.ts', 'src/lib/briefingSync.ts', 'src/lib/briefingCache.ts', 'src/lib/briefingPreview.ts', 'src/lib/useBriefingPreviews.ts', 'src/lib/useBriefingTab.ts', 'src/components/BriefingParts.tsx', 'src/screens/Briefings.tsx', 'src/desktop/BriefingsDesktop.tsx'],
   },
   {
     id: 'briefing-expiry', area: 'Briefings', name: 'Briefings kept 3 days',
@@ -1137,7 +1138,7 @@ const FEATURES = [
     what: 'Lists update live, reload after the app was in the background, open instantly with the last-known tasks, brief and events, and briefings work offline.',
     edges: ['pwa>appsync'],
     flow: [
-      'useLiveList shares subscription handling and saved copies across editable and read-only lists. Live queries restart after more than 30 seconds in the background or on coming back online (useResumeCount), since iOS drops the connection while the app is suspended. Shorter app switches keep the existing queries.',
+      'useLiveList shares subscription handling and saved copies across editable and read-only lists. Live queries restart after more than 30 seconds in the background or on coming back online (useResumeCount), since iOS drops the connection while the app is suspended. Shorter app switches keep the existing queries. Briefings also read their list again on every return and once a minute (briefingFeed.ts).',
       'Tasks, today\'s brief, events and merge choices are saved on the device after each complete load (dataCache.ts); a cold start shows that copy at once, and partial pages never replace a complete list (useSavedCopy).',
       'Tasks load only open ones, those completed in the last 30 days and maintenance rows (taskFeed.ts), 1000 rows per request; older completed tasks load when the Completed tab opens.',
     ],

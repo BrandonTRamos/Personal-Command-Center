@@ -4,6 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-16
+
+### Fixed
+- New briefings now show up within a minute of being published, even when the app's live connection dropped in the meantime. The app also checks for new ones every time you come back to it, however briefly you were away.
+- A failed load no longer leaves Briefings empty or stuck until you leave and reopen the app. It keeps what it had and tries again by itself.
+
 ## 2026-12-15
 
 ### Added

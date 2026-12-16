@@ -179,6 +179,28 @@ describe('the list shown', () => {
   })
 })
 
+describe('a list that says nothing new', () => {
+  it('keeps the state as it is, so the screen is left alone', () => {
+    const s = received(briefingSync([older, newer]), [older, newer])
+    expect(received(s, [{ ...older }, { ...newer }])).toBe(s)
+    const reading = readLocally(s, older, READ)
+    expect(received(reading, [older, newer])).toBe(reading)
+  })
+
+  it('still sends a held read again', () => {
+    let s = readFailed(readLocally(received(briefingSync([older]), [older]), older, READ), 'a')
+    expect(readsToSend(s)).toEqual([])
+    s = received(s, [older])
+    expect(readsToSend(s)).toEqual([{ id: 'a', readAt: READ }])
+  })
+
+  it('takes a list that differs', () => {
+    const s = received(briefingSync([older]), [older])
+    expect(shownBriefings(received(s, [older, newer])).map((b) => b.id)).toEqual(['b', 'a'])
+    expect(shownBriefings(received(s, [{ ...older, title: 'Morning news, corrected' }]))[0].title).toBe('Morning news, corrected')
+  })
+})
+
 describe('emptyBriefingsText', () => {
   it('says there are none once the list has loaded', () => {
     expect(emptyBriefingsText({ ready: true, failed: false, online: true })).toBe('No briefings yet. Agents publish them here.')
@@ -199,7 +221,7 @@ describe('emptyBriefingsText', () => {
 
   it('says the list could not load when online', () => {
     expect(emptyBriefingsText({ ready: false, failed: true, online: true })).toBe(
-      "Couldn't load briefings. They'll try again when you come back to the app.",
+      "Couldn't load briefings. Trying again…",
     )
   })
 })
