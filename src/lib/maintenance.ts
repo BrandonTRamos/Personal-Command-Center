@@ -11,7 +11,17 @@ export type MaintenanceInput = { due: string | null; lastDone?: string | null; i
 export const MAINTENANCE_WHO = ['DIY', 'Pro'] as const
 export type MaintenanceWho = (typeof MAINTENANCE_WHO)[number]
 export const maintenanceWhoChoice = (label: string | null | undefined): MaintenanceWho | null => MAINTENANCE_WHO.find((who) => who === label) ?? null
-export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string; who?: MaintenanceWho; usualVendorId?: string | null }
+export type MaintenancePatch = MaintenanceInput & { title: string; description: string; notes: string; who?: MaintenanceWho; tags?: string[]; usualVendorId?: string | null }
+
+// Preserve entry order and the first spelling, both on a job and in the reuse picker.
+export function maintenanceTags(values: string[]) {
+  const tags = new Map<string, string>()
+  for (const value of values) {
+    const tag = value.trim().replace(/\s+/g, ' ')
+    if (tag && !tags.has(tag.toLowerCase())) tags.set(tag.toLowerCase(), tag)
+  }
+  return [...tags.values()]
+}
 
 export const maintenanceDate = (date: string | null | undefined) => (date ? houseDate(date) : 'Not set')
 export const maintenanceHistoryOnly = (task: Task) => !!task.maintenanceId && task.id !== task.maintenanceId && !task.repeatOf
@@ -180,7 +190,7 @@ export function maintenanceSuccessor(task: Task, completedOn: string): Task {
     ...(next ? occurrenceAfter(task, next) : { ...task, due: null, done: false }),
     id: maintenanceRecordId('next', task.id), repeatOf: task.id, nextId: undefined,
     done: false, doneAt: undefined, createdAt: undefined, updatedAt: undefined,
-    notes: task.notes, maintenanceError: undefined, usualVendorId: task.usualVendorId,
+    notes: task.notes, maintenanceTags: task.maintenanceTags, maintenanceError: undefined, usualVendorId: task.usualVendorId,
     serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: undefined,
     ...(task.bookingState === 'booked' ? UNBOOKED : NO_BOOKING), ...NOT_WAITING,
   }

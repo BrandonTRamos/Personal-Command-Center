@@ -2,7 +2,7 @@
 .house-group { margin-top:20px; overflow-wrap:anywhere; }
 .house-group > h2 { display:flex; align-items:center; margin:0 0 9px; font-size:18px; font-weight:760; letter-spacing:-.55px; }
 .house-list { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--surface-shadow); overflow:hidden; }
-.house-row, .house-row-main { display:flex; align-items:center; gap:9px; color:var(--text); background:none; border:0; font:inherit; text-align:left; width:100%; min-height:64px; padding:10px 15px; }
+.house-row { display:flex; align-items:center; gap:9px; color:var(--text); background:none; border:0; font:inherit; text-align:left; width:100%; min-height:64px; padding:10px 15px; }
 .house-row + .house-row, .house-fact-group + .house-fact-group, .house-vendor + .house-vendor { border-top:1px solid var(--divider); }
 .house-row:hover { background:var(--press); }
 .house-list :focus-visible { outline-offset:-3px; }
@@ -10,14 +10,45 @@
 .house-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
 .house-row-body strong { font-size:15px; font-weight:690; line-height:1.35; letter-spacing:-.2px; overflow-wrap:anywhere; }
 .house-row-body > span, .house-row small, .house-date, .house-value { font-size:13px; color:var(--text-2); line-height:1.4; }
-.house-row.house-job { padding:0; gap:0; }
-.house-job .house-row-main { flex:1; min-width:0; padding-right:0; }
-.house-row-main > svg { box-sizing:content-box; padding-inline:14px; margin-left:-9px; }
 .house-date { text-align:right; max-width:32%; font-variant-numeric:tabular-nums; font-weight:580; }
 .house-date[data-status=overdue] { color:var(--danger); font-weight:700; }
 .house-date:is([data-status=due_today],[data-status=needs_scheduling]) { color:var(--ink); font-weight:700; }
 .house-call-btn { display:grid; place-items:center; width:44px; min-height:44px; }
 .house-call-btn svg { color:var(--link); }
+/* The same tracks across groups and months. Reserve the Call target even on rows with a chevron. */
+.house-agenda [role=row] { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,24%) minmax(0,14%) 164px; align-items:center; column-gap:16px; padding-inline:15px 0; }
+.house-columns { padding-block:10px; border-bottom:1px solid var(--divider); font-size:12px; font-weight:750; color:var(--text-2); background:var(--chip); }
+.house-columns [data-column=due] { text-align:right; padding-right:52px; }
+.house-job { position:relative; }
+.house-job [role=cell] { min-width:0; }
+.house-job [data-column=who] { color:var(--text-2); font-size:14px; }
+.house-job [data-column=due] { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.house-job [data-column=due] > svg { box-sizing:content-box; padding-inline:14px; }
+.house-job .house-call-btn { flex:none; position:relative; }
+.house-agenda .house-date { width:auto; margin:0; max-width:none; min-width:0; }
+.house-row-main { text-align:left; font:inherit; color:inherit; background:none; border:0; padding:0; overflow-wrap:anywhere; }
+/* Stretch the title button across the row, below the independent Call link. */
+.house-row-main::after { content:''; position:absolute; inset:0; }
+.house-cell-label, .house-desktop .house-area { display:none; }
+.job-tags { display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+.job-tags .tag { max-width:100%; overflow-wrap:anywhere; white-space:normal; font-size:12px; }
+.maintenance-details > .job-tags { margin-bottom:14px; }
+.job-tag-editor { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.job-tag-editor .tag { display:inline-flex; align-items:center; gap:6px; min-height:44px; border:none; text-align:left; padding:6px 10px; }
+.job-tag-editor .tag svg { flex:none; }
+.job-tag-input { display:flex; gap:8px; }
+.job-tag-input .btn { flex:none; min-height:44px; padding-inline:12px; }
+.job-tag-choices summary { cursor:pointer; color:var(--link); font-size:13px; font-weight:650; padding-block:12px; }
+/* The phone shell stays narrow even in a tablet-sized window. Follow the layout selected by House. */
+.screen.house .house-agenda [role=row] { grid-template-columns:minmax(0,1fr) minmax(0,39%); gap:0 6px; padding-left:10px; }
+.screen.house .house-columns :is([data-column=tags],[data-column=who]) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.screen.house .house-columns [data-column=due] { padding-right:44px; }
+.screen.house .house-job [data-column=due] { grid-column:2; grid-row:1/3; gap:0; }
+.screen.house .house-job [data-column=who] { grid-column:1; grid-row:2; margin-top:3px; font-size:13px; }
+.screen.house .house-job [data-column=tags] { grid-column:1/-1; grid-row:3; display:flex; align-items:baseline; padding-right:10px; }
+.screen.house .house-job [data-column=tags]:not(:empty) { margin-top:7px; }
+.screen.house .house-job .house-cell-label { display:inline-block; flex:none; white-space:nowrap; margin-right:6px; font-size:12px; font-weight:700; color:var(--text-2); }
+.screen.house .house-job :is([data-column=description],[data-column=due]) .house-cell-label { display:none; }
 .house .house-fold + .house-fold { border-top:1px solid var(--divider); margin-top:10px; padding-top:10px; }
 .house-month + .house-month { margin-top:18px; }
 .house-month h3 { font-size:14px; font-weight:700; color:var(--text-2); margin:0 0 8px; }
@@ -40,16 +71,13 @@
 .house-desktop .house-tabs button[aria-pressed=true] { color:var(--ink); box-shadow:inset 0 -2px var(--ink); }
 .house-desktop .house-group { margin-top:26px; }
 .house-desktop .house-group > h2 { font-size:20px; margin-bottom:12px; }
-.house-desktop :is(.house-row,.house-row-main) { min-height:62px; }
-.house-desktop .house-job .house-row-body { flex-direction:row; align-items:center; gap:20px; justify-content:space-between; }
-.house-desktop .house-job .house-row-body span { text-align:right; max-width:44%; }
-.house-desktop .house-date { width:126px; margin-right:8px; }
+.house-desktop .house-row { min-height:62px; }
+.house-desktop .house-row:not(.house-job) .house-date { width:126px; margin-right:8px; }
 .house-desktop :is(.house-row-body > span,.house-value,.house-date,.link-btn) { font-size:14px; }
 .house-desktop .house-row-body strong { font-size:16px; }
 .house-desktop .house-import { max-width:570px; }
 @media(max-width:360px) {
-  .house-row,.house-row-main { padding-inline:10px; gap:5px; }
-  .house-row-main > svg { margin-left:-5px; }
+  .house-row { padding-inline:10px; gap:5px; }
   .house-filter { padding-inline:9px; font-size:12px; }
   .house-row-body strong { font-size:14px; }
   .house-date { font-size:12px; }
@@ -69,9 +97,7 @@
 .house-filter-count { color:var(--text-muted); font-variant-numeric:tabular-nums; }
 .house-filter[aria-pressed=true] .house-filter-count { color:inherit; opacity:.7; }
 .house-empty { color:var(--text-2); font-size:13px; line-height:1.8; margin:24px 0; }
-.house-pending { padding:0 15px 15px; font-size:13px; }
-.house-pending + .house-pending { border-top:1px solid var(--divider); }
-.house-pending .house-row-main { padding-left:0; }
+.house-pending { padding-bottom:15px; font-size:13px; }
 .house-pending p { color:var(--text-2); font-size:12px; line-height:1.7; margin:8px 0 12px; }
 .house .task-undo { margin-top:18px; }
 .maintenance-sheet { padding:0!important; }

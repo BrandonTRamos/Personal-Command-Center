@@ -3,8 +3,8 @@
 import type { Priority, Task } from '../../../src/data/types'
 import type { RepeatFrom } from '../../../src/lib/repeat'
 
-/** A stream image's attributes. Task rows only hold strings, booleans and nulls. */
-export type Image = Record<string, { S?: string; BOOL?: boolean; NULL?: boolean; N?: string }>
+/** A stream image's attributes. */
+export type Image = Record<string, { S?: string; BOOL?: boolean; NULL?: boolean; N?: string; L?: { S?: string }[] }>
 
 const str = (image: Image, key: string) => image[key]?.S
 const num = (image: Image, key: string) => (image[key]?.N === undefined ? undefined : Number(image[key].N))
@@ -37,6 +37,7 @@ export function taskFromImage(image: Image | undefined): Task | null {
     maintenanceId: str(image, 'maintenanceId'),
     maintenanceArea: str(image, 'maintenanceArea'),
     maintenanceWho: str(image, 'maintenanceWho'),
+    maintenanceTags: image.maintenanceTags?.L?.flatMap(item => item.S ?? []),
     maintenanceFrequency: str(image, 'maintenanceFrequency'),
     maintenanceArchived: image.maintenanceArchived?.BOOL,
     maintenanceError: str(image, 'maintenanceError'),

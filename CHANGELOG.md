@@ -6,7 +6,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-15
 
+### Added
+- Add, reuse or remove tags in a maintenance job’s settings. Tags carry over when the job repeats, and past work keeps its original tags.
+
 ### Changed
+- House now labels Description, Tags, DIY/Pro and Due date in each maintenance group. On phones and smaller tablets, tags and DIY/Pro sit below the title to keep job names readable.
 - Removed the seasonal upkeep counter and its schedule coverage fallback from House. Job dates and service history stay the same.
 - House now shows overdue jobs, today’s jobs and the next 14 days up front. Expand Later to see future work by month. The Schedule shortcut is gone. Open a job to set its date.
 - House now opens to one Maintenance tab on phone and desktop. See urgent jobs first, expand Needs dates for unscheduled work, or filter the list to find undated or archived jobs.

@@ -13,6 +13,39 @@ const today = '2026-11-08'
 const root = () => maintenanceSeed(today)[0]
 
 describe('maintenance persistence', () => {
+  it('keeps tags through completion and edits only the current job, including clearing the last tag', async () => {
+    const { store } = memory([root()])
+    const patch = { title: root().title, description: '', notes: '', due: today }
+    await saveMaintenance(store, root().id, { ...patch, tags: ['  Air   quality ', 'Outside', '', 'air quality'] }, today)
+    await saveMaintenance(store, root().id, patch, today) // A caller that does not edit tags.
+    await completeMaintenance(store, root().id, today, today)
+    const job = async () => maintenanceGroups(await store.list())[0]
+    const next = (await job()).current!
+    expect(next).toMatchObject({ maintenanceTags: ['Air quality', 'Outside'], maintenanceArea: root().maintenanceArea,
+      maintenanceWho: root().maintenanceWho, due: '2026-12-08' })
+    await saveMaintenance(store, next.id, { ...patch, tags: ['Outside'] }, today)
+    expect((await job()).current?.maintenanceTags).toEqual(['Outside'])
+    await saveMaintenance(store, next.id, { ...patch, tags: [] }, today)
+    await completeMaintenance(store, next.id, today, today)
+    expect((await job()).current?.maintenanceTags).toEqual([])
+    expect((await store.get(root().id))?.maintenanceTags).toEqual(['Air quality', 'Outside'])
+  })
+
+  it('records the tags saved with Last done and keeps them when the current job changes', async () => {
+    const { store } = memory([root()])
+    const patch = { title: root().title, description: '', notes: '', due: today }
+    await saveMaintenance(store, root().id, { ...patch, lastDone: '2026-10-01', tags: [' Indoor ', 'Annual'] }, today)
+    await saveMaintenance(store, root().id, { ...patch, tags: ['Annual'] }, today)
+    const [job] = maintenanceGroups(await store.list())
+    expect(job.current?.maintenanceTags).toEqual(['Annual'])
+    expect(job.history[0]).toMatchObject({ doneAt: '2026-10-01', maintenanceTags: ['Indoor', 'Annual'] })
+  })
+
+  it('copies tags even when the successor has no repeat interval', () => {
+    const job = { ...root(), repeat: undefined, maintenanceTags: ['Seasonal'] }
+    expect(maintenanceSuccessor(job, today)).toMatchObject({ due: null, maintenanceTags: ['Seasonal'] })
+  })
+
   it('a last-done entry records the visit alone: none of the open occurrence\'s booking, waiting or service details', async () => {
     const open = { ...root(), bookingState: 'to_book' as const, booker: 'agent' as const, bookingVendorId: 'v1', bookingBy: 'House agent', bookingAt: '2026-11-07T15:00:00.000Z',
       waitingSince: '2026-11-07T15:00:00.000Z', waitingOn: 'Lawn Doctor', followUp: '2026-11-10', serviceBy: 'Lawn Doctor', serviceCost: 80 }
