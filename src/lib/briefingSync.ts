@@ -51,7 +51,12 @@ export function received(s: BriefingSync, server: Briefing[]): BriefingSync {
     if (!b || b.publishedAt !== r.publishedAt || b.readAt) continue
     reads[id] = r.status === 'held' ? { ...r, status: 'waiting' } : r
   }
-  return { base: server, reads, deleting: s.deleting.filter((id) => byId.has(id)) }
+  const deleting = s.deleting.filter((id) => byId.has(id))
+  // The list is read again every minute; one that says nothing new keeps the state (and so the screen) as it is.
+  const unchanged = deleting.length === s.deleting.length
+    && Object.keys(reads).length === Object.keys(s.reads).length && Object.entries(reads).every(([id, r]) => s.reads[id] === r)
+    && JSON.stringify(server) === JSON.stringify(s.base)
+  return unchanged ? s : { base: server, reads, deleting }
 }
 
 export const deleteStarted = (s: BriefingSync, id: string): BriefingSync =>
@@ -68,5 +73,5 @@ export const deleteFailed = (s: BriefingSync, id: string): BriefingSync => ({ ..
 export function emptyBriefingsText({ ready, failed, online }: { ready: boolean; failed: boolean; online: boolean }): string {
   if (ready) return 'No briefings yet. Agents publish them here.'
   if (!online) return "You're offline. Briefings load when you're back online."
-  return failed ? "Couldn't load briefings. They'll try again when you come back to the app." : 'Loading…'
+  return failed ? "Couldn't load briefings. Trying again…" : 'Loading…'
 }
