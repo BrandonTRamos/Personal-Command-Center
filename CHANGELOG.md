@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-15
 
 ### Added
+- Agents can now add, change or clear tags on House jobs. Past visits keep their original tags.
 - Add, reuse or remove tags in a maintenance job’s settings. Tags carry over when the job repeats, and past work keeps its original tags.
 
 ### Changed

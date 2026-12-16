@@ -160,6 +160,11 @@ const orderView = (o: Order) => ({
   statusUpdatedBy: o.statusAt ? (o.statusBy ?? 'user') : null, createdAt: o.createdAt ?? null,
 })
 
+const HOUSE_TAGS = {
+  type: 'array', items: str(),
+  description: 'Custom tags for this and future occurrences. Whitespace is normalized, blanks dropped and the first spelling kept for case-insensitive duplicates. On edit, omit to keep, send the full replacement list to add or remove tags, or [] to clear.',
+}
+
 const SERVICE_PROPERTIES = {
   vendor_id: str('Who did it: a Vendor id from get_home_profile (its name is stored). Not with done_by.'),
   done_by: optStr('Who did it, by name (max 200), for someone not in the Vendors; null = the user did it themselves. Not with vendor_id.'),
@@ -256,7 +261,7 @@ const TOOLS = [
   ),
   tool(
     'get_house',
-    `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service. Each job also carries \`booking\` (its current occurrence's booking, null when none: \`{ state: "to_book" | "booked", booker: "agent" | "user", vendor: { id, name, phone } | null, appointment: { date, time } | null (set once booked: the due date and time), changedBy (the agent that last changed it, or "user" when the user did in the app), changedAt }\`; jobs whose booking has booker "agent" and state "to_book" are yours to book) and \`waiting\` (null, or \`{ on, since, followUp }\`: who it is waiting on, when that started and the day to follow up). Change them with book_house.`,
+    `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Each job returns saved tags in current.maintenanceTags and history[].maintenanceTags. Missing or empty means untagged. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service. Each job also carries \`booking\` (its current occurrence's booking, null when none: \`{ state: "to_book" | "booked", booker: "agent" | "user", vendor: { id, name, phone } | null, appointment: { date, time } | null (set once booked: the due date and time), changedBy (the agent that last changed it, or "user" when the user did in the app), changedAt }\`; jobs whose booking has booker "agent" and state "to_book" are yours to book) and \`waiting\` (null, or \`{ on, since, followUp }\`: who it is waiting on, when that started and the day to follow up). Change them with book_house.`,
     { within_days: int(0, 365, 'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.') },
   ),
   tool(
@@ -266,7 +271,7 @@ const TOOLS = [
       title: str(), area: str(), who: str('DIY or Pro guidance'),
       frequency: str(undefined, { enum: ['Monthly', 'Every 3 months', 'Yearly', 'Every few years', 'Spring', 'Fall'] }),
       description: str('Instructions'), notes: str(), due: optStr(), last_done: optStr(),
-      interval: { type: ['integer', 'null'], description: 'Months for monthly jobs; years otherwise' }, anchor: optStr(),
+      interval: { type: ['integer', 'null'], description: 'Months for monthly jobs; years otherwise' }, anchor: optStr(), tags: HOUSE_TAGS,
     },
     ['title', 'area', 'who', 'frequency'],
   ),
@@ -275,7 +280,7 @@ const TOOLS = [
     'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists. who (DIY or Pro) changes who usually does the job: the current occurrence and the ones after it, never completed history.',
     {
       id: str(), title: str(), description: str(), notes: str(), who: str(undefined, { enum: ['DIY', 'Pro'] }),
-      due: optStr(), last_done: optStr(), interval: { type: ['integer', 'null'] }, anchor: optStr(),
+      due: optStr(), last_done: optStr(), interval: { type: ['integer', 'null'] }, anchor: optStr(), tags: HOUSE_TAGS,
     },
     ['id'],
   ),
