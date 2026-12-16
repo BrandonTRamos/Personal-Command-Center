@@ -1016,6 +1016,57 @@ describe('House tools', () => {
     expect((await tool('get_house', {})).result).toMatchObject({ jobs: [{ current: { title: 'Filter' } }] })
     expect((await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Daily' })).error).toMatch(/frequency/)
   })
+
+  it('saves normalized tags, replaces the list and keeps it when omitted', async () => {
+    const added = await tool('add_house', {
+      title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly',
+      tags: ['  Air   quality ', 'Indoor', 'air QUALITY', '  '], last_done: '2026-09-20',
+    })
+    const original = ['Air quality', 'Indoor']
+    expect(added.result).toMatchObject({ job: { maintenanceTags: original } })
+    const { id } = added.result.job
+    expect((await tool('get_house', {})).result).toMatchObject({
+      jobs: [{ current: { maintenanceTags: original }, history: [{ maintenanceTags: original }] }],
+    })
+
+    const tags = ['Indoor', 'Buy filters']
+    expect((await tool('update_house', { id, tags: ['Indoor', ' Buy   filters ', 'INDOOR', ''] })).result)
+      .toMatchObject({ job: { current: { maintenanceTags: tags } } })
+    await tool('update_house', { id, notes: 'Check size' })
+    expect((await tool('get_house', { within_days: 0 })).result).toMatchObject({
+      jobs: [{ current: { notes: 'Check size', maintenanceTags: tags }, history: [{ maintenanceTags: original }] }],
+    })
+  })
+
+  it('carries tags forward on completion and clears only the current occurrence', async () => {
+    const added = await tool('add_house', { title: 'Gutters', area: 'Roof', who: 'DIY', frequency: 'Yearly', due: '2026-10-20' })
+    expect(added.result.job).not.toHaveProperty('maintenanceTags')
+    const { id } = added.result.job
+    const tags = ['Outdoor']
+    await tool('update_house', { id, tags })
+    const completed = await tool('house_action', { id, action: 'complete' })
+    expect(completed.result).toMatchObject({ job: { current: { due: '2027-10-20', maintenanceTags: tags } } })
+    const next = completed.result.job.current.id
+    const history = structuredClone(houseRows.get(id))
+    expect((await tool('update_house', { id: next, tags: [] })).result).toMatchObject({ job: { current: { maintenanceTags: [] } } })
+    expect((await tool('get_house', {})).result).toMatchObject({
+      jobs: [{ current: { id: next, maintenanceTags: [] }, history: [{ id, maintenanceTags: tags }] }],
+    })
+    expect(houseRows.get(id)).toEqual(history)
+  })
+
+  it('rejects malformed tags before writing any part of a job or its history', async () => {
+    const job = { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly' }
+    const added = await tool('add_house', { ...job, tags: ['Keep'] })
+    const before = structuredClone(houseRows)
+    for (const tags of [null, 'Indoor', 1, {}, ['Indoor', null], [false], [1], [[]], [{}]]) {
+      const fields = { tags, last_done: '2026-09-20' }
+      expect((await tool('add_house', { ...job, ...fields })).error).toMatch(/tags must be an array of strings/)
+      expect((await tool('update_house', { id: added.result.job.id, title: 'Changed', ...fields })).error).toMatch(/tags must be an array of strings/)
+      expect(houseRows).toEqual(before)
+    }
+  })
+
   it('postpones a job by days or to a date and says whether a booking was cleared', async () => {
     const added = await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-11-20' })
     const id = (added.result as { job: { id: string } }).job.id
@@ -1033,10 +1084,10 @@ describe('House tools', () => {
   })
 
   it('lets a key made before within_days use it', async () => {
-    await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20' })
+    await tool('add_house', { title: 'Filter', area: 'HVAC', who: 'DIY', frequency: 'Monthly', due: '2026-10-20', tags: ['Indoor'] })
     const older: Store = { ...store, authenticate: async () => ({ name: 'House agent', scopes: ['get_house', 'add_house', 'update_house', 'house_action'] }) }
     const res = await handleRequest(older, { method: 'POST', headers: { authorization: 'Bearer good' }, body: JSON.stringify(rpc('tools/call', { name: 'get_house', arguments: { within_days: 7 } })) })
-    expect(JSON.parse(res.body).result.structuredContent).toMatchObject({ jobs: [{ status: 'due_today', daysUntilDue: 0 }] })
+    expect(JSON.parse(res.body).result.structuredContent).toMatchObject({ jobs: [{ status: 'due_today', daysUntilDue: 0, current: { maintenanceTags: ['Indoor'] } }] })
   })
 })
 
@@ -1709,8 +1760,8 @@ describe('get_net_worth', () => {
       ['add_order', ['item'], ['item', 'store', 'status', 'eta', 'eta_latest', 'carrier', 'tracking_number', 'tracking_url', 'order_number', 'order_url', 'notes']],
       ['update_order', ['order_id'], ['order_id', 'item', 'store', 'status', 'eta', 'eta_latest', 'carrier', 'tracking_number', 'tracking_url', 'order_number', 'order_url', 'notes']],
       ['get_house', [], ['within_days']],
-      ['add_house', ['title', 'area', 'who', 'frequency'], ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'last_done', 'interval', 'anchor']],
-      ['update_house', ['id'], ['id', 'title', 'description', 'notes', 'who', 'due', 'last_done', 'interval', 'anchor']],
+      ['add_house', ['title', 'area', 'who', 'frequency'], ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'last_done', 'interval', 'anchor', 'tags']],
+      ['update_house', ['id'], ['id', 'title', 'description', 'notes', 'who', 'due', 'last_done', 'interval', 'anchor', 'tags']],
       ['house_action', ['id', 'action'], ['id', 'action', 'completed_on', 'vendor_id', 'done_by', 'cost', 'visit_notes']],
       ['postpone_house', ['id'], ['id', 'days', 'date']],
       ['get_home_profile', [], []],
@@ -1723,6 +1774,13 @@ describe('get_net_worth', () => {
       ['record_balance', [], ['account', 'amount', 'date', 'confirm']],
       ['get_net_worth', [], ['months', 'holdings']],
     ])
+    const read = tools.find(t => t.name === 'get_house')!
+    expect(read.description).toContain('current.maintenanceTags')
+    expect(read.description).toContain('history[].maintenanceTags')
+    for (const name of ['add_house', 'update_house']) {
+      expect(tools.find(t => t.name === name)!.inputSchema.properties?.tags)
+        .toMatchObject({ type: 'array', items: { type: 'string' } })
+    }
     for (const t of tools) {
       expect(t.description.length).toBeGreaterThan(20)
       expect(t.inputSchema.type).toBe('object')

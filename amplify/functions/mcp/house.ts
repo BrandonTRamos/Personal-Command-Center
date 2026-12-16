@@ -1,5 +1,5 @@
 import type { Task, Vendor, Waiting } from '../../../src/data/types'
-import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceWhoChoice, postponedDue, usualVendorOf, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
+import { MAINTENANCE_WHO, maintenanceDueWithin, maintenanceGroups, maintenanceInterval, maintenanceSchedule, maintenanceStatus, maintenanceTags, maintenanceWhoChoice, postponedDue, usualVendorOf, POSTPONE_MAX_DAYS, type MaintenanceGroup, type PostponeBy } from '../../../src/lib/maintenance'
 import { firstOnOrAfter } from '../../../src/lib/repeat'
 import { archiveMaintenance, bookMaintenance, completeMaintenance, ensureMaintenanceNext, postponeMaintenance, recordMaintenanceService, saveMaintenance, undoMaintenance, type MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { checkServiceDetails, type ServiceDetails } from '../../../src/lib/serviceDetails'
@@ -23,6 +23,10 @@ const date = (value: unknown, name: string): string | null => {
 const interval = (value: unknown) => {
   if (value == null) return null
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 999) throw new HouseError('interval must be a whole number from 1 to 999')
+  return value
+}
+const checkedTags = (value: unknown): string[] => {
+  if (!Array.isArray(value) || !value.every(tag => typeof tag === 'string')) throw new HouseError('tags must be an array of strings')
   return value
 }
 const who = (value: unknown) => {
@@ -110,7 +114,7 @@ export async function readHouse(store: MaintenanceStore, input: Input, today: st
   return { jobs: shown.map(group => houseJob(group, today, vendors)) }
 }
 export async function createHouse(store: MaintenanceStore, input: Input, today: string, source: string) {
-  validateKeys(input, ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done'])
+  validateKeys(input, ['title', 'area', 'who', 'frequency', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done', 'tags'])
   const title = string(input.title, 'title', true, 200)
   const area = string(input.area, 'area', true, 200)
   const who = string(input.who, 'who', true, 200)
@@ -119,7 +123,10 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
   const id = crypto.randomUUID()
   const base: Task = { id, maintenanceId: id, title, maintenanceArea: area, maintenanceWho: who, maintenanceFrequency: frequency, description: string(input.description, 'description'), notes: string(input.notes, 'notes'), maintenanceArchived: false, done: false, due: null, category: 'Home', priority: 'normal', source }
   const schedule = checkedSchedule(base, { due: date(input.due, 'due'), lastDone: date(input.last_done, 'last_done'), ...(input.interval === undefined ? {} : { interval: interval(input.interval) }), anchor: date(input.anchor, 'anchor') }, today)
-  const task = await store.create({ ...base, ...schedule })
+  const task = await store.create({
+    ...base, ...schedule,
+    ...(input.tags === undefined ? {} : { maintenanceTags: maintenanceTags(checkedTags(input.tags)) }),
+  })
   if (input.last_done) {
     try { await saveMaintenance(store, task.id, { title, description: base.description!, notes: base.notes!, due: schedule.due, lastDone: date(input.last_done, 'last_done'), ...(input.interval === undefined ? {} : { interval: interval(input.interval) }), anchor: date(input.anchor, 'anchor') }, today) }
     catch { throw new HouseError(`House job ${task.id} was created, but recording last_done failed. Read get_house before retrying.`) }
@@ -127,7 +134,7 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
   return task
 }
 export async function updateHouse(store: MaintenanceStore, id: string, input: Input, today: string, vendors: Vendor[]) {
-  validateKeys(input, ['title', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done', 'who'])
+  validateKeys(input, ['title', 'description', 'notes', 'due', 'interval', 'anchor', 'last_done', 'who', 'tags'])
   const groups = await listHouse(store)
   const group = groups.find(g => g.id === id || g.current?.id === id)
   if (!group?.current) throw new HouseError('Current maintenance item not found.')
@@ -144,6 +151,7 @@ export async function updateHouse(store: MaintenanceStore, id: string, input: In
     interval: input.interval === undefined ? (seasonal ? undefined : maintenanceInterval(task) ?? null) : interval(input.interval),
     anchor: input.anchor === undefined ? (seasonal && task.repeat ? firstOnOrAfter(task.repeat, today) : null) : date(input.anchor, 'anchor'),
     ...(input.who === undefined ? {} : { who: who(input.who) }),
+    ...(input.tags === undefined ? {} : { tags: checkedTags(input.tags) }),
   }
   checkedSchedule(task, patch, today)
   await saveMaintenance(store, task.id, patch, today)
