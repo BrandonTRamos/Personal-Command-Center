@@ -5,7 +5,7 @@ import { checkWaiting, NOT_WAITING } from './waiting'
 import { checkServiceDetails, defaultServiceWho, NO_SERVICE_DETAILS, type ServiceDetails } from './serviceDetails'
 import {
   maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSuccessor,
-  maintenanceWhoChoice, postponedDue, VENDOR_LINKS, type MaintenancePatch, type PostponeBy,
+  maintenanceTags, maintenanceWhoChoice, postponedDue, VENDOR_LINKS, type MaintenancePatch, type PostponeBy,
 } from './maintenance'
 
 export type MaintenanceStore = {
@@ -158,15 +158,16 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
   if (root.maintenanceArchived) throw new Error('Restore this item before editing.')
   const schedule = maintenanceSchedule(task, patch, today)
   const who = patch.who ?? task.maintenanceWho
+  const tags = patch.tags === undefined ? {} : { maintenanceTags: maintenanceTags(patch.tags) }
   const unbooked = isBooked(task) && schedule.due !== task.due ? UNBOOKED : {}
   await store.update(id, {
     title: patch.title.trim(), description: patch.description.trim(), notes: patch.notes.trim(),
-    ...schedule, ...unbooked, maintenanceWho: who, maintenanceError: undefined,
+    ...schedule, ...unbooked, ...tags, maintenanceWho: who, maintenanceError: undefined,
     ...(patch.usualVendorId === undefined ? {} : { usualVendorId: patch.usualVendorId ?? undefined }),
   }, version(task))
   if (patch.lastDone) {
     await createOnce(store, {
-      ...task, maintenanceWho: who, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
+      ...task, ...tags, maintenanceWho: who, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
       done: true, doneAt: patch.lastDone, nextId: undefined, repeatOf: undefined,
       createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
       ...NO_SERVICE_DETAILS, ...NO_BOOKING, ...NOT_WAITING,

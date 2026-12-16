@@ -10,7 +10,7 @@ export type Task = Timestamps & {
   note?: string; source?: string; description?: string; notes?: string
   priority?: Priority; category?: string; sortOrder?: number
   repeat?: string; repeatFrom?: RepeatFrom; repeatOf?: string; nextId?: string
-  maintenanceId?: string; maintenanceArea?: string; maintenanceWho?: string
+  maintenanceId?: string; maintenanceArea?: string; maintenanceWho?: string; maintenanceTags?: string[]
   maintenanceFrequency?: string; maintenanceArchived?: boolean; maintenanceError?: string
   usualVendorId?: string
   serviceBy?: string; serviceVendorId?: string; serviceCost?: number; serviceNotes?: string

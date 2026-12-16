@@ -27,6 +27,29 @@ const expand = async name => {
   const summary = page.locator('.maintenance-section > summary').filter({ hasText: name })
   await summary.click()
 }
+const tagInput = () => page.getByRole('textbox', { name: /^Tags$/i })
+const removeTag = tag => page.getByRole('button', { name: `Remove tag ${tag}`, exact: true })
+const longTag = 'Outside'.repeat(7)
+const checkColumns = async width => {
+  const tables = page.locator('.house-agenda')
+  assert.ok(await tables.count() >= 2)
+  for (const table of await tables.all()) {
+    assert.deepEqual(await table.getByRole('columnheader').allTextContents(), ['Description', 'Tags', 'DIY/Pro', 'Due date'])
+    const fits = await table.evaluate((el, desktop) => {
+      const headers = [...el.querySelectorAll('[role=columnheader]')]
+      return [...el.querySelectorAll('[role=cell]')].every(cell => {
+        if (cell.scrollWidth > cell.clientWidth + 1) return false
+        const label = cell.querySelector('.house-cell-label')
+        if (label && label.offsetHeight > parseFloat(getComputedStyle(label).fontSize) * 2) return false
+        const header = headers.find(h => h.dataset.column === cell.dataset.column)
+        const a = header.getBoundingClientRect()
+        const b = cell.getBoundingClientRect()
+        return !desktop || (Math.abs(a.left - b.left) < 1 && Math.abs(a.right - b.right) < 1)
+      })
+    }, width >= 900)
+    assert.ok(fits, `Aligned columns and no clipped content at ${width}px`)
+  }
+}
 const alarm = 'Test smoke and carbon monoxide alarms'
 const chimney = 'Chimney check (if you have a fireplace)'
 const dryer = 'Clean the dryer vent line all the way outside'
@@ -134,6 +157,28 @@ try {
   assert.equal(await row(chimney).locator('button a').count(), 0, 'The Call link is never inside the row button')
   assert.match(await row('Air conditioning service').innerText(), /House agent booking/)
   assert.equal(await row('Air conditioning service').locator('.house-call-btn').count(), 0, 'No Call button while an agent is arranging it')
+  // Add multiple tags without submitting the schedule on Enter. Save includes a pending last tag.
+  await row(chimney).getByRole('button').press('Enter')
+  await expand('Schedule & job settings')
+  await tagInput().fill('  Annual  check ')
+  await tagInput().press('Enter')
+  await tagInput().fill('annual check')
+  await page.getByRole('button', { name: 'Add tag', exact: true }).click()
+  assert.equal(await removeTag('Annual check').count(), 1)
+  await tagInput().fill(longTag)
+  await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
+  await closeSheet()
+  assert.deepEqual(await row(chimney).locator('.job-tags .tag').allTextContents(), ['Annual check', longTag])
+  assert.match(await row(chimney).innerText(), /Booked · 9 AM/)
+  await row(chimney).click()
+  await expand('Schedule & job settings')
+  await page.setViewportSize({ width: 320, height: 844 })
+  assert.ok(await removeTag(longTag).evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth))
+  await removeTag(longTag).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
+  await closeSheet()
+  assert.deepEqual(await row(chimney).locator('.job-tags .tag').allTextContents(), ['Annual check'])
   // Facts live in the sheet, keeping dates aligned on the list.
   await undated.click()
   assert.equal(await undated.getAttribute('aria-expanded'), 'true')
@@ -285,6 +330,10 @@ try {
   assert.equal(await page.locator('.house-row').count(), 17)
   assert.equal(await page.locator('.house-group h2').first().innerText(), 'Needs dates')
   await row(alarm).click()
+  await page.getByText('Reuse tags', { exact: true }).click()
+  await page.getByRole('button', { name: 'Annual check', exact: true }).click()
+  await tagInput().fill(longTag)
+  await tagInput().press('Enter')
   await page.getByLabel('Next due', { exact: true }).fill(today)
   await usualVendor().selectOption({ label: 'Lawn Doctor' })
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
@@ -530,13 +579,18 @@ try {
   await expand('Schedule & job settings')
   assert.equal(await whoChoice('DIY').getAttribute('aria-pressed'), 'true')
   assert.match(await page.locator('.maintenance-vendor').innerText(), /Lawn Doctor/, 'The next occurrence keeps the usual vendor')
+  assert.equal(await removeTag('Annual check').count(), 1, 'The next occurrence keeps tags')
+  await removeTag('Annual check').click()
   await whoChoice('Pro').click()
   await page.getByRole('button', { name: 'Save schedule', exact: true }).click()
   await closeSheet()
   assert.match(await row(alarm).innerText(), /· DIY/, 'A completion keeps the label it had')
   await row(alarm).click()
+  assert.deepEqual(await page.getByRole('group', { name: 'Saved tags' }).locator('.tag').allTextContents(), ['Annual check', longTag])
   await page.getByRole('button', { name: 'Current item', exact: true }).click()
   await expand('Schedule & job settings')
+  assert.equal(await removeTag('Annual check').count(), 0)
+  assert.equal(await removeTag(longTag).count(), 1)
   assert.equal(await whoChoice('Pro').getAttribute('aria-pressed'), 'true')
   await expand('History & archive')
   await page.getByRole('button', { name: 'Archive item', exact: true }).click()
@@ -595,6 +649,8 @@ try {
       await openLater()
       await undated.click()
       assert.equal(await page.locator('.house-job').count(), 27)
+      assert.equal(await row(alarm).locator('.job-tags').innerText(), longTag)
+      await checkColumns(width)
       await undated.click()
       await later.click()
       assert.equal(await page.locator('.house-month').count(), 0)
@@ -697,7 +753,7 @@ try {
   await cold.screenshot({ path: `${output}/390-push-cold.png` })
   await cold.close()
   assert.deepEqual(errors, [])
-  console.log('PASS: 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), job rows (booking, date, DIY / Pro, Home facts in details, a Call link beside the row button but not while an agent arranges it), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
+  console.log('PASS: agenda column alignment, tag editing, reuse and recurrence, 27-row import, seasonal default anchors (10 scheduled, 17 to set up), cleared seasonal due back on its anchor, setup, Home facts (add, edit, refuse, area spelling, remove with confirmation, job details), Vendors (list, call and email links, add, refuse, edit, clear a field, remove with confirmation), job rows (booking, date, DIY / Pro, Home facts in details, a Call link beside the row button but not while an agent arranges it), booking (demo To book and Booked jobs, no desktop stopwatch on a Booked job while a job not Booked still moves to Waiting from its desktop row, To book then Booked with refusals, row and details, on Tasks with its time, booked-vendor default, Postpone and the Later button ask first, Pick a date waits for the answer, Postpone clears it, Clear booking keeps the date), waiting on someone (fields, row and details, off Upcoming onto the Waiting tab, still in House, Booked ends it), usual vendor (pick, details with call and email, listed under the vendor, kept by the next occurrence, locked while archived, cleared with the vendor), shared Today/Tasks details, Postpone (1 week, 2 weeks, picked date, not in history, off Today, on Tasks), completion/Undo, Service details (DIY and Pro defaults, a typed name, edited on a history entry with cost refusals, shown in History and the details, not carried on; desktop panel in both themes), permanent history, archive/restore, DIY / Pro changes (history keeps its label, locked while archived, mixed labels as-is), multi-year scheduling, status in the details, a booked push opening the Job (app open on desktop and phone, cold launch); 320/390/1000/1440px and both themes; no browser errors.')
 } finally {
   await browser.close()
 }

@@ -11,6 +11,7 @@ import type { TaskApi } from '../lib/useTasks'
 import { CheckIcon, CloseIcon, MailIcon, PhoneIcon } from './Icons'
 import { MaintenancePostpone } from './MaintenancePostpone'
 import { MaintenanceBooking } from './MaintenanceBooking'
+import { MaintenanceTags, type TagDraft } from './MaintenanceTags'
 import { MaintenanceWaiting } from './MaintenanceWaiting'
 import { isWaiting, waitingLabel } from '../lib/waiting'
 import { ConfirmDeleteSheet } from './ConfirmDeleteSheet'
@@ -54,6 +55,8 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   const [completedOn, setCompletedOn] = useState(today)
   // Null while a mixed imported label ("DIY or Pro") is unpicked: saving then leaves it as it is.
   const [who, setWho] = useState(() => maintenanceWhoChoice(task.maintenanceWho))
+  // Leave tags out of unrelated saves, including while newer data is arriving.
+  const [tagDraft, setTagDraft] = useState<TagDraft>()
   // The usual Vendor picked in the form; undefined until changed, so a list still loading never clears the link.
   const [vendorChoice, setVendorChoice] = useState<string>()
   const usualVendor = usualVendorOf(group, vendors)
@@ -71,6 +74,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   const [message, setMessage] = useState('')
   const seasonal = ['Spring', 'Fall'].includes(task.maintenanceFrequency ?? '')
   const input = { title, description, notes, due: due || null, lastDone: lastDone || null, interval: interval ? Number(interval) : seasonal ? undefined : null, anchor: anchor || null, ...(who ? { who } : {}),
+    ...(tagDraft ? { tags: [...tagDraft.tags, tagDraft.text] } : {}),
     ...(vendorChoice !== undefined && vendorChoice !== (task.usualVendorId ?? '') ? { usualVendorId: vendorChoice || null } : {}) }
   let schedule: ReturnType<typeof maintenanceSchedule> | undefined
   let validation = ''
@@ -168,6 +172,7 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
   const scheduleFields = !task.done && <>
     <div className="field-label">Who usually does it<div className="segmented maintenance-who" role="group" aria-label="DIY or Pro">{MAINTENANCE_WHO.map(choice => <button key={choice} type="button" aria-pressed={who === choice} onClick={() => setWho(choice)}>{choice}</button>)}</div></div>
     {!who && task.maintenanceWho && <p className="maintenance-help">Imported as “{task.maintenanceWho}”. Pick DIY or Pro to change it.</p>}
+    <MaintenanceTags tasks={api.tasks} draft={tagDraft ?? { tags: task.maintenanceTags ?? [], text: '' }} onChange={setTagDraft} />
     <label className="field-label" htmlFor={`${fieldId}-vendor`}>Usual vendor<select id={`${fieldId}-vendor`} className="field" value={vendorChoice ?? usualVendor?.id ?? ''} onChange={e => setVendorChoice(e.target.value)}>
       <option value="">None</option>{sortVendors(vendors).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
       {!vendors.length && <span className="maintenance-help">Add the companies you hire under Home, then pick one here.</span>}</label>
@@ -211,6 +216,9 @@ export function MaintenanceDetails({ task, group, api, homeFacts = [], vendors =
         {isCurrent && task.bookingState && <span className="tag maintenance-booking-tag" data-booking={task.bookingState}>{booked ? `Booked · ${appointmentLabel(task, today)}` : 'To book'}</span>}
         {isCurrent && isWaiting(task) && <span className="tag maintenance-waiting-tag">{waitingLabel(task, now)}</span>}
       </div>
+      {!!task.maintenanceTags?.length && <div className="job-tags" role="group" aria-label="Saved tags">
+        {task.maintenanceTags.map(tag => <span className="tag" key={tag}>{tag}</span>)}
+      </div>}
       <dl className="maintenance-facts"><div><dt>{task.done ? 'Completed' : 'Next due'}</dt><dd>{maintenanceDate(task.done ? task.doneAt : task.due)}</dd></div>{task.done ? <><div><dt>Done by</dt><dd>{serviceByLabel(task)}</dd></div><div><dt>Cost</dt><dd>{serviceCostLabel(task)}</dd></div></> : <div><dt>Last done</dt><dd>{maintenanceDate(initialLastDone)}</dd></div>}</dl>
       {task.done && task.serviceNotes && <><h3>Visit notes</h3><p className="maintenance-instructions">{task.serviceNotes}</p></>}
       {!agenda && instructions}

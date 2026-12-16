@@ -31,6 +31,7 @@ const schema = a.schema({
     maintenanceId: a.string(),
     maintenanceArea: a.string(),
     maintenanceWho: a.string(),
+    maintenanceTags: a.string().required().array(),
     maintenanceFrequency: a.string(),
     maintenanceArchived: a.boolean(),
     maintenanceError: a.string(),

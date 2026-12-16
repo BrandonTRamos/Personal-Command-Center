@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { taskRecord } from './taskRecord'
 import { maintenanceMutation } from './maintenanceMutation'
 
 it('sends server-side version and completion conditions and full subscription fields', async () => {
@@ -22,4 +23,17 @@ it('returns GraphQL conditional failures so a concurrent completion can be adopt
   const errors = [{ message: 'Conditional request failed' }]
   const result = await maintenanceMutation(async () => { throw { errors } }, 'delete', 't', {}, { updatedAt: 'changed' })
   expect(result.errors).toEqual(errors)
+})
+
+it('round trips tag lists through conditional writes and refreshed Task records', async () => {
+  const legacy = { id: 't', title: 'Roof', done: false, due: null }
+  expect(taskRecord(legacy).maintenanceTags).toBeUndefined()
+  expect(taskRecord({ ...legacy, maintenanceTags: null }).maintenanceTags).toBeUndefined()
+  for (const tags of [['Annual', 'Roof & gutters'], []]) {
+    await maintenanceMutation(async (query, { input }) => {
+      expect(query).toContain('maintenanceTags')
+      expect(taskRecord(JSON.parse(JSON.stringify({ ...legacy, ...input }))).maintenanceTags).toEqual(tags)
+      return {}
+    }, 'update', 't', { maintenanceTags: tags }, { done: false })
+  }
 })

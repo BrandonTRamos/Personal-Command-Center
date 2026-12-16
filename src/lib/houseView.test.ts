@@ -44,11 +44,11 @@ describe('rowCallVendor', () => {
 
 describe('agendaRow', () => {
   const now = new Date('2026-11-08T12:00:00')
-  const row = (changes: Partial<Task>, desktop = true) => agendaRow(job(airFilter, changes), today, now, desktop)
-  it('aligns the date independently from the job description, adding area on phones', () => {
-    expect(row({ due: today })).toEqual({ meta: 'DIY', date: 'Today', status: 'due_today' })
-    expect(row({ due: '2027-04-01' }, false)).toMatchObject({ meta: 'Heating & cooling · DIY', date: 'Apr 1, 2027' })
-    expect(agendaRow(job(heater), today, now, true).meta).toBe('DIY or Pro')
+  const row = (changes: Partial<Task>) => agendaRow(job(airFilter, changes), today, now)
+  it('keeps the separate DIY/Pro and area fields out of booking and waiting text', () => {
+    expect(row({ due: today })).toEqual({ meta: '', date: 'Today', status: 'due_today' })
+    expect(row({ due: '2027-04-01' })).toMatchObject({ meta: '', date: 'Apr 1, 2027' })
+    expect(agendaRow(job(heater), today, now).meta).toBe('')
   })
   it('keeps overdue and due dates visible alongside booking status', () => {
     expect(row({ due: '2026-11-07', bookingState: 'booked', dueTime: '09:00' })).toEqual({ meta: 'Booked · 9 AM', date: '1 day late', status: 'overdue' })
@@ -61,10 +61,10 @@ describe('agendaRow', () => {
   })
   it('distinguishes an unset interval from an unset date and suppresses archived bookings', () => {
     expect(row({ due: null }).date).toBe('Set date')
-    expect(agendaRow(job('Full professional home inspection', { due: null }), today, now, true).date).toBe('Set interval')
-    expect(row({ maintenanceArchived: true, bookingState: 'to_book' })).toEqual({ meta: 'DIY', date: 'Archived' })
+    expect(agendaRow(job('Full professional home inspection', { due: null }), today, now).date).toBe('Set interval')
+    expect(row({ maintenanceArchived: true, bookingState: 'to_book' })).toEqual({ meta: '', date: 'Archived' })
     const pending = maintenanceGroups([doneOn(seed[0], today)])[0]
-    expect(agendaRow(pending, today, now, true).date).toBe('Scheduling next…')
+    expect(agendaRow(pending, today, now).date).toBe('Scheduling next…')
   })
 })
 

@@ -13,6 +13,11 @@ const repeating = { due: '2026-10-22', repeat: 'FREQ=DAILY', repeatFrom: 'due' }
 const task = (o: Record<string, string | number | boolean | null>) => taskFromImage(image(o))
 
 describe('taskFromImage', () => {
+  it('reads a maintenance tag list from the stream', () => {
+    const row = { ...image({ maintenanceId: 't1' }), maintenanceTags: { L: [{ S: 'Annual' }, { S: 'Outdoor' }] } }
+    expect(taskFromImage(row)?.maintenanceTags).toEqual(['Annual', 'Outdoor'])
+  })
+
   it('reads the fields the next occurrence needs', () => {
     expect(
       task({

@@ -9,12 +9,13 @@ import { homeFactGroups, jobAreas } from '../lib/homeFacts'
 import { fromISODate, isISODate, monthDay, toISODate } from '../lib/dates'
 import { serviceSummary } from '../lib/serviceDetails'
 import { DUE_SOON_DAYS, MAINTENANCE_JOB_COUNT, jobsUsingVendor, maintenanceGroups, maintenanceHistory, maintenanceOpenTarget, maintenanceOpenTask, sectionsForGroups, missingJobs, type MaintenanceGroup } from '../lib/maintenance'
-import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor, type MaintenanceFilter } from '../lib/houseView'
+import { futureAgenda, maintenanceFilterChips, historyMonths, type MaintenanceFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import { NavTitle } from '../components/NavTitle'
 import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { MaintenanceAgenda } from '../components/MaintenanceAgenda'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { HomeFactSheet } from '../components/HomeFactSheet'
@@ -84,27 +85,13 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
     setBusy(false); setImportError(!ok)
   }
   const openGroup = (group: MaintenanceGroup) => setOpenId(maintenanceOpenTask(group).id)
-  // A job row: the main button opens its details; a sibling Call link (never nested in the button) rings its vendor.
-  const row = (group: MaintenanceGroup) => {
-    const task = maintenanceOpenTask(group)
-    const { meta, date, status } = agendaRow(group, today, now, desktop)
-    const callVendor = rowCallVendor(group, vendors.vendors)
-    return <div key={group.id} className="house-row house-job">
-      <button type="button" className="house-row-main" onClick={() => openGroup(group)}>
-        <span className="house-row-body">
-          <strong>{task.title}</strong>
-          {meta && <span>{meta}</span>}
-        </span>
-        <span className="house-date" data-status={status} title={task.due ?? undefined}>{date}</span>
-        {!callVendor && <ChevronRightIcon size={16} />}
-      </button>
-      {callVendor && <a href={phoneHref(callVendor.phone!)} className="house-call-btn" aria-label={`Call ${callVendor.name}, ${callVendor.phone}`}><PhoneIcon size={16} /></a>}
-    </div>
-  }
+  const agenda = (label: string, jobs: MaintenanceGroup[]) => (
+    <MaintenanceAgenda label={label} jobs={jobs} today={today} now={now} vendors={vendors.vendors} onOpen={openGroup} />
+  )
   const list = (label: string, items: MaintenanceGroup[]) => items.length > 0 && (
     <section className="house-group">
       <h2>{label}</h2>
-      <div className="house-list">{items.map(row)}</div>
+      {agenda(label, items)}
     </section>
   )
   const sectionToggle = (label: string, count: number, expanded: boolean, setExpanded: (value: boolean) => void) => (
@@ -142,27 +129,27 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
                 {list(`Next ${DUE_SOON_DAYS} days`, soon)}
                 {sections.pending.length > 0 && <section className="house-group">
                   <h2>Next occurrence</h2>
-                  <div className="house-list">{sections.pending.map(group => {
+                  {sections.pending.map(group => {
                     const task = maintenanceOpenTask(group)
                     return <div key={group.id} className="house-pending">
-                      {row(group)}
+                      {agenda('Next occurrence', [group])}
                       <p>{task.maintenanceError ?? 'Completion recorded. Waiting for its next occurrence.'}</p>
                       <button type="button" className="btn" onClick={() => void api.maintenance.retry(task.id)}>Retry next occurrence</button>
                     </div>
-                  })}</div>
+                  })}
                 </section>}
                 {later.length > 0 && <section className="house-group house-fold">
                   {sectionToggle('Later', sections.coming.length - soon.length, showLater, setShowLater)}
                   {showLater && later.map(([month, jobs]) => (
                     <section className="house-month" key={month}>
                       <h3>{month}</h3>
-                      <div className="house-list">{jobs.map(row)}</div>
+                      {agenda(month, jobs)}
                     </section>
                   ))}
                 </section>}
                 {sections.needsScheduling.length > 0 && <section className="house-group house-fold">
                   {sectionToggle('Needs dates', sections.needsScheduling.length, showUndated, setShowUndated)}
-                  {showUndated && <div className="house-list">{sections.needsScheduling.map(row)}</div>}
+                  {showUndated && agenda('Needs dates', sections.needsScheduling)}
                 </section>}
                 {archived.length === groups.length && <p className="house-empty">No active jobs. Restore jobs from Archived.</p>}
               </>}

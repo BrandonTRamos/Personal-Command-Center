@@ -2,7 +2,7 @@ import type { Task } from '../data/types'
 import type { TaskExpectation } from './maintenanceStore'
 import { taskUpdateFields } from './taskRecord'
 
-type Values = Record<string, string | number | boolean | null>
+type Values = ReturnType<typeof taskUpdateFields>
 type Variables = { input: Values; condition: { and: Record<string, { eq: string | boolean }>[] } }
 type Result = { data?: Record<string, Task | null>; errors?: readonly { message: string }[] }
 export type MaintenanceGraphql = (query: string, variables: Variables) => Promise<Result>
@@ -11,7 +11,7 @@ export type MaintenanceGraphql = (query: string, variables: Variables) => Promis
 // Returning the full model also delivers a complete subscription event to all open app versions.
 const selection = `id title due dueTime remindBefore remindAt done doneAt note source description notes
 priority category sortOrder repeat repeatFrom repeatOf nextId waitingSince waitingOn followUp
-maintenanceId maintenanceArea maintenanceWho maintenanceFrequency maintenanceArchived maintenanceError usualVendorId
+maintenanceId maintenanceArea maintenanceWho maintenanceTags maintenanceFrequency maintenanceArchived maintenanceError usualVendorId
 serviceBy serviceVendorId serviceCost serviceNotes bookingState booker bookingVendorId bookingBy bookingAt
 createdAt updatedAt`
 

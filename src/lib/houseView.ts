@@ -17,11 +17,10 @@ export function rowCallVendor(group: MaintenanceGroup, vendors: Vendor[]): Vendo
   return vendor?.phone?.trim() ? vendor : null
 }
 
-export function agendaRow(group: MaintenanceGroup, today: string, now: Date, desktop: boolean) {
+export function agendaRow(group: MaintenanceGroup, today: string, now: Date) {
   const task = maintenanceOpenTask(group)
-  const who = [!desktop && task.maintenanceArea, task.maintenanceWho].filter(Boolean).join(' · ')
-  if (group.archived) return { meta: who, date: 'Archived' }
-  if (group.pending) return { meta: who, date: 'Scheduling next…' }
+  if (group.archived) return { meta: '', date: 'Archived' }
+  if (group.pending) return { meta: '', date: 'Scheduling next…' }
 
   const { status, daysOverdue } = maintenanceStatus(group, today)
   const date = daysOverdue ? `${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'} late`
@@ -31,7 +30,7 @@ export function agendaRow(group: MaintenanceGroup, today: string, now: Date, des
   const booking = isBooked(task) ? ['Booked', task.dueTime && timeLabel(task.dueTime)].filter(Boolean).join(' · ')
     : isToBook(task) ? (task.booker === 'agent' ? `${task.bookingBy || 'Agent'} booking` : 'To book') : ''
   const waiting = isWaiting(task) ? [waitingLabel(task, now), task.followUp && followUpLabel(task.followUp, now)] : []
-  const meta = [booking, ...waiting].filter(Boolean).join(' · ') || who
+  const meta = [booking, ...waiting].filter(Boolean).join(' · ')
   return { meta, date, status }
 }
 
