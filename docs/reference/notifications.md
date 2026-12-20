@@ -6,7 +6,7 @@
   - agents' House bookings (Settings toggle Bookings, on by default; see Booking in `house.md`),
   - failed Amplify builds (Failed builds, below)
   - and research: "Research ready: <note>" when an agent posts findings and "Answer ready: <note>" when it answers a follow-up, body "<agent>: <first line>", within an hour of `researchedAt`/`answeredAt` (`RESEARCH_WINDOW`), once each (log keys `research:<noteId>:<researchedAt>`, `answer:<id>:<answeredAt>`), not for notes made into tasks;
-  - tapping opens `/?note=<id>` (Notes with that note's sheet; `noteFromUrl`, `openNoteId` on `Notes`), tag `note:<id>`.
+  - tapping opens `/?note=<id>` (Notes with that note's sheet; `targetFromUrl` in `src/lib/openFromNotification.ts`, `openNoteId` on `Notes`), tag `note:<id>`.
   - Setting: Research and answers (`NotificationSettings.researchEnabled`, null = on) using web-push.
   - Failed builds: "Build failed: Command Center" / "main · PR #62 · t3/fix-event-merge · Build #58" (`buildNote`, wording from `commitTitle`/`buildLabel` in `src/lib/amplifyApps.ts`) for every `AmplifyApp` row's FAILED jobs that ended (else started) in the last 12 hours (`BUILD_WINDOW`: us-east-1 apps update at once through EventBridge, other regions only on the AWS page's check or the daily sweep):
     - on the production branch the failures newer than its latest successful deploy, on other branches the latest deploy when it failed (`failedBuilds`), once per job (log key `build:<app id>:<branch>:<job id>`);
@@ -16,7 +16,9 @@
   - The sender reads that row by the same rule as Settings (`settingsForRun` over `loadOutcome`): saved values, the defaults only when the server answers cleanly with no row; a read with errors or no answer throws, so that run plans, sends and logs nothing, shows as a failed run, and the next run tries again (the brief's catch-up window and the reminder windows cover the gap).
   - Settings shows the defaults only when the server answers with no row and no errors; a failed load shows "Couldn't load…" with Try again instead, and saving updates or creates, switching to the other if the row appeared or vanished since loading (`loadOutcome` in `src/lib/notificationSettings.ts`, `saveOrder`/`writeEither` in `src/lib/eitherWrite.ts`, tested).
   - Sending is delivery (`notify/deliver.ts`, pure, tested with stand-in senders): `plan` decides what goes out, then `deliver({ notes, devices, senders, markSent, forget, report, skip })` sends every planned notification to every device, each with its own badge count, through the sender for that device's kind
-    - (`senders.web`, `webPushSender` in `notify/webPush.ts`, handed `web-push`'s `sendNotification`: payload title, body, url, tag and badge, `TTL` 15 minutes, 404/410 = gone; `senders.apple`, `appleSender` in `notify/appleSender.ts`, handed `postToApple` over `apple.ts`: APNs alert with title, body, default sound, relative tap `url`, `apns-collapse-id`, `apns-expiration` 15 minutes, 40-min cached provider JWT, 410 = gone).
+    - `senders.web`: see `webPushSender` in `notify/webPush.ts` for the payload passed to `web-push`'s `sendNotification` (15-minute TTL, 404/410 = gone).
+    - `senders.apple`: `appleSender` in `notify/appleSender.ts` uses `postToApple` over `apple.ts` (15-minute expiry, 40-minute cached provider JWT, 410 = gone).
+      See `iphone-app.md` under How it is built for APNs payload and headers.
   - `deviceFromRecord` reads a `PushDevice` row without `kind` as `'web'` (the Web app saves its devices that way).
   - A notification is logged (`markSent`, `NotificationLog`) only when at least one device of either kind got it, else the next run tries again;
     - one kind failing never stops the other;

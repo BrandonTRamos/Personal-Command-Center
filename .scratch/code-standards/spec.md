@@ -1,6 +1,8 @@
 # Code standards: a formatter, wider lint rules and leaner reference docs
 
-**Status:** ready-for-agent
+**Status:** done
+
+Completed 2026-12-20. PR #129 added formatting (01), #130 widened lint coverage (02), #131 resolved hook and render findings (03–04), #132 shortened reference lines (05–06), #133 added the documentation guard (07), and #134 pruned the reference guides (08–10).
 
 Scoped 2026-12-20, as the follow-up to the pull request that added the `Checks` job and cut `AGENTS.md` to an index (#127). Three pieces of work, in this order, each its own pull request or set of pull requests: the formatter, the wider lint rules, the reference docs. Brandon agreed the test seams below before this was written.
 

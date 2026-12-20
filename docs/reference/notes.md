@@ -9,7 +9,7 @@
     - the findings box ("✦ agent · when · 1 follow-up", `findingsMeta` + `followUpCount`, findings cut to 5 lines),
     - the latest follow-up (question 2 lines, answer 3),
     - a slim Ask strip (`AskFollowUp` `compact`: "Ask Research agent a follow-up…" with Ask ↵ in the link colour; the box and Ask are each 44px tall)
-    - and, over a divider, a footer with who wrote it ("You", or the agent with a spark icon) and when ("Today, 9:14 AM") plus a Make task button.
+    - and a separated footer with author and time (`noteMeta`), agent spark and Make task (`NoteDossier` in `src/screens/Notes.tsx`).
   - Short notes are **compact cards** (`.note-compact-grid` → `.note-mini`): the title (2 lines) and text (3 lines, 4 untitled), with Make it a task and Delete in the sheet.
   - Both shapes show the status (Research ready, Researching or Quick note), source and day (`shortNoteDay`), with Read answer or Open note inside the same tappable area.
   - Phone has one column, desktop two, with Dossiers spanning two rows and the short-note wrapper using display: contents so the grid follows the list order.
@@ -17,7 +17,9 @@
   - Header: "5 notes · 1 research ready" (`notesSummary` in `src/lib/notes.ts`: the unseen findings and answers from `newResearch`, "1 answer ready" when the one new thing is an answer, else "· 2 researching" for notes still waiting on research) and a + button
 - Quick capture (`.note-capture`, directly under the header on phone and desktop): a one-line "Jot a note or question…" box, a one-tap Research button (`aria-pressed`, check mark while on) and a + labelled Add that shows once something is typed.
   - Enter or Add checks it with `checkNote`, adds it through `api.add({ text, research })` with no title, clears the box, turns Research back off and keeps focus in the box for the next one, and goes back to All when the status chip that's on wouldn't show the new note (`filterForNewNote` in `src/lib/notes.ts`; a note added through +'s sheet does the same). + still opens the full sheet for a title or a longer note
-- Status filters (`.segmented.note-filters`, under quick capture on phone and desktop): a single-pick strip that scrolls sideways if needed, with options of All, Ready (findings back), Pending (research asked for, none yet) and Scratch (no research), each with its count (`noteBucket`, `noteFilterChips`, `matchesNoteFilter` in `src/lib/notes.ts`).
+- Status filters (`.segmented.note-filters`) sit under quick capture on both layouts.
+  They show counts, allow one selection and scroll sideways.
+  See `BUCKETS`, `noteBucket`, `noteFilterChips` and `matchesNoteFilter` in `src/lib/notes.ts` for labels and membership.
   - No strip while every note sits in one bucket.
   - Ready has a dot while findings or an answer haven't been opened (`highlight`, from `newResearch`).
   - Tapping the chip that's on, or All, goes back to All.

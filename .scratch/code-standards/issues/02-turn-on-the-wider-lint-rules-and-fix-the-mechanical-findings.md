@@ -18,16 +18,24 @@ Merge normally: this changes code, so it starts a deploy.
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The "suspicious" and "performance" rule sets are on for the app, the backend and the scripts; the other optional sets stay off
-- [ ] Each rule turned off has its reason written beside it in the config
-- [ ] The lint script fails on a warning when run locally, and `Checks` runs that same script
-- [ ] Every mechanical finding is fixed in code, with no suppression
-- [ ] Every behaviour finding is suppressed on its line with the rule named and a reason starting "to review"; no suppression is bare
-- [ ] The lint script reports nothing
-- [ ] A throwaway commit with one new warning turned `Checks` red on the pull request, and was then removed
-- [ ] The tests, both type checks, the format check and both builds pass with no test changed to make it pass
-- [ ] The pull request lists every rule set turned on, every rule turned off with its reason, the number of findings fixed per rule, and every finding left "to review"
-- [ ] The readme's Checks section and the testing reference doc say which rule sets are on and how a kept finding is written
-- [ ] The changelog has a plain-language "Behind the scenes" line
+- [x] The "suspicious" and "performance" rule sets are on for the app, the backend and the scripts; the other optional sets stay off
+- [x] Each rule turned off has its reason written beside it in the config
+- [x] The lint script fails on a warning when run locally, and `Checks` runs that same script
+- [x] Every mechanical finding is fixed in code, with no suppression
+- [x] Every behaviour finding is suppressed on its line with the rule named and a reason starting "to review"; no suppression is bare
+- [x] The lint script reports nothing
+- [x] A throwaway commit with one new warning turned `Checks` red on the pull request, and was then removed
+- [x] The tests, both type checks, the format check and both builds pass with no test changed to make it pass
+- [x] The pull request lists every rule set turned on, every rule turned off with its reason, the number of findings fixed per rule, and every finding left "to review"
+- [x] The readme's Checks section and the testing reference doc say which rule sets are on and how a kept finding is written
+- [x] The changelog has a plain-language "Behind the scenes" line
+
+## Comments
+
+- 2026-12-20 — Fixed in PR #130 (`2d94757`). A single warning failed Checks in run 50681090295. The throwaway commit was removed and all checks passed. Amplify job 175 succeeded.
+- The 4,016 warnings at `0316159` included 3,922 from excluded rules. Automatic JSX handles `react/react-in-jsx-scope` (2,405), dependent writes need sequential awaits for `no-await-in-loop` (1,491) and immutable state updates need copies for `oxc/no-map-spread` (26).
+- PR #130 fixed 56 findings across `no-shadow` (48), `preserve-caught-error` (3), `no-new` (3) and `no-underscore-dangle` (2).
+- The three error fixes deliberately sacrifice diagnostic detail to keep private URLs and records out of errors and logs. Outlook exposes only an allowlisted error name or a generic network cause. Key creation and decision writes use fixed causes. Key creation logs only a fixed message and an allowlisted category or “unknown error”. See `amplify/runtime/publicErrors.ts`.
+- Ticket 03 reviewed 24 findings across `react/exhaustive-effect-dependencies` (19), `react/hooks` (4 across two lines) and `react/memo-dependencies` (1). Ticket 04 reviewed 14 across `react/no-object-type-as-default-prop` (6), `react/no-array-index-key` (5), `react/no-unstable-nested-components` (2) and `react/jsx-no-constructed-context-values` (1).

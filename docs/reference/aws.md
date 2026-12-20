@@ -8,18 +8,19 @@
   - Counts and summaries stay visible while collapsed.
 - On the phone it opens full screen from More > AWS dashboard (Back returns to More); on desktop AWS is the last destination in the rail, directly after Net worth (`TABS` in `src/components/tabs.ts`).
   - Settings holds appearance, notifications, agent keys and sign-out.
-- EC2 instances, every region of this account: name (Name tag, else the id), state and coloured dot (Running / Starting / Stopping / Stopped / Terminated), type · region · platform, AWS's two status checks while running ("2/2 checks passed", "1 of 2 checks failed", "Checks starting"), uptime ("Up 3 days", or "Stopped 2 min ago" after a stop from the app), public IP and id.
-  - Running first.
-  - "Live · checked just now" under the heading
-- Tapping a card opens its details sheet (bottom sheet on the phone, dialog on desktop; `src/components/InstanceSheet.tsx`): status, type, region and zone, public IP (marked Elastic IP when it is one), private IP, id, Auto Scaling group, the last action from the app ("Stopped from Command Center · Today 9:14 AM") and Open in EC2 console
+- EC2 covers every region of this account, running first.
+  See `LiveStatus`, `Instances` and `InstanceCard` in `src/screens/Aws.tsx` for live status and row fields (Name tag falls back to ID).
+  - `InstanceHealth` in `src/components/InstanceSheet.tsx` handles the two running checks and uptime, including stops from the app.
+  - Tap for details in that file (bottom sheet on phone, dialog on desktop), including Elastic IP, Auto Scaling group, last app action and the EC2 console link.
 - Apps (between EC2 and Costs; on desktop under EC2 in the left column): a section with its own "Live · checked" line (`check.appsError`) and an "Amplify" label over one row per Amplify app (every region):
-  - name, a dot and label for the production branch's latest deploy (Deploying = PROVISIONING/RUNNING, Queued = PENDING/CREATED, Cancelling, Deployed, Failed, Cancelled, or No deploys),
-  - the branch and commit ("main · PR #22 · t3/ec2-controls": GitHub merge commits are shortened by `commitTitle`; manual deploys say "Manual deploy"),
-  - and timing plus build number ("Started 4 min ago · Build #57", "Deployed 2 hr ago · took 6 min · Build #56", "Failed 20 min ago").
+  - See `AppCard` in `src/screens/Aws.tsx` for the production branch's latest deploy and `src/lib/amplifyApps.ts` for labels, timing and counts (`deployInfo`, `deployTiming`, `appSummary`).
+  - `commitTitle` shortens GitHub merge commits and identifies manual deploys.
   - Deploying apps first, then by latest deploy.
-  - Heading summary "1 deploying · 3 deployed".
   - The production branch is Amplify's production branch, else the one staged PRODUCTION, else `main`, else the only branch (`productionBranchOf`)
-- Tapping an app opens `src/components/AppSheet.tsx` (sheet/dialog like the instance one): the timing, web address (`https://<branch>.<defaultDomain>`, one line with an ellipsis), repository (short name, links to it), region, branch, Recent deploys (the production branch's last 5: dot, commit, "Today 9:14 AM · 6 min", #build), Other branches (each with its latest deploy; only if any) and Open in Amplify console.
+- Tap an app for `src/components/AppSheet.tsx` (sheet/dialog like the instance one).
+  See `appUrl` and `repoLink` in `src/lib/amplifyApps.ts` for links.
+  Keep the web address on one line with an ellipsis.
+  Show the last 5 production deploys and each other branch's latest deploy, hiding that section if empty.
   - Read-only: no redeploy/cancel, no build logs.
   - A failed build is pushed (see Failed builds in `notifications.md`).
   - Logic: `src/lib/amplifyApps.ts`
@@ -48,7 +49,7 @@
   - Rows or saved copies without project data (`projects` null) say "Costs by project show after the next update" instead of treating the total as Unallocated; a picked project missing after a refresh falls back to All projects
 - Refresh (header): an EC2 check plus a cost fetch, unless costs were fetched in the last 15 minutes (`COST_REFRESH_MINUTES`; each Cost Explorer request costs $0.01)
 - Logic: `src/lib/aws.ts` (states, checks, uptime, last action, confirmations, periods, breakdown, bars, money) and `src/lib/amplifyApps.ts` (deploy states, timing, sorting, links).
-  - Demo data: `src/data/mockAws.ts` (actions play out locally in demo mode; four apps, one deploying and one failed).
+  - Demo data: `src/data/mockAws.ts` (actions play out locally in demo mode).
   - Instances, apps and costs are saved on the device (`dataCache` parts `ec2`, `amplifyApps`, `awsCost`; they don't hold the launch screen)
 - CloudWatch metrics are planned later
 

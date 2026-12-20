@@ -2,8 +2,7 @@
 
 ## Layouts, navigation and More
 
-- `src/App.tsx` owns the data, navigation and notification targets.
-- `src/AppLayout.tsx` renders the shared pages, search and sheets.
+- See `AGENTS.md` Stack for the split between `src/App.tsx` and `src/AppLayout.tsx`.
 - The desktop entry (`src/desktop/DesktopApp.tsx`) loads its own views and styles lazily.
 - Each layout has its own `usePanels` state.
 - Phone panels survive a switch to desktop.
@@ -11,28 +10,41 @@
 - All `useNow` callers share one minute timer and visibility listener.
 
 - Mobile-first (390px wide), using the Radar design in `docs/mockups/radar/`.
-- Floating frosted tab bar: **Today, Calendar, Tasks, Briefings, More** (dot on Briefings when any are unread, and on More while a note's research or an answer hasn't been opened), a capsule inset from the edges with the current tab in a pill (five tabs, so labels are 10.5px and fit with room to spare down to a 375px-wide phone);
+- The floating tab bar uses `MOBILE_TABS` in `src/components/tabs.ts` and renders in `src/components/TabBar.tsx`.
+  Keep 10.5px labels so five tabs fit at 375px.
+  Dots flag unread Briefings and, on More, unopened research or answers.
   - search is a round button in the phone tab and destination headers, except for the full-screen AWS dialog (`SearchButton`, see `search.md`);
   - content scrolls on underneath it (screens leave `--tabbar-clear` of room at the bottom; anything pinned above the bar uses it too).
-- More (`src/screens/More.tsx`, "Everything else at a glance") is a hub of live tiles, each a `.more-link` button: a 2×2 grid (`.more-grid`) of Notes, House, Orders and Net worth (`.more-tile`: a 46px pastel icon, a status pill or, on Orders, a dot per status on the way, the name and a wrapping summary), then a full-width AWS dashboard card (`.more-aws`) with a health dot.
+- See `src/screens/More.tsx` for `.more-link` tiles (2×2 `.more-grid`, 46px icons in `.more-tile`, wrapping summaries) and the full-width `.more-aws` card.
 - Under them, a utility card (`.more-util`, three 57px minimum `.more-util-row` rows):
-  - Notifications & Settings opens the Settings sheet (`onOpenSettings`) and shows this device's push state (`pushRowLabel` in `moreHub.ts`: "Push on", "Push off" also when blocked, else "Settings" while checking, unverifiable or unavailable, as in demo mode), checked through `src/lib/push.ts` each time More is shown and followed while it is (`followPushState`: `pushState`, Web or Apple push, no `MODE` check in More, then every announcement; a check that finishes after an announcement is ignored; rules in `src/lib/pushAnnounce.ts`, pure, tested).
+  - Notifications & Settings opens Settings (`onOpenSettings`).
+    See `pushRowLabel` in `src/lib/moreHub.ts`.
+    Blocked counts as off.
+    Checking, unverifiable or unavailable states fall back to Settings.
+    Each time More opens, `followPushState` in `src/lib/push.ts` checks `pushState` for Web or Apple push and follows announcements while visible.
+    More never checks `MODE`.
+    Ignore checks that finish after an announcement (tested rules in `src/lib/pushAnnounce.ts`).
     - `pushState` (unless something newer was announced meanwhile), `enablePush`, `disablePush`, the app-open update and `clearLocalPush` announce what they find (`onPushStateChange`), each only while its session is current, so the row follows the Settings toggle and its checks;
   - Appearance is a one-tap Auto / Light / Dark switch (`.more-theme-seg`, `useThemePref`/`setThemePref`, 28px segments stretched to a 44px touch area with `::after`);
-  - Calendar sync shows `syncRowLabel` (`src/lib/events.ts`: "Up to date" within a minute, "Synced 2m ago", "Syncing…", "Sync failed" / "Sync error" in red, "Waiting for first sync", "Demo data") beside a `.sync-dot`, and a tap runs `useSyncNow(sync)`.
+  - Calendar sync uses `syncRowLabel` in `src/lib/events.ts` beside `.sync-dot` (up to date within a minute, errors red).
+    Tap runs `useSyncNow(sync)`.
 - App updates stay with `UpdateBanner` / `BuildBanner`.
-- What each says comes from `src/lib/moreHub.ts` (pure, tested):
-  - `notesHubSummary` ("5 notes · 2 research ready", badge "2 new" else "1 researching"),
-  - `houseHubSummary` ("1 overdue · 2 due today · 4 need dates", badge overdue else booked; "Import 27 maintenance jobs" before the import),
-  - `ordersHubSummary` (`ordersSummary` and the status dots),
-  - `netWorthHubSummary` ("9 accounts · Amounts hidden here", badge "1 stale"; it never reads an amount, so no dollar figure reaches More)
-  - and `awsHubSummary` ("2/3 EC2 up · Deploys OK · $24.80 MTD"; danger for a failed production deploy or failing status check, busy while one deploys or an instance starts or stops).
-- Notes and House use what `App.tsx` already has (`notes`, `followUps`, `allTasks`);
-  - Orders, Net worth and AWS read the device's saved copies each time More is shown and when the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`: `readCached` of `orders`, `netWorthAccounts`, `netWorthBalances`, `ec2`, `amplifyApps`, `awsCost`; More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved; Accounts saved without Balances count none as stale; keeps only the summaries), with no query or subscription of its own and never `checkAws` (a Cost Explorer request costs $0.01);
-  - a tile whose page hasn't been opened on this device yet describes the page instead.
+- See `src/lib/moreHub.ts` for tested summaries.
+  - `notesHubSummary` prioritizes new research over in-progress work.
+    `houseHubSummary` prioritizes overdue over booked and offers import before setup.
+    `ordersHubSummary` uses `ordersSummary` and status dots.
+  - `netWorthHubSummary` must never read amounts or show a dollar figure.
+  - `awsHubSummary` signals danger for failed production deploys or failing status checks, busy during deploys or instance transitions.
+- Notes and House reuse `src/App.tsx` state.
+  Orders, Net worth and AWS use `readCached` when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
+  - Keep summaries only.
+    Never query, subscribe or call `checkAws` from More (a Cost Explorer request costs $0.01).
+  - More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved.
+  - Accounts saved without Balances count none as stale.
+  - A tile whose page hasn't been opened on this device yet describes the page instead.
 - Demo mode loads its made-up data (`src/data/mockMoreHub.ts`) with `import()`, so it stays out of the main bundle; Notes, House, Orders and Net worth keep More selected (`mobileTabOf` in `tabs.ts`, also when opened from a push, Today's research pill or Search) and have Back to More (`onBack`, phone only), while AWS opens full screen with Back returning to More; tapping the More tab also returns to it.
-- Mobile uses `MOBILE_TABS`; desktop uses `TABS` (Today, Calendar, Tasks, Briefings, then Notes, House, Orders, Net worth and AWS) in an 84px rail at 900px and wider (`src/components/tabs.ts`, `src/desktop/DesktopRail.tsx`, `rail.css`).
-- The rail also has Search, the native Theme dropdown, sync status and refresh, and Settings.
+- Desktop renders `TABS` from `src/components/tabs.ts` in an 84px rail at 900px and wider.
+  See `src/desktop/DesktopRail.tsx` and `rail.css` for controls.
 - Labels appear on hover and keyboard focus.
 - Briefings and Notes carry dots for unread editions and new research.
 - The decorative brand sweeps every 5.2 seconds unless Reduce Motion is on.
@@ -51,10 +63,8 @@
 ## Visual style
 
 - Radar uses local Manrope with tabular figures, 18px phone insets, 32px top and 41px side insets on desktop, and touch targets of at least 44px.
-- In `src/index.css`, `:root` and `:root[data-theme='dark']` set the shared tokens.
-  - Light and Dark use #F3F6F8 / #101419 pages, #13222D / #F2F5F8 text, #566878 / #A2B0BC secondary text, #006D56 / #76EFBF accents and #00785E / #77EDBD actions.
-  - Cards have 18px corners, #FFFFFF / #1A2026 surfaces and a 1px #DDE5E9 / #2A343D border.
-  - Use tokens in rules.
+- Use shared tokens from `:root` and `:root[data-theme='dark']` in `src/index.css` for page, text, accents, actions and cards.
+  Cards use 18px corners and a 1px border.
 - A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop), as a dropdown in the desktop rail (`ThemeSelect`), both using `THEME_OPTIONS`, and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 
 ## Launch, updates and bundle
@@ -86,8 +96,8 @@
 ## Settings and sheets
 
 - Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, Notifications & Settings in More's utility card (phone), the gear in the desktop rail, or Settings in global search.
-  - Its sections are separate cards, with the notification switches on the right.
-  - It opens with Appearance (System / Light / Dark, switched at once and remembered on the device through `setThemePref`), then Notifications, Agent keys and Sign out.
+  - For section order and switch placement see `src/components/SettingsSheet.tsx`.
+    Appearance comes first and takes effect immediately on this device.
 - Sheets (bottom sheets on mobile, centred dialogs on desktop): every sheet uses `src/components/Sheet.tsx`, which calls `useSheet(onClose)` (`src/lib/useSheet.ts`) and puts the returned ref on its `.sheet` element: Escape closes the top one (`useEscape`), and on the phone (inside `.app`) a swipe down closes it, from the top of the sheet (grabber and title) at any time, or from anywhere while its content is scrolled to the top; it follows the finger and closes past 140px (or 30% of a short sheet) or on a quick flick, else springs back.
   - Text areas, selects and sliders don't start it (`data-no-sheet-drag` opts an element out).
   - Rules in `src/lib/sheetDrag.ts`, and a sheet's last `.sheet-actions` row stays pinned to the bottom while a long sheet scrolls.
