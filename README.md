@@ -11,7 +11,7 @@ With that demo server running, `node scripts/maintenance-browser-check.mjs` chec
 
 ## Checks
 
-Every pull request runs `.github/workflows/ci.yml`: lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
+Every pull request runs `.github/workflows/ci.yml`: documentation limits (12 KB for `AGENTS.md`, 1,000 characters per reference doc line), lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npx tsx scripts/check-docs.ts`, `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
 
 ## iPhone app
 

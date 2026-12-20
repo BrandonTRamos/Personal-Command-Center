@@ -110,7 +110,9 @@
 
 ## Checks and test configuration
 
-- Every pull request runs lint, `npm test`, both type checks and the functions' runtimes check (`.github/workflows/ci.yml`, required to merge; see `deploy.md`).
+- Every pull request runs the documentation check, lint, `npm test`, both type checks and the functions' runtimes check (`.github/workflows/ci.yml`, required to merge; see `deploy.md`).
+- `npx tsx scripts/check-docs.ts` reports the first line that takes `AGENTS.md` past 12,000 UTF-8 bytes and every Markdown line over 1,000 Unicode code points under `docs/reference/`. Line endings count toward the index size only.
+- `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
 - Amplify runs `npm test` again before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Run from a demo checkout as described in `.scratch/radar-redesign/evidence/05/README.md`.
