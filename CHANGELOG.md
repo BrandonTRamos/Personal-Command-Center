@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-20
 
 ### Behind the scenes
+- Updated error messages to keep private web addresses and personal data out of them (#130).
 - Pull requests can’t merge if the startup instructions exceed 12 KB or a line in the reference notes exceeds 1,000 characters.
 - Kept phone search ready to open the keyboard with one tap, even as the rest of the screen updates.
 - Reviewed when screens refresh and preserved how you drag tasks after a long press and where keyboard focus goes after you cancel or confirm a briefing deletion.
