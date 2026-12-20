@@ -71,7 +71,7 @@ See [maintenance Jobs](house-jobs.md) for the agenda, filters, import, recurrenc
 - Demo: `applyBookings` in `maintenanceStore.ts` applies `mockBookings` after import, skipping completed, already booked or refused rows.
 - `book_house` has its own permission. See `bookHouse` in `amplify/functions/mcp/house.ts` for state-specific fields. Reject unrelated fields, unknown Vendors, archived and pending Jobs. Follow-up requires a waiting name.
 - `book_house` runs `bookMaintenance` with `by` = the agent's name, so the Booker defaults to the agent and `bookingBy`/`bookingAt` record it; `to_book` with waiting passes `waiting` to `bookMaintenance` (`BookingOptions.waiting`, To book only), which merges `checkWaiting` into `bookingPatch`'s fields for one version-checked write.
-- Mark To book only after Brandon has said yes.
+- Mark To book only after Brandon has said yes (see the `book_house` description in `amplify/functions/mcp/server.ts`).
 - Existing `get_house` keys see open booking and waiting only (`bookingView`, `waitingView`, `isBooked`, `isToBook` in the MCP flow).
 - For agent Booked pushes see `bookingNote` in `notify/plan.ts`. Omit missing Vendor and include the year only outside the app's year.
 - Only open, non-archived maintenance occurrences that are Booked (`isBooked`) with `bookingBy` set (an agent's change; an app change clears it) and `bookingAt` in the last hour (`BOOKING_WINDOW`), once per booking change (log key `booked:<occurrence id>:<bookingAt>`, so a rebooking pushes again); tag `booked:<Job id>`, so a newer booking replaces the old notification.
