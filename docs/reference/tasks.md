@@ -68,7 +68,7 @@
 
 - Keep one open occurrence. Completion creates the next (`occurrenceAfter` in `src/lib/tasks.ts`), always open and never waiting. Unchecking removes it only if unedited.
 - Skip (task sheet) moves it to the next date without completing.
-- Delete advances an open occurrence like Skip in one write, preserving links so failure cannot break the series (`afterDelete` in `src/lib/tasks.ts`). Explain this in `deleteTaskMessage`. Set Repeat to Never to stop repetition (Brandon’s decision, 2026-11-15). Deleting completed tasks adds nothing.
+- When `afterDelete` in `src/lib/tasks.ts` finds a next date, Delete advances the open occurrence like Skip. `removeTask` in `src/lib/useTasks.ts` updates the same row in one write. This preserves links and avoids losing the series if deletion succeeds but creating a replacement fails. Explain the advance in `deleteTaskMessage`. Set Repeat to Never to stop repetition (Brandon’s decision, 2026-11-15). Deleting completed tasks adds nothing.
 - The server does this, not the app: `amplify/functions/task-repeat` runs on the Task table's DynamoDB stream (edits only, wired in `amplify/backend.ts`), so it works whichever device, app version or agent completes the task.
 - It writes through the data API so open apps get live updates, records the new occurrence as `nextId` on the completed one, and adopts a next occurrence that exists unrecorded (made by a run that failed before recording it, or left by an Undo because it had been edited) instead of adding a second.
 - Undo reads the task as it is now (a quick Undo's stream image can predate the recorded `nextId`) and clears `nextId`; a completion whose recorded `nextId` no longer exists gets a new next occurrence.
