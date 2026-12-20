@@ -36,7 +36,7 @@ await withDemo('current', async (open) => {
         width,
         theme,
         motion: true,
-        before: (initialPage) => initialPage.setDefaultTimeout(90000),
+        before: (tab) => tab.setDefaultTimeout(90000),
       })
       const phone = width === 390
       const card = page.getByRole('region', { name: 'Your brief' })

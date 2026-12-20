@@ -8,7 +8,7 @@ for (const version of process.argv.length > 2 ? process.argv.slice(2) : ['curren
     const { page } = await open({
       width: 390,
       theme: 'light',
-      before: (initialPage) => initialPage.setDefaultTimeout(90000),
+      before: (tab) => tab.setDefaultTimeout(90000),
     })
     const url = page.url()
     await page.close()

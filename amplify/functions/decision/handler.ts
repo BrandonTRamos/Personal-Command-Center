@@ -1,3 +1,4 @@
+import { decisionWriteError } from '../../runtime/publicErrors'
 import { MAX_CHOICES } from './limits'
 import {
   ConditionalCheckFailedException,
@@ -99,8 +100,7 @@ export function decisionHandler(db: DynamoDBClient, table: string | undefined, c
         )
         row = result.Attributes
       } catch (error) {
-        if (!(error instanceof ConditionalCheckFailedException))
-          throw new Error('Could not save the response', { cause: error })
+        if (!(error instanceof ConditionalCheckFailedException)) throw decisionWriteError()
         row = error.Item
       }
     }

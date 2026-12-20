@@ -40,7 +40,7 @@ async function layout(open) {
     const { page } = await open({
       width,
       theme: 'light',
-      before: (initialPage) => initialPage.setDefaultTimeout(90000),
+      before: (tab) => tab.setDefaultTimeout(90000),
     })
     await visit(page, width, 'Net worth')
     await worthLayout(page)
@@ -67,7 +67,7 @@ async function layout(open) {
     const { page } = await open({
       width,
       theme: 'light',
-      before: (initialPage) => initialPage.setDefaultTimeout(90000),
+      before: (tab) => tab.setDefaultTimeout(90000),
     })
     await visit(page, width, 'AWS')
     assert.equal(await heading(page, 'AWS').count(), 1, 'Full AWS title at both sizes')
@@ -217,9 +217,9 @@ async function emptyAndFailed(open) {
     width: 390,
     theme: 'dark',
     path: '?page=aws',
-    before: async (initialPage) => {
-      initialPage.setDefaultTimeout(90000)
-      await initialPage.route(
+    before: async (tab) => {
+      tab.setDefaultTimeout(90000)
+      await tab.route(
         (url) => url.pathname === '/src/data/mockAws.ts' && !url.searchParams.has('stock'),
         (route) =>
           route.fulfill({
@@ -255,7 +255,7 @@ for (const version of ['baseline', 'current']) {
       const { page } = await open({
         width,
         theme: 'light',
-        before: (initialPage) => initialPage.setDefaultTimeout(90000),
+        before: (tab) => tab.setDefaultTimeout(90000),
       })
       await privacy(page, width)
       console.log(version, width, 'amounts, periods, keyboard, theme, reload')

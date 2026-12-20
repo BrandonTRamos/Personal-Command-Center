@@ -179,19 +179,19 @@ async function signedIn(open, width) {
   sessions.set(token, payload.sub)
   const { page } = await open({
     width,
-    before: async (initialPage) => {
-      await initialPage.clock.setFixedTime(new Date())
-      await initialPage.addInitScript((sessionToken) => {
+    before: async (tab) => {
+      await tab.clock.setFixedTime(new Date())
+      await tab.addInitScript((sessionToken) => {
         // Loopback-only namespaces may appear offline even with a reachable local server.
         Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
         const prefix = 'CognitoIdentityServiceProvider.fixture.'
         localStorage.setItem(prefix + 'LastAuthUser', 'example')
         for (const name of ['accessToken', 'idToken']) localStorage.setItem(prefix + 'example.' + name, sessionToken)
       }, token)
-      await initialPage.route('**/graphql', (route) => serve(route, device))
+      await tab.route('**/graphql', (route) => serve(route, device))
       // Use synthesized model metadata and the real Amplify client for decisions.
       // Other screens use their normal demo data, without any service connections.
-      await initialPage.route('**/src/lib/backend.ts', async (route) => {
+      await tab.route('**/src/lib/backend.ts', async (route) => {
         const response = await route.fetch()
         const config = {
           version: '1.4',
@@ -208,7 +208,7 @@ async function signedIn(open, width) {
           .replace(/const backendConfigured = .*?;/, 'const backendConfigured = false;')
         await route.fulfill({ response, body })
       })
-      await initialPage.route(
+      await tab.route(
         /\/src\/(main\.tsx|lib\/use(Summaries|Decisions)\.ts|components\/SignOutButton\.tsx)$/,
         async (route) => {
           const response = await route.fetch()
@@ -216,7 +216,7 @@ async function signedIn(open, width) {
           await route.fulfill({ response, body })
         },
       )
-      await initialPage.route('**/fixture.js', (route) =>
+      await tab.route('**/fixture.js', (route) =>
         route.fulfill({
           contentType: 'text/javascript',
           body: `

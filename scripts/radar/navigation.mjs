@@ -5,8 +5,8 @@ async function appearance(open) {
   const { page } = await open({
     width: 1216,
     theme: 'dark',
-    before: async (initialPage) => {
-      await initialPage.addInitScript(() => {
+    before: async (tab) => {
+      await tab.addInitScript(() => {
         Object.defineProperty(window, 'localStorage', {
           get() {
             throw new DOMException('Blocked', 'SecurityError')

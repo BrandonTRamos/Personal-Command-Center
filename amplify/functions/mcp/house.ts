@@ -219,7 +219,7 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
     maintenanceId: id,
     title,
     maintenanceArea: area,
-    maintenanceWho: maintenanceWho,
+    maintenanceWho,
     maintenanceFrequency: frequency,
     description: string(input.description, 'description'),
     notes: string(input.notes, 'notes'),
