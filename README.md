@@ -9,6 +9,10 @@ For local UI work, `VITE_DEMO=1 npm run dev` uses in-memory demo data even when 
 
 With that demo server running, `node scripts/maintenance-browser-check.mjs` checks the phone/desktop maintenance workflow. It requires Playwright Chromium (`npx playwright install chromium`).
 
+## Checks
+
+Every pull request runs `.github/workflows/ci.yml`: lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
+
 ## iPhone app
 
 The iPhone app, Command, is the same web code inside a native shell ([Capacitor](https://capacitorjs.com)), in `ios/`. Its web code is bundled with it, not loaded from the live web app. GitHub's macOS runners build it and TestFlight delivers it, so no Mac is needed. Spec: `.scratch/iphone-app/spec.md`; why it's built this way: `docs/adr/0005-iphone-app-is-a-bundled-shell-with-apple-push.md`. Notes for agents: [`docs/iphone/`](docs/iphone/README.md).

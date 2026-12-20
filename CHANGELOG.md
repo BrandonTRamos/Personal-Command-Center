@@ -4,6 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-20
+
+### Behind the scenes
+- Every proposed change is now checked automatically before it can be merged: code style, the full test suite, type checks for the app and the backend, and the backend functions' Node.js version. A change that fails any of them can't be merged, so a broken change no longer reaches the main branch and stops a deploy.
+- The notes agents read at the start of every session shrank from about 213 KB to about 10 KB. The detail for each part of the app moved into its own file, which an agent reads only when working on that part, so sessions start faster and cost less.
+
 ## 2026-12-16
 
 ### Fixed

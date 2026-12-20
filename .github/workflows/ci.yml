@@ -1,0 +1,48 @@
+# The checks a change must pass before it is done (AGENTS.md, Working preferences), on every pull
+# request: lint, the tests, both type checks and the functions' runtimes. The ruleset on main requires
+# the Checks job, so it has no path filter: a pull request that never ran it could not merge. Code from
+# anyone's fork runs here, so nothing here may name a secret or an environment. Nothing reaches AWS.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # The ruleset on main names this job: renaming it means changing the ruleset too.
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          # As Amplify's build (amplify.yml).
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lockfile unchanged by install
+        run: git diff --exit-code package-lock.json
+      # Warnings fail too, so they can't pile up.
+      - name: Lint
+        run: npm run lint -- --deny-warnings
+      - name: Tests
+        run: npm test
+      - name: Type check the app
+        run: npx tsc -b
+      # Builds the backend as production's, with no AWS access, and fails on a function on an older Node.js.
+      # It also writes .amplify/generated/env, which the backend type check needs.
+      - name: Functions' runtimes
+        run: npx tsx scripts/lambda-runtimes-check.ts
+      # The deploy type-checks the backend too, and stops on any error: this finds it before the merge.
+      - name: Type check the backend
+        run: npx tsc --noEmit -p amplify/tsconfig.json
