@@ -22,10 +22,12 @@ Each area's detail is in its own file in `docs/reference/`: what it does, its ru
 | Tasks screens, waiting on, due times, reordering, repeating tasks (`task-repeat`), which tasks load | `tasks.md` |
 | Notes, research and follow-up questions | `notes.md` |
 | Orders | `orders.md` |
-| Net worth: Accounts, Balances, the chart, Import from Fidelity, Holdings | `net-worth.md` |
+| Net worth: Accounts, Balances, the chart | `net-worth.md` |
+| Net worth: Import from Fidelity, links and Holdings | `net-worth-fidelity.md` |
 | Briefings: screens, the sandboxed reader, keeping the list current, offline | `briefings.md` |
 | The AWS page and `aws-monitor` | `aws.md` |
-| House: maintenance Jobs, Home facts, Vendors, booking, Service details (agent tool fields: `docs/house-mcp.md`) | `house.md` |
+| House: Home facts, Vendors, booking, Service details (agent tool fields: `docs/house-mcp.md`) | `house.md` |
+| House: maintenance Jobs, agenda, import, scheduling and recurrence | `house-jobs.md` |
 | The MCP endpoint: tools, agent keys, admission, questions | `mcp.md` |
 | Push notifications (web and Apple), the icon badge, the `notify` function | `notifications.md` |
 | A model's fields | `data-models.md` |
