@@ -5,7 +5,7 @@
 
 ## How it is built
 
-- iPhone app: Capacitor 8 (`capacitor.config.json`, `ios/`; app name Command, bundle ID `com.brandontramos.commandcenter`, iPhone only, iOS 27+, portrait).
+- Capacitor 8 (`ios/`), iPhone only, iOS 27+, portrait. See `capacitor.config.json` for app name and bundle ID.
   - `npm run build:iphone` (`vite build --mode iphone`, into `dist-iphone`, git-ignored) bundles the web code without the service worker, the home-screen pieces (manifest, icons) and the Refresh banner, with the live content security policy as a `<meta>` tag (`scripts/iphone/page.ts`, from `customHttp.yml`); `npm run sync:iphone` also copies it into `ios/` (works on Linux; commit `ios/App/CapApp-SPM/Package.swift` when it changes).
   - The Web app's build stays byte for byte the same: code that differs between the two builds tests `import.meta.env.MODE !== 'iphone'` written out where it's used (a shared constant changed the web files).
   - Notifications reach the iPhone app through Apple's push service (ticket 07), taps route to their screens and opening/returning clears the icon badge and records `seenAt` (ticket 08), and registration upkeep and sign-out cleanup are in place (ticket 09); on-device sign-off is ticket 12 in `.scratch/iphone-app/`.
@@ -16,9 +16,7 @@
     - First part, notifications (`notifications.ts`, `NotificationsPlugin.swift` over `Push.swift`):
       - permission (ask, and what was answered; `allowsNotifying`, `toNotificationPermission`),
       - the phone's Apple push address (`register` also mirrors the last registered address in `UserDefaults` under `com.brandontramos.commandcenter.push.address` and exposes `savedAddress` so web-storage eviction doesn't lose notification state, plus `unregister` on the main queue clearing that key, any pending tap and in-flight address waits),
-      - the tap the app was opened from and each tap while open (`followTaps`),
-      - the icon badge (`setBadge`),
-      - and removing already-delivered notifications (`removeDelivered`).
+      - cold and live taps via `followTaps`, plus `NativeNotifications.setBadge` and `removeDelivered` in `src/native/notifications.ts`.
     - `src/native/notificationTaps.ts` (`followNotificationTargets` over `followTaps` + `targetIn`, wired in `src/App.tsx` via `useNativeOpenFromNotification` behind literal `import.meta.env.MODE === 'iphone'`) routes cold-launch taps once and live taps without reloading for all five target kinds (briefing, note, Orders, House Job, AWS), ignoring missing, unknown or off-origin addresses.
     - `Push.swift` is the notification centre's delegate from launch (`AppDelegate.swift`), with Capacitor's own handling off (`ios.handleApplicationNotifications: false`), so a cold launch's tap isn't lost; notifications show while the app is open too.
     - `App.entitlements` has `aps-environment` = production (Release only), as a TestFlight build uses Apple's production push service.

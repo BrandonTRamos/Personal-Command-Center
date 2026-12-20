@@ -4,17 +4,17 @@
 
 - HTML pages agents publish (news digests and the like), a few a day, kept 3 days (`KEEP_BRIEFING_DAYS` in `amplify/functions/cleanup/resource.ts`, shown via `KEEP_DAYS` in `src/lib/briefings.ts`).
   - Both layouts use `briefingSummary` for the edition count, unread count and retention line.
-- Each has a category the agent picks: News, Film, Social or Personal (`BRIEFING_CATEGORIES` in `src/lib/briefings.ts`, shared with the MCP tool; add new ones there).
+- Agents pick a category from `BRIEFING_CATEGORIES` in `src/lib/briefings.ts` (shared with MCP, add new ones there).
   - Publishing requires one, so every briefing has a category; a briefing whose category is later removed from the list still shows under All or among the latest editions.
 - Phone (redesign ticket 02): under the hero card (below), a sideways-scrolling single-pick pill strip (`BriefingCategoryPills` in `src/components/BriefingParts.tsx`, `.bf-cats`/`.bf-cat`, sharing the `.task-filters` chip rules; the picked one filled in `--ink`; All to Personal fit one line at 375px) of All, News, Film, Social and Personal (`briefingCategoryTabs(list, heroId)` in `src/lib/briefings.ts`, pure, tested; desktop calls it without a hero ID).
   - All (the default) is every briefing but the hero, so it isn't repeated; a category holds every briefing in it, the hero too, so it never looks empty while it has one; a pill's unread count leaves the hero out, so its dot (on pills not picked) only shows for unread briefings below the hero.
   - The picked pill's briefings show grouped by day (Today, Yesterday, "Mon, Oct 19"), with the category on rows only under All, or "No film briefings yet."; picking is in-memory, through `useBriefingTab`.
   - No strip or list with only one briefing (the hero shows it).
-  - Phone rows (`BriefingRow`) show category artwork, metadata and an unread dot, the title, then one line of preview.
-  - The local illustrations in `src/components/BriefingCover.tsx` match Radar (globe for News, reel for Film, conversation for Social, chart for Personal).
+  - `BriefingRow` in `src/components/BriefingParts.tsx` limits the preview to one line.
+  - Keep the local artwork in `src/components/BriefingCover.tsx` consistent with Radar.
   - Older records with no known category omit the artwork.
 - Phone feature (`BriefingHero` in `src/components/BriefingParts.tsx`): the newest unread briefing, else the newest (`featuredBriefing`).
-  - Its 108px illustration sits above the category, author, day, time, read time, unread dot, title, deck and Read briefing arrow.
+  - Keep the 108px illustration above the hero details.
   - The deck and read time come from the briefing's own page, worked out on the device:
     - `useBriefingPreviews(briefings, load)` (`src/lib/useBriefingPreviews.ts`, run inside `useBriefings`, so previews last while the app is open and reach both screens as `api.previews`) runs `briefingPreview(html, title)` (`src/lib/briefingPreview.ts`, pure, tested: plain string work, so nothing in the page runs;
       - one pass from start to end, so its time grows only with the page's length even on hostile markup (a long run of unclosed tags);
@@ -42,7 +42,8 @@
 
 ## Storage, reader, feed and offline
 
-- Stored in the database, not S3: `Briefing` (title, source, publishedAt, readAt, replaceKey, category) for the list and live updates, and `BriefingBody` (same id, `html`) fetched only when opened, which keeps subscription messages under AppSync's 240 KB cap.
+- Store both models in the database, not S3 (fields in `amplify/data/resource.ts`). Only `Briefing` metadata goes through the live list to stay under AppSync's 240 KB cap.
+  - Load `BriefingBody` separately by the same ID. Previews and offline prefetch can load it before opening (`src/lib/useBriefings.ts`).
   - DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
 - Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens).
   - `prepareBriefing` prefixes a trusted head/CSP before all agent HTML, with `<base target="_blank">`, a fragment-link handler and a `text-size-adjust: 100%` rule (`TEXT_SIZE`: iPhones enlarge a framed page's text in landscape and leave it enlarged back in portrait; the page's own styles can override it).

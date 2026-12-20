@@ -15,7 +15,7 @@
   - Shorter app switches keep the existing queries.
   - iOS drops the live connection while a home-screen app is suspended and missed changes are never re-sent.
   - New live queries must do the same.
-- Instant launch: tasks, today's brief items (saved per day), events, event merge choices, notes (and their follow-up questions), orders, House's Home facts and Vendors, and Net worth's Accounts, Balances, Fidelity links, newest Holdings per Account and shared settings are saved in localStorage (`cc-data-*`) after each complete list, and a cold start shows that copy at once while the live queries load; the launch screen counts a saved part as loaded.
+- Instant launch: see `PARTS` in `src/lib/dataCache.ts` for the cache inventory. Save complete lists in localStorage (`cc-data-*`), scoping today's brief by day and keeping only the newest Holdings per Account. Show saved lists immediately on cold start while live queries load. The launch screen counts a saved part as loaded.
   - `src/lib/dataCache.ts` (session-bound like `briefingCache`: `resumeDataCache` on sign-in, `clearDataCache` on sign-out or auth loss, debounced writes flushed when the app is hidden) and `useSavedCopy` (`src/lib/useSavedCopy.ts`), which also ignores observeQuery's partial pages (`isSynced` false) once a complete list is showing, so resumes don't flicker.
   - Bump `VERSION` in `dataCache.ts` when a saved shape changes.
 - Instant changes: tasks and brief items show the user's edits at once instead of waiting a few seconds for the live query to echo them.
