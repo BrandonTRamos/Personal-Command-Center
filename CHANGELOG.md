@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-20
 
 ### Behind the scenes
+- The code now follows one layout, checked automatically on every proposed change so edits are easier to review.
 - Every proposed change is now checked automatically before it can be merged: code style, the full test suite, type checks for the app and the backend, and the backend functions' Node.js version. A change that fails any of them can't be merged, so a broken change no longer reaches the main branch and stops a deploy.
 - The notes agents read at the start of every session shrank from about 213 KB to about 10 KB. The detail for each part of the app moved into its own file, which an agent reads only when working on that part, so sessions start faster and cost less.
 

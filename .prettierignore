@@ -1,0 +1,13 @@
+*.md
+*.html
+ios/
+package-lock.json
+amplify_outputs*
+.amplify/
+dist/
+dist-iphone/
+dist-ssr/
+dev-dist/
+node_modules/
+vendor/
+third-party/
