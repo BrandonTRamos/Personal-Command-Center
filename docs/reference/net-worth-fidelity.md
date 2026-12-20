@@ -1,6 +1,6 @@
 # Fidelity files and Holdings
 
-See [Net worth](net-worth.md) for Account rules, the chart, masking and browser checks. Holdings never affect the totals.
+See [Net worth](net-worth.md) for Account rules, the chart, masking and browser checks. Fidelity positions sum to the imported Balance (`problemOf` in `src/lib/fidelityFile.ts`, `uploadWrites` in `src/lib/fidelityUpload.ts`). Net worth uses Balances alone for Account values (`netWorthOn` in `src/lib/netWorth.ts`).
 
 ## Import from Fidelity
 
