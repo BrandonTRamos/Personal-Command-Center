@@ -34,4 +34,8 @@ Merge normally: this changes code, so it starts a deploy.
 
 ## Comments
 
-- 2026-12-20 — Fixed in PR #130 (`2d94757`). A single warning failed Checks in run 50681090295. The throwaway commit was removed and all checks passed. The PR grouped findings by category to protect private details. Amplify job 175 succeeded.
+- 2026-12-20 — Fixed in PR #130 (`2d94757`). A single warning failed Checks in run 50681090295. The throwaway commit was removed and all checks passed. Amplify job 175 succeeded.
+- The 4,016 warnings at `0316159` included 3,922 from excluded rules. Automatic JSX handles `react/react-in-jsx-scope` (2,405), dependent writes need sequential awaits for `no-await-in-loop` (1,491) and immutable state updates need copies for `oxc/no-map-spread` (26).
+- PR #130 fixed 56 findings across `no-shadow` (48), `preserve-caught-error` (3), `no-new` (3) and `no-underscore-dangle` (2).
+- The three error fixes deliberately sacrifice diagnostic detail to keep private URLs and records out of errors and logs. Outlook exposes only an allowlisted error name or a generic network cause. Key creation and decision writes use fixed causes. Key creation logs only a fixed message and an allowlisted category or “unknown error”. See `amplify/runtime/publicErrors.ts`.
+- Ticket 03 reviewed 24 findings across `react/exhaustive-effect-dependencies` (19), `react/hooks` (4 across two lines) and `react/memo-dependencies` (1). Ticket 04 reviewed 14 across `react/no-object-type-as-default-prop` (6), `react/no-array-index-key` (5), `react/no-unstable-nested-components` (2) and `react/jsx-no-constructed-context-values` (1).
