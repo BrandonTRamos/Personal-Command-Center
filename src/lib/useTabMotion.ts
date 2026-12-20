@@ -102,7 +102,7 @@ export function useTabMotion(selection: string, main = false) {
     observer.observe(target, { childList: true, subtree: true })
     enter()
     return stop
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: restart motion when the selected page changes
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- selection cancels the previous transition and starts the pending one even when the main element is reused
   }, [selection, main])
 
   return { content, onClickCapture }

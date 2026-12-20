@@ -39,7 +39,7 @@ function useServerRules(): EventLinkRule[] {
       error: (err) => console.error('Event link subscription failed', err),
     })
     return () => sub.unsubscribe()
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: reload event links on resume
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed reloads link rules missed while offline so acknowledged pending edits can be removed
   }, [accept, resumed])
   return rules
 }
@@ -52,7 +52,7 @@ export function useEventLinks(): EventLinkRule[] {
     const out = new Map(server.map((r) => [pairKey(r.a, r.b), r]))
     for (const [key, r] of pending) out.set(key, r)
     return [...out.values()]
-    // oxlint-disable-next-line react/memo-dependencies -- to review: invalidate merged links when pending edits change
+    // oxlint-disable-next-line react/memo-dependencies -- v tracks in-place edits to pending that must invalidate the merge even when server is unchanged
   }, [server, v])
 }
 

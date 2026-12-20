@@ -15,7 +15,7 @@ Run `npm run format` to fix formatting with the pinned version of Prettier.
 
 The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. Run the same checks locally with `npm run format:check`, `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
 
-Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: reset scroll when the selection changes`.
+Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
 
 ## iPhone app
 

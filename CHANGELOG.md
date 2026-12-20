@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-20
 
 ### Behind the scenes
+- Documented when screens need to refresh and made the checks for drag cleanup and briefing focus pass without exceptions.
 - Local checks and pull requests now catch more likely mistakes and performance problems. A single warning stops the change from merging.
 - The code now follows one layout, checked automatically on every proposed change so edits are easier to review.
 - Every proposed change is now checked automatically before it can be merged: code style, the full test suite, type checks for the app and the backend, and the backend functions' Node.js version. A change that fails any of them can't be merged, so a broken change no longer reaches the main branch and stops a deploy.

@@ -140,7 +140,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
       screenRef.current.scrollTo({
         top: timelineScrollTop(screenRef.current, gridRef.current, headRef.current, target.current, 12),
       })
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: scroll on day or event count changes only
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scrollKey limits automatic scrolling to a new day or timed event count so clock ticks leave manual scroll intact
   }, [scrollKey])
 
   useEffect(() => {
@@ -172,7 +172,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
       window.removeEventListener('resize', measure)
       ro?.disconnect()
     }
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: remeasure the now indicator after timeline changes
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scrollKey changes when the timeline is rebuilt, so measure the now marker again even at the same minute
   }, [isToday, nowAt, scrollKey])
 
   const backToNow = () => {

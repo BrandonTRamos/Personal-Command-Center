@@ -76,7 +76,7 @@ function BriefHead({
   const newest = notices[0]
   useLayoutEffect(() => {
     feedback.current!.scrollTop = 0
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: reset feedback scroll when the newest notice changes
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- newest resets the feedback list to the top when a notice arrives without interrupting scroll on unrelated renders
   }, [newest])
   useLayoutEffect(() => {
     const panel = feedback.current!,
