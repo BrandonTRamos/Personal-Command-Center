@@ -8,15 +8,37 @@ export function moveItem<T>(ids: T[], from: number, to: number): T[] {
   return next
 }
 
+export type RowBox = { top: number; bottom: number }
+
+/** Vertical travel limits that keep the dragged row inside the list's first-to-last bounds. */
+export function dragBounds(rows: readonly RowBox[], from: number): { min: number; max: number } {
+  if (!rows.length || from < 0 || from >= rows.length) return { min: 0, max: 0 }
+  return {
+    min: rows[0].top - rows[from].top,
+    max: rows[rows.length - 1].bottom - rows[from].bottom,
+  }
+}
+
 /**
- * Where a dragged row would land: the number of other rows whose middle it has passed. `mids` are the rows' middles
- * (top to bottom, the dragged one included, at its starting place); `centre` is the dragged row's middle now.
+ * Where a dragged row would land after moving vertically by `dy`. Comparing the dragged row's leading edge
+ * (top when moving up, bottom when moving down) against each neighbor's midpoint matches the halfway point
+ * between consecutive resting slots for both equal and unequal row heights, so first and last slots stay
+ * reachable within `dragBounds`.
  */
-export function dropIndex(mids: number[], from: number, centre: number): number {
-  let to = 0
-  mids.forEach((mid, i) => {
-    if (i !== from && centre > mid) to++
-  })
+export function dropIndex(rows: readonly RowBox[], from: number, dy: number): number {
+  if (!rows.length || from < 0 || from >= rows.length) return from
+  const dragged = rows[from]
+  const top = dragged.top + dy
+  const bottom = dragged.bottom + dy
+  let to = from
+  for (let i = from - 1; i >= 0; i--) {
+    if (top < (rows[i].top + rows[i].bottom) / 2) to = i
+    else break
+  }
+  for (let i = from + 1; i < rows.length; i++) {
+    if (bottom > (rows[i].top + rows[i].bottom) / 2) to = i
+    else break
+  }
   return to
 }
 
