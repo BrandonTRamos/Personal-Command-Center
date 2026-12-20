@@ -10,7 +10,7 @@
   - All (the default) is every briefing but the hero, so it isn't repeated; a category holds every briefing in it, the hero too, so it never looks empty while it has one; a pill's unread count leaves the hero out, so its dot (on pills not picked) only shows for unread briefings below the hero.
   - The picked pill's briefings show grouped by day (Today, Yesterday, "Mon, Oct 19"), with the category on rows only under All, or "No film briefings yet."; picking is in-memory, through `useBriefingTab`.
   - No strip or list with only one briefing (the hero shows it).
-  - `BriefingRow` in `src/components/BriefingParts.tsx` limits the preview to one line.
+  - `BriefingRow` in `src/components/BriefingParts.tsx` renders the preview. `.bf-snippet` in `src/index.css` limits it to one line.
   - Keep the local artwork in `src/components/BriefingCover.tsx` consistent with Radar.
   - Older records with no known category omit the artwork.
 - Phone feature (`BriefingHero` in `src/components/BriefingParts.tsx`): the newest unread briefing, else the newest (`featuredBriefing`).
