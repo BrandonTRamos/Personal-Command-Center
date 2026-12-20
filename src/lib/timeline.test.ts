@@ -47,13 +47,16 @@ describe('timeline', () => {
   })
 
   it('reserves tap space for every lane, including short meetings whose visible blocks would collide', () => {
-    const [busy, quiet] = weekColumns(['2026-11-07', '2026-11-08'], [
-      event({ id: 'early', start: 540, end: 550 }),
-      event({ id: 'later', start: 585, end: 595 }),
-      event({ id: 'long', start: 530, end: 610 }),
-      event({ id: 'day', allDay: true }),
-    ])
-    expect(busy.dayEvents.map(e => e.id)).toEqual(['early', 'later', 'long'])
+    const [busy, quiet] = weekColumns(
+      ['2026-11-07', '2026-11-08'],
+      [
+        event({ id: 'early', start: 540, end: 550 }),
+        event({ id: 'later', start: 585, end: 595 }),
+        event({ id: 'long', start: 530, end: 610 }),
+        event({ id: 'day', allDay: true }),
+      ],
+    )
+    expect(busy.dayEvents.map((e) => e.id)).toEqual(['early', 'later', 'long'])
     expect(busy.slots.get('later')).toEqual({ col: 2, cols: 3 })
     expect(busy.minimum).toBeGreaterThanOrEqual(3 * (44 + 6) + 1)
     expect(quiet.dayEvents).toEqual([])
@@ -83,7 +86,10 @@ describe('timeline', () => {
     const span = { startsAt: new Date(2026, 10, 6, 22).toISOString(), endsAt: new Date(2026, 10, 7, 2).toISOString() }
     const carried = event({ start: 0, end: 2 * 60, span })
     expect(hourRange([carried, event({ start: 9 * 60, end: 10 * 60 })], 8, 18)).toEqual([0, 18])
-    expect(blockStyle(carried, 0, 18, undefined, 0, 0, 0)).toMatchObject({ top: '0%', height: `calc(${(120 / 1140) * 100}% - 2px)` })
+    expect(blockStyle(carried, 0, 18, undefined, 0, 0, 0)).toMatchObject({
+      top: '0%',
+      height: `calc(${(120 / 1140) * 100}% - 2px)`,
+    })
   })
 
   it('gives list rows a short time that makes sense for each day of an event past midnight', () => {

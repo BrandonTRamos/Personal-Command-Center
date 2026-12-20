@@ -7,8 +7,20 @@ import { savedMessage } from './fidelityUpload'
 const DAY = '2026-11-26'
 const account = (id: string, name: string): Account => ({ id, name, kind: 'retirement', heldAt: 'Fidelity' })
 const link = (number: string, accountId: string, name: string): FidelityLink => ({ id: number, accountId, name })
-const balance = (accountId: string, amount: number): Balance => ({ id: `${accountId}:${DAY}`, accountId, date: DAY, amount, source: 'Fidelity file' })
-const record = (accountId: string, total: number): HoldingsRecord => ({ id: `${accountId}:${DAY}`, accountId, date: DAY, total, holdings: [] })
+const balance = (accountId: string, amount: number): Balance => ({
+  id: `${accountId}:${DAY}`,
+  accountId,
+  date: DAY,
+  amount,
+  source: 'Fidelity file',
+})
+const record = (accountId: string, total: number): HoldingsRecord => ({
+  id: `${accountId}:${DAY}`,
+  accountId,
+  date: DAY,
+  total,
+  holdings: [],
+})
 
 /** A row with everything: a new Account, its link, its Holdings and its Balance. */
 const full = (number: string, id: string, name: string, amount: number): UploadWrite => ({
@@ -73,7 +85,10 @@ describe('saving a Fidelity review', () => {
 
   it('counts only the Balances that saved', async () => {
     const { saves } = fakeSaves(['balance:a2'])
-    const outcome = await saveUpload([full('Z1', 'a1', '401k', 100), full('Z2', 'a2', 'Roth IRA', 200), full('Z3', 'a3', 'HSA', 300)], saves)
+    const outcome = await saveUpload(
+      [full('Z1', 'a1', '401k', 100), full('Z2', 'a2', 'Roth IRA', 200), full('Z3', 'a3', 'HSA', 300)],
+      saves,
+    )
     expect(outcome).toEqual({ planned: 3, recorded: 2, failed: ['Z2'] })
     expect(savedMessage(outcome, DAY, DAY)).toBe('Updated 2 accounts from Fidelity · Nov 26')
   })
@@ -91,16 +106,25 @@ describe('saving a Fidelity review', () => {
 
   it('reports a failed ignore or name refresh, though it records no Balance', async () => {
     const { saves } = fakeSaves(['link:Z6'])
-    const outcome = await saveUpload([{ number: 'Z6', link: { link: { id: 'Z6', ignored: true, name: 'RHRP®' }, exists: true } }], saves)
+    const outcome = await saveUpload(
+      [{ number: 'Z6', link: { link: { id: 'Z6', ignored: true, name: 'RHRP®' }, exists: true } }],
+      saves,
+    )
     expect(outcome).toEqual({ planned: 0, recorded: 0, failed: ['Z6'] })
   })
 })
 
 describe('what the page says once a review has saved', () => {
   it('counts the accounts updated, says when only choices were remembered, and says nothing when every Balance failed', () => {
-    expect(savedMessage({ planned: 3, recorded: 3, failed: [] }, DAY, DAY)).toBe('Updated 3 accounts from Fidelity · Nov 26')
-    expect(savedMessage({ planned: 1, recorded: 1, failed: [] }, '2026-10-31', DAY)).toBe('Updated 1 account from Fidelity · Oct 31')
-    expect(savedMessage({ planned: 0, recorded: 0, failed: [] }, DAY, DAY)).toBe('Remembered your choices · no balances recorded')
+    expect(savedMessage({ planned: 3, recorded: 3, failed: [] }, DAY, DAY)).toBe(
+      'Updated 3 accounts from Fidelity · Nov 26',
+    )
+    expect(savedMessage({ planned: 1, recorded: 1, failed: [] }, '2026-10-31', DAY)).toBe(
+      'Updated 1 account from Fidelity · Oct 31',
+    )
+    expect(savedMessage({ planned: 0, recorded: 0, failed: [] }, DAY, DAY)).toBe(
+      'Remembered your choices · no balances recorded',
+    )
     // The red message has named what failed.
     expect(savedMessage({ planned: 2, recorded: 0, failed: ['Z1', 'Z2'] }, DAY, DAY)).toBeNull()
     expect(savedMessage({ planned: 0, recorded: 0, failed: ['Z6'] }, DAY, DAY)).toBeNull()

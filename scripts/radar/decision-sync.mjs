@@ -16,18 +16,24 @@ const { handleRequest } = require('../../amplify/functions/mcp/server.ts', impor
 const endpoint = process.env.DYNAMODB_TEST_ENDPOINT
 assert.equal(endpoint, 'http://127.0.0.1:18888')
 const db = new DynamoDBClient({
-  endpoint, region: 'us-east-1', maxAttempts: 1,
+  endpoint,
+  region: 'us-east-1',
+  maxAttempts: 1,
   credentials: { accessKeyId: 'FictionalLocal', secretAccessKey: 'FictionalLocalOnly' },
 })
-const asset = pattern => readFileSync(globSync(process.argv[2] + '/' + pattern)[0], 'utf8')
+const asset = (pattern) => readFileSync(globSync(process.argv[2] + '/' + pattern)[0], 'utf8')
 const schema = buildSchema('scalar AWSDateTime\nscalar AWSDate\n' + asset('*.graphql'), { assumeValidSDL: true })
 const model = JSON.parse(asset('*/modelIntrospectionSchema.json'))
 async function table(key) {
   const TableName = 'fictional-' + randomUUID()
-  await db.send(new CreateTableCommand({
-    TableName, BillingMode: 'PAY_PER_REQUEST', AttributeDefinitions: [{ AttributeName: key, AttributeType: 'S' }],
-    KeySchema: [{ AttributeName: key, KeyType: 'HASH' }],
-  }))
+  await db.send(
+    new CreateTableCommand({
+      TableName,
+      BillingMode: 'PAY_PER_REQUEST',
+      AttributeDefinitions: [{ AttributeName: key, AttributeType: 'S' }],
+      KeySchema: [{ AttributeName: key, KeyType: 'HASH' }],
+    }),
+  )
   return TableName
 }
 const TableName = await table('id')
@@ -36,15 +42,22 @@ const resolve = decisionHandler(db, TableName)
 const issuing = newKey()
 const other = newKey()
 for (const agent of [issuing, other]) {
-  await db.send(new PutItemCommand({ TableName: keys, Item: {
-    keyHash: { S: agent.hash }, agent: { S: 'Twin' }, scopes: { SS: ['add_summary', 'get_today'] },
-    expiresAt: { S: new Date(Date.now() + 86400000).toISOString() },
-  } }))
+  await db.send(
+    new PutItemCommand({
+      TableName: keys,
+      Item: {
+        keyHash: { S: agent.hash },
+        agent: { S: 'Twin' },
+        scopes: { SS: ['add_summary', 'get_today'] },
+        expiresAt: { S: new Date(Date.now() + 86400000).toISOString() },
+      },
+    }),
+  )
 }
 
 async function list() {
   const { Items } = await db.send(new ScanCommand({ TableName, ConsistentRead: true }))
-  return Items.map(row => ({
+  return Items.map((row) => ({
     ...Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value.S])),
     revision: Number(row.revision?.N ?? 0),
     choices: row.choices.L.map(({ M }) => ({ id: M.id.S, label: M.label.S })),
@@ -53,37 +66,63 @@ async function list() {
 const store = {
   authenticate: createKeyAuthenticator(db, keys),
   today: () => new Date().toISOString().slice(0, 10),
-  getToday: async date => ({ date, summaries: [], completedSummaries: [], overdue: [], today: [], waiting: [], taskCategories: [] }),
+  getToday: async (date) => ({
+    date,
+    summaries: [],
+    completedSummaries: [],
+    overdue: [],
+    today: [],
+    waiting: [],
+    taskCategories: [],
+  }),
   decisions: {
     list,
-    get: async id => (await list()).find(q => q.id === id),
+    get: async (id) => (await list()).find((q) => q.id === id),
     async create({ id, text, source, requestKey, choices, expiresAt }) {
       const createdAt = new Date().toISOString()
       const fields = { id, text, source, requestKey, expiresAt, createdAt, updatedAt: createdAt }
-      await db.send(new PutItemCommand({ TableName, ConditionExpression: 'attribute_not_exists(id)', Item: {
-        ...Object.fromEntries(Object.entries(fields).map(([key, S]) => [key, { S }])),
-        choices: { L: choices.map(({ id, label }) => ({ M: { id: { S: id }, label: { S: label } } })) },
-      } }))
+      await db.send(
+        new PutItemCommand({
+          TableName,
+          ConditionExpression: 'attribute_not_exists(id)',
+          Item: {
+            ...Object.fromEntries(Object.entries(fields).map(([key, S]) => [key, { S }])),
+            choices: { L: choices.map(({ id, label }) => ({ M: { id: { S: id }, label: { S: label } } })) },
+          },
+        }),
+      )
       return true
     },
   },
 }
 async function call(agent, name, args = {}) {
   const response = await handleRequest(store, {
-    method: 'POST', headers: { authorization: 'Bearer ' + agent.key },
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + agent.key },
     body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'tools/call', params: { name, arguments: args } }),
   })
   const { result } = JSON.parse(response.body)
   assert.ok(result && !result.isError)
   return result.structuredContent
 }
-const choices = [{ id: 'am', label: 'Morning' }, { id: 'pm', label: 'Afternoon' }]
-const post = async text => (await call(issuing, 'add_summary', { text, decision: {
-  choices, request_key: randomUUID(), expires_at: new Date(Date.now() + 3 * 3600000).toISOString(),
-} })).id
+const choices = [
+  { id: 'am', label: 'Morning' },
+  { id: 'pm', label: 'Afternoon' },
+]
+const post = async (text) =>
+  (
+    await call(issuing, 'add_summary', {
+      text,
+      decision: {
+        choices,
+        request_key: randomUUID(),
+        expires_at: new Date(Date.now() + 3 * 3600000).toISOString(),
+      },
+    })
+  ).id
 async function read(id) {
   assert.deepEqual((await call(other, 'get_today')).decisions, [])
-  return (await call(issuing, 'get_today')).decisions.find(q => q.id === id)
+  return (await call(issuing, 'get_today')).decisions.find((q) => q.id === id)
 }
 
 // Separate browser contexts with fictional Amplify sessions. The local GraphQL adapter
@@ -99,7 +138,7 @@ async function serve(route, device) {
   if (device.unreachable?.has(variables.id) && query.includes('decisionStatus')) {
     return route.fulfill({ json: { errors: [{ message: 'Disconnected' }] } })
   }
-  const run = args => resolve({ identity: { sub, claims: { sub } }, arguments: args })
+  const run = (args) => resolve({ identity: { sub, claims: { sub } }, arguments: args })
   const rootValue = {
     listDecisions: async () => ({ items: await list() }),
     decisionStatus(args) {
@@ -113,7 +152,10 @@ async function serve(route, device) {
     },
   }
   const result = await graphql({ schema, source: query, variableValues: variables, rootValue })
-  assert.deepEqual(result.errors?.map(e => e.message), undefined)
+  assert.deepEqual(
+    result.errors?.map((e) => e.message),
+    undefined,
+  )
   if (result.data.respondToDecision && device.loseResponse) {
     device.loseResponse = false
     return route.fulfill({ status: 503, json: {} })
@@ -123,39 +165,59 @@ async function serve(route, device) {
 
 async function signedIn(open, width) {
   const device = {}
-  const payload = { sub: 'owner', username: 'example', 'cognito:username': 'example', jti: randomUUID(),
-    iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600 }
+  const payload = {
+    sub: 'owner',
+    username: 'example',
+    'cognito:username': 'example',
+    jti: randomUUID(),
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  }
   const token = 'fake.' + Buffer.from(JSON.stringify(payload)).toString('base64url') + '.unsigned'
   sessions.set(token, payload.sub)
-  const { page } = await open({ width, before: async page => {
-    await page.clock.setFixedTime(new Date())
-    await page.addInitScript(token => {
-      // Loopback-only namespaces may appear offline even with a reachable local server.
-      Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
-      const prefix = 'CognitoIdentityServiceProvider.fixture.'
-      localStorage.setItem(prefix + 'LastAuthUser', 'example')
-      for (const name of ['accessToken', 'idToken']) localStorage.setItem(prefix + 'example.' + name, token)
-    }, token)
-    await page.route('**/graphql', route => serve(route, device))
-    // Use synthesized model metadata and the real Amplify client for decisions.
-    // Other screens use their normal demo data, without any service connections.
-    await page.route('**/src/lib/backend.ts', async route => {
-      const response = await route.fetch()
-      const config = {
-        version: '1.4', auth: { aws_region: 'us-east-1', user_pool_id: 'us-east-1_example', user_pool_client_id: 'fixture' },
-        data: { aws_region: 'us-east-1', url: new URL('/graphql', route.request().url()).href,
-          default_authorization_type: 'AMAZON_COGNITO_USER_POOLS', model_introspection: model },
-      }
-      const body = (await response.text()).replace(/const config = .*?;/, 'const config = ' + JSON.stringify(config) + ';')
-        .replace(/const backendConfigured = .*?;/, 'const backendConfigured = false;')
-      await route.fulfill({ response, body })
-    })
-    await page.route(/\/src\/(main\.tsx|lib\/use(Summaries|Decisions)\.ts|components\/SignOutButton\.tsx)$/, async route => {
-      const response = await route.fetch()
-      const body = (await response.text()).replace('/src/lib/backend.ts', '/fixture.js')
-      await route.fulfill({ response, body })
-    })
-    await page.route('**/fixture.js', route => route.fulfill({ contentType: 'text/javascript', body: `
+  const { page } = await open({
+    width,
+    before: async (page) => {
+      await page.clock.setFixedTime(new Date())
+      await page.addInitScript((token) => {
+        // Loopback-only namespaces may appear offline even with a reachable local server.
+        Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+        const prefix = 'CognitoIdentityServiceProvider.fixture.'
+        localStorage.setItem(prefix + 'LastAuthUser', 'example')
+        for (const name of ['accessToken', 'idToken']) localStorage.setItem(prefix + 'example.' + name, token)
+      }, token)
+      await page.route('**/graphql', (route) => serve(route, device))
+      // Use synthesized model metadata and the real Amplify client for decisions.
+      // Other screens use their normal demo data, without any service connections.
+      await page.route('**/src/lib/backend.ts', async (route) => {
+        const response = await route.fetch()
+        const config = {
+          version: '1.4',
+          auth: { aws_region: 'us-east-1', user_pool_id: 'us-east-1_example', user_pool_client_id: 'fixture' },
+          data: {
+            aws_region: 'us-east-1',
+            url: new URL('/graphql', route.request().url()).href,
+            default_authorization_type: 'AMAZON_COGNITO_USER_POOLS',
+            model_introspection: model,
+          },
+        }
+        const body = (await response.text())
+          .replace(/const config = .*?;/, 'const config = ' + JSON.stringify(config) + ';')
+          .replace(/const backendConfigured = .*?;/, 'const backendConfigured = false;')
+        await route.fulfill({ response, body })
+      })
+      await page.route(
+        /\/src\/(main\.tsx|lib\/use(Summaries|Decisions)\.ts|components\/SignOutButton\.tsx)$/,
+        async (route) => {
+          const response = await route.fetch()
+          const body = (await response.text()).replace('/src/lib/backend.ts', '/fixture.js')
+          await route.fulfill({ response, body })
+        },
+      )
+      await page.route('**/fixture.js', (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: `
       export { submitDecision } from '/src/lib/backend.ts'
       import { client as real } from '/src/lib/backend.ts'
       import { splashLoaded } from '/src/lib/splash.ts'
@@ -166,22 +228,25 @@ async function signedIn(open, width) {
         return { unsubscribe() {} }
       } }) }
       export const client = { models: { Decision: real.models.Decision, Summary }, queries: real.queries, mutations: real.mutations }
-    ` }))
-  } })
+    `,
+        }),
+      )
+    },
+  })
   const brief = page.getByRole('region', { name: 'Your brief' })
-  const question = name => brief.getByRole('article', { name })
+  const question = (name) => brief.getByRole('article', { name })
   const tap = (name, choice) => question(name).getByRole('button', { name: choice, exact: true }).click()
   const refresh = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   return Object.assign(device, { page, brief, question, tap, refresh })
 }
 
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   const phone = await signedIn(open, 375)
   const desktop = await signedIn(open, 1216)
-  const both = async fn => Promise.all([phone, desktop].map(fn))
+  const both = async (fn) => Promise.all([phone, desktop].map(fn))
   const text = 'Which visit?'
   const id = await post(text)
-  await both(d => d.question(text).waitFor({ timeout: 20000 }))
+  await both((d) => d.question(text).waitFor({ timeout: 20000 }))
   console.log('Both signed-in sessions received the post without reload')
   phone.loseResponse = true
   await phone.tap(text, 'Morning')
@@ -190,16 +255,19 @@ await withDemo('current', async open => {
   assert.ok(checks.includes(id))
   const answer = await read(id)
   assert.equal(answer.choiceId, 'am')
-  await both(d => d.brief.getByText(/1 done/).waitFor({ timeout: 20000 }))
-  await both(d => d.page.reload())
-  await both(d => d.brief.getByText(/1 done/).waitFor())
+  await both((d) => d.brief.getByText(/1 done/).waitFor({ timeout: 20000 }))
+  await both((d) => d.page.reload())
+  await both((d) => d.brief.getByText(/1 done/).waitFor())
   assert.deepEqual(await read(id), answer)
-  console.log('Dropped 503 after commit, one POST, confirmed via status, both reloaded, private MCP readback', answer.answeredAt)
+  console.log(
+    'Dropped 503 after commit, one POST, confirmed via status, both reloaded, private MCP readback',
+    answer.answeredAt,
+  )
 
   async function show(name) {
     const id = await post(name)
-    await both(d => d.refresh())
-    await both(d => d.question(name).waitFor({ timeout: 5000 }))
+    await both((d) => d.refresh())
+    await both((d) => d.question(name).waitFor({ timeout: 5000 }))
     return id
   }
   const races = []
@@ -213,28 +281,34 @@ await withDemo('current', async open => {
       return barrier.promise
     }
     await Promise.all([phone.tap(name, 'Morning'), desktop.tap(name, second)])
-    await both(d => d.question(name).waitFor({ state: 'detached', timeout: 6000 }))
+    await both((d) => d.question(name).waitFor({ state: 'detached', timeout: 6000 }))
     delete phone.beforeWrite
     delete desktop.beforeWrite
     assert.equal(waiting, 2)
     const winner = await read(id)
     assert.ok(winner.status === 'answered' || (second === 'Dismiss' && winner.status === 'dismissed'))
-    const state = await resolve({ identity: { sub: 'owner', claims: { sub: 'owner' } },
-      arguments: { id, createdAt: (await list()).find(q => q.id === id).createdAt } })
+    const state = await resolve({
+      identity: { sub: 'owner', claims: { sub: 'owner' } },
+      arguments: { id, createdAt: (await list()).find((q) => q.id === id).createdAt },
+    })
     assert.equal(state.revision, 1)
     races.push(state)
     if (state.answeredAt) assert.equal(winner.answeredAt, state.answeredAt)
     const label = winner.choiceLabel ?? 'dismissed'
-    await both(d => d.brief.getByRole('status').filter({ hasText: label }).waitFor())
+    await both((d) => d.brief.getByRole('status').filter({ hasText: label }).waitFor())
     assert.deepEqual(await read(id), winner)
     console.log(name, label, state.answeredAt ?? state.dismissedAt)
   }
-  await both(d => d.page.reload())
-  await both(d => d.brief.getByText(/3 done/).waitFor())
+  await both((d) => d.page.reload())
+  await both((d) => d.brief.getByText(/3 done/).waitFor())
   for (const winner of races) {
     const { id, createdAt } = winner
-    const reloaded = await decisionHandler(db, TableName)({
-      identity: { sub: 'owner', claims: { sub: 'owner' } }, arguments: { id, createdAt },
+    const reloaded = await decisionHandler(
+      db,
+      TableName,
+    )({
+      identity: { sub: 'owner', claims: { sub: 'owner' } },
+      arguments: { id, createdAt },
     })
     assert.deepEqual(reloaded, winner)
   }
@@ -247,10 +321,13 @@ await withDemo('current', async open => {
     started.resolve()
     return held.promise
   }
-  await desktop.question(snooze).getByRole('button', { name: 'Morning' }).evaluate(button => {
-    button.click()
-    button.click()
-  })
+  await desktop
+    .question(snooze)
+    .getByRole('button', { name: 'Morning' })
+    .evaluate((button) => {
+      button.click()
+      button.click()
+    })
   await started.promise
   await phone.tap(snooze, 'Snooze question')
   await phone.tap(snooze, 'For an hour')
@@ -258,7 +335,7 @@ await withDemo('current', async open => {
   held.resolve()
   await desktop.brief.getByRole('status').filter({ hasText: 'Already snoozed' }).waitFor()
   delete desktop.beforeWrite
-  assert.equal(writes.filter(w => w === snoozedId).length, 2)
+  assert.equal(writes.filter((w) => w === snoozedId).length, 2)
   const asleep = await read(snoozedId)
   assert.equal(asleep.status, 'snoozed')
   assert.equal(asleep.choiceId, undefined)
@@ -266,18 +343,22 @@ await withDemo('current', async open => {
 
   const offline = 'Leave at the door?'
   const offlineId = await show(offline)
-  const network = online => phone.page.evaluate(online => {
-    Object.defineProperty(navigator, 'onLine', { configurable: true, value: online })
-    window.dispatchEvent(new Event(online ? 'online' : 'offline'))
-  }, online)
+  const network = (online) =>
+    phone.page.evaluate((online) => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: online })
+      window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+    }, online)
   await network(false)
-  await phone.question(offline).getByText(/Read-only/).waitFor()
+  await phone
+    .question(offline)
+    .getByText(/Read-only/)
+    .waitFor()
   for (const button of await phone.question(offline).getByRole('button').all()) assert.ok(await button.isDisabled())
   await desktop.tap(offline, 'Dismiss')
   await desktop.question(offline).waitFor({ state: 'detached' })
   await network(true)
-  await both(d => d.brief.getByText(/4 done/).waitFor())
-  assert.equal(writes.filter(w => w === offlineId).length, 1)
+  await both((d) => d.brief.getByText(/4 done/).waitFor())
+  assert.equal(writes.filter((w) => w === offlineId).length, 1)
   assert.equal((await read(offlineId)).status, 'dismissed')
   console.log('Offline read-only, no replay, counts matched on reconnect')
 
@@ -303,7 +384,7 @@ await withDemo('current', async open => {
   await phone.brief.getByRole('alert').filter({ hasText: 'Dismissal unconfirmed' }).waitFor()
   phone.loseResponse = true
   await phone.tap(second, 'Afternoon')
-  const uncertain = action => phone.brief.getByRole('alert').filter({ hasText: action + ' unconfirmed' })
+  const uncertain = (action) => phone.brief.getByRole('alert').filter({ hasText: action + ' unconfirmed' })
   await uncertain('Answer').waitFor()
   await phone.page.reload()
   await uncertain('Dismissal').waitFor()
@@ -318,18 +399,21 @@ await withDemo('current', async open => {
   await phone.page.reload()
   await uncertain('Dismissal').waitFor()
   assert.equal(await uncertain('Answer').count(), 0)
-  for (const id of [secondId, urgentId]) assert.equal(writes.filter(w => w === id).length, 1)
+  for (const id of [secondId, urgentId]) assert.equal(writes.filter((w) => w === id).length, 1)
   console.log('Independent saving, two unconfirmed results across reload, urgent answer and selective recovery')
   phone.unreachable.clear()
   await phone.refresh()
-  await phone.brief.getByRole('status').filter({ hasText: /dismissed/ }).waitFor()
-  assert.equal(writes.filter(w => w === lostId).length, 1)
+  await phone.brief
+    .getByRole('status')
+    .filter({ hasText: /dismissed/ })
+    .waitFor()
+  assert.equal(writes.filter((w) => w === lostId).length, 1)
   assert.equal((await read(lostId)).status, 'dismissed')
   console.log('Unconfirmed dismissal survived reload and recovered with a read only')
 
   const last = 'Collect tomorrow?'
   await show(last)
-  await both(async d => {
+  await both(async (d) => {
     const hold = Promise.withResolvers()
     const saving = Promise.withResolvers()
     d.beforeWrite = () => {
@@ -343,14 +427,18 @@ await withDemo('current', async open => {
       await d.page.getByRole('button', { name: 'Sign out', exact: true }).click()
     } else {
       await d.page.evaluate(() => {
-        for (const k of Object.keys(localStorage)) if (k.startsWith('CognitoIdentityServiceProvider.')) localStorage.removeItem(k)
+        for (const k of Object.keys(localStorage))
+          if (k.startsWith('CognitoIdentityServiceProvider.')) localStorage.removeItem(k)
         document.dispatchEvent(new Event('visibilitychange'))
       })
     }
     await d.brief.waitFor({ state: 'detached' })
     hold.resolve()
     await d.page.waitForTimeout(900)
-    assert.deepEqual(await d.page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('cc-data-decision'))), [])
+    assert.deepEqual(
+      await d.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('cc-data-decision'))),
+      [],
+    )
   })
   console.log('Sign-out and confirmed session loss cleared copies and ignored late responses')
 })

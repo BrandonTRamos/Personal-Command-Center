@@ -1,11 +1,29 @@
 import {
-  AmplifyClient, GetAppCommand, ListJobsCommand, paginateListApps, paginateListBranches, type App, type Branch,
+  AmplifyClient,
+  GetAppCommand,
+  ListJobsCommand,
+  paginateListApps,
+  paginateListBranches,
+  type App,
+  type Branch,
 } from '@aws-sdk/client-amplify'
-import { CostExplorerClient, GetCostAndUsageCommand, GetCostForecastCommand, type ResultByTime } from '@aws-sdk/client-cost-explorer'
 import {
-  DescribeRegionsCommand, EC2Client, paginateDescribeInstances, paginateDescribeInstanceStatus,
-  RebootInstancesCommand, StartInstancesCommand, StopInstancesCommand,
-  type DescribeInstancesCommandInput, type InstanceStatus, type Reservation,
+  CostExplorerClient,
+  GetCostAndUsageCommand,
+  GetCostForecastCommand,
+  type ResultByTime,
+} from '@aws-sdk/client-cost-explorer'
+import {
+  DescribeRegionsCommand,
+  EC2Client,
+  paginateDescribeInstances,
+  paginateDescribeInstanceStatus,
+  RebootInstancesCommand,
+  StartInstancesCommand,
+  StopInstancesCommand,
+  type DescribeInstancesCommandInput,
+  type InstanceStatus,
+  type Reservation,
 } from '@aws-sdk/client-ec2'
 import { env } from '$amplify/env/aws-monitor'
 import type { Schema } from '../../data/resource'
@@ -14,8 +32,16 @@ import { PAGE_SIZE } from '../../../src/lib/pageSize'
 import { fromStoredApp, RECENT_JOBS, sameApp, toAppRecord, toStoredApp, type ApiJob, type AppRecord } from './amplify'
 import { costsDue, costWindow, currencyOf, monthForecast, PROJECT_TAG, toCostBreakdown } from './costs'
 import {
-  controlError, controlRefusal, controlRequest, sameInstance, fromStored, regionInstances,
-  STATE_AFTER, triggerOf, type Ec2Action, type InstanceRecord,
+  controlError,
+  controlRefusal,
+  controlRequest,
+  sameInstance,
+  fromStored,
+  regionInstances,
+  STATE_AFTER,
+  triggerOf,
+  type Ec2Action,
+  type InstanceRecord,
 } from './ec2'
 import { initDataClient } from '../../runtime/dataClient'
 
@@ -27,7 +53,10 @@ function regional<T>(make: (region: string) => T) {
   const cache = new Map<string, T>()
   return (region: string) => {
     let c = cache.get(region)
-    if (!c) { c = make(region); cache.set(region, c) }
+    if (!c) {
+      c = make(region)
+      cache.set(region, c)
+    }
     return c
   }
 }
@@ -39,20 +68,25 @@ let regionCache: { at: number; regions: string[] } | null = null
 async function regions(): Promise<string[]> {
   if (regionCache && Date.now() - regionCache.at < 3_600_000) return regionCache.regions
   const res = await ec2(process.env.AWS_REGION ?? 'us-east-1').send(new DescribeRegionsCommand({}))
-  const list = (res.Regions ?? []).map((r) => r.RegionName).filter((r): r is string => !!r).sort()
+  const list = (res.Regions ?? [])
+    .map((r) => r.RegionName)
+    .filter((r): r is string => !!r)
+    .sort()
   regionCache = { at: Date.now(), regions: list }
   return list
 }
 
 async function describe(region: string, input: DescribeInstancesCommandInput = {}): Promise<InstanceRecord[]> {
   const reservations: Reservation[] = []
-  for await (const page of paginateDescribeInstances({ client: ec2(region) }, input)) reservations.push(...(page.Reservations ?? []))
+  for await (const page of paginateDescribeInstances({ client: ec2(region) }, input))
+    reservations.push(...(page.Reservations ?? []))
   if (!reservations.length) return []
   const statuses: InstanceStatus[] = []
   for await (const page of paginateDescribeInstanceStatus(
     { client: ec2(region) },
     { IncludeAllInstances: true, ...(input.InstanceIds && { InstanceIds: input.InstanceIds }) },
-  )) statuses.push(...(page.InstanceStatuses ?? []))
+  ))
+    statuses.push(...(page.InstanceStatuses ?? []))
   return regionInstances(region, reservations, statuses)
 }
 
@@ -74,11 +108,18 @@ async function refreshInstance(instanceId: string, region: string) {
     throw err
   })
   const { data: old } = await client.models.Ec2Instance.get({ id: instanceId })
-  if (!fresh) { if (old) await client.models.Ec2Instance.delete({ id: instanceId }); return }
+  if (!fresh) {
+    if (old) await client.models.Ec2Instance.delete({ id: instanceId })
+    return
+  }
   await save(fresh, !!old)
 }
 
-async function control(args: { action?: unknown; instanceId?: unknown; region?: unknown }): Promise<{ state: string | null; error: string | null }> {
+async function control(args: {
+  action?: unknown
+  instanceId?: unknown
+  region?: unknown
+}): Promise<{ state: string | null; error: string | null }> {
   const req = controlRequest(args)
   if ('error' in req) return { state: null, error: req.error }
   const { action, instanceId, region } = req
@@ -89,14 +130,18 @@ async function control(args: { action?: unknown; instanceId?: unknown; region?: 
     if (refusal) return { state: current?.state ?? null, error: refusal }
 
     let state: string | undefined
-    if (action === 'start') state = (await ec2(region).send(new StartInstancesCommand({ InstanceIds: [instanceId] }))).StartingInstances?.[0]?.CurrentState?.Name
-    else if (action === 'stop') state = (await ec2(region).send(new StopInstancesCommand({ InstanceIds: [instanceId] }))).StoppingInstances?.[0]?.CurrentState?.Name
+    if (action === 'start')
+      state = (await ec2(region).send(new StartInstancesCommand({ InstanceIds: [instanceId] }))).StartingInstances?.[0]
+        ?.CurrentState?.Name
+    else if (action === 'stop')
+      state = (await ec2(region).send(new StopInstancesCommand({ InstanceIds: [instanceId] }))).StoppingInstances?.[0]
+        ?.CurrentState?.Name
     else await ec2(region).send(new RebootInstancesCommand({ InstanceIds: [instanceId] }))
     const after = state ?? STATE_AFTER[action]
     console.log('Control', { action, instanceId, region, state: after })
     const { data: old } = await client.models.Ec2Instance.get({ id: instanceId })
-    await save({ ...current!, state: after, lastAction: action, lastActionAt: new Date().toISOString() }, !!old).catch((err) =>
-      console.error('Could not record the action', err),
+    await save({ ...current!, state: after, lastAction: action, lastActionAt: new Date().toISOString() }, !!old).catch(
+      (err) => console.error('Could not record the action', err),
     )
     return { state: after, error: null }
   } catch (err) {
@@ -111,14 +156,21 @@ const listJobs = async (region: string, appId: string, branchName: string, maxRe
 async function describeApp(region: string, app: App): Promise<AppRecord | null> {
   const appId = app.appId!
   const branches: Branch[] = []
-  for await (const page of paginateListBranches({ client: amplify(region) }, { appId })) branches.push(...(page.branches ?? []))
+  for await (const page of paginateListBranches({ client: amplify(region) }, { appId }))
+    branches.push(...(page.branches ?? []))
   const draft = toAppRecord(region, app, branches, [], new Map())
   const production = draft?.productionBranch
   const [productionJobs, ...others] = await Promise.all([
     production ? listJobs(region, appId, production, RECENT_JOBS) : Promise.resolve([]),
     ...(draft?.branches ?? []).map((b) => listJobs(region, appId, b.name, 1)),
   ])
-  return toAppRecord(region, app, branches, productionJobs, new Map((draft?.branches ?? []).map((b, i) => [b.name, others[i][0]])))
+  return toAppRecord(
+    region,
+    app,
+    branches,
+    productionJobs,
+    new Map((draft?.branches ?? []).map((b, i) => [b.name, others[i][0]])),
+  )
 }
 
 async function regionApps(region: string): Promise<AppRecord[]> {
@@ -129,7 +181,9 @@ async function regionApps(region: string): Promise<AppRecord[]> {
     if ((err as { code?: string })?.code === 'ENOTFOUND') return []
     throw err
   }
-  return (await Promise.all(apps.filter((a) => a.appId).map((a) => describeApp(region, a)))).filter((r): r is AppRecord => r !== null)
+  return (await Promise.all(apps.filter((a) => a.appId).map((a) => describeApp(region, a)))).filter(
+    (r): r is AppRecord => r !== null,
+  )
 }
 
 const saveApp = (rec: AppRecord, exists: boolean) => {
@@ -138,13 +192,19 @@ const saveApp = (rec: AppRecord, exists: boolean) => {
 }
 
 async function refreshApp(appId: string, region: string) {
-  const app = await amplify(region).send(new GetAppCommand({ appId })).then((r) => r.app ?? null).catch((err: { name?: string }) => {
-    if (err?.name === 'NotFoundException') return null
-    throw err
-  })
+  const app = await amplify(region)
+    .send(new GetAppCommand({ appId }))
+    .then((r) => r.app ?? null)
+    .catch((err: { name?: string }) => {
+      if (err?.name === 'NotFoundException') return null
+      throw err
+    })
   const { data: old } = await client.models.AmplifyApp.get({ id: appId })
   const fresh = app && (await describeApp(region, app))
-  if (!fresh) { if (old) await client.models.AmplifyApp.delete({ id: appId }); return }
+  if (!fresh) {
+    if (old) await client.models.AmplifyApp.delete({ id: appId })
+    return
+  }
   await saveApp(fresh, !!old)
 }
 
@@ -157,7 +217,9 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
   if (!force && !costsDue(row?.syncedAt, now)) return { outcome: 'recent' }
 
   const write = async (fields: Omit<Schema['AwsCost']['type'], 'id' | 'createdAt' | 'updatedAt'>) => {
-    const res = await (row ? client.models.AwsCost.update({ id: COST_ROW, ...fields }) : client.models.AwsCost.create({ id: COST_ROW, ...fields }))
+    const res = await (row
+      ? client.models.AwsCost.update({ id: COST_ROW, ...fields })
+      : client.models.AwsCost.create({ id: COST_ROW, ...fields }))
     if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
   }
 
@@ -165,10 +227,18 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
     const results: ResultByTime[] = []
     let token: string | undefined
     do {
-      const page = await costExplorer.send(new GetCostAndUsageCommand({
-        TimePeriod: { Start: window.start, End: window.end }, Granularity: 'DAILY', Metrics: ['UnblendedCost'],
-        GroupBy: [{ Type: 'DIMENSION', Key: 'SERVICE' }, { Type: 'TAG', Key: PROJECT_TAG }], NextPageToken: token,
-      }))
+      const page = await costExplorer.send(
+        new GetCostAndUsageCommand({
+          TimePeriod: { Start: window.start, End: window.end },
+          Granularity: 'DAILY',
+          Metrics: ['UnblendedCost'],
+          GroupBy: [
+            { Type: 'DIMENSION', Key: 'SERVICE' },
+            { Type: 'TAG', Key: PROJECT_TAG },
+          ],
+          NextPageToken: token,
+        }),
+      )
       results.push(...(page.ResultsByTime ?? []))
       token = page.NextPageToken
     } while (token)
@@ -176,16 +246,27 @@ async function refreshCosts(force: boolean): Promise<{ outcome: CostOutcome; err
 
     let forecast: number | null = null
     try {
-      const res = await costExplorer.send(new GetCostForecastCommand({
-        TimePeriod: { Start: window.today, End: window.forecastEnd }, Granularity: 'MONTHLY', Metric: 'UNBLENDED_COST',
-      }))
+      const res = await costExplorer.send(
+        new GetCostForecastCommand({
+          TimePeriod: { Start: window.today, End: window.forecastEnd },
+          Granularity: 'MONTHLY',
+          Metric: 'UNBLENDED_COST',
+        }),
+      )
       const rest = Number(res.Total?.Amount)
       if (Number.isFinite(rest)) forecast = monthForecast(days, window.today, rest)
-    } catch (err) { console.warn('No cost forecast', err) }
+    } catch (err) {
+      console.warn('No cost forecast', err)
+    }
 
     await write({
-      syncedAt: now.toISOString(), error: null, asOf: window.today, currency: currencyOf(results),
-      days: JSON.stringify(days), projects: projects ? JSON.stringify(projects) : null, monthForecast: forecast,
+      syncedAt: now.toISOString(),
+      error: null,
+      asOf: window.today,
+      currency: currencyOf(results),
+      days: JSON.stringify(days),
+      projects: projects ? JSON.stringify(projects) : null,
+      monthForecast: forecast,
     })
     return { outcome: 'updated' }
   } catch (err) {
@@ -208,31 +289,58 @@ const costError = (err: unknown) => {
 
 export const handler = async (event: unknown) => {
   const trigger = triggerOf(event)
-  if (trigger.kind === 'state-change') { console.log('State change', trigger); await refreshInstance(trigger.instanceId, trigger.region); return }
-  if (trigger.kind === 'deploy-change') { console.log('Deploy change', trigger); await refreshApp(trigger.appId, trigger.region); return }
+  if (trigger.kind === 'state-change') {
+    console.log('State change', trigger)
+    await refreshInstance(trigger.instanceId, trigger.region)
+    return
+  }
+  if (trigger.kind === 'deploy-change') {
+    console.log('Deploy change', trigger)
+    await refreshApp(trigger.appId, trigger.region)
+    return
+  }
   if (trigger.kind === 'control') return control(trigger.args)
 
   const enabled = regions()
   const instances = sweep(enabled, {
-    label: 'Instances', load: describe, read: fromStored, same: sameInstance, save,
+    label: 'Instances',
+    load: describe,
+    read: fromStored,
+    same: sameInstance,
+    save,
     list: (nextToken) => client.models.Ec2Instance.list({ limit: PAGE_SIZE, nextToken }),
     remove: (id) => client.models.Ec2Instance.delete({ id }),
   })
   const apps = sweep(enabled.catch(regions), {
-    label: 'Apps', load: regionApps, read: fromStoredApp, same: sameApp, save: saveApp,
+    label: 'Apps',
+    load: regionApps,
+    read: fromStoredApp,
+    same: sameApp,
+    save: saveApp,
     list: (nextToken) => client.models.AmplifyApp.list({ limit: PAGE_SIZE, nextToken }),
     remove: (id) => client.models.AmplifyApp.delete({ id }),
   })
   if (trigger.kind === 'check') {
     const [failed, appsFailed, costs] = await Promise.all([
-      instances.catch((err) => { console.error('Instance check failed', err); return null }),
-      apps.catch((err) => { console.error('App check failed', err); return null }),
+      instances.catch((err) => {
+        console.error('Instance check failed', err)
+        return null
+      }),
+      apps.catch((err) => {
+        console.error('App check failed', err)
+        return null
+      }),
       trigger.costs ? refreshCosts(false) : Promise.resolve(null),
     ])
     return {
       checkedAt: new Date().toISOString(),
       error: failed === null ? "Couldn't reach EC2." : failed.length ? `Couldn't check ${failed.join(', ')}.` : null,
-      appsError: appsFailed === null ? "Couldn't reach Amplify." : appsFailed.length ? `Couldn't check ${appsFailed.join(', ')}.` : null,
+      appsError:
+        appsFailed === null
+          ? "Couldn't reach Amplify."
+          : appsFailed.length
+            ? `Couldn't check ${appsFailed.join(', ')}.`
+            : null,
       costs: costs?.outcome ?? null,
       costError: costs?.error ?? null,
     }

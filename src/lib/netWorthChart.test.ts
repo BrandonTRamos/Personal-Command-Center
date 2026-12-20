@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
 import { netWorthHistory, netWorthOn } from './netWorth'
-import { axisMoney, changeLine, chartGeometry, heroChange, historyStart, nearestPoint, netWorthChange, netWorthChart, PERIODS, periodStart, pointLabel, type ChartPoint } from './netWorthChart'
+import {
+  axisMoney,
+  changeLine,
+  chartGeometry,
+  heroChange,
+  historyStart,
+  nearestPoint,
+  netWorthChange,
+  netWorthChart,
+  PERIODS,
+  periodStart,
+  pointLabel,
+  type ChartPoint,
+} from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
-const balance = (accountId: string, date: string, amount: number): Balance => ({ id: `${accountId}:${date}`, accountId, date, amount })
+const balance = (accountId: string, date: string, amount: number): Balance => ({
+  id: `${accountId}:${date}`,
+  accountId,
+  date,
+  amount,
+})
 const today = '2026-11-26'
 
 describe('netWorthChart', () => {
@@ -19,9 +37,16 @@ describe('netWorthChart', () => {
 
   it('keeps cents, tie order, carry-forward and closing dates when walking unordered records', () => {
     const list = [...accounts, account({ id: 'c', kind: 'cash', closedOn: '2026-10-01' })]
-    const rows = [balance('k', '2026-10-01', 125.31), ...balances, balance('c', '2025-06-01', 1.02), balance('gone', today, 99)]
+    const rows = [
+      balance('k', '2026-10-01', 125.31),
+      ...balances,
+      balance('c', '2025-06-01', 1.02),
+      balance('gone', today, 99),
+    ]
     const days = ['2025-05-01', '2025-12-31', '2026-09-01', '2026-10-01', today]
-    expect(netWorthHistory(list, rows, days)).toEqual(days.map(date => ({ date, netWorth: netWorthOn(list, rows, date).netWorth })))
+    expect(netWorthHistory(list, rows, days)).toEqual(
+      days.map((date) => ({ date, netWorth: netWorthOn(list, rows, date).netWorth })),
+    )
     expect(rows[0].amount).toBe(125.31)
   })
 
@@ -36,7 +61,13 @@ describe('netWorthChart', () => {
   })
 
   it('starts "All" at the earliest Balance', () => {
-    expect(netWorthChart(accounts, balances, 'all', today).map((p) => p.date)).toEqual(['2025-06-01', '2026-03-01', '2026-10-01', '2026-10-15', today])
+    expect(netWorthChart(accounts, balances, 'all', today).map((p) => p.date)).toEqual([
+      '2025-06-01',
+      '2026-03-01',
+      '2026-10-01',
+      '2026-10-15',
+      today,
+    ])
   })
 
   it('starts 3 months back, leaving earlier Balance days out but counting them', () => {
@@ -165,7 +196,9 @@ describe('netWorthChart', () => {
     })
 
     it('stays a single point at today when there are no Balances at all', () => {
-      expect(netWorthChart(accounts, [], '1y', '2026-11-29', '2026-11-27')).toEqual([{ date: '2026-11-29', netWorth: 0 }])
+      expect(netWorthChart(accounts, [], '1y', '2026-11-29', '2026-11-27')).toEqual([
+        { date: '2026-11-29', netWorth: 0 },
+      ])
       expect(historyStart(accounts, [], '2026-11-29', '2026-11-27')).toBeUndefined()
     })
 
@@ -185,8 +218,12 @@ describe('netWorthChart', () => {
     })
 
     it('ignores null, undefined or invalid startDate', () => {
-      expect(netWorthChart(accounts, balances, 'all', today, null)).toEqual(netWorthChart(accounts, balances, 'all', today))
-      expect(netWorthChart(accounts, balances, 'all', today, 'not-a-date')).toEqual(netWorthChart(accounts, balances, 'all', today))
+      expect(netWorthChart(accounts, balances, 'all', today, null)).toEqual(
+        netWorthChart(accounts, balances, 'all', today),
+      )
+      expect(netWorthChart(accounts, balances, 'all', today, 'not-a-date')).toEqual(
+        netWorthChart(accounts, balances, 'all', today),
+      )
     })
   })
 })
@@ -208,7 +245,11 @@ describe('the change line', () => {
   const line = (from: [string, number], to: number) => changeLine(netWorthChange(points(from, to)), today)
 
   it('says how much Net worth went up since the start of the period, in dollars and percent', () => {
-    expect(netWorthChange(points(['2026-10-26', 800_000], 812_000))).toEqual({ amount: 12_000, percent: 0.015, since: '2026-10-26' })
+    expect(netWorthChange(points(['2026-10-26', 800_000], 812_000))).toEqual({
+      amount: 12_000,
+      percent: 0.015,
+      since: '2026-10-26',
+    })
     expect(line(['2026-10-26', 800_000], 812_000)).toBe('Up $12,000 (1.5%) since Oct 26')
     expect(line(['2026-08-26', 826_667], 839_067.5)).toBe('Up $12,400.50 (1.5%) since Aug 26')
   })
@@ -218,7 +259,11 @@ describe('the change line', () => {
   })
 
   it('leaves out the percentage when the starting figure is zero or negative', () => {
-    expect(netWorthChange(points(['2026-10-26', 0], 5_000))).toEqual({ amount: 5_000, percent: null, since: '2026-10-26' })
+    expect(netWorthChange(points(['2026-10-26', 0], 5_000))).toEqual({
+      amount: 5_000,
+      percent: null,
+      since: '2026-10-26',
+    })
     expect(line(['2026-10-26', 0], 5_000)).toBe('Up $5,000 since Oct 26')
     expect(line(['2026-10-26', -20_000], -15_000)).toBe('Up $5,000 since Oct 26')
     expect(line(['2026-10-26', -20_000], -25_000)).toBe('Down $5,000 since Oct 26')
@@ -259,8 +304,12 @@ describe('the hero’s change line', () => {
   })
 
   it('leaves out the percentage when the starting figure is zero or negative', () => {
-    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe('▲ $5,000 · since Oct 26')
-    expect(heroChange({ amount: -5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe('▼ $5,000 · since Oct 26')
+    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe(
+      '▲ $5,000 · since Oct 26',
+    )
+    expect(heroChange({ amount: -5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe(
+      '▼ $5,000 · since Oct 26',
+    )
   })
 
   it('says when nothing changed, and is nothing with only today to compare', () => {
@@ -274,14 +323,24 @@ describe('the hero’s change line', () => {
 
   it('shows dots for the amount with amounts hidden, keeping the percent and the day', () => {
     const hidden = heroChange({ amount: 7_100, percent: 0.014, since: '2026-09-06' }, today, true)
-    expect(hidden).toEqual({ direction: 'up', text: '▲ •••• (+1.4%) · since Sep 6', ariaLabel: 'Up, amount hidden (1.4%) since Sep 6' })
+    expect(hidden).toEqual({
+      direction: 'up',
+      text: '▲ •••• (+1.4%) · since Sep 6',
+      ariaLabel: 'Up, amount hidden (1.4%) since Sep 6',
+    })
     expect(hidden?.text).not.toContain('$')
   })
 
   it('says "amount hidden" to screen readers instead of reading out the dots', () => {
-    expect(heroChange({ amount: -4_000, percent: -0.01, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('Down, amount hidden (1%) since Oct 26')
-    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('Up, amount hidden since Oct 26')
-    expect(heroChange({ amount: 0, percent: 0, since: '2026-10-26' }, today, true)?.ariaLabel).toBe('No change since Oct 26')
+    expect(heroChange({ amount: -4_000, percent: -0.01, since: '2026-10-26' }, today, true)?.ariaLabel).toBe(
+      'Down, amount hidden (1%) since Oct 26',
+    )
+    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today, true)?.ariaLabel).toBe(
+      'Up, amount hidden since Oct 26',
+    )
+    expect(heroChange({ amount: 0, percent: 0, since: '2026-10-26' }, today, true)?.ariaLabel).toBe(
+      'No change since Oct 26',
+    )
   })
 })
 
@@ -342,7 +401,13 @@ describe('the chart’s geometry', () => {
 
 describe('chart labels', () => {
   it('shortens axis amounts', () => {
-    expect([812_400, 1_250_000, 0, -40_000, 2_500].map(axisMoney)).toEqual(['$812.4K', '$1.25M', '$0', '-$40K', '$2.5K'])
+    expect([812_400, 1_250_000, 0, -40_000, 2_500].map(axisMoney)).toEqual([
+      '$812.4K',
+      '$1.25M',
+      '$0',
+      '-$40K',
+      '$2.5K',
+    ])
   })
 
   it('gives a point’s day and Net worth, with the year when it isn’t this year', () => {

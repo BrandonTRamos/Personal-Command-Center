@@ -2,13 +2,20 @@ import { fromISODate, houseDate, isISODate, monthLong } from './dates'
 import { groupBy } from './lists'
 import type { Task, Vendor } from '../data/types'
 import { timeLabel } from './taskTime'
-import { maintenanceOpenTask, maintenanceStatus, usualVendorOf, type MaintenanceGroup, type maintenanceSections } from './maintenance'
+import {
+  maintenanceOpenTask,
+  maintenanceStatus,
+  usualVendorOf,
+  type MaintenanceGroup,
+  type maintenanceSections,
+} from './maintenance'
 import { bookingVendorOf, isBooked, isToBook } from './booking'
 import { followUpLabel, isWaiting, waitingLabel } from './waiting'
 
 type Sections = ReturnType<typeof maintenanceSections>
 
-const rowVendor = (group: MaintenanceGroup, task: Task, vendors: Vendor[]) => bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
+const rowVendor = (group: MaintenanceGroup, task: Task, vendors: Vendor[]) =>
+  bookingVendorOf(task, vendors) ?? usualVendorOf(group, vendors)
 
 export function rowCallVendor(group: MaintenanceGroup, vendors: Vendor[]): Vendor | null {
   const task = group.current
@@ -23,12 +30,22 @@ export function agendaRow(group: MaintenanceGroup, today: string, now: Date) {
   if (group.pending) return { meta: '', date: 'Scheduling next…' }
 
   const { status, daysOverdue } = maintenanceStatus(group, today)
-  const date = daysOverdue ? `${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'} late`
-    : status === 'due_today' ? 'Today'
-    : task.due ? houseDate(task.due, today)
-    : task.maintenanceFrequency === 'Every few years' && !task.repeat ? 'Set interval' : 'Set date'
-  const booking = isBooked(task) ? ['Booked', task.dueTime && timeLabel(task.dueTime)].filter(Boolean).join(' · ')
-    : isToBook(task) ? (task.booker === 'agent' ? `${task.bookingBy || 'Agent'} booking` : 'To book') : ''
+  const date = daysOverdue
+    ? `${daysOverdue} ${daysOverdue === 1 ? 'day' : 'days'} late`
+    : status === 'due_today'
+      ? 'Today'
+      : task.due
+        ? houseDate(task.due, today)
+        : task.maintenanceFrequency === 'Every few years' && !task.repeat
+          ? 'Set interval'
+          : 'Set date'
+  const booking = isBooked(task)
+    ? ['Booked', task.dueTime && timeLabel(task.dueTime)].filter(Boolean).join(' · ')
+    : isToBook(task)
+      ? task.booker === 'agent'
+        ? `${task.bookingBy || 'Agent'} booking`
+        : 'To book'
+      : ''
   const waiting = isWaiting(task) ? [waitingLabel(task, now), task.followUp && followUpLabel(task.followUp, now)] : []
   const meta = [booking, ...waiting].filter(Boolean).join(' · ')
   return { meta, date, status }
@@ -39,15 +56,15 @@ const monthLabel = (date: string | null | undefined, fallback: string) =>
 
 /** Keep the due-date order from sectionsForGroups and use the same cutoff as job details. */
 export function futureAgenda(coming: MaintenanceGroup[], today: string) {
-  const byStatus = groupBy(coming, group => maintenanceStatus(group, today).status)
+  const byStatus = groupBy(coming, (group) => maintenanceStatus(group, today).status)
   const soon = byStatus.get('due_soon') ?? []
-  const later = groupBy(byStatus.get('later') ?? [], group => monthLabel(group.current?.due, 'Other dates'))
+  const later = groupBy(byStatus.get('later') ?? [], (group) => monthLabel(group.current?.due, 'Other dates'))
   return { soon, later: [...later] }
 }
 
 /** Preserve the newest-first order of maintenanceHistory, including undated legacy records. */
 export function historyMonths(history: Task[]) {
-  return [...groupBy(history, task => monthLabel(task.doneAt, 'Other completions'))]
+  return [...groupBy(history, (task) => monthLabel(task.doneAt, 'Other completions'))]
 }
 
 export type MaintenanceFilter = 'active' | 'needs' | 'archived'

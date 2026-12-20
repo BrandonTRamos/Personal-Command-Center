@@ -14,8 +14,12 @@ async function boundedRemote(work: () => Promise<void>): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     await Promise.race([
-      Promise.resolve().then(work).catch(() => undefined),
-      new Promise<void>((resolve) => { timer = setTimeout(resolve, 1500) }),
+      Promise.resolve()
+        .then(work)
+        .catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 1500)
+      }),
     ])
   } finally {
     clearTimeout(timer)
@@ -41,9 +45,11 @@ export async function cleanupPushDevice(dependencies: Dependencies, remote: bool
     await Promise.allSettled([
       remoteCleanup,
       // Snapshot after unsubscribe, so pushes delivered during it are included.
-      Promise.resolve().then(() => registration.getNotifications()).then((notifications) => {
-        for (const notification of notifications) notification.close()
-      }),
+      Promise.resolve()
+        .then(() => registration.getNotifications())
+        .then((notifications) => {
+          for (const notification of notifications) notification.close()
+        }),
     ])
   })()
   await Promise.allSettled([device, badge])

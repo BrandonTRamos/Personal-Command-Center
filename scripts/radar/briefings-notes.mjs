@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
 const button = (root, name) => root.getByRole('button', { name, exact: true })
-const main = page => page.getByRole('navigation', { name: 'Main' })
+const main = (page) => page.getByRole('navigation', { name: 'Main' })
 const tab = (page, name) => button(main(page), new RegExp('^' + name + '\\b'))
 const output = process.env.RADAR_OUTPUT || '.superpowers/radar/04'
 
@@ -16,12 +16,30 @@ async function samples(open) {
 
 // Serve alternate demo records at the fixture boundary, keeping the real hooks, preview extraction and reader.
 function editions(news, count = news.length) {
-  const times = ['11T07:15', '11T06:30', '10T19:00', '10T16:30', '10T15:00', '10T11:00',
-    '10T07:15', '09T18:15', '09T17:00', '09T14:30', '09T12:00', '09T08:00']
+  const times = [
+    '11T07:15',
+    '11T06:30',
+    '10T19:00',
+    '10T16:30',
+    '10T15:00',
+    '10T11:00',
+    '10T07:15',
+    '09T18:15',
+    '09T17:00',
+    '09T14:30',
+    '09T12:00',
+    '09T08:00',
+  ]
   const rows = news.slice(0, count).map(([title, category, , , unread], i) => {
     const publishedAt = new Date('2026-12-' + times[i] + ':00-05:00').toISOString()
-    return { id: String(i), title, category: category.toLowerCase(), publishedAt, source: 'Grokbot',
-      readAt: unread ? undefined : publishedAt }
+    return {
+      id: String(i),
+      title,
+      category: category.toLowerCase(),
+      publishedAt,
+      source: 'Grokbot',
+      readAt: unread ? undefined : publishedAt,
+    }
   })
   return fixture(`
     export const mockBriefings = () => ${JSON.stringify(rows)}
@@ -29,8 +47,10 @@ function editions(news, count = news.length) {
   `)
 }
 
-const fixture = definitions => page => page.route('**/src/data/mock.ts', route =>
-  route.fulfill({ contentType: 'text/javascript', body: `export * from '/src/data/mock.ts?stock'; ${definitions}` }))
+const fixture = (definitions) => (page) =>
+  page.route('**/src/data/mock.ts', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: `export * from '/src/data/mock.ts?stock'; ${definitions}` }),
+  )
 
 async function visit(page, name) {
   if (name === 'Notes' && page.viewportSize().width < 900) {
@@ -46,13 +66,25 @@ async function library(open, news, width, theme) {
   await visit(page, 'Briefings')
   const phone = width < 900
   if (phone) {
-    await page.getByText(/A regional rail expansion/).first().waitFor()
+    await page
+      .getByText(/A regional rail expansion/)
+      .first()
+      .waitFor()
     assert.equal(await page.getByText('Read briefing').count(), 1)
   } else {
-    await page.frameLocator('iframe').getByText(/A regional rail expansion/).waitFor()
+    await page
+      .frameLocator('iframe')
+      .getByText(/A regional rail expansion/)
+      .waitFor()
     const reader = page.getByRole('region', { name: 'Morning edition' })
     const feed = page.getByRole('navigation', { name: 'Briefings' })
-    assert.equal(await feed.getByRole('button').filter({ hasText: /This week at home/ }).count(), 1)
+    assert.equal(
+      await feed
+        .getByRole('button')
+        .filter({ hasText: /This week at home/ })
+        .count(),
+      1,
+    )
     assert.ok((await reader.boundingBox()).x > (await feed.boundingBox()).x)
     assert.equal(await button(feed, /Morning edition/).count(), 1)
   }
@@ -67,9 +99,20 @@ async function library(open, news, width, theme) {
 
 function notes(records) {
   const rows = records.map(([title, text, kind, , findings], i) => {
-    const createdAt = new Date(Date.parse('2026-12-11T09:41:00-05:00') - [20, 180, 1440, 2880, 5760][i] * 60000).toISOString()
-    return { id: String(i), title, text, createdAt, updatedAt: createdAt, research: kind !== 'Scratch',
-      findings, researchSource: findings && 'Research agent', researchedAt: findings && createdAt }
+    const createdAt = new Date(
+      Date.parse('2026-12-11T09:41:00-05:00') - [20, 180, 1440, 2880, 5760][i] * 60000,
+    ).toISOString()
+    return {
+      id: String(i),
+      title,
+      text,
+      createdAt,
+      updatedAt: createdAt,
+      research: kind !== 'Scratch',
+      findings,
+      researchSource: findings && 'Research agent',
+      researchedAt: findings && createdAt,
+    }
   })
   return fixture(`
     export const mockNotes = () => ${JSON.stringify(rows)}
@@ -84,7 +127,10 @@ async function board(open, records, width, theme) {
   const filters = page.getByRole('group', { name: 'Filter notes' })
   assert.equal((await filters.boundingBox()).width, width >= 900 ? 520 : width - 36)
   await cards.last().waitFor()
-  assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(el => el.getAttribute('aria-label'))), records.map(r => r[0]))
+  assert.deepEqual(
+    await cards.evaluateAll((nodes) => nodes.map((el) => el.getAttribute('aria-label'))),
+    records.map((r) => r[0]),
+  )
   const first = await cards.first().boundingBox()
   const next = await cards.nth(1).boundingBox()
   assert.equal(first.y === next.y, width >= 900, 'one column on phone, two on desktop')
@@ -93,28 +139,35 @@ async function board(open, records, width, theme) {
   await page.close()
 }
 
-if (process.argv.length === 2) await withDemo('current', async open => {
-  const { news, noteSeed } = await samples(open)
-  for (const width of [390, 1216]) {
-    for (const theme of ['light', 'dark']) {
-      for (const prototype of ['Briefings', 'Notes']) {
-        const { page, surface } = await open({ width, theme, prototype })
-        await surface.getByText(prototype === 'Notes' ? 'Winter tires' : 'Morning edition', { exact: true }).first().waitFor()
-        await surface.screenshot({ path: output + '/' + prototype.toLowerCase() + '-' + width + '-' + theme + '-prototype.png' })
-        await page.close()
+if (process.argv.length === 2)
+  await withDemo('current', async (open) => {
+    const { news, noteSeed } = await samples(open)
+    for (const width of [390, 1216]) {
+      for (const theme of ['light', 'dark']) {
+        for (const prototype of ['Briefings', 'Notes']) {
+          const { page, surface } = await open({ width, theme, prototype })
+          await surface
+            .getByText(prototype === 'Notes' ? 'Winter tires' : 'Morning edition', { exact: true })
+            .first()
+            .waitFor()
+          await surface.screenshot({
+            path: output + '/' + prototype.toLowerCase() + '-' + width + '-' + theme + '-prototype.png',
+          })
+          await page.close()
+        }
+        await board(open, noteSeed, width, theme)
+        await library(open, news, width, theme)
+        console.log(width, theme, 'compared')
       }
-      await board(open, noteSeed, width, theme)
-      await library(open, news, width, theme)
-      console.log(width, theme, 'compared')
     }
-  }
-})
+  })
 
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
-const frame = page => page.frameLocator('iframe')
-const noOverflow = async page => {
+const frame = (page) => page.frameLocator('iframe')
+const noOverflow = async (page) => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  for (const el of await page.getByRole('article').all()) assert.ok(await el.evaluate(n => n.scrollWidth <= n.clientWidth))
+  for (const el of await page.getByRole('article').all())
+    assert.ok(await el.evaluate((n) => n.scrollWidth <= n.clientWidth))
 }
 
 async function sizes(open, width, version, news) {
@@ -124,7 +177,8 @@ async function sizes(open, width, version, news) {
     await visit(page, 'Briefings')
     await page.getByText(/Kept for 3 days/).waitFor()
     const split = !phone && version === 'current'
-    const categories = split ? page.getByRole('combobox', { name: 'Filter editions by category' })
+    const categories = split
+      ? page.getByRole('combobox', { name: 'Filter editions by category' })
       : page.getByRole('group', { name: 'Category' })
     assert.equal(await categories.count(), Number(count > (phone ? 1 : split ? 0 : 3)))
     if (!count) {
@@ -142,7 +196,9 @@ async function sizes(open, width, version, news) {
           await button(categories, /Film.*1 unread/).waitFor()
         }
       } else {
-        await frame(page).getByText(/A regional rail/).waitFor()
+        await frame(page)
+          .getByText(/A regional rail/)
+          .waitFor()
         if (split) {
           assert.equal(await last.count(), 1)
           await categories.selectOption({ label: category })
@@ -150,7 +206,11 @@ async function sizes(open, width, version, news) {
       }
       if (phone || count > 1) {
         await last.scrollIntoViewIfNeeded()
-        if (count > 1) await page.getByText(phone ? /2 unread · Kept/ : /1 unread · Kept/).first().waitFor()
+        if (count > 1)
+          await page
+            .getByText(phone ? /2 unread · Kept/ : /1 unread · Kept/)
+            .first()
+            .waitFor()
         if (phone && version === 'current') {
           const rect = await last.boundingBox()
           assert.ok(rect.y + rect.height <= (await main(page).boundingBox()).y)
@@ -185,12 +245,15 @@ async function interactive(open, width) {
   const article = frame(page)
   const toggle = button(article, 'Toggle summaries')
   await toggle.click()
-  await article.getByText(/Analysts expect/).first().waitFor({ state: 'hidden' })
+  await article
+    .getByText(/Analysts expect/)
+    .first()
+    .waitFor({ state: 'hidden' })
   await toggle.click()
   await article.getByRole('link', { name: 'Jump to story 3' }).click()
   const link = article.getByRole('link', { name: 'example.com' }).first()
   assert.equal(await link.getAttribute('href'), 'https://example.com/story-1')
-  await page.context().route('https://example.com/**', route => route.fulfill({ body: 'Local link check' }))
+  await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'Local link check' }))
   const [popup] = await Promise.all([page.waitForEvent('popup'), link.click()])
   await popup.getByText('Local link check').waitFor()
   await popup.close()
@@ -223,10 +286,16 @@ async function missing(open, width) {
   await visit(page, 'Briefings')
   const phone = width < 900
   for (let i = 0; i < 2; i++) {
-    if (phone || i) await button(page, /Evening Edition/).first().click()
+    if (phone || i)
+      await button(page, /Evening Edition/)
+        .first()
+        .click()
     await page.getByText(/Couldn't load this briefing. Missing demo page/).waitFor()
     if (phone) await button(page, 'Back').click()
-    await page.getByText(/1 unread · Kept/).first().waitFor()
+    await page
+      .getByText(/1 unread · Kept/)
+      .first()
+      .waitFor()
     if (!phone) {
       await button(page, /X Trends Briefing/).click()
       await button(frame(page), 'Expand').first().waitFor()
@@ -237,7 +306,7 @@ async function missing(open, width) {
 
 if (process.argv.includes('--replay')) {
   for (const version of ['baseline', 'current']) {
-    await withDemo(version, async open => {
+    await withDemo(version, async (open) => {
       const { news } = await samples(open)
       for (const width of [390, 1216]) {
         await interactive(open, width)
@@ -268,7 +337,7 @@ async function capture(open, width) {
   await button(page, 'Add').click()
   assert.equal(await button(page, 'Research').getAttribute('aria-pressed'), 'false')
   assert.equal(await quick.inputValue(), '')
-  assert.ok(await quick.evaluate(el => el === document.activeElement))
+  assert.ok(await quick.evaluate((el) => el === document.activeElement))
   await button(filters, /^Pending/).click()
   assert.equal(await page.getByRole('article').count(), 2)
   await card(page, 'Compare trains').getByText('Researching').waitFor()
@@ -369,7 +438,7 @@ async function multiple(open, width) {
 
 if (process.argv.includes('--notes')) {
   for (const version of ['baseline', 'current']) {
-    await withDemo(version, async open => {
+    await withDemo(version, async (open) => {
       for (const width of [390, 1216]) {
         for (const check of [capture, research, multiple]) {
           await check(open, width)
@@ -381,7 +450,7 @@ if (process.argv.includes('--notes')) {
 }
 
 if (process.argv.includes('--layout')) {
-  await withDemo('current', async open => {
+  await withDemo('current', async (open) => {
     const { news } = await samples(open)
     for (const width of [375, 430, 899, 900, 1440]) {
       const phone = width < 900

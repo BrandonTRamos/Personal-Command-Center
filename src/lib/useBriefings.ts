@@ -8,12 +8,30 @@ import { newestFirst } from './briefings'
 import type { BriefingPreview } from './briefingPreview'
 import { useBriefingPreviews } from './useBriefingPreviews'
 import {
-  briefingSession, isBriefingSession, loadBriefingPage, pruneBriefingCache,
-  readBriefingList, readPendingReads, writeBriefingList, writePendingReads,
+  briefingSession,
+  isBriefingSession,
+  loadBriefingPage,
+  pruneBriefingCache,
+  readBriefingList,
+  readPendingReads,
+  writeBriefingList,
+  writePendingReads,
 } from './briefingCache'
 import {
-  briefingSync, briefingsToSave, emptyBriefingsText, deleteFailed, deleteSaved, deleteStarted,
-  readFailed, readAllLocally, readLocally, readRecorded, readsToSave, readsToSend, received, shownBriefings,
+  briefingSync,
+  briefingsToSave,
+  emptyBriefingsText,
+  deleteFailed,
+  deleteSaved,
+  deleteStarted,
+  readFailed,
+  readAllLocally,
+  readLocally,
+  readRecorded,
+  readsToSave,
+  readsToSend,
+  received,
+  shownBriefings,
 } from './briefingSync'
 import { briefingFeed, REFRESH_MS, retryDelay } from './briefingFeed'
 import { reportSaveError } from './saveErrors'
@@ -33,7 +51,10 @@ export type BriefingsApi = {
 function useLocalBriefings(): BriefingsApi {
   const [items, setItems] = useState<Briefing[]>(() => mockBriefings(new Date()))
   const load = useCallback(async (b: Briefing) => mockBriefingHtml(b.id, b.title), [])
-  const markRead = useCallback((id: string) => setItems((prev) => prev.map((b) => (b.id === id ? { ...b, readAt: new Date().toISOString() } : b))), [])
+  const markRead = useCallback(
+    (id: string) => setItems((prev) => prev.map((b) => (b.id === id ? { ...b, readAt: new Date().toISOString() } : b))),
+    [],
+  )
   const markAllRead = useCallback(() => {
     const readAt = new Date().toISOString()
     setItems((prev) => (prev.some((b) => !b.readAt) ? prev.map((b) => (b.readAt ? b : { ...b, readAt })) : prev))
@@ -41,15 +62,32 @@ function useLocalBriefings(): BriefingsApi {
   const remove = useCallback((id: string) => setItems((prev) => prev.filter((b) => b.id !== id)), [])
   const briefings = useMemo(() => [...items].sort(newestFirst), [items])
   const previews = useBriefingPreviews(briefings, load)
-  return { briefings, ready: true, emptyText: emptyBriefingsText({ ready: true, failed: false, online: true }), load, previews, markRead, markAllRead, remove }
+  return {
+    briefings,
+    ready: true,
+    emptyText: emptyBriefingsText({ ready: true, failed: false, online: true }),
+    load,
+    previews,
+    markRead,
+    markAllRead,
+    remove,
+  }
 }
 
 function subscribeOnline(listener: () => void) {
   window.addEventListener('online', listener)
   window.addEventListener('offline', listener)
-  return () => { window.removeEventListener('online', listener); window.removeEventListener('offline', listener) }
+  return () => {
+    window.removeEventListener('online', listener)
+    window.removeEventListener('offline', listener)
+  }
 }
-const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true)
+const useOnline = () =>
+  useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  )
 
 async function fetchHtml(id: string): Promise<string> {
   const { data, errors } = await client!.models.BriefingBody.get({ id })
@@ -60,10 +98,21 @@ async function fetchHtml(id: string): Promise<string> {
 
 type Row = Briefing & { updatedAt?: string }
 const toRow = (b: {
-  id: string; title: string; source: string; publishedAt: string; readAt?: string | null; category?: string | null; updatedAt?: string
+  id: string
+  title: string
+  source: string
+  publishedAt: string
+  readAt?: string | null
+  category?: string | null
+  updatedAt?: string
 }): Row => ({
-  id: b.id, title: b.title, source: b.source, publishedAt: b.publishedAt,
-  readAt: b.readAt ?? undefined, category: b.category ?? undefined, updatedAt: b.updatedAt,
+  id: b.id,
+  title: b.title,
+  source: b.source,
+  publishedAt: b.publishedAt,
+  readAt: b.readAt ?? undefined,
+  category: b.category ?? undefined,
+  updatedAt: b.updatedAt,
 })
 
 function useBackendBriefings(): BriefingsApi {
@@ -162,7 +211,10 @@ function useBackendBriefings(): BriefingsApi {
           if (errors?.length || !data) throw new Error(errors?.[0]?.message ?? 'Nothing was saved')
           setState((s) => readRecorded(s, id))
         })
-        .catch((err: unknown) => { console.error('Marking a briefing read failed', err); setState((s) => readFailed(s, id)) })
+        .catch((err: unknown) => {
+          console.error('Marking a briefing read failed', err)
+          setState((s) => readFailed(s, id))
+        })
         .finally(() => sending.current.delete(id))
     }
   }, [state, session])
@@ -177,42 +229,64 @@ function useBackendBriefings(): BriefingsApi {
       }
       if (!stopped) await pruneBriefingCache(kept, session)
     })()
-    return () => { stopped = true }
+    return () => {
+      stopped = true
+    }
   }, [kept, ready, session])
 
   const load = useCallback((b: Briefing) => loadBriefingPage(b, fetchHtml, session), [session])
-  const markRead = useCallback((id: string) => {
-    if (!isBriefingSession(session)) return
-    const readAt = new Date().toISOString()
-    setState((s) => { const b = s.base.find((x) => x.id === id); return b ? readLocally(s, b, readAt) : s })
-  }, [session])
+  const markRead = useCallback(
+    (id: string) => {
+      if (!isBriefingSession(session)) return
+      const readAt = new Date().toISOString()
+      setState((s) => {
+        const b = s.base.find((x) => x.id === id)
+        return b ? readLocally(s, b, readAt) : s
+      })
+    },
+    [session],
+  )
   const markAllRead = useCallback(() => {
     if (isBriefingSession(session)) setState((s) => readAllLocally(s, new Date().toISOString()))
   }, [session])
 
-  const remove = useCallback((id: string) => {
-    if (!isBriefingSession(session)) return
-    const briefing = briefings.find((b) => b.id === id)
-    if (!briefing) return
-    setState((s) => deleteStarted(s, id))
-    void (async () => {
-      try {
-        // Delete list row first so a failed delete keeps the cached page.
-        const { errors } = await client!.models.Briefing.delete({ id })
-        if (errors?.length) throw new Error(errors[0].message)
-      } catch (err) {
-        console.error('Deleting a briefing failed', err)
-        setState((s) => deleteFailed(s, id))
-        reportSaveError(`delete “${briefing.title}”`, err)
-        return
-      }
-      setState((s) => deleteSaved(s, id))
-      await client!.models.BriefingBody.delete({ id }).catch((err: unknown) => console.error('Deleting a briefing page failed', err))
-    })()
-  }, [briefings, session])
+  const remove = useCallback(
+    (id: string) => {
+      if (!isBriefingSession(session)) return
+      const briefing = briefings.find((b) => b.id === id)
+      if (!briefing) return
+      setState((s) => deleteStarted(s, id))
+      void (async () => {
+        try {
+          // Delete list row first so a failed delete keeps the cached page.
+          const { errors } = await client!.models.Briefing.delete({ id })
+          if (errors?.length) throw new Error(errors[0].message)
+        } catch (err) {
+          console.error('Deleting a briefing failed', err)
+          setState((s) => deleteFailed(s, id))
+          reportSaveError(`delete “${briefing.title}”`, err)
+          return
+        }
+        setState((s) => deleteSaved(s, id))
+        await client!.models.BriefingBody.delete({ id }).catch((err: unknown) =>
+          console.error('Deleting a briefing page failed', err),
+        )
+      })()
+    },
+    [briefings, session],
+  )
 
   const previews = useBriefingPreviews(briefings, load)
-  return { briefings, ready, emptyText: emptyBriefingsText({ ready, failed, online }), load, previews, markRead, markAllRead, remove }
+  return {
+    briefings,
+    ready,
+    emptyText: emptyBriefingsText({ ready, failed, online }),
+    load,
+    previews,
+    markRead,
+    markAllRead,
+    remove,
+  }
 }
 
 export const useBriefings = backendConfigured ? useBackendBriefings : useLocalBriefings

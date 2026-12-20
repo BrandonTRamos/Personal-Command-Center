@@ -1,15 +1,34 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { checkAccount, checkClose, checkReopen, closedAccounts, closedLine, correctBalance, deleteAccountMessage, freshness, isClosed, netWorthOn, offersReminder, recordBalance } from './netWorth'
+import {
+  checkAccount,
+  checkClose,
+  checkReopen,
+  closedAccounts,
+  closedLine,
+  correctBalance,
+  deleteAccountMessage,
+  freshness,
+  isClosed,
+  netWorthOn,
+  offersReminder,
+  recordBalance,
+} from './netWorth'
 import { netWorthChart } from './netWorthChart'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
-const balance = (b: Pick<Balance, 'accountId' | 'date' | 'amount'> & Partial<Balance>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
+const balance = (b: Pick<Balance, 'accountId' | 'date' | 'amount'> & Partial<Balance>): Balance => ({
+  id: `${b.accountId}:${b.date}`,
+  ...b,
+})
 
 describe('a Closed Account', () => {
   const k401 = account({ id: 'k', name: 'Old 401k', closedOn: '2026-10-15' })
   const cash = account({ id: 'c', name: 'Checking', kind: 'cash' })
-  const balances = [balance({ accountId: 'k', date: '2026-09-01', amount: 100_000 }), balance({ accountId: 'c', date: '2026-09-01', amount: 5_000 })]
+  const balances = [
+    balance({ accountId: 'k', date: '2026-09-01', amount: 100_000 }),
+    balance({ accountId: 'c', date: '2026-09-01', amount: 5_000 }),
+  ]
 
   it('is Closed from its closing date on, and open before it', () => {
     expect(isClosed(k401, '2026-10-14')).toBe(false)
@@ -35,7 +54,10 @@ describe('a Closed Account', () => {
 describe('closing an Account on the chart', () => {
   const today = '2026-11-26'
   it('stays level when a 401k is closed and its amount recorded on an IRA the same day', () => {
-    const accounts = [account({ id: 'k', name: 'Old 401k', closedOn: '2026-11-01' }), account({ id: 'i', name: 'Rollover IRA' })]
+    const accounts = [
+      account({ id: 'k', name: 'Old 401k', closedOn: '2026-11-01' }),
+      account({ id: 'i', name: 'Rollover IRA' }),
+    ]
     const balances = [
       balance({ accountId: 'k', date: '2026-10-01', amount: 120_000 }),
       balance({ accountId: 'i', date: '2026-11-01', amount: 120_000 }),
@@ -48,8 +70,14 @@ describe('closing an Account on the chart', () => {
   })
 
   it('drops on the closing day, not before it', () => {
-    const accounts = [account({ id: 'k', closedOn: '2026-10-15' }), account({ id: 'c', name: 'Checking', kind: 'cash' })]
-    const balances = [balance({ accountId: 'k', date: '2026-09-01', amount: 1_000 }), balance({ accountId: 'c', date: '2026-09-01', amount: 500 })]
+    const accounts = [
+      account({ id: 'k', closedOn: '2026-10-15' }),
+      account({ id: 'c', name: 'Checking', kind: 'cash' }),
+    ]
+    const balances = [
+      balance({ accountId: 'k', date: '2026-09-01', amount: 1_000 }),
+      balance({ accountId: 'c', date: '2026-09-01', amount: 500 }),
+    ]
     expect(netWorthChart(accounts, balances, 'all', today)).toEqual([
       { date: '2026-09-01', netWorth: 1_500 },
       { date: '2026-10-15', netWorth: 500 },
@@ -63,7 +91,10 @@ describe('a Balance on a Closed Account', () => {
   const context = { accounts, balances: [], today: '2026-11-26' }
 
   it('is refused on or after the closing date, with a plain message', () => {
-    const refused = { ok: false, error: 'Old 401k was closed on Oct 15. A balance can only be recorded for a day before then.' }
+    const refused = {
+      ok: false,
+      error: 'Old 401k was closed on Oct 15. A balance can only be recorded for a day before then.',
+    }
     expect(recordBalance({ accountId: 'k', amount: '100', date: '2026-10-15' }, context)).toEqual(refused)
     expect(recordBalance({ accountId: 'k', amount: '100', date: '2026-11-01' }, context)).toEqual(refused)
   })
@@ -104,7 +135,9 @@ describe('names and Closed Accounts', () => {
 
   it('lets a Closed Account be renamed to an open one’s name', () => {
     const open = account({ id: 'o', name: 'Rollover IRA' })
-    expect(checkAccount({ name: 'rollover ira', kind: 'retirement' }, { accounts: [closed, open], id: 'k' }).ok).toBe(true)
+    expect(checkAccount({ name: 'rollover ira', kind: 'retirement' }, { accounts: [closed, open], id: 'k' }).ok).toBe(
+      true,
+    )
   })
 
   it('still refuses an open Account named like another open one', () => {
@@ -142,8 +175,14 @@ describe('closing an Account', () => {
   })
 
   it('refuses a future day or one that isn’t a real day', () => {
-    expect(checkClose(k401, '2026-11-27', { balances, today })).toEqual({ ok: false, error: 'An account can’t be closed on a future day.' })
-    expect(checkClose(k401, '2026-02-30', { balances, today })).toEqual({ ok: false, error: 'The closing date should be a real day, like 2026-11-01.' })
+    expect(checkClose(k401, '2026-11-27', { balances, today })).toEqual({
+      ok: false,
+      error: 'An account can’t be closed on a future day.',
+    })
+    expect(checkClose(k401, '2026-02-30', { balances, today })).toEqual({
+      ok: false,
+      error: 'The closing date should be a real day, like 2026-11-01.',
+    })
   })
 
   it('refuses a day on or before a Balance it has, which would never count', () => {
@@ -176,22 +215,38 @@ describe('the Closed list', () => {
 describe('deleting an Account', () => {
   it('says how many Balances go with it and that the chart will change', () => {
     const k = account({ name: ' Old 401k ' })
-    expect(deleteAccountMessage(k, 12)).toBe('Old 401k and its 12 balances will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.')
-    expect(deleteAccountMessage(k, 1)).toBe('Old 401k and its 1 balance will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.')
-    expect(deleteAccountMessage(k, 0)).toBe('Old 401k will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.')
+    expect(deleteAccountMessage(k, 12)).toBe(
+      'Old 401k and its 12 balances will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.',
+    )
+    expect(deleteAccountMessage(k, 1)).toBe(
+      'Old 401k and its 1 balance will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.',
+    )
+    expect(deleteAccountMessage(k, 0)).toBe(
+      'Old 401k will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.',
+    )
   })
 
   it('counts the days of Holdings that go with its Balances', () => {
     const k = account({ name: 'Brokerage' })
-    expect(deleteAccountMessage(k, 12, 3)).toBe('Brokerage, its 12 balances and 3 days of Holdings will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.')
-    expect(deleteAccountMessage(k, 1, 1)).toBe('Brokerage, its 1 balance and 1 day of Holdings will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.')
+    expect(deleteAccountMessage(k, 12, 3)).toBe(
+      'Brokerage, its 12 balances and 3 days of Holdings will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.',
+    )
+    expect(deleteAccountMessage(k, 1, 1)).toBe(
+      'Brokerage, its 1 balance and 1 day of Holdings will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.',
+    )
   })
 
   it('gives no number of days of Holdings while they aren’t known (still loading, or they couldn’t be loaded)', () => {
     const k = account({ name: 'Brokerage' })
-    expect(deleteAccountMessage(k, 12, null)).toBe('Brokerage, its 12 balances and any Holdings kept with them will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.')
-    expect(deleteAccountMessage(k, 1, null)).toBe('Brokerage, its 1 balance and any Holdings kept with it will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.')
+    expect(deleteAccountMessage(k, 12, null)).toBe(
+      'Brokerage, its 12 balances and any Holdings kept with them will be deleted. Your Net worth chart will change on every day they counted. This can’t be undone.',
+    )
+    expect(deleteAccountMessage(k, 1, null)).toBe(
+      'Brokerage, its 1 balance and any Holdings kept with it will be deleted. Your Net worth chart will change on every day it counted. This can’t be undone.',
+    )
     // Holdings only count with a Balance, so with none there are none to mention.
-    expect(deleteAccountMessage(k, 0, null)).toBe('Brokerage will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.')
+    expect(deleteAccountMessage(k, 0, null)).toBe(
+      'Brokerage will be deleted. It has no balances, so your Net worth chart won’t change. This can’t be undone.',
+    )
   })
 })

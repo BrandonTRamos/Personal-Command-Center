@@ -1,8 +1,22 @@
 import { generateKeyPairSync, verify } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { APPLE_TAG_BYTES, appleAnswer, applePath, appleProviderToken, appleRequest, appleTag, answerInWords } from './apple'
+import {
+  APPLE_TAG_BYTES,
+  appleAnswer,
+  applePath,
+  appleProviderToken,
+  appleRequest,
+  appleTag,
+  answerInWords,
+} from './apple'
 
-const message = { title: 'Out for delivery: Running shoes', body: 'Nike · Arriving today', url: '/?page=orders', tag: 'order:o1', badge: 2 }
+const message = {
+  title: 'Out for delivery: Running shoes',
+  body: 'Nike · Arriving today',
+  url: '/?page=orders',
+  tag: 'order:o1',
+  badge: 2,
+}
 const topic = 'com.example.app'
 // Sat, Dec 5 2026, 12:00:00 UTC
 const now = new Date('2026-12-05T12:00:00Z')
@@ -11,7 +25,11 @@ describe('appleRequest', () => {
   it('sends the title, body, tap address, tag and badge as an alert for the app, expiring after 15 minutes', () => {
     const { headers, payload } = appleRequest(message, { topic, now })
     expect(JSON.parse(payload)).toEqual({
-      aps: { alert: { title: 'Out for delivery: Running shoes', body: 'Nike · Arriving today' }, badge: 2, sound: 'default' },
+      aps: {
+        alert: { title: 'Out for delivery: Running shoes', body: 'Nike · Arriving today' },
+        badge: 2,
+        sound: 'default',
+      },
       url: '/?page=orders',
     })
     expect(headers).toEqual({
@@ -47,14 +65,17 @@ describe('appleRequest', () => {
     const sent = JSON.stringify(headers) + payload
     for (const secret of [address, key, 'secret', 'TEAMID1234', 'KEYID56789']) expect(sent).not.toContain(secret)
     const given = [message.title, message.body, message.url, message.tag, topic]
-    const strings = [...Object.values(headers), ...Object.values(flat(JSON.parse(payload)))].filter((v) => typeof v === 'string')
+    const strings = [...Object.values(headers), ...Object.values(flat(JSON.parse(payload)))].filter(
+      (v) => typeof v === 'string',
+    )
     for (const s of strings) expect([...given, 'alert', '10', '1796472900', 'default']).toContain(s)
   })
 })
 
 describe('appleTag', () => {
   it("keeps today's short tags as they are", () => {
-    for (const tag of ['brief', 'order:3f1c2b7e-9d4a-4c55-8f0e-1a2b3c4d5e6f', 'booked:maint-gutters', 'note:abc']) expect(appleTag(tag)).toBe(tag)
+    for (const tag of ['brief', 'order:3f1c2b7e-9d4a-4c55-8f0e-1a2b3c4d5e6f', 'booked:maint-gutters', 'note:abc'])
+      expect(appleTag(tag)).toBe(tag)
   })
 
   it('keeps a tag of exactly 64 bytes, and shortens one byte more', () => {
@@ -80,7 +101,9 @@ describe('appleTag', () => {
       // Still says what it's about.
       expect(short.startsWith(tag.slice(0, tag.indexOf(':')))).toBe(true)
     }
-    expect(appleRequest({ ...message, tag: long[0] }, { topic, now }).headers['apns-collapse-id']).toBe(appleTag(long[0]))
+    expect(appleRequest({ ...message, tag: long[0] }, { topic, now }).headers['apns-collapse-id']).toBe(
+      appleTag(long[0]),
+    )
   })
 
   it('shortens different tags differently, and never to a tag that is short already', () => {
@@ -118,7 +141,7 @@ describe('appleProviderToken', () => {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
   const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString()
 
-  it("is signed with the key, names the key ID and team ID, and is dated now", () => {
+  it('is signed with the key, names the key ID and team ID, and is dated now', () => {
     const token = appleProviderToken({ keyId: 'KEYID56789', teamId: 'TEAMID1234', key: pem, now })
     const [header, claims, signature] = token.split('.')
     expect(JSON.parse(Buffer.from(header, 'base64url').toString())).toEqual({ alg: 'ES256', kid: 'KEYID56789' })
@@ -134,7 +157,9 @@ describe('appleProviderToken', () => {
 
   it("never shows the key when it can't be read", () => {
     const bad = '-----BEGIN PRIVATE KEY-----\nnot-a-key-secret\n-----END PRIVATE KEY-----'
-    expect(() => appleProviderToken({ keyId: 'K', teamId: 'T', key: bad, now })).toThrow("The key file couldn't be read as Apple's push key")
+    expect(() => appleProviderToken({ keyId: 'K', teamId: 'T', key: bad, now })).toThrow(
+      "The key file couldn't be read as Apple's push key",
+    )
     try {
       appleProviderToken({ keyId: 'K', teamId: 'T', key: bad, now })
     } catch (e) {
@@ -173,7 +198,10 @@ describe("Apple's answer", () => {
   })
 
   it('anything else, in its own words', () => {
-    expect(appleAnswer(429, JSON.stringify({ reason: 'TooManyRequests' }))).toEqual({ outcome: 'failed', reason: '429 TooManyRequests' })
+    expect(appleAnswer(429, JSON.stringify({ reason: 'TooManyRequests' }))).toEqual({
+      outcome: 'failed',
+      reason: '429 TooManyRequests',
+    })
     expect(appleAnswer(500, 'not json')).toEqual({ outcome: 'failed', reason: '500' })
     expect(answerInWords(appleAnswer(503, JSON.stringify({ reason: 'ServiceUnavailable' })))).toBe(
       'Not sent: Apple answered 503 ServiceUnavailable.',

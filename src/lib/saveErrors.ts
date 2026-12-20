@@ -17,15 +17,23 @@ const short = (text: string) => (text.length > 100 ? `${text.slice(0, 99).trimEn
 const CHANGED_ELSEWHERE = /conditional request failed|ConditionalCheckFailed/i
 
 /** What to tell the user; `what` finishes "Couldn't …", e.g. `add “Buy milk”`. */
-export function saveErrorText(what: string, err: unknown, online: boolean, rolledBack = true): { title: string; detail: string } {
+export function saveErrorText(
+  what: string,
+  err: unknown,
+  online: boolean,
+  rolledBack = true,
+): { title: string; detail: string } {
   const reason = !online
     ? "You're offline."
     : err instanceof Error && CHANGED_ELSEWHERE.test(err.message)
       ? 'It changed somewhere else first.'
       : err instanceof Error && err.message
-      ? `${short(err.message).replace(/\.$/, '')}.`
-      : 'The server didn’t accept it.'
-  return { title: `Couldn't ${what}`, detail: `${reason} ${rolledBack ? 'Your change was undone.' : 'Check the saved item before retrying.'}` }
+        ? `${short(err.message).replace(/\.$/, '')}.`
+        : 'The server didn’t accept it.'
+  return {
+    title: `Couldn't ${what}`,
+    detail: `${reason} ${rolledBack ? 'Your change was undone.' : 'Check the saved item before retrying.'}`,
+  }
 }
 
 /** Shows the red message for a failed save, replacing any earlier one. */

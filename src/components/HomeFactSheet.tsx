@@ -1,6 +1,13 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import type { HomeFact } from '../data/types'
-import { APP_HOME_FACT_NAMES, checkHomeFact, HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX, type HomeFactFields } from '../lib/homeFacts'
+import {
+  APP_HOME_FACT_NAMES,
+  checkHomeFact,
+  HOME_FACT_AREA_MAX,
+  HOME_FACT_LABEL_MAX,
+  HOME_FACT_VALUE_MAX,
+  type HomeFactFields,
+} from '../lib/homeFacts'
 import { Sheet, SaveActions } from './Sheet'
 
 type Props = {
@@ -36,21 +43,53 @@ export function HomeFactSheet({ fact, facts, areas, onSave, onClose, onDelete }:
   }
 
   return (
-    <Sheet label={fact ? 'Edit home fact' : 'New home fact'} onClose={onClose} className="home-fact-sheet" onSubmit={submit} noValidate>
+    <Sheet
+      label={fact ? 'Edit home fact' : 'New home fact'}
+      onClose={onClose}
+      className="home-fact-sheet"
+      onSubmit={submit}
+      noValidate
+    >
       <h2>{fact ? 'Home fact' : 'New home fact'}</h2>
       <label className="field-label" htmlFor={`${listId}-label`}>
         Label
-        <input id={`${listId}-label`} className="field" placeholder="e.g. Furnace filter size" autoFocus={!fact} maxLength={HOME_FACT_LABEL_MAX} value={label} onChange={(e) => setLabel(e.target.value)} />
+        <input
+          id={`${listId}-label`}
+          className="field"
+          placeholder="e.g. Furnace filter size"
+          autoFocus={!fact}
+          maxLength={HOME_FACT_LABEL_MAX}
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+        />
       </label>
       <label className="field-label" htmlFor={`${listId}-value`}>
         Value
-        <textarea id={`${listId}-value`} className="field" rows={2} placeholder="e.g. 16×25×1" maxLength={HOME_FACT_VALUE_MAX} value={value} onChange={(e) => setValue(e.target.value)} />
+        <textarea
+          id={`${listId}-value`}
+          className="field"
+          rows={2}
+          placeholder="e.g. 16×25×1"
+          maxLength={HOME_FACT_VALUE_MAX}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
       </label>
       <label className="field-label" htmlFor={`${listId}-area`}>
         Area
-        <input id={`${listId}-area`} className="field" list={listId} placeholder="e.g. Heating & cooling" maxLength={HOME_FACT_AREA_MAX} value={area} onChange={(e) => setArea(e.target.value)} />
+        <input
+          id={`${listId}-area`}
+          className="field"
+          list={listId}
+          placeholder="e.g. Heating & cooling"
+          maxLength={HOME_FACT_AREA_MAX}
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        />
         <datalist id={listId}>
-          {suggestions.map((a) => <option key={a} value={a} />)}
+          {suggestions.map((a) => (
+            <option key={a} value={a} />
+          ))}
         </datalist>
       </label>
       <p className="field-hint">Shown on the jobs in this area. For yes/no facts, use Yes or No.</p>
@@ -60,7 +99,9 @@ export function HomeFactSheet({ fact, facts, areas, onSave, onClose, onDelete }:
         </p>
       )}
       {fact?.source && <p className="muted-13">Added by {fact.source}</p>}
-      <SaveActions onClose={onClose} onDelete={onDelete} deleteLabel="Remove">{fact ? 'Save' : 'Add fact'}</SaveActions>
+      <SaveActions onClose={onClose} onDelete={onDelete} deleteLabel="Remove">
+        {fact ? 'Save' : 'Add fact'}
+      </SaveActions>
     </Sheet>
   )
 }

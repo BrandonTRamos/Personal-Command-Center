@@ -28,7 +28,8 @@ function settle<T extends Row>(server: T[], pending: Record<string, Change<T>>):
 
 export const received = <T extends Row>(s: Synced<T>, server: T[]) => settle(server, s.pending)
 export const change = <T extends Row>(s: Synced<T>, id: string, item: T | null, seq: number): Synced<T> => ({
-  server: s.server, pending: { ...s.pending, [id]: { seq, item } },
+  server: s.server,
+  pending: { ...s.pending, [id]: { seq, item } },
 })
 
 export function saved<T extends Row>(s: Synced<T>, id: string, seq: number, updatedAt: string | undefined): Synced<T> {
@@ -62,17 +63,25 @@ export type Update<T extends Row> = (fn: (s: Synced<T>) => Synced<T>) => void
 export function optimisticWriter<T extends Row>(update: Update<T>, onError: (what: string, err: unknown) => void) {
   const queue = rowQueue()
   return async (
-    id: string, item: T | null, what: string, save: () => Promise<SaveResult>,
+    id: string,
+    item: T | null,
+    what: string,
+    save: () => Promise<SaveResult>,
     { creates = false, quiet = false }: { creates?: boolean; quiet?: boolean } = {},
   ): Promise<boolean> => {
     const seq = nextSeq()
     update((s) => change(s, id, item, seq))
     try {
-      const result = await queue.run(id, async () => {
-        const res = await save()
-        if (res.errors?.length || (item && !res.data)) throw new Error(res.errors?.[0]?.message ?? 'Nothing was saved')
-        return res
-      }, item === null ? 'delete' : creates ? 'create' : 'update')
+      const result = await queue.run(
+        id,
+        async () => {
+          const res = await save()
+          if (res.errors?.length || (item && !res.data))
+            throw new Error(res.errors?.[0]?.message ?? 'Nothing was saved')
+          return res
+        },
+        item === null ? 'delete' : creates ? 'create' : 'update',
+      )
       update((s) => saved(s, id, seq, result === DROPPED ? undefined : result.data?.updatedAt))
       return true
     } catch (err) {

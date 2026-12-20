@@ -55,15 +55,29 @@ describe('reminders', () => {
     expect(reminderMoment({ ...due, remindBefore: 0 })).toBe(wallMinutes('2026-10-23', 17 * 60))
     expect(reminderMoment({ ...due, remindAt: '08:00' })).toBe(wallMinutes('2026-10-23', 8 * 60))
     expect(reminderMoment({ ...due, remindBefore: 1440 })).toBe(wallMinutes('2026-10-22', 17 * 60))
-    expect(reminderMoment({ due: '2026-11-01', dueTime: '00:30', remindBefore: 60 })).toBe(wallMinutes('2026-10-31', 23 * 60 + 30))
+    expect(reminderMoment({ due: '2026-11-01', dueTime: '00:30', remindBefore: 60 })).toBe(
+      wallMinutes('2026-10-31', 23 * 60 + 30),
+    )
     expect(reminderMoment({ ...due })).toBeNull()
     expect(reminderMoment({ due: '2026-10-23', remindBefore: 15 })).toBeNull()
   })
 
   it('drops the time without a date, and the reminder without a time', () => {
-    expect(timeFields('2026-10-23', '17:00', { remindBefore: 15 })).toEqual({ dueTime: '17:00', remindBefore: 15, remindAt: null })
-    expect(timeFields(null, '17:00', { remindBefore: 15 })).toEqual({ dueTime: null, remindBefore: null, remindAt: null })
-    expect(timeFields('2026-10-23', '', { remindAt: '08:00' })).toEqual({ dueTime: null, remindBefore: null, remindAt: null })
+    expect(timeFields('2026-10-23', '17:00', { remindBefore: 15 })).toEqual({
+      dueTime: '17:00',
+      remindBefore: 15,
+      remindAt: null,
+    })
+    expect(timeFields(null, '17:00', { remindBefore: 15 })).toEqual({
+      dueTime: null,
+      remindBefore: null,
+      remindAt: null,
+    })
+    expect(timeFields('2026-10-23', '', { remindAt: '08:00' })).toEqual({
+      dueTime: null,
+      remindBefore: null,
+      remindAt: null,
+    })
     expect(timeFields('2026-10-23', '5pm', {})).toEqual({ dueTime: null, remindBefore: null, remindAt: null })
   })
 

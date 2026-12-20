@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Note, NoteFollowUp, Order, Task } from '../data/types'
 import type { AmplifyApp, DeployJob } from './amplifyApps'
 import type { CostSnapshot, Instance } from './aws'
-import { awsHubSummary, houseHubSummary, netWorthHubSummary, notesHubSummary, ordersHubSummary, pushRowLabel } from './moreHub'
+import {
+  awsHubSummary,
+  houseHubSummary,
+  netWorthHubSummary,
+  notesHubSummary,
+  ordersHubSummary,
+  pushRowLabel,
+} from './moreHub'
 
 const note = (over: Partial<Note>): Note => ({ id: over.id ?? 'n', text: 'x', ...over })
 
@@ -18,7 +25,10 @@ describe('notesHubSummary', () => {
   })
 
   it('leaves out notes made into tasks', () => {
-    expect(notesHubSummary([note({ id: 'a' }), note({ id: 'b', taskId: 't', research: true })], [])).toEqual({ subtitle: '1 note', badge: null })
+    expect(notesHubSummary([note({ id: 'a' }), note({ id: 'b', taskId: 't', research: true })], [])).toEqual({
+      subtitle: '1 note',
+      badge: null,
+    })
   })
 
   it('shows research still to come', () => {
@@ -32,7 +42,13 @@ describe('notesHubSummary', () => {
   it('puts unseen findings and answers first', () => {
     const notes = [
       note({ id: 'a', research: true, findings: 'f', researchedAt: '2026-12-05T10:00:00Z' }),
-      note({ id: 'b', research: true, findings: 'f', researchedAt: '2026-12-01T10:00:00Z', researchSeenAt: '2026-12-02T10:00:00Z' }),
+      note({
+        id: 'b',
+        research: true,
+        findings: 'f',
+        researchedAt: '2026-12-01T10:00:00Z',
+        researchSeenAt: '2026-12-02T10:00:00Z',
+      }),
       note({ id: 'c', research: true }),
     ]
     const followUps: NoteFollowUp[] = [
@@ -47,7 +63,13 @@ describe('notesHubSummary', () => {
 
 const today = '2026-12-06'
 const job = (id: string, over: Partial<Task> = {}): Task => ({
-  id, maintenanceId: id, title: id, due: null, done: false, maintenanceArchived: false, ...over,
+  id,
+  maintenanceId: id,
+  title: id,
+  due: null,
+  done: false,
+  maintenanceArchived: false,
+  ...over,
 })
 
 describe('houseHubSummary', () => {
@@ -59,7 +81,11 @@ describe('houseHubSummary', () => {
   })
 
   it('says all scheduled when nothing is due and every Job has a date', () => {
-    const tasks = [job('a', { due: '2026-12-20' }), job('b', { due: '2027-04-01' }), job('c', { maintenanceArchived: true })]
+    const tasks = [
+      job('a', { due: '2026-12-20' }),
+      job('b', { due: '2027-04-01' }),
+      job('c', { maintenanceArchived: true }),
+    ]
     expect(houseHubSummary(tasks, today)).toEqual({ subtitle: '2 active jobs · All scheduled', badge: null })
   })
 
@@ -113,7 +139,10 @@ describe('ordersHubSummary', () => {
 
   it('says nothing is on the way with no outstanding orders', () => {
     expect(ordersHubSummary([], today)).toEqual({ subtitle: 'Nothing on the way', dots: [] })
-    expect(ordersHubSummary([order({ status: 'arrived' })], today)).toEqual({ subtitle: 'Nothing on the way', dots: [] })
+    expect(ordersHubSummary([order({ status: 'arrived' })], today)).toEqual({
+      subtitle: 'Nothing on the way',
+      dots: [],
+    })
   })
 
   it('gives the summary line and one dot per status on the way, most urgent first', () => {
@@ -132,15 +161,26 @@ describe('ordersHubSummary', () => {
 })
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
-const balance = (accountId: string, date: string, amount: number): Balance => ({ id: `${accountId}:${date}`, accountId, date, amount })
+const balance = (accountId: string, date: string, amount: number): Balance => ({
+  id: `${accountId}:${date}`,
+  accountId,
+  date,
+  amount,
+})
 
 describe('netWorthHubSummary', () => {
   it('describes the page before Accounts are saved on this device', () => {
-    expect(netWorthHubSummary(null, null, today)).toEqual({ subtitle: 'What you own and owe · Amounts hidden here', badge: null })
+    expect(netWorthHubSummary(null, null, today)).toEqual({
+      subtitle: 'What you own and owe · Amounts hidden here',
+      badge: null,
+    })
   })
 
   it('invites adding the first Account', () => {
-    expect(netWorthHubSummary([], [], today)).toEqual({ subtitle: 'Add what you own and owe · Amounts hidden here', badge: null })
+    expect(netWorthHubSummary([], [], today)).toEqual({
+      subtitle: 'Add what you own and owe · Amounts hidden here',
+      badge: null,
+    })
   })
 
   it('counts open Accounts and the ones that need updating, leaving Closed ones out of both', () => {
@@ -157,13 +197,22 @@ describe('netWorthHubSummary', () => {
       balance('old', '2026-03-01', 4321),
     ]
     const summary = netWorthHubSummary(accounts, balances, today)
-    expect(summary).toEqual({ subtitle: '3 accounts · Amounts hidden here', badge: { label: '1 stale', tone: 'neutral' } })
-    expect(netWorthHubSummary(accounts.slice(0, 1), balances, today)).toEqual({ subtitle: '1 account · Amounts hidden here', badge: null })
+    expect(summary).toEqual({
+      subtitle: '3 accounts · Amounts hidden here',
+      badge: { label: '1 stale', tone: 'neutral' },
+    })
+    expect(netWorthHubSummary(accounts.slice(0, 1), balances, today)).toEqual({
+      subtitle: '1 account · Amounts hidden here',
+      badge: null,
+    })
   })
 
   it('marks nothing stale while this device has Accounts saved but no Balances yet', () => {
     const accounts = [account({ id: 'k', name: '401k' }), account({ id: 'c', name: 'Checking', kind: 'cash' })]
-    expect(netWorthHubSummary(accounts, null, today)).toEqual({ subtitle: '2 accounts · Amounts hidden here', badge: null })
+    expect(netWorthHubSummary(accounts, null, today)).toEqual({
+      subtitle: '2 accounts · Amounts hidden here',
+      badge: null,
+    })
   })
 
   it('never shows a dollar sign or any Balance', () => {
@@ -177,18 +226,50 @@ describe('netWorthHubSummary', () => {
 })
 
 const inst = (over: Partial<Instance>): Instance => ({
-  id: 'i-1', region: 'us-east-1', name: null, instanceType: 't3.micro', state: 'running', systemStatus: 'ok', instanceStatus: 'ok',
-  publicIp: null, privateIp: null, launchedAt: null, platform: null, zone: null, controllable: false, elasticIp: false,
-  autoScalingGroup: null, lastAction: null, lastActionAt: null, ...over,
+  id: 'i-1',
+  region: 'us-east-1',
+  name: null,
+  instanceType: 't3.micro',
+  state: 'running',
+  systemStatus: 'ok',
+  instanceStatus: 'ok',
+  publicIp: null,
+  privateIp: null,
+  launchedAt: null,
+  platform: null,
+  zone: null,
+  controllable: false,
+  elasticIp: false,
+  autoScalingGroup: null,
+  lastAction: null,
+  lastActionAt: null,
+  ...over,
 })
 const deploy = (status: string): DeployJob => ({
-  id: '57', status, commitId: null, commitMessage: null, startedAt: null, endedAt: null, jobType: 'RELEASE',
+  id: '57',
+  status,
+  commitId: null,
+  commitMessage: null,
+  startedAt: null,
+  endedAt: null,
+  jobType: 'RELEASE',
 })
 const app = (id: string, jobs: DeployJob[]): AmplifyApp => ({
-  id, region: 'us-east-1', name: id, repository: null, defaultDomain: null, productionBranch: 'main', jobs, branches: [],
+  id,
+  region: 'us-east-1',
+  name: id,
+  repository: null,
+  defaultDomain: null,
+  productionBranch: 'main',
+  jobs,
+  branches: [],
 })
 const cost = (over: Partial<CostSnapshot> = {}): CostSnapshot => ({
-  syncedAt: '2026-12-06T12:00:00Z', error: null, asOf: '2026-12-06', currency: 'USD', monthForecast: 40,
+  syncedAt: '2026-12-06T12:00:00Z',
+  error: null,
+  asOf: '2026-12-06',
+  currency: 'USD',
+  monthForecast: 40,
   days: [
     { date: '2026-11-30', total: 5, services: {} },
     { date: '2026-12-01', total: 20.3, services: {} },
@@ -204,13 +285,23 @@ describe('awsHubSummary', () => {
   })
 
   it('joins instances up, deploys and the month so far when all is well', () => {
-    const instances = [inst({ id: 'a' }), inst({ id: 'b' }), inst({ id: 'c', state: 'stopped', systemStatus: null, instanceStatus: null })]
+    const instances = [
+      inst({ id: 'a' }),
+      inst({ id: 'b' }),
+      inst({ id: 'c', state: 'stopped', systemStatus: null, instanceStatus: null }),
+    ]
     const apps = [app('site', [deploy('SUCCEED'), deploy('FAILED')]), app('new', [])]
-    expect(awsHubSummary(instances, apps, cost())).toEqual({ subtitle: '2/3 EC2 up · Deploys OK · $24.80 MTD', tone: 'ok' })
+    expect(awsHubSummary(instances, apps, cost())).toEqual({
+      subtitle: '2/3 EC2 up · Deploys OK · $24.80 MTD',
+      tone: 'ok',
+    })
   })
 
   it('leaves terminated instances out of the count', () => {
-    const instances = [inst({ id: 'a' }), inst({ id: 'b', state: 'terminated', systemStatus: null, instanceStatus: null })]
+    const instances = [
+      inst({ id: 'a' }),
+      inst({ id: 'b', state: 'terminated', systemStatus: null, instanceStatus: null }),
+    ]
     expect(awsHubSummary(instances, null, null)).toEqual({ subtitle: '1/1 EC2 up', tone: 'ok' })
     expect(awsHubSummary([], null, null)).toEqual({ subtitle: 'No EC2', tone: 'ok' })
   })
@@ -238,7 +329,10 @@ describe('awsHubSummary', () => {
   it('shows what is saved when only some of it is', () => {
     expect(awsHubSummary([inst({})], null, null)).toEqual({ subtitle: '1/1 EC2 up', tone: 'ok' })
     expect(awsHubSummary(null, null, cost())).toEqual({ subtitle: '$24.80 MTD', tone: 'ok' })
-    expect(awsHubSummary(null, [], cost({ asOf: null, days: [] }))).toEqual({ subtitle: 'Instances, apps and costs', tone: 'muted' })
+    expect(awsHubSummary(null, [], cost({ asOf: null, days: [] }))).toEqual({
+      subtitle: 'Instances, apps and costs',
+      tone: 'muted',
+    })
   })
 })
 

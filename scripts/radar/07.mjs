@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 import { button, heading, chart, visit } from './07-visit.mjs'
 
-const periods = page => page.getByRole('group', { name: 'Period' })
+const periods = (page) => page.getByRole('group', { name: 'Period' })
 
 async function worthLayout(page) {
   const hero = page.getByRole('region', { name: 'Net worth today' })
-  assert.match(await hero.evaluate(el => getComputedStyle(el).backgroundImage), /linear-gradient/)
+  assert.match(await hero.evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/)
   if (page.viewportSize().width >= 900) assert.equal(await button(page, 'New account').innerText(), 'New account')
   const plot = await chart(page).boundingBox()
   const picker = await periods(page).boundingBox()
@@ -22,19 +22,22 @@ async function fits(page, width, targets) {
     for (const target of targets) {
       const box = await target.boundingBox()
       assert.ok(box.x >= 0 && box.x + box.width <= size + 1, 'Fits at ' + size)
-      assert.ok(await target.evaluate(el => {
-        for (let node = el; node; node = node.parentElement) {
-          if (node.scrollWidth > node.clientWidth + 1) return false
-        }
-        return true
-      }), 'No horizontal scrolling at ' + size)
+      assert.ok(
+        await target.evaluate((el) => {
+          for (let node = el; node; node = node.parentElement) {
+            if (node.scrollWidth > node.clientWidth + 1) return false
+          }
+          return true
+        }),
+        'No horizontal scrolling at ' + size,
+      )
     }
   }
 }
 
 async function layout(open) {
   for (const width of [390, 1216]) {
-    const { page } = await open({ width, theme: 'light', before: page => page.setDefaultTimeout(90000) })
+    const { page } = await open({ width, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
     await visit(page, width, 'Net worth')
     await worthLayout(page)
     const mix = heading(page, 'Asset mix')
@@ -44,30 +47,43 @@ async function layout(open) {
     const allocation = await mix.boundingBox()
     if (width < 900) assert.ok(allocation.y > list.y)
     else assert.ok(allocation.x < list.x)
-    await fits(page, width, [mix, accounts, button(page, 'New account'), periods(page), button(page, /^Student loan Nelnet/)])
+    await fits(page, width, [
+      mix,
+      accounts,
+      button(page, 'New account'),
+      periods(page),
+      button(page, /^Student loan Nelnet/),
+    ])
     await button(page, 'Hide amounts').click()
     assert.doesNotMatch(await page.locator('body').innerText(), /\$/)
     await page.close()
   }
 
   for (const width of [390, 1216]) {
-    const { page } = await open({ width, theme: 'light', before: page => page.setDefaultTimeout(90000) })
+    const { page } = await open({ width, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
     await visit(page, width, 'AWS')
     assert.equal(await heading(page, 'AWS').count(), 1, 'Full AWS title at both sizes')
     const sections = page.getByRole('group').filter({ has: heading(page, 'EC2 instances') })
-    assert.ok(await sections.evaluateAll(els => els.some(el => parseFloat(getComputedStyle(el).borderRadius) >= 18)))
+    assert.ok(
+      await sections.evaluateAll((els) => els.some((el) => parseFloat(getComputedStyle(el).borderRadius) >= 18)),
+    )
     await heading(page, 'Costs').click()
     const active = button(periods(page), 'Month')
-    assert.equal(await active.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
+    assert.equal(await active.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
     await heading(page, 'EC2 instances').click()
     await heading(page, 'Apps').click()
-    await fits(page, width, [button(page, /^home-server/), button(page, /^Personal-Command-Center/), active, page.getByRole('link', { name: 'Open Cost Explorer' })])
+    await fits(page, width, [
+      button(page, /^home-server/),
+      button(page, /^Personal-Command-Center/),
+      active,
+      page.getByRole('link', { name: 'Open Cost Explorer' }),
+    ])
     await page.close()
   }
 }
 
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
-const nav = page => page.getByRole('navigation', { name: 'Main' })
+const nav = (page) => page.getByRole('navigation', { name: 'Main' })
 const match = (page, text) => page.getByText(text, { exact: true }).first().waitFor()
 const instance = (page, name) => button(page, new RegExp('^' + name + '\\b'))
 
@@ -190,16 +206,24 @@ async function dashboard(page, width) {
 // Substitute demo records only. Leave the page, user actions, timers and transport untouched.
 async function emptyAndFailed(open) {
   const { page } = await open({
-    width: 390, theme: 'dark', path: '?page=aws',
-    before: async page => {
+    width: 390,
+    theme: 'dark',
+    path: '?page=aws',
+    before: async (page) => {
       page.setDefaultTimeout(90000)
-      await page.route(url => url.pathname === '/src/data/mockAws.ts' && !url.searchParams.has('stock'),
-        route => route.fulfill({ contentType: 'text/javascript', body: `
+      await page.route(
+        (url) => url.pathname === '/src/data/mockAws.ts' && !url.searchParams.has('stock'),
+        (route) =>
+          route.fulfill({
+            contentType: 'text/javascript',
+            body: `
           import { mockCosts as stockCosts } from '/src/data/mockAws.ts?stock'
           export const mockInstances = () => []
           export const mockApps = () => []
           export const mockCosts = now => ({ ...stockCosts(now), error: 'Demo cost update failed' })
-        ` }))
+        `,
+          }),
+      )
     },
   })
   for (const name of ['EC2 instances', 'Apps', 'Costs']) await heading(page, name).click()
@@ -212,7 +236,7 @@ async function emptyAndFailed(open) {
 
 const expected = new Map()
 for (const version of ['baseline', 'current']) {
-  await withDemo(version, async open => {
+  await withDemo(version, async (open) => {
     await emptyAndFailed(open)
     console.log(version, 'empty resources, stale costs with update error')
     if (version === 'current') {
@@ -220,7 +244,7 @@ for (const version of ['baseline', 'current']) {
       console.log('Radar layouts and overflow checks passed')
     }
     for (const width of [390, 1216]) {
-      const { page } = await open({ width, theme: 'light', before: page => page.setDefaultTimeout(90000) })
+      const { page } = await open({ width, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
       await privacy(page, width)
       console.log(version, width, 'amounts, periods, keyboard, theme, reload')
       const amounts = await dashboard(page, width)
@@ -230,7 +254,10 @@ for (const version of ['baseline', 'current']) {
       for (const screen of ['Net worth', 'AWS']) {
         await page.keyboard.press('/')
         await page.getByRole('combobox', { name: 'Search everything' }).fill(screen)
-        await page.getByRole('option', { name: new RegExp(screen) }).first().click()
+        await page
+          .getByRole('option', { name: new RegExp(screen) })
+          .first()
+          .click()
         if (screen === 'Net worth') await chart(page).waitFor()
         else {
           await heading(page, 'EC2 instances').waitFor()

@@ -16,7 +16,9 @@ function settled(worker: ServiceWorker | null, ms: number): Promise<void> {
       worker.removeEventListener('statechange', changed)
       resolve()
     }
-    const changed = () => { if (worker.state !== 'installing') done() }
+    const changed = () => {
+      if (worker.state !== 'installing') done()
+    }
     const timer = setTimeout(done, ms)
     worker.addEventListener('statechange', changed)
   })

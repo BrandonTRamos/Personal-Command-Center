@@ -5,7 +5,16 @@ import { checkWaiting } from '../../../src/lib/waiting'
 import { bookingPatch } from '../../../src/lib/booking'
 import { settingsForRun } from '../../../src/lib/notificationSettings'
 import type { AppRecord, DeployJob } from '../aws-monitor/amplify'
-import { badgeCount, DEFAULT_SETTINGS, localNow, orderNote, plan, type PlanAnswer, type PlanFindings, type PlanInput } from './plan'
+import {
+  badgeCount,
+  DEFAULT_SETTINGS,
+  localNow,
+  orderNote,
+  plan,
+  type PlanAnswer,
+  type PlanFindings,
+  type PlanInput,
+} from './plan'
 
 const tz = 'America/New_York'
 const at = (iso: string) => new Date(iso)
@@ -25,7 +34,14 @@ const base = (now: Date, extra: Partial<PlanInput> = {}): PlanInput => ({
 })
 // 12:00 in New York, after the morning brief's window.
 const noon = at('2026-10-21T16:00:00Z')
-const ev = (id: string, startsAt: string, extra = {}) => ({ id, title: `Event ${id}`, location: 'Zoom', allDay: false, startsAt, ...extra })
+const ev = (id: string, startsAt: string, extra = {}) => ({
+  id,
+  title: `Event ${id}`,
+  location: 'Zoom',
+  allDay: false,
+  startsAt,
+  ...extra,
+})
 
 describe('localNow', () => {
   it('gives the local date and minutes', () => {
@@ -48,27 +64,47 @@ describe('morning brief', () => {
 
   it('words counts and the all-clear', () => {
     const body = (extra: Partial<PlanInput>) => plan(base(at('2026-10-21T11:32:00Z'), extra))[0].body
-    expect(body({ brief: { count: 0 }, tasksDueToday: 0 })).toBe('All clear: nothing in your brief and no tasks due today.')
+    expect(body({ brief: { count: 0 }, tasksDueToday: 0 })).toBe(
+      'All clear: nothing in your brief and no tasks due today.',
+    )
     expect(body({ brief: { count: 1, first: 'x' }, tasksDueToday: 1 })).toBe('1 thing needs you: x · 1 task due today')
   })
 
   it("names today's birthdays first, but not holidays or other days' birthdays", () => {
     const body = (extra: Partial<PlanInput>) => plan(base(at('2026-10-21T11:32:00Z'), extra))[0].body
-    const day = (id: string, title: string, calendar: string, startsAt = '2026-10-21') => ({ id, title, allDay: true, startsAt, calendar })
+    const day = (id: string, title: string, calendar: string, startsAt = '2026-10-21') => ({
+      id,
+      title,
+      allDay: true,
+      startsAt,
+      calendar,
+    })
     const mom = day('b1', 'Mom’s birthday', 'Birthdays')
-    expect(body({ events: [mom, day('h1', 'Veterans Day', 'Holidays'), day('b0', 'Jo’s birthday', 'Birthdays', '2026-10-22')] })).toBe(
-      '🎂 Mom’s birthday · 2 things need you: Daycare pickup overlaps your call. · 3 tasks due today',
-    )
+    expect(
+      body({
+        events: [mom, day('h1', 'Veterans Day', 'Holidays'), day('b0', 'Jo’s birthday', 'Birthdays', '2026-10-22')],
+      }),
+    ).toBe('🎂 Mom’s birthday · 2 things need you: Daycare pickup overlaps your call. · 3 tasks due today')
     const four = ['Mom', 'Jake', 'Ana', 'Lee'].map((n, i) => day(`b${i}`, `${n}’s birthday`, 'Birthdays'))
-    expect(body({ events: four, brief: { count: 0 }, tasksDueToday: 0 })).toBe('🎂 Mom’s birthday, Jake’s birthday +2 more')
+    expect(body({ events: four, brief: { count: 0 }, tasksDueToday: 0 })).toBe(
+      '🎂 Mom’s birthday, Jake’s birthday +2 more',
+    )
     // The same birthday from two sources is named once; a birthday doesn't get a timed reminder.
-    expect(plan(base(at('2026-10-21T11:32:00Z'), { events: [mom, { ...mom, id: 'b2' }], tasksDueToday: 0, brief: { count: 0 } }))).toEqual([
-      expect.objectContaining({ body: '🎂 Mom’s birthday' }),
-    ])
+    expect(
+      plan(
+        base(at('2026-10-21T11:32:00Z'), {
+          events: [mom, { ...mom, id: 'b2' }],
+          tasksDueToday: 0,
+          brief: { count: 0 },
+        }),
+      ),
+    ).toEqual([expect.objectContaining({ body: '🎂 Mom’s birthday' })])
   })
 
   it('follows the settings', () => {
-    expect(plan(base(at('2026-10-21T11:32:00Z'), { settings: { ...DEFAULT_SETTINGS, briefEnabled: false } }))).toHaveLength(0)
+    expect(
+      plan(base(at('2026-10-21T11:32:00Z'), { settings: { ...DEFAULT_SETTINGS, briefEnabled: false } })),
+    ).toHaveLength(0)
     const evening = { ...DEFAULT_SETTINGS, briefTime: '18:00' }
     expect(plan(base(at('2026-10-21T21:55:00Z'), { settings: evening }))).toHaveLength(0) // 17:55
     expect(plan(base(at('2026-10-21T22:02:00Z'), { settings: evening }))[0].key).toBe('brief:2026-10-21')
@@ -118,13 +154,20 @@ describe('event reminders', () => {
 describe('new briefings', () => {
   const pub = (id: string, iso: string) => ({ id, title: `Briefing ${id}`, source: 'Grokbot', publishedAt: iso })
   const fresh = [pub('a', '2026-10-21T15:58:00Z'), pub('old', '2026-10-21T14:30:00Z')]
-  const briefingNotes = (extra: Partial<PlanInput>) => plan(base(noon, extra)).filter((n) => n.key.startsWith('briefing:'))
+  const briefingNotes = (extra: Partial<PlanInput>) =>
+    plan(base(noon, extra)).filter((n) => n.key.startsWith('briefing:'))
 
   it('only when turned on, only recent ones, once each, opening the briefing', () => {
     expect(briefingNotes({ briefings: fresh })).toHaveLength(0)
     const settings = { ...DEFAULT_SETTINGS, briefingsEnabled: true }
     expect(briefingNotes({ settings, briefings: fresh })).toEqual([
-      { key: 'briefing:a', title: 'Briefing a', body: 'New briefing from Grokbot', url: 'https://app/?briefing=a', tag: 'briefing:a' },
+      {
+        key: 'briefing:a',
+        title: 'Briefing a',
+        body: 'New briefing from Grokbot',
+        url: 'https://app/?briefing=a',
+        tag: 'briefing:a',
+      },
     ])
     expect(briefingNotes({ settings, briefings: fresh, sent: new Set(['briefing:a']) })).toHaveLength(0)
   })
@@ -161,7 +204,9 @@ describe('task reminders', () => {
   it('goes out at the lead time, on the run nearest it', () => {
     const t = task({ remindBefore: 15 }) // 16:45 local = 20:45 UTC
     expect(keys('2026-10-21T20:40:00Z', [t])).toEqual([]) // 16:40, too early
-    expect(keys('2026-10-21T20:43:00Z', [t])).toEqual([['task:t1:2026-10-21T17:00:15', 'Pay rent', 'Due today at 5 PM']])
+    expect(keys('2026-10-21T20:43:00Z', [t])).toEqual([
+      ['task:t1:2026-10-21T17:00:15', 'Pay rent', 'Due today at 5 PM'],
+    ])
     expect(keys('2026-10-21T20:47:00Z', [t], ['task:t1:2026-10-21T17:00:15'])).toEqual([]) // once
     expect(keys('2026-10-21T21:50:00Z', [t])).toEqual([]) // over an hour late: skipped
   })
@@ -213,23 +258,30 @@ describe('waiting tasks', () => {
     ])
     expect(notes('2026-10-21T11:36:00Z', [waiting()], ['followup:w1:2026-10-21'])).toEqual([])
     // Even with the brief itself turned off.
-    const off = plan(base(at('2026-10-21T11:31:00Z'), { tasks: [waiting()], settings: { ...DEFAULT_SETTINGS, briefEnabled: false } }))
+    const off = plan(
+      base(at('2026-10-21T11:31:00Z'), { tasks: [waiting()], settings: { ...DEFAULT_SETTINGS, briefEnabled: false } }),
+    )
     expect(off.map((n) => n.key)).toEqual(['followup:w1:2026-10-21'])
     // Not on other days, and not once it's back to open.
     expect(notes('2026-10-20T11:31:00Z', [waiting()])).toEqual([])
     expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingSince: null, dueTime: null })])).toEqual([])
-    expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingOn: null, waitingSince: '2026-10-21T10:00:00Z' })])).toEqual([
-      ['followup:w1:2026-10-21', 'Follow up: Fence quote', 'Waiting since today'],
-    ])
+    expect(notes('2026-10-21T11:31:00Z', [waiting({ waitingOn: null, waitingSince: '2026-10-21T10:00:00Z' })])).toEqual(
+      [['followup:w1:2026-10-21', 'Follow up: Fence quote', 'Waiting since today']],
+    )
   })
 })
 
 describe('a House job waiting on someone', () => {
   it('gets the same follow-up push as any waiting task, due date or not', () => {
     const [dated, undated] = maintenanceSeed('2026-10-01')
-    const waiting = (job: typeof dated, due: string | null) =>
-      ({ ...job, due, ...checkWaiting({ on: 'Lawn Doctor', followUp: '2026-10-21' }, {}, new Date('2026-10-18T14:00:00Z')) })
-    const notes = plan(base(at('2026-10-21T11:31:00Z'), { tasks: [waiting(dated, '2026-10-15'), waiting(undated, null)] }))
+    const waiting = (job: typeof dated, due: string | null) => ({
+      ...job,
+      due,
+      ...checkWaiting({ on: 'Lawn Doctor', followUp: '2026-10-21' }, {}, new Date('2026-10-18T14:00:00Z')),
+    })
+    const notes = plan(
+      base(at('2026-10-21T11:31:00Z'), { tasks: [waiting(dated, '2026-10-15'), waiting(undated, null)] }),
+    )
       .filter((n) => n.key.startsWith('followup:'))
       .map((n) => [n.title, n.body])
     expect(notes).toEqual([
@@ -281,8 +333,13 @@ describe('order updates', () => {
   it('words new orders, arrival dates in the app’s day, and done orders', () => {
     const today = '2026-10-21'
     const added = order({ status: 'shipped', eta: '2026-10-22', createdAt: '2026-10-21T15:50:01Z' })
-    expect(orderNote(added, today)).toEqual({ title: 'New order: Running shoes', body: 'Shipped · Nike · Arrives tomorrow' })
-    expect(orderNote(order({ status: 'delayed', eta: '2026-10-24' }), today).body).toBe('Nike · Now expected Sat, Oct 24 · in 3 days')
+    expect(orderNote(added, today)).toEqual({
+      title: 'New order: Running shoes',
+      body: 'Shipped · Nike · Arrives tomorrow',
+    })
+    expect(orderNote(order({ status: 'delayed', eta: '2026-10-24' }), today).body).toBe(
+      'Nike · Now expected Sat, Oct 24 · in 3 days',
+    )
     expect(orderNote(order({ status: 'arrived' }), today)).toEqual({ title: 'Arrived: Running shoes', body: 'Nike' })
     expect(orderNote(order({ status: 'cancelled', store: undefined }), today)).toEqual({
       title: 'Cancelled: Running shoes',
@@ -333,9 +390,21 @@ describe('research and follow-up answers', () => {
 
   it('skips old, already sent, task and switched-off ones', () => {
     expect(notes({ findings: [findings({ researchedAt: '2026-10-21T14:30:00Z' })], answers: [] })).toHaveLength(0)
-    expect(notes({ findings: [findings({ taskId: 't1' })], answers: [answer({ note: { id: 'n1', text: 'x', taskId: 't1' } })] })).toHaveLength(0)
-    expect(notes({ findings: [findings()], answers: [] }, { sent: new Set(['research:n1:2026-10-21T15:50:00Z']) })).toHaveLength(0)
-    expect(notes({ findings: [findings()], answers: [answer()] }, { settings: { ...DEFAULT_SETTINGS, researchEnabled: false } })).toHaveLength(0)
+    expect(
+      notes({
+        findings: [findings({ taskId: 't1' })],
+        answers: [answer({ note: { id: 'n1', text: 'x', taskId: 't1' } })],
+      }),
+    ).toHaveLength(0)
+    expect(
+      notes({ findings: [findings()], answers: [] }, { sent: new Set(['research:n1:2026-10-21T15:50:00Z']) }),
+    ).toHaveLength(0)
+    expect(
+      notes(
+        { findings: [findings()], answers: [answer()] },
+        { settings: { ...DEFAULT_SETTINGS, researchEnabled: false } },
+      ),
+    ).toHaveLength(0)
   })
 
   it('shortens a long first line', () => {
@@ -347,14 +416,26 @@ describe('research and follow-up answers', () => {
 describe('House bookings', () => {
   // Noon in New York on Fri, Nov 20, 2026.
   const now = at('2026-11-20T17:00:00Z')
-  const vendors = [{ id: 'v1', name: 'Lawn Doctor', createdAt: '2026-11-01T12:00:00Z', updatedAt: '2026-11-01T12:00:00Z' }]
+  const vendors = [
+    { id: 'v1', name: 'Lawn Doctor', createdAt: '2026-11-01T12:00:00Z', updatedAt: '2026-11-01T12:00:00Z' },
+  ]
   const [job] = maintenanceSeed('2026-10-01')
-  const booked = (by: string | undefined, when = at('2026-11-20T16:50:00Z'), change: Partial<{ date: string; time: string; vendorId: string | null }> = {}) => ({
+  const booked = (
+    by: string | undefined,
+    when = at('2026-11-20T16:50:00Z'),
+    change: Partial<{ date: string; time: string; vendorId: string | null }> = {},
+  ) => ({
     ...job,
-    ...bookingPatch(job, { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v1', ...change }, { today: '2026-11-20', now: when, by, vendors }),
+    ...bookingPatch(
+      job,
+      { state: 'booked', date: '2026-11-24', time: '09:00', vendorId: 'v1', ...change },
+      { today: '2026-11-20', now: when, by, vendors },
+    ),
   })
   const notes = (tasks: PlanInput['tasks'], extra: Partial<PlanInput> = {}) =>
-    plan(base(now, { brief: { count: 0 }, tasksDueToday: 0, tasks, vendors, ...extra })).filter((n) => n.key.startsWith('booked:'))
+    plan(base(now, { brief: { count: 0 }, tasksDueToday: 0, tasks, vendors, ...extra })).filter((n) =>
+      n.key.startsWith('booked:'),
+    )
 
   it('pushes an agent’s booking with the Job, the Vendor and the appointment, opening that Job in House', () => {
     expect(notes([booked('House agent')])).toEqual([
@@ -371,42 +452,72 @@ describe('House bookings', () => {
   it('pushes each booking once, and a rebooking to a new time again, replacing the earlier notification', () => {
     const first = notes([booked('House agent')])
     expect(notes([booked('House agent')], { sent: new Set(first.map((n) => n.key)) })).toHaveLength(0)
-    const rebooked = notes([booked('House agent', at('2026-11-20T16:58:00Z'), { time: '13:30' })], { sent: new Set(first.map((n) => n.key)) })
+    const rebooked = notes([booked('House agent', at('2026-11-20T16:58:00Z'), { time: '13:30' })], {
+      sent: new Set(first.map((n) => n.key)),
+    })
     expect(rebooked.map((n) => [n.body, n.tag])).toEqual([['Lawn Doctor · Tue, Nov 24, 1:30 PM', first[0].tag]])
   })
 
   it('sends nothing for Brandon’s own booking, To book, a cleared booking or one older than an hour', () => {
     expect(notes([booked(undefined)])).toHaveLength(0)
-    const toBook = { ...job, ...bookingPatch(job, { state: 'to_book', vendorId: 'v1' }, { today: '2026-11-20', now: at('2026-11-20T16:50:00Z'), by: 'House agent', vendors }) }
+    const toBook = {
+      ...job,
+      ...bookingPatch(
+        job,
+        { state: 'to_book', vendorId: 'v1' },
+        { today: '2026-11-20', now: at('2026-11-20T16:50:00Z'), by: 'House agent', vendors },
+      ),
+    }
     expect(notes([toBook])).toHaveLength(0)
-    expect(notes([{ ...booked('House agent'), ...bookingPatch(job, { state: 'clear' }, { today: '2026-11-20', now, by: 'House agent', vendors }) }])).toHaveLength(0)
+    expect(
+      notes([
+        {
+          ...booked('House agent'),
+          ...bookingPatch(job, { state: 'clear' }, { today: '2026-11-20', now, by: 'House agent', vendors }),
+        },
+      ]),
+    ).toHaveLength(0)
     expect(notes([booked('House agent', at('2026-11-20T15:59:00Z'))])).toHaveLength(0)
     expect(notes([booked('House agent', at('2026-11-20T16:01:00Z'))])).toHaveLength(1)
   })
 
   it('sends nothing with the Bookings switch off', () => {
-    expect(notes([booked('House agent')], { settings: { ...DEFAULT_SETTINGS, bookingsEnabled: false } })).toHaveLength(0)
+    expect(notes([booked('House agent')], { settings: { ...DEFAULT_SETTINGS, bookingsEnabled: false } })).toHaveLength(
+      0,
+    )
     expect(DEFAULT_SETTINGS.bookingsEnabled).toBe(true)
   })
 
   it('names the appointment alone with no Vendor, and the year when it isn’t this year', () => {
-    expect(notes([booked('House agent', undefined, { vendorId: null })]).map((n) => n.body)).toEqual(['Tue, Nov 24, 9:00 AM'])
-    expect(notes([booked('House agent', undefined, { date: '2027-01-05', time: '08:05' })]).map((n) => n.body)).toEqual(['Lawn Doctor · Tue, Jan 5, 2027, 8:05 AM'])
+    expect(notes([booked('House agent', undefined, { vendorId: null })]).map((n) => n.body)).toEqual([
+      'Tue, Nov 24, 9:00 AM',
+    ])
+    expect(notes([booked('House agent', undefined, { date: '2027-01-05', time: '08:05' })]).map((n) => n.body)).toEqual(
+      ['Lawn Doctor · Tue, Jan 5, 2027, 8:05 AM'],
+    )
   })
 
   it('words the day in the app’s timezone, not the server’s UTC', () => {
     // 9:30 PM on Dec 31 in New York is already 2027 in UTC: a Jan 2 appointment is next year's, so it names the year.
     const late = at('2027-01-01T02:30:00Z')
     const newYear = booked('House agent', at('2027-01-01T02:20:00Z'), { date: '2027-01-02', time: '10:00' })
-    expect(plan(base(late, { brief: { count: 0 }, tasksDueToday: 0, tasks: [newYear], vendors })).filter((n) => n.key.startsWith('booked:')).map((n) => n.body))
-      .toEqual(['Lawn Doctor · Sat, Jan 2, 2027, 10:00 AM'])
+    expect(
+      plan(base(late, { brief: { count: 0 }, tasksDueToday: 0, tasks: [newYear], vendors }))
+        .filter((n) => n.key.startsWith('booked:'))
+        .map((n) => n.body),
+    ).toEqual(['Lawn Doctor · Sat, Jan 2, 2027, 10:00 AM'])
   })
 })
 
 describe('failed builds', () => {
   // Noon in New York on Thu, Nov 26, 2026.
   const now = at('2026-11-26T17:00:00Z')
-  const job = (id: string, status: string, endedAt: string | null = '2026-11-26T16:50:00.000Z', extra: Partial<DeployJob> = {}): DeployJob => ({
+  const job = (
+    id: string,
+    status: string,
+    endedAt: string | null = '2026-11-26T16:50:00.000Z',
+    extra: Partial<DeployJob> = {},
+  ): DeployJob => ({
     id,
     status,
     commitId: 'abc123',
@@ -453,7 +564,9 @@ describe('failed builds', () => {
     expect(notes([app([job('58', 'RUNNING', null), job('57', 'SUCCEED')])])).toHaveLength(0)
     expect(notes([app([job('58', 'CANCELLED')])])).toHaveLength(0)
     // A running deploy after a failure doesn't hide the failure.
-    expect(notes([app([job('59', 'RUNNING', null), job('58', 'FAILED')])]).map((n) => n.key)).toEqual(['build:app1:main:58'])
+    expect(notes([app([job('59', 'RUNNING', null), job('58', 'FAILED')])]).map((n) => n.key)).toEqual([
+      'build:app1:main:58',
+    ])
   })
 
   it('pushes a failure within 12 hours, but not an older one', () => {
@@ -466,7 +579,11 @@ describe('failed builds', () => {
 
   it("pushes other branches' latest failed build, tagged per branch", () => {
     const branches = [
-      { name: 'dev', stage: 'DEVELOPMENT', latest: job('12', 'FAILED', undefined, { jobType: 'MANUAL', commitMessage: null }) },
+      {
+        name: 'dev',
+        stage: 'DEVELOPMENT',
+        latest: job('12', 'FAILED', undefined, { jobType: 'MANUAL', commitMessage: null }),
+      },
       { name: 'pr-63', stage: 'PULL_REQUEST', latest: job('3', 'SUCCEED') },
       { name: 'old', stage: null, latest: null },
     ]
@@ -476,7 +593,9 @@ describe('failed builds', () => {
   })
 
   it('sends nothing with the Failed builds switch off', () => {
-    expect(notes([app([job('58', 'FAILED')])], { settings: { ...DEFAULT_SETTINGS, buildsEnabled: false } })).toHaveLength(0)
+    expect(
+      notes([app([job('58', 'FAILED')])], { settings: { ...DEFAULT_SETTINGS, buildsEnabled: false } }),
+    ).toHaveLength(0)
     expect(DEFAULT_SETTINGS.buildsEnabled).toBe(true)
   })
 })

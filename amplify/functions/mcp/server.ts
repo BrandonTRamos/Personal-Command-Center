@@ -1,32 +1,81 @@
 // Stateless MCP server over Streamable HTTP (JSON responses only).
 // Kept free of AWS imports so it can be exercised without a deployed backend; handler.ts wires the real stores.
 import { DECISION_IDENTIFIER, MAX_CHOICES, MAX_LABEL_LENGTH, MIN_CHOICES } from '../decision/limits'
-import { DecisionError, decisionRequest, decisionOwner, postDecision, agentDecisions, type DecisionStore } from './decisions'
+import {
+  DecisionError,
+  decisionRequest,
+  decisionOwner,
+  postDecision,
+  agentDecisions,
+  type DecisionStore,
+} from './decisions'
 import { BRIEFING_CATEGORIES, isBriefingCategory, type BriefingCategory } from '../../../src/lib/briefings'
 import type { Note, NoteFollowUp, Order } from '../../../src/data/types'
 import {
-  checkFindings, checkNote, FINDINGS_MAX, followUpQueue, followUpRefusal, followUpsOf,
-  NOTE_TEXT_MAX, NOTE_TITLE_MAX, researchQueue, researchRefusal,
+  checkFindings,
+  checkNote,
+  FINDINGS_MAX,
+  followUpQueue,
+  followUpRefusal,
+  followUpsOf,
+  NOTE_TEXT_MAX,
+  NOTE_TITLE_MAX,
+  researchQueue,
+  researchRefusal,
 } from '../../../src/lib/notes'
 import {
-  checkOrder, doneOrders, duplicateOrder, isLate, ORDER_CARRIER_MAX, ORDER_ITEM_MAX, ORDER_NOTES_MAX,
-  ORDER_NUMBER_MAX, ORDER_STATUSES, ORDER_STORE_MAX, ORDER_TRACKING_MAX, outstandingGroups, statusLabel,
-  trackingHref, type OrderFields, type OrderInput,
+  checkOrder,
+  doneOrders,
+  duplicateOrder,
+  isLate,
+  ORDER_CARRIER_MAX,
+  ORDER_ITEM_MAX,
+  ORDER_NOTES_MAX,
+  ORDER_NUMBER_MAX,
+  ORDER_STATUSES,
+  ORDER_STORE_MAX,
+  ORDER_TRACKING_MAX,
+  outstandingGroups,
+  statusLabel,
+  trackingHref,
+  type OrderFields,
+  type OrderInput,
 } from '../../../src/lib/orders'
 import { firstOnOrAfter, parseRule, pinRule, RepeatError, type RepeatFrom } from '../../../src/lib/repeat'
 import { CATEGORY_MAX, matchCategory } from '../../../src/lib/tasks'
 import { cleanTime, MAX_REMIND_BEFORE } from '../../../src/lib/taskTime'
 import { cleanWaitingOn, WAITING_ON_MAX } from '../../../src/lib/waiting'
 import {
-  bookHouse, createHouse, updateHouse, readHouse, houseAction, postponeHouse, recordHouseService,
-  SERVICE_FIELDS, HouseError, validateKeys,
+  bookHouse,
+  createHouse,
+  updateHouse,
+  readHouse,
+  houseAction,
+  postponeHouse,
+  recordHouseService,
+  SERVICE_FIELDS,
+  HouseError,
+  validateKeys,
 } from './house'
 import { readHomeProfile, saveHomeFact, saveVendor, type HomeFactStore, type VendorStore } from './homeProfile'
 import { HOME_FACT_AREA_MAX, HOME_FACT_LABEL_MAX, HOME_FACT_VALUE_MAX } from '../../../src/lib/homeFacts'
-import { VENDOR_EMAIL_MAX, VENDOR_NAME_MAX, VENDOR_NOTES_MAX, VENDOR_PHONE_MAX, VENDOR_SERVICES_MAX } from '../../../src/lib/vendors'
+import {
+  VENDOR_EMAIL_MAX,
+  VENDOR_NAME_MAX,
+  VENDOR_NOTES_MAX,
+  VENDOR_PHONE_MAX,
+  VENDOR_SERVICES_MAX,
+} from '../../../src/lib/vendors'
 import { DUE_SOON_DAYS } from '../../../src/lib/maintenance'
 import { BALANCE_MAX, formatMoney, SWING_FLOOR, SWING_SHARE } from '../../../src/lib/netWorth'
-import { getNetWorthTool, MONTHS_DEFAULT, MONTHS_MAX, NetWorthError, recordBalanceTool, type NetWorthStore } from './netWorth'
+import {
+  getNetWorthTool,
+  MONTHS_DEFAULT,
+  MONTHS_MAX,
+  NetWorthError,
+  recordBalanceTool,
+  type NetWorthStore,
+} from './netWorth'
 import type { MaintenanceStore } from '../../../src/lib/maintenanceStore'
 import { RateLimitError, type ToolScope } from '../agent-keys/policy'
 
@@ -54,8 +103,16 @@ export type TaskInput = {
 }
 
 type TaskView = {
-  id: string; title: string; due: string | null; dueTime: string | null; reminder: string | null
-  priority: Priority; source: string | null; note: string | null; category: string | null; repeat: string | null
+  id: string
+  title: string
+  due: string | null
+  dueTime: string | null
+  reminder: string | null
+  priority: Priority
+  source: string | null
+  note: string | null
+  category: string | null
+  repeat: string | null
 }
 
 export type TodaySnapshot = {
@@ -91,12 +148,23 @@ export type Store = {
   updateOrder(id: string, fields: OrderFields, status: { at?: string; by?: string }): Promise<Order>
   taskCategories(): Promise<string[]>
   getToday(date: string): Promise<TodaySnapshot>
-  publishBriefing(input: { title: string; html: string; source: string; category: BriefingCategory; key?: string }): Promise<{ id: string; replaced: boolean }>
+  publishBriefing(input: {
+    title: string
+    html: string
+    source: string
+    category: BriefingCategory
+    key?: string
+  }): Promise<{ id: string; replaced: boolean }>
 }
 
 export type HttpRequest = { method: string; headers: Record<string, string | undefined>; body: string }
 export type HttpResponse = { statusCode: number; headers: Record<string, string>; body: string }
-type JsonRpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> }
+type JsonRpcRequest = {
+  jsonrpc?: string
+  id?: string | number | null
+  method?: string
+  params?: Record<string, unknown>
+}
 
 const JSON_HEADERS = { 'content-type': 'application/json' }
 /** DynamoDB items are capped at 400 KB; this leaves room for the rest of the record. */
@@ -120,13 +188,20 @@ const str = (description?: string, extra?: Record<string, unknown>) => ({
 })
 const optStr = (description?: string) => ({ type: ['string', 'null'], ...(description ? { description } : {}) })
 const int = (minimum: number, maximum: number, description?: string) => ({
-  type: 'integer', minimum, maximum, ...(description ? { description } : {}),
+  type: 'integer',
+  minimum,
+  maximum,
+  ...(description ? { description } : {}),
 })
 const bool = (description?: string, extra?: Record<string, unknown>) => ({
-  type: 'boolean', ...(extra ?? {}), ...(description ? { description } : {}),
+  type: 'boolean',
+  ...(extra ?? {}),
+  ...(description ? { description } : {}),
 })
 const tool = (name: string, description: string, properties: Record<string, unknown> = {}, required?: string[]) => ({
-  name, description, inputSchema: obj(properties, required),
+  name,
+  description,
+  inputSchema: obj(properties, required),
 })
 
 const ORDER_PROPERTIES = {
@@ -139,7 +214,9 @@ const ORDER_PROPERTIES = {
   eta: str('Expected arrival, YYYY-MM-DD. For a window ("arriving Nov 18 - 20") this is the first day.'),
   eta_latest: str('Last day of an arrival window, YYYY-MM-DD. Needs eta.'),
   carrier: str(`e.g. UPS, USPS, FedEx, DHL, Amazon (max ${ORDER_CARRIER_MAX}).`),
-  tracking_number: str(`Max ${ORDER_TRACKING_MAX}. For UPS, USPS, FedEx and DHL the app makes the tracking link itself.`),
+  tracking_number: str(
+    `Max ${ORDER_TRACKING_MAX}. For UPS, USPS, FedEx and DHL the app makes the tracking link itself.`,
+  ),
   tracking_url: str('A tracking page, https. Give it when the carrier is not UPS, USPS, FedEx or DHL.'),
   order_number: str(`The store's order number (max ${ORDER_NUMBER_MAX}).`),
   order_url: str('The order on the store’s site, https.'),
@@ -147,28 +224,56 @@ const ORDER_PROPERTIES = {
 }
 
 const ORDER_ARGS: [string, keyof OrderFields][] = [
-  ['item', 'item'], ['store', 'store'], ['status', 'status'], ['eta', 'eta'], ['eta_latest', 'etaLatest'], ['carrier', 'carrier'],
-  ['tracking_number', 'tracking'], ['tracking_url', 'trackingUrl'], ['order_number', 'orderNumber'], ['order_url', 'orderUrl'], ['notes', 'notes'],
+  ['item', 'item'],
+  ['store', 'store'],
+  ['status', 'status'],
+  ['eta', 'eta'],
+  ['eta_latest', 'etaLatest'],
+  ['carrier', 'carrier'],
+  ['tracking_number', 'tracking'],
+  ['tracking_url', 'trackingUrl'],
+  ['order_number', 'orderNumber'],
+  ['order_url', 'orderUrl'],
+  ['notes', 'notes'],
 ]
 const ORDER_FIELDS = ORDER_ARGS.map(([, key]) => key)
 
 const orderView = (o: Order) => ({
-  id: o.id, item: o.item, store: o.store ?? null, status: o.status, statusLabel: statusLabel(o.status),
-  eta: o.eta ?? null, etaLatest: o.etaLatest ?? null, carrier: o.carrier ?? null, trackingNumber: o.tracking ?? null,
-  trackingUrl: trackingHref(o) ?? null, orderNumber: o.orderNumber ?? null, orderUrl: o.orderUrl ?? null,
-  notes: o.notes ?? null, addedBy: o.source ?? 'user', statusUpdatedAt: o.statusAt ?? null,
-  statusUpdatedBy: o.statusAt ? (o.statusBy ?? 'user') : null, createdAt: o.createdAt ?? null,
+  id: o.id,
+  item: o.item,
+  store: o.store ?? null,
+  status: o.status,
+  statusLabel: statusLabel(o.status),
+  eta: o.eta ?? null,
+  etaLatest: o.etaLatest ?? null,
+  carrier: o.carrier ?? null,
+  trackingNumber: o.tracking ?? null,
+  trackingUrl: trackingHref(o) ?? null,
+  orderNumber: o.orderNumber ?? null,
+  orderUrl: o.orderUrl ?? null,
+  notes: o.notes ?? null,
+  addedBy: o.source ?? 'user',
+  statusUpdatedAt: o.statusAt ?? null,
+  statusUpdatedBy: o.statusAt ? (o.statusBy ?? 'user') : null,
+  createdAt: o.createdAt ?? null,
 })
 
 const HOUSE_TAGS = {
-  type: 'array', items: str(),
-  description: 'Custom tags for this and future occurrences. Whitespace is normalized, blanks dropped and the first spelling kept for case-insensitive duplicates. On edit, omit to keep, send the full replacement list to add or remove tags, or [] to clear.',
+  type: 'array',
+  items: str(),
+  description:
+    'Custom tags for this and future occurrences. Whitespace is normalized, blanks dropped and the first spelling kept for case-insensitive duplicates. On edit, omit to keep, send the full replacement list to add or remove tags, or [] to clear.',
 }
 
 const SERVICE_PROPERTIES = {
   vendor_id: str('Who did it: a Vendor id from get_home_profile (its name is stored). Not with done_by.'),
-  done_by: optStr('Who did it, by name (max 200), for someone not in the Vendors; null = the user did it themselves. Not with vendor_id.'),
-  cost: { type: ['number', 'null'], description: 'What it cost in dollars, 0 to 1000000 with at most 2 decimal places; null clears it' },
+  done_by: optStr(
+    'Who did it, by name (max 200), for someone not in the Vendors; null = the user did it themselves. Not with vendor_id.',
+  ),
+  cost: {
+    type: ['number', 'null'],
+    description: 'What it cost in dollars, 0 to 1000000 with at most 2 decimal places; null clears it',
+  },
   visit_notes: optStr("Notes on this visit (max 5000), separate from the job's notes; null clears them"),
 }
 
@@ -182,11 +287,16 @@ const TOOLS = [
         {
           request_key: str(undefined, { pattern: DECISION_IDENTIFIER.source }),
           choices: {
-            type: 'array', minItems: MIN_CHOICES, maxItems: MAX_CHOICES,
-            items: obj({
-              id: str(undefined, { pattern: DECISION_IDENTIFIER.source }),
-              label: str('Plain text.', { minLength: 1, maxLength: MAX_LABEL_LENGTH }),
-            }, ['id', 'label']),
+            type: 'array',
+            minItems: MIN_CHOICES,
+            maxItems: MAX_CHOICES,
+            items: obj(
+              {
+                id: str(undefined, { pattern: DECISION_IDENTIFIER.source }),
+                label: str('Plain text.', { minLength: 1, maxLength: MAX_LABEL_LENGTH }),
+              },
+              ['id', 'label'],
+            ),
           },
           expires_at: str('Future ISO timestamp with Z or an offset, at most seven days away.'),
         },
@@ -195,8 +305,10 @@ const TOOLS = [
       ),
       date: str('YYYY-MM-DD. Defaults to today.'),
       links: {
-        type: 'array', maxItems: 3,
-        description: 'Optional buttons under the item that open a page or app, e.g. [{"label": "Open inbox", "url": "https://mail.google.com"}]. Labels are short (max 30 characters); URLs are https, http or mailto.',
+        type: 'array',
+        maxItems: 3,
+        description:
+          'Optional buttons under the item that open a page or app, e.g. [{"label": "Open inbox", "url": "https://mail.google.com"}]. Labels are short (max 30 characters); URLs are https, http or mailto.',
         items: obj({ label: str(), url: str() }, ['label', 'url']),
       },
     },
@@ -208,24 +320,48 @@ const TOOLS = [
     {
       title: str('What needs doing.'),
       due: str('YYYY-MM-DD. Omit for no due date.'),
-      due_time: str('Optional time it is due, "HH:MM" 24-hour in the user\'s timezone (America/New_York), e.g. "17:30". Needs `due`.'),
-      remind_minutes_before: int(0, MAX_REMIND_BEFORE, 'Optional push notification this many minutes before due_time (0 = at the time, 1440 = the day before). Needs due_time. Use this or remind_at, not both.'),
-      remind_at: str('Optional push notification at this "HH:MM" (24-hour) on the due date, e.g. "08:00". Needs due_time. Use this or remind_minutes_before, not both.'),
+      due_time: str(
+        'Optional time it is due, "HH:MM" 24-hour in the user\'s timezone (America/New_York), e.g. "17:30". Needs `due`.',
+      ),
+      remind_minutes_before: int(
+        0,
+        MAX_REMIND_BEFORE,
+        'Optional push notification this many minutes before due_time (0 = at the time, 1440 = the day before). Needs due_time. Use this or remind_at, not both.',
+      ),
+      remind_at: str(
+        'Optional push notification at this "HH:MM" (24-hour) on the due date, e.g. "08:00". Needs due_time. Use this or remind_minutes_before, not both.',
+      ),
       note: str('A few words shown under the title in lists, e.g. "3 emails" (max 100).'),
-      notes: str("Longer notes: details, steps, links (max 2000). Shown in the task's Notes. (Older name: description.)"),
+      notes: str(
+        "Longer notes: details, steps, links (max 2000). Shown in the task's Notes. (Older name: description.)",
+      ),
       priority: str('Defaults to normal.', { enum: ['low', 'normal', 'high'] }),
-      category: str(`Optional. One short category, e.g. "Home", "Work", "Errands" (at most ${CATEGORY_MAX} characters). Reuse an existing one from get_today's taskCategories when it fits; one that differs only in capitalisation is matched to the existing spelling.`),
-      repeat: str('Optional. How it repeats, in plain English ("every 2 weeks on Monday", "every month on the last Friday") or as an RFC 5545 RRULE ("FREQ=MONTHLY;BYDAY=-1FR", "FREQ=YEARLY;BYMONTH=5;BYDAY=2SU", "FREQ=DAILY;COUNT=10"). Daily, weekly, monthly or yearly; dates only, no times. Without `due`, the first occurrence from today is used.'),
-      repeat_from: str('"due" (default): a fixed schedule. "done": counted from when the user completes it, e.g. repeat "every 3 months" for an oil change.', { enum: ['due', 'done'] }),
-      waiting_on: str(`Optional. Adds the task as already started and waiting on someone else: who or what, e.g. "Mike" or "the insurer" (at most ${WAITING_ON_MAX} characters). Waiting tasks sit in the user's Waiting list instead of Today, with due-time reminders paused.`),
-      follow_up: str('Optional, with waiting_on: YYYY-MM-DD to follow up if nobody has got back by then. On that day the task comes back to Today and the user gets a notification.'),
+      category: str(
+        `Optional. One short category, e.g. "Home", "Work", "Errands" (at most ${CATEGORY_MAX} characters). Reuse an existing one from get_today's taskCategories when it fits; one that differs only in capitalisation is matched to the existing spelling.`,
+      ),
+      repeat: str(
+        'Optional. How it repeats, in plain English ("every 2 weeks on Monday", "every month on the last Friday") or as an RFC 5545 RRULE ("FREQ=MONTHLY;BYDAY=-1FR", "FREQ=YEARLY;BYMONTH=5;BYDAY=2SU", "FREQ=DAILY;COUNT=10"). Daily, weekly, monthly or yearly; dates only, no times. Without `due`, the first occurrence from today is used.',
+      ),
+      repeat_from: str(
+        '"due" (default): a fixed schedule. "done": counted from when the user completes it, e.g. repeat "every 3 months" for an oil change.',
+        { enum: ['due', 'done'] },
+      ),
+      waiting_on: str(
+        `Optional. Adds the task as already started and waiting on someone else: who or what, e.g. "Mike" or "the insurer" (at most ${WAITING_ON_MAX} characters). Waiting tasks sit in the user's Waiting list instead of Today, with due-time reminders paused.`,
+      ),
+      follow_up: str(
+        'Optional, with waiting_on: YYYY-MM-DD to follow up if nobody has got back by then. On that day the task comes back to Today and the user gets a notification.',
+      ),
     },
     ['title'],
   ),
   tool(
     'add_note',
     "Add a note to the Notes screen of the user's app: something worth keeping that isn't a task or a brief item, such as a reference, an idea, a summary of a thread, or details to look at later. Each note shows as its own card, tagged with your agent name, and stays until the user deletes it; the user can turn one into a task. Web addresses in the text become links.",
-    { text: str(`The note itself; line breaks are kept (max ${NOTE_TEXT_MAX} characters).`), title: str(`Optional short heading shown above the text (max ${NOTE_TITLE_MAX} characters).`) },
+    {
+      text: str(`The note itself; line breaks are kept (max ${NOTE_TEXT_MAX} characters).`),
+      title: str(`Optional short heading shown above the text (max ${NOTE_TITLE_MAX} characters).`),
+    },
     ['text'],
   ),
   tool(
@@ -238,7 +374,9 @@ const TOOLS = [
     {
       note_id: str("The note's id from get_research_requests."),
       findings: str('What you found (or your answer to the follow-up question), as plain text with line breaks.'),
-      follow_up_id: str('To answer a follow-up question from get_research_requests `followUps`: its id. Leave out when posting findings.'),
+      follow_up_id: str(
+        'To answer a follow-up question from get_research_requests `followUps`: its id. Leave out when posting findings.',
+      ),
     },
     ['note_id', 'findings'],
   ),
@@ -255,23 +393,36 @@ const TOOLS = [
   ),
   tool(
     'update_order',
-    "Change an order on the Orders screen, e.g. when a shipping or delivery email arrives: set status (shipped, out_for_delivery, delayed, arrived …), a new eta, or tracking details. Only the fields you pass change; pass \"\" (or null) to clear one, except item and status. Get the order_id from get_orders. A new status sends the user a push notification, so set it only when it really changed.",
+    'Change an order on the Orders screen, e.g. when a shipping or delivery email arrives: set status (shipped, out_for_delivery, delayed, arrived …), a new eta, or tracking details. Only the fields you pass change; pass "" (or null) to clear one, except item and status. Get the order_id from get_orders. A new status sends the user a push notification, so set it only when it really changed.',
     { order_id: str('The order’s id from get_orders.'), ...ORDER_PROPERTIES },
     ['order_id'],
   ),
   tool(
     'get_house',
     `Read House maintenance jobs, including current occurrence, schedule, archive state and retained service history. Each job returns saved tags in current.maintenanceTags and history[].maintenanceTags. Missing or empty means untagged. Use IDs from this result for changes. Each job has a \`status\` from its current occurrence's due date (today in the user's timezone): \`overdue\` (due before today; \`daysOverdue\` says by how many days), \`due_today\`, \`due_soon\` (due 1 to ${DUE_SOON_DAYS} days ahead, always that window), \`later\` (further out), or \`needs_scheduling\` (no due date yet: it is not overdue, so ask the user for a date instead of reminding them to do it). \`daysUntilDue\` counts days until a dated job is due (0 = today). A job whose next occurrence is waiting on a retry has \`pending: true\` and status null. Pass \`within_days\` to get only jobs that need attention: not archived and overdue, due today, due within that many days, needing scheduling, or pending a retry. Without it every job is returned, archived ones included. Each history entry carries \`service\`: \`{ doneBy, vendorId, cost, visitNotes }\` (doneBy is the name of who did it as stored then, or "user" when the user did it; vendorId the Vendor picked then, which may since have been removed; cost in dollars; null = not recorded). Change it with record_house_service. Each job also carries \`booking\` (its current occurrence's booking, null when none: \`{ state: "to_book" | "booked", booker: "agent" | "user", vendor: { id, name, phone } | null, appointment: { date, time } | null (set once booked: the due date and time), changedBy (the agent that last changed it, or "user" when the user did in the app), changedAt }\`; jobs whose booking has booker "agent" and state "to_book" are yours to book) and \`waiting\` (null, or \`{ on, since, followUp }\`: who it is waiting on, when that started and the day to follow up). Change them with book_house.`,
-    { within_days: int(0, 365, 'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.') },
+    {
+      within_days: int(
+        0,
+        365,
+        'Only jobs that are overdue, due within this many days, needing a date, or pending a retry (archived jobs left out). E.g. 14 for a weekly check.',
+      ),
+    },
   ),
   tool(
     'add_house',
     'Create a House maintenance job. Read get_house first to avoid duplicates. Frequency controls the units for interval; seasonal jobs use an anchor date.',
     {
-      title: str(), area: str(), who: str('DIY or Pro guidance'),
+      title: str(),
+      area: str(),
+      who: str('DIY or Pro guidance'),
       frequency: str(undefined, { enum: ['Monthly', 'Every 3 months', 'Yearly', 'Every few years', 'Spring', 'Fall'] }),
-      description: str('Instructions'), notes: str(), due: optStr(), last_done: optStr(),
-      interval: { type: ['integer', 'null'], description: 'Months for monthly jobs; years otherwise' }, anchor: optStr(), tags: HOUSE_TAGS,
+      description: str('Instructions'),
+      notes: str(),
+      due: optStr(),
+      last_done: optStr(),
+      interval: { type: ['integer', 'null'], description: 'Months for monthly jobs; years otherwise' },
+      anchor: optStr(),
+      tags: HOUSE_TAGS,
     },
     ['title', 'area', 'who', 'frequency'],
   ),
@@ -279,8 +430,16 @@ const TOOLS = [
     'update_house',
     'Update only supplied editable fields of a current House item. Use get_house first. Null clears dates or an optional interval; last_done is available only before history exists. who (DIY or Pro) changes who usually does the job: the current occurrence and the ones after it, never completed history.',
     {
-      id: str(), title: str(), description: str(), notes: str(), who: str(undefined, { enum: ['DIY', 'Pro'] }),
-      due: optStr(), last_done: optStr(), interval: { type: ['integer', 'null'] }, anchor: optStr(), tags: HOUSE_TAGS,
+      id: str(),
+      title: str(),
+      description: str(),
+      notes: str(),
+      who: str(undefined, { enum: ['DIY', 'Pro'] }),
+      due: optStr(),
+      last_done: optStr(),
+      interval: { type: ['integer', 'null'] },
+      anchor: optStr(),
+      tags: HOUSE_TAGS,
     },
     ['id'],
   ),
@@ -288,44 +447,63 @@ const TOOLS = [
     'house_action',
     "Complete a maintenance job using its exact current occurrence ID, undo a completion, archive, restore, or retry its next occurrence. Undo requires the exact completion ID. Completion dates cannot be in the future. complete also takes the visit's Service details, saved with the completion: who did it (vendor_id for a Vendor from get_home_profile, whose name is stored; or done_by with a name; done_by null = the user did it themselves), cost and visit_notes. Who did it left out defaults as in the app: the job's usual Vendor when the job is Pro, else the user. These fields are refused with any other action; use record_house_service to change them later.",
     {
-      id: str(), action: str(undefined, { enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }),
-      completed_on: str('Completion date YYYY-MM-DD; defaults to today'), ...SERVICE_PROPERTIES,
+      id: str(),
+      action: str(undefined, { enum: ['complete', 'undo', 'archive', 'restore', 'retry'] }),
+      completed_on: str('Completion date YYYY-MM-DD; defaults to today'),
+      ...SERVICE_PROPERTIES,
     },
     ['id', 'action'],
   ),
   tool(
     'postpone_house',
     "Postpone a House job: move its current occurrence's due date later without recording it as done. Give either days (1 to 365, counted from the current due date) or a date after the current due date. The anchor and repeat rule are unchanged, so the occurrence after it is scheduled as before. A job with no due date (set one with update_house) and an archived job are refused. `booking_cleared` says whether a booking was cleared.",
-    { id: str('The job ID or its current occurrence ID from get_house'), days: int(1, 365), date: str('New due date YYYY-MM-DD') },
+    {
+      id: str('The job ID or its current occurrence ID from get_house'),
+      days: int(1, 365),
+      date: str('New due date YYYY-MM-DD'),
+    },
     ['id'],
   ),
   tool(
     'get_home_profile',
-    "Read the user's Home profile: facts about their house (furnace filter size, water heater model and install year, whether there's a fireplace …), grouped by area (the same areas as House jobs). Each fact has its id, label, value, area and addedBy (the agent that added it, or \"user\"). Read this before guessing any equipment detail, size or model, and use the ids here to edit or remove a fact with save_home_fact. Also returns `vendors`: the companies and people the user hires, by name, each with id, name, phone, email, services (what they do), notes, addedBy and `jobs` (the House jobs that usually use it: id, title, archived). Use those ids with save_vendor.",
+    'Read the user\'s Home profile: facts about their house (furnace filter size, water heater model and install year, whether there\'s a fireplace …), grouped by area (the same areas as House jobs). Each fact has its id, label, value, area and addedBy (the agent that added it, or "user"). Read this before guessing any equipment detail, size or model, and use the ids here to edit or remove a fact with save_home_fact. Also returns `vendors`: the companies and people the user hires, by name, each with id, name, phone, email, services (what they do), notes, addedBy and `jobs` (the House jobs that usually use it: id, title, archived). Use those ids with save_vendor.',
   ),
   tool(
     'save_home_fact',
-    "Save a fact about the user's house to their Home profile (shown in House > Home, tagged with your agent name). Whenever the user states one (\"the furnace filter is 16x25x1\", \"we have a gas fireplace\"), save it so no one has to guess later. Read get_home_profile first. Without id: adds a fact (label, value and area all required). With id: edits that fact; only the fields you pass change. With id and remove: true: removes it. A fact with the same label in the same area (ignoring case) is refused with the existing fact's id: edit that one instead of adding a second.",
+    'Save a fact about the user\'s house to their Home profile (shown in House > Home, tagged with your agent name). Whenever the user states one ("the furnace filter is 16x25x1", "we have a gas fireplace"), save it so no one has to guess later. Read get_home_profile first. Without id: adds a fact (label, value and area all required). With id: edits that fact; only the fields you pass change. With id and remove: true: removes it. A fact with the same label in the same area (ignoring case) is refused with the existing fact\'s id: edit that one instead of adding a second.',
     {
       id: str('A fact id from get_home_profile, to edit or remove that fact. Leave out to add one.'),
       label: str(`What the fact is about, e.g. "Furnace filter size" (max ${HOME_FACT_LABEL_MAX} characters).`),
       value: str(`The fact, e.g. "16×25×1"; "Yes" or "No" for yes/no facts (max ${HOME_FACT_VALUE_MAX}).`),
-      area: str(`Where it's filed (max ${HOME_FACT_AREA_MAX}): a House job area from get_house when one fits, e.g. "Heating & cooling". An area that differs from an existing one only by case takes the existing spelling.`),
+      area: str(
+        `Where it's filed (max ${HOME_FACT_AREA_MAX}): a House job area from get_house when one fits, e.g. "Heating & cooling". An area that differs from an existing one only by case takes the existing spelling.`,
+      ),
       remove: bool('true with id (and nothing else) removes the fact.', { enum: [true] }),
     },
   ),
   tool(
     'save_vendor',
-    "Save a company or person the user hires for the house (a Vendor, shown in House > Home, tagged with your agent name) and say which House jobs usually use it. Whenever the user mentions one (\"Lawn Doctor does the lawn, 555-123-4567\"), save it. Read get_home_profile first: it lists the Vendors with their ids and jobs. Without id: adds a Vendor (name required). With id: edits it; only the fields you pass change, and \"\" or null clears an optional one. With id and remove: true: removes it and clears it from every job that used it. usual_for makes this the usual Vendor of those jobs (replacing any other); clear_usual_for takes it off those jobs. A Vendor with the same name (ignoring case) is refused with the existing Vendor's id: edit that one instead of adding a second.",
+    'Save a company or person the user hires for the house (a Vendor, shown in House > Home, tagged with your agent name) and say which House jobs usually use it. Whenever the user mentions one ("Lawn Doctor does the lawn, 555-123-4567"), save it. Read get_home_profile first: it lists the Vendors with their ids and jobs. Without id: adds a Vendor (name required). With id: edits it; only the fields you pass change, and "" or null clears an optional one. With id and remove: true: removes it and clears it from every job that used it. usual_for makes this the usual Vendor of those jobs (replacing any other); clear_usual_for takes it off those jobs. A Vendor with the same name (ignoring case) is refused with the existing Vendor\'s id: edit that one instead of adding a second.',
     {
       id: str('A Vendor id from get_home_profile, to edit or remove that Vendor. Leave out to add one.'),
       name: str(`The company or person, e.g. "Lawn Doctor" (max ${VENDOR_NAME_MAX} characters).`),
-      phone: optStr(`A phone number, e.g. "(555) 123-4567", optionally with an extension "x12" (max ${VENDOR_PHONE_MAX}).`),
+      phone: optStr(
+        `A phone number, e.g. "(555) 123-4567", optionally with an extension "x12" (max ${VENDOR_PHONE_MAX}).`,
+      ),
       email: optStr(`An email address (max ${VENDOR_EMAIL_MAX}).`),
       services: optStr(`What they do, e.g. "Lawn care, aeration" (max ${VENDOR_SERVICES_MAX}).`),
       notes: optStr(`Anything else worth keeping (max ${VENDOR_NOTES_MAX}).`),
-      usual_for: { type: 'array', items: str(), description: 'House job ids (or their current occurrence ids) from get_house to make this their usual Vendor.' },
-      clear_usual_for: { type: 'array', items: str(), description: 'House job ids whose usual Vendor is this one, to clear it. Jobs that use a different Vendor are left alone.' },
+      usual_for: {
+        type: 'array',
+        items: str(),
+        description: 'House job ids (or their current occurrence ids) from get_house to make this their usual Vendor.',
+      },
+      clear_usual_for: {
+        type: 'array',
+        items: str(),
+        description:
+          'House job ids whose usual Vendor is this one, to clear it. Jobs that use a different Vendor are left alone.',
+      },
       remove: bool('true with id (and nothing else) removes the Vendor.', { enum: [true] }),
     },
   ),
@@ -337,7 +515,7 @@ const TOOLS = [
   ),
   tool(
     'book_house',
-    "Track booking a House job (its current occurrence) with a Vendor. Mark a job to_book only after the user has said yes to booking it: before that, record nothing (no \"needs approval\" state). state to_book: someone needs to arrange it; booker (\"agent\" = you are arranging it, the default; \"user\" = the user is), vendor_id (a Vendor from get_home_profile; left out keeps the booked Vendor, else the job's usual Vendor; null = none), and optionally waiting_on (who you are waiting to hear back from, e.g. the Vendor's name, max 60; null = no longer waiting) with follow_up (YYYY-MM-DD, the day to chase it; needs waiting_on), all saved in one write. state booked: the appointment is arranged; date (YYYY-MM-DD, today or later) and time (HH:MM, 24-hour, the user's timezone) are required and become the job's due date and time; booking ends any waiting; vendor_id and booker as for to_book. state clear: removes the booking and its time, keeping the date. A booker left out is you. Every change records you as who last changed it (booking.changedBy). Archived jobs, unknown Vendors and past appointment dates are refused. Moving a booked job's date (postpone_house, update_house due) clears the booking. Returns the job, with `booking` and `waiting` as in get_house.",
+    'Track booking a House job (its current occurrence) with a Vendor. Mark a job to_book only after the user has said yes to booking it: before that, record nothing (no "needs approval" state). state to_book: someone needs to arrange it; booker ("agent" = you are arranging it, the default; "user" = the user is), vendor_id (a Vendor from get_home_profile; left out keeps the booked Vendor, else the job\'s usual Vendor; null = none), and optionally waiting_on (who you are waiting to hear back from, e.g. the Vendor\'s name, max 60; null = no longer waiting) with follow_up (YYYY-MM-DD, the day to chase it; needs waiting_on), all saved in one write. state booked: the appointment is arranged; date (YYYY-MM-DD, today or later) and time (HH:MM, 24-hour, the user\'s timezone) are required and become the job\'s due date and time; booking ends any waiting; vendor_id and booker as for to_book. state clear: removes the booking and its time, keeping the date. A booker left out is you. Every change records you as who last changed it (booking.changedBy). Archived jobs, unknown Vendors and past appointment dates are refused. Moving a booked job\'s date (postpone_house, update_house due) clears the booking. Returns the job, with `booking` and `waiting` as in get_house.',
     {
       id: str('The job ID or its current occurrence ID from get_house'),
       state: str(undefined, { enum: ['to_book', 'booked', 'clear'] }),
@@ -365,7 +543,9 @@ const TOOLS = [
         "Which tab the briefing goes under: news (current events, markets), film (movies, trailers, box office), social (social media trends, X), personal (the user's own life: money, health, family, plans).",
         { enum: BRIEFING_CATEGORIES.map((c) => c.id) },
       ),
-      key: str('Optional. Publishing again with the same key replaces that briefing instead of adding another, e.g. "news-2026-10-21-evening".'),
+      key: str(
+        'Optional. Publishing again with the same key replaces that briefing instead of adding another, e.g. "news-2026-10-21-evening".',
+      ),
     },
     ['html', 'category'],
   ),
@@ -374,7 +554,10 @@ const TOOLS = [
     `Record the balance of one of the user's Net worth accounts (investment, bank, the house, a loan or mortgage) on a day, tagged with your agent name. Record only a figure the user gave you or one you read from a statement, never an estimate. Call it with no arguments first: that records nothing and lists the open accounts (id, name, kind, heldAt, lastUpdated = the date of the latest balance or null for none yet, outOfDate). It never shows amounts. To record, pass account (an id from that list, or the name exactly, ignoring case), amount in dollars (a debt as the positive amount owed) and optionally date (default today). One balance per account per day: recording again that day replaces it (the result says replaced). An amount more than ${SWING_SHARE * 100}% and more than ${formatMoney(SWING_FLOOR)} away from the account's balance around that date is refused as a likely typo; if the user confirms the figure, send the same call again with confirm: true. A closed account (not in the list) is refused for days on or after its closing day, but its name still records a balance for an earlier day, to fill in its history. This tool can't add, rename, close or delete accounts: the user does that in the app.`,
     {
       account: str('An account id from the list, or its name exactly (ignoring case), e.g. "Fidelity 401k".'),
-      amount: { type: ['number', 'string'], description: `Dollars, 0 to ${BALANCE_MAX.toLocaleString('en-US')}, at most 2 decimal places, e.g. 268400.5 or "$268,400.50". A debt is entered as the positive amount owed.` },
+      amount: {
+        type: ['number', 'string'],
+        description: `Dollars, 0 to ${BALANCE_MAX.toLocaleString('en-US')}, at most 2 decimal places, e.g. 268400.5 or "$268,400.50". A debt is entered as the positive amount owed.`,
+      },
       date: str('YYYY-MM-DD, today or earlier (e.g. a statement date). Defaults to today.'),
       confirm: bool('true to record an amount the swing check refused, once the user has confirmed it.'),
     },
@@ -390,9 +573,21 @@ const TOOLS = [
 ]
 
 const ENTITIES: Record<string, string> = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
-  mdash: '—', ndash: '–', middot: '·', bull: '•', hellip: '…',
-  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  mdash: '—',
+  ndash: '–',
+  middot: '·',
+  bull: '•',
+  hellip: '…',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
 }
 
 function decodeEntities(value: string): string {
@@ -421,7 +616,8 @@ class ToolError extends Error {}
 
 function priority(value: unknown): Priority | undefined {
   if (value === undefined || value === null || value === '') return undefined
-  if (value !== 'low' && value !== 'normal' && value !== 'high') throw new ToolError('priority must be low, normal or high')
+  if (value !== 'low' && value !== 'normal' && value !== 'high')
+    throw new ToolError('priority must be low, normal or high')
   return value
 }
 
@@ -450,7 +646,8 @@ function links(value: unknown): BriefLink[] | undefined {
       return v.trim()
     }
     const href = req(url, 'url', 2000)
-    if (!/^(https?:\/\/|mailto:)\S+$/i.test(href)) throw new ToolError(`links[${i}].url must start with https://, http:// or mailto:`)
+    if (!/^(https?:\/\/|mailto:)\S+$/i.test(href))
+      throw new ToolError(`links[${i}].url must start with https://, http:// or mailto:`)
     return { label: req(label, 'label', 30), url: href }
   })
 }
@@ -461,7 +658,10 @@ function date(value: unknown, field: string): string | undefined {
   return value
 }
 
-function timeAndReminder(args: Record<string, unknown>, due: string | undefined): Pick<TaskInput, 'dueTime' | 'remindBefore' | 'remindAt'> {
+function timeAndReminder(
+  args: Record<string, unknown>,
+  due: string | undefined,
+): Pick<TaskInput, 'dueTime' | 'remindBefore' | 'remindAt'> {
   const given = (v: unknown) => v !== undefined && v !== null && v !== ''
   if (!given(args.due_time)) {
     if (given(args.remind_minutes_before) || given(args.remind_at)) throw new ToolError('A reminder needs due_time')
@@ -470,7 +670,8 @@ function timeAndReminder(args: Record<string, unknown>, due: string | undefined)
   const dueTime = cleanTime(args.due_time)
   if (!dueTime) throw new ToolError('due_time must be "HH:MM" in 24-hour time, e.g. "17:30"')
   if (!due) throw new ToolError('due_time needs due (the date)')
-  if (given(args.remind_minutes_before) && given(args.remind_at)) throw new ToolError('Give remind_minutes_before or remind_at, not both')
+  if (given(args.remind_minutes_before) && given(args.remind_at))
+    throw new ToolError('Give remind_minutes_before or remind_at, not both')
   if (given(args.remind_minutes_before)) {
     const m = args.remind_minutes_before
     if (typeof m !== 'number' || !Number.isInteger(m) || m < 0 || m > MAX_REMIND_BEFORE) {
@@ -486,7 +687,11 @@ function timeAndReminder(args: Record<string, unknown>, due: string | undefined)
   return { dueTime }
 }
 
-function repeat(args: Record<string, unknown>, due: string | undefined, today: string): Pick<TaskInput, 'repeat' | 'repeatFrom' | 'due'> {
+function repeat(
+  args: Record<string, unknown>,
+  due: string | undefined,
+  today: string,
+): Pick<TaskInput, 'repeat' | 'repeatFrom' | 'due'> {
   const given = text(args.repeat, 'repeat', 500, false)
   const from = args.repeat_from ?? 'due'
   if (from !== 'due' && from !== 'done') throw new ToolError('repeat_from must be due or done')
@@ -513,8 +718,10 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
     return { id, fields }
   }
   switch (name) {
-    case 'get_house': return readHouse(store.maintenance, args, store.today(), await store.vendors.list())
-    case 'add_house': return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
+    case 'get_house':
+      return readHouse(store.maintenance, args, store.today(), await store.vendors.list())
+    case 'add_house':
+      return { job: await createHouse(store.maintenance, args, store.today(), agent.name) }
     case 'update_house': {
       const { id, fields } = idAndRest()
       return { job: await updateHouse(store.maintenance, id, fields, store.today(), await store.vendors.list()) }
@@ -523,9 +730,20 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
       validateKeys(args, ['id', 'action', 'completed_on', ...SERVICE_FIELDS])
       const id = text(args.id, 'id', 200, true)!
       const action = text(args.action, 'action', 30, true)!
-      if (args.completed_on !== undefined && action !== 'complete') throw new ToolError('completed_on is only valid for complete')
+      if (args.completed_on !== undefined && action !== 'complete')
+        throw new ToolError('completed_on is only valid for complete')
       const { id: _id, action: _action, completed_on: _on, ...service } = args
-      return { job: await houseAction(store.maintenance, id, action, date(args.completed_on, 'completed_on'), store.today(), await store.vendors.list(), service) }
+      return {
+        job: await houseAction(
+          store.maintenance,
+          id,
+          action,
+          date(args.completed_on, 'completed_on'),
+          store.today(),
+          await store.vendors.list(),
+          service,
+        ),
+      }
     }
     case 'record_house_service': {
       const { id, fields } = idAndRest()
@@ -533,33 +751,57 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
     }
     case 'book_house': {
       const { id, fields } = idAndRest()
-      return { job: await bookHouse(store.maintenance, id, fields, store.today(), await store.vendors.list(), agent.name) }
+      return {
+        job: await bookHouse(store.maintenance, id, fields, store.today(), await store.vendors.list(), agent.name),
+      }
     }
     case 'postpone_house': {
       const { id, fields } = idAndRest()
-      const { job, bookingCleared } = await postponeHouse(store.maintenance, id, fields, store.today(), await store.vendors.list())
+      const { job, bookingCleared } = await postponeHouse(
+        store.maintenance,
+        id,
+        fields,
+        store.today(),
+        await store.vendors.list(),
+      )
       return { job, booking_cleared: bookingCleared }
     }
-    case 'get_home_profile': return readHomeProfile(store.homeFacts, store.vendors, store.maintenance, args)
-    case 'save_home_fact': return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
-    case 'save_vendor': return saveVendor(store.vendors, store.maintenance, args, agent.name)
-    case 'record_balance': return recordBalanceTool(store.netWorth, args, store.today(), agent.name)
-    case 'get_net_worth': return getNetWorthTool(store.netWorth, args, store.today())
+    case 'get_home_profile':
+      return readHomeProfile(store.homeFacts, store.vendors, store.maintenance, args)
+    case 'save_home_fact':
+      return saveHomeFact(store.homeFacts, store.maintenance, args, agent.name)
+    case 'save_vendor':
+      return saveVendor(store.vendors, store.maintenance, args, agent.name)
+    case 'record_balance':
+      return recordBalanceTool(store.netWorth, args, store.today(), agent.name)
+    case 'get_net_worth':
+      return getNetWorthTool(store.netWorth, args, store.today())
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const requestDate = date(args.date, 'date')
       if (args.decision !== undefined) {
-        if (!agent.scopes.includes('get_today')) throw new ToolError('A decision requires both add_summary and get_today')
-        if (Object.keys(args).some(key => !['text', 'links', 'date', 'decision'].includes(key))) {
+        if (!agent.scopes.includes('get_today'))
+          throw new ToolError('A decision requires both add_summary and get_today')
+        if (Object.keys(args).some((key) => !['text', 'links', 'date', 'decision'].includes(key))) {
           throw new ToolError('Only text, links and date may accompany a decision')
         }
         const request = decisionRequest(args.decision)
         return postDecision(store.decisions, {
-          ...request, id: agent.decisionId(request.requestKey), requestDate, source: agent.name, text: summaryText, links: links(args.links),
+          ...request,
+          id: agent.decisionId(request.requestKey),
+          requestDate,
+          source: agent.name,
+          text: summaryText,
+          links: links(args.links),
         })
       }
       const day = requestDate ?? store.today()
-      const { id } = await store.addSummary({ date: day, source: agent.name, text: summaryText, links: links(args.links) })
+      const { id } = await store.addSummary({
+        date: day,
+        source: agent.name,
+        text: summaryText,
+        links: links(args.links),
+      })
       return { id, date: day, source: agent.name }
     }
     case 'add_task': {
@@ -581,14 +823,16 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
       if (waitingOn) Object.assign(input, { waitingOn: cleanWaitingOn(waitingOn), followUp })
       const { id } = await store.addTask({ ...input, source: agent.name })
       return {
-        id, source: agent.name,
+        id,
+        source: agent.name,
         ...(input.category ? { category: input.category } : {}),
         ...(input.waitingOn ? { waitingOn: input.waitingOn } : {}),
       }
     }
     case 'add_note': {
       if (args.text !== undefined && typeof args.text !== 'string') throw new ToolError('text must be a string')
-      if (args.title !== undefined && args.title !== null && typeof args.title !== 'string') throw new ToolError('title must be a string')
+      if (args.title !== undefined && args.title !== null && typeof args.title !== 'string')
+        throw new ToolError('title must be a string')
       const note = checkNote({ title: args.title as string | undefined, text: args.text as string | undefined })
       if (!note.ok) throw new ToolError(note.error)
       const { id } = await store.addNote({ title: note.title, text: note.text, source: agent.name })
@@ -599,10 +843,24 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
       const asked = [...new Set(followUps.filter((f) => !f.answer).map((f) => f.noteId))]
       const askedNotes = (await Promise.all(asked.map((id) => store.getNote(id)))).filter((n): n is Note => n !== null)
       return {
-        notes: researchQueue(notes).map((n) => ({ id: n.id, title: n.title ?? null, text: n.text, addedBy: n.source ?? 'user', createdAt: n.createdAt ?? null })),
+        notes: researchQueue(notes).map((n) => ({
+          id: n.id,
+          title: n.title ?? null,
+          text: n.text,
+          addedBy: n.source ?? 'user',
+          createdAt: n.createdAt ?? null,
+        })),
         followUps: followUpQueue(askedNotes, followUps).map(({ followUp, note }) => ({
-          id: followUp.id, noteId: note.id, question: followUp.question, askedAt: followUp.createdAt ?? null,
-          note: { title: note.title ?? null, text: note.text, findings: note.findings ?? null, findingsBy: note.researchSource ?? null },
+          id: followUp.id,
+          noteId: note.id,
+          question: followUp.question,
+          askedAt: followUp.createdAt ?? null,
+          note: {
+            title: note.title ?? null,
+            text: note.text,
+            findings: note.findings ?? null,
+            findingsBy: note.researchSource ?? null,
+          },
           earlier: followUpsOf(note.id, followUps)
             .filter((f) => f.answer && (f.createdAt ?? '') <= (followUp.createdAt ?? ''))
             .map((f) => ({ question: f.question, answer: f.answer!, answeredBy: f.answeredBy ?? null })),
@@ -634,7 +892,9 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
       const today = store.today()
       return {
         today,
-        outstanding: outstandingGroups(all).flatMap((g) => g.orders).map((o) => ({ ...orderView(o), late: isLate(o, today) })),
+        outstanding: outstandingGroups(all)
+          .flatMap((g) => g.orders)
+          .map((o) => ({ ...orderView(o), late: isLate(o, today) })),
         ...(args.include_done ? { done: doneOrders(all).slice(0, 50).map(orderView) } : {}),
       }
     }
@@ -645,9 +905,16 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
       if (!check.ok) throw new ToolError(check.error)
       const existing = duplicateOrder(await store.listOrders(), check.fields)
       if (existing) {
-        throw new ToolError(`That order is already tracked (order_id ${existing.id}, ${statusLabel(existing.status).toLowerCase()}). Use update_order with that order_id to change it.`)
+        throw new ToolError(
+          `That order is already tracked (order_id ${existing.id}, ${statusLabel(existing.status).toLowerCase()}). Use update_order with that order_id to change it.`,
+        )
       }
-      const { id } = await store.addOrder({ ...check.fields, source: agent.name, statusAt: new Date().toISOString(), statusBy: agent.name })
+      const { id } = await store.addOrder({
+        ...check.fields,
+        source: agent.name,
+        statusAt: new Date().toISOString(),
+        statusBy: agent.name,
+      })
       return { id, source: agent.name, status: check.fields.status }
     }
     case 'update_order': {
@@ -659,32 +926,46 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
       if (!given.length) throw new ToolError('Nothing to change: pass at least one field')
       for (const [arg, key] of given) {
         const value = args[arg]
-        if ((key === 'item' || key === 'status') && (value === null || value === '')) throw new ToolError(`${arg} can't be cleared`)
+        if ((key === 'item' || key === 'status') && (value === null || value === ''))
+          throw new ToolError(`${arg} can't be cleared`)
         merged[key] = value === null ? undefined : value
       }
       if ('eta' in args && !merged.eta && !('eta_latest' in args)) merged.etaLatest = undefined
       const check = checkOrder(merged)
       if (!check.ok) throw new ToolError(check.error)
-      const status = check.fields.status !== order.status
-        ? { at: new Date().toISOString(), by: agent.name }
-        : { at: order.statusAt, by: order.statusBy }
+      const status =
+        check.fields.status !== order.status
+          ? { at: new Date().toISOString(), by: agent.name }
+          : { at: order.statusAt, by: order.statusBy }
       return { order: orderView(await store.updateOrder(id, check.fields, status)) }
     }
     case 'get_today': {
-      const [snapshot, rows] = await Promise.all([store.getToday(date(args.date, 'date') ?? store.today()), store.decisions.list()])
+      const [snapshot, rows] = await Promise.all([
+        store.getToday(date(args.date, 'date') ?? store.today()),
+        store.decisions.list(),
+      ])
       return { ...snapshot, decisions: agentDecisions(rows, agent.decisionId) }
     }
     case 'publish_briefing': {
       if (typeof args.html !== 'string' || !args.html.trim()) throw new ToolError('html is required')
       const bytes = new TextEncoder().encode(args.html).length
       if (bytes > MAX_BRIEFING_BYTES) {
-        throw new ToolError(`html is ${Math.ceil(bytes / 1000)} KB; the limit is ${MAX_BRIEFING_BYTES / 1000} KB. Shrink it (smaller or fewer embedded images, less inline data) and try again.`)
+        throw new ToolError(
+          `html is ${Math.ceil(bytes / 1000)} KB; the limit is ${MAX_BRIEFING_BYTES / 1000} KB. Shrink it (smaller or fewer embedded images, less inline data) and try again.`,
+        )
       }
       const title = text(args.title, 'title', 200, false) ?? htmlTitle(args.html)?.slice(0, 200) ?? 'Briefing'
       const key = text(args.key, 'key', 100, false)
       const category = typeof args.category === 'string' ? args.category.trim().toLowerCase() : ''
-      if (!isBriefingCategory(category)) throw new ToolError(`category is required: one of ${BRIEFING_CATEGORIES.map((c) => c.id).join(', ')}`)
-      const { id, replaced } = await store.publishBriefing({ title, html: args.html, source: agent.name, category, key })
+      if (!isBriefingCategory(category))
+        throw new ToolError(`category is required: one of ${BRIEFING_CATEGORIES.map((c) => c.id).join(', ')}`)
+      const { id, replaced } = await store.publishBriefing({
+        title,
+        html: args.html,
+        source: agent.name,
+        category,
+        key,
+      })
       return { id, title, category, replaced }
     }
     default:
@@ -693,9 +974,15 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
 }
 
 const rpcResult = (id: JsonRpcRequest['id'], result: unknown) => ({ jsonrpc: '2.0', id, result })
-const rpcError = (id: JsonRpcRequest['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } })
+const rpcError = (id: JsonRpcRequest['id'], code: number, message: string) => ({
+  jsonrpc: '2.0',
+  id: id ?? null,
+  error: { code, message },
+})
 const json = (statusCode: number, body: unknown, extra: Record<string, string> = {}): HttpResponse => ({
-  statusCode, headers: { ...JSON_HEADERS, ...extra }, body: JSON.stringify(body),
+  statusCode,
+  headers: { ...JSON_HEADERS, ...extra },
+  body: JSON.stringify(body),
 })
 
 async function handleMessage(store: Store, agent: Caller, msg: JsonRpcRequest): Promise<unknown | null> {
@@ -703,7 +990,8 @@ async function handleMessage(store: Store, agent: Caller, msg: JsonRpcRequest): 
   switch (msg.method) {
     case 'initialize': {
       const requested = msg.params?.protocolVersion
-      const version = typeof requested === 'string' && PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0]
+      const version =
+        typeof requested === 'string' && PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0]
       return rpcResult(msg.id, {
         protocolVersion: version,
         capabilities: { tools: { listChanged: false } },
@@ -711,25 +999,39 @@ async function handleMessage(store: Store, agent: Caller, msg: JsonRpcRequest): 
         instructions: `You are connected as ${agent.name}. Items you add are tagged with that name.`,
       })
     }
-    case 'ping': return rpcResult(msg.id, {})
-    case 'tools/list': return rpcResult(msg.id, { tools: TOOLS.filter((t) => agent.scopes.includes(t.name as ToolScope)) })
+    case 'ping':
+      return rpcResult(msg.id, {})
+    case 'tools/list':
+      return rpcResult(msg.id, { tools: TOOLS.filter((t) => agent.scopes.includes(t.name as ToolScope)) })
     case 'tools/call': {
       const name = msg.params?.name
       if (typeof name !== 'string') return rpcError(msg.id, -32602, 'Missing tool name')
       if (!TOOLS.some((t) => t.name === name)) return rpcError(msg.id, -32602, `Unknown tool: ${name}`)
-      if (!agent.scopes.includes(name as ToolScope)) return rpcError(msg.id, -32602, 'This key does not allow that tool')
+      if (!agent.scopes.includes(name as ToolScope))
+        return rpcError(msg.id, -32602, 'This key does not allow that tool')
       const args = msg.params?.arguments === undefined ? {} : msg.params.arguments
       if (!isRecord(args)) return rpcError(msg.id, -32602, 'Tool arguments must be an object')
       try {
         const result = await callTool(store, agent, name, args)
-        return rpcResult(msg.id, { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result })
+        return rpcResult(msg.id, {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+          structuredContent: result,
+        })
       } catch (err) {
-        const readable = err instanceof DecisionError || err instanceof ToolError || err instanceof HouseError || err instanceof NetWorthError
+        const readable =
+          err instanceof DecisionError ||
+          err instanceof ToolError ||
+          err instanceof HouseError ||
+          err instanceof NetWorthError
         if (!readable) {
-          if (name === 'get_today' || (name === 'add_summary' && args.decision !== undefined)) console.error('Tool call failed', name)
+          if (name === 'get_today' || (name === 'add_summary' && args.decision !== undefined))
+            console.error('Tool call failed', name)
           else console.error('Tool call failed', name, err)
         }
-        return rpcResult(msg.id, { content: [{ type: 'text', text: readable ? err.message : 'Internal error' }], isError: true })
+        return rpcResult(msg.id, {
+          content: [{ type: 'text', text: readable ? err.message : 'Internal error' }],
+          isError: true,
+        })
       }
     }
     default:
@@ -743,22 +1045,36 @@ export async function handleRequest(store: Store, req: HttpRequest): Promise<Htt
   try {
     agent = token ? await store.authenticate(token) : null
   } catch (err) {
-    if (err instanceof RateLimitError) return json(429, { error: 'Too many requests' }, { 'retry-after': String(err.retryAfter) })
+    if (err instanceof RateLimitError)
+      return json(429, { error: 'Too many requests' }, { 'retry-after': String(err.retryAfter) })
     return json(503, { error: 'Authentication temporarily unavailable' })
   }
   if (!agent || !token) return json(401, { error: 'Unauthorized' }, { 'www-authenticate': 'Bearer' })
   if (req.method !== 'POST') return json(405, { error: 'Method not allowed' }, { allow: 'POST' })
-  if (new TextEncoder().encode(req.body).length > MAX_REQUEST_BYTES) return json(413, { error: 'Request body too large' })
+  if (new TextEncoder().encode(req.body).length > MAX_REQUEST_BYTES)
+    return json(413, { error: 'Request body too large' })
 
   let parsed: unknown
-  try { parsed = JSON.parse(req.body) } catch { return json(400, rpcError(null, -32700, 'Parse error')) }
+  try {
+    parsed = JSON.parse(req.body)
+  } catch {
+    return json(400, rpcError(null, -32700, 'Parse error'))
+  }
 
   const batch = Array.isArray(parsed)
   const messages = (batch ? parsed : [parsed]) as JsonRpcRequest[]
-  if (messages.length === 0 || messages.length > MAX_BATCH_MESSAGES || messages.some((m) =>
-    !isRecord(m) || m.jsonrpc !== '2.0' || typeof m.method !== 'string' ||
-    (m.params !== undefined && !isRecord(m.params)) ||
-    (m.id !== undefined && m.id !== null && typeof m.id !== 'string' && typeof m.id !== 'number'))) {
+  if (
+    messages.length === 0 ||
+    messages.length > MAX_BATCH_MESSAGES ||
+    messages.some(
+      (m) =>
+        !isRecord(m) ||
+        m.jsonrpc !== '2.0' ||
+        typeof m.method !== 'string' ||
+        (m.params !== undefined && !isRecord(m.params)) ||
+        (m.id !== undefined && m.id !== null && typeof m.id !== 'string' && typeof m.id !== 'number'),
+    )
+  ) {
     return json(400, rpcError(null, -32600, 'Invalid Request'))
   }
 

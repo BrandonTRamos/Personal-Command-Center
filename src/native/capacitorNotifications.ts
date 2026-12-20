@@ -19,7 +19,11 @@ export function capacitorNotifications(): NativeNotifications {
       const added = plugin.addListener('tap', listener)
       // A listener that couldn't be added has nothing to remove.
       added.catch(() => {})
-      return () => void added.then((handle) => handle.remove(), () => {})
+      return () =>
+        void added.then(
+          (handle) => handle.remove(),
+          () => {},
+        )
     },
     setBadge: (options) => plugin.setBadge(options),
     removeDelivered: () => plugin.removeDelivered(),

@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   for (const failure of ['full', 'blocked', 'ignored']) {
     const { page } = await open({ width: 375, before: offlineReload })
-    await page.evaluate(failure => {
+    await page.evaluate((failure) => {
       const set = Storage.prototype.setItem
       Storage.prototype.setItem = function (name, value) {
         if (!name.startsWith('cc-data-decisionCheck')) return set.call(this, name, value)
@@ -59,22 +59,27 @@ await withDemo('current', async open => {
     if (width < 900) await picker.getByRole('button', { name: 'Cancel snooze' }).tap()
     else {
       await page.keyboard.press('Tab')
-      assert.ok(await hour.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'))
+      assert.ok(
+        await hour.evaluate((el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'),
+      )
       await page.keyboard.press('Escape')
-      assert.ok(await snooze.evaluate(el => el === document.activeElement))
+      assert.ok(await snooze.evaluate((el) => el === document.activeElement))
     }
     assert.equal(await picker.count(), 0)
     assert.equal(await buttons.count(), 3)
     assert.equal(await question.getByRole('link').count(), 2)
-    assert.equal(await question.getByRole('link', { name: 'Review the inspection estimate' }).getAttribute('href'),
-      'https://example.org/inspection')
+    assert.equal(
+      await question.getByRole('link', { name: 'Review the inspection estimate' }).getAttribute('href'),
+      'https://example.org/inspection',
+    )
     const labels = await buttons.allTextContents()
     assert.deepEqual(labels, [
       'Tuesday morning, with the full furnace and thermostat check',
-      'Friday afternoon, with the same inspection', 'Skip this visit',
+      'Friday afternoon, with the same inspection',
+      'Skip this visit',
     ])
     for (const el of await question.locator('a, button').all()) {
-      assert.ok(await el.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+      assert.ok(await el.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
       const box = await el.boundingBox()
       assert.ok(box.x >= 0 && box.x + box.width <= width)
     }
@@ -86,7 +91,10 @@ await withDemo('current', async open => {
       bottom = box.y + box.height
     }
     // Exercise actual link activation, intercepting navigation before it leaves the demo.
-    await question.getByRole('link').first().evaluate(el => el.addEventListener('click', e => e.preventDefault()))
+    await question
+      .getByRole('link')
+      .first()
+      .evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()))
     await question.getByRole('link').first().click()
     assert.equal(await buttons.count(), 3)
     assert.match(await brief.innerText(), /Daycare pickup.*Which inspection.*Spending is/s)
@@ -100,10 +108,15 @@ await withDemo('current', async open => {
     else {
       await buttons.first().focus()
       await page.keyboard.press('Tab')
-      assert.ok(await friday.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'))
+      assert.ok(
+        await friday.evaluate((el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'),
+      )
       await page.keyboard.press('Enter')
     }
-    await brief.getByRole('status').filter({ hasText: 'Answer saved · ' + labels[1] }).waitFor({ timeout: 3000 })
+    await brief
+      .getByRole('status')
+      .filter({ hasText: 'Answer saved · ' + labels[1] })
+      .waitFor({ timeout: 3000 })
     assert.equal(await question.count(), 0)
     assert.match(await brief.textContent(), /All clear.*5 done/s)
     await brief.getByRole('button', { name: 'Undo' }).click()
@@ -124,7 +137,9 @@ await withDemo('current', async open => {
     else {
       await question.getByRole('link').last().focus()
       await page.keyboard.press('Tab')
-      assert.ok(await dismiss.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'))
+      assert.ok(
+        await dismiss.evaluate((el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'),
+      )
       await page.keyboard.press('Space')
     }
     await brief.getByRole('status').filter({ hasText: 'Question dismissed' }).waitFor({ timeout: 3000 })
@@ -137,12 +152,12 @@ await withDemo('current', async open => {
     await page.reload()
     await page.locator('#splash').waitFor({ state: 'detached' })
     const skip = question.getByRole('button', { name: 'Skip this visit' })
-    await skip.evaluate(el => el.scrollIntoView({ block: 'center' }))
-    const scroll = () => brief.evaluate(el => el.closest('.screen, .dt-main').scrollTop)
+    await skip.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const scroll = () => brief.evaluate((el) => el.closest('.screen, .dt-main').scrollTop)
     const position = await scroll()
     await skip.click()
     await visibleFeedback(brief.getByRole('status').filter({ hasText: 'Answer saved · Skip this visit' }))
-    assert.ok(Math.abs(await scroll() - position) < 2, 'confirmation preserves the scroll position')
+    assert.ok(Math.abs((await scroll()) - position) < 2, 'confirmation preserves the scroll position')
     await page.screenshot({ path: `.superpowers/decisions/confirmed-${width}.png` })
     assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
     console.log(width, 'question, local deadline, links, dismissal, Skip, counts, Undo and reload passed')
@@ -155,17 +170,25 @@ await withDemo('current', async open => {
     const question = brief.getByRole('article', { name: 'Which delivery?' })
     const porch = question.getByRole('button', { name: 'Front porch' })
     const link = question.getByRole('link', { name: 'i', exact: true })
-    await link.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await link.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const box = await link.boundingBox()
     assert.ok(box.width >= 44 && box.height >= 44, JSON.stringify(box))
-    assert.ok(await link.evaluate(el => {
-      const target = el.getBoundingClientRect()
-      return [...el.closest('article').querySelectorAll('button, a')].every(other => {
-        const r = other.getBoundingClientRect()
-        return el === other || r.bottom < target.top || r.top > target.bottom || r.left > target.right || r.right < target.left
-      })
-    }))
-    await porch.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    assert.ok(
+      await link.evaluate((el) => {
+        const target = el.getBoundingClientRect()
+        return [...el.closest('article').querySelectorAll('button, a')].every((other) => {
+          const r = other.getBoundingClientRect()
+          return (
+            el === other ||
+            r.bottom < target.top ||
+            r.top > target.bottom ||
+            r.left > target.right ||
+            r.right < target.left
+          )
+        })
+      }),
+    )
+    await porch.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await porch.click()
     await question.getByRole('status').filter({ hasText: 'Saving answer' }).waitFor()
     for (const choice of await question.getByRole('button').all()) assert.ok(await choice.isDisabled())
@@ -183,10 +206,18 @@ await withDemo('current', async open => {
     await porch.click()
     await question.getByRole('status').waitFor()
     // The other device saved Front desk before this tap reached the server.
-    await page.evaluate(() => window.finishAnswer({ data: {
-      id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1, choiceId: 'desk',
-      answeredAt: '2026-12-11T14:40:00.000Z', expired: false,
-    } }))
+    await page.evaluate(() =>
+      window.finishAnswer({
+        data: {
+          id: 'fictional',
+          createdAt: '2026-12-11T13:00:00.000Z',
+          revision: 1,
+          choiceId: 'desk',
+          answeredAt: '2026-12-11T14:40:00.000Z',
+          expired: false,
+        },
+      }),
+    )
     await visibleFeedback(brief.getByRole('status').filter({ hasText: 'Already answered · Front desk' }))
     assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
     await page.waitForTimeout(700)
@@ -204,7 +235,9 @@ await withDemo('current', async open => {
     const brief = page.getByRole('region', { name: 'Your brief' })
     const question = brief.getByRole('article', { name: 'Which delivery?' })
     const dismiss = question.getByRole('button', { name: 'Dismiss', exact: true })
-    await page.evaluate(() => { window.reconnected = true })
+    await page.evaluate(() => {
+      window.reconnected = true
+    })
     await dismiss.click()
     await question.getByRole('status').filter({ hasText: 'Dismissing' }).waitFor()
     for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
@@ -217,10 +250,17 @@ await withDemo('current', async open => {
     if (width < 900) await dismiss.tap()
     else await question.getByRole('button', { name: 'Front desk' }).click()
     await question.getByRole('status').waitFor()
-    await page.evaluate(() => window.finishAnswer({ data: {
-      id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1,
-      dismissedAt: '2026-12-11T14:40:00.000Z', expired: false,
-    } }))
+    await page.evaluate(() =>
+      window.finishAnswer({
+        data: {
+          id: 'fictional',
+          createdAt: '2026-12-11T13:00:00.000Z',
+          revision: 1,
+          dismissedAt: '2026-12-11T14:40:00.000Z',
+          expired: false,
+        },
+      }),
+    )
     const message = width < 900 ? 'Question dismissed' : 'Question already dismissed'
     await brief.getByRole('status').filter({ hasText: message }).waitFor({ timeout: 3000 })
     assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
@@ -243,10 +283,17 @@ await withDemo('current', async open => {
     await question.getByRole('button', { name: 'For an hour' }).click()
     await question.getByRole('status').filter({ hasText: 'Snoozing' }).waitFor()
     for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
-    await page.evaluate(() => window.finishAnswer({ data: {
-      id: 'fictional', createdAt: '2026-12-11T13:00:00.000Z', revision: 1,
-      snoozedUntil: '2026-12-11T15:41:00.000Z', expired: false,
-    } }))
+    await page.evaluate(() =>
+      window.finishAnswer({
+        data: {
+          id: 'fictional',
+          createdAt: '2026-12-11T13:00:00.000Z',
+          revision: 1,
+          snoozedUntil: '2026-12-11T15:41:00.000Z',
+          expired: false,
+        },
+      }),
+    )
     await brief.getByRole('status').filter({ hasText: 'Snoozed until 10:41 AM' }).waitFor()
     await page.waitForTimeout(700)
     await page.reload()
@@ -263,13 +310,16 @@ await withDemo('current', async open => {
 
   {
     const { page } = await open({ width: 1216 })
-    const tab = name => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true })
+    const tab = (name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true })
     await tab('House').click()
     await page.getByRole('button', { name: 'Import 27 maintenance items' }).click()
     const bookings = page.getByRole('button').filter({ hasText: /Booked ·|House agent booking/ })
-    await bookings.filter({ hasText: /Booked ·.*9 AM/ }).first().waitFor()
+    await bookings
+      .filter({ hasText: /Booked ·.*9 AM/ })
+      .first()
+      .waitFor()
     const original = await bookings.allInnerTexts()
-    assert.ok(original.some(text => text.includes('House agent booking')))
+    assert.ok(original.some((text) => text.includes('House agent booking')))
     await bookings.filter({ hasText: 'House agent booking' }).first().click()
     await page.getByText('Booking & waiting', { exact: true }).click()
     const vendor = page.getByRole('region', { name: 'Booking', exact: true })
@@ -277,9 +327,15 @@ await withDemo('current', async open => {
     await page.keyboard.press('Escape')
     await tab('Today').click()
     await page.getByRole('button', { name: /Friday afternoon, with the same inspection/ }).click()
-    await page.getByRole('status').filter({ hasText: /Answer saved · Friday/ }).waitFor()
+    await page
+      .getByRole('status')
+      .filter({ hasText: /Answer saved · Friday/ })
+      .waitFor()
     await tab('House').click()
-    await bookings.filter({ hasText: /Booked ·.*9 AM/ }).first().waitFor()
+    await bookings
+      .filter({ hasText: /Booked ·.*9 AM/ })
+      .first()
+      .waitFor()
     assert.deepEqual(await bookings.allInnerTexts(), original)
     await bookings.filter({ hasText: 'House agent booking' }).first().click()
     await page.getByText('Booking & waiting', { exact: true }).click()
@@ -305,14 +361,15 @@ await withDemo('current', async open => {
 // Supply a fictional synced row to the live brief, then disconnect on reload.
 // Only the saved copy can supply the question on the second load.
 async function offlineReload(page) {
-  await page.route(/\/src\/lib\/use(Summaries|Decisions)\.ts$/, async route => {
+  await page.route(/\/src\/lib\/use(Summaries|Decisions)\.ts$/, async (route) => {
     const response = await route.fetch()
     const body = (await response.text()).replace('/src/lib/backend.ts', '/demo-decisions.js')
     await route.fulfill({ response, body })
   })
-  await page.route('**/demo-decisions.js', route => route.fulfill({
-    contentType: 'application/javascript',
-    body: `
+  await page.route('**/demo-decisions.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `
       import { resumeDataCache } from '/src/lib/dataCache.ts'
       resumeDataCache()
       const online = !sessionStorage.getItem('feed-read')
@@ -332,7 +389,8 @@ async function offlineReload(page) {
         choices: [{ id: 'porch', label: 'Front porch' }, { id: 'desk', label: 'Front desk' }],
       }]) } }
     `,
-  }))
+    }),
+  )
 }
 
 async function visibleFeedback(message) {
@@ -340,8 +398,11 @@ async function visibleFeedback(message) {
   const box = await message.boundingBox()
   const { width, height } = message.page().viewportSize()
   assert.ok(box.y >= 0 && box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width, JSON.stringify(box))
-  assert.ok(await message.evaluate(el => {
-    const { left, top, width, height } = el.getBoundingClientRect()
-    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
-  }), 'feedback must be unobscured')
+  assert.ok(
+    await message.evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+    }),
+    'feedback must be unobscured',
+  )
 }

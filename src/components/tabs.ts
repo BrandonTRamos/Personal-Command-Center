@@ -1,4 +1,15 @@
-import { CalendarIcon, CheckSquareIcon, HomeIcon, MoreIcon, NewspaperIcon, NotesIcon, PackageIcon, ServerIcon, TrendIcon, WrenchIcon } from './Icons'
+import {
+  CalendarIcon,
+  CheckSquareIcon,
+  HomeIcon,
+  MoreIcon,
+  NewspaperIcon,
+  NotesIcon,
+  PackageIcon,
+  ServerIcon,
+  TrendIcon,
+  WrenchIcon,
+} from './Icons'
 
 export type Tab = 'today' | 'calendar' | 'tasks' | 'house' | 'briefings'
 

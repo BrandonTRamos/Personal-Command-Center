@@ -1,10 +1,21 @@
 import { DEPLOY_CHANGE } from './amplify'
 
 export type InstanceRecord = {
-  id: string; region: string; name: string | null; instanceType: string | null; state: string
-  systemStatus: string | null; instanceStatus: string | null; publicIp: string | null; privateIp: string | null
-  launchedAt: string | null; platform: string | null; zone: string | null
-  controllable: boolean; elasticIp: boolean; autoScalingGroup: string | null
+  id: string
+  region: string
+  name: string | null
+  instanceType: string | null
+  state: string
+  systemStatus: string | null
+  instanceStatus: string | null
+  publicIp: string | null
+  privateIp: string | null
+  launchedAt: string | null
+  platform: string | null
+  zone: string | null
+  controllable: boolean
+  elasticIp: boolean
+  autoScalingGroup: string | null
 }
 
 export const CONTROL_TAG = 'command-center:control'
@@ -14,38 +25,81 @@ const tagValue = (tags: Tags, key: string) => tags?.find((t) => t.Key === key)?.
 export const isControlTagged = (tags: Tags) => tagValue(tags, CONTROL_TAG)?.toLowerCase() === 'true'
 
 export type ApiInstance = {
-  InstanceId?: string; InstanceType?: string; State?: { Name?: string }
-  Tags?: { Key?: string; Value?: string }[]; PublicIpAddress?: string; PrivateIpAddress?: string
-  LaunchTime?: Date | string; PlatformDetails?: string; Placement?: { AvailabilityZone?: string }
+  InstanceId?: string
+  InstanceType?: string
+  State?: { Name?: string }
+  Tags?: { Key?: string; Value?: string }[]
+  PublicIpAddress?: string
+  PrivateIpAddress?: string
+  LaunchTime?: Date | string
+  PlatformDetails?: string
+  Placement?: { AvailabilityZone?: string }
   NetworkInterfaces?: { Association?: { PublicIp?: string; IpOwnerId?: string } }[]
 }
-export type ApiStatus = { InstanceId?: string; SystemStatus?: { Status?: string }; InstanceStatus?: { Status?: string } }
+export type ApiStatus = {
+  InstanceId?: string
+  SystemStatus?: { Status?: string }
+  InstanceStatus?: { Status?: string }
+}
 
 function hasElasticIp(inst: ApiInstance): boolean {
-  return !!inst.PublicIpAddress && !!inst.NetworkInterfaces?.some(({ Association: a }) => a?.PublicIp === inst.PublicIpAddress && !!a?.IpOwnerId && a.IpOwnerId !== 'amazon')
+  return (
+    !!inst.PublicIpAddress &&
+    !!inst.NetworkInterfaces?.some(
+      ({ Association: a }) => a?.PublicIp === inst.PublicIpAddress && !!a?.IpOwnerId && a.IpOwnerId !== 'amazon',
+    )
+  )
 }
 
 export function toInstanceRecord(region: string, inst: ApiInstance, status?: ApiStatus): InstanceRecord | null {
   if (!inst.InstanceId) return null
   const launched = inst.LaunchTime ? new Date(inst.LaunchTime) : null
   return {
-    id: inst.InstanceId, region, name: tagValue(inst.Tags, 'Name'), instanceType: inst.InstanceType ?? null,
-    state: inst.State?.Name ?? 'unknown', systemStatus: status?.SystemStatus?.Status ?? null, instanceStatus: status?.InstanceStatus?.Status ?? null,
-    publicIp: inst.PublicIpAddress ?? null, privateIp: inst.PrivateIpAddress ?? null,
+    id: inst.InstanceId,
+    region,
+    name: tagValue(inst.Tags, 'Name'),
+    instanceType: inst.InstanceType ?? null,
+    state: inst.State?.Name ?? 'unknown',
+    systemStatus: status?.SystemStatus?.Status ?? null,
+    instanceStatus: status?.InstanceStatus?.Status ?? null,
+    publicIp: inst.PublicIpAddress ?? null,
+    privateIp: inst.PrivateIpAddress ?? null,
     launchedAt: launched && !Number.isNaN(launched.getTime()) ? launched.toISOString() : null,
-    platform: inst.PlatformDetails ?? null, zone: inst.Placement?.AvailabilityZone ?? null,
-    controllable: isControlTagged(inst.Tags), elasticIp: hasElasticIp(inst), autoScalingGroup: tagValue(inst.Tags, ASG_TAG),
+    platform: inst.PlatformDetails ?? null,
+    zone: inst.Placement?.AvailabilityZone ?? null,
+    controllable: isControlTagged(inst.Tags),
+    elasticIp: hasElasticIp(inst),
+    autoScalingGroup: tagValue(inst.Tags, ASG_TAG),
   }
 }
 
-export function regionInstances(region: string, reservations: { Instances?: ApiInstance[] }[], statuses: ApiStatus[]): InstanceRecord[] {
+export function regionInstances(
+  region: string,
+  reservations: { Instances?: ApiInstance[] }[],
+  statuses: ApiStatus[],
+): InstanceRecord[] {
   const byId = new Map(statuses.map((s) => [s.InstanceId, s]))
-  return reservations.flatMap((r) => r.Instances ?? []).map((i) => toInstanceRecord(region, i, byId.get(i.InstanceId))).filter((r): r is InstanceRecord => r !== null)
+  return reservations
+    .flatMap((r) => r.Instances ?? [])
+    .map((i) => toInstanceRecord(region, i, byId.get(i.InstanceId)))
+    .filter((r): r is InstanceRecord => r !== null)
 }
 
 const FIELDS: (keyof InstanceRecord)[] = [
-  'region', 'name', 'instanceType', 'state', 'systemStatus', 'instanceStatus', 'publicIp',
-  'privateIp', 'launchedAt', 'platform', 'zone', 'controllable', 'elasticIp', 'autoScalingGroup',
+  'region',
+  'name',
+  'instanceType',
+  'state',
+  'systemStatus',
+  'instanceStatus',
+  'publicIp',
+  'privateIp',
+  'launchedAt',
+  'platform',
+  'zone',
+  'controllable',
+  'elasticIp',
+  'autoScalingGroup',
 ]
 const FLAGS = new Set<keyof InstanceRecord>(['controllable', 'elasticIp'])
 type StoredRow = { id: string } & { [K in keyof InstanceRecord]?: InstanceRecord[K] | null }
@@ -60,7 +114,12 @@ export function fromStored(row: StoredRow): InstanceRecord {
 
 export const sameInstance = (a: InstanceRecord, b: InstanceRecord) => FIELDS.every((f) => a[f] === b[f])
 
-export function diffRecords<T extends { id: string; region: string }>(stored: T[], fresh: T[], checked: Iterable<string>, same: (a: T, b: T) => boolean) {
+export function diffRecords<T extends { id: string; region: string }>(
+  stored: T[],
+  fresh: T[],
+  checked: Iterable<string>,
+  same: (a: T, b: T) => boolean,
+) {
   const regions = new Set(checked)
   const old = new Map(stored.map((r) => [r.id, r]))
   const seen = new Set(fresh.map((r) => r.id))
@@ -75,14 +134,19 @@ export const diffInstances = (stored: InstanceRecord[], fresh: InstanceRecord[],
 
 export type Ec2Action = 'start' | 'stop' | 'reboot'
 export const EC2_ACTIONS: Ec2Action[] = ['start', 'stop', 'reboot']
-export const actionsFor = (state: string): Ec2Action[] => (state === 'stopped' ? ['start'] : state === 'running' ? ['stop', 'reboot'] : [])
+export const actionsFor = (state: string): Ec2Action[] =>
+  state === 'stopped' ? ['start'] : state === 'running' ? ['stop', 'reboot'] : []
 export const STATE_AFTER: Record<Ec2Action, string> = { start: 'pending', stop: 'stopping', reboot: 'running' }
 
 const INSTANCE_ID = /^i-[0-9a-f]{8,17}$/
 const REGION = /^[a-z]{2}(-[a-z]+)+-\d$/
 export type ControlRequest = { action: Ec2Action; instanceId: string; region: string }
 
-export function controlRequest(args: { action?: unknown; instanceId?: unknown; region?: unknown }): ControlRequest | { error: string } {
+export function controlRequest(args: {
+  action?: unknown
+  instanceId?: unknown
+  region?: unknown
+}): ControlRequest | { error: string } {
   const { action, instanceId, region } = args
   if (typeof action !== 'string' || !EC2_ACTIONS.includes(action as Ec2Action)) return { error: 'Unknown action.' }
   if (typeof instanceId !== 'string' || !INSTANCE_ID.test(instanceId)) return { error: 'Not an instance id.' }
@@ -118,13 +182,18 @@ export const STATE_CHANGE = 'EC2 Instance State-change Notification'
 export function triggerOf(event: unknown): Trigger {
   const e = (event ?? {}) as {
     arguments?: { costs?: boolean | null; action?: unknown; instanceId?: unknown; region?: unknown }
-    info?: { fieldName?: string }; fieldName?: string; 'detail-type'?: string; region?: string
+    info?: { fieldName?: string }
+    fieldName?: string
+    'detail-type'?: string
+    region?: string
     detail?: { 'instance-id'?: string; appId?: string }
   }
   const field = e.info?.fieldName ?? e.fieldName
   if (field === 'controlEc2') return { kind: 'control', args: e.arguments ?? {} }
   if (field || e.arguments) return { kind: 'check', costs: e.arguments?.costs === true }
-  if (e['detail-type'] === STATE_CHANGE && e.detail?.['instance-id'] && e.region) return { kind: 'state-change', instanceId: e.detail['instance-id'], region: e.region }
-  if (e['detail-type'] === DEPLOY_CHANGE && e.detail?.appId && e.region) return { kind: 'deploy-change', appId: e.detail.appId, region: e.region }
+  if (e['detail-type'] === STATE_CHANGE && e.detail?.['instance-id'] && e.region)
+    return { kind: 'state-change', instanceId: e.detail['instance-id'], region: e.region }
+  if (e['detail-type'] === DEPLOY_CHANGE && e.detail?.appId && e.region)
+    return { kind: 'deploy-change', appId: e.detail.appId, region: e.region }
   return { kind: 'schedule' }
 }

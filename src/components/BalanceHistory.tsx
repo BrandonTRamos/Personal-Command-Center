@@ -19,7 +19,16 @@ type Props = {
 
 const SHOWN = 5
 
-export function BalanceHistory({ account, accounts, balances, holdings = [], today, hidden = false, onBalance, onDelete }: Props) {
+export function BalanceHistory({
+  account,
+  accounts,
+  balances,
+  holdings = [],
+  today,
+  hidden = false,
+  onBalance,
+  onDelete,
+}: Props) {
   const history = balanceHistory(account.id, balances)
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(false)
@@ -29,7 +38,7 @@ export function BalanceHistory({ account, accounts, balances, holdings = [], tod
     <section className="balance-history" aria-label="Balance history">
       <h3 className="field-label">Balance history</h3>
       <ul className="balance-history-list">
-        {shown.map(b =>
+        {shown.map((b) =>
           open === b.id ? (
             <BalanceEditor
               key={b.id}
@@ -39,20 +48,34 @@ export function BalanceHistory({ account, accounts, balances, holdings = [], tod
               holdings={holdings}
               today={today}
               hidden={hidden}
-              onSave={(saved, replaces, removes) => { if (removes) onDelete(removes); onBalance(saved, replaces); setOpen(null) }}
-              onDelete={() => { onDelete(b); setOpen(null) }}
+              onSave={(saved, replaces, removes) => {
+                if (removes) onDelete(removes)
+                onBalance(saved, replaces)
+                setOpen(null)
+              }}
+              onDelete={() => {
+                onDelete(b)
+                setOpen(null)
+              }}
               onCancel={() => setOpen(null)}
             />
           ) : (
             <li key={b.id}>
-              <button type="button" className="balance-entry"
+              <button
+                type="button"
+                className="balance-entry"
                 aria-label={`${chartDay(b.date, today)}, ${hidden ? 'amount hidden' : formatMoney(b.amount)}, by ${recordedBy(b)}. Edit`}
-                onClick={() => setOpen(b.id)}>
+                onClick={() => setOpen(b.id)}
+              >
                 <span className="balance-entry-text">
                   <span className="balance-entry-date">{chartDay(b.date, today)}</span>
-                  <span className="balance-entry-by">{holdingsFor(b, holdings, balances) ? `${recordedBy(b)} · Holdings` : recordedBy(b)}</span>
+                  <span className="balance-entry-by">
+                    {holdingsFor(b, holdings, balances) ? `${recordedBy(b)} · Holdings` : recordedBy(b)}
+                  </span>
                 </span>
-                <span className="balance-entry-amount" aria-hidden="true">{shownMoney(b.amount, hidden)}</span>
+                <span className="balance-entry-amount" aria-hidden="true">
+                  {shownMoney(b.amount, hidden)}
+                </span>
               </button>
             </li>
           ),
@@ -79,7 +102,17 @@ type EditorProps = {
   onCancel: () => void
 }
 
-function BalanceEditor({ balance, accounts, balances, holdings, today, hidden, onSave, onDelete, onCancel }: EditorProps) {
+function BalanceEditor({
+  balance,
+  accounts,
+  balances,
+  holdings,
+  today,
+  hidden,
+  onSave,
+  onDelete,
+  onCancel,
+}: EditorProps) {
   const id = useId()
   // With amounts hidden the box starts empty, and left empty keeps the amount (so only the day can be changed).
   const [amount, setAmount] = useState(hidden ? '' : formatMoney(balance.amount).replace('$', ''))
@@ -89,31 +122,68 @@ function BalanceEditor({ balance, accounts, balances, holdings, today, hidden, o
   const clash = result.ok && result.removes && result.replaces
   const kept = holdingsFor(balance, holdings, balances)
   const warning = correctionWarning(balance, holdings, balances)
-  const save = () => { if (result.ok) onSave(result.balance, result.replaces, result.removes) }
+  const save = () => {
+    if (result.ok) onSave(result.balance, result.replaces, result.removes)
+  }
   // The editor sits inside the sheet's form: Enter saves this entry, not the whole sheet.
-  const enter = (e: KeyboardEvent) => { if (e.key !== 'Enter') return; e.preventDefault(); save() }
+  const enter = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    save()
+  }
   return (
     <li className="balance-editor" aria-label={`Edit the ${chartDay(balance.date, today)} balance`}>
       {kept && <HoldingsList heading={`Holdings · ${chartDay(kept.date, today)}`} lines={holdingLines(kept, hidden)} />}
-      {warning && <p className="field-hint account-warning" role="note">{warning}</p>}
+      {warning && (
+        <p className="field-hint account-warning" role="note">
+          {warning}
+        </p>
+      )}
       <div className="balance-editor-fields">
         <label className="field-label" htmlFor={`${id}-amount`}>
           Amount
-          <input id={`${id}-amount`} className="field" inputMode="decimal" autoComplete="off"
-            placeholder={hidden ? 'Unchanged' : undefined} value={amount} onChange={e => setAmount(e.target.value)} onKeyDown={enter} autoFocus />
+          <input
+            id={`${id}-amount`}
+            className="field"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={hidden ? 'Unchanged' : undefined}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            onKeyDown={enter}
+            autoFocus
+          />
         </label>
         <label className="field-label" htmlFor={`${id}-date`}>
           Date
-          <input id={`${id}-date`} className="field" type="date" max={today} value={date} onChange={e => setDate(e.target.value)} onKeyDown={enter} />
+          <input
+            id={`${id}-date`}
+            className="field"
+            type="date"
+            max={today}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            onKeyDown={enter}
+          />
         </label>
       </div>
-      {!result.ok && <p className="field-hint account-error" role="alert">{result.error}</p>}
+      {!result.ok && (
+        <p className="field-hint account-error" role="alert">
+          {result.error}
+        </p>
+      )}
       {clash && <p className="field-hint">{replacesText(result.replaces!, today, hidden, holdings, balances)}</p>}
       <div className="balance-editor-actions">
-        <button type="button" className="btn danger-outline" onClick={onDelete}>Delete</button>
+        <button type="button" className="btn danger-outline" onClick={onDelete}>
+          Delete
+        </button>
         <span className="balance-editor-spacer" />
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn primary" onClick={save}>Save</button>
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="btn primary" onClick={save}>
+          Save
+        </button>
       </div>
     </li>
   )

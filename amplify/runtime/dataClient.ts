@@ -34,7 +34,11 @@ export function iamMaintenanceStore(client: DataClient) {
     get: (id) => client.models.Task.get({ id }),
     list: (nextToken) => client.models.Task.list({ limit: PAGE_SIZE, nextToken }),
     create: ({ createdAt: _c, updatedAt: _u, ...fields }) => client.models.Task.create(fields),
-    update: (id, patch, expected) => expected ? maintenanceMutation(mutate, 'update', id, patch, expected) : client.models.Task.update({ ...taskUpdateFields(patch), id }),
-    remove: (id, expected) => expected ? maintenanceMutation(mutate, 'delete', id, {}, expected) : client.models.Task.delete({ id }),
+    update: (id, patch, expected) =>
+      expected
+        ? maintenanceMutation(mutate, 'update', id, patch, expected)
+        : client.models.Task.update({ ...taskUpdateFields(patch), id }),
+    remove: (id, expected) =>
+      expected ? maintenanceMutation(mutate, 'delete', id, {}, expected) : client.models.Task.delete({ id }),
   })
 }

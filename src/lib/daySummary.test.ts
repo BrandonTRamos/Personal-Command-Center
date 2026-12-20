@@ -19,7 +19,7 @@ describe('day summary', () => {
   const afternoon = new Date(2026, 10, 10, 13, 40)
 
   it('preserves the original order for tied future starts and prefers the last tied running event', () => {
-    const events = ['first', 'second'].map(id => event({ id, start: 810, end: 855 }))
+    const events = ['first', 'second'].map((id) => event({ id, start: 810, end: 855 }))
     expect(upNext(events, '2026-11-10', new Date(2026, 10, 10, 13))?.event.id).toBe('first')
     expect(upNext(events, '2026-11-10', afternoon)?.event.id).toBe('second')
   })
@@ -56,7 +56,11 @@ describe('day summary', () => {
   it('treats the after-midnight part of a late event as on now, counting down to its real end', () => {
     const span = { startsAt: new Date(2026, 10, 9, 22).toISOString(), endsAt: new Date(2026, 10, 10, 2).toISOString() }
     const late = event({ id: 'late', start: 0, end: 120, span })
-    expect(upNext([late], '2026-11-10', new Date(2026, 10, 10, 1, 15))).toMatchObject({ event: { id: 'late' }, now: true, minutes: 45 })
+    expect(upNext([late], '2026-11-10', new Date(2026, 10, 10, 1, 15))).toMatchObject({
+      event: { id: 'late' },
+      now: true,
+      minutes: 45,
+    })
     const trip = event({ id: 'trip', date: '2026-11-09', start: 22 * 60, end: 1440, span })
     expect(upNext([trip], '2026-11-09', new Date(2026, 10, 9, 23))).toMatchObject({ now: true, minutes: 180 })
   })
@@ -66,21 +70,46 @@ describe('day summary', () => {
     const middle = event({ id: 'trip', start: 0, end: 1440, span })
     const meeting = event({ id: 'call', start: 15 * 60, end: 16 * 60 })
     // 1:40 PM Tuesday to 11 AM Wednesday.
-    expect(upNext([middle, meeting], '2026-11-10', afternoon)).toMatchObject({ event: { id: 'trip' }, now: true, minutes: 21 * 60 + 20 })
-    expect(upNext([middle, meeting], '2026-11-10', new Date(2026, 10, 10, 15, 30))).toMatchObject({ event: { id: 'call' }, now: true, minutes: 30 })
-    expect(upNext([middle], '2026-11-10', new Date(2026, 10, 10, 7))).toMatchObject({ event: { id: 'trip' }, now: true })
+    expect(upNext([middle, meeting], '2026-11-10', afternoon)).toMatchObject({
+      event: { id: 'trip' },
+      now: true,
+      minutes: 21 * 60 + 20,
+    })
+    expect(upNext([middle, meeting], '2026-11-10', new Date(2026, 10, 10, 15, 30))).toMatchObject({
+      event: { id: 'call' },
+      now: true,
+      minutes: 30,
+    })
+    expect(upNext([middle], '2026-11-10', new Date(2026, 10, 10, 7))).toMatchObject({
+      event: { id: 'trip' },
+      now: true,
+    })
   })
 
   it('names the first event to start on a day, skipping the rest of an earlier one', () => {
     const span = { startsAt: new Date(2026, 10, 9, 22).toISOString(), endsAt: new Date(2026, 10, 10, 2).toISOString() }
-    const events = [event({ id: 'allday', allDay: true }), event({ id: 'late', start: 0, end: 120, span }), event({ id: 'call', start: 600, end: 660 })]
+    const events = [
+      event({ id: 'allday', allDay: true }),
+      event({ id: 'late', start: 0, end: 120, span }),
+      event({ id: 'call', start: 600, end: 660 }),
+    ]
     expect(firstToStart(events)?.id).toBe('call')
     expect(firstToStart(events.slice(0, 2))).toBeUndefined()
   })
 
   it('spots out-of-office blocks on the work calendar', () => {
     const ooo = (title: string, o: Partial<CalendarEvent> = {}) => isOutOfOffice(event({ title, ...o }))
-    const yes = ['OOO', 'ooo', 'Brandon - OOO', 'OOO: vacation', 'OOF', 'PTO', 'Out of office', 'Out of the Office', 'out-of-office']
+    const yes = [
+      'OOO',
+      'ooo',
+      'Brandon - OOO',
+      'OOO: vacation',
+      'OOF',
+      'PTO',
+      'Out of office',
+      'Out of the Office',
+      'out-of-office',
+    ]
     for (const t of yes) expect(ooo(t)).toBe(true)
     for (const t of ['Zoom call', 'Foood truck', 'Office hours', 'Outcome review', 'Laptop']) expect(ooo(t)).toBe(false)
     expect(ooo('OOO', { calendar: 'Personal' })).toBe(false)
@@ -104,6 +133,8 @@ describe('upNextMeta', () => {
   })
 
   it('names the calendar once when the place says the same, ignoring case and spacing', () => {
-    expect(upNextMeta(event({ time: '2:00 – 2:45 PM', calendar: 'Work', where: ' work ' }))).toBe('2:00 – 2:45 PM · Work')
+    expect(upNextMeta(event({ time: '2:00 – 2:45 PM', calendar: 'Work', where: ' work ' }))).toBe(
+      '2:00 – 2:45 PM · Work',
+    )
   })
 })

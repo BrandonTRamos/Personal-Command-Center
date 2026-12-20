@@ -1,9 +1,19 @@
 import { useState, type SubmitEvent } from 'react'
 import type { Order, OrderStatus } from '../data/types'
 import {
-  APP_ORDER_NAMES, checkOrder, ORDER_CARRIER_MAX, ORDER_ITEM_MAX, ORDER_NOTES_MAX,
-  ORDER_NUMBER_MAX, ORDER_STATUSES, ORDER_STORE_MAX, ORDER_TRACKING_MAX, ORDER_URL_MAX,
-  orderMeta, statusLabel, type OrderFields,
+  APP_ORDER_NAMES,
+  checkOrder,
+  ORDER_CARRIER_MAX,
+  ORDER_ITEM_MAX,
+  ORDER_NOTES_MAX,
+  ORDER_NUMBER_MAX,
+  ORDER_STATUSES,
+  ORDER_STORE_MAX,
+  ORDER_TRACKING_MAX,
+  ORDER_URL_MAX,
+  orderMeta,
+  statusLabel,
+  type OrderFields,
 } from '../lib/orders'
 import { useNow } from '../lib/now'
 import { Sheet, SaveActions } from './Sheet'
@@ -12,9 +22,16 @@ type Props = { order?: Order; onSave: (fields: OrderFields) => void; onClose: ()
 type Draft = Record<Exclude<keyof OrderFields, 'status'>, string>
 
 const draftOf = (order?: Order): Draft => ({
-  item: order?.item ?? '', store: order?.store ?? '', eta: order?.eta ?? '', etaLatest: order?.etaLatest ?? '',
-  carrier: order?.carrier ?? '', tracking: order?.tracking ?? '', trackingUrl: order?.trackingUrl ?? '',
-  orderNumber: order?.orderNumber ?? '', orderUrl: order?.orderUrl ?? '', notes: order?.notes ?? '',
+  item: order?.item ?? '',
+  store: order?.store ?? '',
+  eta: order?.eta ?? '',
+  etaLatest: order?.etaLatest ?? '',
+  carrier: order?.carrier ?? '',
+  tracking: order?.tracking ?? '',
+  trackingUrl: order?.trackingUrl ?? '',
+  orderNumber: order?.orderNumber ?? '',
+  orderUrl: order?.orderUrl ?? '',
+  notes: order?.notes ?? '',
 })
 
 export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
@@ -22,7 +39,8 @@ export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
   const [draft, setDraft] = useState<Draft>(() => draftOf(order))
   const [status, setStatus] = useState<OrderStatus>(order?.status ?? 'ordered')
   const check = checkOrder({ ...draft, status }, APP_ORDER_NAMES)
-  const set = (key: keyof Draft) => (e: { target: { value: string } }) => setDraft(d => ({ ...d, [key]: e.target.value }))
+  const set = (key: keyof Draft) => (e: { target: { value: string } }) =>
+    setDraft((d) => ({ ...d, [key]: e.target.value }))
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -34,24 +52,47 @@ export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
   const text = (key: keyof Draft, label: string, max: number, placeholder = 'Optional', type = 'text') => (
     <label className="field-label">
       {label}
-      <input className="field" type={type} placeholder={placeholder} maxLength={max} value={draft[key]} onChange={set(key)} />
+      <input
+        className="field"
+        type={type}
+        placeholder={placeholder}
+        maxLength={max}
+        value={draft[key]}
+        onChange={set(key)}
+      />
     </label>
   )
 
   return (
     <Sheet label={order ? 'Edit order' : 'New order'} onClose={onClose} onSubmit={submit}>
       <h2>{order ? 'Order' : 'New order'}</h2>
-      <input className="field" type="text" placeholder="What did you order?" aria-label="Item" autoFocus={!order}
-        maxLength={ORDER_ITEM_MAX} value={draft.item} onChange={set('item')} />
+      <input
+        className="field"
+        type="text"
+        placeholder="What did you order?"
+        aria-label="Item"
+        autoFocus={!order}
+        maxLength={ORDER_ITEM_MAX}
+        value={draft.item}
+        onChange={set('item')}
+      />
       {text('store', 'Store', ORDER_STORE_MAX, 'e.g. Amazon')}
 
       <div className="field-label">
         Status
         <div className="order-status-picker" role="radiogroup" aria-label="Status">
-          {ORDER_STATUSES.map(s => (
-            <button key={s.id} type="button" role="radio" aria-checked={status === s.id}
-              className="order-status-option" data-order-status={s.id} onClick={() => setStatus(s.id)}>
-              <span className="order-dot" />{s.label}
+          {ORDER_STATUSES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={status === s.id}
+              className="order-status-option"
+              data-order-status={s.id}
+              onClick={() => setStatus(s.id)}
+            >
+              <span className="order-dot" />
+              {s.label}
             </button>
           ))}
         </div>
@@ -60,15 +101,29 @@ export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
       <div className="order-pair">
         <label className="field-label">
           Arrives
-          <input className="field" type="date" value={draft.eta}
+          <input
+            className="field"
+            type="date"
+            value={draft.eta}
             // No date, no window: Latest is disabled then, so it's cleared here.
-            onChange={e => { const eta = e.target.value; setDraft(d => ({ ...d, eta, etaLatest: eta ? d.etaLatest : '' })) }}
-            onClick={e => e.currentTarget.showPicker?.()} />
+            onChange={(e) => {
+              const eta = e.target.value
+              setDraft((d) => ({ ...d, eta, etaLatest: eta ? d.etaLatest : '' }))
+            }}
+            onClick={(e) => e.currentTarget.showPicker?.()}
+          />
         </label>
         <label className="field-label">
           Latest
-          <input className="field" type="date" min={draft.eta || undefined} disabled={!draft.eta}
-            value={draft.etaLatest} onChange={set('etaLatest')} onClick={e => e.currentTarget.showPicker?.()} />
+          <input
+            className="field"
+            type="date"
+            min={draft.eta || undefined}
+            disabled={!draft.eta}
+            value={draft.etaLatest}
+            onChange={set('etaLatest')}
+            onClick={(e) => e.currentTarget.showPicker?.()}
+          />
         </label>
       </div>
       <p className="field-hint order-hint">Set Latest when the store gives a window, like Nov 18 – 20.</p>
@@ -82,17 +137,36 @@ export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
       {text('orderUrl', 'Order link', ORDER_URL_MAX, 'Optional', 'url')}
       <label className="field-label">
         Notes
-        <textarea className="field" rows={3} placeholder="Optional" maxLength={ORDER_NOTES_MAX} value={draft.notes} onChange={set('notes')} />
+        <textarea
+          className="field"
+          rows={3}
+          placeholder="Optional"
+          maxLength={ORDER_NOTES_MAX}
+          value={draft.notes}
+          onChange={set('notes')}
+        />
       </label>
 
-      {!check.ok && draft.item.trim() && <p className="field-hint order-error" role="alert">{check.error}</p>}
+      {!check.ok && draft.item.trim() && (
+        <p className="field-hint order-error" role="alert">
+          {check.error}
+        </p>
+      )}
       {order && (
         <p className="muted-13">
           Added by {orderMeta(order, now)}
-          {order.statusAt && order.status === status && <> · {statusLabel(order.status)} {new Date(order.statusAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</>}
+          {order.statusAt && order.status === status && (
+            <>
+              {' '}
+              · {statusLabel(order.status)}{' '}
+              {new Date(order.statusAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            </>
+          )}
         </p>
       )}
-      <SaveActions onClose={onClose} onDelete={onDelete} disabled={!check.ok}>{order ? 'Save' : 'Add order'}</SaveActions>
+      <SaveActions onClose={onClose} onDelete={onDelete} disabled={!check.ok}>
+        {order ? 'Save' : 'Add order'}
+      </SaveActions>
     </Sheet>
   )
 }

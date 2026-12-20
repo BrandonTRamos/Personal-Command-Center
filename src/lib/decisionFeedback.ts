@@ -3,9 +3,7 @@ import { snoozedLabel } from './briefActions'
 import { decisionState } from './briefDay'
 
 export type DecisionResponse =
-  | { action: 'answer'; choiceId: string }
-  | { action: 'dismiss' }
-  | { action: 'snooze'; snoozedUntil: string }
+  { action: 'answer'; choiceId: string } | { action: 'dismiss' } | { action: 'snooze'; snoozedUntil: string }
 
 export type DecisionCheck = { question: Decision; action: DecisionResponse['action'] }
 export const decisionKey = (q: Decision) => q.id + ':' + q.createdAt
@@ -15,7 +13,7 @@ export type Notice = { message: string; error?: boolean }
 export function decisionFeedback(question: Decision, now: Date, response?: DecisionResponse): Notice {
   const { status } = decisionState(question, now)
   if (status === 'answered') {
-    const choice = question.choices.find(c => c.id === question.choiceId)
+    const choice = question.choices.find((c) => c.id === question.choiceId)
     if (!choice) return { error: true, message: 'The saved answer is unavailable.' }
     const other = response && !(response.action === 'answer' && choice.id === response.choiceId)
     return { message: (other ? 'Already answered · ' : 'Answer saved · ') + choice.label }

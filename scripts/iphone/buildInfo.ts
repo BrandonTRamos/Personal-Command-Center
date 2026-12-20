@@ -38,7 +38,9 @@ export function resolveBuildInfo({
 }): BuildInfo {
   const head = (git('rev-parse', 'HEAD') ?? env.GITHUB_SHA ?? '').trim()
   if (!COMMIT_RE.test(head)) return { commit: '', fromMain: false }
-  const fromMain = env.GITHUB_REF ? env.GITHUB_REF === 'refs/heads/main' : git('rev-parse', '--abbrev-ref', 'HEAD')?.trim() === 'main'
+  const fromMain = env.GITHUB_REF
+    ? env.GITHUB_REF === 'refs/heads/main'
+    : git('rev-parse', '--abbrev-ref', 'HEAD')?.trim() === 'main'
   const log = git('log', '--first-parent', '-z', '--format=%H%x1f%B', '-n', '100')
   const commit = (log ? deployedCommitFromLog(log) : null) ?? head
   return { commit, fromMain }

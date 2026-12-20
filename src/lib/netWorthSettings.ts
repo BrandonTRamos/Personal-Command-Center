@@ -86,8 +86,10 @@ export function startDateLabel(startDate: string | null | undefined, today: stri
 /** Shown in place of the chart when there is only today to show. */
 export function chartEmptyMessage(startDate: string | null | undefined, today: string): string {
   if (startDate && isISODate(startDate)) {
-    if (startDate === today) return 'Your history starts today. Changes will show once another day passes, or pick an earlier start date.'
-    if (startDate > today) return `Your history starts ${chartDay(startDate, today)}. Pick an earlier start date to see changes sooner.`
+    if (startDate === today)
+      return 'Your history starts today. Changes will show once another day passes, or pick an earlier start date.'
+    if (startDate > today)
+      return `Your history starts ${chartDay(startDate, today)}. Pick an earlier start date to see changes sooner.`
   }
   return 'Record a balance for an earlier day to see how your Net worth changes.'
 }

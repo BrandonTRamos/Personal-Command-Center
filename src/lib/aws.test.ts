@@ -109,7 +109,11 @@ describe('instance controls', () => {
     const row = { ...inst({}), lastAction: 'stop', lastActionAt: '2026-11-10T14:14:00.000Z', createdAt: 'x' }
     expect(toInstance(row)).toEqual({ ...inst({}), lastAction: 'stop', lastActionAt: '2026-11-10T14:14:00.000Z' })
     expect(toInstance({ ...inst({}), lastAction: 'terminate' }).lastAction).toBeNull()
-    expect(toInstance({ id: 'i-1', region: 'us-east-1', state: 'stopped' })).toMatchObject({ controllable: false, lastAction: null, lastActionAt: null })
+    expect(toInstance({ id: 'i-1', region: 'us-east-1', state: 'stopped' })).toMatchObject({
+      controllable: false,
+      lastAction: null,
+      lastActionAt: null,
+    })
   })
 
   it('knows which states are still changing', () => {
@@ -128,15 +132,15 @@ describe('instance controls', () => {
 
   it('labels the last action with its day and time (New York)', () => {
     const now = new Date(2026, 10, 10, 15, 0)
-    expect(lastActionLabel({ lastAction: 'stop', lastActionAt: new Date(2026, 10, 10, 9, 14).toISOString() }, now)).toBe(
-      'Stopped from Command Center · Today 9:14 AM',
-    )
-    expect(lastActionLabel({ lastAction: 'start', lastActionAt: new Date(2026, 10, 9, 18, 0).toISOString() }, now)).toBe(
-      'Started from Command Center · Yesterday 6 PM',
-    )
-    expect(lastActionLabel({ lastAction: 'reboot', lastActionAt: new Date(2026, 10, 5, 7, 5).toISOString() }, now)).toBe(
-      'Rebooted from Command Center · Thu, Nov 5 7:05 AM',
-    )
+    expect(
+      lastActionLabel({ lastAction: 'stop', lastActionAt: new Date(2026, 10, 10, 9, 14).toISOString() }, now),
+    ).toBe('Stopped from Command Center · Today 9:14 AM')
+    expect(
+      lastActionLabel({ lastAction: 'start', lastActionAt: new Date(2026, 10, 9, 18, 0).toISOString() }, now),
+    ).toBe('Started from Command Center · Yesterday 6 PM')
+    expect(
+      lastActionLabel({ lastAction: 'reboot', lastActionAt: new Date(2026, 10, 5, 7, 5).toISOString() }, now),
+    ).toBe('Rebooted from Command Center · Thu, Nov 5 7:05 AM')
     expect(lastActionLabel({ lastAction: null, lastActionAt: null }, now)).toBeNull()
   })
 
@@ -162,7 +166,13 @@ describe('cost periods', () => {
   it('counts yesterday, the 7 days before today, and the month through today', () => {
     expect(periodDays(snap(), 'yesterday').map((d) => d.date)).toEqual(['2026-11-09'])
     expect(periodDays(snap(), 'week').map((d) => d.date)).toEqual([
-      '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09',
+      '2026-11-03',
+      '2026-11-04',
+      '2026-11-05',
+      '2026-11-06',
+      '2026-11-07',
+      '2026-11-08',
+      '2026-11-09',
     ])
     expect(sumDays(periodDays(snap(), 'week'))).toBe(3)
     expect(sumDays(periodDays(snap(), 'month'))).toBeCloseTo(4.1)
@@ -270,7 +280,9 @@ describe('chartBars', () => {
 
 describe('toCostSnapshot', () => {
   it('reads the stored row, tolerating damaged days', () => {
-    expect(toCostSnapshot({ days: '[{"date":"2026-11-01","total":1,"services":{}}]', asOf: '2026-11-02' }).days).toHaveLength(1)
+    expect(
+      toCostSnapshot({ days: '[{"date":"2026-11-01","total":1,"services":{}}]', asOf: '2026-11-02' }).days,
+    ).toHaveLength(1)
     expect(toCostSnapshot({ days: 'nope' })).toEqual({
       syncedAt: null,
       error: null,
@@ -365,11 +377,18 @@ describe('costs by project', () => {
     expect(sumDays(periodDays(view, 'yesterday'))).toBe(1.5)
     expect(sumDays(periodDays(view, 'week'))).toBe(1.5)
     expect(sumDays(periodDays(view, 'month'))).toBeCloseTo(2.4)
-    expect(chartBars(view, 'month').slice(0, 3).map((b) => b.total)).toEqual([0, 0.8, 0])
+    expect(
+      chartBars(view, 'month')
+        .slice(0, 3)
+        .map((b) => b.total),
+    ).toEqual([0, 0.8, 0])
     expect(serviceBreakdown(periodDays(view, 'month')).map((s) => s.name)).toEqual(['AWS Amplify'])
     const unallocated = projectView(cost, '')!
     expect(sumDays(periodDays(unallocated, 'month'))).toBeCloseTo(1.7)
-    expect(serviceBreakdown(periodDays(unallocated, 'week')).map((s) => s.name)).toEqual(['AWS Amplify', 'Amazon Simple Storage Service'])
+    expect(serviceBreakdown(periodDays(unallocated, 'week')).map((s) => s.name)).toEqual([
+      'AWS Amplify',
+      'Amazon Simple Storage Service',
+    ])
   })
 
   it('adds up to the whole account (All projects)', () => {
@@ -424,7 +443,10 @@ describe('costs by project', () => {
     const cost = mockCosts(new Date('2026-11-10T15:00:00Z'))
     expect(cost.projects!.map((p) => p.project)).toContain('')
     expect(mergeProjectDays(cost.projects!)).toEqual(cost.days)
-    const services = (p: string) => serviceBreakdown(projectView(cost, p)!.days, 99).map((s) => s.name).sort()
+    const services = (p: string) =>
+      serviceBreakdown(projectView(cost, p)!.days, 99)
+        .map((s) => s.name)
+        .sort()
     expect(services('command-center')).not.toEqual(services('family-photos'))
   })
 })

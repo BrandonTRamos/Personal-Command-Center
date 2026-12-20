@@ -16,23 +16,95 @@ export function seriesKey(event: { id: string; title: string }): string {
   const id = event.id.replace(/#\d{4}-\d{2}-\d{2}$/, '')
   if (id.startsWith('outlook:')) return id.replace(/:\d{8}(T\d{6})?(~\d+)?$/, '')
   const colon = id.lastIndexOf(':')
-  if (colon > 0 && HOLIDAY_CALENDAR.test(id.slice(0, colon))) return `${id.slice(0, colon)}:holiday:${titleKey(event.title)}`
+  if (colon > 0 && HOLIDAY_CALENDAR.test(id.slice(0, colon)))
+    return `${id.slice(0, colon)}:holiday:${titleKey(event.title)}`
   return id.replace(/_\d{8}(T\d{6}Z?)?$/, '')
 }
 
 const COMMON = new Set([
-  'the', 'and', 'for', 'with', 'from', 'your', 'our', 'about', 'meeting', 'call', 'sync', 'weekly', 'daily', 'monthly',
-  'team', 'review', 'check', 'update', 'updated', 'zoom', 'teams', 'event', 'busy', 'invite', 'invitation', 'new',
-  'session', 'time', 'appointment', 'reminder', 'canceled', 'cancelled', 'brandon',
-  'day', 'birthday', 'anniversary',
-  'out', 'off', 'not', 'all', 'but', 'are', 'was', 'has', 'have', 'will', 'can', 'into', 'onto', 'over', 'after',
-  'before', 'this', 'that', 'then', 'than', 'via', 'per', 'any', 'some', 'just', 'only', 'more', 'back',
-  'office', 'ooo', 'oof', 'pto', 'away', 'vacation', 'holiday', 'leave', 'sick',
+  'the',
+  'and',
+  'for',
+  'with',
+  'from',
+  'your',
+  'our',
+  'about',
+  'meeting',
+  'call',
+  'sync',
+  'weekly',
+  'daily',
+  'monthly',
+  'team',
+  'review',
+  'check',
+  'update',
+  'updated',
+  'zoom',
+  'teams',
+  'event',
+  'busy',
+  'invite',
+  'invitation',
+  'new',
+  'session',
+  'time',
+  'appointment',
+  'reminder',
+  'canceled',
+  'cancelled',
+  'brandon',
+  'day',
+  'birthday',
+  'anniversary',
+  'out',
+  'off',
+  'not',
+  'all',
+  'but',
+  'are',
+  'was',
+  'has',
+  'have',
+  'will',
+  'can',
+  'into',
+  'onto',
+  'over',
+  'after',
+  'before',
+  'this',
+  'that',
+  'then',
+  'than',
+  'via',
+  'per',
+  'any',
+  'some',
+  'just',
+  'only',
+  'more',
+  'back',
+  'office',
+  'ooo',
+  'oof',
+  'pto',
+  'away',
+  'vacation',
+  'holiday',
+  'leave',
+  'sick',
 ])
 
-const words = (title: string) => new Set(
-  title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !COMMON.has(w)).map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w)),
-)
+const words = (title: string) =>
+  new Set(
+    title
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3 && !COMMON.has(w))
+      .map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w)),
+  )
 
 export const sameTitle = (a: string, b: string) => titleKey(a) === titleKey(b)
 export function similarTitles(a: string, b: string): boolean {
@@ -52,7 +124,8 @@ function spanOf(e: CalendarEvent): EventSpan {
 }
 
 function startTogether(a: CalendarEvent, b: CalendarEvent): boolean {
-  if (carriedOver(a) || carriedOver(b)) return carriedOver(a) && carriedOver(b) && startMinute(a.span!) === startMinute(b.span!)
+  if (carriedOver(a) || carriedOver(b))
+    return carriedOver(a) && carriedOver(b) && startMinute(a.span!) === startMinute(b.span!)
   return a.allDay || a.start === b.start
 }
 
@@ -62,7 +135,8 @@ const overlap = (a: CalendarEvent, b: CalendarEvent) =>
 function combine(members: CalendarEvent[]): CalendarEvent {
   const sorted = [...members].sort((x, y) => rank(x.calendar) - rank(y.calendar))
   const top = sorted[0]
-  const start = Math.min(...sorted.map((e) => e.start)), end = Math.max(...sorted.map((e) => e.end))
+  const start = Math.min(...sorted.map((e) => e.start)),
+    end = Math.max(...sorted.map((e) => e.end))
   const first = <K extends 'where' | 'description' | 'meetingUrl' | 'link'>(k: K) => sorted.find((e) => e[k])?.[k]
   const copies: EventCopy[] = sorted.map((e) => ({ id: e.id, calendar: e.calendar, title: e.title, time: e.time }))
   let span: EventSpan | undefined
@@ -73,10 +147,16 @@ function combine(members: CalendarEvent[]): CalendarEvent {
     span = { startsAt: earliest.startsAt, endsAt: latest.endsAt }
   }
   return {
-    ...top, start, end, time: top.allDay ? top.time : timeRange(start, end),
+    ...top,
+    start,
+    end,
+    time: top.allDay ? top.time : timeRange(start, end),
     ...(span ? { ...spanPart(span, top.date), span } : { span: undefined }),
-    where: top.where || first('where') || '', description: top.description ?? first('description'),
-    meetingUrl: first('meetingUrl'), link: first('link'), copies,
+    where: top.where || first('where') || '',
+    description: top.description ?? first('description'),
+    meetingUrl: first('meetingUrl'),
+    link: first('link'),
+    copies,
   }
 }
 
@@ -87,7 +167,8 @@ export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): Ca
   const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])))
   const calendarsOf = new Map<number, Set<CalendarName>>()
   const join = (i: number, j: number) => {
-    const ri = root(i), rj = root(j)
+    const ri = root(i),
+      rj = root(j)
     if (ri === rj) return
     const ci = calendarsOf.get(ri) ?? new Set([events[ri].calendar])
     const cj = calendarsOf.get(rj) ?? [events[rj].calendar]
@@ -102,7 +183,9 @@ export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): Ca
     for (let x = 0; x < day.length; x++) {
       const i = day[x]
       for (let y = x + 1; y < day.length; y++) {
-        const j = day[y], a = events[i], b = events[j]
+        const j = day[y],
+          a = events[i],
+          b = events[j]
         if (a.calendar === b.calendar || a.allDay !== b.allDay) continue
         const together = startTogether(a, b)
         if (!together && (!series || !overlap(a, b))) continue
@@ -116,21 +199,34 @@ export function mergeEvents(events: CalendarEvent[], rules: EventLinkRule[]): Ca
   if (!calendarsOf.size) return events.slice()
   const groups = groupBy(events, (_, i) => root(i))
   const out: CalendarEvent[] = []
-  events.forEach((e, i) => { if (root(i) === i) { const members = groups.get(i)!; out.push(members.length > 1 ? combine(members) : e) } })
+  events.forEach((e, i) => {
+    if (root(i) === i) {
+      const members = groups.get(i)!
+      out.push(members.length > 1 ? combine(members) : e)
+    }
+  })
   return out
 }
 
 export const seriesOf = (e: CalendarEvent) => (e.copies ?? [e]).map(seriesKey)
 
 export function separateRules(e: CalendarEvent): EventLinkRule[] {
-  const keys = [...new Set(seriesOf(e))], rules: EventLinkRule[] = []
-  for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) rules.push({ a: keys[i], b: keys[j], same: false })
+  const keys = [...new Set(seriesOf(e))],
+    rules: EventLinkRule[] = []
+  for (let i = 0; i < keys.length; i++)
+    for (let j = i + 1; j < keys.length; j++) rules.push({ a: keys[i], b: keys[j], same: false })
   return rules
 }
 
 export function mergeCandidates(e: CalendarEvent, dayEvents: CalendarEvent[]): CalendarEvent[] {
   const mine = new Set((e.copies ?? [e]).map((c) => c.calendar))
   return dayEvents
-    .filter((o) => o.id !== e.id && o.date === e.date && o.allDay === e.allDay && (o.copies ?? [o]).every((c) => !mine.has(c.calendar)))
+    .filter(
+      (o) =>
+        o.id !== e.id &&
+        o.date === e.date &&
+        o.allDay === e.allDay &&
+        (o.copies ?? [o]).every((c) => !mine.has(c.calendar)),
+    )
     .sort((a, b) => Math.abs(a.start - e.start) - Math.abs(b.start - e.start))
 }

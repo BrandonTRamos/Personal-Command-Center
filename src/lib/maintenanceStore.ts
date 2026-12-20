@@ -4,8 +4,17 @@ import { bookingPatch, isBooked, NO_BOOKING, UNBOOKED, type BookingChange } from
 import { checkWaiting, NOT_WAITING } from './waiting'
 import { checkServiceDetails, defaultServiceWho, NO_SERVICE_DETAILS, type ServiceDetails } from './serviceDetails'
 import {
-  maintenanceGroups, maintenanceHistoryOnly, maintenanceRecordId, maintenanceSchedule, maintenanceSuccessor,
-  maintenanceTags, maintenanceWhoChoice, postponedDue, VENDOR_LINKS, type MaintenancePatch, type PostponeBy,
+  maintenanceGroups,
+  maintenanceHistoryOnly,
+  maintenanceRecordId,
+  maintenanceSchedule,
+  maintenanceSuccessor,
+  maintenanceTags,
+  maintenanceWhoChoice,
+  postponedDue,
+  VENDOR_LINKS,
+  type MaintenancePatch,
+  type PostponeBy,
 } from './maintenance'
 
 export type MaintenanceStore = {
@@ -16,7 +25,10 @@ export type MaintenanceStore = {
   remove: (id: string, expected?: TaskExpectation) => Promise<void>
 }
 export type TaskExpectation = { done?: boolean; updatedAt?: string }
-const version = (task: Task): TaskExpectation => ({ done: task.done, ...(task.updatedAt ? { updatedAt: task.updatedAt } : {}) })
+const version = (task: Task): TaskExpectation => ({
+  done: task.done,
+  ...(task.updatedAt ? { updatedAt: task.updatedAt } : {}),
+})
 const untouched = (task: Task) => !task.done && task.createdAt === task.updatedAt
 
 async function required(store: MaintenanceStore, id: string) {
@@ -40,7 +52,9 @@ async function createOnce(store: MaintenanceStore, task: Task) {
     if (existing.maintenanceId !== task.maintenanceId) throw new Error('Maintenance record identity conflict.')
     return existing
   }
-  try { return await store.create(task) } catch (error) {
+  try {
+    return await store.create(task)
+  } catch (error) {
     const winner = await store.get(task.id)
     if (winner && winner.maintenanceId === task.maintenanceId) return winner
     throw error
@@ -61,8 +75,11 @@ export async function syncMaintenanceArchive(store: MaintenanceStore, rootId: st
       if (!current || current.done) break
       const root = await required(store, rootId)
       if (!!current.maintenanceArchived === !!root.maintenanceArchived) break
-      try { await store.update(current.id, { maintenanceArchived: !!root.maintenanceArchived }, version(current)) }
-      catch (error) { if ((await store.get(current.id))?.updatedAt === current.updatedAt) throw error }
+      try {
+        await store.update(current.id, { maintenanceArchived: !!root.maintenanceArchived }, version(current))
+      } catch (error) {
+        if ((await store.get(current.id))?.updatedAt === current.updatedAt) throw error
+      }
       // Re-read both records even after a successful write in case root changed in flight.
     }
   }
@@ -77,24 +94,40 @@ export async function archiveMaintenance(store: MaintenanceStore, id: string, ar
 export async function ensureMaintenanceNext(store: MaintenanceStore, id: string) {
   let task = await required(store, id)
   if (!task.done || maintenanceHistoryOnly(task)) return
-  const completedOn = task.doneAt ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+  const completedOn =
+    task.doneAt ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
   try {
     const root = await required(store, task.maintenanceId!)
-    const next = await createOnce(store, { ...maintenanceSuccessor(task, completedOn), maintenanceArchived: !!root.maintenanceArchived })
+    const next = await createOnce(store, {
+      ...maintenanceSuccessor(task, completedOn),
+      maintenanceArchived: !!root.maintenanceArchived,
+    })
     task = await required(store, id)
-    if (!task.done) { await settleMaintenanceUndo(store, id, completedOn); return }
-    if (task.nextId !== next.id || task.maintenanceError) await store.update(id, { nextId: next.id, maintenanceError: undefined })
+    if (!task.done) {
+      await settleMaintenanceUndo(store, id, completedOn)
+      return
+    }
+    if (task.nextId !== next.id || task.maintenanceError)
+      await store.update(id, { nextId: next.id, maintenanceError: undefined })
     if (!(await required(store, id)).done) await settleMaintenanceUndo(store, id, completedOn)
     await syncMaintenanceArchive(store, task.maintenanceId!)
   } catch (error) {
-    try { await store.update(id, { maintenanceError: 'Completion recorded. Next occurrence needs a retry.' }) } catch {}
+    try {
+      await store.update(id, { maintenanceError: 'Completion recorded. Next occurrence needs a retry.' })
+    } catch {}
     throw error
   }
 }
 
 export type CompletionOptions = { details?: ServiceDetails; vendors?: Vendor[] }
 
-export async function completeMaintenance(store: MaintenanceStore, id: string, date: string, today: string, { details = {}, vendors = [] }: CompletionOptions = {}) {
+export async function completeMaintenance(
+  store: MaintenanceStore,
+  id: string,
+  date: string,
+  today: string,
+  { details = {}, vendors = [] }: CompletionOptions = {},
+) {
   if (!isISODate(date)) throw new Error('Enter a valid completion date.')
   if (date > today) throw new Error('Completion cannot be in the future.')
   const task = await required(store, id)
@@ -102,9 +135,15 @@ export async function completeMaintenance(store: MaintenanceStore, id: string, d
   if (root.maintenanceArchived) throw new Error('Restore this item before recording work.')
   if (!task.done) {
     // Validate service details before writing so invalid cost fails cleanly.
-    const service = checkServiceDetails({ ...details, who: details.who === undefined ? defaultServiceWho(task, vendors) : details.who }, vendors)
-    try { await store.update(id, { done: true, doneAt: date, maintenanceError: undefined, ...service }, version(task)) }
-    catch (error) { if (!(await required(store, id)).done) throw error }
+    const service = checkServiceDetails(
+      { ...details, who: details.who === undefined ? defaultServiceWho(task, vendors) : details.who },
+      vendors,
+    )
+    try {
+      await store.update(id, { done: true, doneAt: date, maintenanceError: undefined, ...service }, version(task))
+    } catch (error) {
+      if (!(await required(store, id)).done) throw error
+    }
   }
   await ensureMaintenanceNext(store, id)
 }
@@ -112,22 +151,48 @@ export async function completeMaintenance(store: MaintenanceStore, id: string, d
 export async function settleMaintenanceUndo(store: MaintenanceStore, id: string, previousDoneAt?: string) {
   const parent = await required(store, id)
   if (maintenanceHistoryOnly(parent)) return
-  if (parent.done) { await ensureMaintenanceNext(store, id); return }
+  if (parent.done) {
+    await ensureMaintenanceNext(store, id)
+    return
+  }
   const next = await store.get(maintenanceSuccessor(parent, previousDoneAt ?? '').id)
   if (next && !untouched(next)) {
-    await store.update(id, { done: true, doneAt: previousDoneAt, maintenanceError: 'Undo was not applied: the next occurrence has changed.' }, version(parent))
+    await store.update(
+      id,
+      {
+        done: true,
+        doneAt: previousDoneAt,
+        maintenanceError: 'Undo was not applied: the next occurrence has changed.',
+      },
+      version(parent),
+    )
     throw new Error('The next occurrence has changed. Its earlier completion was kept.')
   }
   if (next) {
-    try { await store.remove(next.id, version(next)) } catch (error) {
+    try {
+      await store.remove(next.id, version(next))
+    } catch (error) {
       if ((await required(store, id)).done) await ensureMaintenanceNext(store, id)
-      else await store.update(id, { done: true, doneAt: previousDoneAt, maintenanceError: 'Undo was not applied: the next occurrence has changed.' }, version(parent))
+      else
+        await store.update(
+          id,
+          {
+            done: true,
+            doneAt: previousDoneAt,
+            maintenanceError: 'Undo was not applied: the next occurrence has changed.',
+          },
+          version(parent),
+        )
       throw error
     }
   }
-  try { await store.update(id, { nextId: undefined, maintenanceError: undefined }, version(parent)) }
-  catch (error) {
-    if ((await required(store, id)).done) { await ensureMaintenanceNext(store, id); return }
+  try {
+    await store.update(id, { nextId: undefined, maintenanceError: undefined }, version(parent))
+  } catch (error) {
+    if ((await required(store, id)).done) {
+      await ensureMaintenanceNext(store, id)
+      return
+    }
     throw error
   }
   if ((await required(store, id)).done) await ensureMaintenanceNext(store, id)
@@ -135,7 +200,8 @@ export async function settleMaintenanceUndo(store: MaintenanceStore, id: string,
 
 export async function undoMaintenance(store: MaintenanceStore, id: string) {
   const task = await required(store, id)
-  if (maintenanceHistoryOnly(task)) throw new Error('Historical last-done entries cannot be undone. Edit the current item instead.')
+  if (maintenanceHistoryOnly(task))
+    throw new Error('Historical last-done entries cannot be undone. Edit the current item instead.')
   if (!task.done) return
   const next = await store.get(maintenanceSuccessor(task, task.doneAt ?? '').id)
   if (next && !untouched(next)) throw new Error('The next occurrence has changed. Its earlier completion was kept.')
@@ -160,22 +226,47 @@ export async function saveMaintenance(store: MaintenanceStore, id: string, patch
   const who = patch.who ?? task.maintenanceWho
   const tags = patch.tags === undefined ? {} : { maintenanceTags: maintenanceTags(patch.tags) }
   const unbooked = isBooked(task) && schedule.due !== task.due ? UNBOOKED : {}
-  await store.update(id, {
-    title: patch.title.trim(), description: patch.description.trim(), notes: patch.notes.trim(),
-    ...schedule, ...unbooked, ...tags, maintenanceWho: who, maintenanceError: undefined,
-    ...(patch.usualVendorId === undefined ? {} : { usualVendorId: patch.usualVendorId ?? undefined }),
-  }, version(task))
+  await store.update(
+    id,
+    {
+      title: patch.title.trim(),
+      description: patch.description.trim(),
+      notes: patch.notes.trim(),
+      ...schedule,
+      ...unbooked,
+      ...tags,
+      maintenanceWho: who,
+      maintenanceError: undefined,
+      ...(patch.usualVendorId === undefined ? {} : { usualVendorId: patch.usualVendorId ?? undefined }),
+    },
+    version(task),
+  )
   if (patch.lastDone) {
     await createOnce(store, {
-      ...task, ...tags, maintenanceWho: who, id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
-      done: true, doneAt: patch.lastDone, nextId: undefined, repeatOf: undefined,
-      createdAt: undefined, updatedAt: undefined, maintenanceError: undefined,
-      ...NO_SERVICE_DETAILS, ...NO_BOOKING, ...NOT_WAITING,
+      ...task,
+      ...tags,
+      maintenanceWho: who,
+      id: maintenanceRecordId('history', task.maintenanceId!, patch.lastDone),
+      done: true,
+      doneAt: patch.lastDone,
+      nextId: undefined,
+      repeatOf: undefined,
+      createdAt: undefined,
+      updatedAt: undefined,
+      maintenanceError: undefined,
+      ...NO_SERVICE_DETAILS,
+      ...NO_BOOKING,
+      ...NOT_WAITING,
     })
   }
 }
 
-export async function recordMaintenanceService(store: MaintenanceStore, id: string, details: ServiceDetails, vendors: Vendor[]) {
+export async function recordMaintenanceService(
+  store: MaintenanceStore,
+  id: string,
+  details: ServiceDetails,
+  vendors: Vendor[],
+) {
   const task = await required(store, id)
   if (!task.done) throw new Error('Only completed entries have service details. Mark the job done first.')
   const fields = checkServiceDetails(details, vendors)
@@ -190,23 +281,45 @@ export async function setUsualVendor(store: MaintenanceStore, id: string, vendor
 
 export type BookingOptions = { by?: string; vendors?: Vendor[]; now?: Date; waiting?: Waiting | null }
 
-export async function bookMaintenance(store: MaintenanceStore, id: string, change: BookingChange, today: string, { by, vendors = [], now = new Date(), waiting }: BookingOptions = {}) {
+export async function bookMaintenance(
+  store: MaintenanceStore,
+  id: string,
+  change: BookingChange,
+  today: string,
+  { by, vendors = [], now = new Date(), waiting }: BookingOptions = {},
+) {
   if (waiting !== undefined && change.state !== 'to_book') throw new Error('Waiting on someone goes with To book only.')
   const current = await openJob(store, id, 'Restore this item before booking it.')
   const patch = bookingPatch(current, change, { today, now, by, vendors })
-  return store.update(current.id, waiting === undefined ? patch : { ...patch, ...checkWaiting(waiting, current, now) }, version(current))
+  return store.update(
+    current.id,
+    waiting === undefined ? patch : { ...patch, ...checkWaiting(waiting, current, now) },
+    version(current),
+  )
 }
 
 export type JobBooking = { jobId: string; change: BookingChange; by?: string }
-export async function applyBookings(store: MaintenanceStore, bookings: JobBooking[], today: string, vendors: Vendor[], now = new Date()) {
+export async function applyBookings(
+  store: MaintenanceStore,
+  bookings: JobBooking[],
+  today: string,
+  vendors: Vendor[],
+  now = new Date(),
+) {
   for (const { jobId, change, by } of bookings) {
     const task = await store.get(jobId)
-    if (task && !task.done && !task.bookingState) await bookMaintenance(store, jobId, change, today, { by, vendors, now }).catch(() => {})
+    if (task && !task.done && !task.bookingState)
+      await bookMaintenance(store, jobId, change, today, { by, vendors, now }).catch(() => {})
   }
 }
 
 export type WaitingOptions = { now?: Date }
-export async function setMaintenanceWaiting(store: MaintenanceStore, id: string, waiting: Waiting | null, { now = new Date() }: WaitingOptions = {}) {
+export async function setMaintenanceWaiting(
+  store: MaintenanceStore,
+  id: string,
+  waiting: Waiting | null,
+  { now = new Date() }: WaitingOptions = {},
+) {
   const current = await openJob(store, id, 'Restore this item before editing.')
   if (waiting && isBooked(current)) throw new Error('This job is booked. Clear the booking before waiting on someone.')
   return store.update(current.id, checkWaiting(waiting, current, now), version(current))
@@ -222,7 +335,11 @@ export async function clearVendorLinks(store: MaintenanceStore, vendorId: string
       for (let attempt = 0; open(task); attempt++) {
         if (attempt === 5) throw new Error('This job changed repeatedly.')
         try {
-          await store.update(task.id, Object.fromEntries(linked(task).map((field) => [field, undefined])), version(task))
+          await store.update(
+            task.id,
+            Object.fromEntries(linked(task).map((field) => [field, undefined])),
+            version(task),
+          )
           result.cleared++
           break
         } catch (error) {
@@ -231,12 +348,18 @@ export async function clearVendorLinks(store: MaintenanceStore, vendorId: string
           task = latest
         }
       }
-    } catch { result.failed++ }
+    } catch {
+      result.failed++
+    }
   }
   return result
 }
 
-export async function removeVendor(store: MaintenanceStore, vendorId: string, deleteVendor: (id: string) => Promise<boolean | void>) {
+export async function removeVendor(
+  store: MaintenanceStore,
+  vendorId: string,
+  deleteVendor: (id: string) => Promise<boolean | void>,
+) {
   return (await deleteVendor(vendorId)) === false ? null : clearVendorLinks(store, vendorId)
 }
 
@@ -254,40 +377,72 @@ export type MaintenanceActions = {
   removeVendor: (vendorId: string, deleteVendor: (id: string) => Promise<boolean>) => Promise<boolean>
 }
 
-export function waitAsJob(task: Task | undefined, waiting: Waiting | null, actions: Pick<MaintenanceActions, 'wait'>): boolean {
+export function waitAsJob(
+  task: Task | undefined,
+  waiting: Waiting | null,
+  actions: Pick<MaintenanceActions, 'wait'>,
+): boolean {
   if (!task?.maintenanceId) return false
   void actions.wait(task.id, waiting)
   return true
 }
 
-export function maintenanceActions(store: MaintenanceStore, today: () => string, onError: (what: string, error: unknown) => void, vendors: () => Vendor[] = () => []): MaintenanceActions {
+export function maintenanceActions(
+  store: MaintenanceStore,
+  today: () => string,
+  onError: (what: string, error: unknown) => void,
+  vendors: () => Vendor[] = () => [],
+): MaintenanceActions {
   const run = async (what: string, action: () => Promise<unknown>) => {
-    try { await action(); return true } catch (error) { onError(what, error); return false }
+    try {
+      await action()
+      return true
+    } catch (error) {
+      onError(what, error)
+      return false
+    }
   }
   return {
     import: () => run('import the maintenance checklist', () => importMaintenance(store, today())),
     save: (id, patch) => run('save maintenance', () => saveMaintenance(store, id, patch, today())),
-    complete: (id, date, details) => run('record maintenance', () => completeMaintenance(store, id, date ?? today(), today(), { details, vendors: vendors() })),
-    recordService: (id, details) => run('save the service details', () => recordMaintenanceService(store, id, details, vendors())),
+    complete: (id, date, details) =>
+      run('record maintenance', () =>
+        completeMaintenance(store, id, date ?? today(), today(), { details, vendors: vendors() }),
+      ),
+    recordService: (id, details) =>
+      run('save the service details', () => recordMaintenanceService(store, id, details, vendors())),
     undo: (id) => run('undo maintenance', () => undoMaintenance(store, id)),
-    archive: (id, archived) => run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
+    archive: (id, archived) =>
+      run(archived ? 'archive maintenance' : 'restore maintenance', () => archiveMaintenance(store, id, archived)),
     retry: (id) => run('schedule the next occurrence', () => ensureMaintenanceNext(store, id)),
     postpone: (id, by) => run('postpone maintenance', () => postponeMaintenance(store, id, by)),
-    book: (id, change) => run(change.state === 'clear' ? 'clear the booking' : 'save the booking', () => bookMaintenance(store, id, change, today(), { vendors: vendors() })),
-    wait: (id, waiting) => run(waiting ? 'save the waiting' : 'move it back to open', () => setMaintenanceWaiting(store, id, waiting)),
-    removeVendor: (vendorId, deleteVendor) => run('clear the vendor from its jobs', async () => {
-      const result = await removeVendor(store, vendorId, deleteVendor)
-      if (result?.failed) throw new Error(`${result.failed} ${result.failed === 1 ? 'job still names' : 'jobs still name'} it`)
-    }),
+    book: (id, change) =>
+      run(change.state === 'clear' ? 'clear the booking' : 'save the booking', () =>
+        bookMaintenance(store, id, change, today(), { vendors: vendors() }),
+      ),
+    wait: (id, waiting) =>
+      run(waiting ? 'save the waiting' : 'move it back to open', () => setMaintenanceWaiting(store, id, waiting)),
+    removeVendor: (vendorId, deleteVendor) =>
+      run('clear the vendor from its jobs', async () => {
+        const result = await removeVendor(store, vendorId, deleteVendor)
+        if (result?.failed)
+          throw new Error(`${result.failed} ${result.failed === 1 ? 'job still names' : 'jobs still name'} it`)
+      }),
   }
 }
 
 export type PostponeResult = { due: string; bookingCleared: boolean }
 
-export async function postponeMaintenance(store: MaintenanceStore, id: string, by: PostponeBy): Promise<PostponeResult> {
+export async function postponeMaintenance(
+  store: MaintenanceStore,
+  id: string,
+  by: PostponeBy,
+): Promise<PostponeResult> {
   const task = await required(store, id)
-  if ((await required(store, task.maintenanceId!)).maintenanceArchived) throw new Error('Restore this item before postponing it.')
-  const due = postponedDue(task, by), bookingCleared = isBooked(task)
+  if ((await required(store, task.maintenanceId!)).maintenanceArchived)
+    throw new Error('Restore this item before postponing it.')
+  const due = postponedDue(task, by),
+    bookingCleared = isBooked(task)
   await store.update(id, { due, sortOrder: undefined, ...(bookingCleared ? UNBOOKED : {}) }, version(task))
   return { due, bookingCleared }
 }

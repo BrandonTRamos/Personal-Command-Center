@@ -42,6 +42,9 @@ export function createAuthSession(callbacks: Callbacks) {
       if (event === 'signedIn') enter()
       if (event === 'signedOut' || (event === 'tokenRefresh_failure' && isAuthenticationFailure(error))) leave()
     },
-    dispose() { disposed = true; revision += 1 },
+    dispose() {
+      disposed = true
+      revision += 1
+    },
   }
 }

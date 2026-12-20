@@ -37,7 +37,7 @@ export function taskFromImage(image: Image | undefined): Task | null {
     maintenanceId: str(image, 'maintenanceId'),
     maintenanceArea: str(image, 'maintenanceArea'),
     maintenanceWho: str(image, 'maintenanceWho'),
-    maintenanceTags: image.maintenanceTags?.L?.flatMap(item => item.S ?? []),
+    maintenanceTags: image.maintenanceTags?.L?.flatMap((item) => item.S ?? []),
     maintenanceFrequency: str(image, 'maintenanceFrequency'),
     maintenanceArchived: image.maintenanceArchived?.BOOL,
     maintenanceError: str(image, 'maintenanceError'),

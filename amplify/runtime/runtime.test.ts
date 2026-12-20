@@ -13,14 +13,21 @@ import { raiseNodeVersion } from './runtime'
 function rawLambda(scope: Construct, id: string, runtime: string) {
   return new CfnResource(scope, id, {
     type: 'AWS::Lambda::Function',
-    properties: { Runtime: runtime, Handler: 'index.handler', Role: 'arn:aws:iam::123456789012:role/function', Code: { ZipFile: 'exports.handler = async () => {}' } },
+    properties: {
+      Runtime: runtime,
+      Handler: 'index.handler',
+      Role: 'arn:aws:iam::123456789012:role/function',
+      Code: { ZipFile: 'exports.handler = async () => {}' },
+    },
   })
 }
 
 /** Each function's runtime in the synthesized template of this stack, by the function's id. */
 function runtimes(stack: Stack): Record<string, string> {
   const functions = Template.fromStack(stack).findResources('AWS::Lambda::Function')
-  return Object.fromEntries(Object.entries(functions).map(([id, resource]) => [id.replace(/[0-9A-F]{8}$/, ''), resource.Properties.Runtime]))
+  return Object.fromEntries(
+    Object.entries(functions).map(([id, resource]) => [id.replace(/[0-9A-F]{8}$/, ''), resource.Properties.Runtime]),
+  )
 }
 
 describe('the backend Node version', () => {
@@ -89,8 +96,11 @@ describe('the backend Node version', () => {
     expect(Object.keys(raised.data.Resources)).toEqual(Object.keys(without.data.Resources))
     // Put each function's runtime back to what it was without the rule: then nothing else may differ.
     for (const template of ['backend', 'data'] as const) {
-      for (const [id, resource] of Object.entries(raised[template].Resources as Record<string, { Type: string; Properties: { Runtime: string } }>)) {
-        if (resource.Type === 'AWS::Lambda::Function') resource.Properties.Runtime = without[template].Resources[id].Properties.Runtime
+      for (const [id, resource] of Object.entries(
+        raised[template].Resources as Record<string, { Type: string; Properties: { Runtime: string } }>,
+      )) {
+        if (resource.Type === 'AWS::Lambda::Function')
+          resource.Properties.Runtime = without[template].Resources[id].Properties.Runtime
       }
     }
     expect(raised).toEqual(without)

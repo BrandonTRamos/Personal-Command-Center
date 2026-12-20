@@ -32,14 +32,21 @@ export const isBackground = (e: Pick<CalendarEvent, 'calendar'>) => BACKGROUND.i
  */
 export function eventColors(e: Pick<CalendarEvent, 'calendar' | 'copies'>): Record<string, string> {
   const second = e.copies?.find((c) => c.calendar !== e.calendar)?.calendar
-  return second ? { '--c': CALENDAR_COLORS[e.calendar], '--c2': CALENDAR_COLORS[second] } : { '--c': CALENDAR_COLORS[e.calendar] }
+  return second
+    ? { '--c': CALENDAR_COLORS[e.calendar], '--c2': CALENDAR_COLORS[second] }
+    : { '--c': CALENDAR_COLORS[e.calendar] }
 }
 
 /** `data-merged` for an event shown from several calendars. */
-export const mergedAttr = (e: Pick<CalendarEvent, 'copies'>) => ({ 'data-merged': e.copies && e.copies.length > 1 ? '' : undefined })
+export const mergedAttr = (e: Pick<CalendarEvent, 'copies'>) => ({
+  'data-merged': e.copies && e.copies.length > 1 ? '' : undefined,
+})
 
 /** Whether an event matches an active calendar filter (`null` matches all calendars; merged events match any copy). */
-export function matchesCalendarFilter(event: Pick<CalendarEvent, 'calendar' | 'copies'>, filter: CalendarName | null): boolean {
+export function matchesCalendarFilter(
+  event: Pick<CalendarEvent, 'calendar' | 'copies'>,
+  filter: CalendarName | null,
+): boolean {
   if (filter === null) return true
   const copies = event.copies?.length ? event.copies : [event]
   return copies.some((c) => c.calendar === filter)

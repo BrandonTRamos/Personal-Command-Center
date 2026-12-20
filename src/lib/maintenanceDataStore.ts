@@ -11,9 +11,18 @@ export type TaskPersistence = {
   update: (id: string, patch: Partial<Task>, expected?: TaskExpectation) => Promise<Result>
   remove: (id: string, expected?: TaskExpectation) => Promise<Result>
 }
-type Writer = (id: string, task: Task | null, what: string, save: () => Promise<{ data?: { updatedAt?: string } | null; errors?: readonly { message: string }[] }>) => Promise<boolean>
+type Writer = (
+  id: string,
+  task: Task | null,
+  what: string,
+  save: () => Promise<{ data?: { updatedAt?: string } | null; errors?: readonly { message: string }[] }>,
+) => Promise<boolean>
 
-export function maintenanceDataStore(provider: TaskPersistence, current: () => Task[] = () => [], write?: Writer): MaintenanceStore {
+export function maintenanceDataStore(
+  provider: TaskPersistence,
+  current: () => Task[] = () => [],
+  write?: Writer,
+): MaintenanceStore {
   const checked = (res: Result): Task => {
     if (res.errors?.length || !res.data) throw new Error(res.errors?.[0]?.message ?? 'The change could not be saved.')
     return taskRecord(res.data)
@@ -28,7 +37,13 @@ export function maintenanceDataStore(provider: TaskPersistence, current: () => T
     let saved: Task | undefined
     let failure: unknown
     const ok = await write(id, item, what, async () => {
-      try { saved = checked(await action()); return { data: saved } } catch (error) { failure = error; throw error }
+      try {
+        saved = checked(await action())
+        return { data: saved }
+      } catch (error) {
+        failure = error
+        throw error
+      }
     })
     if (!ok || !saved) throw failure ?? new Error('The change could not be saved.')
     return saved
@@ -46,16 +61,17 @@ export function maintenanceDataStore(provider: TaskPersistence, current: () => T
       } while (token)
       return all
     },
-    create: async task => save(task.id, task, `save “${task.title}”`, async () => {
-      const res = await provider.create(task)
-      if (!res.data && res.errors?.length) {
-        const adopted = await get(task.id)
-        if (adopted?.maintenanceId === task.maintenanceId) return { data: adopted }
-      }
-      return res
-    }),
+    create: async (task) =>
+      save(task.id, task, `save “${task.title}”`, async () => {
+        const res = await provider.create(task)
+        if (!res.data && res.errors?.length) {
+          const adopted = await get(task.id)
+          if (adopted?.maintenanceId === task.maintenanceId) return { data: adopted }
+        }
+        return res
+      }),
     update: async (id, patch, expected) => {
-      const base = current().find(t => t.id === id) ?? await get(id)
+      const base = current().find((t) => t.id === id) ?? (await get(id))
       if (!base) throw new Error('This maintenance item is no longer available.')
       return save(id, { ...base, ...patch }, `save “${base.title}”`, async () => {
         const res = await provider.update(id, patch, expected)

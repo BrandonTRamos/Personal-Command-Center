@@ -3,10 +3,16 @@ import type { Task } from '../../../src/data/types'
 import { TODAY, table } from './testTable'
 
 const meds: Task = {
-  id: 't1', title: 'Medication', due: TODAY, done: false, repeat: 'FREQ=DAILY', repeatFrom: 'due',
-  createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z',
+  id: 't1',
+  title: 'Medication',
+  due: TODAY,
+  done: false,
+  repeat: 'FREQ=DAILY',
+  repeatFrom: 'due',
+  createdAt: '2026-11-01T00:00:00.000Z',
+  updatedAt: '2026-11-01T00:00:00.000Z',
 }
-const occurrences = (rows: Map<string, Task>) => [...rows.values()].filter(t => t.repeatOf === 't1')
+const occurrences = (rows: Map<string, Task>) => [...rows.values()].filter((t) => t.repeatOf === 't1')
 
 describe('repeating task series', () => {
   it('a normal complete makes the next occurrence and records it', async () => {
@@ -84,7 +90,7 @@ describe('repeating task series', () => {
     const existing: Task = { ...meds, id: 'n1', due: '2026-11-16', repeatOf: 't1' }
     const t = table({ ...meds, nextId: 'n1' }, existing)
     await t.handle(t.toggle('t1'))
-    expect(occurrences(t.rows).map(o => o.id)).toEqual(['n1'])
+    expect(occurrences(t.rows).map((o) => o.id)).toEqual(['n1'])
     expect(t.rows.get('t1')?.nextId).toBe('n1')
   })
 
@@ -93,7 +99,7 @@ describe('repeating task series', () => {
     const completed = t.toggle('t1')
     t.rows.set('old', { ...meds, id: 'old', due: '2026-11-16', repeatOf: 't1' })
     await t.handle(completed)
-    expect(occurrences(t.rows).map(o => o.id)).toEqual(['old'])
+    expect(occurrences(t.rows).map((o) => o.id)).toEqual(['old'])
     expect(t.rows.get('t1')?.nextId).toBe('old')
   })
 
@@ -103,7 +109,7 @@ describe('repeating task series', () => {
     const [next] = occurrences(t.rows)
     t.rows.set(next.id, { ...next, title: 'Meds', updatedAt: '2026-11-15T13:00:00.000Z' })
     await t.handle(t.toggle('t1'))
-    expect(occurrences(t.rows).map(o => o.id)).toEqual([next.id])
+    expect(occurrences(t.rows).map((o) => o.id)).toEqual([next.id])
     expect(t.rows.get('t1')?.nextId).toBeUndefined()
   })
 })

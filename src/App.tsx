@@ -28,7 +28,15 @@ function useAppData(closePhoneTask: () => void) {
   // House with a booked Job's details.
   const [initial] = useState(targetFromUrl)
   const [page, setTab] = useState<Page | 'more'>(() =>
-    !initial ? 'today' : 'briefing' in initial ? 'briefings' : 'note' in initial ? 'notes' : 'house' in initial ? 'house' : initial.page,
+    !initial
+      ? 'today'
+      : 'briefing' in initial
+        ? 'briefings'
+        : 'note' in initial
+          ? 'notes'
+          : 'house' in initial
+            ? 'house'
+            : initial.page,
   )
   const [noteId, setNoteId] = useState(initial && 'note' in initial ? initial.note : null)
   const noteOpened = useCallback(() => setNoteId(null), [])
@@ -42,12 +50,15 @@ function useAppData(closePhoneTask: () => void) {
   const tasks = useMemo(() => regularTasks(allTasks), [allTasks])
   // Next day (swipe) and the Later button: a Booked House job asks first, since moving it clears the booking.
   const [moving, setMoving] = useState<{ id: string; due: string } | null>(null)
-  const movingTask = moving && allTasks.find(t => t.id === moving.id)
-  const moveTask = useCallback((id: string, due: string) => {
-    const task = allTasks.find(t => t.id === id)
-    if (task && isBooked(task)) setMoving({ id, due })
-    else reschedule(id, due)
-  }, [allTasks, reschedule])
+  const movingTask = moving && allTasks.find((t) => t.id === moving.id)
+  const moveTask = useCallback(
+    (id: string, due: string) => {
+      const task = allTasks.find((t) => t.id === id)
+      if (task && isBooked(task)) setMoving({ id, due })
+      else reschedule(id, due)
+    },
+    [allTasks, reschedule],
+  )
   const events = useEvents()
   const sync = useCalendarSync()
   const briefings = useBriefings()
@@ -89,14 +100,44 @@ function useAppData(closePhoneTask: () => void) {
     setNoteId(null)
   }
   const movingSheet = movingTask && moving && (
-    <ConfirmDeleteSheet title="Clear the booking?" confirmLabel="Move it" message={rebookWarning(movingTask, vendorsApi.vendors, toISODate(now))}
-      onConfirm={() => { reschedule(moving.id, moving.due); setMoving(null) }} onClose={() => setMoving(null)} />
+    <ConfirmDeleteSheet
+      title="Clear the booking?"
+      confirmLabel="Move it"
+      message={rebookWarning(movingTask, vendorsApi.vendors, toISODate(now))}
+      onConfirm={() => {
+        reschedule(moving.id, moving.due)
+        setMoving(null)
+      }}
+      onClose={() => setMoving(null)}
+    />
   )
 
   return {
-    page, changeTab, noteId, setNoteId, noteOpened, houseJobId, houseOpened, briefingId, setBriefingId,
-    taskApi, tasks, moveTask, categories, events, sync, briefings, unreadBriefings, now, briefTasks, brief,
-    notesApi, homeFactsApi, vendorsApi, research, movingSheet,
+    page,
+    changeTab,
+    noteId,
+    setNoteId,
+    noteOpened,
+    houseJobId,
+    houseOpened,
+    briefingId,
+    setBriefingId,
+    taskApi,
+    tasks,
+    moveTask,
+    categories,
+    events,
+    sync,
+    briefings,
+    unreadBriefings,
+    now,
+    briefTasks,
+    brief,
+    notesApi,
+    homeFactsApi,
+    vendorsApi,
+    research,
+    movingSheet,
   }
 }
 

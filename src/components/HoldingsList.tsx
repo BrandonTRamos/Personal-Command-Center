@@ -44,7 +44,8 @@ export function HoldingsList({ heading, note, lines }: Props) {
                   )}
                   {h.gain && (
                     <span className="holding-gain" data-loss={h.gain.loss || undefined}>
-                      <Figure text={h.gain.text} /> {h.gain.text === HIDDEN_AMOUNT ? 'gain or loss' : h.gain.loss ? 'loss' : 'gain'}
+                      <Figure text={h.gain.text} />{' '}
+                      {h.gain.text === HIDDEN_AMOUNT ? 'gain or loss' : h.gain.loss ? 'loss' : 'gain'}
                     </span>
                   )}
                 </span>

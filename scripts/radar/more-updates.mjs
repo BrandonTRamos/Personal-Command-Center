@@ -11,25 +11,30 @@ import { resolveBuildInfo } from '../iphone/buildInfo.ts'
 import { clock, extractDemo } from './demo.mjs'
 import { states } from './more-states.mjs'
 
-const A = 'a'.repeat(40), D = 'd'.repeat(40), B = 'b'.repeat(40)
+const A = 'a'.repeat(40),
+  D = 'd'.repeat(40),
+  B = 'b'.repeat(40)
 const scheduled = resolveBuildInfo({
   env: { GITHUB_REF: 'refs/heads/main' },
-  git: command => command === 'log' ? D + '\x1fMerge docs [skip-cd]\n\0' + A + '\x1fRelease A\n\0' : D,
+  git: (command) => (command === 'log' ? D + '\x1fMerge docs [skip-cd]\n\0' + A + '\x1fRelease A\n\0' : D),
 })
 assert.deepEqual(scheduled, { commit: A, fromMain: true })
-const marker = sha => sha + ' ' + '0'.repeat(64) + '\n'
+const marker = (sha) => sha + ' ' + '0'.repeat(64) + '\n'
 const browser = await chromium.launch({
   args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
 })
 const options = { viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York', reducedMotion: 'reduce' }
-const resume = page => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+const resume = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
 async function iphone(root, version) {
   const page = await browser.newPage(options)
   await page.clock.install({ time: new Date(clock) })
   const result = await bundle({
-    stdin: { resolveDir: root, loader: 'jsx', contents: `
+    stdin: {
+      resolveDir: root,
+      loader: 'jsx',
+      contents: `
       import { createRoot } from 'react-dom/client'
       import { FakeNativeBridge } from './src/test/fakeNativeBridge'
       import { connectNativeBridge } from './src/native/bridgeState'
@@ -40,20 +45,27 @@ async function iphone(root, version) {
       fake.updates.marker = ${JSON.stringify(marker(A))}
       connectNativeBridge(fake.openPage())
       createRoot(document.querySelector('main')).render(<BuildBanner />)
-    ` },
-    bundle: true, write: false, outdir: 'out', jsx: 'automatic', loader: { '.woff2': 'dataurl' },
+    `,
+    },
+    bundle: true,
+    write: false,
+    outdir: 'out',
+    jsx: 'automatic',
+    loader: { '.woff2': 'dataurl' },
     define: { __IPHONE_BUILD__: JSON.stringify(scheduled) },
   })
   await page.setContent('<main class="app"></main>')
-  await page.addStyleTag({ content: result.outputFiles.find(file => file.path.endsWith('.css')).text })
-  await page.addScriptTag({ content: result.outputFiles.find(file => file.path.endsWith('.js')).text })
+  await page.addStyleTag({ content: result.outputFiles.find((file) => file.path.endsWith('.css')).text })
+  await page.addScriptTag({ content: result.outputFiles.find((file) => file.path.endsWith('.js')).text })
   await page.waitForFunction(() => window.updates.checks === 1)
   const prompt = page.getByRole('status')
   assert.equal(await prompt.count(), 0)
   await resume(page)
   assert.equal(await page.evaluate(() => window.updates.checks), 2)
   assert.equal(await prompt.count(), 0)
-  await page.evaluate(value => { window.updates.marker = value }, marker(B))
+  await page.evaluate((value) => {
+    window.updates.marker = value
+  }, marker(B))
   await page.clock.fastForward(30 * 60_000)
   await prompt.getByText('A newer version is ready.').waitFor()
   const action = prompt.getByRole('button', { name: 'Open TestFlight' })
@@ -62,7 +74,9 @@ async function iphone(root, version) {
   await action.click()
   assert.equal(await page.evaluate(() => window.updates.openedTestFlight), 1)
   assert.ok(await prompt.isVisible())
-  await page.evaluate(() => { window.updates.marker = null })
+  await page.evaluate(() => {
+    window.updates.marker = null
+  })
   await resume(page)
   await prompt.waitFor({ state: 'hidden' })
   await page.close()
@@ -72,27 +86,42 @@ async function iphone(root, version) {
 async function web(root, version) {
   const live = join(root, 'live')
   for (const release of ['A', 'B']) {
-    await build({ root, logLevel: 'error', build: { outDir: release === 'A' ? live : join(root, 'next') },
-      plugins: [{ name: 'local-release', transformIndexHtml: html => html.replace('<head>', '<head><meta name="release" content="' + release + '">') }],
+    await build({
+      root,
+      logLevel: 'error',
+      build: { outDir: release === 'A' ? live : join(root, 'next') },
+      plugins: [
+        {
+          name: 'local-release',
+          transformIndexHtml: (html) => html.replace('<head>', '<head><meta name="release" content="' + release + '">'),
+        },
+      ],
     })
   }
-  const server = await preview({ root, configFile: false, logLevel: 'error', build: { outDir: live },
-    preview: { host: '127.0.0.1', port: 0, headers: { 'Cache-Control': 'no-cache' } } })
+  const server = await preview({
+    root,
+    configFile: false,
+    logLevel: 'error',
+    build: { outDir: live },
+    preview: { host: '127.0.0.1', port: 0, headers: { 'Cache-Control': 'no-cache' } },
+  })
   try {
     const origin = server.resolvedUrls.local[0]
     const page = await browser.newPage(options)
     const outside = []
     // Let Chromium handle requests through the installed worker. Block
     // DNS above and observe requests without intercepting them here.
-    page.context().on('request', request => {
+    page.context().on('request', (request) => {
       if (/^https?:/.test(request.url()) && !request.url().startsWith(origin)) outside.push(request.url())
     })
     await page.clock.setFixedTime(new Date(clock))
     await page.goto(origin)
-    await page.evaluate(() => Promise.race([
-      navigator.serviceWorker.ready.then(() => true),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Worker did not install')), 30000)),
-    ]))
+    await page.evaluate(() =>
+      Promise.race([
+        navigator.serviceWorker.ready.then(() => true),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Worker did not install')), 30000)),
+      ]),
+    )
     await page.reload()
     assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller))
     await page.getByRole('navigation', { name: 'Main' }).waitFor()
@@ -100,7 +129,10 @@ async function web(root, version) {
     const release = () => page.locator('meta[name=release]').getAttribute('content')
     assert.equal(await release(), 'A')
     // The skipped merge serves identical assets. Wait for a full update check.
-    assert.equal(await page.evaluate(async () => !!(await (await navigator.serviceWorker.ready).update()).waiting), false)
+    assert.equal(
+      await page.evaluate(async () => !!(await (await navigator.serviceWorker.ready).update()).waiting),
+      false,
+    )
     assert.equal(await prompt.count(), 0)
     await page.context().setOffline(true)
     await resume(page)

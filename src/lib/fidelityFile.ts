@@ -2,37 +2,63 @@ import type { Holding } from '../data/types'
 import { isISODate } from './dates'
 import { BALANCE_MAX, formatMoney } from './netWorth'
 
-export type FidelityProblem = 'Couldn’t read a value in this account' | 'Comes out negative' | `Over the ${string} limit for a balance`
-export type FidelityAccount = { number: string; name: string; holdings: Holding[]; total: number | null; problem?: FidelityProblem }
+export type FidelityProblem =
+  'Couldn’t read a value in this account' | 'Comes out negative' | `Over the ${string} limit for a balance`
+export type FidelityAccount = {
+  number: string
+  name: string
+  holdings: Holding[]
+  total: number | null
+  problem?: FidelityProblem
+}
 export type FidelityFile = { ok: true; day: string | null; accounts: FidelityAccount[] }
 export type FidelityRead = FidelityFile | { ok: false; error: string }
 
-export const NOT_A_POSITIONS_FILE = 'This isn’t a Fidelity positions file, or Fidelity may have changed its layout. Nothing was saved.'
+export const NOT_A_POSITIONS_FILE =
+  'This isn’t a Fidelity positions file, or Fidelity may have changed its layout. Nothing was saved.'
 const NO_ACCOUNTS = 'This Fidelity file has no accounts in it. Nothing was saved.'
 
 const COLUMNS = {
-  number: 'account number', name: 'account name', symbol: 'symbol', description: 'description',
-  quantity: 'quantity', price: 'last price', value: 'current value', costBasis: 'cost basis total',
+  number: 'account number',
+  name: 'account name',
+  symbol: 'symbol',
+  description: 'description',
+  quantity: 'quantity',
+  price: 'last price',
+  value: 'current value',
+  costBasis: 'cost basis total',
 } as const
 type Column = keyof typeof COLUMNS
 
 function parseCsv(text: string): string[][] {
   const records: string[][] = []
-  let record: string[] = [], field = '', quoted = false
+  let record: string[] = [],
+    field = '',
+    quoted = false
   for (let i = 0; i < text.length; i++) {
     const c = text[i]
     if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++ }
-      else if (c === '"') quoted = false
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"'
+        i++
+      } else if (c === '"') quoted = false
       else field += c
     } else if (c === '"') quoted = true
-    else if (c === ',') { record.push(field); field = '' }
-    else if (c === '\n' || c === '\r') {
+    else if (c === ',') {
+      record.push(field)
+      field = ''
+    } else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i++
-      record.push(field); records.push(record); record = []; field = ''
+      record.push(field)
+      records.push(record)
+      record = []
+      field = ''
     } else field += c
   }
-  if (field || record.length) { record.push(field); records.push(record) }
+  if (field || record.length) {
+    record.push(field)
+    records.push(record)
+  }
   return records
 }
 
@@ -69,12 +95,16 @@ function fileNameDay(fileName: string | undefined): string | null {
 const sumCents = (values: number[]) => values.reduce((cents, v) => cents + Math.round(v * 100), 0) / 100
 
 function holdingOf(get: (column: Column) => string): Holding {
-  const symbol = get('symbol').trim(), pending = /^pending activity$/i.test(symbol)
+  const symbol = get('symbol').trim(),
+    pending = /^pending activity$/i.test(symbol)
   const num = (column: Column) => parseNumber(get(column)) ?? null
   return {
     name: pending ? 'Pending activity' : get('description').trim() || symbol,
     symbol: pending ? '' : symbol.replace(/\*+$/, ''),
-    quantity: num('quantity'), price: num('price'), value: num('value'), costBasis: num('costBasis'),
+    quantity: num('quantity'),
+    price: num('price'),
+    value: num('value'),
+    costBasis: num('costBasis'),
   }
 }
 

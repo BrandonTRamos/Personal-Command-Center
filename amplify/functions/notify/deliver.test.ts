@@ -1,10 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { deliver, deviceFromRecord, type AppleDevice, type Device, type Message, type SendResult, type Senders, type WebPushDevice } from './deliver'
+import {
+  deliver,
+  deviceFromRecord,
+  type AppleDevice,
+  type Device,
+  type Message,
+  type SendResult,
+  type Senders,
+  type WebPushDevice,
+} from './deliver'
 import type { Note } from './plan'
 
-const note = (key: string): Note => ({ key, title: `Title ${key}`, body: `Body ${key}`, url: `/?note=${key}`, tag: `note:${key}` })
-const device = (id: string, badge = 0): WebPushDevice => ({ id, kind: 'web', badge, endpoint: `https://push/${id}`, p256dh: 'p', auth: 'a' })
-const iphone = (id: string, badge = 0): AppleDevice => ({ id, kind: 'apple', badge, address: id.replace(/[^0-9a-f]/gi, '').padEnd(64, 'a') })
+const note = (key: string): Note => ({
+  key,
+  title: `Title ${key}`,
+  body: `Body ${key}`,
+  url: `/?note=${key}`,
+  tag: `note:${key}`,
+})
+const device = (id: string, badge = 0): WebPushDevice => ({
+  id,
+  kind: 'web',
+  badge,
+  endpoint: `https://push/${id}`,
+  p256dh: 'p',
+  auth: 'a',
+})
+const iphone = (id: string, badge = 0): AppleDevice => ({
+  id,
+  kind: 'apple',
+  badge,
+  address: id.replace(/[^0-9a-f]/gi, '').padEnd(64, 'a'),
+})
 
 /** A stand-in web push sender: records what each device was sent, and answers with `result` for that device. */
 function standIn(result: (device: Device) => SendResult = () => ({ ok: true })) {
@@ -61,14 +88,16 @@ describe('deliver', () => {
     expect(outcome).toEqual({ sent: 2 })
   })
 
-  it("gives each device its own badge count", async () => {
+  it('gives each device its own badge count', async () => {
     const { got, send } = standIn()
     await run([note('a')], [device('phone', 3), device('laptop', 0)], send)
     expect(Object.fromEntries(got.map((g) => [g.device, g.message.badge]))).toEqual({ phone: 3, laptop: 0 })
   })
 
   it('still delivers to the others, and logs the notification, when one device fails', async () => {
-    const { got, send } = standIn((d) => (d.id === 'old' ? { ok: false, gone: false, reason: '500 Server error' } : { ok: true }))
+    const { got, send } = standIn((d) =>
+      d.id === 'old' ? { ok: false, gone: false, reason: '500 Server error' } : { ok: true },
+    )
     const { outcome, logged, forgotten, failures } = await run([note('a')], [device('old'), device('phone')], send)
     expect(got.map((g) => g.device).sort()).toEqual(['old', 'phone'])
     expect(logged).toEqual(['a'])
@@ -86,8 +115,14 @@ describe('deliver', () => {
   })
 
   it('forgets a device whose address is gone, and sends it nothing more', async () => {
-    const { got, send } = standIn((d) => (d.id === 'removed' ? { ok: false, gone: true, reason: '410 Gone' } : { ok: true }))
-    const { logged, forgotten, failures } = await run([note('a'), note('b')], [device('removed'), device('phone')], send)
+    const { got, send } = standIn((d) =>
+      d.id === 'removed' ? { ok: false, gone: true, reason: '410 Gone' } : { ok: true },
+    )
+    const { logged, forgotten, failures } = await run(
+      [note('a'), note('b')],
+      [device('removed'), device('phone')],
+      send,
+    )
     expect(forgotten).toEqual(['removed'])
     expect(failures).toEqual([])
     expect(got.filter((g) => g.device === 'removed').map((g) => g.message.title)).toEqual(['Title a'])
@@ -100,12 +135,20 @@ describe('deliver', () => {
       if (d.id === 'removed') return { ok: false, gone: true, reason: '404' }
       return { ok: true }
     }
-    const { outcome, logged, failures } = await run([note('a')], [device('broken'), device('removed'), device('phone')], send, async () => {
-      throw new Error('delete refused')
-    })
+    const { outcome, logged, failures } = await run(
+      [note('a')],
+      [device('broken'), device('removed'), device('phone')],
+      send,
+      async () => {
+        throw new Error('delete refused')
+      },
+    )
     expect(outcome).toEqual({ sent: 1 })
     expect(logged).toEqual(['a'])
-    expect(failures.sort()).toEqual(['broken: Error: socket hang up', "removed: couldn't forget it: Error: delete refused"])
+    expect(failures.sort()).toEqual([
+      'broken: Error: socket hang up',
+      "removed: couldn't forget it: Error: delete refused",
+    ])
   })
 
   it('sends and logs nothing with no devices', async () => {
@@ -138,9 +181,16 @@ describe('deliver across web and Apple devices', () => {
   it('sends each device through its own kind of sender, with its own badge', async () => {
     const web = standIn()
     const apple = standIn()
-    const { outcome, logged } = await runBoth([note('a')], [device('laptop', 1), iphone('phone', 4)], { web: web.send, apple: apple.send })
-    expect(web.got).toEqual([{ device: 'laptop', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 1 } }])
-    expect(apple.got).toEqual([{ device: 'phone', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 4 } }])
+    const { outcome, logged } = await runBoth([note('a')], [device('laptop', 1), iphone('phone', 4)], {
+      web: web.send,
+      apple: apple.send,
+    })
+    expect(web.got).toEqual([
+      { device: 'laptop', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 1 } },
+    ])
+    expect(apple.got).toEqual([
+      { device: 'phone', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 4 } },
+    ])
     expect(outcome).toEqual({ sent: 1 })
     expect(logged).toEqual(['a'])
   })
@@ -148,7 +198,10 @@ describe('deliver across web and Apple devices', () => {
   it('counts as sent when either kind delivered, and one kind failing leaves the other delivered', async () => {
     const webFail = standIn(() => ({ ok: false, gone: false, reason: '503 Web push down' }))
     const appleOk = standIn()
-    const first = await runBoth([note('a')], [device('laptop'), iphone('phone')], { web: webFail.send, apple: appleOk.send })
+    const first = await runBoth([note('a')], [device('laptop'), iphone('phone')], {
+      web: webFail.send,
+      apple: appleOk.send,
+    })
     expect(first.outcome).toEqual({ sent: 1 })
     expect(first.logged).toEqual(['a'])
     expect(first.failures).toEqual(['laptop: 503 Web push down'])
@@ -156,7 +209,10 @@ describe('deliver across web and Apple devices', () => {
 
     const webOk = standIn()
     const appleFail = standIn(() => ({ ok: false, gone: false, reason: '503 ServiceUnavailable' }))
-    const second = await runBoth([note('b')], [device('laptop'), iphone('phone')], { web: webOk.send, apple: appleFail.send })
+    const second = await runBoth([note('b')], [device('laptop'), iphone('phone')], {
+      web: webOk.send,
+      apple: appleFail.send,
+    })
     expect(second.outcome).toEqual({ sent: 1 })
     expect(second.logged).toEqual(['b'])
     expect(second.failures).toEqual(['phone: 503 ServiceUnavailable'])
@@ -165,7 +221,9 @@ describe('deliver across web and Apple devices', () => {
 
   it('forgets an Apple device whose address is gone, and sends it nothing more', async () => {
     const web = standIn()
-    const apple = standIn((d) => (d.id === 'old-phone' ? { ok: false, gone: true, reason: '410 Unregistered' } : { ok: true }))
+    const apple = standIn((d) =>
+      d.id === 'old-phone' ? { ok: false, gone: true, reason: '410 Unregistered' } : { ok: true },
+    )
     const { outcome, logged, forgotten, failures } = await runBoth(
       [note('a'), note('b')],
       [device('laptop'), iphone('old-phone'), iphone('new-phone')],
@@ -199,7 +257,9 @@ describe('deliver across web and Apple devices', () => {
     const { outcome, logged, skipped } = await runBoth([note('a')], [iphone('phone', 2)], { apple: apple.send })
     expect(outcome).toEqual({ sent: 1 })
     expect(logged).toEqual(['a'])
-    expect(apple.got).toEqual([{ device: 'phone', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 2 } }])
+    expect(apple.got).toEqual([
+      { device: 'phone', message: { title: 'Title a', body: 'Body a', url: '/?note=a', tag: 'note:a', badge: 2 } },
+    ])
     expect(skipped).toEqual([])
   })
 })
@@ -217,15 +277,19 @@ describe('deviceFromRecord', () => {
   })
 
   it('reads explicit web and Apple records', () => {
-    expect(deviceFromRecord({ id: 'w', kind: 'web', endpoint: 'https://push/2', p256dh: 'p2', auth: 'a2' }, 0)).toEqual({
-      id: 'w',
-      kind: 'web',
-      badge: 0,
-      endpoint: 'https://push/2',
-      p256dh: 'p2',
-      auth: 'a2',
-    })
-    expect(deviceFromRecord({ id: 'a', kind: 'apple', endpoint: 'ab'.repeat(32), p256dh: null, auth: null }, 5)).toEqual({
+    expect(deviceFromRecord({ id: 'w', kind: 'web', endpoint: 'https://push/2', p256dh: 'p2', auth: 'a2' }, 0)).toEqual(
+      {
+        id: 'w',
+        kind: 'web',
+        badge: 0,
+        endpoint: 'https://push/2',
+        p256dh: 'p2',
+        auth: 'a2',
+      },
+    )
+    expect(
+      deviceFromRecord({ id: 'a', kind: 'apple', endpoint: 'ab'.repeat(32), p256dh: null, auth: null }, 5),
+    ).toEqual({
       id: 'a',
       kind: 'apple',
       badge: 5,
@@ -234,7 +298,9 @@ describe('deviceFromRecord', () => {
   })
 
   it('ignores incomplete records', () => {
-    expect(deviceFromRecord({ id: 'bad-web', kind: 'web', endpoint: 'https://push/3', p256dh: null, auth: 'a' }, 0)).toBeNull()
+    expect(
+      deviceFromRecord({ id: 'bad-web', kind: 'web', endpoint: 'https://push/3', p256dh: null, auth: 'a' }, 0),
+    ).toBeNull()
     expect(deviceFromRecord({ id: 'bad-apple', kind: 'apple', endpoint: '', p256dh: null, auth: null }, 0)).toBeNull()
   })
 })

@@ -42,7 +42,9 @@ describe('startDateFromRow & settingsFromRow', () => {
   })
 
   it('maps a stored row into NetWorthSettings', () => {
-    expect(settingsFromRow({ id: NET_WORTH_SETTINGS_ID, startDate: '2026-11-27', createdAt: 'c', updatedAt: 'u' })).toEqual({
+    expect(
+      settingsFromRow({ id: NET_WORTH_SETTINGS_ID, startDate: '2026-11-27', createdAt: 'c', updatedAt: 'u' }),
+    ).toEqual({
       id: 'default',
       startDate: '2026-11-27',
       createdAt: 'c',
@@ -60,7 +62,9 @@ describe('saveNetWorthSettingsRow', () => {
     const calls: [Write, object][] = []
     const write = (kind: Write) => async (input: object) => {
       calls.push([kind, input])
-      return kind === refuse ? { errors: [{ message: 'The conditional request failed' }] } : { data: { updatedAt: 'saved' } }
+      return kind === refuse
+        ? { errors: [{ message: 'The conditional request failed' }] }
+        : { data: { updatedAt: 'saved' } }
     }
     return { calls, create: write('create'), update: write('update') }
   }
@@ -123,9 +127,17 @@ describe('display labels', () => {
   })
 
   it('gives an accurate empty-chart message when the start date is today or later', () => {
-    expect(chartEmptyMessage(null, today)).toBe('Record a balance for an earlier day to see how your Net worth changes.')
-    expect(chartEmptyMessage('2026-11-27', today)).toBe('Record a balance for an earlier day to see how your Net worth changes.')
-    expect(chartEmptyMessage('2026-11-29', today)).toBe('Your history starts today. Changes will show once another day passes, or pick an earlier start date.')
-    expect(chartEmptyMessage('2026-12-01', today)).toBe('Your history starts Dec 1. Pick an earlier start date to see changes sooner.')
+    expect(chartEmptyMessage(null, today)).toBe(
+      'Record a balance for an earlier day to see how your Net worth changes.',
+    )
+    expect(chartEmptyMessage('2026-11-27', today)).toBe(
+      'Record a balance for an earlier day to see how your Net worth changes.',
+    )
+    expect(chartEmptyMessage('2026-11-29', today)).toBe(
+      'Your history starts today. Changes will show once another day passes, or pick an earlier start date.',
+    )
+    expect(chartEmptyMessage('2026-12-01', today)).toBe(
+      'Your history starts Dec 1. Pick an earlier start date to see changes sooner.',
+    )
   })
 })

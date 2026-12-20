@@ -47,7 +47,10 @@ describe('choosing calendars', () => {
   })
 
   it('with CALENDAR_MAP, syncs only the listed calendars (by id or name)', () => {
-    const only = pickCalendars(cals, parseOverrides('{"w1":"Work","Team Calendar":"Work","holidays in united states":"Personal"}'))
+    const only = pickCalendars(
+      cals,
+      parseOverrides('{"w1":"Work","Team Calendar":"Work","holidays in united states":"Personal"}'),
+    )
     expect(only.map((c) => [c.id, c.name])).toEqual([
       ['w1', 'Work'],
       ['team', 'Work'],
@@ -66,7 +69,11 @@ describe('choosing calendars', () => {
 })
 
 describe('toStoredEvent', () => {
-  const base = { id: 'e', start: { dateTime: '2026-10-21T10:00:00-04:00' }, end: { dateTime: '2026-10-21T11:00:00-04:00' } }
+  const base = {
+    id: 'e',
+    start: { dateTime: '2026-10-21T10:00:00-04:00' },
+    end: { dateTime: '2026-10-21T11:00:00-04:00' },
+  }
 
   it('converts timed and all-day events', () => {
     const timed = toStoredEvent('cal', 'Work', {
@@ -78,7 +85,11 @@ describe('toStoredEvent', () => {
       location: 'Zoom',
     })!
     expect(timed).toMatchObject({ id: 'cal:e1', title: 'Standup', allDay: false, location: 'Zoom' })
-    const allDay = toStoredEvent('cal', 'Family', { id: 'e2', start: { date: '2026-10-24' }, end: { date: '2026-10-25' } })!
+    const allDay = toStoredEvent('cal', 'Family', {
+      id: 'e2',
+      start: { date: '2026-10-24' },
+      end: { date: '2026-10-25' },
+    })!
     expect(allDay).toMatchObject({ allDay: true, title: '(No title)', endsAt: '2026-10-25' })
   })
 
@@ -90,7 +101,11 @@ describe('toStoredEvent', () => {
   })
 
   it('keeps the meeting link and the notes as plain text', () => {
-    let e = toStoredEvent('c', 'Work', { ...base, hangoutLink: 'https://meet.google.com/abc-defg-hij', description: '<b>Hi</b>' })!
+    let e = toStoredEvent('c', 'Work', {
+      ...base,
+      hangoutLink: 'https://meet.google.com/abc-defg-hij',
+      description: '<b>Hi</b>',
+    })!
     expect([e.meetingUrl, e.description]).toEqual(['https://meet.google.com/abc-defg-hij', 'Hi'])
     const entryPoints = [
       { entryPointType: 'phone', uri: 'tel:+1' },
@@ -105,9 +120,18 @@ describe('birthdays and holidays', () => {
   const allDay = { start: { date: '2026-11-11' }, end: { date: '2026-11-12' } }
 
   it('moves birthday events to Birthdays and says whose birthday it is', () => {
-    const e = toStoredEvent('me@gmail.com', 'Personal', { id: 'b_20261111', summary: 'Mom', eventType: 'birthday', ...allDay })!
+    const e = toStoredEvent('me@gmail.com', 'Personal', {
+      id: 'b_20261111',
+      summary: 'Mom',
+      eventType: 'birthday',
+      ...allDay,
+    })!
     expect([e.calendar, e.title, e.allDay]).toEqual(['Birthdays', 'Mom’s birthday', true])
-    const legacy = toStoredEvent('addressbook#contacts@group.v.calendar.google.com', 'Birthdays', { id: 'x', summary: 'Jake’s birthday', ...allDay })!
+    const legacy = toStoredEvent('addressbook#contacts@group.v.calendar.google.com', 'Birthdays', {
+      id: 'x',
+      summary: 'Jake’s birthday',
+      ...allDay,
+    })!
     expect([legacy.calendar, legacy.title]).toEqual(['Birthdays', 'Jake’s birthday'])
     const plain = toStoredEvent('me@gmail.com', 'Personal', { id: 'p', summary: 'Mom', ...allDay })!
     expect([plain.calendar, plain.title]).toEqual(['Personal', 'Mom'])
@@ -156,7 +180,12 @@ describe('htmlToText', () => {
 })
 
 describe('diffEvents', () => {
-  const a = toStoredEvent('cal', 'Work', { id: 'a', start: { date: '2026-10-24' }, end: { date: '2026-10-25' }, updated: 'u1' })!
+  const a = toStoredEvent('cal', 'Work', {
+    id: 'a',
+    start: { date: '2026-10-24' },
+    end: { date: '2026-10-25' },
+    updated: 'u1',
+  })!
   const b = toStoredEvent('cal', 'Work', { id: 'b', start: { date: '2026-10-26' }, end: { date: '2026-10-27' } })!
 
   it('finds changed, new and removed events', () => {

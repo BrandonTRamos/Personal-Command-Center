@@ -21,7 +21,14 @@ const baseEnv = {
 }
 
 const iphone: AppleDevice = { id: 'iphone-1', kind: 'apple', badge: 4, address: 'a1b2c3d4'.repeat(8) }
-const browser: WebPushDevice = { id: 'web-1', kind: 'web', badge: 1, endpoint: 'https://push.example/web-1', p256dh: 'p256', auth: 'auth' }
+const browser: WebPushDevice = {
+  id: 'web-1',
+  kind: 'web',
+  badge: 1,
+  endpoint: 'https://push.example/web-1',
+  p256dh: 'p256',
+  auth: 'auth',
+}
 const sampleMessage = {
   title: 'Out for delivery: Running shoes',
   body: 'Nike · Arriving today',
@@ -32,7 +39,11 @@ const sampleMessage = {
 
 describe('appleConfig', () => {
   it('accepts multiline PEM, escaped \\n PEM, space-flattened PEM and base64-encoded .p8', () => {
-    expect(appleConfig(baseEnv)).toMatchObject({ keyId: 'KEYID56789', teamId: 'TEAMID1234', topic: 'com.brandontramos.commandcenter' })
+    expect(appleConfig(baseEnv)).toMatchObject({
+      keyId: 'KEYID56789',
+      teamId: 'TEAMID1234',
+      topic: 'com.brandontramos.commandcenter',
+    })
 
     const escaped = pem.replace(/\n/g, '\\n')
     expect(appleConfig({ ...baseEnv, key: escaped })).not.toBeNull()
@@ -58,7 +69,7 @@ describe('appleConfig', () => {
 })
 
 describe('appleSender', () => {
-  it('sends to Apple production, at the device\'s address, with the configured topic and a token signed with the configured key', async () => {
+  it("sends to Apple production, at the device's address, with the configured topic and a token signed with the configured key", async () => {
     const calls: AppleCall[] = []
     const send = appleSender(appleConfig(baseEnv)!, async (call) => {
       calls.push(call)
@@ -72,9 +83,14 @@ describe('appleSender', () => {
     expect(calls[0].headers['apns-topic']).toBe('com.brandontramos.commandcenter')
 
     const [header, claims, sig] = calls[0].token.split('.')
-    expect(verify('sha256', Buffer.from(`${header}.${claims}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url'))).toBe(
-      true,
-    )
+    expect(
+      verify(
+        'sha256',
+        Buffer.from(`${header}.${claims}`),
+        { key: publicKey, dsaEncoding: 'ieee-p1363' },
+        Buffer.from(sig, 'base64url'),
+      ),
+    ).toBe(true)
   })
 
   it('reuses the provider token across calls and warm runs within its lifetime, then refreshes it', async () => {
@@ -167,7 +183,8 @@ describe('appleSender', () => {
     const result = await send(iphone, sampleMessage)
     expect(result.ok).toBe(false)
     const reason = result.ok ? '' : result.reason
-    for (const secret of [iphone.address, minted, config.key, config.keyId, config.teamId]) expect(reason).not.toContain(secret)
+    for (const secret of [iphone.address, minted, config.key, config.keyId, config.teamId])
+      expect(reason).not.toContain(secret)
     expect(reason).toContain('[hidden]')
 
     const badDevice: AppleDevice = { id: 'bad', kind: 'apple', badge: 0, address: 'not-a-valid-hex-token-secret' }
@@ -201,7 +218,13 @@ describe('every notification kind: Apple push vs web push', () => {
       briefings: [{ id: 'brief-1', title: 'Weekly Digest', source: 'Grokbot', publishedAt: '2026-12-07T12:20:00Z' }],
       tasks: [
         { id: 't-rem', title: 'Take meds', due: '2026-12-07', dueTime: '08:00', remindBefore: 30 },
-        { id: 't-wait', title: 'Roof quote', waitingSince: '2026-12-05T14:00:00Z', waitingOn: 'Acme', followUp: '2026-12-07' },
+        {
+          id: 't-wait',
+          title: 'Roof quote',
+          waitingSince: '2026-12-05T14:00:00Z',
+          waitingOn: 'Acme',
+          followUp: '2026-12-07',
+        },
         {
           id: 't-house',
           title: 'Clean the gutters',
@@ -291,8 +314,12 @@ describe('every notification kind: Apple push vs web push', () => {
       'task',
     ])
 
-    const webCalls: { subscription: PushSubscription; payload: Record<string, unknown>; options: { TTL: number } }[] = []
-    const appleCalls: { headers: Record<string, string>; payload: { aps: { alert: { title: string; body: string }; badge: number; sound: string }; url: string } }[] = []
+    const webCalls: { subscription: PushSubscription; payload: Record<string, unknown>; options: { TTL: number } }[] =
+      []
+    const appleCalls: {
+      headers: Record<string, string>
+      payload: { aps: { alert: { title: string; body: string }; badge: number; sound: string }; url: string }
+    }[] = []
 
     const { sent } = await deliver({
       notes,

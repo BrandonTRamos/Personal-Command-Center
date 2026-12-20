@@ -1,21 +1,52 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance } from '../data/types'
-import { FIDELITY_FILE, accountChanged, accountLabel, accountMonthlyDelta, formatAccountDelta, debtRatioLabel, balanceHistory, balanceId, balanceOn, balanceUpdated, checkAccount, correctBalance, formatMoney, kindChangeWarning, netWorthHistory, netWorthOn, parseAmount, recordBalance, recordedBy } from './netWorth'
+import {
+  FIDELITY_FILE,
+  accountChanged,
+  accountLabel,
+  accountMonthlyDelta,
+  formatAccountDelta,
+  debtRatioLabel,
+  balanceHistory,
+  balanceId,
+  balanceOn,
+  balanceUpdated,
+  checkAccount,
+  correctBalance,
+  formatMoney,
+  kindChangeWarning,
+  netWorthHistory,
+  netWorthOn,
+  parseAmount,
+  recordBalance,
+  recordedBy,
+} from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
-const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
+const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({
+  id: `${b.accountId}:${b.date}`,
+  ...b,
+})
 
 describe('checkAccount', () => {
   it('trims the fields and leaves out an empty held at', () => {
-    expect(checkAccount({ name: ' Fidelity 401k ', kind: 'retirement', heldAt: ' Fidelity ' }, { accounts: [] })).toEqual({
+    expect(
+      checkAccount({ name: ' Fidelity 401k ', kind: 'retirement', heldAt: ' Fidelity ' }, { accounts: [] }),
+    ).toEqual({
       ok: true,
       fields: { name: 'Fidelity 401k', kind: 'retirement', heldAt: 'Fidelity' },
     })
-    expect(checkAccount({ name: 'Checking', kind: 'cash', heldAt: '  ' }, { accounts: [] })).toEqual({ ok: true, fields: { name: 'Checking', kind: 'cash' } })
+    expect(checkAccount({ name: 'Checking', kind: 'cash', heldAt: '  ' }, { accounts: [] })).toEqual({
+      ok: true,
+      fields: { name: 'Checking', kind: 'cash' },
+    })
   })
 
   it('refuses a missing name or an unknown Kind, naming the field', () => {
-    expect(checkAccount({ name: '  ', kind: 'cash' }, { accounts: [] })).toEqual({ ok: false, error: 'Name is required' })
+    expect(checkAccount({ name: '  ', kind: 'cash' }, { accounts: [] })).toEqual({
+      ok: false,
+      error: 'Name is required',
+    })
     expect(checkAccount({ name: 'Checking', kind: 'savings' }, { accounts: [] })).toEqual({
       ok: false,
       error: 'Kind must be Retirement, Investments, Cash, Property or Debt',
@@ -51,15 +82,33 @@ describe('parseAmount', () => {
 
   it('refuses an empty, negative or unreadable amount with a plain message', () => {
     expect(parseAmount('  ')).toEqual({ ok: false, error: 'Enter the balance in dollars, like 268400 or $268,400.50.' })
-    expect(parseAmount('abc')).toEqual({ ok: false, error: 'Enter the balance in dollars, like 268400 or $268,400.50.' })
-    expect(parseAmount('-50')).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
-    expect(parseAmount('$-50')).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
-    expect(parseAmount(-1)).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
+    expect(parseAmount('abc')).toEqual({
+      ok: false,
+      error: 'Enter the balance in dollars, like 268400 or $268,400.50.',
+    })
+    expect(parseAmount('-50')).toEqual({
+      ok: false,
+      error: 'The balance can’t be negative. For a Debt, enter what you owe.',
+    })
+    expect(parseAmount('$-50')).toEqual({
+      ok: false,
+      error: 'The balance can’t be negative. For a Debt, enter what you owe.',
+    })
+    expect(parseAmount(-1)).toEqual({
+      ok: false,
+      error: 'The balance can’t be negative. For a Debt, enter what you owe.',
+    })
   })
 
   it('refuses more than 2 decimal places', () => {
-    expect(parseAmount('10.005')).toEqual({ ok: false, error: 'The balance can have at most two decimal places (cents).' })
-    expect(parseAmount(10.005)).toEqual({ ok: false, error: 'The balance can have at most two decimal places (cents).' })
+    expect(parseAmount('10.005')).toEqual({
+      ok: false,
+      error: 'The balance can have at most two decimal places (cents).',
+    })
+    expect(parseAmount(10.005)).toEqual({
+      ok: false,
+      error: 'The balance can have at most two decimal places (cents).',
+    })
     expect(parseAmount('10.10').ok).toBe(true)
   })
 
@@ -75,7 +124,9 @@ describe('recordBalance', () => {
 
   it('writes one Balance per Account per day, with an id built from the two', () => {
     expect(balanceId('k', '2026-11-26')).toBe('k:2026-11-26')
-    expect(recordBalance({ accountId: 'k', amount: '$268,400.50', date: today }, { accounts, balances: [], today })).toEqual({
+    expect(
+      recordBalance({ accountId: 'k', amount: '$268,400.50', date: today }, { accounts, balances: [], today }),
+    ).toEqual({
       ok: true,
       balance: { id: 'k:2026-11-26', accountId: 'k', date: today, amount: 268400.5 },
       replaces: undefined,
@@ -85,22 +136,47 @@ describe('recordBalance', () => {
   it('replaces a Balance already recorded that day, keeping the id', () => {
     const first = balance({ accountId: 'k', date: today, amount: 100, source: 'Inbox agent' })
     const other = balance({ accountId: 'k', date: '2026-11-01', amount: 90 })
-    const result = recordBalance({ accountId: 'k', amount: '120', date: today }, { accounts, balances: [other, first], today })
-    expect(result).toEqual({ ok: true, balance: { id: 'k:2026-11-26', accountId: 'k', date: today, amount: 120 }, replaces: first })
+    const result = recordBalance(
+      { accountId: 'k', amount: '120', date: today },
+      { accounts, balances: [other, first], today },
+    )
+    expect(result).toEqual({
+      ok: true,
+      balance: { id: 'k:2026-11-26', accountId: 'k', date: today, amount: 120 },
+      replaces: first,
+    })
   })
 
   it('tags a Balance with the agent that recorded it', () => {
-    const result = recordBalance({ accountId: 'k', amount: 5, date: today }, { accounts, balances: [], today, by: 'Inbox agent' })
+    const result = recordBalance(
+      { accountId: 'k', amount: 5, date: today },
+      { accounts, balances: [], today, by: 'Inbox agent' },
+    )
     expect(result.ok && result.balance.source).toBe('Inbox agent')
   })
 
   it('refuses a bad amount, an unknown Account, and a date that is not a real past or present day', () => {
     const context = { accounts, balances: [], today }
-    expect(recordBalance({ accountId: 'k', amount: '-5', date: today }, context)).toEqual({ ok: false, error: 'The balance can’t be negative. For a Debt, enter what you owe.' })
-    expect(recordBalance({ accountId: 'gone', amount: '5', date: today }, context)).toEqual({ ok: false, error: 'That account isn’t in your list.' })
-    expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-11-27' }, context)).toEqual({ ok: false, error: 'A balance can’t be dated in the future.' })
-    expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-02-30' }, context)).toEqual({ ok: false, error: 'The date should be a real day, like 2026-11-01.' })
-    expect(recordBalance({ accountId: 'k', amount: '5', date: 'today' }, context)).toEqual({ ok: false, error: 'The date should be a real day, like 2026-11-01.' })
+    expect(recordBalance({ accountId: 'k', amount: '-5', date: today }, context)).toEqual({
+      ok: false,
+      error: 'The balance can’t be negative. For a Debt, enter what you owe.',
+    })
+    expect(recordBalance({ accountId: 'gone', amount: '5', date: today }, context)).toEqual({
+      ok: false,
+      error: 'That account isn’t in your list.',
+    })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-11-27' }, context)).toEqual({
+      ok: false,
+      error: 'A balance can’t be dated in the future.',
+    })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: '2026-02-30' }, context)).toEqual({
+      ok: false,
+      error: 'The date should be a real day, like 2026-11-01.',
+    })
+    expect(recordBalance({ accountId: 'k', amount: '5', date: 'today' }, context)).toEqual({
+      ok: false,
+      error: 'The date should be a real day, like 2026-11-01.',
+    })
     expect(recordBalance({ accountId: 'k', amount: '5', date: '2025-01-31' }, context).ok).toBe(true)
   })
 })
@@ -109,7 +185,10 @@ describe('an agent’s Balance far from the one in force (the swing check)', () 
   const accounts = [account({ id: 'k', name: 'Ally savings', kind: 'cash' })]
   const today = '2026-11-26'
   const agent = (amount: unknown, balances: Balance[], extra: { confirm?: boolean; date?: string } = {}) =>
-    recordBalance({ accountId: 'k', amount, date: extra.date ?? today, confirm: extra.confirm }, { accounts, balances, today, by: 'Inbox agent' })
+    recordBalance(
+      { accountId: 'k', amount, date: extra.date ?? today, confirm: extra.confirm },
+      { accounts, balances, today, by: 'Inbox agent' },
+    )
   const tenK = [balance({ accountId: 'k', date: '2026-11-01', amount: 10_000 })]
   const threeK = [balance({ accountId: 'k', date: '2026-11-01', amount: 3_000 })]
 
@@ -132,12 +211,18 @@ describe('an agent’s Balance far from the one in force (the swing check)', () 
     expect(refused).toEqual({ ok: false, needsConfirm: true, error: expect.stringContaining('confirm: true') })
     expect(!refused.ok && refused.error).toContain('Ally savings')
     expect(!refused.ok && refused.error).not.toMatch(/10,?000/)
-    expect(agent('$120,000', tenK, { confirm: true })).toMatchObject({ ok: true, balance: { amount: 120_000, source: 'Inbox agent' } })
+    expect(agent('$120,000', tenK, { confirm: true })).toMatchObject({
+      ok: true,
+      balance: { amount: 120_000, source: 'Inbox agent' },
+    })
     expect(agent('$120,000', tenK, { confirm: false }).ok).toBe(false)
   })
 
   it('compares with the Balance in force on that date, else the next later one', () => {
-    const history = [balance({ accountId: 'k', date: '2026-10-01', amount: 50_000 }), balance({ accountId: 'k', date: '2026-11-20', amount: 10_000 })]
+    const history = [
+      balance({ accountId: 'k', date: '2026-10-01', amount: 50_000 }),
+      balance({ accountId: 'k', date: '2026-11-20', amount: 10_000 }),
+    ]
     expect(agent(50_000, history, { date: '2026-11-01' }).ok).toBe(true)
     expect(agent(10_000, history, { date: '2026-11-01' }).ok).toBe(false)
     expect(agent(10_000, history, { date: '2026-09-01' }).ok).toBe(false)
@@ -147,7 +232,9 @@ describe('an agent’s Balance far from the one in force (the swing check)', () 
   it('does not apply with no Balance yet, against a zero Balance, or to Brandon’s own', () => {
     expect(agent(500_000, []).ok).toBe(true)
     expect(agent(500_000, [balance({ accountId: 'k', date: '2026-11-01', amount: 0 })]).ok).toBe(true)
-    expect(recordBalance({ accountId: 'k', amount: 500_000, date: today }, { accounts, balances: tenK, today }).ok).toBe(true)
+    expect(
+      recordBalance({ accountId: 'k', amount: 500_000, date: today }, { accounts, balances: tenK, today }).ok,
+    ).toBe(true)
   })
 
   it('ignores other Accounts’ Balances', () => {
@@ -196,14 +283,25 @@ describe('Net worth on a day', () => {
     expect(groups.map((g) => [g.kind, g.total, g.rows.map((r) => [r.account.name, r.balance?.amount])])).toEqual([
       ['retirement', 110_000, [['Fidelity 401k', 110_000]]],
       ['investments', 40_000, [['Brokerage', 40_000]]],
-      ['cash', 10_000, [['Checking', 10_000], ['Savings', undefined]]],
+      [
+        'cash',
+        10_000,
+        [
+          ['Checking', 10_000],
+          ['Savings', undefined],
+        ],
+      ],
       ['property', 400_000, [['House', 400_000]]],
       ['debt', 300_000, [['Mortgage', 300_000]]],
     ])
   })
 
   it('leaves out a Kind with no Accounts', () => {
-    const { groups } = netWorthOn(accounts.filter((a) => a.kind !== 'investments'), balances, '2026-11-26')
+    const { groups } = netWorthOn(
+      accounts.filter((a) => a.kind !== 'investments'),
+      balances,
+      '2026-11-26',
+    )
     expect(groups.map((g) => g.kind)).toEqual(['retirement', 'cash', 'property', 'debt'])
   })
 
@@ -212,12 +310,18 @@ describe('Net worth on a day', () => {
     expect(shares.map((s) => s.kind)).toEqual(['retirement', 'investments', 'cash', 'property'])
     expect(shares.map((s) => s.total)).toEqual([110_000, 40_000, 10_000, 400_000])
     expect(shares.map((s) => Math.round(s.share * 1000) / 10)).toEqual([19.6, 7.1, 1.8, 71.4])
-    expect(netWorthOn(accounts, balances, '2026-10-15').shares.map((s) => [s.kind, s.share])).toEqual([['retirement', 0.2], ['property', 0.8]])
+    expect(netWorthOn(accounts, balances, '2026-10-15').shares.map((s) => [s.kind, s.share])).toEqual([
+      ['retirement', 0.2],
+      ['property', 0.8],
+    ])
     expect(netWorthOn([accounts[5]], balances, '2026-11-26').shares).toEqual([])
   })
 
   it('adds cents exactly', () => {
-    const cents = [balance({ accountId: 'c', date: '2026-11-01', amount: 0.1 }), balance({ accountId: 's', date: '2026-11-01', amount: 0.2 })]
+    const cents = [
+      balance({ accountId: 'c', date: '2026-11-01', amount: 0.1 }),
+      balance({ accountId: 's', date: '2026-11-01', amount: 0.2 }),
+    ]
     expect(netWorthOn(accounts, cents, '2026-11-26').assets).toBe(0.3)
   })
 })
@@ -229,13 +333,21 @@ describe('balanceUpdated', () => {
     expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-26', amount: 1 }), today)).toBe('Updated today')
     expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-25', amount: 1 }), today)).toBe('Updated yesterday')
     expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1 }), today)).toBe('Updated Nov 1')
-    expect(balanceUpdated(balance({ accountId: 'k', date: '2025-12-31', amount: 1 }), today)).toBe('Updated Dec 31, 2025')
-    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1, source: 'Inbox agent' }), today)).toBe('Updated Nov 1 by Inbox agent')
+    expect(balanceUpdated(balance({ accountId: 'k', date: '2025-12-31', amount: 1 }), today)).toBe(
+      'Updated Dec 31, 2025',
+    )
+    expect(
+      balanceUpdated(balance({ accountId: 'k', date: '2026-11-01', amount: 1, source: 'Inbox agent' }), today),
+    ).toBe('Updated Nov 1 by Inbox agent')
   })
 
   it('names a Balance from a Fidelity file after the day', () => {
-    expect(balanceUpdated(balance({ accountId: 'k', date: '2026-11-20', amount: 1, source: FIDELITY_FILE }), today)).toBe('Updated Nov 20 · Fidelity file')
-    expect(recordedBy(balance({ accountId: 'k', date: '2026-11-20', amount: 1, source: FIDELITY_FILE }))).toBe('Fidelity file')
+    expect(
+      balanceUpdated(balance({ accountId: 'k', date: '2026-11-20', amount: 1, source: FIDELITY_FILE }), today),
+    ).toBe('Updated Nov 20 · Fidelity file')
+    expect(recordedBy(balance({ accountId: 'k', date: '2026-11-20', amount: 1, source: FIDELITY_FILE }))).toBe(
+      'Fidelity file',
+    )
   })
 })
 
@@ -245,7 +357,9 @@ describe('kindChangeWarning', () => {
     expect(kindChangeWarning(house, 'property', 3)).toBeNull()
   })
   it('says the whole history moves to the other group', () => {
-    expect(kindChangeWarning(house, 'investments', 12)).toBe('All 12 of House’s balances will move from Property to Investments, back to the first one.')
+    expect(kindChangeWarning(house, 'investments', 12)).toBe(
+      'All 12 of House’s balances will move from Property to Investments, back to the first one.',
+    )
     expect(kindChangeWarning(house, 'cash', 1)).toBe('House’s balance will move from Property to Cash.')
     expect(kindChangeWarning(house, 'cash', 0)).toBeNull()
   })
@@ -302,7 +416,10 @@ describe('an Account’s Balance history', () => {
   })
 
   it('refuses a future day or a bad amount, as recording does', () => {
-    expect(correctBalance(oct, { amount: '5', date: '2026-11-27' }, { accounts, balances, today })).toEqual({ ok: false, error: 'A balance can’t be dated in the future.' })
+    expect(correctBalance(oct, { amount: '5', date: '2026-11-27' }, { accounts, balances, today })).toEqual({
+      ok: false,
+      error: 'A balance can’t be dated in the future.',
+    })
     expect(correctBalance(oct, { amount: 'x', date: '2026-10-01' }, { accounts, balances, today }).ok).toBe(false)
   })
 
@@ -327,7 +444,12 @@ describe('accountChanged', () => {
 
   it('is false when the sheet saves what the Account already has, incl. its Kind’s default rhythm', () => {
     expect(accountChanged(saved, same)).toBe(false)
-    expect(accountChanged({ ...saved, kind: 'property', updateEvery: undefined }, { ...same, kind: 'property', updateEvery: 6 })).toBe(false)
+    expect(
+      accountChanged(
+        { ...saved, kind: 'property', updateEvery: undefined },
+        { ...same, kind: 'property', updateEvery: 6 },
+      ),
+    ).toBe(false)
     expect(accountChanged({ ...saved, heldAt: undefined }, { name: saved.name, kind: 'retirement' })).toBe(false)
   })
 
@@ -364,12 +486,22 @@ describe('accountMonthlyDelta', () => {
 
   it('is the change since the Balance a month ago, good when an Asset grows', () => {
     const k401 = account({ id: 'k' })
-    const balances = [balance({ accountId: 'k', date: '2026-11-01', amount: 206_240 }), balance({ accountId: 'k', date: '2026-12-01', amount: 208_420 })]
+    const balances = [
+      balance({ accountId: 'k', date: '2026-11-01', amount: 206_240 }),
+      balance({ accountId: 'k', date: '2026-12-01', amount: 208_420 }),
+    ]
     expect(accountMonthlyDelta(k401, balances, today)).toEqual({ amount: 2_180, tone: 'good' })
   })
 
   const monthly = (kind: Account['kind'], before: number, now: number) =>
-    accountMonthlyDelta(account({ id: 'x', kind }), [balance({ accountId: 'x', date: '2026-11-01', amount: before }), balance({ accountId: 'x', date: '2026-12-01', amount: now })], today)
+    accountMonthlyDelta(
+      account({ id: 'x', kind }),
+      [
+        balance({ accountId: 'x', date: '2026-11-01', amount: before }),
+        balance({ accountId: 'x', date: '2026-12-01', amount: now }),
+      ],
+      today,
+    )
 
   it('is bad when an Asset falls', () => {
     expect(monthly('investments', 12_410, 12_000)).toEqual({ amount: -410, tone: 'bad' })
@@ -391,18 +523,38 @@ describe('accountMonthlyDelta', () => {
 
   it('is none for an Account with no Balance recorded in the last month', () => {
     const loan = account({ id: 'l', kind: 'debt' })
-    expect(accountMonthlyDelta(loan, [balance({ accountId: 'l', date: '2026-09-01', amount: 9_000 }), balance({ accountId: 'l', date: '2026-10-01', amount: 8_800 })], today)).toBeNull()
+    expect(
+      accountMonthlyDelta(
+        loan,
+        [
+          balance({ accountId: 'l', date: '2026-09-01', amount: 9_000 }),
+          balance({ accountId: 'l', date: '2026-10-01', amount: 8_800 }),
+        ],
+        today,
+      ),
+    ).toBeNull()
   })
 
   it('is none with only a Balance from this month, or none at all', () => {
     const fresh = account({ id: 'n' })
-    expect(accountMonthlyDelta(fresh, [balance({ accountId: 'n', date: '2026-11-20', amount: 1_000 })], today)).toBeNull()
+    expect(
+      accountMonthlyDelta(fresh, [balance({ accountId: 'n', date: '2026-11-20', amount: 1_000 })], today),
+    ).toBeNull()
     expect(accountMonthlyDelta(fresh, [], today)).toBeNull()
   })
 
   it('is none for a Closed Account', () => {
     const old = account({ id: 'o', closedOn: '2026-12-02' })
-    expect(accountMonthlyDelta(old, [balance({ accountId: 'o', date: '2026-11-01', amount: 1_000 }), balance({ accountId: 'o', date: '2026-12-01', amount: 1_200 })], today)).toBeNull()
+    expect(
+      accountMonthlyDelta(
+        old,
+        [
+          balance({ accountId: 'o', date: '2026-11-01', amount: 1_000 }),
+          balance({ accountId: 'o', date: '2026-12-01', amount: 1_200 }),
+        ],
+        today,
+      ),
+    ).toBeNull()
   })
 })
 

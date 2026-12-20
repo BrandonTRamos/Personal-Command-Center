@@ -15,7 +15,11 @@ const rolldownOptions = {
     codeSplitting: {
       groups: [
         { name: 'react', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
-        { name: 'common', test: /\/src\/(?:lib|components)\/(?!(?:aws|amplifyApps|netWorth|fidelity|holdings|orders|houseView|SettingsSheet|EventSheet))/, minShareCount: 3 },
+        {
+          name: 'common',
+          test: /\/src\/(?:lib|components)\/(?!(?:aws|amplifyApps|netWorth|fidelity|holdings|orders|houseView|SettingsSheet|EventSheet))/,
+          minShareCount: 3,
+        },
       ],
     },
   },
@@ -40,8 +44,11 @@ function iphonePage(): Plugin {
 // The sandbox also writes a version-only stub. Keep that and dev mode on the runtime check.
 export default defineConfig(({ mode, command }) => {
   const file = new URL('./amplify_outputs.json', import.meta.url)
-  const configured = command === 'build' && process.env.NODE_ENV !== 'development'
-    && existsSync(file) && !!JSON.parse(readFileSync(file, 'utf8').trimStart())?.auth
+  const configured =
+    command === 'build' &&
+    process.env.NODE_ENV !== 'development' &&
+    existsSync(file) &&
+    !!JSON.parse(readFileSync(file, 'utf8').trimStart())?.auth
   const define = { 'import.meta.env.CONFIGURED_BUILD': configured }
   return mode === IPHONE
     ? {

@@ -27,7 +27,13 @@ export const handler = async () => {
   // Safety net first so a failing tidy-up step cannot skip repeating-series repair.
   const repaired = { created: 0, adopted: 0, failed: 0 }
   try {
-    const done = await listAll((nextToken) => client.models.Task.list({ filter: { done: { eq: true }, repeat: { attributeExists: true } }, limit: PAGE_SIZE, nextToken }))
+    const done = await listAll((nextToken) =>
+      client.models.Task.list({
+        filter: { done: { eq: true }, repeat: { attributeExists: true } },
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    )
     Object.assign(repaired, await repairSeries(dataSeriesStore(client), done as Task[], today))
   } catch (error) {
     repaired.failed++
@@ -40,15 +46,65 @@ export const handler = async () => {
   const briefingCutoff = new Date(now - Number(process.env.KEEP_BRIEFING_DAYS ?? 3) * DAY_MS).toISOString()
   const repeatCutoff = localDay(now - Number(process.env.KEEP_DONE_REPEATS_DAYS ?? 90) * DAY_MS)
 
-  const briefItems = await sweepIds((nextToken) => client.models.Summary.list({ filter: { date: { lt: briefCutoff } }, selectionSet: ['id'], limit: PAGE_SIZE, nextToken }), (id) => client.models.Summary.delete({ id }))
-  const decisions = await sweepIds((nextToken) => client.models.Decision.list({ filter: decisionCleanupFilter(now, keepBrief), selectionSet: ['id'], limit: PAGE_SIZE, nextToken }), (id) => client.models.Decision.delete({ id }))
-  const notificationLogs = await sweepIds((nextToken) => client.models.NotificationLog.list({ filter: { sentAt: { lt: logCutoff } }, selectionSet: ['id'], limit: PAGE_SIZE, nextToken }), (id) => client.models.NotificationLog.delete({ id }))
-  const briefings = await sweepIds((nextToken) => client.models.Briefing.list({ filter: { publishedAt: { lt: briefingCutoff } }, selectionSet: ['id'], limit: PAGE_SIZE, nextToken }), (id) => client.models.Briefing.delete({ id }))
-  await sweepIds((nextToken) => client.models.BriefingBody.list({ filter: { updatedAt: { lt: briefingCutoff } }, selectionSet: ['id'], limit: PAGE_SIZE, nextToken }), (id) => client.models.BriefingBody.delete({ id }))
+  const briefItems = await sweepIds(
+    (nextToken) =>
+      client.models.Summary.list({
+        filter: { date: { lt: briefCutoff } },
+        selectionSet: ['id'],
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    (id) => client.models.Summary.delete({ id }),
+  )
+  const decisions = await sweepIds(
+    (nextToken) =>
+      client.models.Decision.list({
+        filter: decisionCleanupFilter(now, keepBrief),
+        selectionSet: ['id'],
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    (id) => client.models.Decision.delete({ id }),
+  )
+  const notificationLogs = await sweepIds(
+    (nextToken) =>
+      client.models.NotificationLog.list({
+        filter: { sentAt: { lt: logCutoff } },
+        selectionSet: ['id'],
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    (id) => client.models.NotificationLog.delete({ id }),
+  )
+  const briefings = await sweepIds(
+    (nextToken) =>
+      client.models.Briefing.list({
+        filter: { publishedAt: { lt: briefingCutoff } },
+        selectionSet: ['id'],
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    (id) => client.models.Briefing.delete({ id }),
+  )
+  await sweepIds(
+    (nextToken) =>
+      client.models.BriefingBody.list({
+        filter: { updatedAt: { lt: briefingCutoff } },
+        selectionSet: ['id'],
+        limit: PAGE_SIZE,
+        nextToken,
+      }),
+    (id) => client.models.BriefingBody.delete({ id }),
+  )
 
-  const oldDone = await listAll((nextToken) => client.models.Task.list({
-    filter: { done: { eq: true }, doneAt: { lt: repeatCutoff } }, selectionSet: ['id', 'done', 'doneAt', 'repeat', 'maintenanceId'], limit: PAGE_SIZE, nextToken,
-  }))
+  const oldDone = await listAll((nextToken) =>
+    client.models.Task.list({
+      filter: { done: { eq: true }, doneAt: { lt: repeatCutoff } },
+      selectionSet: ['id', 'done', 'doneAt', 'repeat', 'maintenanceId'],
+      limit: PAGE_SIZE,
+      nextToken,
+    }),
+  )
   const oldRepeats = oldDone.filter((t) => expiredRepeat(t, repeatCutoff))
   for (const t of oldRepeats) await client.models.Task.delete({ id: t.id })
 
@@ -57,5 +113,12 @@ export const handler = async () => {
       `${briefings} briefings and ${oldRepeats.length} completed repeating tasks; ` +
       `repaired ${repaired.created + repaired.adopted} repeating series (${repaired.failed} failed)`,
   )
-  return { briefItems, decisions, notificationLogs, briefings, completedRepeats: oldRepeats.length, repairedSeries: repaired }
+  return {
+    briefItems,
+    decisions,
+    notificationLogs,
+    briefings,
+    completedRepeats: oldRepeats.length,
+    repairedSeries: repaired,
+  }
 }

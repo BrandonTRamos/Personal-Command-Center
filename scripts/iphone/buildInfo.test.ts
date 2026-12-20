@@ -66,8 +66,14 @@ describe('resolveBuildInfo', () => {
   })
 
   it('returns an empty non-main build when the commit cannot be read or is malformed', () => {
-    expect(resolveBuildInfo({ env: { GITHUB_REF: 'refs/heads/main' }, git: () => null })).toEqual({ commit: '', fromMain: false })
-    expect(resolveBuildInfo({ env: { GITHUB_REF: 'refs/heads/main' }, git: () => 'not-a-sha' })).toEqual({ commit: '', fromMain: false })
+    expect(resolveBuildInfo({ env: { GITHUB_REF: 'refs/heads/main' }, git: () => null })).toEqual({
+      commit: '',
+      fromMain: false,
+    })
+    expect(resolveBuildInfo({ env: { GITHUB_REF: 'refs/heads/main' }, git: () => 'not-a-sha' })).toEqual({
+      commit: '',
+      fromMain: false,
+    })
   })
 
   const onMain = (log: string) =>
@@ -130,7 +136,11 @@ describe('deployedCommitFromLog', () => {
       deployed: COMMIT_B,
     },
     { name: 'returns null for an empty log', log: '', deployed: null },
-    { name: 'returns null when no non-skipped commit exists', log: gitLog([COMMIT, 'Only docs [skip-cd]\n']), deployed: null },
+    {
+      name: 'returns null when no non-skipped commit exists',
+      log: gitLog([COMMIT, 'Only docs [skip-cd]\n']),
+      deployed: null,
+    },
   ])('$name', ({ log, deployed }) => {
     expect(deployedCommitFromLog(log)).toBe(deployed)
   })

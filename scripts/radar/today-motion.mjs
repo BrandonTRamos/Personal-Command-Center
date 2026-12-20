@@ -10,10 +10,10 @@ function angle(data, clip, theme) {
   let peak = -Infinity
   let direction
   for (let degrees = 0; degrees < 360; degrees++) {
-    const radians = degrees * Math.PI / 180
+    const radians = (degrees * Math.PI) / 180
     let signal = 0
     for (let radius = 16; radius < 102; radius++) {
-      const r = radius * clip.height / 240
+      const r = (radius * clip.height) / 240
       const x = Math.floor(clip.width / 2 + r * Math.cos(radians))
       const y = Math.floor(clip.height / 2 + r * Math.sin(radians))
       const at = 4 * (y * clip.width + x)
@@ -29,10 +29,10 @@ function angle(data, clip, theme) {
 
 const output = process.env.RADAR_OUTPUT || '.superpowers/radar'
 await mkdir(output, { recursive: true })
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   for (const width of [390, 1216]) {
     for (const theme of ['light', 'dark']) {
-      const { page } = await open({ width, theme, motion: true, before: page => page.setDefaultTimeout(90000) })
+      const { page } = await open({ width, theme, motion: true, before: (page) => page.setDefaultTimeout(90000) })
       const phone = width === 390
       const card = page.getByRole('region', { name: 'Your brief' })
       const pixels = async (name, clear = false) => {
@@ -51,11 +51,11 @@ await withDemo('current', async open => {
         const shot = await pixels(name, clear)
         const end = await page.evaluate(() => document.timeline.currentTime)
         const actual = angle(shot.data, shot, scheme)
-        const expected = (start + end) / 2 * 360 / 5200 - 32
-        const error = Math.abs(((actual - expected) % 360 + 540) % 360 - 180)
+        const expected = (((start + end) / 2) * 360) / 5200 - 32
+        const error = Math.abs(((((actual - expected) % 360) + 540) % 360) - 180)
         samples.push([name, Math.round(start), Math.round(end), actual])
         // Allow for screenshot latency and rounding on a 45px image.
-        assert.ok(error < 12 + (end - start) * 180 / 5200, JSON.stringify(samples))
+        assert.ok(error < 12 + ((end - start) * 180) / 5200, JSON.stringify(samples))
       }
       const start = Date.now()
       for (let i = 0; i <= 8; i++) {

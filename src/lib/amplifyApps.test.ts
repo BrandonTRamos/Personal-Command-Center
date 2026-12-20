@@ -57,8 +57,12 @@ describe('deployInfo', () => {
 
 describe('deployTiming', () => {
   it('says when it started while running, and when it finished and how long it took after', () => {
-    expect(deployTiming(job({ status: 'RUNNING', startedAt: minutesAgo(4), endedAt: null }), now)).toBe('Started 4 min ago')
-    expect(deployTiming(job({ status: 'PENDING', startedAt: minutesAgo(0), endedAt: null }), now)).toBe('Queued just now')
+    expect(deployTiming(job({ status: 'RUNNING', startedAt: minutesAgo(4), endedAt: null }), now)).toBe(
+      'Started 4 min ago',
+    )
+    expect(deployTiming(job({ status: 'PENDING', startedAt: minutesAgo(0), endedAt: null }), now)).toBe(
+      'Queued just now',
+    )
     expect(deployTiming(job(), now)).toBe('Deployed 2 hr ago · took 6 min')
     expect(deployTiming(job({ status: 'FAILED', endedAt: minutesAgo(20) }), now)).toBe('Failed 20 min ago')
     expect(deployTiming(null, now)).toBeNull()
@@ -73,15 +77,21 @@ describe('deployTiming', () => {
 
 describe('commit lines', () => {
   it("shortens GitHub's merge commits and names manual deploys", () => {
-    expect(commitTitle(job({ commitMessage: 'Merge pull request #22 from BrandonTRamos/t3/ec2-controls' }))).toBe('PR #22 · t3/ec2-controls')
+    expect(commitTitle(job({ commitMessage: 'Merge pull request #22 from BrandonTRamos/t3/ec2-controls' }))).toBe(
+      'PR #22 · t3/ec2-controls',
+    )
     expect(commitTitle(job({ commitMessage: null, jobType: 'MANUAL' }))).toBe('Manual deploy')
     expect(commitLine(app())).toBe('main · AWS page: Amplify apps')
     expect(commitLine(app({ jobs: [] }))).toBe('main')
   })
 
   it('dates deploys in the details sheet', () => {
-    expect(jobWhen(job({ startedAt: '2026-11-10T09:14:00-05:00', endedAt: '2026-11-10T09:20:00-05:00' }), now)).toBe('Today 9:14 AM · 6 min')
-    expect(jobWhen(job({ status: 'RUNNING', startedAt: '2026-11-09T18:02:00-05:00', endedAt: null }), now)).toBe('Yesterday 6:02 PM · Deploying')
+    expect(jobWhen(job({ startedAt: '2026-11-10T09:14:00-05:00', endedAt: '2026-11-10T09:20:00-05:00' }), now)).toBe(
+      'Today 9:14 AM · 6 min',
+    )
+    expect(jobWhen(job({ status: 'RUNNING', startedAt: '2026-11-09T18:02:00-05:00', endedAt: null }), now)).toBe(
+      'Yesterday 6:02 PM · Deploying',
+    )
   })
 })
 
@@ -89,7 +99,11 @@ describe('sortApps and appSummary', () => {
   it('puts deploying apps first, then the most recently deployed', () => {
     const old = app({ id: 'a', name: 'Old', jobs: [job({ startedAt: minutesAgo(900) })] })
     const recent = app({ id: 'b', name: 'Recent', jobs: [job({ startedAt: minutesAgo(30) })] })
-    const busy = app({ id: 'c', name: 'Busy', jobs: [job({ status: 'RUNNING', startedAt: minutesAgo(2000), endedAt: null })] })
+    const busy = app({
+      id: 'c',
+      name: 'Busy',
+      jobs: [job({ status: 'RUNNING', startedAt: minutesAgo(2000), endedAt: null })],
+    })
     const none = app({ id: 'd', name: 'None', jobs: [] })
     expect(sortApps([old, none, recent, busy]).map((a) => a.name)).toEqual(['Busy', 'Recent', 'Old', 'None'])
     expect(appSummary([old, recent, busy])).toBe('1 deploying · 2 deployed')

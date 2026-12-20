@@ -6,7 +6,11 @@ import type { Sender, WebPushDevice } from './deliver'
 import { PUSH_TTL_SECONDS } from './pushExpiry'
 
 export type PushSubscription = { endpoint: string; keys: { p256dh: string; auth: string } }
-export type SendNotification = (subscription: PushSubscription, payload: string, options: { TTL: number }) => Promise<unknown>
+export type SendNotification = (
+  subscription: PushSubscription,
+  payload: string,
+  options: { TTL: number },
+) => Promise<unknown>
 
 export function webPushSender(sendNotification: SendNotification): Sender<WebPushDevice> {
   return async (device, { title, body, url, tag, badge }) => {

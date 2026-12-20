@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
-import { reconcileDecisions, briefForToday, briefDayFilter, decisionCleanupFilter, doneOnBriefDay, nextDecisionChange, onBriefDay, showingNow } from './briefDay'
+import {
+  reconcileDecisions,
+  briefForToday,
+  briefDayFilter,
+  decisionCleanupFilter,
+  doneOnBriefDay,
+  nextDecisionChange,
+  onBriefDay,
+  showingNow,
+} from './briefDay'
 
 const ny = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 
@@ -45,8 +54,15 @@ it('mixes questions with ordinary items by creation time and counts each visible
   const now = new Date('2026-10-22T15:00:00Z')
   const item = { date: '2026-10-22', source: 'Helper', text: 'Mail arrived' }
   const question = {
-    id: 'visit', source: 'House agent', text: 'When?', choices: [{ id: 'am', label: 'Morning' }, { id: 'pm', label: 'Afternoon' }],
-    createdAt: '2026-10-22T13:00:00.000Z', expiresAt: '2026-10-22T17:00:00.000Z',
+    id: 'visit',
+    source: 'House agent',
+    text: 'When?',
+    choices: [
+      { id: 'am', label: 'Morning' },
+      { id: 'pm', label: 'Afternoon' },
+    ],
+    createdAt: '2026-10-22T13:00:00.000Z',
+    expiresAt: '2026-10-22T17:00:00.000Z',
   }
   const summaries = [
     { ...item, id: 'new', createdAt: '2026-10-22T14:00:00.000Z' },
@@ -54,15 +70,22 @@ it('mixes questions with ordinary items by creation time and counts each visible
     { ...item, id: 'old', createdAt: '2026-10-22T12:00:00.000Z' },
   ]
   const { brief, doneCount } = briefForToday(summaries, [question], now)
-  expect(brief.map(row => row.id)).toEqual(['old', 'visit', 'new'])
+  expect(brief.map((row) => row.id)).toEqual(['old', 'visit', 'new'])
   expect(doneCount).toBe(1)
   expect(briefForToday([summaries[1]], [question], now)).toEqual({ brief: [question], doneCount: 1 })
 })
 
 it('keeps questions overnight through the spring clock change and expires only unresolved ones', () => {
   const question = {
-    id: 'visit', source: 'House agent', text: 'When?', choices: [{ id: 'am', label: 'Morning' }, { id: 'skip', label: 'Skip' }],
-    createdAt: '2026-03-07T23:55:00-05:00', expiresAt: '2026-03-08T03:00:00.000-04:00',
+    id: 'visit',
+    source: 'House agent',
+    text: 'When?',
+    choices: [
+      { id: 'am', label: 'Morning' },
+      { id: 'skip', label: 'Skip' },
+    ],
+    createdAt: '2026-03-07T23:55:00-05:00',
+    expiresAt: '2026-03-08T03:00:00.000-04:00',
   }
   const saved = [
     question,
@@ -93,9 +116,16 @@ describe('snooze', () => {
     expect(hour.until.toISOString()).toBe('2026-11-01T04:50:00.000Z')
     expect(tomorrow.until.toISOString()).toBe('2026-11-01T13:00:00.000Z')
     const question = {
-      id: 'visit', source: 'House agent', text: 'Which visit?', createdAt: now.toISOString(),
-      choices: [{ id: 'am', label: 'Morning' }, { id: 'pm', label: 'Afternoon' }],
-      expiresAt: deadline.toISOString(), snoozedUntil: tomorrow.until.toISOString(),
+      id: 'visit',
+      source: 'House agent',
+      text: 'Which visit?',
+      createdAt: now.toISOString(),
+      choices: [
+        { id: 'am', label: 'Morning' },
+        { id: 'pm', label: 'Afternoon' },
+      ],
+      expiresAt: deadline.toISOString(),
+      snoozedUntil: tomorrow.until.toISOString(),
     }
     const view = (iso: string) => briefForToday([], [question], new Date(iso))
     const empty = { brief: [], doneCount: 0 }
@@ -111,7 +141,7 @@ describe('snooze', () => {
   })
 
   it('offers only brief times strictly before the question deadline', () => {
-    const times = (deadline: Date) => snoozeOptions(at(9), deadline).map(o => o.shortLabel)
+    const times = (deadline: Date) => snoozeOptions(at(9), deadline).map((o) => o.shortLabel)
     expect(times(at(10))).toEqual([])
     expect(times(at(18))).toEqual(['1h'])
     expect(times(new Date(2026, 9, 23, 8))).toEqual(['1h', '6 PM'])
@@ -214,13 +244,24 @@ describe('undo', () => {
 
 it('counts an explicit Skip once on the local answer day, even past expiry, independently of ordinary Undo', () => {
   const answered = {
-    id: 'visit', source: 'House agent', text: 'When?', choices: [{ id: 'am', label: 'Morning' }, { id: 'skip', label: 'Skip' }],
-    createdAt: '2026-10-30T12:00:00.000Z', expiresAt: '2026-11-02T04:00:00.000Z',
-    choiceId: 'skip', answeredAt: '2026-11-02T03:30:00.000Z',
+    id: 'visit',
+    source: 'House agent',
+    text: 'When?',
+    choices: [
+      { id: 'am', label: 'Morning' },
+      { id: 'skip', label: 'Skip' },
+    ],
+    createdAt: '2026-10-30T12:00:00.000Z',
+    expiresAt: '2026-11-02T04:00:00.000Z',
+    choiceId: 'skip',
+    answeredAt: '2026-11-02T03:30:00.000Z',
   }
   const item = { id: 'mail', date: '2026-11-01', text: 'Mail', source: 'Helper' }
   const now = new Date('2026-11-02T03:31:00Z')
-  expect(briefForToday([{ ...item, completedAt: now.toISOString() }], [answered], now)).toEqual({ brief: [], doneCount: 2 })
+  expect(briefForToday([{ ...item, completedAt: now.toISOString() }], [answered], now)).toEqual({
+    brief: [],
+    doneCount: 2,
+  })
   expect(briefForToday([item], [answered], new Date('2026-11-02T04:59:59Z'))).toEqual({ brief: [item], doneCount: 1 })
   expect(briefForToday([], [answered], new Date('2026-11-02T05:00:00Z'))).toEqual({ brief: [], doneCount: 0 })
 })
@@ -228,13 +269,17 @@ it('counts an explicit Skip once on the local answer day, even past expiry, inde
 it('keeps the newest revision across delayed pages, missing rows and reuse after cleanup', () => {
   const now = new Date('2026-12-12T12:00:00Z')
   const original = {
-    id: 'visit', source: 'Agent', text: 'Which day?', choices: [{ id: 'fri', label: 'Friday' }],
-    createdAt: '2026-12-11T13:00:00Z', expiresAt: '2026-12-13T13:00:00Z',
+    id: 'visit',
+    source: 'Agent',
+    text: 'Which day?',
+    choices: [{ id: 'fri', label: 'Friday' }],
+    createdAt: '2026-12-11T13:00:00Z',
+    expiresAt: '2026-12-13T13:00:00Z',
   }
   const asleep = { ...original, revision: 1, snoozedUntil: '2026-12-12T14:00:00Z' }
   const done = { ...original, revision: 2, choiceId: 'fri', answeredAt: '2026-12-12T11:00:00Z' }
   const old = { ...done, createdAt: '2026-08-01T13:00:00Z', revision: 5 }
-  const view = (previous: typeof original[], page: typeof original[]) =>
+  const view = (previous: (typeof original)[], page: (typeof original)[]) =>
     briefForToday([], reconcileDecisions(previous, page), now)
   expect(view([asleep], [original])).toEqual({ brief: [], doneCount: 0 })
   expect(view([done], [asleep, original])).toEqual({ brief: [], doneCount: 1 })
@@ -246,8 +291,13 @@ it('keeps the newest revision across delayed pages, missing rows and reuse after
 it('honors expiry reported by the server even if the device clock is behind or a late page says pending', () => {
   const now = new Date('2026-12-12T12:00:00Z')
   const question = {
-    id: 'visit', source: 'Agent', text: 'When?', choices: [], revision: 1,
-    createdAt: '2026-12-12T11:00:00Z', expiresAt: '2026-12-12T12:00:05Z',
+    id: 'visit',
+    source: 'Agent',
+    text: 'When?',
+    choices: [],
+    revision: 1,
+    createdAt: '2026-12-12T11:00:00Z',
+    expiresAt: '2026-12-12T12:00:05Z',
   }
   const closed = reconcileDecisions([question], [{ ...question, expired: true }])
   expect(briefForToday([], reconcileDecisions(closed, [question]), now)).toEqual({ brief: [], doneCount: 0 })
@@ -256,8 +306,13 @@ it('honors expiry reported by the server even if the device clock is behind or a
 it('drops the done count at local midnight between minute ticks, including a 25-hour day', () => {
   const dismissedAt = '2026-11-01T04:00:00Z'
   const question = {
-    id: 'visit', source: 'Agent', text: 'When?', choices: [], dismissedAt,
-    createdAt: '2026-10-31T12:00:00Z', expiresAt: '2026-11-01T18:00:00Z',
+    id: 'visit',
+    source: 'Agent',
+    text: 'When?',
+    choices: [],
+    dismissedAt,
+    createdAt: '2026-10-31T12:00:00Z',
+    expiresAt: '2026-11-01T18:00:00Z',
   }
   const before = new Date('2026-11-02T04:59:59.990Z')
   const next = nextDecisionChange([question], before)

@@ -52,7 +52,9 @@ export function SwipeRow({ className, children, right, left, reorder }: Props) {
     const allowed = (mx > 0 && right) || (mx < 0 && left) ? mx : 0
     g.dx = Math.max(-MAX_DRAG, Math.min(MAX_DRAG, allowed))
     move(g.dx, false)
-    const next = g.dx ? { side: g.dx > 0 ? ('right' as const) : ('left' as const), armed: Math.abs(g.dx) >= TRIGGER } : null
+    const next = g.dx
+      ? { side: g.dx > 0 ? ('right' as const) : ('left' as const), armed: Math.abs(g.dx) >= TRIGGER }
+      : null
     setReveal((prev) => (prev?.side === next?.side && prev?.armed === next?.armed ? prev : next))
   }
 

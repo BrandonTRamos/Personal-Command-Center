@@ -49,8 +49,12 @@ describe('day view', () => {
     const waiting = task({ waitingSince: '2026-10-20T12:00:00Z', followUp: '2026-10-22' })
     const tomorrow = task({ due: '2026-10-25' })
     const tasks = [
-      waiting, tomorrow, late, task({ waitingSince: '2026-10-20T12:00:00Z' }),
-      task({ done: true, doneAt: '2026-10-24' }), task({ done: true }),
+      waiting,
+      tomorrow,
+      late,
+      task({ waitingSince: '2026-10-20T12:00:00Z' }),
+      task({ done: true, doneAt: '2026-10-24' }),
+      task({ done: true }),
       task({ done: true, doneAt: '2026-10-23' }),
     ]
     expect(dayProgress(tasks, now, now)).toEqual({ shown: [late, waiting], overdue: 1, done: 1, total: 3 })

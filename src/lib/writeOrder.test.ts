@@ -50,7 +50,10 @@ function table<T extends Row>(rows: T[] = []) {
 /** One live list as the hook keeps it: its state and its `write`. */
 function list<T extends Row>(server: T[], errors: string[]) {
   let state: Synced<T> = synced(server)
-  const write = optimisticWriter<T>((fn) => (state = fn(state)), (what) => errors.push(what))
+  const write = optimisticWriter<T>(
+    (fn) => (state = fn(state)),
+    (what) => errors.push(what),
+  )
   return { write, shown: () => view(state) }
 }
 
@@ -66,17 +69,25 @@ describe('Make it a task, then Undo before the task has saved', () => {
 
     // Notes' addTask: the task is added, and the note is marked once the task has saved.
     const task: Task = { id: 't1', title: note.text }
-    const saved = tasks.write('t1', task, 'add', async () => (await slow.promise, tasksDb.create(task)), { creates: true })
+    const saved = tasks.write('t1', task, 'add', async () => (await slow.promise, tasksDb.create(task)), {
+      creates: true,
+    })
     void notes.write('n1', { ...note, taskId: 't1' }, 'move', async () => {
       if (!(await saved)) throw new Error('The task was not saved')
       return notesDb.update('n1', { taskId: 't1' })
     })
-    const onScreen = () => notes.shown().filter((n) => !n.taskId).map((n) => n.id)
+    const onScreen = () =>
+      notes
+        .shown()
+        .filter((n) => !n.taskId)
+        .map((n) => n.id)
     expect(onScreen()).toEqual([])
 
     // Undo, while the task is still on its way.
     void tasks.write('t1', null, 'delete', async () => tasksDb.delete('t1'))
-    void notes.write('n1', { ...note, taskId: undefined }, 'put back', async () => notesDb.update('n1', { taskId: null }))
+    void notes.write('n1', { ...note, taskId: undefined }, 'put back', async () =>
+      notesDb.update('n1', { taskId: null }),
+    )
     // Back at once, without waiting on the network.
     expect(onScreen()).toEqual(['n1'])
     expect(tasks.shown()).toEqual([])
@@ -107,7 +118,9 @@ describe('Make it a task, then Undo before the task has saved', () => {
     const slow = deferred()
 
     const task: Task = { id: 't2', title: item.text }
-    const saved = tasks.write('t2', task, 'add', async () => (await slow.promise, tasksDb.create(task)), { creates: true })
+    const saved = tasks.write('t2', task, 'add', async () => (await slow.promise, tasksDb.create(task)), {
+      creates: true,
+    })
     const completedAt = '2026-11-23T14:00:00.000Z'
     void brief.write('s1', { ...item, completedAt, taskId: 't2' }, 'move', async () => {
       if (!(await saved)) throw new Error('The task was not saved')
@@ -115,7 +128,9 @@ describe('Make it a task, then Undo before the task has saved', () => {
     })
 
     const cleared = { kind: 'task' as const, item, taskId: 't2' }
-    void brief.write('s1', undoneItem(cleared), 'put back', async () => briefDb.update('s1', undoFields(cleared) as Partial<Summary>))
+    void brief.write('s1', undoneItem(cleared), 'put back', async () =>
+      briefDb.update('s1', undoFields(cleared) as Partial<Summary>),
+    )
     void tasks.write('t2', null, 'delete', async () => tasksDb.delete('t2'))
     expect(brief.shown()[0].completedAt).toBeUndefined()
 
@@ -137,9 +152,15 @@ describe('Make it a task, then Undo before the task has saved', () => {
     const notes = list([note], errors)
     const tasks = list<Task>([], errors)
 
-    const saved = tasks.write('t3', { id: 't3', title: note.text }, 'add', async () => ({ errors: [{ message: 'Network error' }] }), {
-      creates: true,
-    })
+    const saved = tasks.write(
+      't3',
+      { id: 't3', title: note.text },
+      'add',
+      async () => ({ errors: [{ message: 'Network error' }] }),
+      {
+        creates: true,
+      },
+    )
     void notes.write('n2', { ...note, taskId: 't3' }, 'move', async () => {
       if (!(await saved)) throw new Error('The task was not saved')
       return notesDb.update('n2', { taskId: 't3' })
@@ -208,10 +229,16 @@ describe('optimisticWriter', () => {
     const errors: string[] = []
     const tasks = list<Task>([], errors)
     const slow = deferred()
-    const added = tasks.write('t9', { id: 't9', title: 'x' }, 'add', async () => {
-      await slow.promise
-      return { errors: [{ message: 'offline' }] }
-    }, { creates: true })
+    const added = tasks.write(
+      't9',
+      { id: 't9', title: 'x' },
+      'add',
+      async () => {
+        await slow.promise
+        return { errors: [{ message: 'offline' }] }
+      },
+      { creates: true },
+    )
     const removed = tasks.write('t9', null, 'delete', async () => ({ errors: [{ message: 'not found' }] }))
     slow.resolve()
     expect(await added).toBe(false)
@@ -240,10 +267,16 @@ describe('tidying Holdings, then a second file for the same day', () => {
     const balanceSaving = deferred()
     // A Balance typed over the file's: its Holdings are tidied once that Balance has saved, queued now.
     const balanceSaved = balanceSaving.promise.then(() => true)
-    void holdings.write(old.id, null, 'tidy', async () => {
-      if (!(await balanceSaved)) throw new Error('The balance was not saved')
-      return db.delete(old.id)
-    }, { quiet: true })
+    void holdings.write(
+      old.id,
+      null,
+      'tidy',
+      async () => {
+        if (!(await balanceSaved)) throw new Error('The balance was not saved')
+        return db.delete(old.id)
+      },
+      { quiet: true },
+    )
     // Then a second file for that day writes its Holdings with the same id.
     const next: Record = { id: old.id, total: 120 }
     const written = holdings.write(next.id, next, 'save', async () => db.create(next), { creates: true })
@@ -258,10 +291,16 @@ describe('tidying Holdings, then a second file for the same day', () => {
     const db = table([old])
     const errors: string[] = []
     const holdings = list([old], errors)
-    const ok = await holdings.write(old.id, null, 'tidy', async () => {
-      if (!(await Promise.resolve(false))) throw new Error('The balance was not saved')
-      return db.delete(old.id)
-    }, { quiet: true })
+    const ok = await holdings.write(
+      old.id,
+      null,
+      'tidy',
+      async () => {
+        if (!(await Promise.resolve(false))) throw new Error('The balance was not saved')
+        return db.delete(old.id)
+      },
+      { quiet: true },
+    )
     expect(ok).toBe(false)
     expect(db.db.has(old.id)).toBe(true)
     expect(holdings.shown()).toEqual([old])

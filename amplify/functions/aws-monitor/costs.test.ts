@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { costsDue, costWindow, currencyOf, mergeProjectDays, monthForecast, nextMonthStart, projectOfKey, toCostBreakdown } from './costs'
+import {
+  costsDue,
+  costWindow,
+  currencyOf,
+  mergeProjectDays,
+  monthForecast,
+  nextMonthStart,
+  projectOfKey,
+  toCostBreakdown,
+} from './costs'
 
 describe('costWindow', () => {
   it('covers the last 7 days and the month so far, through today (UTC)', () => {
@@ -24,7 +33,10 @@ describe('costWindow', () => {
 })
 
 describe('currencyOf', () => {
-  const group = (name: string, amount: string) => ({ Keys: [name], Metrics: { UnblendedCost: { Amount: amount, Unit: 'USD' } } })
+  const group = (name: string, amount: string) => ({
+    Keys: [name],
+    Metrics: { UnblendedCost: { Amount: amount, Unit: 'USD' } },
+  })
 
   it('reads the currency', () => {
     expect(currencyOf([{ Groups: [group('x', '1')] }])).toBe('USD')
@@ -41,15 +53,27 @@ describe('toCostBreakdown', () => {
 
   it('splits each day by project and service, merging days repeated across pages', () => {
     const { days, projects } = toCostBreakdown([
-      { TimePeriod: { Start: '2026-11-09' }, Groups: [group('AWS Amplify', 'command-center', '0.5'), group('AWS Amplify', 'wellbeing-app', '0.25')] },
+      {
+        TimePeriod: { Start: '2026-11-09' },
+        Groups: [group('AWS Amplify', 'command-center', '0.5'), group('AWS Amplify', 'wellbeing-app', '0.25')],
+      },
       { TimePeriod: { Start: '2026-11-08' }, Groups: [group('Amazon Simple Storage Service', 'family-photos', '0.1')] },
       // The next page carries on with Nov 9.
-      { TimePeriod: { Start: '2026-11-09' }, Groups: [group('Amazon DynamoDB', 'command-center', '0.02'), group('Tax', '', '0.07')] },
+      {
+        TimePeriod: { Start: '2026-11-09' },
+        Groups: [group('Amazon DynamoDB', 'command-center', '0.02'), group('Tax', '', '0.07')],
+      },
     ])
     expect(projects).toEqual([
       { project: '', days: [{ date: '2026-11-09', total: 0.07, services: { Tax: 0.07 } }] },
-      { project: 'command-center', days: [{ date: '2026-11-09', total: 0.52, services: { 'AWS Amplify': 0.5, 'Amazon DynamoDB': 0.02 } }] },
-      { project: 'family-photos', days: [{ date: '2026-11-08', total: 0.1, services: { 'Amazon Simple Storage Service': 0.1 } }] },
+      {
+        project: 'command-center',
+        days: [{ date: '2026-11-09', total: 0.52, services: { 'AWS Amplify': 0.5, 'Amazon DynamoDB': 0.02 } }],
+      },
+      {
+        project: 'family-photos',
+        days: [{ date: '2026-11-08', total: 0.1, services: { 'Amazon Simple Storage Service': 0.1 } }],
+      },
       { project: 'wellbeing-app', days: [{ date: '2026-11-09', total: 0.25, services: { 'AWS Amplify': 0.25 } }] },
     ])
     expect(days).toEqual([
@@ -62,7 +86,11 @@ describe('toCostBreakdown', () => {
     const { projects } = toCostBreakdown([
       {
         TimePeriod: { Start: '2026-11-09' },
-        Groups: [group('AWS Amplify', 'wellbeing', '0.1'), group('AWS Amplify', 'wellbeing-app', '0.2'), group('AWS Amplify', 'side$quest', '0.3')],
+        Groups: [
+          group('AWS Amplify', 'wellbeing', '0.1'),
+          group('AWS Amplify', 'wellbeing-app', '0.2'),
+          group('AWS Amplify', 'side$quest', '0.3'),
+        ],
       },
     ])
     expect(projects?.map((p) => p.project)).toEqual(['side$quest', 'wellbeing', 'wellbeing-app'])
@@ -91,7 +119,9 @@ describe('toCostBreakdown', () => {
   })
 
   it('keeps a negative day (credits larger than charges)', () => {
-    const { days, projects } = toCostBreakdown([{ TimePeriod: { Start: '2026-11-09' }, Groups: [group('Credits', '', '-2'), group('AWS Amplify', 'x', '0.5')] }])
+    const { days, projects } = toCostBreakdown([
+      { TimePeriod: { Start: '2026-11-09' }, Groups: [group('Credits', '', '-2'), group('AWS Amplify', 'x', '0.5')] },
+    ])
     expect(days[0].total).toBe(-1.5)
     expect(projects!.find((p) => p.project === '')!.days[0].total).toBe(-2)
   })
@@ -106,7 +136,10 @@ describe('toCostBreakdown', () => {
 
   it('has no projects when the results were not grouped by the tag', () => {
     const { days, projects } = toCostBreakdown([
-      { TimePeriod: { Start: '2026-11-09' }, Groups: [{ Keys: ['AWS Amplify'], Metrics: { UnblendedCost: { Amount: '1' } } }] },
+      {
+        TimePeriod: { Start: '2026-11-09' },
+        Groups: [{ Keys: ['AWS Amplify'], Metrics: { UnblendedCost: { Amount: '1' } } }],
+      },
     ])
     expect(projects).toBeNull()
     expect(days[0].total).toBe(1)
@@ -124,7 +157,13 @@ describe('toCostBreakdown', () => {
     expect(
       mergeProjectDays([
         { project: 'a', days: [{ date: '2026-11-02', total: 1, services: { S3: 1 } }] },
-        { project: 'b', days: [{ date: '2026-11-01', total: 2, services: { S3: 2 } }, { date: '2026-11-02', total: 0.5, services: { EC2: 0.5 } }] },
+        {
+          project: 'b',
+          days: [
+            { date: '2026-11-01', total: 2, services: { S3: 2 } },
+            { date: '2026-11-02', total: 0.5, services: { EC2: 0.5 } },
+          ],
+        },
       ]),
     ).toEqual([
       { date: '2026-11-01', total: 2, services: { S3: 2 } },

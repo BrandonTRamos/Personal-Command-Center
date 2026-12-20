@@ -48,7 +48,8 @@ async function waitForThisCommit() {
     }
     // Never left behind for a later step to build with.
     rmSync(OUTPUTS, { force: true })
-    if (Date.now() > deadline) throw new Error(`${problem}. The wait is over. Has Amplify Hosting deployed this commit?`)
+    if (Date.now() > deadline)
+      throw new Error(`${problem}. The wait is over. Has Amplify Hosting deployed this commit?`)
     console.log(`${problem}. Trying again in ${RETRY_MS / 1000} seconds.`)
     await sleep(RETRY_MS)
   }

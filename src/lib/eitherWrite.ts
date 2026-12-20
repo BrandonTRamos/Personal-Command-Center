@@ -20,10 +20,17 @@ export function saveOrder(kind: 'saved' | 'none'): [Write, Write] {
  * update on a missing one), so the other write from `saveOrder` should be tried.
  */
 export const existenceChanged = (errors: readonly ConditionError[] | null | undefined) =>
-  Boolean(errors?.some((e) => /ConditionalCheckFailed/i.test(e.errorType ?? '') || /conditional request failed/i.test(e.message ?? '')))
+  Boolean(
+    errors?.some(
+      (e) => /ConditionalCheckFailed/i.test(e.errorType ?? '') || /conditional request failed/i.test(e.message ?? ''),
+    ),
+  )
 
 /** Runs the first write of `order`, and the second only if the first was refused by `existenceChanged`. */
-export async function writeEither<R extends { errors?: readonly ConditionError[] | null }>(order: readonly [Write, Write], run: (kind: Write) => Promise<R>): Promise<R> {
+export async function writeEither<R extends { errors?: readonly ConditionError[] | null }>(
+  order: readonly [Write, Write],
+  run: (kind: Write) => Promise<R>,
+): Promise<R> {
   const first = await run(order[0])
   return existenceChanged(first.errors) ? run(order[1]) : first
 }

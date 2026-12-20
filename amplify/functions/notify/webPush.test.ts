@@ -2,8 +2,21 @@ import { describe, expect, it } from 'vitest'
 import type { WebPushDevice } from './deliver'
 import { webPushSender, type PushSubscription } from './webPush'
 
-const phone: WebPushDevice = { id: 'phone', kind: 'web', badge: 2, endpoint: 'https://push/phone', p256dh: 'key', auth: 'secret' }
-const message = { title: 'Out for delivery: Running shoes', body: 'Nike · Arriving today', url: '/?page=orders', tag: 'order:o1', badge: 2 }
+const phone: WebPushDevice = {
+  id: 'phone',
+  kind: 'web',
+  badge: 2,
+  endpoint: 'https://push/phone',
+  p256dh: 'key',
+  auth: 'secret',
+}
+const message = {
+  title: 'Out for delivery: Running shoes',
+  body: 'Nike · Arriving today',
+  url: '/?page=orders',
+  tag: 'order:o1',
+  badge: 2,
+}
 
 describe('webPushSender', () => {
   it('sends the title, body, tap address, tag and badge, expiring after 15 minutes', async () => {
@@ -36,14 +49,16 @@ describe('webPushSender', () => {
     expect(await send(phone, message)).toEqual({ ok: false, gone: false, reason: '500 Server error' })
   })
 
-  it("words a failure with no status by its message, never as [object Object]", async () => {
+  it('words a failure with no status by its message, never as [object Object]', async () => {
     const reasonFor = async (thrown: unknown) => {
       const result = await webPushSender(() => Promise.reject(thrown))(phone, message)
       return result.ok ? null : result.reason
     }
     expect(await reasonFor(new Error('socket hang up'))).toBe('socket hang up')
     expect(await reasonFor('timed out')).toBe('timed out')
-    expect(await reasonFor({ code: 'ECONNRESET', endpoint: phone.endpoint, keys: { auth: phone.auth } })).toBe('unknown error')
+    expect(await reasonFor({ code: 'ECONNRESET', endpoint: phone.endpoint, keys: { auth: phone.auth } })).toBe(
+      'unknown error',
+    )
     expect(await reasonFor(undefined)).toBe('unknown error')
   })
 

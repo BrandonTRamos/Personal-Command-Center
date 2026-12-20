@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react'
 // a House booking. If the app is already open, the service worker posts that URL to it instead of reloading
 // (public/push-sw.js).
 
-export type NotificationTarget = { briefing: string } | { page: 'orders' | 'aws' } | { note: string } | { house: string }
+export type NotificationTarget =
+  { briefing: string } | { page: 'orders' | 'aws' } | { note: string } | { house: string }
 
 /** `origin` defaults to the app's own. */
 export function targetIn(url: string, origin?: string): NotificationTarget | null {

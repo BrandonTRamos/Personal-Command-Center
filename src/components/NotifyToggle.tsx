@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { disablePush, enablePush, onPushStateChange, pushState, pushUnavailableReason, type PushState } from '../lib/push'
+import {
+  disablePush,
+  enablePush,
+  onPushStateChange,
+  pushState,
+  pushUnavailableReason,
+  type PushState,
+} from '../lib/push'
 import { ENABLE_FAILED } from '../lib/pushRegistration'
 import { BellIcon } from './Icons'
 

@@ -5,7 +5,7 @@ import { withDemo } from './demo.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
 const region = (scope, name) => scope.getByRole('region', { name, exact: true })
-const box = async locator => {
+const box = async (locator) => {
   const rect = await locator.boundingBox()
   assert.ok(rect, locator.toString())
   return rect
@@ -14,7 +14,7 @@ const box = async locator => {
 async function lowerCard(page, card, name) {
   if (!process.env.RADAR_OUTPUT) return
   await mkdir(process.env.RADAR_OUTPUT, { recursive: true })
-  await card.evaluate(el => el.scrollIntoView({ block: 'start' }))
+  await card.evaluate((el) => el.scrollIntoView({ block: 'start' }))
   await page.screenshot({ path: process.env.RADAR_OUTPUT + '/' + name + '.png', animations: 'disabled' })
 }
 
@@ -129,22 +129,22 @@ async function responsive(open) {
       assert.ok(queue.y >= controls.y + controls.height)
       assert.ok((await box(preview)).y >= queue.y + queue.height)
     }
-    assert.equal(await schedule.evaluate(el => getComputedStyle(el).borderTopWidth), '0px')
+    assert.equal(await schedule.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px')
     await schedule.focus()
     await page.keyboard.press('Enter')
     assert.equal(await schedule.getAttribute('aria-pressed'), 'true')
-    assert.ok(await schedule.evaluate(el => document.activeElement === el))
+    assert.ok(await schedule.evaluate((el) => document.activeElement === el))
     assert.equal(await target.count(), 0)
     assert.ok(await region(page, 'Events today').isVisible())
     await button(views, /^Tasks/).click()
     for (const area of [target, preview, region(page, 'Your brief')]) {
-      assert.ok(await area.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'No overflow at ' + width)
+      assert.ok(await area.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'No overflow at ' + width)
       const rect = await box(area)
       assert.ok(rect.x >= 0 && rect.x + rect.width <= width)
     }
     await button(preview, /2 new briefings/i).scrollIntoViewIfNeeded()
     if (phone) {
-      await preview.evaluate(el => el.scrollIntoView({ block: 'end' }))
+      await preview.evaluate((el) => el.scrollIntoView({ block: 'end' }))
       const last = await box(preview)
       const tabs = await box(page.getByRole('navigation', { name: 'Main' }))
       assert.ok(last.y + last.height <= tabs.y)
@@ -155,15 +155,15 @@ async function responsive(open) {
   const zoom = await page.addStyleTag({ content: 'body { zoom: 1.15 }' })
   for (const name of ['Tasks today', 'Events today', 'Your brief', 'Briefings']) {
     if (name === 'Events today') await button(page.getByRole('group', { name: 'Day view' }), 'Schedule').click()
-    assert.ok(await region(page, name).evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Zoomed ' + name)
+    assert.ok(await region(page, name).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Zoomed ' + name)
   }
-  await zoom.evaluate(el => el.remove())
+  await zoom.evaluate((el) => el.remove())
   await meetingPill(page)
   await page.close()
 }
 
-await withDemo('current', async open => {
-  const load = options => open({ ...options, before: page => page.setDefaultTimeout(90000) })
+await withDemo('current', async (open) => {
+  const load = (options) => open({ ...options, before: (page) => page.setDefaultTimeout(90000) })
   await responsive(load)
   await phoneLayout(load)
   await desktopLayout(load)

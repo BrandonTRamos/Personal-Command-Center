@@ -53,7 +53,8 @@ export class FakeNativeNotifications {
       register: async () => {
         if (!page.open) return gone()
         this.registrations += 1
-        if (this.address === null) throw Object.assign(new Error('Apple gave no push address'), { code: 'NOT_REGISTERED' })
+        if (this.address === null)
+          throw Object.assign(new Error('Apple gave no push address'), { code: 'NOT_REGISTERED' })
         this.registered = true
         this.persistedAddress = this.address
         return { address: this.address }

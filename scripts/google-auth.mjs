@@ -48,7 +48,11 @@ const code = await new Promise((resolve, reject) => {
     const error = url.searchParams.get('error')
     const ok = !error && url.searchParams.get('state') === state && url.searchParams.get('code')
     res.writeHead(ok ? 200 : 400, { 'content-type': 'text/plain' })
-    res.end(ok ? 'Approved. You can close this tab and go back to the terminal.' : `Sign-in failed: ${error ?? 'invalid response'}`)
+    res.end(
+      ok
+        ? 'Approved. You can close this tab and go back to the terminal.'
+        : `Sign-in failed: ${error ?? 'invalid response'}`,
+    )
     clearTimeout(timer)
     if (ok) resolve(url.searchParams.get('code'))
     else reject(new Error(`Sign-in failed: ${error ?? 'state mismatch'}`))
@@ -58,23 +62,33 @@ const code = await new Promise((resolve, reject) => {
 const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
   method: 'POST',
   headers: { 'content-type': 'application/x-www-form-urlencoded' },
-  body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code' }),
+  body: new URLSearchParams({
+    code,
+    client_id: clientId,
+    client_secret: clientSecret,
+    redirect_uri: redirectUri,
+    grant_type: 'authorization_code',
+  }),
 })
 const tokens = await tokenRes.json()
 if (!tokenRes.ok) throw new Error(`Token exchange failed: ${tokens.error_description ?? tokens.error}`)
 if (!tokens.refresh_token) {
-  throw new Error('Google did not return a refresh token. Remove this app at https://myaccount.google.com/permissions and run the script again.')
+  throw new Error(
+    'Google did not return a refresh token. Remove this app at https://myaccount.google.com/permissions and run the script again.',
+  )
 }
 
 const calRes = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250', {
   headers: { authorization: `Bearer ${tokens.access_token}` },
 })
-const calendars = calRes.ok ? (await calRes.json()).items ?? [] : []
+const calendars = calRes.ok ? ((await calRes.json()).items ?? []) : []
 
 console.log('\nYour calendars (the sync includes the ones you own or can edit):\n')
 for (const c of calendars) {
   const included = c.accessRole === 'owner' || c.accessRole === 'writer'
-  console.log(`  ${included ? '[sync]' : '[skip]'}  ${c.summary}  (${c.accessRole})${c.primary ? '  primary' : ''}\n          id: ${c.id}`)
+  console.log(
+    `  ${included ? '[sync]' : '[skip]'}  ${c.summary}  (${c.accessRole})${c.primary ? '  primary' : ''}\n          id: ${c.id}`,
+  )
 }
 console.log('\nRefresh token (treat it like a password; do not commit or share it):\n')
 console.log(`  ${tokens.refresh_token}\n`)

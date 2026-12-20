@@ -43,7 +43,7 @@ export function snoozeOptions(now: Date, deadline?: Date): SnoozeOption[] {
   morning.setDate(morning.getDate() + 1)
   morning.setHours(8, 0, 0, 0)
   options.push({ label: 'Until tomorrow morning (8 AM)', shortLabel: 'Tomorrow 8 AM', until: morning })
-  return deadline ? options.filter(option => option.until < deadline) : options
+  return deadline ? options.filter((option) => option.until < deadline) : options
 }
 
 /** "6:00 PM", or "tomorrow, 8:00 AM" when it's not today. */

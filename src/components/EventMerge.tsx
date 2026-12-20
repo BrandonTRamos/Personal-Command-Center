@@ -38,7 +38,13 @@ export function EventMerge({ event, events, onDone }: Props) {
       <div className="merge-list" role="group" aria-label="Pick the same event on another calendar">
         <div className="detail-label">Same event as</div>
         {candidates.slice(0, 8).map((c) => (
-          <button key={c.id} type="button" className="merge-pick" style={eventColors(c) as CSSProperties} onClick={() => merge(c)}>
+          <button
+            key={c.id}
+            type="button"
+            className="merge-pick"
+            style={eventColors(c) as CSSProperties}
+            onClick={() => merge(c)}
+          >
             <span className="merge-pick-time">{listTime(c)}</span>
             <span className="merge-pick-title">{c.title}</span>
           </button>

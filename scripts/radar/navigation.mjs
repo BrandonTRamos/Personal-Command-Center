@@ -2,31 +2,44 @@ import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
 async function appearance(open) {
-  const { page } = await open({ width: 1216, theme: 'dark', before: async page => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } })
-      // Inline boot code has run, the deferred app module hasn't.
-      document.addEventListener('readystatechange', () => {
-        if (document.readyState === 'interactive') window.firstBar = document.querySelector('meta[name=theme-color]').content
+  const { page } = await open({
+    width: 1216,
+    theme: 'dark',
+    before: async (page) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException('Blocked', 'SecurityError')
+          },
+        })
+        // Inline boot code has run, the deferred app module hasn't.
+        document.addEventListener('readystatechange', () => {
+          if (document.readyState === 'interactive')
+            window.firstBar = document.querySelector('meta[name=theme-color]').content
+        })
       })
-    })
-  } })
+    },
+  })
   assert.equal(await page.evaluate(() => window.firstBar), '#101419')
   const theme = page.getByRole('combobox', { name: 'Theme' })
-  for (const [choice, color] of [['dark', 'rgb(16, 20, 25)'], ['light', 'rgb(243, 246, 248)'], ['system', 'rgb(16, 20, 25)']]) {
+  for (const [choice, color] of [
+    ['dark', 'rgb(16, 20, 25)'],
+    ['light', 'rgb(243, 246, 248)'],
+    ['system', 'rgb(16, 20, 25)'],
+  ]) {
     await theme.selectOption(choice)
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), color)
   }
   await page.close()
 }
 
-const nav = page => page.getByRole('navigation', { name: 'Main' })
+const nav = (page) => page.getByRole('navigation', { name: 'Main' })
 const tab = (page, name) => nav(page).getByRole('button', { name: new RegExp('^' + name + '\\b') })
 
 async function phoneTabs(open) {
   const { page } = await open({ width: 390, theme: 'light' })
   assert.deepEqual(await nav(page).boundingBox(), { x: 13, y: 758, width: 364, height: 66 })
-  assert.equal(await tab(page, 'Today').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(220, 244, 235)')
+  assert.equal(await tab(page, 'Today').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(220, 244, 235)')
   await page.close()
 }
 
@@ -35,17 +48,17 @@ async function rail(open) {
   assert.equal((await page.getByRole('complementary').first().boundingBox()).width, 84)
   const house = tab(page, 'House')
   await house.hover()
-  const visibleLabel = el => getComputedStyle(el).opacity === '1'
+  const visibleLabel = (el) => getComputedStyle(el).opacity === '1'
   const label = page.getByText('House', { exact: true })
   assert.ok(await label.evaluate(visibleLabel))
   await page.mouse.move(500, 5)
   await house.focus()
   assert.ok(await label.evaluate(visibleLabel))
   assert.ok((await label.boundingBox()).x >= 84)
-  assert.ok(await house.evaluate(el => getComputedStyle(el).outlineStyle !== 'none'))
+  assert.ok(await house.evaluate((el) => getComputedStyle(el).outlineStyle !== 'none'))
   await house.click()
   assert.equal(await house.getAttribute('aria-current'), 'page')
-  assert.equal(await house.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(33, 63, 56)')
+  assert.equal(await house.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(33, 63, 56)')
   await page.close()
 }
 
@@ -61,19 +74,19 @@ async function searchDialog(open) {
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
 const selected = async (page, name) => assert.equal(await tab(page, name).getAttribute('aria-current'), 'page', name)
-const bar = (page, color) => page.waitForFunction(expected =>
-  document.querySelector('meta[name=theme-color]').content === expected, color)
+const bar = (page, color) =>
+  page.waitForFunction((expected) => document.querySelector('meta[name=theme-color]').content === expected, color)
 
 async function replay(open, width, version) {
   const phone = width < 900
   const { page } = await open({ width, theme: 'light' })
   const [light, dark] = version === 'baseline' ? ['#F6F6F4', '#111210'] : ['#F3F6F8', '#101419']
   const theme = page.getByRole('combobox', { name: 'Theme' })
-  const key = value => page.keyboard.press(value)
+  const key = (value) => page.keyboard.press(value)
   const close = () => key('Escape')
   const search = button(page, /^Search\b/)
   const box = page.getByRole('combobox', { name: 'Search everything' })
-  const result = name => page.getByRole('option', { name })
+  const result = (name) => page.getByRole('option', { name })
   await bar(page, light)
   await selected(page, 'Today')
   await button(nav(page), /Briefings.*new/).waitFor()
@@ -81,7 +94,7 @@ async function replay(open, width, version) {
   if (phone) await search.tap()
   else await search.click()
   await box.waitFor()
-  assert.ok(await box.evaluate(el => document.activeElement === el))
+  assert.ok(await box.evaluate((el) => document.activeElement === el))
   assert.equal(await page.getByRole('listbox').getByRole('option').count(), 10)
   await box.fill('zzzzzz')
   await page.getByText('Nothing matches “zzzzzz”.').waitFor()
@@ -102,7 +115,9 @@ async function replay(open, width, version) {
   await close()
   await key('/')
   await box.fill('Calendar')
-  await result(/^Calendar/).first().waitFor()
+  await result(/^Calendar/)
+    .first()
+    .waitFor()
   await button(page, 'Clear search').click()
   await key('ArrowDown')
   await key('Enter')
@@ -110,7 +125,10 @@ async function replay(open, width, version) {
   await key('/')
   await button(page, 'Cancel').click()
   await selected(page, 'Calendar')
-  for (const [query, sheet, target] of [['Winter tires', 'Edit note', 'Notes'], ['Running shoes', 'Edit order', 'Orders']]) {
+  for (const [query, sheet, target] of [
+    ['Winter tires', 'Edit note', 'Notes'],
+    ['Running shoes', 'Edit order', 'Orders'],
+  ]) {
     await key('/')
     await box.fill(query)
     await result(new RegExp('^' + query)).click()
@@ -168,20 +186,24 @@ async function replay(open, width, version) {
   await close()
   if (!phone) assert.equal(await theme.inputValue(), 'system')
   await button(page, 'Next day').click()
-  await button(page, /^Add task/).first().click()
+  await button(page, /^Add task/)
+    .first()
+    .click()
   const draft = dialog(page, 'Add task')
   const title = draft.getByLabel('Title', { exact: true })
   await title.fill('Fictional draft')
-  await title.evaluate(el => el.setSelectionRange(2, 7))
+  await title.evaluate((el) => el.setSelectionRange(2, 7))
   const date = draft.getByLabel('Due', { exact: true })
   assert.equal(await date.inputValue(), '2026-12-12')
-  const before = await draft.evaluate(el => el.scrollTop)
+  const before = await draft.evaluate((el) => el.scrollTop)
   await page.emulateMedia({ colorScheme: 'dark' })
   await bar(page, dark)
-  assert.deepEqual(await title.evaluate(el => [document.activeElement === el, el.value, el.selectionStart, el.selectionEnd]),
-    [true, 'Fictional draft', 2, 7])
+  assert.deepEqual(
+    await title.evaluate((el) => [document.activeElement === el, el.value, el.selectionStart, el.selectionEnd]),
+    [true, 'Fictional draft', 2, 7],
+  )
   assert.equal(await date.inputValue(), '2026-12-12')
-  assert.equal(await draft.evaluate(el => el.scrollTop), before)
+  assert.equal(await draft.evaluate((el) => el.scrollTop), before)
   await button(draft, 'Cancel').click()
   await draft.waitFor({ state: 'hidden' })
   console.log(version, width, 'draft')
@@ -196,9 +218,13 @@ async function replay(open, width, version) {
   await page.getByRole('heading', { name: 'Orders', exact: true }).waitFor()
   await selected(page, phone ? 'More' : 'Orders')
   assert.equal(new URL(page.url()).search, '')
-  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {
-    data: { type: 'open', url: '/?note=n5' },
-  })))
+  await page.evaluate(() =>
+    navigator.serviceWorker.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'open', url: '/?note=n5' },
+      }),
+    ),
+  )
   await dialog(page, 'Edit note').waitFor()
   await selected(page, phone ? 'More' : 'Notes')
   await page.close()
@@ -206,8 +232,8 @@ async function replay(open, width, version) {
 }
 
 for (const version of ['baseline', 'current']) {
-  await withDemo(version, async open => {
-    await Promise.all([390, 1216].map(width => replay(open, width, version)))
+  await withDemo(version, async (open) => {
+    await Promise.all([390, 1216].map((width) => replay(open, width, version)))
     if (version === 'current') await Promise.all([rail(open), phoneTabs(open), appearance(open), searchDialog(open)])
   })
 }

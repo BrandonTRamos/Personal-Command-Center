@@ -32,7 +32,12 @@ function factView(f: HomeFact) {
 /** A Vendor as agents see it: empty fields are null, `addedBy` is the agent or "user", `jobs` the Jobs that usually use it, by title. */
 function vendorView(v: Vendor, groups: MaintenanceGroup[]) {
   return {
-    id: v.id, name: v.name, phone: v.phone ?? null, email: v.email ?? null, services: v.services ?? null, notes: v.notes ?? null,
+    id: v.id,
+    name: v.name,
+    phone: v.phone ?? null,
+    email: v.email ?? null,
+    services: v.services ?? null,
+    notes: v.notes ?? null,
     addedBy: v.source ?? 'user',
     jobs: jobsUsingVendor(groups, v.id)
       .map((g) => ({ id: g.id, title: g.current!.title, archived: g.archived }))
@@ -41,7 +46,12 @@ function vendorView(v: Vendor, groups: MaintenanceGroup[]) {
 }
 
 /** Every Home fact, grouped by area (areas and labels alphabetical, as in the app's Home view), and every Vendor by name. */
-export async function readHomeProfile(store: HomeFactStore, vendors: VendorStore, maintenance: MaintenanceStore, args: Record<string, unknown>) {
+export async function readHomeProfile(
+  store: HomeFactStore,
+  vendors: VendorStore,
+  maintenance: MaintenanceStore,
+  args: Record<string, unknown>,
+) {
   validateKeys(args, [])
   const [facts, list, tasks] = await Promise.all([store.list(), vendors.list(), maintenance.list()])
   const groups = maintenanceGroups(tasks)
@@ -58,7 +68,12 @@ const FIELDS = ['label', 'value', 'area'] as const
  * change, who added it stays); or removes it (`id` and `remove: true`). Same rules as the app (`checkHomeFact`): a
  * duplicate label in the same area is refused with the existing fact's id.
  */
-export async function saveHomeFact(store: HomeFactStore, maintenance: MaintenanceStore, args: Record<string, unknown>, agent: string) {
+export async function saveHomeFact(
+  store: HomeFactStore,
+  maintenance: MaintenanceStore,
+  args: Record<string, unknown>,
+  agent: string,
+) {
   validateKeys(args, ['id', 'remove', ...FIELDS])
   const { id, remove } = args
   if (id !== undefined && typeof id !== 'string') throw new HouseError('id must be a string')
@@ -66,7 +81,8 @@ export async function saveHomeFact(store: HomeFactStore, maintenance: Maintenanc
   const given = FIELDS.filter((k) => k in args)
   if (remove && id === undefined) throw new HouseError('remove needs the id of the fact to remove')
   if (remove && given.length) throw new HouseError('remove takes only id')
-  if (id !== undefined && !remove && !given.length) throw new HouseError('Nothing to change: pass label, value or area, or remove: true')
+  if (id !== undefined && !remove && !given.length)
+    throw new HouseError('Nothing to change: pass label, value or area, or remove: true')
 
   const [facts, tasks] = await Promise.all([store.list(), maintenance.list()])
   const fact = id === undefined ? undefined : facts.find((f) => f.id === id)
@@ -79,7 +95,9 @@ export async function saveHomeFact(store: HomeFactStore, maintenance: Maintenanc
   const check = checkHomeFact(input, { facts, areas: jobAreas(tasks), id: fact?.id })
   if (!check.ok) {
     const existing = check.existingId
-    throw new HouseError(existing ? `${check.error} (id ${existing}). Use save_home_fact with id ${existing} to change it.` : check.error)
+    throw new HouseError(
+      existing ? `${check.error} (id ${existing}). Use save_home_fact with id ${existing} to change it.` : check.error,
+    )
   }
   if (fact) return { fact: factView(await store.update(fact.id, check.fields)) }
   return { fact: factView(await store.create({ ...check.fields, source: agent })) }
@@ -91,13 +109,16 @@ const JOB_LISTS = ['usual_for', 'clear_usual_for'] as const
 /** A job list argument: job ids (or any of their occurrence ids), each a known, unarchived Job with an open occurrence. */
 function jobList(value: unknown, name: string, groups: MaintenanceGroup[]): MaintenanceGroup[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || value.some((id) => typeof id !== 'string')) throw new HouseError(`${name} must be a list of job ids`)
+  if (!Array.isArray(value) || value.some((id) => typeof id !== 'string'))
+    throw new HouseError(`${name} must be a list of job ids`)
   return (value as string[]).map((id) => {
     const group = groups.find((g) => g.id === id || g.current?.id === id || g.history.some((t) => t.id === id))
     if (!group) throw new HouseError(`No House job with id ${id}. Read get_house for the ids.`)
     const title = `“${(group.current ?? group.root).title}” (id ${group.id})`
-    if (group.archived) throw new HouseError(`${title} is archived. Use house_action restore before changing its usual Vendor.`)
-    if (!group.current) throw new HouseError(`${title} is waiting for its next occurrence. Use house_action retry first.`)
+    if (group.archived)
+      throw new HouseError(`${title} is archived. Use house_action restore before changing its usual Vendor.`)
+    if (!group.current)
+      throw new HouseError(`${title} is waiting for its next occurrence. Use house_action retry first.`)
     return group
   })
 }
@@ -109,7 +130,12 @@ function jobList(value: unknown, name: string, groups: MaintenanceGroup[]): Main
  * `usual_for` makes it those Jobs' usual Vendor and `clear_usual_for` takes it off those Jobs (ones using a different
  * Vendor are left alone); every Job is checked before anything is written.
  */
-export async function saveVendor(store: VendorStore, maintenance: MaintenanceStore, args: Record<string, unknown>, agent: string) {
+export async function saveVendor(
+  store: VendorStore,
+  maintenance: MaintenanceStore,
+  args: Record<string, unknown>,
+  agent: string,
+) {
   validateKeys(args, ['id', 'remove', ...VENDOR_FIELDS, ...JOB_LISTS])
   const { id, remove } = args
   if (id !== undefined && typeof id !== 'string') throw new HouseError('id must be a string')
@@ -118,7 +144,9 @@ export async function saveVendor(store: VendorStore, maintenance: MaintenanceSto
   if (remove && id === undefined) throw new HouseError('remove needs the id of the Vendor to remove')
   if (remove && Object.keys(args).length > 2) throw new HouseError('remove takes only id')
   if (id !== undefined && !remove && !given.length && !JOB_LISTS.some((k) => k in args)) {
-    throw new HouseError('Nothing to change: pass name, phone, email, services, notes, usual_for or clear_usual_for, or remove: true')
+    throw new HouseError(
+      'Nothing to change: pass name, phone, email, services, notes, usual_for or clear_usual_for, or remove: true',
+    )
   }
 
   const [vendors, tasks] = await Promise.all([store.list(), maintenance.list()])
@@ -126,7 +154,10 @@ export async function saveVendor(store: VendorStore, maintenance: MaintenanceSto
   if (id !== undefined && !vendor) throw new HouseError(`No Vendor with id ${id}. Read get_home_profile for the ids.`)
   if (vendor && remove) {
     const { cleared, failed } = (await removeVendor(maintenance, vendor.id, (vendorId) => store.remove(vendorId)))!
-    if (failed) throw new HouseError(`${vendor.name} (id ${vendor.id}) was removed, but ${failed} ${failed === 1 ? 'job still names' : 'jobs still name'} it (they show no usual Vendor). Read get_house before retrying.`)
+    if (failed)
+      throw new HouseError(
+        `${vendor.name} (id ${vendor.id}) was removed, but ${failed} ${failed === 1 ? 'job still names' : 'jobs still name'} it (they show no usual Vendor). Read get_house before retrying.`,
+      )
     return { removed: { id: vendor.id, name: vendor.name }, jobs_cleared: cleared }
   }
 
@@ -141,17 +172,26 @@ export async function saveVendor(store: VendorStore, maintenance: MaintenanceSto
     const check = checkVendor(input, { vendors, id: vendor?.id })
     if (!check.ok) {
       const existing = check.existingId
-      throw new HouseError(existing ? `${check.error} (id ${existing}). Use save_vendor with id ${existing} to change it.` : check.error)
+      throw new HouseError(
+        existing ? `${check.error} (id ${existing}). Use save_vendor with id ${existing} to change it.` : check.error,
+      )
     }
-    saved = vendor ? await store.update(vendor.id, check.fields) : await store.create({ ...check.fields, source: agent })
+    saved = vendor
+      ? await store.update(vendor.id, check.fields)
+      : await store.create({ ...check.fields, source: agent })
   }
   const changes = [
     ...use.filter((g) => g.current!.usualVendorId !== saved!.id).map((g) => [g, saved!.id] as const),
     ...clear.filter((g) => g.current!.usualVendorId === saved!.id).map((g) => [g, null] as const),
   ]
   for (const [group, vendorId] of changes) {
-    try { await setUsualVendor(maintenance, group.current!.id, vendorId) }
-    catch { throw new HouseError(`${saved!.name} (id ${saved!.id}) was saved, but changing the usual Vendor of “${group.current!.title}” (id ${group.id}) failed. Read get_home_profile before retrying.`) }
+    try {
+      await setUsualVendor(maintenance, group.current!.id, vendorId)
+    } catch {
+      throw new HouseError(
+        `${saved!.name} (id ${saved!.id}) was saved, but changing the usual Vendor of “${group.current!.title}” (id ${group.id}) failed. Read get_home_profile before retrying.`,
+      )
+    }
   }
   return { vendor: vendorView(saved!, changes.length ? maintenanceGroups(await maintenance.list()) : groups) }
 }

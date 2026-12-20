@@ -47,7 +47,9 @@ function useBackendSettings(): NotificationSettingsApi {
     if (!outcome || outcome.kind === 'failed') throw new Error('Settings not loaded')
     const row = { id: ID, ...next }
     const write = (op: Write) =>
-      op === 'update' ? client!.models.NotificationSettings.update(row) : client!.models.NotificationSettings.create(row)
+      op === 'update'
+        ? client!.models.NotificationSettings.update(row)
+        : client!.models.NotificationSettings.create(row)
     // The row appeared (another device) or vanished since loading: writeEither tries the other write.
     const res = await writeEither(saveOrder(outcome.kind), write)
     if (res.errors?.length) throw new Error(res.errors[0].message)

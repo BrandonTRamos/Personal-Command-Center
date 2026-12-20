@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { enableDevice, ensureRegistered, markSeen, pushStatus, readPushState, type Subscription } from './pushRegistration'
+import {
+  enableDevice,
+  ensureRegistered,
+  markSeen,
+  pushStatus,
+  readPushState,
+  type Subscription,
+} from './pushRegistration'
 
 /**
  * A browser that may hold one push subscription (subscribing again returns it, as pushManager.subscribe does), and a
@@ -36,7 +43,9 @@ function world({ subscribed = true, registered = false } = {}) {
   if (registered && state.sub) state.rows.push({ id: 'device-0', endpoint: state.sub.endpoint })
   const deps = {
     isCurrent: () => state.current,
-    checked: (to: string) => { state.told.push(to) },
+    checked: (to: string) => {
+      state.told.push(to)
+    },
     getSubscription: async () => state.sub,
     subscribe: async () => {
       if (state.sub) return state.sub
@@ -70,7 +79,12 @@ function world({ subscribed = true, registered = false } = {}) {
 }
 
 describe('pushStatus', () => {
-  const base = { available: true, permission: 'granted' as NotificationPermission, subscribed: true, registered: true as boolean | null }
+  const base = {
+    available: true,
+    permission: 'granted' as NotificationPermission,
+    subscribed: true,
+    registered: true as boolean | null,
+  }
 
   it('is on only when the browser is subscribed and the server has this device', () => {
     expect(pushStatus(base)).toBe('on')
@@ -138,7 +152,9 @@ describe('enableDevice', () => {
 
   it('backs out when the user signs out partway', async () => {
     const { state, deps } = world({ subscribed: false })
-    state.duringSubscribe = () => { state.current = false }
+    state.duringSubscribe = () => {
+      state.current = false
+    }
     expect(await enableDevice(deps)).toEqual({ state: 'off', deviceId: null })
     expect(state.sub).toBeNull()
     expect(state.rows).toHaveLength(0)
@@ -280,7 +296,9 @@ describe('markSeen', () => {
   it('leaves no subscription behind when the user turns notifications off during a re-registration', async () => {
     const { state, deps } = world()
     // Turning off bumps the session and unsubscribes while the browser is still making the fresh subscription.
-    state.duringSubscribe = () => { state.current = false }
+    state.duringSubscribe = () => {
+      state.current = false
+    }
     expect(await markSeen(deps, null)).toBeNull()
     expect(state.sub).toBeNull()
     expect(state.rows).toHaveLength(0)

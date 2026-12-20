@@ -36,7 +36,16 @@ export type TodayProps = {
 }
 
 /** Shared day navigation, task actions and details. Each layout chooses which events to show for that day. */
-export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting, onReschedule, onOpenEvent }: TodayProps) {
+export function useToday({
+  tasks,
+  events,
+  onOpen,
+  onAdd,
+  onToggle,
+  onSetWaiting,
+  onReschedule,
+  onOpenEvent,
+}: TodayProps) {
   const now = useNow()
   const [offset, setOffset] = useDayOffset()
   const day = useMemo(() => shownDay(now, offset), [now, offset])
@@ -44,9 +53,9 @@ export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting,
   const isToday = offset === 0
   const addTask = () => onAdd(isToday ? undefined : dayKey)
   // Keep work out-of-office blocks on Calendar only.
-  const allEvents = useMemo(() => events.filter(e => !isOutOfOffice(e)), [events])
+  const allEvents = useMemo(() => events.filter((e) => !isOutOfOffice(e)), [events])
   const [notesFor, setNotesFor] = useState<string | null>(null)
-  const withNotes = notesFor ? tasks.find(t => t.id === notesFor) : undefined
+  const withNotes = notesFor ? tasks.find((t) => t.id === notesFor) : undefined
 
   const justDone = useJustDone()
   const completeTask = (t: Task) => {
@@ -65,10 +74,30 @@ export function useToday({ tasks, events, onOpen, onAdd, onToggle, onSetWaiting,
   }
 
   return {
-    now, allEvents, setOpenEvent: onOpenEvent, setNotesFor, offset, setOffset, day, dayKey, isToday, title: dayTitle(day, now),
-    addTask, completeTask, justDone: justDone.task, undoDone, later,
+    now,
+    allEvents,
+    setOpenEvent: onOpenEvent,
+    setNotesFor,
+    offset,
+    setOffset,
+    day,
+    dayKey,
+    isToday,
+    title: dayTitle(day, now),
+    addTask,
+    completeTask,
+    justDone: justDone.task,
+    undoDone,
+    later,
     notesSheet: withNotes && (
-      <NotesSheet task={withNotes} onClose={() => setNotesFor(null)} onEdit={() => { setNotesFor(null); onOpen(withNotes.id) }} />
+      <NotesSheet
+        task={withNotes}
+        onClose={() => setNotesFor(null)}
+        onEdit={() => {
+          setNotesFor(null)
+          onOpen(withNotes.id)
+        }}
+      />
     ),
   }
 }

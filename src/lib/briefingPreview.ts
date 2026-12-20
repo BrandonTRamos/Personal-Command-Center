@@ -68,7 +68,10 @@ function proseOf(html: string, title?: string): string {
       out.push(chunk)
       if (!seenText) {
         for (let k = i; k < sliceEnd; k++) {
-          if (!isSpace(html.charCodeAt(k))) { seenText = true; break }
+          if (!isSpace(html.charCodeAt(k))) {
+            seenText = true
+            break
+          }
         }
       }
     }

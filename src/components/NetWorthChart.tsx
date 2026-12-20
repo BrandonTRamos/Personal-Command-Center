@@ -1,5 +1,12 @@
 import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
-import { chartDay, chartGeometry, nearestPoint, pointLabel, type ChangeDirection, type ChartPoint } from '../lib/netWorthChart'
+import {
+  chartDay,
+  chartGeometry,
+  nearestPoint,
+  pointLabel,
+  type ChangeDirection,
+  type ChartPoint,
+} from '../lib/netWorthChart'
 
 // The plot's own coordinates; the SVG stretches to the card (the line keeps its 3px with non-scaling-stroke), and the
 // labels, marker and crosshair are HTML placed by percent so text never stretches.
@@ -35,12 +42,24 @@ export function NetWorthChart({ points, today, hidden = false, tone = 'flat' }: 
     if (box.width) setPicked(nearestPoint(geometry, ((e.clientX - box.left) / box.width) * WIDTH))
   }
   const step = (e: KeyboardEvent<HTMLDivElement>) => {
-    const move = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : e.key === 'End' ? Infinity : e.key === 'Home' ? -Infinity : 0
+    const move =
+      e.key === 'ArrowRight'
+        ? 1
+        : e.key === 'ArrowLeft'
+          ? -1
+          : e.key === 'End'
+            ? Infinity
+            : e.key === 'Home'
+              ? -Infinity
+              : 0
     if (!move) return
     e.preventDefault()
-    setPicked((i) => Math.max(0, Math.min(geometry.points.length - 1, (i ?? (move > 0 ? -1 : geometry.points.length)) + move)))
+    setPicked((i) =>
+      Math.max(0, Math.min(geometry.points.length - 1, (i ?? (move > 0 ? -1 : geometry.points.length)) + move)),
+    )
   }
-  const at = (p: { x: number; y: number }) => ({ '--x': `${(p.x / WIDTH) * 100}%`, '--y': `${(p.y / HEIGHT) * 100}%` }) as CSSProperties
+  const at = (p: { x: number; y: number }) =>
+    ({ '--x': `${(p.x / WIDTH) * 100}%`, '--y': `${(p.y / HEIGHT) * 100}%` }) as CSSProperties
 
   return (
     <div className="nw-chart">
@@ -81,7 +100,13 @@ export function NetWorthChart({ points, today, hidden = false, tone = 'flat' }: 
             <span className="nw-marker" style={at(pick)} aria-hidden="true" />
           </>
         )}
-        {!pick && <span className="nw-marker nw-marker-end" style={at(geometry.points[geometry.points.length - 1])} aria-hidden="true" />}
+        {!pick && (
+          <span
+            className="nw-marker nw-marker-end"
+            style={at(geometry.points[geometry.points.length - 1])}
+            aria-hidden="true"
+          />
+        )}
       </div>
       <div className="nw-chart-dates" aria-hidden="true">
         <span>{chartDay(first.date, today)}</span>

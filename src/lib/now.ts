@@ -5,7 +5,7 @@ let timer: number
 
 function tick() {
   const now = new Date()
-  clocks.forEach(update => update(now))
+  clocks.forEach((update) => update(now))
 }
 
 /** Fresh on mount, then one shared tick for all visible clocks so React can batch their updates. */

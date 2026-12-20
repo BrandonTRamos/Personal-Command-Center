@@ -17,7 +17,13 @@ export type AppleCall = {
 /** Gives up when Apple hasn't answered in this long. */
 const TIMEOUT_MS = 10_000
 
-export function postToApple({ host, path, headers, token, payload }: AppleCall): Promise<{ status: number; body: string }> {
+export function postToApple({
+  host,
+  path,
+  headers,
+  token,
+  payload,
+}: AppleCall): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const session = connect(`https://${host}`)
     const fail = (message: string) => {
@@ -25,7 +31,9 @@ export function postToApple({ host, path, headers, token, payload }: AppleCall):
       reject(new Error(message))
     }
     // Errors are worded here, so nothing from the request (the address, the token) can be in them.
-    session.on('error', (e: NodeJS.ErrnoException) => fail(`Couldn't reach Apple's push service (${e.code ?? 'network error'}).`))
+    session.on('error', (e: NodeJS.ErrnoException) =>
+      fail(`Couldn't reach Apple's push service (${e.code ?? 'network error'}).`),
+    )
     session.setTimeout(TIMEOUT_MS, () => fail("Apple's push service didn't answer in time."))
     const request = session.request({
       ':method': 'POST',
@@ -43,7 +51,9 @@ export function postToApple({ host, path, headers, token, payload }: AppleCall):
       session.close()
       resolve({ status, body })
     })
-    request.on('error', (e: NodeJS.ErrnoException) => fail(`The request to Apple's push service failed (${e.code ?? 'network error'}).`))
+    request.on('error', (e: NodeJS.ErrnoException) =>
+      fail(`The request to Apple's push service failed (${e.code ?? 'network error'}).`),
+    )
     request.end(payload)
   })
 }

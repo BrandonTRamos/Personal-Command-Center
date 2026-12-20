@@ -11,7 +11,9 @@ With that demo server running, `node scripts/maintenance-browser-check.mjs` chec
 
 ## Checks
 
-Every pull request runs `.github/workflows/ci.yml`: lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
+Run `npm run format` to fix formatting with the pinned version of Prettier.
+
+Every pull request runs `.github/workflows/ci.yml`: formatting, lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npm run format:check`, `npm run lint -- --deny-warnings`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
 
 ## iPhone app
 

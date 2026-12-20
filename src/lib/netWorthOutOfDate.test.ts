@@ -2,10 +2,25 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Task } from '../data/types'
 import { ruleLabel, upcoming } from './repeat'
-import { accountStatus, checkAccount, freshness, netWorthOn, offersReminder, readReminderOff, reminderTask, rhythmOf, saveReminderOff, staleAge, staleBanner } from './netWorth'
+import {
+  accountStatus,
+  checkAccount,
+  freshness,
+  netWorthOn,
+  offersReminder,
+  readReminderOff,
+  reminderTask,
+  rhythmOf,
+  saveReminderOff,
+  staleAge,
+  staleBanner,
+} from './netWorth'
 
 const account = (a: Partial<Account>): Account => ({ id: a.id ?? 'a', name: 'Fidelity 401k', kind: 'retirement', ...a })
-const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({ id: `${b.accountId}:${b.date}`, ...b })
+const balance = (b: Partial<Balance> & Pick<Balance, 'accountId' | 'date' | 'amount'>): Balance => ({
+  id: `${b.accountId}:${b.date}`,
+  ...b,
+})
 
 describe('update rhythm', () => {
   it('is monthly by default, or every 6 months for Property, until one is set', () => {
@@ -42,22 +57,30 @@ describe('freshness', () => {
     [3, '2026-08-19', '2026-08-18', '2026-08-17'],
     [6, '2026-05-21', '2026-05-20', '2026-05-19'],
     [12, '2025-11-12', '2025-11-11', '2025-11-10'],
-  ] as const)('every %i months: current up to the boundary, Out of date the day after', (every, before, boundary, after) => {
-    const a = account({ id: 'x', updateEvery: every })
-    expect(state(a, before)).toBe('current')
-    expect(state(a, boundary)).toBe('current')
-    expect(state(a, after)).toBe('out_of_date')
-  })
+  ] as const)(
+    'every %i months: current up to the boundary, Out of date the day after',
+    (every, before, boundary, after) => {
+      const a = account({ id: 'x', updateEvery: every })
+      expect(state(a, before)).toBe('current')
+      expect(state(a, boundary)).toBe('current')
+      expect(state(a, after)).toBe('out_of_date')
+    },
+  )
 
   it('goes by the latest Balance and the Kind’s default rhythm', () => {
     const house = account({ id: 'h', kind: 'property' })
-    const balances = [balance({ accountId: 'h', date: '2025-01-01', amount: 1 }), balance({ accountId: 'h', date: '2026-06-01', amount: 2 })]
+    const balances = [
+      balance({ accountId: 'h', date: '2025-01-01', amount: 1 }),
+      balance({ accountId: 'h', date: '2026-06-01', amount: 2 }),
+    ]
     expect(freshness(house, balances, today)).toBe('current')
     expect(freshness(account({ id: 'h', kind: 'cash' }), balances, today)).toBe('out_of_date')
   })
 
   it('says an Account with no Balance yet has none, and ignores other Accounts’ Balances', () => {
-    expect(freshness(account({ id: 'a' }), [balance({ accountId: 'b', date: today, amount: 1 })], today)).toBe('no_balance')
+    expect(freshness(account({ id: 'a' }), [balance({ accountId: 'b', date: today, amount: 1 })], today)).toBe(
+      'no_balance',
+    )
   })
 })
 
@@ -76,7 +99,10 @@ describe('what needs updating', () => {
   ]
 
   it('marks an Out of date row with the words and its last Balance’s date', () => {
-    expect(accountStatus(accounts[1], balances, today)).toEqual({ needsUpdate: true, text: 'Out of date · Updated Sep 1 by Finance agent' })
+    expect(accountStatus(accounts[1], balances, today)).toEqual({
+      needsUpdate: true,
+      text: 'Out of date · Updated Sep 1 by Finance agent',
+    })
     expect(accountStatus(accounts[3], balances, today)).toEqual({ needsUpdate: true, text: 'No balance yet' })
     expect(accountStatus(accounts[0], balances, today)).toEqual({ needsUpdate: false, text: 'Updated Nov 1' })
   })
@@ -105,14 +131,24 @@ describe('the stale banner', () => {
 
   it('shows nothing when every open Account is current, whatever Closed ones look like', () => {
     const closed = account({ id: 'old', name: 'Old checking', kind: 'cash', closedOn: '2026-07-15' })
-    const balances = [balance({ accountId: 'k', date: '2026-12-01', amount: 1 }), balance({ accountId: 'old', date: '2026-01-01', amount: 1 })]
+    const balances = [
+      balance({ accountId: 'k', date: '2026-12-01', amount: 1 }),
+      balance({ accountId: 'old', date: '2026-01-01', amount: 1 }),
+    ]
     expect(staleBanner([k401, closed], balances, today)).toBeNull()
     expect(staleBanner([], [], today)).toBeNull()
   })
 
   it('names a single Out of date Account and how old its Balance is', () => {
-    const balances = [balance({ accountId: 'k', date: '2026-12-01', amount: 1 }), balance({ accountId: 'sl', date: '2026-10-01', amount: 1 })]
-    expect(staleBanner([k401, loan], balances, today)).toEqual({ count: 1, accountId: 'sl', label: 'Student loan out of date (2 mo)' })
+    const balances = [
+      balance({ accountId: 'k', date: '2026-12-01', amount: 1 }),
+      balance({ accountId: 'sl', date: '2026-10-01', amount: 1 }),
+    ]
+    expect(staleBanner([k401, loan], balances, today)).toEqual({
+      count: 1,
+      accountId: 'sl',
+      label: 'Student loan out of date (2 mo)',
+    })
     const recent = [balance({ accountId: 'sl', date: '2026-10-27', amount: 1 })]
     expect(staleBanner([loan], recent, today)?.label).toBe('Student loan out of date (40d)')
     const old = [balance({ accountId: 'sl', date: '2025-11-01', amount: 1 })]
@@ -122,7 +158,11 @@ describe('the stale banner', () => {
   it('names a single Account with no Balance yet', () => {
     const newLoan = account({ id: 'n', name: 'New loan', kind: 'debt' })
     const balances = [balance({ accountId: 'k', date: '2026-12-01', amount: 1 })]
-    expect(staleBanner([k401, newLoan], balances, today)).toEqual({ count: 1, accountId: 'n', label: 'New loan has no balance yet' })
+    expect(staleBanner([k401, newLoan], balances, today)).toEqual({
+      count: 1,
+      accountId: 'n',
+      label: 'New loan has no balance yet',
+    })
   })
 
   describe('with several to update', () => {
@@ -131,8 +171,15 @@ describe('the stale banner', () => {
     const ira = account({ id: 'i', name: 'IRA' })
 
     it('counts them and opens the one with the oldest Balance', () => {
-      const balances = [balance({ accountId: 'sl', date: '2026-10-01', amount: 1 }), balance({ accountId: 'c', date: '2026-09-01', amount: 1 })]
-      expect(staleBanner([loan, checking], balances, today)).toEqual({ count: 2, accountId: 'c', label: '2 accounts need updating' })
+      const balances = [
+        balance({ accountId: 'sl', date: '2026-10-01', amount: 1 }),
+        balance({ accountId: 'c', date: '2026-09-01', amount: 1 }),
+      ]
+      expect(staleBanner([loan, checking], balances, today)).toEqual({
+        count: 2,
+        accountId: 'c',
+        label: '2 accounts need updating',
+      })
     })
 
     it('opens one with no Balance yet before any Out of date one', () => {
@@ -144,15 +191,27 @@ describe('the stale banner', () => {
     it('breaks a tie on the same day by Kind, then by name', () => {
       const day = '2026-09-01'
       const balances = [savings, checking, ira].map((a) => balance({ accountId: a.id, date: day, amount: 1 }))
-      expect(staleBanner([savings, checking, ira], balances, today)).toEqual({ count: 3, accountId: 'i', label: '3 accounts need updating' })
+      expect(staleBanner([savings, checking, ira], balances, today)).toEqual({
+        count: 3,
+        accountId: 'i',
+        label: '3 accounts need updating',
+      })
       expect(staleBanner([savings, checking], balances, today)?.accountId).toBe('c')
-      expect(staleBanner([savings, newAccount('z', 'Zed'), newAccount('a2', 'Ace')], balances, today)?.accountId).toBe('a2')
+      expect(staleBanner([savings, newAccount('z', 'Zed'), newAccount('a2', 'Ace')], balances, today)?.accountId).toBe(
+        'a2',
+      )
     })
   })
 })
 
 describe('the monthly reminder', () => {
-  const task = (t: Partial<Task>): Task => ({ id: 't', title: 'Update net worth', due: '2026-12-01', done: false, ...t })
+  const task = (t: Partial<Task>): Task => ({
+    id: 't',
+    title: 'Update net worth',
+    due: '2026-12-01',
+    done: false,
+    ...t,
+  })
   const accounts = [account({ id: 'k' })]
 
   it('is offered while there are Accounts and no open “Update net worth” task, unless turned down on this device', () => {
@@ -162,12 +221,19 @@ describe('the monthly reminder', () => {
     expect(offersReminder(accounts, [task({ title: '  update NET worth ' })], false)).toBe(false)
     // Waiting on someone is still open.
     expect(offersReminder(accounts, [task({ waitingSince: '2026-11-20T10:00:00Z' })], false)).toBe(false)
-    expect(offersReminder(accounts, [task({ done: true }), task({ id: 'u', title: 'Update the budget' })], false)).toBe(true)
+    expect(offersReminder(accounts, [task({ done: true }), task({ id: 'u', title: 'Update the budget' })], false)).toBe(
+      true,
+    )
   })
 
   it('is an ordinary task due the 1st of next month, repeating monthly on the 1st from its due date', () => {
     const made = reminderTask('2026-11-26')
-    expect(made).toEqual({ title: 'Update net worth', due: '2026-12-01', repeat: 'FREQ=MONTHLY;BYMONTHDAY=1', repeatFrom: 'due' })
+    expect(made).toEqual({
+      title: 'Update net worth',
+      due: '2026-12-01',
+      repeat: 'FREQ=MONTHLY;BYMONTHDAY=1',
+      repeatFrom: 'due',
+    })
     expect(upcoming(made.repeat!, made.due!, 3)).toEqual(['2026-12-01', '2027-01-01', '2027-02-01'])
     expect(ruleLabel(made.repeat!, made.repeatFrom)).toBe('Every month on the 1st')
     expect(made.source).toBeUndefined()
@@ -183,7 +249,11 @@ describe('the monthly reminder', () => {
 describe('“Not now” on the reminder, kept on this device', () => {
   const memory = () => {
     const items = new Map<string, string>()
-    return { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => void items.set(k, v), removeItem: (k: string) => void items.delete(k) }
+    return {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => void items.set(k, v),
+      removeItem: (k: string) => void items.delete(k),
+    }
   }
 
   it('is off until turned down, then stays turned down', () => {
@@ -198,7 +268,13 @@ describe('“Not now” on the reminder, kept on this device', () => {
     const blocked = () => {
       throw new Error('SecurityError')
     }
-    const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError') }, removeItem: () => {} }
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+      removeItem: () => {},
+    }
     expect(readReminderOff(blocked)).toBe(false)
     expect(() => saveReminderOff(blocked)).not.toThrow()
     expect(() => saveReminderOff(() => full)).not.toThrow()

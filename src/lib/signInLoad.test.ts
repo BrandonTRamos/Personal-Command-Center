@@ -15,15 +15,21 @@ function page({ loads = false, update = false, reloadedBefore = false, canRecord
       if (checkFails) throw new Error('offline')
       return update
     },
-    takeOver: async () => { state.events.push('take over') },
-    reload: () => { state.events.push('reload') },
+    takeOver: async () => {
+      state.events.push('take over')
+    },
+    reload: () => {
+      state.events.push('reload')
+    },
     reloadedBefore: () => state.reloaded,
     markReloaded: () => {
       if (!canRecord) return false
       state.reloaded = true
       return true
     },
-    clearReloaded: () => { state.reloaded = false },
+    clearReloaded: () => {
+      state.reloaded = false
+    },
   }
   return { state, deps }
 }
@@ -69,7 +75,10 @@ describe('loadOrRecover', () => {
 
   it('a take-over that fails still reloads: the new page fetches the current version', async () => {
     const { state, deps } = page({ update: true })
-    deps.takeOver = async () => { state.events.push('take over'); throw new Error('timeout') }
+    deps.takeOver = async () => {
+      state.events.push('take over')
+      throw new Error('timeout')
+    }
     expect(await loadOrRecover(deps)).toEqual({ status: 'reloading' })
     expect(state.events).toEqual(['load', 'check', 'take over', 'reload'])
   })

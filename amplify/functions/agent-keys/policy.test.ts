@@ -18,7 +18,10 @@ describe('key permissions and expiry', () => {
     expect(defaults).not.toContain('get_net_worth')
     expect(newKeyPolicy(['get_net_worth'], now).scopes).toEqual(['get_net_worth'])
     expect(newKeyPolicy(['get_today', 'record_balance'], now).scopes).toEqual(['get_today', 'record_balance'])
-    expect(keyPolicy({ scopes: ['record_balance'], expiresAt: '2027-01-01T00:00:00.000Z' }, now)).toMatchObject({ kind: 'active', scopes: ['record_balance'] })
+    expect(keyPolicy({ scopes: ['record_balance'], expiresAt: '2027-01-01T00:00:00.000Z' }, now)).toMatchObject({
+      kind: 'active',
+      scopes: ['record_balance'],
+    })
   })
 
   it('rejects malformed or empty new scopes', () => {
@@ -28,9 +31,8 @@ describe('key permissions and expiry', () => {
   })
 
   it('refuses a stored key with no permissions or expiry, or only one of them', () => {
-    for (const input of [
-      {}, { scopes: ['get_today'] }, { expiresAt: '2027-01-01T00:00:00.000Z' }, { scopes: null },
-    ]) expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
+    for (const input of [{}, { scopes: ['get_today'] }, { expiresAt: '2027-01-01T00:00:00.000Z' }, { scopes: null }])
+      expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
   })
 
   it('denies expired and malformed policy attributes', () => {
@@ -39,9 +41,12 @@ describe('key permissions and expiry', () => {
       { scopes: ['get_today'], expiresAt: 'forever' },
       { scopes: ['unknown'], expiresAt: '2027-01-01T00:00:00.000Z' },
       { scopes: [], expiresAt: '2027-01-01T00:00:00.000Z' },
-    ]) expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
+    ])
+      expect(keyPolicy(input, now)).toEqual({ kind: 'invalid' })
     expect(keyPolicy({ scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z' }, now)).toEqual({
-      kind: 'active', scopes: ['get_today'], expiresAt: '2027-01-01T00:00:00.000Z',
+      kind: 'active',
+      scopes: ['get_today'],
+      expiresAt: '2027-01-01T00:00:00.000Z',
     })
   })
 })

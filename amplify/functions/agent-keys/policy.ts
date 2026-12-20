@@ -1,8 +1,27 @@
 // Shared by the MCP endpoint, key management and Settings. No AWS or Node dependencies.
 export const TOOL_SCOPES = [
-  'add_summary', 'add_task', 'add_note', 'get_research_requests', 'post_research', 'get_orders', 'add_order', 'update_order',
-  'get_house', 'add_house', 'update_house', 'house_action', 'postpone_house', 'get_home_profile', 'save_home_fact', 'save_vendor', 'record_house_service', 'book_house', 'get_today', 'publish_briefing',
-  'record_balance', 'get_net_worth',
+  'add_summary',
+  'add_task',
+  'add_note',
+  'get_research_requests',
+  'post_research',
+  'get_orders',
+  'add_order',
+  'update_order',
+  'get_house',
+  'add_house',
+  'update_house',
+  'house_action',
+  'postpone_house',
+  'get_home_profile',
+  'save_home_fact',
+  'save_vendor',
+  'record_house_service',
+  'book_house',
+  'get_today',
+  'publish_briefing',
+  'record_balance',
+  'get_net_worth',
 ] as const
 export type ToolScope = (typeof TOOL_SCOPES)[number]
 /**
@@ -25,7 +44,12 @@ export class RateLimitError extends Error {
 
 export function normalizeScopes(value: unknown): ToolScope[] {
   if (value === undefined) return [...DEFAULT_SCOPES]
-  if (!Array.isArray(value) || value.length === 0 || value.some((scope) => !TOOL_SCOPES.includes(scope)) || new Set(value).size !== value.length) {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.some((scope) => !TOOL_SCOPES.includes(scope)) ||
+    new Set(value).size !== value.length
+  ) {
     throw new ScopeError('Choose at least one valid tool permission, without duplicates.')
   }
   return [...value] as ToolScope[]
@@ -38,12 +62,13 @@ export function newKeyPolicy(scopes: unknown, now: number) {
 type PolicyInput = { scopes?: unknown; expiresAt?: unknown }
 type KeyPolicy = { kind: 'invalid' } | { kind: 'active'; scopes: ToolScope[]; expiresAt: string }
 
-const timestamp = (value: unknown): value is string => typeof value === 'string' &&
-  Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
+const timestamp = (value: unknown): value is string =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
 
 /** A key needs valid permissions and an unexpired expiry; anything missing, broken or partially written never grants access. */
 export function keyPolicy(input: PolicyInput, now: number): KeyPolicy {
-  if (input.scopes === undefined || !timestamp(input.expiresAt) || Date.parse(input.expiresAt) <= now) return { kind: 'invalid' }
+  if (input.scopes === undefined || !timestamp(input.expiresAt) || Date.parse(input.expiresAt) <= now)
+    return { kind: 'invalid' }
   try {
     return { kind: 'active', scopes: normalizeScopes(input.scopes), expiresAt: input.expiresAt }
   } catch {

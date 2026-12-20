@@ -1,8 +1,18 @@
 import { env } from '$amplify/env/calendar-sync'
 import { listAll, PAGE_SIZE } from '../../../src/lib/pageSize'
 import {
-  alertDue, diffEvents, dropDuplicateBirthdays, isBirthdayCalendar, parseOverrides, pickCalendars,
-  syncWindow, toStoredEvent, type CalendarName, type GoogleCalendar, type GoogleEvent, type StoredEvent,
+  alertDue,
+  diffEvents,
+  dropDuplicateBirthdays,
+  isBirthdayCalendar,
+  parseOverrides,
+  pickCalendars,
+  syncWindow,
+  toStoredEvent,
+  type CalendarName,
+  type GoogleCalendar,
+  type GoogleEvent,
+  type StoredEvent,
 } from './google'
 import { feedUrl, isOutlookId, outlookEvents } from './outlook'
 import { initDataClient } from '../../runtime/dataClient'
@@ -17,25 +27,37 @@ async function accessToken(): Promise<string> {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      client_id: env.GOOGLE_CLIENT_ID.trim(), client_secret: env.GOOGLE_CLIENT_SECRET.trim(),
-      refresh_token: env.GOOGLE_REFRESH_TOKEN.trim(), grant_type: 'refresh_token',
+      client_id: env.GOOGLE_CLIENT_ID.trim(),
+      client_secret: env.GOOGLE_CLIENT_SECRET.trim(),
+      refresh_token: env.GOOGLE_REFRESH_TOKEN.trim(),
+      grant_type: 'refresh_token',
     }),
   })
   const body = (await res.json()) as { access_token?: string; error?: string; error_description?: string }
   if (!res.ok || !body.access_token) {
-    if (body.error === 'invalid_grant') throw new GoogleError('Google access was revoked or expired. Re-run scripts/google-auth.mjs and update GOOGLE_REFRESH_TOKEN.')
-    throw new GoogleError(`Google token refresh failed: ${body.error ?? res.status} ${body.error_description ?? ''}`.trim())
+    if (body.error === 'invalid_grant')
+      throw new GoogleError(
+        'Google access was revoked or expired. Re-run scripts/google-auth.mjs and update GOOGLE_REFRESH_TOKEN.',
+      )
+    throw new GoogleError(
+      `Google token refresh failed: ${body.error ?? res.status} ${body.error_description ?? ''}`.trim(),
+    )
   }
   return body.access_token
 }
 
 async function googleGet<T>(token: string, path: string, params: Record<string, string>): Promise<T> {
-  const res = await fetch(`${GOOGLE_API}${path}?${new URLSearchParams(params)}`, { headers: { authorization: `Bearer ${token}` } })
-  if (!res.ok) throw new GoogleError(`Google API ${path} failed with ${res.status}: ${(await res.text()).slice(0, 300)}`)
+  const res = await fetch(`${GOOGLE_API}${path}?${new URLSearchParams(params)}`, {
+    headers: { authorization: `Bearer ${token}` },
+  })
+  if (!res.ok)
+    throw new GoogleError(`Google API ${path} failed with ${res.status}: ${(await res.text()).slice(0, 300)}`)
   return (await res.json()) as T
 }
 
-async function pages<T>(fetchPage: (pageToken?: string) => Promise<{ items?: T[]; nextPageToken?: string }>): Promise<T[]> {
+async function pages<T>(
+  fetchPage: (pageToken?: string) => Promise<{ items?: T[]; nextPageToken?: string }>,
+): Promise<T[]> {
   const all: T[] = []
   let pageToken: string | undefined
   do {
@@ -49,34 +71,56 @@ async function pages<T>(fetchPage: (pageToken?: string) => Promise<{ items?: T[]
 async function fetchGoogleEvents(now: Date): Promise<StoredEvent[]> {
   const token = await accessToken()
   const calendars = await pages((pageToken) =>
-    googleGet<{ items?: GoogleCalendar[]; nextPageToken?: string }>(token, '/users/me/calendarList', { maxResults: '250', ...(pageToken && { pageToken }) }),
+    googleGet<{ items?: GoogleCalendar[]; nextPageToken?: string }>(token, '/users/me/calendarList', {
+      maxResults: '250',
+      ...(pageToken && { pageToken }),
+    }),
   )
   const chosen = pickCalendars(calendars, parseOverrides(process.env.CALENDAR_MAP))
-  console.log('Syncing calendars', chosen.map((c) => `${c.summary} -> ${c.name}`))
+  console.log(
+    'Syncing calendars',
+    chosen.map((c) => `${c.summary} -> ${c.name}`),
+  )
   const { timeMin, timeMax } = syncWindow(now)
   // Primary calendar birthday events come before the older Birthdays calendar so they win duplicates.
   const ordered = [...chosen].sort((a, b) => Number(isBirthdayCalendar(a.id)) - Number(isBirthdayCalendar(b.id)))
-  const perCalendar = await Promise.all(ordered.map(async (cal) => {
-    const events = await pages((pageToken) =>
-      googleGet<{ items?: GoogleEvent[]; nextPageToken?: string }>(token, `/calendars/${encodeURIComponent(cal.id)}/events`, {
-        singleEvents: 'true', orderBy: 'startTime', timeMin, timeMax, maxResults: '250',
-        fields: 'nextPageToken,items(id,status,summary,location,description,htmlLink,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),updated,start,end,attendees(self,responseStatus),eventType,birthdayProperties(type))',
-        ...(pageToken && { pageToken }),
-      }),
-    )
-    return events.map((e) => toStoredEvent(cal.id, cal.name, e)).filter((e): e is StoredEvent => e !== null)
-  }))
+  const perCalendar = await Promise.all(
+    ordered.map(async (cal) => {
+      const events = await pages((pageToken) =>
+        googleGet<{ items?: GoogleEvent[]; nextPageToken?: string }>(
+          token,
+          `/calendars/${encodeURIComponent(cal.id)}/events`,
+          {
+            singleEvents: 'true',
+            orderBy: 'startTime',
+            timeMin,
+            timeMax,
+            maxResults: '250',
+            fields:
+              'nextPageToken,items(id,status,summary,location,description,htmlLink,hangoutLink,conferenceData(entryPoints(entryPointType,uri)),updated,start,end,attendees(self,responseStatus),eventType,birthdayProperties(type))',
+            ...(pageToken && { pageToken }),
+          },
+        ),
+      )
+      return events.map((e) => toStoredEvent(cal.id, cal.name, e)).filter((e): e is StoredEvent => e !== null)
+    }),
+  )
   return dropDuplicateBirthdays(perCalendar.flat())
 }
 
 async function fetchOutlookEvents(url: string, now: Date): Promise<StoredEvent[]> {
   let res: Response
-  try { res = await fetch(url, { headers: { accept: 'text/calendar' }, signal: AbortSignal.timeout(30_000) }) }
-  catch (err) { throw new Error(`Couldn't reach the Outlook calendar feed (${err instanceof Error ? err.name : 'network error'}).`) }
+  try {
+    res = await fetch(url, { headers: { accept: 'text/calendar' }, signal: AbortSignal.timeout(30_000) })
+  } catch (err) {
+    throw new Error(`Couldn't reach the Outlook calendar feed (${err instanceof Error ? err.name : 'network error'}).`)
+  }
   if (!res.ok) {
-    throw new Error(res.status === 404 || res.status === 410
-      ? 'The Outlook calendar link no longer works. Publish the calendar again and update OUTLOOK_ICS_URL.'
-      : `The Outlook calendar feed returned ${res.status}.`)
+    throw new Error(
+      res.status === 404 || res.status === 410
+        ? 'The Outlook calendar link no longer works. Publish the calendar again and update OUTLOOK_ICS_URL.'
+        : `The Outlook calendar feed returned ${res.status}.`,
+    )
   }
   const ics = await res.text()
   if (!ics.includes('BEGIN:VCALENDAR')) throw new Error("The Outlook calendar link didn't return a calendar.")
@@ -86,9 +130,17 @@ async function fetchOutlookEvents(url: string, now: Date): Promise<StoredEvent[]
 async function storedEvents(): Promise<StoredEvent[]> {
   const rows = await listAll((nextToken) => client.models.Event.list({ limit: PAGE_SIZE, nextToken }))
   return rows.map((e) => ({
-    id: e.id, calendar: e.calendar as CalendarName, title: e.title, location: e.location ?? null,
-    allDay: e.allDay, startsAt: e.startsAt, endsAt: e.endsAt, link: e.link ?? null,
-    updated: e.updated ?? '', description: e.description ?? null, meetingUrl: e.meetingUrl ?? null,
+    id: e.id,
+    calendar: e.calendar as CalendarName,
+    title: e.title,
+    location: e.location ?? null,
+    allDay: e.allDay,
+    startsAt: e.startsAt,
+    endsAt: e.endsAt,
+    link: e.link ?? null,
+    updated: e.updated ?? '',
+    description: e.description ?? null,
+    meetingUrl: e.meetingUrl ?? null,
   }))
 }
 
@@ -100,7 +152,12 @@ async function inBatches<T>(items: T[], task: (item: T) => Promise<{ errors?: un
 }
 
 type Status = { error: string | null; eventCount: number; failingSince: string | null; alertedAt: string | null }
-type Source = { id: 'google' | 'outlook'; label: string; owns: (eventId: string) => boolean; fetch: (now: Date) => Promise<StoredEvent[]> }
+type Source = {
+  id: 'google' | 'outlook'
+  label: string
+  owns: (eventId: string) => boolean
+  fetch: (now: Date) => Promise<StoredEvent[]>
+}
 
 async function saveStatus(source: Source, status: Status, exists: boolean) {
   const row = { id: source.id, syncedAt: new Date().toISOString(), ...status }
@@ -122,19 +179,30 @@ async function recordFailure(source: Source, message: string) {
     if (res.errors) console.error('Could not post sync alert', res.errors)
     else alertedAt = now.toISOString()
   }
-  await saveStatus(source, { error: message.slice(0, 500), eventCount: previous?.eventCount ?? 0, failingSince, alertedAt }, Boolean(previous))
+  await saveStatus(
+    source,
+    { error: message.slice(0, 500), eventCount: previous?.eventCount ?? 0, failingSince, alertedAt },
+    Boolean(previous),
+  )
 }
 
 async function syncSource(source: Source, existing: StoredEvent[], now: Date) {
   try {
     const fetched = await source.fetch(now)
-    const { create, update, remove } = diffEvents(existing.filter((e) => source.owns(e.id)), fetched)
+    const { create, update, remove } = diffEvents(
+      existing.filter((e) => source.owns(e.id)),
+      fetched,
+    )
     await inBatches(create, (e) => client.models.Event.create(e))
     await inBatches(update, (e) => client.models.Event.update(e))
     await inBatches(remove, (e) => client.models.Event.delete({ id: e.id }))
     console.log(`${source.label}: ${fetched.length} events (+${create.length} ~${update.length} -${remove.length})`)
     const { data: previous } = await client.models.CalendarSync.get({ id: source.id })
-    await saveStatus(source, { error: null, eventCount: fetched.length, failingSince: null, alertedAt: null }, Boolean(previous))
+    await saveStatus(
+      source,
+      { error: null, eventCount: fetched.length, failingSince: null, alertedAt: null },
+      Boolean(previous),
+    )
     return { ok: true, events: fetched.length }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
@@ -145,19 +213,32 @@ async function syncSource(source: Source, existing: StoredEvent[], now: Date) {
 }
 
 async function clearOutlook(existing: StoredEvent[]) {
-  await inBatches(existing.filter((e) => isOutlookId(e.id)), (e) => client.models.Event.delete({ id: e.id }))
+  await inBatches(
+    existing.filter((e) => isOutlookId(e.id)),
+    (e) => client.models.Event.delete({ id: e.id }),
+  )
   const { data: row } = await client.models.CalendarSync.get({ id: 'outlook' })
   if (row) await client.models.CalendarSync.delete({ id: 'outlook' })
 }
 
 export const handler = async () => {
   const now = new Date()
-  const google: Source = { id: 'google', label: 'Google Calendar', owns: (id) => !isOutlookId(id), fetch: fetchGoogleEvents }
+  const google: Source = {
+    id: 'google',
+    label: 'Google Calendar',
+    owns: (id) => !isOutlookId(id),
+    fetch: fetchGoogleEvents,
+  }
   const url = feedUrl(process.env.OUTLOOK_ICS_URL)
   try {
     const existing = await storedEvents()
     const results: Record<string, unknown> = { google: await syncSource(google, existing, now) }
-    if (url) results.outlook = await syncSource({ id: 'outlook', label: 'Outlook calendar', owns: isOutlookId, fetch: (n) => fetchOutlookEvents(url, n) }, existing, now)
+    if (url)
+      results.outlook = await syncSource(
+        { id: 'outlook', label: 'Outlook calendar', owns: isOutlookId, fetch: (n) => fetchOutlookEvents(url, n) },
+        existing,
+        now,
+      )
     else await clearOutlook(existing)
     return results
   } catch (err) {

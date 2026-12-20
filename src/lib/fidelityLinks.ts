@@ -17,12 +17,17 @@ export const removeLinkMessage = (link: FidelityLink, account: Pick<Account, 'na
   `The next Fidelity file will ask where ${link.name.trim()} (${linkLabel(link)}) goes. ${account.name.trim()} and its balances stay as they are.`
 
 /** The links once one Fidelity account's (a link or an ignore) is removed. */
-export const withoutLink = (links: FidelityLink[], number: string): FidelityLink[] => links.filter((l) => l.id !== number)
+export const withoutLink = (links: FidelityLink[], number: string): FidelityLink[] =>
+  links.filter((l) => l.id !== number)
 
 /** A Fidelity account named in a message: by its Account, else by Fidelity's name for it; never by its number. */
-export const fidelityAccountLabel = (account: Pick<Account, 'name'> | undefined, fidelityName: string | undefined): string =>
-  accountLabel(account ?? { name: fidelityName ?? 'the account' })
+export const fidelityAccountLabel = (
+  account: Pick<Account, 'name'> | undefined,
+  fidelityName: string | undefined,
+): string => accountLabel(account ?? { name: fidelityName ?? 'the account' })
 
 /** What a failed Remove link (or Stop ignoring) couldn't do, for the red message. */
 export const removeLinkAction = (link: FidelityLink, account: Pick<Account, 'name'> | undefined): string =>
-  link.ignored || !account ? `stop ignoring “${fidelityAccountLabel(undefined, link.name)}”` : `remove the Fidelity link for “${fidelityAccountLabel(account, link.name)}”`
+  link.ignored || !account
+    ? `stop ignoring “${fidelityAccountLabel(undefined, link.name)}”`
+    : `remove the Fidelity link for “${fidelityAccountLabel(account, link.name)}”`

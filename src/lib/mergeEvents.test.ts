@@ -2,9 +2,24 @@ import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, CalendarName } from '../data/types'
 import { upNext } from './daySummary'
 import { toCalendarEvents } from './events'
-import { mergeCandidates, mergeEvents, pairKey, sameTitle, separateRules, seriesKey, similarTitles } from './mergeEvents'
+import {
+  mergeCandidates,
+  mergeEvents,
+  pairKey,
+  sameTitle,
+  separateRules,
+  seriesKey,
+  similarTitles,
+} from './mergeEvents'
 
-const ev = (id: string, calendar: CalendarName, title: string, start: number, end: number, extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
+const ev = (
+  id: string,
+  calendar: CalendarName,
+  title: string,
+  start: number,
+  end: number,
+  extra: Partial<CalendarEvent> = {},
+): CalendarEvent => ({
   id,
   date: '2026-11-11',
   time: '',
@@ -18,8 +33,13 @@ const ev = (id: string, calendar: CalendarName, title: string, start: number, en
 })
 
 // The real case: a work invite and the family-calendar copy of it, with different titles and end times.
-const work = ev('outlook:AB12:20261111T163000', 'Work', 'Harbor Project Kickoff', 990, 1040, { meetingUrl: 'https://teams.microsoft.com/l/meetup-join/x' })
-const family = ev('fam@group:k3j_20261111T213000Z', 'Family', 'Brandon Kickoff', 990, 1050, { link: 'https://calendar.google.com/e', where: 'Office' })
+const work = ev('outlook:AB12:20261111T163000', 'Work', 'Harbor Project Kickoff', 990, 1040, {
+  meetingUrl: 'https://teams.microsoft.com/l/meetup-join/x',
+})
+const family = ev('fam@group:k3j_20261111T213000Z', 'Family', 'Brandon Kickoff', 990, 1050, {
+  link: 'https://calendar.google.com/e',
+  where: 'Office',
+})
 // A series key for an event id (titles only matter on holiday calendars).
 const key = (id: string, title = 'Event') => seriesKey({ id, title })
 
@@ -72,15 +92,23 @@ describe('merging the same event across calendars', () => {
 
   it('maps each day’s part back to its stored event', () => {
     expect(key('me@gmail.com:trip#2026-12-26')).toBe('me@gmail.com:trip')
-    expect(key(`${HOLIDAYS}:20261205_h#2026-12-05`, 'Hanukkah')).toBe(key(`${HOLIDAYS}:20261205_h#2026-12-06`, 'Hanukkah'))
+    expect(key(`${HOLIDAYS}:20261205_h#2026-12-05`, 'Hanukkah')).toBe(
+      key(`${HOLIDAYS}:20261205_h#2026-12-06`, 'Hanukkah'),
+    )
     expect(key('outlook:LATE:20261114T220000#2026-11-15')).toBe('outlook:LATE')
     expect(key('outlook:LATE#2026-11-15')).toBe('outlook:LATE')
   })
 
   it('applies a choice on one holiday to that holiday only', () => {
     const allDay = { allDay: true, start: 0, end: 0, time: 'All day' }
-    const eve = ev(`${HOLIDAYS}:20261224_eve#2026-12-24`, 'Holidays', 'Christmas Eve', 0, 0, { ...allDay, date: '2026-12-24' })
-    const day = ev(`${HOLIDAYS}:20261225_day#2026-12-25`, 'Holidays', 'Christmas Day', 0, 0, { ...allDay, date: '2026-12-25' })
+    const eve = ev(`${HOLIDAYS}:20261224_eve#2026-12-24`, 'Holidays', 'Christmas Eve', 0, 0, {
+      ...allDay,
+      date: '2026-12-24',
+    })
+    const day = ev(`${HOLIDAYS}:20261225_day#2026-12-25`, 'Holidays', 'Christmas Day', 0, 0, {
+      ...allDay,
+      date: '2026-12-25',
+    })
     const trip = (date: string) => ev(`fam@group:trip#${date}`, 'Family', 'Trip to Boston', 0, 0, { ...allDay, date })
     const same = [{ a: seriesKey(eve), b: 'fam@group:trip', same: true }]
     const merged = mergeEvents([eve, day, trip('2026-12-24'), trip('2026-12-25')], same)
@@ -96,8 +124,14 @@ describe('merging the same event across calendars', () => {
   it('keeps a choice on a holiday for the next year’s', () => {
     const allDay = { allDay: true, start: 0, end: 0, time: 'All day' }
     const pair = (year: number) => [
-      ev(`${HOLIDAYS}:${year}1225_g${year}#${year}-12-25`, 'Holidays', 'Christmas Day', 0, 0, { ...allDay, date: `${year}-12-25` }),
-      ev(`me@gmail.com:xmas_${year}1225#${year}-12-25`, 'Personal', 'Christmas at Mom’s', 0, 0, { ...allDay, date: `${year}-12-25` }),
+      ev(`${HOLIDAYS}:${year}1225_g${year}#${year}-12-25`, 'Holidays', 'Christmas Day', 0, 0, {
+        ...allDay,
+        date: `${year}-12-25`,
+      }),
+      ev(`me@gmail.com:xmas_${year}1225#${year}-12-25`, 'Personal', 'Christmas at Mom’s', 0, 0, {
+        ...allDay,
+        date: `${year}-12-25`,
+      }),
     ]
     const [hol, mine] = pair(2026)
     expect(mergeEvents(pair(2026), [])).toHaveLength(1)
@@ -176,7 +210,11 @@ describe('birthdays and holidays', () => {
     const google = day('me@gmail.com:b_20261111#2026-11-11', 'Birthdays', 'Grandma’s birthday')
     const mine = day('fam@group:g#2026-11-11', 'Family', "Grandma's birthday", { description: 'Bring the cake' })
     const [merged] = mergeEvents([google, mine], [])
-    expect([merged.calendar, merged.title, merged.description]).toEqual(['Family', "Grandma's birthday", 'Bring the cake'])
+    expect([merged.calendar, merged.title, merged.description]).toEqual([
+      'Family',
+      "Grandma's birthday",
+      'Bring the cake',
+    ])
     expect(merged.copies?.map((c) => c.calendar)).toEqual(['Family', 'Birthdays'])
   })
 
@@ -189,7 +227,14 @@ describe('birthdays and holidays', () => {
 
 describe('events that run past midnight', () => {
   const at = (d: number, h: number) => new Date(2026, 10, d, h).toISOString()
-  const rec = (id: string, calendar: string, title: string) => ({ id, calendar, title, allDay: false, startsAt: at(14, 22), endsAt: at(15, 2) })
+  const rec = (id: string, calendar: string, title: string) => ({
+    id,
+    calendar,
+    title,
+    allDay: false,
+    startsAt: at(14, 22),
+    endsAt: at(15, 2),
+  })
 
   it('keep each day’s part as one series', () => {
     const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night')])
@@ -199,7 +244,10 @@ describe('events that run past midnight', () => {
   })
 
   it('merge copies on every day, keeping each day’s time label and the whole span', () => {
-    const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), rec('fam:launch', 'Family', 'Launch night')])
+    const parts = toCalendarEvents([
+      rec('outlook:LATE', 'Work', 'Launch night'),
+      rec('fam:launch', 'Family', 'Launch night'),
+    ])
     const merged = mergeEvents(parts, [])
     expect(merged.map((e) => [e.date, e.time, e.copies?.length])).toEqual([
       ['2026-11-14', '10:00 PM – Sun 2:00 AM', 2],
@@ -211,9 +259,20 @@ describe('events that run past midnight', () => {
   it('only merge later days’ parts automatically when the events really start together', () => {
     const other = { ...rec('fam:launch', 'Family', 'Launch night'), startsAt: at(14, 21) }
     const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), other])
-    expect(mergeEvents(parts, []).map((e) => e.date).sort()).toEqual(['2026-11-14', '2026-11-14', '2026-11-15', '2026-11-15'])
+    expect(
+      mergeEvents(parts, [])
+        .map((e) => e.date)
+        .sort(),
+    ).toEqual(['2026-11-14', '2026-11-14', '2026-11-15', '2026-11-15'])
     // Nor with a different event that happens to start at midnight.
-    const midnight = { id: 'fam:m', calendar: 'Family', title: 'Launch night cleanup', allDay: false, startsAt: at(15, 0), endsAt: at(15, 1) }
+    const midnight = {
+      id: 'fam:m',
+      calendar: 'Family',
+      title: 'Launch night cleanup',
+      allDay: false,
+      startsAt: at(15, 0),
+      endsAt: at(15, 1),
+    }
     const mixed = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), midnight])
     expect(mergeEvents(mixed, [])).toHaveLength(3)
   })
@@ -231,12 +290,17 @@ describe('events that run past midnight', () => {
     // A one-day copy merged with a copy running past midnight.
     const short = { ...rec('outlook:S', 'Work', 'Launch night'), endsAt: at(14, 23) }
     const day1 = mergeEvents(toCalendarEvents([short, family]), []).filter((e) => e.date === '2026-11-14')
-    expect(day1.map((e) => [e.end, e.time, e.span?.endsAt, e.copies?.length])).toEqual([[1440, '10:00 PM – Sun 11:00 AM', at(15, 11), 2]])
+    expect(day1.map((e) => [e.end, e.time, e.span?.endsAt, e.copies?.length])).toEqual([
+      [1440, '10:00 PM – Sun 11:00 AM', at(15, 11), 2],
+    ])
   })
 
   it('merge every part when the copies start in the same minute', () => {
     const late = new Date(2026, 10, 14, 22, 0, 30).toISOString()
-    const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), { ...rec('fam:launch', 'Family', 'Launch night'), startsAt: late }])
+    const parts = toCalendarEvents([
+      rec('outlook:LATE', 'Work', 'Launch night'),
+      { ...rec('fam:launch', 'Family', 'Launch night'), startsAt: late },
+    ])
     expect(mergeEvents(parts, []).map((e) => [e.date, e.copies?.length])).toEqual([
       ['2026-11-14', 2],
       ['2026-11-15', 2],
@@ -244,7 +308,10 @@ describe('events that run past midnight', () => {
   })
 
   it('apply a "Same as…" choice to every part', () => {
-    const parts = toCalendarEvents([rec('outlook:LATE', 'Work', 'Launch night'), rec('fam:other', 'Family', 'Something else')])
+    const parts = toCalendarEvents([
+      rec('outlook:LATE', 'Work', 'Launch night'),
+      rec('fam:other', 'Family', 'Something else'),
+    ])
     expect(mergeEvents(parts, [])).toHaveLength(4)
     const merged = mergeEvents(parts, [{ a: 'outlook:LATE', b: 'fam:other', same: true }])
     expect(merged.map((e) => e.date)).toEqual(['2026-11-14', '2026-11-15'])

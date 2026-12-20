@@ -22,31 +22,71 @@ import { Tasks } from './screens/Tasks'
 import { Today } from './screens/Today'
 import { More } from './screens/More'
 
-const House = lazy(() => import('./screens/House').then(m => ({ default: m.House })))
-const Notes = lazy(() => import('./screens/Notes').then(m => ({ default: m.Notes })))
-const Orders = lazy(() => import('./screens/Orders').then(m => ({ default: m.Orders })))
-const NetWorth = lazy(() => import('./screens/NetWorth').then(m => ({ default: m.NetWorth })))
-const AwsScreen = lazy(() => import('./screens/Aws').then(m => ({ default: m.AwsScreen })))
-const SearchSheet = lazy(() => import('./components/SearchSheet').then(m => ({ default: m.SearchSheet })))
-const MaintenanceSheet = lazy(() => import('./components/MaintenanceSheet').then(m => ({ default: m.MaintenanceSheet })))
-const SettingsSheet = lazy(() => import('./components/SettingsSheet').then(m => ({ default: m.SettingsSheet })))
-const EventSheet = lazy(() => import('./components/EventSheet').then(m => ({ default: m.EventSheet })))
-const BriefingReader = lazy(() => import('./components/BriefingReader').then(m => ({ default: m.BriefingReader })))
-const TaskDetailSheet = lazy(() => import('./components/TaskDetailSheet').then(m => ({ default: m.TaskDetailSheet })))
+const House = lazy(() => import('./screens/House').then((m) => ({ default: m.House })))
+const Notes = lazy(() => import('./screens/Notes').then((m) => ({ default: m.Notes })))
+const Orders = lazy(() => import('./screens/Orders').then((m) => ({ default: m.Orders })))
+const NetWorth = lazy(() => import('./screens/NetWorth').then((m) => ({ default: m.NetWorth })))
+const AwsScreen = lazy(() => import('./screens/Aws').then((m) => ({ default: m.AwsScreen })))
+const SearchSheet = lazy(() => import('./components/SearchSheet').then((m) => ({ default: m.SearchSheet })))
+const MaintenanceSheet = lazy(() =>
+  import('./components/MaintenanceSheet').then((m) => ({ default: m.MaintenanceSheet })),
+)
+const SettingsSheet = lazy(() => import('./components/SettingsSheet').then((m) => ({ default: m.SettingsSheet })))
+const EventSheet = lazy(() => import('./components/EventSheet').then((m) => ({ default: m.EventSheet })))
+const BriefingReader = lazy(() => import('./components/BriefingReader').then((m) => ({ default: m.BriefingReader })))
+const TaskDetailSheet = lazy(() => import('./components/TaskDetailSheet').then((m) => ({ default: m.TaskDetailSheet })))
 
 type Props = { data: AppData; panels: ReturnType<typeof usePanels>; desktop?: DesktopViews }
 
 export function AppLayout({ data, panels, desktop }: Props) {
   const {
-    changeTab, noteId, setNoteId, noteOpened, houseJobId, houseOpened, briefingId, setBriefingId,
-    taskApi, tasks, moveTask, categories, events, sync, briefings, unreadBriefings, now, briefTasks, brief,
-    notesApi, homeFactsApi, vendorsApi, research, movingSheet,
+    changeTab,
+    noteId,
+    setNoteId,
+    noteOpened,
+    houseJobId,
+    houseOpened,
+    briefingId,
+    setBriefingId,
+    taskApi,
+    tasks,
+    moveTask,
+    categories,
+    events,
+    sync,
+    briefings,
+    unreadBriefings,
+    now,
+    briefTasks,
+    brief,
+    notesApi,
+    homeFactsApi,
+    vendorsApi,
+    research,
+    movingSheet,
   } = data
   const { tasks: allTasks, toggle, add, update, remove, removeMany, skip, setWaiting, reorder } = taskApi
   const {
-    adding, setAdding, calendarDay, setCalendarDay, openId, setOpenId, deleteId, setDeleteId, clearing, setClearing,
-    searching, setSearching, openEvent, setOpenEvent, settingsOpen, setSettingsOpen, orderFocus, setOrderFocus,
-    deleteBriefingId, setDeleteBriefingId,
+    adding,
+    setAdding,
+    calendarDay,
+    setCalendarDay,
+    openId,
+    setOpenId,
+    deleteId,
+    setDeleteId,
+    clearing,
+    setClearing,
+    searching,
+    setSearching,
+    openEvent,
+    setOpenEvent,
+    settingsOpen,
+    setSettingsOpen,
+    orderFocus,
+    setOrderFocus,
+    deleteBriefingId,
+    setDeleteBriefingId,
   } = panels
   const desktopTab = data.page === 'more' ? 'today' : data.page
   const page = desktop ? desktopTab : data.page
@@ -54,79 +94,167 @@ export function AppLayout({ data, panels, desktop }: Props) {
   const { content: motionRef, onClickCapture } = useTabMotion(page, true)
   // iOS only raises the keyboard for a field focused during the tap itself; this hidden field hands focus to the lazy search box.
   const keyboardRef = useRef<HTMLInputElement>(null)
-  const goTo = (next: Page | 'more', day?: string) => { changeTab(next); setOrderFocus(null); setCalendarDay(day) }
-  const openResearch = () => { goTo('notes'); if (research.length === 1) setNoteId(research[0].note.id) }
-  const openBriefing = (id: string) => { setBriefingId(id); if (desktop) goTo('briefings') }
+  const goTo = (next: Page | 'more', day?: string) => {
+    changeTab(next)
+    setOrderFocus(null)
+    setCalendarDay(day)
+  }
+  const openResearch = () => {
+    goTo('notes')
+    if (research.length === 1) setNoteId(research[0].note.id)
+  }
+  const openBriefing = (id: string) => {
+    setBriefingId(id)
+    if (desktop) goTo('briefings')
+  }
   // Mount the date field synchronously while the phone tap can still open its native picker.
-  const openAdd = (due?: string) => { if (desktop) setAdding({ due }); else flushSync(() => setAdding({ due })) }
-  const openSearch = () => { keyboardRef.current?.focus({ preventScroll: true }); setSearching(true) }
+  const openAdd = (due?: string) => {
+    if (desktop) setAdding({ due })
+    else flushSync(() => setAdding({ due }))
+  }
+  const openSearch = () => {
+    keyboardRef.current?.focus({ preventScroll: true })
+    setSearching(true)
+  }
   useSearchShortcut(() => setSearching(true))
   const pickSearch = (target: SearchTarget) => {
     if (target.kind === 'page') {
       if (target.page === 'settings') setSettingsOpen(true)
       else goTo(target.page)
-    }
-    else if (target.kind === 'task') setOpenId(target.id)
+    } else if (target.kind === 'task') setOpenId(target.id)
     else if (target.kind === 'event') setOpenEvent(target.event)
     else if (target.kind === 'briefing') openBriefing(target.id)
-    else if (target.kind === 'note') { goTo('notes'); setNoteId(target.id) }
-    else { goTo('orders'); setOrderFocus({ id: target.id }) }
+    else if (target.kind === 'note') {
+      goTo('notes')
+      setNoteId(target.id)
+    } else {
+      goTo('orders')
+      setOrderFocus({ id: target.id })
+    }
   }
 
-  const reading = !desktop && briefingId ? briefings.briefings.find(b => b.id === briefingId) : undefined
-  const deleteBriefing = deleteBriefingId ? briefings.briefings.find(b => b.id === deleteBriefingId) : undefined
-  const openTask = openId ? allTasks.find(t => t.id === openId) : undefined
-  const openMaintenance = openTask?.maintenanceId ? maintenanceGroups(allTasks).find(g => g.id === openTask.maintenanceId) : undefined
-  const deleteTask = deleteId ? tasks.find(t => t.id === deleteId) : undefined
+  const reading = !desktop && briefingId ? briefings.briefings.find((b) => b.id === briefingId) : undefined
+  const deleteBriefing = deleteBriefingId ? briefings.briefings.find((b) => b.id === deleteBriefingId) : undefined
+  const openTask = openId ? allTasks.find((t) => t.id === openId) : undefined
+  const openMaintenance = openTask?.maintenanceId
+    ? maintenanceGroups(allTasks).find((g) => g.id === openTask.maintenanceId)
+    : undefined
+  const deleteTask = deleteId ? tasks.find((t) => t.id === deleteId) : undefined
   const archive = desktop && deleteTask?.maintenanceId
-  const doneIds = clearing ? clearableCompletedTasks(allTasks).map(t => t.id) : []
+  const doneIds = clearing ? clearableCompletedTasks(allTasks).map((t) => t.id) : []
   const deleteBriefingSheet = deleteBriefing && (
     <ConfirmDeleteSheet
       title="Delete this briefing?"
       message={`“${deleteBriefing.title}” will be removed from every device. This can't be undone.`}
-      onConfirm={() => { briefings.remove(deleteBriefing.id); setDeleteBriefingId(null); setBriefingId(null) }}
+      onConfirm={() => {
+        briefings.remove(deleteBriefing.id)
+        setDeleteBriefingId(null)
+        setBriefingId(null)
+      }}
       onClose={() => setDeleteBriefingId(null)}
     />
   )
   const back = () => goTo('more')
   const destination = desktop ? { desktop: true } : { onBack: back }
-  const loading = (name: string) => <div data-tab-loading="" className={desktop ? undefined : 'screen'}>Loading {name}…</div>
+  const loading = (name: string) => (
+    <div data-tab-loading="" className={desktop ? undefined : 'screen'}>
+      Loading {name}…
+    </div>
+  )
   const TodayView = desktop?.TodayDesktop ?? Today
   const taskActions = { tasks, onToggle: toggle, onOpen: setOpenId, onReschedule: moveTask, onSetWaiting: setWaiting }
-  const taskList = { ...taskActions, onClearCompleted: () => setClearing(true), allCompleted: taskApi.allCompleted, onLoadCompleted: taskApi.loadCompleted }
+  const taskList = {
+    ...taskActions,
+    onClearCompleted: () => setClearing(true),
+    allCompleted: taskApi.allCompleted,
+    onLoadCompleted: taskApi.loadCompleted,
+  }
 
   return (
     <SearchContext.Provider value={desktop ? null : openSearch}>
       <div className={desktop ? 'dt-app' : 'app'}>
         {desktop && (
-          <desktop.DesktopRail onClickCapture={onClickCapture} tab={desktopTab} go={goTo} unreadBriefings={unreadBriefings} newResearch={research.length > 0}
-            sync={sync} onSearch={openSearch} onSettings={() => setSettingsOpen(true)} />
+          <desktop.DesktopRail
+            onClickCapture={onClickCapture}
+            tab={desktopTab}
+            go={goTo}
+            unreadBriefings={unreadBriefings}
+            newResearch={research.length > 0}
+            sync={sync}
+            onSearch={openSearch}
+            onSettings={() => setSettingsOpen(true)}
+          />
         )}
         <main ref={motionRef} className={desktop ? 'dt-main' : 'main'}>
           {page === 'today' && (
-            <TodayView {...taskActions} events={events} onNavigate={goTo} onAdd={openAdd} onReorder={reorder}
-              briefings={briefings.briefings} onOpenBriefing={openBriefing} brief={brief} research={research}
-              onOpenResearch={openResearch} onOpenEvent={setOpenEvent} onOpenSettings={() => setSettingsOpen(true)} />
+            <TodayView
+              {...taskActions}
+              events={events}
+              onNavigate={goTo}
+              onAdd={openAdd}
+              onReorder={reorder}
+              briefings={briefings.briefings}
+              onOpenBriefing={openBriefing}
+              brief={brief}
+              research={research}
+              onOpenResearch={openResearch}
+              onOpenEvent={setOpenEvent}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
           )}
-          {page === 'calendar' && (desktop
-            ? <desktop.CalendarDesktop events={events} />
-            : <Calendar events={events} sync={sync} initialDay={calendarDay} onOpenEvent={setOpenEvent} />)}
-          {page === 'tasks' && (desktop
-            ? <desktop.TasksDesktop {...taskList} onAdd={add} onDelete={setDeleteId} />
-            : <Tasks {...taskList} onAdd={() => openAdd()} onReorder={reorder} />)}
-          {page === 'briefings' && (desktop
-            ? <desktop.BriefingsDesktop deleting={!!deleteBriefing} api={briefings} selectedId={briefingId} onSelect={setBriefingId} onDelete={setDeleteBriefingId} />
-            : <Briefings api={briefings} onOpen={setBriefingId} />)}
+          {page === 'calendar' &&
+            (desktop ? (
+              <desktop.CalendarDesktop events={events} />
+            ) : (
+              <Calendar events={events} sync={sync} initialDay={calendarDay} onOpenEvent={setOpenEvent} />
+            ))}
+          {page === 'tasks' &&
+            (desktop ? (
+              <desktop.TasksDesktop {...taskList} onAdd={add} onDelete={setDeleteId} />
+            ) : (
+              <Tasks {...taskList} onAdd={() => openAdd()} onReorder={reorder} />
+            ))}
+          {page === 'briefings' &&
+            (desktop ? (
+              <desktop.BriefingsDesktop
+                deleting={!!deleteBriefing}
+                api={briefings}
+                selectedId={briefingId}
+                onSelect={setBriefingId}
+                onDelete={setDeleteBriefingId}
+              />
+            ) : (
+              <Briefings api={briefings} onOpen={setBriefingId} />
+            ))}
           {!desktop && (page === 'more' || page === 'aws') && (
-            <More active={page === 'more'} onNavigate={goTo} notes={notesApi.notes} followUps={notesApi.followUps}
-              allTasks={allTasks} onOpenSettings={() => setSettingsOpen(true)} sync={sync} now={now} />
+            <More
+              active={page === 'more'}
+              onNavigate={goTo}
+              notes={notesApi.notes}
+              followUps={notesApi.followUps}
+              allTasks={allTasks}
+              onOpenSettings={() => setSettingsOpen(true)}
+              sync={sync}
+              now={now}
+            />
           )}
           {page === 'notes' && (
             <Suspense fallback={loading('notes')}>
-              <Notes {...destination} api={notesApi} tasks={briefTasks} categories={categories} openNoteId={noteId} onOpened={noteOpened} />
+              <Notes
+                {...destination}
+                api={notesApi}
+                tasks={briefTasks}
+                categories={categories}
+                openNoteId={noteId}
+                onOpened={noteOpened}
+              />
             </Suspense>
           )}
-          {page === 'orders' && <Suspense fallback={loading('orders')}><Orders {...destination} open={orderFocus} /></Suspense>}
+          {page === 'orders' && (
+            <Suspense fallback={loading('orders')}>
+              <Orders {...destination} open={orderFocus} />
+            </Suspense>
+          )}
           {page === 'netWorth' && (
             <Suspense fallback={loading('net worth')}>
               <NetWorth {...destination} tasks={desktop ? allTasks : tasks} onAddTask={add} />
@@ -134,52 +262,127 @@ export function AppLayout({ data, panels, desktop }: Props) {
           )}
           {page === 'house' && (
             <Suspense fallback={loading('home care')}>
-              <House {...destination} api={taskApi} homeFacts={homeFactsApi} vendors={vendorsApi} openJobId={houseJobId} onOpened={houseOpened} />
+              <House
+                {...destination}
+                api={taskApi}
+                homeFacts={homeFactsApi}
+                vendors={vendorsApi}
+                openJobId={houseJobId}
+                onOpened={houseOpened}
+              />
             </Suspense>
           )}
-          {desktop && page === 'aws' && <Suspense fallback={loading('AWS')}><AwsScreen desktop /></Suspense>}
+          {desktop && page === 'aws' && (
+            <Suspense fallback={loading('AWS')}>
+              <AwsScreen desktop />
+            </Suspense>
+          )}
         </main>
         {!desktop && (
           <>
-            <TabBar onClickCapture={onClickCapture} active={tab} onChange={next => goTo(next)} dots={{ briefings: unreadBriefings, more: research.length > 0 }} />
+            <TabBar
+              onClickCapture={onClickCapture}
+              active={tab}
+              onChange={(next) => goTo(next)}
+              dots={{ briefings: unreadBriefings, more: research.length > 0 }}
+            />
             <input ref={keyboardRef} className="keyboard-proxy" aria-hidden="true" tabIndex={-1} />
           </>
         )}
         {import.meta.env.MODE !== 'iphone' ? <UpdateBanner /> : !desktop && <BuildBanner />}
         <SaveErrorToast />
-        {!desktop && page === 'aws' && <Suspense fallback={null}><AwsScreen onClose={back} /></Suspense>}
-        {searching && (
+        {!desktop && page === 'aws' && (
           <Suspense fallback={null}>
-            <SearchSheet notes={notesApi} tasks={allTasks} events={events} briefings={briefings.briefings} onPick={pickSearch} onClose={() => setSearching(false)} />
+            <AwsScreen onClose={back} />
           </Suspense>
         )}
-        {openEvent && <Suspense fallback={null}><EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} /></Suspense>}
-        {settingsOpen && <Suspense fallback={null}><SettingsSheet onClose={() => setSettingsOpen(false)} /></Suspense>}
+        {searching && (
+          <Suspense fallback={null}>
+            <SearchSheet
+              notes={notesApi}
+              tasks={allTasks}
+              events={events}
+              briefings={briefings.briefings}
+              onPick={pickSearch}
+              onClose={() => setSearching(false)}
+            />
+          </Suspense>
+        )}
+        {openEvent && (
+          <Suspense fallback={null}>
+            <EventSheet event={openEvent} events={events} onClose={() => setOpenEvent(null)} />
+          </Suspense>
+        )}
+        {settingsOpen && (
+          <Suspense fallback={null}>
+            <SettingsSheet onClose={() => setSettingsOpen(false)} />
+          </Suspense>
+        )}
         {reading && (
           <Suspense fallback={null}>
-            <BriefingReader briefing={reading} api={briefings} onClose={() => setBriefingId(null)} onDelete={() => setDeleteBriefingId(reading.id)} />
+            <BriefingReader
+              briefing={reading}
+              api={briefings}
+              onClose={() => setBriefingId(null)}
+              onDelete={() => setDeleteBriefingId(reading.id)}
+            />
           </Suspense>
         )}
         {!desktop && deleteBriefingSheet}
         {!desktop && movingSheet}
-        {adding && <AddTaskSheet due={adding.due} dateFirst={!desktop} onAdd={add} categories={categories} onClose={() => setAdding(null)} />}
+        {adding && (
+          <AddTaskSheet
+            due={adding.due}
+            dateFirst={!desktop}
+            onAdd={add}
+            categories={categories}
+            onClose={() => setAdding(null)}
+          />
+        )}
         {openTask && openMaintenance && (
           <Suspense fallback={null}>
-            <MaintenanceSheet key={openTask.id} task={openTask} group={openMaintenance} api={taskApi} homeFacts={homeFactsApi.facts} vendors={vendorsApi.vendors} onClose={() => setOpenId(null)} onCurrent={setOpenId} />
+            <MaintenanceSheet
+              key={openTask.id}
+              task={openTask}
+              group={openMaintenance}
+              api={taskApi}
+              homeFacts={homeFactsApi.facts}
+              vendors={vendorsApi.vendors}
+              onClose={() => setOpenId(null)}
+              onCurrent={setOpenId}
+            />
           </Suspense>
         )}
         {openTask && !openMaintenance && (
           <Suspense fallback={null}>
-            <TaskDetailSheet key={openTask.id} task={openTask} onSave={update} onSkip={skip} onToggle={toggle} categories={categories}
-              onClose={() => setOpenId(null)} onDelete={() => { setOpenId(null); setDeleteId(openTask.id) }} />
+            <TaskDetailSheet
+              key={openTask.id}
+              task={openTask}
+              onSave={update}
+              onSkip={skip}
+              onToggle={toggle}
+              categories={categories}
+              onClose={() => setOpenId(null)}
+              onDelete={() => {
+                setOpenId(null)
+                setDeleteId(openTask.id)
+              }}
+            />
           </Suspense>
         )}
         {deleteTask && (
           <ConfirmDeleteSheet
             title={archive ? 'Archive this maintenance item?' : 'Delete this task?'}
             confirmLabel={archive ? 'Archive' : 'Delete'}
-            message={archive ? `Tracking “${deleteTask.title}” will stop. Its service history is kept.` : deleteTaskMessage(deleteTask, now)}
-            onConfirm={() => { remove(deleteTask.id); setDeleteId(null) }}
+            message={
+              archive
+                ? `Tracking “${deleteTask.title}” will stop. Its service history is kept.`
+                : deleteTaskMessage(deleteTask, now)
+            }
+            onConfirm={() => {
+              remove(deleteTask.id)
+              setDeleteId(null)
+            }}
             onClose={() => setDeleteId(null)}
           />
         )}
@@ -188,7 +391,10 @@ export function AppLayout({ data, panels, desktop }: Props) {
           <ConfirmDeleteSheet
             title="Delete all completed tasks?"
             message={`${doneIds.length === 1 ? 'The 1 completed task' : `All ${doneIds.length} completed tasks`} will be permanently removed. This can't be undone.`}
-            onConfirm={() => { removeMany(doneIds); setClearing(false) }}
+            onConfirm={() => {
+              removeMany(doneIds)
+              setClearing(false)
+            }}
             onClose={() => setClearing(false)}
           />
         )}

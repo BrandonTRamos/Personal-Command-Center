@@ -2,12 +2,23 @@ import { memo, useId, useLayoutEffect, useRef, type CSSProperties } from 'react'
 
 // The centre is permanent. The other ten positions hint at the count shown beside the dial.
 const positions = [
-  [0, 0, 4], [55, -40, 5], [-34, -53, 3], [-49, 26, 4], [23, 54, 3], [26, -78, 4],
-  [8, 79, 3], [77, 22, 4], [-79, -12, 4], [-21, -21, 4], [41, 15, 4],
+  [0, 0, 4],
+  [55, -40, 5],
+  [-34, -53, 3],
+  [-49, 26, 4],
+  [23, 54, 3],
+  [26, -78, 4],
+  [8, 79, 3],
+  [77, 22, 4],
+  [-79, -12, 4],
+  [-21, -21, 4],
+  [41, 15, 4],
 ].map(([x, y, radius]) => ({
-  x, y, radius,
+  x,
+  y,
+  radius,
   // Fraction of a turn from the beam's starting angle of -32 degrees.
-  hit: ((Math.atan2(y, x) * 180 / Math.PI + 32 + 360) % 360) / 360,
+  hit: (((Math.atan2(y, x) * 180) / Math.PI + 32 + 360) % 360) / 360,
 }))
 
 export const TodayDial = memo(function TodayDial({ open, done }: { open: number; done: number }) {
@@ -44,7 +55,9 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
       <g transform="translate(138 120)">
         <circle r="120" fill={`url(#${id}halo)`} />
         <g className="dial-grid" fill="none">
-          {[26, 52, 78, 104].map((r) => <circle key={r} r={r} />)}
+          {[26, 52, 78, 104].map((r) => (
+            <circle key={r} r={r} />
+          ))}
           <path d="M-120 0H120M0 120V-120M-73 -73L73 73M73 -73L-73 73" strokeDasharray="3 4" />
         </g>
         {Array.from({ length: 120 }, (_, i) => (
@@ -52,7 +65,7 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
             key={i}
             d={`M0 -110V-${i % 5 ? 113 : 118}`}
             transform={`rotate(${i * 3})`}
-            stroke={i < 120 * done / Math.max(1, open + done) ? 'var(--lit)' : 'var(--unlit)'}
+            stroke={i < (120 * done) / Math.max(1, open + done) ? 'var(--lit)' : 'var(--unlit)'}
             strokeWidth={i % 5 ? 1.7 : 2.4}
           />
         ))}

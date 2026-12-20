@@ -9,9 +9,18 @@ export function missingJobs(groups: MaintenanceGroup[]) {
 
 export function maintenanceSeed(today: string): Task[] {
   return seed.map((row) => ({
-    id: row.id, maintenanceId: row.id, title: row.title, description: row.instructions, notes: row.notes,
-    maintenanceArea: row.area, maintenanceWho: row.who, maintenanceFrequency: row.frequency,
-    maintenanceArchived: false, done: false, category: 'Home', priority: 'normal',
+    id: row.id,
+    maintenanceId: row.id,
+    title: row.title,
+    description: row.instructions,
+    notes: row.notes,
+    maintenanceArea: row.area,
+    maintenanceWho: row.who,
+    maintenanceFrequency: row.frequency,
+    maintenanceArchived: false,
+    done: false,
+    category: 'Home',
+    priority: 'normal',
     ...maintenanceSchedule({ maintenanceFrequency: row.frequency } as Task, { due: null }, today),
   }))
 }

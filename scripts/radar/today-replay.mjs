@@ -5,13 +5,12 @@ import { withDemo } from './demo.mjs'
 const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
 const region = (page, name) => page.getByRole('region', { name, exact: true })
-const brief = page => region(page, 'Your brief')
-const checks = page => brief(page).getByRole('checkbox')
-const undo = page => button(brief(page), 'Undo')
+const brief = (page) => region(page, 'Your brief')
+const checks = (page) => brief(page).getByRole('checkbox')
+const undo = (page) => button(brief(page), 'Undo')
 const view = (page, name) => button(page.getByRole('group', { name: 'Day view' }), name)
-const today = (page, phone) => phone
-  ? button(page.getByRole('group', { name: 'Choose day' }), 'Today')
-  : button(page, 'Back to today')
+const today = (page, phone) =>
+  phone ? button(page.getByRole('group', { name: 'Choose day' }), 'Today') : button(page, 'Back to today')
 
 async function at(page, local) {
   await page.clock.setFixedTime(new Date('2026-12-' + local + ':00-05:00'))
@@ -19,12 +18,14 @@ async function at(page, local) {
 }
 
 async function swipe(target, dx, dy = 0) {
-  await target.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await target.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const { x, y, width, height } = await target.boundingBox()
   const start = { clientX: x + width / 2, clientY: y + height / 2, identifier: 1 }
   await target.dispatchEvent('touchstart', { touches: [start] })
   if (dy) await target.page().waitForTimeout(500)
-  await target.dispatchEvent('touchmove', { touches: [{ ...start, clientX: start.clientX + dx, clientY: start.clientY + dy }] })
+  await target.dispatchEvent('touchmove', {
+    touches: [{ ...start, clientX: start.clientX + dx, clientY: start.clientY + dy }],
+  })
   await target.dispatchEvent('touchend', { touches: [] })
 }
 
@@ -33,7 +34,9 @@ async function briefActions(page, phone, current) {
   const inline = phone || current
   const actions = inline ? card : dialog(page, 'Brief item')
   const snooze = async () => {
-    await button(card, inline ? 'Snooze' : /^More for:/).first().click()
+    await button(card, inline ? 'Snooze' : /^More for:/)
+      .first()
+      .click()
     await button(actions, 'For an hour').waitFor()
   }
   assert.equal(await checks(page).count(), 4)
@@ -59,8 +62,10 @@ async function briefActions(page, phone, current) {
   const edit = dialog(page, 'Task details')
   assert.match(await edit.innerText(), /inbox agent/i)
   assert.equal(await edit.getByLabel('Due', { exact: true }).inputValue(), '2026-12-11')
-  assert.equal(await edit.getByPlaceholder('Details, links, anything worth remembering').inputValue(),
-    'Open inbox: https://mail.google.com\nOldest one: https://mail.google.com/#search/is:starred')
+  assert.equal(
+    await edit.getByPlaceholder('Details, links, anything worth remembering').inputValue(),
+    'Open inbox: https://mail.google.com\nOldest one: https://mail.google.com/#search/is:starred',
+  )
   await button(edit, 'Cancel').click()
   await undo(page).click()
   assert.equal(await made.count(), 0)
@@ -68,7 +73,7 @@ async function briefActions(page, phone, current) {
   for (let left = 3; left >= 0; left--) {
     await checks(page).first().click()
     assert.equal(await checks(page).count(), left)
-    assert.match(await card.innerText(), new RegExp((4 - left) + ' done', 'i'))
+    assert.match(await card.innerText(), new RegExp(4 - left + ' done', 'i'))
   }
   if (current) assert.match(await card.textContent(), /1 (thing needs you|open)/)
   else assert.match(await card.innerText(), /all clear/i)
@@ -102,7 +107,7 @@ async function day(page, phone, current) {
   const fence = button(tasks, /^Get quote for fence repair/)
   if (phone) {
     await swipe(groceries, 0, -180)
-    assert.ok((await groceries.boundingBox()).y < (await (button(tasks, /^Take vitamins/)).boundingBox()).y)
+    assert.ok((await groceries.boundingBox()).y < (await button(tasks, /^Take vitamins/).boundingBox()).y)
     await swipe(groceries, 110)
   } else await tasks.getByRole('checkbox', { name: 'Complete Order groceries' }).click()
   await button(tasks, 'Undo').click()
@@ -129,21 +134,28 @@ async function day(page, phone, current) {
   if (current) await view(page, /^Schedule/).click()
   const schedule = region(page, 'Events tomorrow')
   assert.match(await schedule.innerText(), /Farmers market/)
-  await button(page, /^Add task/).first().click()
+  await button(page, /^Add task/)
+    .first()
+    .click()
   const sheet = dialog(page, 'Add task')
   const due = sheet.getByLabel('Due', { exact: true })
   assert.equal(await due.inputValue(), '2026-12-12')
   await at(page, '12T00:01')
   assert.equal(await due.inputValue(), '2026-12-12')
   await button(sheet, 'Cancel').click()
-  await button(page, /^Add task/).first().click()
+  await button(page, /^Add task/)
+    .first()
+    .click()
   assert.equal(await due.inputValue(), '2026-12-13')
   await button(sheet, 'Cancel').click()
   if (phone) {
     await button(schedule, 'Calendar').click()
     assert.equal(await button(page, /^Sunday 13/).getAttribute('aria-pressed'), 'true')
   } else {
-    assert.equal(await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'), 'https://calendar.google.com')
+    assert.equal(
+      await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'),
+      'https://calendar.google.com',
+    )
     await today(page, false).click()
     if (current) await view(page, /^Tasks/).click()
     await button(tasks, 'All tasks').click()
@@ -193,9 +205,10 @@ async function shortcuts(page, phone) {
 
 // Only the local demo data module changes here. No subscription or product code changes.
 async function extraRecords(page) {
-  await page.route(/^http:\/\/127\.0\.0\.1:\d+\/src\/data\/mock.ts$/, route => route.fulfill({
-    contentType: 'application/javascript',
-    body: `
+  await page.route(/^http:\/\/127\.0\.0\.1:\d+\/src\/data\/mock.ts$/, (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `
       export * from '/src/data/mock.ts?stock'
       import * as stock from '/src/data/mock.ts?stock'
       export const mockEvents = now => [
@@ -207,7 +220,8 @@ async function extraRecords(page) {
         ? {...note, researchSource:'Research agent', researchedAt:now.toISOString(), findings:'Demo findings'}
         : note)
     `,
-  }))
+    }),
+  )
 }
 
 async function multiple(page, phone, current) {
@@ -223,16 +237,17 @@ async function multiple(page, phone, current) {
 // Supply the Summary data client to the existing observer in this page only. All other data stays local.
 // Emit a second synced list during a pending completion, followed by its acknowledgement and Undo.
 async function summaryFeed(page) {
-  await page.route(/^http:\/\/127\.0\.0\.1:\d+\/src\/lib\/useSummaries.ts$/, async route => {
+  await page.route(/^http:\/\/127\.0\.0\.1:\d+\/src\/lib\/useSummaries.ts$/, async (route) => {
     const response = await route.fetch()
     const js = await response.text()
     const body = js.replace('/src/lib/backend.ts', '/demo-summary-feed.js')
     assert.notEqual(body, js)
     await route.fulfill({ response, body })
   })
-  await page.route('**/demo-summary-feed.js', route => route.fulfill({
-    contentType: 'application/javascript',
-    body: `
+  await page.route('**/demo-summary-feed.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `
       import { mockSummaries } from '/src/data/mock.ts'
       let items = mockSummaries(new Date()).slice(0, 2)
       let emit
@@ -259,7 +274,8 @@ async function summaryFeed(page) {
       const Decision = { list: async () => ({ data: [] }) }
       export const client = { models: { Summary, Decision } }
     `,
-  }))
+    }),
+  )
 }
 
 async function arrival(page) {
@@ -271,29 +287,34 @@ async function arrival(page) {
   assert.match(await brief(page).innerText(), /1 done/i)
   await undo(page).click()
   await page.waitForTimeout(350)
-  const rows = await checks(page).evaluateAll(els => els.map(el => el.getAttribute('aria-label')))
+  const rows = await checks(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
   assert.equal(rows.length, 3)
   assert.match(rows.join(' '), /Daycare pickup.*3 emails.*New delivery update/)
   assert.equal(await incoming.count(), 1)
 }
 
 for (const version of ['baseline', 'current']) {
-  await withDemo(version, async open => {
-    await Promise.all([390, 1216].map(async width => {
-      const phone = width === 390
-      for (const replay of [shortcuts, multiple, arrival, briefActions, day, meetings]) {
-        if (!phone && version === 'baseline' && replay === meetings) continue
-        const before = async page => {
-          page.setDefaultTimeout(90000)
-          if (replay === multiple) await extraRecords(page)
-          if (replay === arrival) await summaryFeed(page)
+  await withDemo(version, async (open) => {
+    await Promise.all(
+      [390, 1216].map(async (width) => {
+        const phone = width === 390
+        for (const replay of [shortcuts, multiple, arrival, briefActions, day, meetings]) {
+          if (!phone && version === 'baseline' && replay === meetings) continue
+          const before = async (page) => {
+            page.setDefaultTimeout(90000)
+            if (replay === multiple) await extraRecords(page)
+            if (replay === arrival) await summaryFeed(page)
+          }
+          const { page } = await open({ width, theme: 'light', before })
+          page.setDefaultTimeout(12000)
+          console.log(version, width, replay.name)
+          await replay(page, phone, version === 'current').catch((error) => {
+            console.error(width, replay.name, error)
+            process.exitCode = 1
+          })
+          await page.close()
         }
-        const { page } = await open({ width, theme: 'light', before })
-        page.setDefaultTimeout(12000)
-        console.log(version, width, replay.name)
-        await replay(page, phone, version === 'current').catch(error => { console.error(width, replay.name, error); process.exitCode = 1 })
-        await page.close()
-      }
-    }))
+      }),
+    )
   })
 }

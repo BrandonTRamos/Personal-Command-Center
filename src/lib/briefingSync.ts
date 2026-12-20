@@ -7,7 +7,12 @@ export type BriefingSync = { base: Briefing[]; reads: Record<string, Read>; dele
 
 export const briefingSync = (base: Briefing[], reads: Record<string, PendingRead> = {}): BriefingSync => ({
   base,
-  reads: Object.fromEntries(Object.entries(reads).map(([id, r]) => [id, { readAt: r.readAt, publishedAt: r.publishedAt, status: 'held' as const }])),
+  reads: Object.fromEntries(
+    Object.entries(reads).map(([id, r]) => [
+      id,
+      { readAt: r.readAt, publishedAt: r.publishedAt, status: 'held' as const },
+    ]),
+  ),
   deleting: [],
 })
 
@@ -17,24 +22,36 @@ const pendingRead = (s: BriefingSync, b: Briefing) => {
 }
 
 const withReads = (s: BriefingSync): Briefing[] =>
-  s.base.map((b) => { const r = b.readAt ? undefined : pendingRead(s, b); return r ? { ...b, readAt: r.readAt } : b }).sort(newestFirst)
+  s.base
+    .map((b) => {
+      const r = b.readAt ? undefined : pendingRead(s, b)
+      return r ? { ...b, readAt: r.readAt } : b
+    })
+    .sort(newestFirst)
 
 export const shownBriefings = (s: BriefingSync): Briefing[] => withReads(s).filter((b) => !s.deleting.includes(b.id))
 export const briefingsToSave = withReads
 
 export function readLocally(s: BriefingSync, b: Briefing, readAt: string): BriefingSync {
-  return b.readAt || pendingRead(s, b) ? s : { ...s, reads: { ...s.reads, [b.id]: { readAt, publishedAt: b.publishedAt, status: 'waiting' } } }
+  return b.readAt || pendingRead(s, b)
+    ? s
+    : { ...s, reads: { ...s.reads, [b.id]: { readAt, publishedAt: b.publishedAt, status: 'waiting' } } }
 }
 
 export const readAllLocally = (s: BriefingSync, readAt: string): BriefingSync =>
   s.base.filter((b) => !s.deleting.includes(b.id)).reduce((acc, b) => readLocally(acc, b, readAt), s)
 
 export const readsToSend = (s: BriefingSync): { id: string; readAt: string }[] =>
-  Object.entries(s.reads).filter(([id, r]) => r.status === 'waiting' && !s.deleting.includes(id)).map(([id, r]) => ({ id, readAt: r.readAt }))
+  Object.entries(s.reads)
+    .filter(([id, r]) => r.status === 'waiting' && !s.deleting.includes(id))
+    .map(([id, r]) => ({ id, readAt: r.readAt }))
 
 const setStatus = (s: BriefingSync, ids: string[], status: Read['status'], from?: Read['status']): BriefingSync => {
   const reads = { ...s.reads }
-  for (const id of ids) { const r = reads[id]; if (r && (!from || r.status === from)) reads[id] = { ...r, status } }
+  for (const id of ids) {
+    const r = reads[id]
+    if (r && (!from || r.status === from)) reads[id] = { ...r, status }
+  }
   return { ...s, reads }
 }
 
@@ -53,9 +70,11 @@ export function received(s: BriefingSync, server: Briefing[]): BriefingSync {
   }
   const deleting = s.deleting.filter((id) => byId.has(id))
   // The list is read again every minute; one that says nothing new keeps the state (and so the screen) as it is.
-  const unchanged = deleting.length === s.deleting.length
-    && Object.keys(reads).length === Object.keys(s.reads).length && Object.entries(reads).every(([id, r]) => s.reads[id] === r)
-    && JSON.stringify(server) === JSON.stringify(s.base)
+  const unchanged =
+    deleting.length === s.deleting.length &&
+    Object.keys(reads).length === Object.keys(s.reads).length &&
+    Object.entries(reads).every(([id, r]) => s.reads[id] === r) &&
+    JSON.stringify(server) === JSON.stringify(s.base)
   return unchanged ? s : { base: server, reads, deleting }
 }
 
@@ -68,9 +87,20 @@ export function deleteSaved(s: BriefingSync, id: string): BriefingSync {
   return { ...s, base: s.base.filter((b) => b.id !== id), reads }
 }
 
-export const deleteFailed = (s: BriefingSync, id: string): BriefingSync => ({ ...s, deleting: s.deleting.filter((d) => d !== id) })
+export const deleteFailed = (s: BriefingSync, id: string): BriefingSync => ({
+  ...s,
+  deleting: s.deleting.filter((d) => d !== id),
+})
 
-export function emptyBriefingsText({ ready, failed, online }: { ready: boolean; failed: boolean; online: boolean }): string {
+export function emptyBriefingsText({
+  ready,
+  failed,
+  online,
+}: {
+  ready: boolean
+  failed: boolean
+  online: boolean
+}): string {
   if (ready) return 'No briefings yet. Agents publish them here.'
   if (!online) return "You're offline. Briefings load when you're back online."
   return failed ? "Couldn't load briefings. Trying again…" : 'Loading…'

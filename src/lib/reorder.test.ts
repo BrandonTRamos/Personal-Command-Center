@@ -26,12 +26,7 @@ describe('drag to reorder', () => {
 
   it('numbers the new order top to bottom, writing only what changed', () => {
     expect(
-      orderUpdates([
-        { id: 'a', sortOrder: 0 },
-        { id: 'c', sortOrder: 2 },
-        { id: 'b', sortOrder: 1 },
-        { id: 'new' },
-      ]),
+      orderUpdates([{ id: 'a', sortOrder: 0 }, { id: 'c', sortOrder: 2 }, { id: 'b', sortOrder: 1 }, { id: 'new' }]),
     ).toEqual([
       { id: 'c', sortOrder: 1 },
       { id: 'b', sortOrder: 2 },

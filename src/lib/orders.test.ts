@@ -27,7 +27,8 @@ describe('deliveryProgress', () => {
     expect(deliveryProgress('out_for_delivery')).toEqual({ stages, current: 2 })
     expect(deliveryProgress('arrived')).toEqual({ stages, current: 3 })
     expect(deliveryProgress('delayed')).toEqual({
-      stages: ['ordered', 'delayed', 'out_for_delivery', 'arrived'], current: 1,
+      stages: ['ordered', 'delayed', 'out_for_delivery', 'arrived'],
+      current: 1,
     })
     expect(deliveryProgress('returned')).toEqual({ stages: ['ordered', 'returned'], current: 1 })
     expect(deliveryProgress('cancelled')).toEqual({ stages: ['ordered', 'cancelled'], current: 1 })
@@ -80,7 +81,10 @@ describe('checkOrder', () => {
   })
 
   it('names fields the app way when asked', () => {
-    expect(checkOrder({ item: 'x', trackingUrl: 'nope' }, APP_ORDER_NAMES)).toEqual({ ok: false, error: 'Tracking link must start with https:// or http://' })
+    expect(checkOrder({ item: 'x', trackingUrl: 'nope' }, APP_ORDER_NAMES)).toEqual({
+      ok: false,
+      error: 'Tracking link must start with https:// or http://',
+    })
   })
 })
 
@@ -107,7 +111,9 @@ describe('lists', () => {
 
   it('summarises what is on the way', () => {
     expect(ordersSummary(orders, today)).toBe('5 on the way · 1 arriving today')
-    expect(ordersSummary([...orders, order({ status: 'shipped', eta: '2026-11-11' })], today)).toBe('6 on the way · 1 arriving today · 1 late')
+    expect(ordersSummary([...orders, order({ status: 'shipped', eta: '2026-11-11' })], today)).toBe(
+      '6 on the way · 1 arriving today · 1 late',
+    )
     expect(ordersSummary([], today)).toBe('Nothing on the way')
   })
 })
@@ -133,7 +139,10 @@ describe('orderTiming', () => {
 
   it('flags late orders', () => {
     expect(timing({ eta: '2026-11-10' })).toEqual({ text: 'Expected Nov 10 · 3 days late', late: true })
-    expect(timing({ eta: '2026-11-10', etaLatest: '2026-11-12' })).toEqual({ text: 'Expected Nov 10 – 12 · 1 day late', late: true })
+    expect(timing({ eta: '2026-11-10', etaLatest: '2026-11-12' })).toEqual({
+      text: 'Expected Nov 10 – 12 · 1 day late',
+      late: true,
+    })
     expect(isLate(order({ status: 'arrived', eta: '2026-11-10' }), today)).toBe(false)
   })
 
@@ -141,17 +150,25 @@ describe('orderTiming', () => {
     expect(timing({}).text).toBe('No delivery date yet')
     expect(timing({ status: 'out_for_delivery' }).text).toBe('Arriving today')
     expect(timing({ status: 'out_for_delivery', eta: '2026-11-15' }).text).toBe('Arriving today')
-    expect(timing({ status: 'arrived', statusAt: new Date(2026, 10, 13, 14, 14).toISOString() }).text).toBe('Arrived today, 2:14 PM')
+    expect(timing({ status: 'arrived', statusAt: new Date(2026, 10, 13, 14, 14).toISOString() }).text).toBe(
+      'Arrived today, 2:14 PM',
+    )
     expect(timing({ status: 'returned' }).text).toBe('Returned')
   })
 })
 
 describe('trackingHref', () => {
   it('prefers the given link, else builds one for known carriers', () => {
-    expect(trackingHref({ trackingUrl: 'https://track.example/1', carrier: 'UPS', tracking: '1Z' })).toBe('https://track.example/1')
+    expect(trackingHref({ trackingUrl: 'https://track.example/1', carrier: 'UPS', tracking: '1Z' })).toBe(
+      'https://track.example/1',
+    )
     expect(trackingHref({ carrier: 'UPS', tracking: '1Z 999 AA1' })).toBe('https://www.ups.com/track?tracknum=1Z999AA1')
-    expect(trackingHref({ carrier: 'USPS', tracking: '9400' })).toBe('https://tools.usps.com/go/TrackConfirmAction?tLabels=9400')
-    expect(trackingHref({ carrier: 'FedEx Ground', tracking: '7712' })).toBe('https://www.fedex.com/fedextrack/?trknbr=7712')
+    expect(trackingHref({ carrier: 'USPS', tracking: '9400' })).toBe(
+      'https://tools.usps.com/go/TrackConfirmAction?tLabels=9400',
+    )
+    expect(trackingHref({ carrier: 'FedEx Ground', tracking: '7712' })).toBe(
+      'https://www.fedex.com/fedextrack/?trknbr=7712',
+    )
     expect(trackingHref({ carrier: 'OnTrac', tracking: '123' })).toBeUndefined()
     expect(trackingHref({ carrier: 'UPS' })).toBeUndefined()
   })

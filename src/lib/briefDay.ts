@@ -9,13 +9,18 @@ function dayBefore(day: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-export const briefDayFilter = (day: string) => ({ or: [{ date: { eq: day } }, { snoozedUntil: { ge: `${dayBefore(day)}T00:00:00.000Z` } }] })
+export const briefDayFilter = (day: string) => ({
+  or: [{ date: { eq: day } }, { snoozedUntil: { ge: `${dayBefore(day)}T00:00:00.000Z` } }],
+})
 export const onBriefDay = (item: Item, day: string, localDate: (iso: string) => string) =>
   item.date === day || (Boolean(item.snoozedUntil) && localDate(item.snoozedUntil!) === day)
-export const showingNow = (item: Item, now: string) => !item.completedAt && (!item.snoozedUntil || item.snoozedUntil <= now)
+export const showingNow = (item: Item, now: string) =>
+  !item.completedAt && (!item.snoozedUntil || item.snoozedUntil <= now)
 export const doneOnBriefDay = (items: Item[], day: string, localDate: (iso: string) => string) =>
   items.filter((item) => onBriefDay(item, day, localDate) && Boolean(item.completedAt)).length
-export const decisionCleanupFilter = (now: number, keepDays: number) => ({ createdAt: { lt: new Date(now - keepDays * 86_400_000).toISOString() } })
+export const decisionCleanupFilter = (now: number, keepDays: number) => ({
+  createdAt: { lt: new Date(now - keepDays * 86_400_000).toISOString() },
+})
 
 export function decisionState(question: Decision, now: Date) {
   if (question.answeredAt) return { status: 'answered', at: Date.parse(question.answeredAt) } as const
@@ -32,7 +37,10 @@ export function nextDecisionChange(questions: Decision[], now: Date) {
   let next = Infinity
   for (const question of questions) {
     const state = decisionState(question, now)
-    if ((state.status === 'answered' || state.status === 'dismissed') && new Date(state.at).toDateString() === now.toDateString()) {
+    if (
+      (state.status === 'answered' || state.status === 'dismissed') &&
+      new Date(state.at).toDateString() === now.toDateString()
+    ) {
       next = Math.min(next, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime())
     }
     next = Math.min(next, state.next ?? Infinity)
@@ -45,12 +53,17 @@ export function nextDecisionChange(questions: Decision[], now: Date) {
 }
 
 export function briefForToday(items: Summary[], questions: Decision[], now: Date) {
-  const day = toISODate(now), at = now.toISOString(), localDate = (iso: string) => toISODate(new Date(iso))
+  const day = toISODate(now),
+    at = now.toISOString(),
+    localDate = (iso: string) => toISODate(new Date(iso))
   const brief = [
     ...items.filter((s) => onBriefDay(s, day, localDate) && showingNow(s, at)),
     ...questions.filter((q) => decisionState(q, now).status === 'pending'),
   ].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
-  const resolvedToday = questions.filter((q) => { const r = q.answeredAt ?? q.dismissedAt; return r && localDate(r) === day })
+  const resolvedToday = questions.filter((q) => {
+    const r = q.answeredAt ?? q.dismissedAt
+    return r && localDate(r) === day
+  })
   return { brief, doneCount: doneOnBriefDay(items, day, localDate) + resolvedToday.length }
 }
 

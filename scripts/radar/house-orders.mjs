@@ -31,14 +31,22 @@ async function house(page, current) {
       }
     }
   }
-  const needs = button(page.getByRole('group', { name: current ? 'Maintenance filter' : 'Checklist filter' }), /^Needs dates\s*17/)
+  const needs = button(
+    page.getByRole('group', { name: current ? 'Maintenance filter' : 'Checklist filter' }),
+    /^Needs dates\s*17/,
+  )
   await needs.click()
   await button(page, /Test smoke and carbon monoxide alarms/).click()
   await page.getByLabel('Next due', { exact: true }).fill('2026-12-10')
   await button(page, 'Save schedule').click()
   if (current) await button(page, /^Active\b/).click()
   else await button(views, 'Upcoming').click()
-  await button(page, current ? /Test smoke and carbon monoxide alarms.*1 day late/ : /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/).waitFor()
+  await button(
+    page,
+    current
+      ? /Test smoke and carbon monoxide alarms.*1 day late/
+      : /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/,
+  ).waitFor()
   await button(views, 'Home').click()
   await button(page, 'Add fact').click()
   const fact = page.getByRole('dialog', { name: 'New home fact' })
@@ -65,11 +73,18 @@ async function orders(page, current) {
     const first = await page.getByRole('article').first().boundingBox()
     const tiles = await filters.boundingBox()
     assert.equal(Math.round(first.y - tiles.y - tiles.height), phone ? 14 : 19, 'Cards directly below status counts')
-    if (phone) assert.ok((await button(page, 'Search').boundingBox()).y < (await button(page, 'New order').boundingBox()).y)
+    if (phone)
+      assert.ok((await button(page, 'Search').boundingBox()).y < (await button(page, 'New order').boundingBox()).y)
   }
   const cards = page.getByRole('article')
-  const labels = () => cards.evaluateAll(items => items.map(item => item.getAttribute('aria-label')))
-  const names = ['Noise-cancelling headphones', 'Bookshelf', 'Running shoes', 'Coffee beans (2 bags)', 'Birthday card for Mom']
+  const labels = () => cards.evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))
+  const names = [
+    'Noise-cancelling headphones',
+    'Bookshelf',
+    'Running shoes',
+    'Coffee beans (2 bags)',
+    'Birthday card for Mom',
+  ]
   assert.deepEqual(await labels(), names)
   const panel = page.getByRole('complementary', { name: 'Delivery details' })
   if (current && !phone) {
@@ -95,7 +110,11 @@ async function orders(page, current) {
   ]) {
     const link = cards.nth(index).getByRole('link', { name, exact: true })
     assert.equal(await link.getAttribute('href'), url)
-    await page.context().route(url, route => route.fulfill({ contentType: 'text/html', body: '<p>Local demo destination</p>' }), { times: 1 })
+    await page
+      .context()
+      .route(url, (route) => route.fulfill({ contentType: 'text/html', body: '<p>Local demo destination</p>' }), {
+        times: 1,
+      })
     const popup = page.waitForEvent('popup')
     await link.click()
     const opened = await popup
@@ -104,12 +123,16 @@ async function orders(page, current) {
     await opened.close()
   }
 
-  const swipe = async card => {
+  const swipe = async (card) => {
     // Dispatch a 120px touch drag on the visible card, also usable on WebKit.
     await card.scrollIntoViewIfNeeded()
-    await card.evaluate(el => {
+    await card.evaluate((el) => {
       const { left, top } = el.getBoundingClientRect()
-      for (const [type, x] of [['touchstart', 200], ['touchmove', 80], ['touchend', 80]]) {
+      for (const [type, x] of [
+        ['touchstart', 200],
+        ['touchmove', 80],
+        ['touchend', 80],
+      ]) {
         const event = new Event(type, { bubbles: true, cancelable: true })
         Object.assign(event, { touches: type === 'touchend' ? [] : [{ clientX: left + x, clientY: top + 40 }] })
         el.dispatchEvent(event)
@@ -146,7 +169,10 @@ async function orders(page, current) {
   const parcel = page.getByRole('article', { name: 'Demo parcel' })
   await parcel.waitFor()
   assert.equal((await labels())[3], 'Demo parcel')
-  await parcel.getByRole('button', { name: /Demo parcel/ }).first().click()
+  await parcel
+    .getByRole('button', { name: /Demo parcel/ })
+    .first()
+    .click()
   assert.equal(await sheet.getByLabel('Latest', { exact: true }).inputValue(), '2026-12-13')
   await sheet.getByLabel('Latest', { exact: true }).fill('2026-12-14')
   await button(sheet, 'Save').click()
@@ -182,9 +208,15 @@ async function orders(page, current) {
 async function fits(page) {
   // Measure the destination, excluding floating rail labels and screen-reader-only group names.
   const main = page.getByRole('main')
-  const clipped = await main.getByRole('heading').or(main.getByRole('button')).or(main.getByRole('article'))
-    .evaluateAll(items => items.filter(el => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1)
-      .map(el => el.innerText.slice(0, 40)))
+  const clipped = await main
+    .getByRole('heading')
+    .or(main.getByRole('button'))
+    .or(main.getByRole('article'))
+    .evaluateAll((items) =>
+      items
+        .filter((el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.innerText.slice(0, 40)),
+    )
   assert.deepEqual(clipped, [], 'Headings, controls and cards fit')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
@@ -251,9 +283,14 @@ async function capture(open, source) {
           } else await page.getByRole('article').first().waitFor()
         }
         await page.mouse.move(0, 0)
-        await page.evaluate(async () => { await document.fonts.ready })
+        await page.evaluate(async () => {
+          await document.fonts.ready
+        })
         const output = process.env.RADAR_OUTPUT || '.superpowers/radar/06'
-        await surface.screenshot({ path: `${output}/${destination.toLowerCase()}-${width}-${theme}-${source}.png`, animations: 'disabled' })
+        await surface.screenshot({
+          path: `${output}/${destination.toLowerCase()}-${width}-${theme}-${source}.png`,
+          animations: 'disabled',
+        })
         await page.close()
       }
     }
@@ -261,7 +298,7 @@ async function capture(open, source) {
 }
 
 for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline', 'current']) {
-  await withDemo(version, async open => {
+  await withDemo(version, async (open) => {
     if (process.env.COVERAGE) {
       await scheduleCoverage(open, version === 'current')
       console.log(version, 'Schedule coverage passed')
@@ -272,8 +309,12 @@ for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline',
     if (process.env.MAINTENANCE) {
       // The existing end-to-end check launches its own browser on the same local demo.
       const { page } = await open({ width: 390, theme: 'light' })
-      const env = { ...process.env, TZ: 'America/New_York', HOUSE_TEST_URL: page.url(),
-        HOUSE_TEST_OUTPUT: '.superpowers/radar/06/' + version }
+      const env = {
+        ...process.env,
+        TZ: 'America/New_York',
+        HOUSE_TEST_URL: page.url(),
+        HOUSE_TEST_OUTPUT: '.superpowers/radar/06/' + version,
+      }
       const result = await promisify(execFile)(process.execPath, ['scripts/maintenance-browser-check.mjs'], { env })
       console.log(version, result.stdout)
       return

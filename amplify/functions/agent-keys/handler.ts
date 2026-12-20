@@ -16,13 +16,22 @@ const dynamo = new DynamoDBClient({})
 const TABLE = process.env.AGENT_KEYS_TABLE
 
 type AgentKey = {
-  id: string; agent: string; createdAt: string | null; lastUsedAt: string | null; revokedAt: string | null
-  scopes: ToolScope[]; expiresAt: string | null
+  id: string
+  agent: string
+  createdAt: string | null
+  lastUsedAt: string | null
+  revokedAt: string | null
+  scopes: ToolScope[]
+  expiresAt: string | null
 }
 
 // Amplify's function resolver sends the operation name as a top-level `fieldName` (no `info`, despite the
 // AppSyncResolverHandler type in Schema[...]['functionHandler']).
-type ResolverEvent = { fieldName?: string; info?: { fieldName?: string }; arguments: { id?: string; agent?: string; scopes?: unknown } }
+type ResolverEvent = {
+  fieldName?: string
+  info?: { fieldName?: string }
+  arguments: { id?: string; agent?: string; scopes?: unknown }
+}
 
 const toKey = (item: Record<string, AttributeValue>): AgentKey => {
   // Expired keys still show their configured permissions; the MCP authentication check uses the current time.
@@ -42,7 +51,9 @@ async function scanAll(): Promise<Record<string, AttributeValue>[]> {
   const items: Record<string, AttributeValue>[] = []
   let start: Record<string, AttributeValue> | undefined
   do {
-    const page = await dynamo.send(new ScanCommand({ TableName: TABLE, ExclusiveStartKey: start, ConsistentRead: true }))
+    const page = await dynamo.send(
+      new ScanCommand({ TableName: TABLE, ExclusiveStartKey: start, ConsistentRead: true }),
+    )
     items.push(...(page.Items ?? []))
     start = page.LastEvaluatedKey
   } while (start)
@@ -54,7 +65,11 @@ async function list(): Promise<AgentKey[]> {
   // Active keys first, newest first within each group.
   return items
     .map(toKey)
-    .sort((a, b) => Number(Boolean(a.revokedAt)) - Number(Boolean(b.revokedAt)) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+    .sort(
+      (a, b) =>
+        Number(Boolean(a.revokedAt)) - Number(Boolean(b.revokedAt)) ||
+        (b.createdAt ?? '').localeCompare(a.createdAt ?? ''),
+    )
 }
 
 /** Makes a key for `agent` and returns it. This is the only time the key itself exists outside the agent. */
@@ -63,8 +78,11 @@ async function create(agent: string, requestedScopes: unknown): Promise<AgentKey
   const policy = newKeyPolicy(requestedScopes, now)
   const { key, hash } = newKey()
   const item = {
-    keyHash: { S: hash }, agent: { S: agent }, createdAt: { S: new Date(now).toISOString() },
-    scopes: { SS: policy.scopes }, expiresAt: { S: policy.expiresAt },
+    keyHash: { S: hash },
+    agent: { S: agent },
+    createdAt: { S: new Date(now).toISOString() },
+    scopes: { SS: policy.scopes },
+    expiresAt: { S: policy.expiresAt },
   }
   await dynamo.send(
     new PutItemCommand({ TableName: TABLE, Item: item, ConditionExpression: 'attribute_not_exists(keyHash)' }),

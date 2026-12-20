@@ -20,9 +20,10 @@ export function SignedIn() {
 
   useEffect(() => {
     const session = createAuthSession({
-      currentUser: import.meta.env.MODE === 'iphone'
-        ? () => connectedIphoneSession()?.currentUser() ?? getCurrentUser()
-        : getCurrentUser,
+      currentUser:
+        import.meta.env.MODE === 'iphone'
+          ? () => connectedIphoneSession()?.currentUser() ?? getCurrentUser()
+          : getCurrentUser,
       onState: (next) => {
         if (next === 'out') hideSplash()
         setState(next)
@@ -41,11 +42,21 @@ export function SignedIn() {
     const unlisten = Hub.listen('auth', ({ payload }) => {
       session.event(payload.event, payload.event === 'tokenRefresh_failure' ? payload.data?.error : undefined)
     })
-    const check = () => { void session.check() }
-    const visible = () => { if (document.visibilityState === 'visible') check() }
+    const check = () => {
+      void session.check()
+    }
+    const visible = () => {
+      if (document.visibilityState === 'visible') check()
+    }
     // Cognito credentials are shared across tabs; notice another tab removing its last signed-in user.
     const storage = (event: StorageEvent) => {
-      if (event.key === null || (event.key.startsWith('CognitoIdentityServiceProvider.') && event.key.endsWith('.LastAuthUser') && event.newValue === null)) check()
+      if (
+        event.key === null ||
+        (event.key.startsWith('CognitoIdentityServiceProvider.') &&
+          event.key.endsWith('.LastAuthUser') &&
+          event.newValue === null)
+      )
+        check()
     }
     window.addEventListener('online', check)
     window.addEventListener('storage', storage)
@@ -77,8 +88,12 @@ function SignInLoader() {
 
   useEffect(() => {
     let live = true
-    void loadSignInScreen().then((result) => { if (live) setLoaded({ attempt, result }) })
-    return () => { live = false }
+    void loadSignInScreen().then((result) => {
+      if (live) setLoaded({ attempt, result })
+    })
+    return () => {
+      live = false
+    }
   }, [attempt])
 
   const result = loaded?.attempt === attempt ? loaded.result : null
