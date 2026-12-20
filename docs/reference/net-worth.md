@@ -15,7 +15,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Green (`--nw-good`) when it's good news, an Asset up or a Debt paid down, red when not, muted when flat; none for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan).
 - Amounts show cents only when there are some (`formatMoney`), and totals keep theirs, so the figure, tiles and subtotals always add up exactly.
 - Dollar amounts appear only on this page: not on Today, in search results or in notifications
-- Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button beside + swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("▲ •••• (+1.5%) · since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
+- Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button beside `+` swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("▲ •••• (+1.5%) · since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
   - the Assets and Debts tiles, subtotals, row Balances and their 1-month changes ("•••• (1M)" in muted ink, read out as "1-month change hidden"),
   - the chart's gridline labels (`chartGeometry(…, { hidden })`) and readout (`pointLabel(…, hidden)`), and in the Account sheet the current Balance, the "This replaces…" hints and the Balance history.
 - The line, the Kind bar and its percentages, names, dates and Out of date marks stay, and a hidden figure isn't red when negative.
@@ -26,7 +26,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 
 ## Accounts and Balance history
 
-- See `AccountSheet` in `src/components/AccountSheet.tsx` for add and edit fields. Only write the Account when `accountChanged`. Initial Balance optional, date defaults to today, never future. Rhythm follows Kind until explicitly picked (Property starts at 6 months).
+- Tap `+` to open `AccountSheet`. See `src/components/AccountSheet.tsx` for add and edit fields. Only write the Account when `accountChanged`. Initial Balance optional, date defaults to today, never future. Rhythm follows Kind until explicitly picked (Property starts at 6 months).
 - A Balance on a day that already has one says "This replaces the Oct 1 balance of $X." first.
 - Changing the Kind says first that its whole history moves to the other group, and across Assets and Debts that past Net worth changes (`kindChangeWarning`; Save becomes "Move and save").
 - Balance history (`src/components/BalanceHistory.tsx`, in the Account sheet): the Account's Balances newest first (`balanceHistory`), the 5 newest then "Show all N balances": date, who recorded it ("You" or the agent, `recordedBy`) and the amount.
