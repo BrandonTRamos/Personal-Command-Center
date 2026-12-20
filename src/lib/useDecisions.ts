@@ -80,7 +80,7 @@ function useDecisions(day: string, demo?: Decision[]) {
       window.removeEventListener('offline', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: refresh questions on resume
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed refreshes questions immediately on reconnect instead of waiting for the next poll
   }, [demo, receive, resumed, session, since])
   return { questions, latest, receive, connected, session }
 }
@@ -214,7 +214,7 @@ export function useResponses(day: string, demo?: Decision[]) {
       }
     }
     for (const check of pending) if (!check.saving && !verifying.current.has(check)) void verify(check)
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: recheck pending answers when questions change
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a fresh questions list triggers another status check for answers left unconfirmed by a failed request
   }, [pending, connected, questions, finish, session])
 
   const pendingFor = (q: Decision) => pending.find((item) => decisionKey(item.question) === decisionKey(q))

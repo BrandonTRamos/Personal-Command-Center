@@ -35,7 +35,7 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     motion.addEventListener('change', sync)
     return () => motion.removeEventListener('change', sync)
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: resync dial animations when contacts change
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- open changes the number of SVG contacts whose animations must start in sync with the beam
   }, [open])
 
   return (

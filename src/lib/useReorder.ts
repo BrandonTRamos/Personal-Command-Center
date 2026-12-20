@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type HTMLAttributes, type TouchEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type TouchEvent } from 'react'
 import { dropIndex, moveItem, shiftFor } from './reorder'
 
 const HOLD_MS = 400
@@ -44,10 +44,10 @@ export function useReorder(ids: string[], onReorder: (ids: string[]) => void, en
     list.current = el
   }
 
-  const cancelHold = () => {
+  const cancelHold = useCallback(() => {
     if (hold.current) window.clearTimeout(hold.current.timer)
     hold.current = null
-  }
+  }, [])
 
   const follow = () => {
     const d = drag.current
@@ -123,8 +123,7 @@ export function useReorder(ids: string[], onReorder: (ids: string[]) => void, en
     if (d.to !== d.from) onReorder(moveItem(ids, d.from, d.to))
   }
 
-  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: keep hold cancellation tied to unmount
-  useEffect(() => () => cancelHold(), [])
+  useEffect(() => cancelHold, [cancelHold])
 
   const endTouch = () => {
     cancelHold()
