@@ -22,13 +22,17 @@ Notes-only: merge with the skip-build message (Deploy section of `AGENTS.md`). N
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Each file is pruned in its own commit
-- [ ] The pull request lists every removed passage with one of the three reasons, and for "repeats" names where the fact now lives
-- [ ] Every statement removed or corrected as out of date names the place in the code it was checked against
-- [ ] No rule, gotcha, reason for a choice, hard-won number, pointer to code, or security or public-repo note was removed
-- [ ] The pull request gives each file's size before and after
-- [ ] Each file is under about 15 KB, or was split by sub-area with the index table updated, or the pull request says why it stays larger
-- [ ] Every pointer to these files or their sections, from the index, other docs and code comments, still finds its target
-- [ ] The guard from ticket 07 passes, if it has landed
+- [x] Each file is pruned in its own commit
+- [x] The pull request lists every removed passage with one of the three reasons, and for "repeats" names where the fact now lives
+- [x] Every statement removed or corrected as out of date names the place in the code it was checked against
+- [x] No rule, gotcha, reason for a choice, hard-won number, pointer to code, or security or public-repo note was removed
+- [x] The pull request gives each file's size before and after
+- [x] Each file is under about 15 KB, or was split by sub-area with the index table updated, or the pull request says why it stays larger
+- [x] Every pointer to these files or their sections, from the index, other docs and code comments, still finds its target
+- [x] The guard from ticket 07 passes, if it has landed
+
+## Comments
+
+- 2026-12-20 — PR #134. The audit covers all twelve remaining guides, including the code and documentation pointers for removed material.
