@@ -35,4 +35,4 @@ Notes-only: merge with the skip-build message (Deploy section of `AGENTS.md`). N
 
 ## Comments
 
-- 2026-12-20 — PR #134. Tasks, Testing, App shell and Calendar are each under 15 KB. Testing is the largest at 14,995 bytes.
+- 2026-12-20 — PR #134. Tasks, Testing, App shell and Calendar are each under 15 KB. Testing is the largest at 14,910 bytes. Each non-merge pruning commit changed one file. Some files needed follow-up commits, and some merges resolved conflicts across files.
