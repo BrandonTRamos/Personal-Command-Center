@@ -35,35 +35,34 @@
 
 ## Vitest coverage
 
-- `npm test` runs Vitest (`vitest.config.ts`) over `src/**/*.test.ts`, `amplify/**/*.test.ts` and `scripts/**/*.test.ts`, next to the code they test:
+- `npm test` runs Vitest. See `vitest.config.ts` for discovery. Tests sit beside the code.
 - the iPhone and Web builds (each built for real: the iPhone build without a service worker, manifest, home-screen icons, or Refresh banner, with the live policy in its page, Capacitor's logging and notification handling off, and the native bridge and iPhone notifications switch; the Web build keeping them all, no policy in its page, no native code and no `iphone` anywhere, so every check for the iPhone build was folded away; the byte-for-byte comparison is by hand, docs/iphone/README.md),
 - what is sent to Apple (title, body, relative tap address `appleUrl`, tag, badge, the 15-minute expiry, nothing it wasn't given; tags over 64 bytes shortened the same way every time; the provider token signed, dated, cached for 40 min and cleared on `key-refused`; `appleConfig` accepting multiline/escaped/flattened/base64 PEM and treating placeholders as unset; Apple's answers in plain words; all 10 notification kinds compared between Apple push and web push; redaction of keys/tokens/addresses from errors),
-- the native bridge's notifications over its fake (`notifications.test.ts`, `bridgeState.test.ts`, `applePush.test.ts`: taps, `waitForBridge`, permission mapping, turning on, permission refused, failed save undone, server unreachable, lost registration restored, turning off and back on, local-only cleanup, sign-out partway),
-- reading production's configuration from the live site's scripts,
-- the deploy check before a signed iPhone build (the marker file, the backend unchanged across the range, the page and a rebuilt page matching),
-- the backend's Node.js version rule (on a made-up stack: older Node.js raised, Node.js 24, newer and Python left alone, raw, nested and later-made functions covered, nothing but the runtime changed) and the runtimes check's rules (listing a build's functions, those on an older Node.js, the differences between two builds),
+- Fake bridge tests in `src/native/` cover taps and `waitForBridge` (`notifications.test.ts`, `bridgeState.test.ts`) and registration (`applePush.test.ts`), including failed save rollback, lost registration, local cleanup and sign-out mid-operation.
+- See `scripts/iphone/productionOutputs.test.ts` for live script parsing and `scripts/iphone/deployed.test.ts` for signed-build gates, including backend changes across the full range.
+- `amplify/runtime/runtime.test.ts` covers Node.js 24 enforcement on synthetic stacks, including late and nested functions. Leave newer and non-Node runtimes alone. See `amplify/runtime/templates.test.ts` for build comparisons.
 
 ### Fidelity and Holdings
 
-- Fidelity's positions file (reading the made-up file: totals in cents, cash rows, no symbol, signs and `--`, a byte order mark, Windows line ends, columns in any order, pending activity, the day from the download line or the file name, no blank line after the table, the download line above it, refusals and flagged accounts),
-  - planning an upload (a linked Account moved to Property or Debt skipped, Fidelity's name refreshed on ignored and skipped links, linked, name-matched and New account rows, the Kind guess, a new Account's name and Kind, its name clashing with an open Account or another new row, Ignore remembered and left out of later uploads, a second upload needing no setup, what's offered, one Account per Fidelity account, a deleted Account's link, Closed and unreadable rows skipped, Not in this file, the change and its marks at the Large change edges, hidden amounts,
-  - the writes in order, an unchecked row keeping its link, saving them (`saveUpload`: the order, every row started at once, a failed Account, link or Holdings skipping the rest of its row, only saved Balances counted, the saved message), a renamed account, an older file and a second file for the same day;
-- an Account's link (open, Closed, none, never an ignored number) and its masked label, the removal wording, the next upload after a link is removed, Stop ignoring keeping the review's other choices),
-- Fidelity link rows, Holdings (whether a record counts: no Balance, another recorder, a different amount; the Account sheet's list: newest counting day, order, shares, gains, updated since, hidden amounts; which changes remove them and the warnings; the newest set per Account; reading and saving records; each upload row's record and a second file replacing it; `record_balance` deleting a file Balance's record even when that delete fails),
-- the reserved "Fidelity file" agent name,
+- `src/lib/fidelityFile.test.ts` uses made-up positions. Check cents, encoding, download date fallback, unusual footer placement and flagged accounts.
+- `src/lib/fidelityUpload.test.ts` covers matching, Kind guesses, name collisions, one-to-one links and Large change boundaries. Skip Closed, unreadable, Property and Debt rows. Refresh names even on ignored and skipped links. Remember Ignore and respect hidden amounts.
+- See `saveUpload` in `src/lib/fidelitySave.test.ts`. Rows start together, writes within a row run in order and stop on failure. Count only saved Balances. Unchecked rows retain links. Test older and same-day files too.
+- `src/lib/fidelityLinks.test.ts` covers masked links and reimport after removal. Never show an ignored number. Stop ignoring must preserve other review choices.
+- `src/lib/holdings.test.ts` covers the newest qualifying set per Account, visibility and removal warnings. A missing Balance, different recorder or amount invalidates the record. See `src/lib/netWorthRows.test.ts` for storage and `src/lib/fidelityUpload.test.ts` for same-day replacement.
+- Keep the reserved “Fidelity file” agent name. Check `record_balance` cleanup even when deletion fails (`amplify/functions/mcp/server.test.ts`).
 
 ### More and global search
 
-- the phone's More hub (each tile's line and badge, fallbacks with nothing saved, the AWS card's tone, no dollar sign or Balance on the Net worth tile), the More utility card's wording (push state, `pushRowLabel`; calendar sync, `syncRowLabel`),
-- global search (matching, ranking, sections, one result per event series and house job, Net worth offered as a page only),
+- `src/lib/moreHub.test.ts` checks tile fallbacks and `pushRowLabel`. See `src/lib/events.test.ts` for `syncRowLabel`. Never expose amounts on the Net worth tile.
+- `src/lib/search.test.ts` covers ranking and deduplication (one per event series or Job). Offer Net worth only as a page.
 
 ### Net worth and agent permissions
 
-- Net worth (Account checks and duplicate names, amount parsing and its refusals, one Balance per Account per day, the Balance on a day, Assets minus Debts, groups, subtotals and Kind shares, the updated line, the Kind-change warning, money formatting;
-  - update rhythms, Out of date at each rhythm's boundary, the needs-updating count and row wording, the monthly reminder offer and its task;
-  - over time: chart points per period incl. no jump for a late Account with a backdated Balance and clamping to a configured History start date (carrying forward earlier Balances, period switching, all Balances after start date, today/future start date degrading cleanly, closing days),
-  - Net worth settings (`netWorthSettings.test.ts`: default `2026-11-27`, cleared `null`, validation, `saveNetWorthSettingsRow`, labels and empty-chart messages), the change line and its missing percentage, gridlines and point placement, the readout; the Balance history and correcting an entry;
-  - Closed Accounts: counting as nothing from the closing day and not before, a level rollover, Balances on or after the closing day refused, never Out of date, names reused, reopening refused on a clash, the closing-date checks, the Closed list and the delete wording;
+- `src/lib/netWorth.test.ts` covers validation, one Balance per Account per day, Assets minus Debts, Kind changes and formatting.
+- `src/lib/netWorthOutOfDate.test.ts` covers rhythm boundaries and monthly reminder tasks.
+- `src/lib/netWorthChart.test.ts` covers period changes, closing days and History start. Carry earlier Balances forward, avoid jumps for backdated Accounts and handle today or future starts.
+- `src/lib/netWorthSettings.test.ts` covers `saveNetWorthSettingsRow`, validation and empty charts. Distinguish default `2026-11-27` from cleared `null`.
+- `src/lib/netWorthClosed.test.ts` covers zero value and refused Balances from closing day, level rollovers, exemption from stale counts, name reuse and clashes on reopening.
   - hiding amounts: dots for amounts, the change line, readout and gridlines, the remembered choice with blocked storage, the button's label;
   - a Balance on a Closed Account; the swing check at its 25% and $1,000 edges, against the next later Balance, confirm, and no check with none, against zero or for Brandon),
 - the `record_balance` tool (the list with no amount anywhere in it, by id and by name, today by default, replaced, each refusal, no Account changes, the confirm path, its permission off by default),
@@ -80,13 +79,11 @@
 - orders (checks and status words, grouping, arrival wording and lateness, tracking links, duplicates),
 - Home facts (checks, area spelling, duplicates, grouping, a Job's facts),
 - Vendors (checks, phone and email shape, duplicate names, order, call and email links, the removal message),
-- waiting on in House (who and follow-up day on a Job's open occurrence, kept start, back to open, refused when archived or Booked or for a bad date, Booked ending it, the next occurrence starting open in both successor branches, off Today and Tasks until the follow-up day incl. a Job with no due date, still in House Upcoming, the follow-up push),
-- booking (To book on DIY and Pro Jobs, Booked with or without To book, past dates and missing times refused, waiting ended, who last changed it, Clear keeping the date, archived refused, Postpone and a new date in the job sheet clearing it, completion ending it with the booked-Vendor default and a clean next occurrence in both successor branches, Vendor removal keeping the state, `postpone_house` reporting it, a Booked Job's row not offered Waiting and the row's wait action refusing it while it stays on Today),
-- Service details (cost, notes and name rules, the form, completing with them in one write, the who-did-it default, editing later on any completed entry without touching the open occurrence, refusals, kept after the Vendor is removed, not carried on, Undo),
-- the booking agent tool (`book_house` To book with waiting on in one write, Booked, clear, the agent recorded and cleared by an app change, refusals; `booking` and `waiting` on `get_house` for an older key),
-- the Service details agent tools (`house_action` complete with details and with the default, a Vendor id or a name, refused with other actions and for an unknown Vendor; `record_house_service` changing only given fields, clearing with null, on last-done entries and archived Jobs, refusing an open occurrence or unknown id; `service` on `get_house` history entries),
-- a Job's usual Vendor (saved, carried to the next occurrence with and without a repeat rule, set by job or occurrence id, locked while archived, the Jobs using a Vendor, and removing a Vendor clearing it from open occurrences only, keeping a concurrent edit and going past a failed row),
-- the Vendor agent tools (`save_vendor` add, edit, clear a field, remove clearing its Jobs, setting and clearing the usual Vendor of listed Jobs, refusals incl. unknown or archived Jobs and duplicates; Vendors in `get_home_profile`; the usual Vendor in `get_house` for an older key),
+- See `src/lib/maintenance.test.ts` and `src/lib/maintenanceMutation.test.ts` for waiting and both successor paths. Preserve waiting start. Follow-ups resurface even undated Jobs and trigger push. House Upcoming keeps them visible.
+- `src/lib/booking.test.ts` covers booking rules. Booked excludes waiting, even via row actions, and stays on Today when due. Booking ends waiting, clearing keeps the date, postponing clears booking and removing a Vendor preserves booking.
+- `src/lib/serviceDetails.test.ts` covers form rules. Complete in one write with the booked Vendor default. Preserve history after Vendor removal. Editing history must leave the open occurrence alone. Check Undo and clean successors.
+- `amplify/functions/mcp/house.test.ts` covers `book_house` (To book with waiting in one write, app changes clear agent attribution), `house_action` (details only on completion), `record_house_service` (partial edits, null clears, completed entries even on archived Jobs) and `save_vendor`. Check older keys with `get_house` and Vendors in `get_home_profile`.
+- See `src/lib/maintenanceMutation.test.ts` and `src/lib/maintenanceStore.test.ts` for usual Vendor inheritance with or without repeats, archived locks and removal. Clear only open occurrences, preserve concurrent changes and continue after a failed row.
 
 ### Notifications and sign-in
 
@@ -106,17 +103,15 @@
   - category tabs, the phone's pills (`briefingCategoryTabs`: All without the hero, categories with it, unread counts leaving it out), the hero (`featuredBriefing`, `heroLabels`),
   - previews (`briefingPreview`: deck, read time, entities, the title-heading skip, unclosed heads, links and spans kept apart, templates, attributes holding ">", and 350 KB of unclosed tags read quickly), and reads (one or all at once) and deletes kept or undone offline),
 - event mapping, link detection,
-- the AWS page (instance mapping and diffs, control tag and Elastic IP, control checks and errors, last action and confirmations, Amplify app mapping, production branch, deploy states, timing and sorting, cost days and forecast, periods, service breakdown, chart bars, costs by project: tag parsing, reconciliation, labels, per-project views, legacy rows and saved copies, forecast isolation).
+- See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
 
 ## Checks and test configuration
 
-- Every pull request runs lint, `npm test`, both type checks and the functions' runtimes check (`.github/workflows/ci.yml`, required to merge; see `deploy.md`).
-- Amplify runs `npm test` again before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
+- See `deploy.md` for required pull request checks (`.github/workflows/ci.yml`) and `AGENTS.md` Deploy for the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Run from a demo checkout as described in `.scratch/radar-redesign/evidence/05/README.md`.
 - `npm run test:browser` checks hostile briefing markup and the real iframe under hosting CSP, including allowed interactivity/resources and blocked network/app access.
 - Install Chromium using Playwright or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 - Fixtures make no AWS calls.
-- Tests run in America/New_York (set in `vitest.config.ts`); write times for that zone.
-- Only pure modules are tested; keep logic out of hooks and components so it stays testable (hooks import `backend.ts`, which needs Vite's `import.meta.glob`).
+- Follow `AGENTS.md` Conventions for test times (`vitest.config.ts`) and pure modules. Hooks need Vite through `backend.ts` and `import.meta.glob`.
 - `rrule` is inlined in the test config because Node's ESM loader picks its CommonJS build.
