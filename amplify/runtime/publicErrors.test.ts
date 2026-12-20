@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { decisionWriteError, keyCreationError, outlookFetchError } from './publicErrors'
+import { decisionWriteError, keyCreationCategory, keyCreationError, outlookFetchError } from './publicErrors'
 
 it.each(['TypeError', 'TimeoutError', 'AbortError'])('keeps only the Outlook fetch category %s', (name) => {
   const failure = Object.assign(new Error('https://example.invalid/private.ics'), { name })
@@ -32,4 +32,34 @@ it('reports a failed decision write with a fixed message and cause', () => {
   const error = decisionWriteError()
   expect(error.message).toBe('Could not save the response')
   expect(error.cause).toBe('Decision update failed')
+})
+
+it('discards private key failure names, messages, records and causes', () => {
+  const failure = Object.assign(new Error('private message', { cause: new Error('private cause') }), {
+    name: 'AccessDeniedException-private',
+    data: 'private record',
+  })
+  expect(keyCreationCategory(failure)).toBe('unknown error')
+  expect(keyCreationCategory({ name: 'AccessDeniedException' })).toBe('unknown error')
+})
+
+it.each([
+  'AccessDeniedException',
+  'ThrottlingException',
+  'ProvisionedThroughputExceededException',
+  'ResourceNotFoundException',
+  'LimitExceededException',
+  'ItemCollectionSizeLimitExceededException',
+  'RequestLimitExceeded',
+  'InternalServerError',
+  'ServiceUnavailable',
+  'ValidationException',
+  'ConditionalCheckFailedException',
+  'TimeoutError',
+])('logs only the approved key creation category %s', (name) => {
+  const failure = Object.assign(new Error('private message', { cause: 'private cause' }), {
+    name,
+    data: 'private record',
+  })
+  expect(keyCreationCategory(failure)).toBe(name)
 })

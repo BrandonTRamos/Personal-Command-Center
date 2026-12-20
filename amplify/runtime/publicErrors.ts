@@ -12,3 +12,23 @@ export function keyCreationError(): Error {
 export function decisionWriteError(): Error {
   return new Error('Could not save the response', { cause: 'Decision update failed' })
 }
+
+const keyCreationCategories = new Set([
+  'AccessDeniedException',
+  'ThrottlingException',
+  'ProvisionedThroughputExceededException',
+  'ResourceNotFoundException',
+  'LimitExceededException',
+  'ItemCollectionSizeLimitExceededException',
+  'RequestLimitExceeded',
+  'InternalServerError',
+  'ServiceUnavailable',
+  'ValidationException',
+  'ConditionalCheckFailedException',
+  'TimeoutError',
+])
+
+export function keyCreationCategory(error: unknown): string {
+  const name = error instanceof Error ? error.name : undefined
+  return name && keyCreationCategories.has(name) ? name : 'unknown error'
+}
