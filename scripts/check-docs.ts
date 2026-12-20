@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { docViolations } from './doc-limits'
+import { docViolations } from './doc-limits.ts'
 
 const directory = 'docs/reference'
 const references: Record<string, string> = {}
