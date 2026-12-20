@@ -16,10 +16,14 @@ Notes-only: merge with the skip-build message (Deploy section of `AGENTS.md`). N
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No line in these files is over 600 characters, or the pull request names each one that is and why (a table row, a long link)
-- [ ] The comparison script reports no difference for any of these files, and its output is in the pull request
-- [ ] The pull request lists every sub-heading added
-- [ ] A pointer from another doc or from the index to a section of these files still finds it
-- [ ] The pull request changes only these files
+- [x] No line in these files is over 600 characters, or the pull request names each one that is and why (a table row, a long link)
+- [x] The comparison script reports no difference for any of these files, and its output is in the pull request
+- [x] The pull request lists every sub-heading added
+- [x] A pointer from another doc or from the index to a section of these files still finds it
+- [x] The pull request changes only these files
+
+## Comments
+
+- 2026-12-20 — Fixed in PR #132 (`4662854`, [skip-cd]) alongside ticket 05. The combined PR changed only the 18 reference guides. All 14 guides in this ticket passed the text and rendered comparisons. Headings stayed unchanged. The longest line was 575 characters.

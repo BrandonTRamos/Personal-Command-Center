@@ -16,18 +16,22 @@ Land it when no other pull request is open. It touches app and backend code, so 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The formatter is a development dependency pinned to an exact version, and the lockfile diff only adds entries
-- [ ] One script formats in place and one only checks; both cover the app, the backend, the scripts and the root config files, and skip Markdown, HTML, the iPhone project, the lockfile, generated files and third-party code
-- [ ] The settings are single quotes, no semicolons and lines up to 120 characters, with everything else at the default
-- [ ] The `Checks` job runs the format check on every pull request, with no path filter and no secret
-- [ ] A throwaway commit with one unformatted line turned `Checks` red on the pull request, and was then removed
-- [ ] The reformat is a single commit containing only the formatter's output
-- [ ] A blame-ignore file at the repo root names that commit, and GitHub's blame view skips it after the merge
-- [ ] The Web and iPhone builds before and after the reformat were compared, and the pull request shows they match or explains every difference
-- [ ] The tests, lint, both type checks, the functions' runtimes check and both builds pass with no test edited by hand
-- [ ] The index's "before saying a change is done" rule names the format command; the readme's Checks section, the testing and deploy reference docs and the GitHub Actions entry in the interactive architecture diagram describe the new check
-- [ ] The deploy reference doc has the recipe for bringing a branch started before the reformat up to date
-- [ ] The changelog has a plain-language "Behind the scenes" line
-- [ ] The production deploy that the merge starts succeeded
+- [x] The formatter is a development dependency pinned to an exact version, and the lockfile diff only adds entries
+- [x] One script formats in place and one only checks; both cover the app, the backend, the scripts and the root config files, and skip Markdown, HTML, the iPhone project, the lockfile, generated files and third-party code
+- [x] The settings are single quotes, no semicolons and lines up to 120 characters, with everything else at the default
+- [x] The `Checks` job runs the format check on every pull request, with no path filter and no secret
+- [x] A throwaway commit with one unformatted line turned `Checks` red on the pull request, and was then removed
+- [x] The reformat is a single commit containing only the formatter's output
+- [x] A blame-ignore file at the repo root names that commit, and GitHub's blame view skips it after the merge
+- [x] The Web and iPhone builds before and after the reformat were compared, and the pull request shows they match or explains every difference
+- [x] The tests, lint, both type checks, the functions' runtimes check and both builds pass with no test edited by hand
+- [x] The index's "before saying a change is done" rule names the format command; the readme's Checks section, the testing and deploy reference docs and the GitHub Actions entry in the interactive architecture diagram describe the new check
+- [x] The deploy reference doc has the recipe for bringing a branch started before the reformat up to date
+- [x] The changelog has a plain-language "Behind the scenes" line
+- [x] The production deploy that the merge starts succeeded
+
+## Comments
+
+- 2026-12-20 — Fixed in PR #129 (`0316159`). Checks caught the unformatted line in run 50679270928. The throwaway commit was removed. GitHub blame skipped the formatting commit. Amplify job 174 succeeded and the live build matched the merge.
