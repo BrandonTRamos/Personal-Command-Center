@@ -8,9 +8,10 @@ const inventory = () => ({
     if (region === 'unavailable') throw new Error('Offline')
     return [row('same'), row('changed', region, 2), row('new')]
   },
-  list: async (token?: string) => token
-    ? { data: [row('same'), row('changed'), row('gone'), row('keep', 'unavailable')] }
-    : { data: [], nextToken: 'next' },
+  list: async (token?: string) =>
+    token
+      ? { data: [row('same'), row('changed'), row('gone'), row('keep', 'unavailable')] }
+      : { data: [], nextToken: 'next' },
   read: (item: ReturnType<typeof row>) => item,
   same: (a: ReturnType<typeof row>, b: ReturnType<typeof row>) => a.version === b.version,
   save: vi.fn(async () => {}),
@@ -23,7 +24,10 @@ it('reads past empty pages and updates only the regions that answered', async ()
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
   try {
     expect(await sweep(Promise.resolve(['ready', 'unavailable']), data)).toEqual(['unavailable'])
-    expect(data.save.mock.calls).toEqual([[row('new'), false], [row('changed', 'ready', 2), true]])
+    expect(data.save.mock.calls).toEqual([
+      [row('new'), false],
+      [row('changed', 'ready', 2), true],
+    ])
     expect(data.remove).toHaveBeenCalledExactlyOnceWith('gone')
   } finally {
     log.mockRestore()
@@ -33,7 +37,7 @@ it('reads past empty pages and updates only the regions that answered', async ()
 
 it('never starts writes from a partial inventory', async () => {
   const data = inventory()
-  const list = async (token?: string) => token ? { data: [], errors: [{ message: 'Offline' }] } : data.list()
+  const list = async (token?: string) => (token ? { data: [], errors: [{ message: 'Offline' }] } : data.list())
   await expect(sweep(Promise.resolve(['ready']), { ...data, list })).rejects.toThrow('Offline')
   expect(data.save).not.toHaveBeenCalled()
   expect(data.remove).not.toHaveBeenCalled()

@@ -6,8 +6,14 @@ import { isWaiting, WAITING_ON_MAX, waitingFor } from '../lib/waiting'
 import { StopwatchIcon } from './Icons'
 
 type FieldsProps = {
-  id: string; task: Task; now: Date; on: string; onOn: (on: string) => void
-  followUp: string; onFollowUp: (followUp: string) => void; autoFocus?: boolean
+  id: string
+  task: Task
+  now: Date
+  on: string
+  onOn: (on: string) => void
+  followUp: string
+  onFollowUp: (followUp: string) => void
+  autoFocus?: boolean
 }
 
 export function WaitingFields({ id, task, now, on, onOn, followUp, onFollowUp, autoFocus }: FieldsProps) {
@@ -15,16 +21,31 @@ export function WaitingFields({ id, task, now, on, onOn, followUp, onFollowUp, a
     <>
       <label className="field-label">
         Waiting on
-        <input className="field" type="text" placeholder="Who or what, e.g. Mike (optional)"
-          maxLength={WAITING_ON_MAX} value={on} autoFocus={autoFocus} onChange={e => onOn(e.target.value)} />
+        <input
+          className="field"
+          type="text"
+          placeholder="Who or what, e.g. Mike (optional)"
+          maxLength={WAITING_ON_MAX}
+          value={on}
+          autoFocus={autoFocus}
+          onChange={(e) => onOn(e.target.value)}
+        />
         {task.waitingSince && <span className="field-hint">Waiting {waitingFor(task.waitingSince, now)}.</span>}
       </label>
       <div className="field-label">
         <label htmlFor={`${id}-follow-up`}>Follow up</label>
         <div className="qa-due">
-          <input id={`${id}-follow-up`} className="field" type="date" value={followUp}
-            onChange={e => onFollowUp(e.target.value)} onClick={e => e.currentTarget.showPicker?.()} />
-          <button type="button" className="btn qa-nodate" aria-pressed={followUp === ''} onClick={() => onFollowUp('')}>None</button>
+          <input
+            id={`${id}-follow-up`}
+            className="field"
+            type="date"
+            value={followUp}
+            onChange={(e) => onFollowUp(e.target.value)}
+            onClick={(e) => e.currentTarget.showPicker?.()}
+          />
+          <button type="button" className="btn qa-nodate" aria-pressed={followUp === ''} onClick={() => onFollowUp('')}>
+            None
+          </button>
         </div>
         <span className="field-hint">
           {followUp
@@ -46,7 +67,10 @@ export function WaitingButton({ task, onOpen }: { task: Task; onOpen: () => void
       data-on={waiting}
       aria-label={waiting ? `Waiting details: ${task.title}` : `Move to Waiting: ${task.title}`}
       title={waiting ? 'Waiting details' : 'Waiting on someone'}
-      onClick={e => { e.stopPropagation(); onOpen() }}
+      onClick={(e) => {
+        e.stopPropagation()
+        onOpen()
+      }}
     >
       <StopwatchIcon size={18} />
     </button>
@@ -59,7 +83,11 @@ export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
   const waiting = isWaiting(task)
   const [on, setOn] = useState(task.waitingOn ?? '')
   const [followUp, setFollowUp] = useState(task.followUp ?? '')
-  const submit = (e: SubmitEvent<HTMLFormElement>) => { e.preventDefault(); onSave(task.id, { on, followUp: followUp || null }); onClose() }
+  const submit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    onSave(task.id, { on, followUp: followUp || null })
+    onClose()
+  }
 
   return (
     <Sheet label={`Waiting: ${task.title}`} onClose={onClose} className="task-sheet" onSubmit={submit}>
@@ -67,12 +95,36 @@ export function WaitingSheet({ task, now, onSave, onClose }: SheetProps) {
         <h2>{waiting ? 'Waiting' : 'Move to Waiting'}</h2>
         <div className="muted-13">{task.title}</div>
       </div>
-      <WaitingFields id="waiting" task={task} now={now} on={on} onOn={setOn} followUp={followUp} onFollowUp={setFollowUp} autoFocus={!waiting} />
+      <WaitingFields
+        id="waiting"
+        task={task}
+        now={now}
+        on={on}
+        onOn={setOn}
+        followUp={followUp}
+        onFollowUp={setFollowUp}
+        autoFocus={!waiting}
+      />
       <div className="sheet-actions">
-        {waiting
-          ? <button type="button" className="btn" onClick={() => { onSave(task.id, null); onClose() }}>Back to open</button>
-          : <button type="button" className="btn" onClick={onClose}>Cancel</button>}
-        <button type="submit" className="btn primary">{waiting ? 'Save' : 'Move to Waiting'}</button>
+        {waiting ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              onSave(task.id, null)
+              onClose()
+            }}
+          >
+            Back to open
+          </button>
+        ) : (
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+        )}
+        <button type="submit" className="btn primary">
+          {waiting ? 'Save' : 'Move to Waiting'}
+        </button>
       </div>
     </Sheet>
   )

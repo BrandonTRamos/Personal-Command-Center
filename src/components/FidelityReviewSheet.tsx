@@ -3,9 +3,24 @@ import type { Account, Balance, FidelityLink } from '../data/types'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import { maskNumber, type FidelityFile } from '../lib/fidelityFile'
 import {
-  checkUploadDay, choose, editNew, initialChoices, LINKABLE_KINDS, offeredAccounts, planUpload,
-  reviewErrors, reviewHoldings, rowView, toggle, uploadWrites,
-  type Choices, type Destination, type PlannedRow, type UploadContext, type UploadPlan, type UploadWrite,
+  checkUploadDay,
+  choose,
+  editNew,
+  initialChoices,
+  LINKABLE_KINDS,
+  offeredAccounts,
+  planUpload,
+  reviewErrors,
+  reviewHoldings,
+  rowView,
+  toggle,
+  uploadWrites,
+  type Choices,
+  type Destination,
+  type PlannedRow,
+  type UploadContext,
+  type UploadPlan,
+  type UploadWrite,
 } from '../lib/fidelityUpload'
 import { isKind, kindLabel } from '../lib/netWorth'
 import { Sheet, SaveActions } from './Sheet'
@@ -13,17 +28,38 @@ import { ChevronRightIcon } from './Icons'
 import { Money } from './Money'
 
 type Props = {
-  file: FidelityFile; accounts: Account[]; balances: Balance[]; links: FidelityLink[]; today: string; hidden: boolean
-  onSave: (writes: UploadWrite[], day: string) => void; onStopIgnoring: (link: FidelityLink) => void; onClose: () => void
+  file: FidelityFile
+  accounts: Account[]
+  balances: Balance[]
+  links: FidelityLink[]
+  today: string
+  hidden: boolean
+  onSave: (writes: UploadWrite[], day: string) => void
+  onStopIgnoring: (link: FidelityLink) => void
+  onClose: () => void
 }
 
-const dayTitle = (day: string, today: string) => `${weekdayShort(fromISODate(day))}, ${monthDay(fromISODate(day))}${day.slice(0, 4) === today.slice(0, 4) ? '' : `, ${day.slice(0, 4)}`}`
+const dayTitle = (day: string, today: string) =>
+  `${weekdayShort(fromISODate(day))}, ${monthDay(fromISODate(day))}${day.slice(0, 4) === today.slice(0, 4) ? '' : `, ${day.slice(0, 4)}`}`
 
-export function FidelityReviewSheet({ file, accounts, balances, links, today, hidden, onSave, onStopIgnoring, onClose }: Props) {
+export function FidelityReviewSheet({
+  file,
+  accounts,
+  balances,
+  links,
+  today,
+  hidden,
+  onSave,
+  onStopIgnoring,
+  onClose,
+}: Props) {
   const id = useId()
   const [typedDay, setTypedDay] = useState('')
   const dayCheck = checkUploadDay(file.day ?? typedDay, today)
-  const context: UploadContext = useMemo(() => ({ accounts, balances, links, today }), [accounts, balances, links, today])
+  const context: UploadContext = useMemo(
+    () => ({ accounts, balances, links, today }),
+    [accounts, balances, links, today],
+  )
   const day = dayCheck.ok ? dayCheck.day : null
   const plan = useMemo(() => (day ? planUpload(file, day, context) : null), [file, day, context])
   const [picked, setPicked] = useState<Choices | null>(null)
@@ -40,23 +76,44 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
   return (
     <Sheet label="Import from Fidelity" onClose={onClose} className="fidelity-review" onSubmit={submit} noValidate>
       <h2>Import from Fidelity</h2>
-      {file.day ? <p className="fr-day">Balances for {dayTitle(file.day, today)}</p> : (
-        <label className="field-label" htmlFor={`${id}-day`}>Balances for
-          <input id={`${id}-day`} className="field" type="date" max={today} value={typedDay} onChange={(e) => setTypedDay(e.target.value)} />
+      {file.day ? (
+        <p className="fr-day">Balances for {dayTitle(file.day, today)}</p>
+      ) : (
+        <label className="field-label" htmlFor={`${id}-day`}>
+          Balances for
+          <input
+            id={`${id}-day`}
+            className="field"
+            type="date"
+            max={today}
+            value={typedDay}
+            onChange={(e) => setTypedDay(e.target.value)}
+          />
           <span className="field-hint">The file doesn’t say when it was downloaded. Pick that day.</span>
         </label>
       )}
-      {!dayCheck.ok && (typedDay || file.day) && <p className="field-hint account-error" role="alert">{dayCheck.error}</p>}
+      {!dayCheck.ok && (typedDay || file.day) && (
+        <p className="field-hint account-error" role="alert">
+          {dayCheck.error}
+        </p>
+      )}
 
       {plan && (
         <>
           {plan.rows.length > 0 && (
             <ul className="fr-rows" aria-label="Fidelity accounts">
               {plan.rows.map((row) => (
-                <ReviewRow key={row.fidelity.number} row={row} plan={plan} choices={choices} context={context} hidden={hidden}
+                <ReviewRow
+                  key={row.fidelity.number}
+                  row={row}
+                  plan={plan}
+                  choices={choices}
+                  context={context}
+                  hidden={hidden}
                   onChoose={(dest) => setPicked(choose(plan, choices, row.fidelity.number, dest, context))}
                   onEdit={(change) => setPicked(editNew(choices, row.fidelity.number, change))}
-                  onToggle={(checked) => setPicked(toggle(choices, row.fidelity.number, checked))} />
+                  onToggle={(checked) => setPicked(toggle(choices, row.fidelity.number, checked))}
+                />
               ))}
             </ul>
           )}
@@ -67,7 +124,9 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
                 {plan.skipped.map(({ fidelity, reason }) => (
                   <li key={fidelity.number}>
                     <span className="fr-row-name">{fidelity.name}</span>
-                    <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)} · {reason}</span>
+                    <span className="fr-row-meta">
+                      Fidelity {maskNumber(fidelity.number)} · {reason}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -78,7 +137,11 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
               <h3 className="fr-section-head">Not in this file</h3>
               <p className="field-hint">These stay as they are.</p>
               <ul className="fr-plain-list">
-                {plan.notInFile.map((a) => <li key={a.id}><span className="fr-row-name">{a.name}</span></li>)}
+                {plan.notInFile.map((a) => (
+                  <li key={a.id}>
+                    <span className="fr-row-name">{a.name}</span>
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -96,7 +159,12 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
                         <span className="fr-row-meta">Fidelity {maskNumber(fidelity.number)}</span>
                       </span>
                       {link && (
-                        <button type="button" className="btn fr-unignore" aria-label={`Stop ignoring ${fidelity.name} (${maskNumber(fidelity.number)})`} onClick={() => onStopIgnoring(link)}>
+                        <button
+                          type="button"
+                          className="btn fr-unignore"
+                          aria-label={`Stop ignoring ${fidelity.name} (${maskNumber(fidelity.number)})`}
+                          onClick={() => onStopIgnoring(link)}
+                        >
                           Stop ignoring
                         </button>
                       )}
@@ -118,11 +186,30 @@ export function FidelityReviewSheet({ file, accounts, balances, links, today, hi
 
 const pickValue = (choice: Choices[string]) => (choice.to === 'account' ? `account:${choice.accountId}` : choice.to)
 const destinationOf = (value: string): Destination =>
-  value.startsWith('account:') ? { to: 'account', accountId: value.slice(8) } : value === 'ignore' ? { to: 'ignore' } : { to: 'new' }
+  value.startsWith('account:')
+    ? { to: 'account', accountId: value.slice(8) }
+    : value === 'ignore'
+      ? { to: 'ignore' }
+      : { to: 'new' }
 
-function ReviewRow({ row, plan, choices, context, hidden, onChoose, onEdit, onToggle }: {
-  row: PlannedRow; plan: UploadPlan; choices: Choices; context: UploadContext; hidden: boolean
-  onChoose: (destination: Destination) => void; onEdit: (change: { name?: string; kind?: Account['kind'] }) => void; onToggle: (checked: boolean) => void
+function ReviewRow({
+  row,
+  plan,
+  choices,
+  context,
+  hidden,
+  onChoose,
+  onEdit,
+  onToggle,
+}: {
+  row: PlannedRow
+  plan: UploadPlan
+  choices: Choices
+  context: UploadContext
+  hidden: boolean
+  onChoose: (destination: Destination) => void
+  onEdit: (change: { name?: string; kind?: Account['kind'] }) => void
+  onToggle: (checked: boolean) => void
 }) {
   const id = useId()
   const { number, name, holdings } = row.fidelity
@@ -133,21 +220,43 @@ function ReviewRow({ row, plan, choices, context, hidden, onChoose, onEdit, onTo
   return (
     <li className="fr-row" data-checked={choice.checked}>
       <div className="fr-row-main">
-        <input type="checkbox" className="fr-check" checked={choice.checked} disabled={choice.to === 'ignore'}
-          aria-label={`Save ${name} (${maskNumber(number)})`} onChange={(e) => onToggle(e.target.checked)} />
+        <input
+          type="checkbox"
+          className="fr-check"
+          checked={choice.checked}
+          disabled={choice.to === 'ignore'}
+          aria-label={`Save ${name} (${maskNumber(number)})`}
+          onChange={(e) => onToggle(e.target.checked)}
+        />
         <span className="fr-row-text">
           <span className="fr-row-name">{name}</span>
           <span className="fr-row-meta">Fidelity {maskNumber(number)}</span>
         </span>
-        <span className="fr-row-amount"><Money amount={row.fidelity.total} hidden={hidden} /></span>
+        <span className="fr-row-amount">
+          <Money amount={row.fidelity.total} hidden={hidden} />
+        </span>
       </div>
-      {row.linked ? <p className="fr-goes">Goes to <strong>{row.linked.name}</strong></p> : (
-        <label className="fr-goes fr-goes-pick" htmlFor={`${id}-to`}>Goes to
-          <select id={`${id}-to`} className="field" value={pickValue(choice)} onChange={(e) => onChoose(destinationOf(e.target.value))}>
+      {row.linked ? (
+        <p className="fr-goes">
+          Goes to <strong>{row.linked.name}</strong>
+        </p>
+      ) : (
+        <label className="fr-goes fr-goes-pick" htmlFor={`${id}-to`}>
+          Goes to
+          <select
+            id={`${id}-to`}
+            className="field"
+            value={pickValue(choice)}
+            onChange={(e) => onChoose(destinationOf(e.target.value))}
+          >
             <option value="new">New account</option>
             {offered.length > 0 && (
               <optgroup label="Your accounts">
-                {offered.map((a) => <option key={a.id} value={`account:${a.id}`}>{a.name}</option>)}
+                {offered.map((a) => (
+                  <option key={a.id} value={`account:${a.id}`}>
+                    {a.name}
+                  </option>
+                ))}
               </optgroup>
             )}
             <option value="ignore">Ignore</option>
@@ -156,31 +265,65 @@ function ReviewRow({ row, plan, choices, context, hidden, onChoose, onEdit, onTo
       )}
       {choice.to === 'new' && (
         <div className="fr-new">
-          <label className="field-label" htmlFor={`${id}-name`}>Name
-            <input id={`${id}-name`} className="field" value={choice.name} maxLength={100}
-              aria-invalid={!!view.error} aria-describedby={view.error ? `${id}-error` : undefined} onChange={(e) => onEdit({ name: e.target.value })} />
+          <label className="field-label" htmlFor={`${id}-name`}>
+            Name
+            <input
+              id={`${id}-name`}
+              className="field"
+              value={choice.name}
+              maxLength={100}
+              aria-invalid={!!view.error}
+              aria-describedby={view.error ? `${id}-error` : undefined}
+              onChange={(e) => onEdit({ name: e.target.value })}
+            />
           </label>
-          <label className="field-label" htmlFor={`${id}-kind`}>Kind
-            <select id={`${id}-kind`} className="field" value={choice.kind} onChange={(e) => isKind(e.target.value) && onEdit({ kind: e.target.value })}>
-              {LINKABLE_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
+          <label className="field-label" htmlFor={`${id}-kind`}>
+            Kind
+            <select
+              id={`${id}-kind`}
+              className="field"
+              value={choice.kind}
+              onChange={(e) => isKind(e.target.value) && onEdit({ kind: e.target.value })}
+            >
+              {LINKABLE_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {kindLabel(k)}
+                </option>
+              ))}
             </select>
           </label>
           <span className="field-hint">Held at Fidelity. Made when you save.</span>
         </div>
       )}
-      {view.error && <p id={`${id}-error`} className="fr-mark account-error" role="alert">{view.error}</p>}
+      {view.error && (
+        <p id={`${id}-error`} className="fr-mark account-error" role="alert">
+          {view.error}
+        </p>
+      )}
       {choice.to === 'ignore' && <p className="fr-mark">Left out of this and every later upload.</p>}
-      {view.change && <p className="fr-change">{view.change}{view.largeChange && <span className="fr-flag">Large change</span>}</p>}
+      {view.change && (
+        <p className="fr-change">
+          {view.change}
+          {view.largeChange && <span className="fr-flag">Large change</span>}
+        </p>
+      )}
       {view.replacesText && <p className="fr-mark">{view.replacesText}</p>}
       <details className="fr-holdings">
-        <summary>{holdings.length === 1 ? '1 holding' : `${holdings.length} holdings`}<ChevronRightIcon size={14} /></summary>
+        <summary>
+          {holdings.length === 1 ? '1 holding' : `${holdings.length} holdings`}
+          <ChevronRightIcon size={14} />
+        </summary>
         <ul>
           {lines.map((h, i) => (
             <li key={i}>
               <span className="fr-holding-text">
                 <span className="fr-holding-name">{h.name}</span>
                 {(h.symbol || h.quantity) && (
-                  <span className="fr-row-meta">{h.symbol}{h.symbol && h.quantity && ' · '}{h.quantity && `${h.quantity} shares`}</span>
+                  <span className="fr-row-meta">
+                    {h.symbol}
+                    {h.symbol && h.quantity && ' · '}
+                    {h.quantity && `${h.quantity} shares`}
+                  </span>
                 )}
               </span>
               <span className="fr-holding-value">{h.value}</span>

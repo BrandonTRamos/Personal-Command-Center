@@ -9,8 +9,14 @@ import { useSavedCopy } from './useSavedCopy'
 const pending = new Map<string, EventLinkRule>()
 const listeners = new Set<() => void>()
 let version = 0
-const changed = () => { version++; listeners.forEach((l) => l()) }
-const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l) }
+const changed = () => {
+  version++
+  listeners.forEach((l) => l())
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => listeners.delete(l)
+}
 
 function useServerRules(): EventLinkRule[] {
   const { saved, accept } = useSavedCopy<EventLinkRule>('eventLinks')

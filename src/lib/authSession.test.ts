@@ -4,7 +4,10 @@ import { createAuthSession, type AuthState } from './authSession'
 function deferred() {
   let resolve!: () => void
   let reject!: (error: unknown) => void
-  const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no })
+  const promise = new Promise<void>((yes, no) => {
+    resolve = yes
+    reject = no
+  })
   return { promise, resolve, reject }
 }
 
@@ -12,9 +15,13 @@ function session(currentUser: () => Promise<unknown>) {
   const state = { screen: 'checking' as AuthState, privateData: true }
   const lifecycle = createAuthSession({
     currentUser,
-    onState: (screen) => { state.screen = screen },
+    onState: (screen) => {
+      state.screen = screen
+    },
     onAuthenticated: () => {},
-    onUnauthenticated: () => { state.privateData = false },
+    onUnauthenticated: () => {
+      state.privateData = false
+    },
   })
   return { state, lifecycle }
 }
@@ -41,7 +48,9 @@ describe('authentication boundary', () => {
   })
 
   it('retains offline access on a transient startup refresh failure', async () => {
-    const { state, lifecycle } = session(async () => { throw { name: 'NetworkError' } })
+    const { state, lifecycle } = session(async () => {
+      throw { name: 'NetworkError' }
+    })
     await lifecycle.check()
     lifecycle.event('tokenRefresh_failure', { name: 'TooManyRequestsException' })
     expect(state).toEqual({ screen: 'in', privateData: true })
@@ -55,7 +64,9 @@ describe('authentication boundary', () => {
   })
 
   it('does not grant offline access for an unexpected startup error or erase saved data', async () => {
-    const { state, lifecycle } = session(async () => { throw new Error('Unexpected configuration failure') })
+    const { state, lifecycle } = session(async () => {
+      throw new Error('Unexpected configuration failure')
+    })
     await lifecycle.check()
     expect(state).toEqual({ screen: 'out', privateData: true })
   })

@@ -13,7 +13,15 @@ const REFRESH_BANNER = 'A new version is available'
 /** What the iPhone app's build banner says (src/components/BuildBanner.tsx). */
 const BUILD_BANNER = ['A newer version is ready', 'Open TestFlight']
 /** Capacitor's way to a Swift plugin, and calls only the native bridge makes. */
-const NATIVE = ['registerPlugin', 'openedFrom', 'savedAddress', 'removeDelivered', 'deployedCommit', 'openTestFlight', 'The keychain can’t be read']
+const NATIVE = [
+  'registerPlugin',
+  'openedFrom',
+  'savedAddress',
+  'removeDelivered',
+  'deployedCommit',
+  'openTestFlight',
+  'The keychain can’t be read',
+]
 /** Words only the iPhone app's notifications UI uses, from modules the Web build must drop. */
 const IPHONE_NOTIFY_WORDS = ["Allow notifications for Command in the iPhone's Settings.", 'cc-apple-push']
 
@@ -31,8 +39,18 @@ function readClient(outDir: string): Built {
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name).slice(outDir.length + 1))
   const read = (name: string) => readFileSync(join(outDir, name), 'utf8')
-  const texts = Object.fromEntries(files.filter((name) => /\.(html|js|css|json|webmanifest|svg)$/.test(name)).map((name) => [name, read(name)]))
-  return { files, texts, page: read('index.html'), scripts: files.filter((name) => name.endsWith('.js')).map(read).join('\n') }
+  const texts = Object.fromEntries(
+    files.filter((name) => /\.(html|js|css|json|webmanifest|svg)$/.test(name)).map((name) => [name, read(name)]),
+  )
+  return {
+    files,
+    texts,
+    page: read('index.html'),
+    scripts: files
+      .filter((name) => name.endsWith('.js'))
+      .map(read)
+      .join('\n'),
+  }
 }
 
 // Vitest sets NODE_ENV to "test", which would build the app in development mode.
@@ -92,7 +110,14 @@ describe('the Web app', () => {
 
   it('keeps its service worker, home-screen pieces and Refresh banner', () => {
     expect(web.files).toEqual(
-      expect.arrayContaining(['sw.js', 'push-sw.js', 'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'pwa-512.png']),
+      expect.arrayContaining([
+        'sw.js',
+        'push-sw.js',
+        'manifest.webmanifest',
+        'favicon.svg',
+        'apple-touch-icon.png',
+        'pwa-512.png',
+      ]),
     )
     expect(web.page).toContain('rel="manifest"')
     expect(web.page).toContain('rel="apple-touch-icon"')
@@ -100,10 +125,15 @@ describe('the Web app', () => {
   })
 
   it('keeps the sign-in controls and authenticator setup styles out of the offline download', () => {
-    const sheet = web.files.find(name => /\/SignInScreen-.*\.css$/.test(name))
+    const sheet = web.files.find((name) => /\/SignInScreen-.*\.css$/.test(name))
     expect(sheet).toBeDefined()
     const css = readText(web, sheet!)
-    for (const selector of ['[data-amplify-authenticator]', '.amplify-passwordfield', '.amplify-alert', '[data-amplify-copy]']) {
+    for (const selector of [
+      '[data-amplify-authenticator]',
+      '.amplify-passwordfield',
+      '.amplify-alert',
+      '[data-amplify-copy]',
+    ]) {
       expect(css.includes(selector), selector).toBe(true)
     }
     expect(css.includes('.amplify-storage-browser')).toBe(false)
@@ -123,7 +153,11 @@ describe('the Web app', () => {
   it('folds away every check for the iPhone build, and drops the modules only it uses', () => {
     for (const name of web.files) expect(readText(web, name).includes('iphone'), name).toBe(false)
     for (const words of IPHONE_NOTIFY_WORDS) expect(web.scripts.includes(words), words).toBe(false)
-    expect(web.files.filter((name) => /bridge|native|applePush|notificationTaps|iphoneStart|iphoneSession|sessionState/i.test(name))).toEqual([])
+    expect(
+      web.files.filter((name) =>
+        /bridge|native|applePush|notificationTaps|iphoneStart|iphoneSession|sessionState/i.test(name),
+      ),
+    ).toEqual([])
   })
 
   it('takes its policy from the hosting headers, not from the page', () => {
@@ -138,7 +172,12 @@ function liveSitePolicy(): string {
   const { customHeaders } = parse(readFileSync('customHttp.yml', 'utf8')) as {
     customHeaders: { pattern: string; headers: { key: string; value: string }[] }[]
   }
-  return customHeaders.find((rule) => rule.pattern === '**')!.headers.find((h) => h.key === 'Content-Security-Policy')!.value
+  return customHeaders.find((rule) => rule.pattern === '**')!.headers.find((h) => h.key === 'Content-Security-Policy')!
+    .value
 }
 
-const directives = (policy: string) => policy.split(';').map((d) => d.trim()).filter(Boolean)
+const directives = (policy: string) =>
+  policy
+    .split(';')
+    .map((d) => d.trim())
+    .filter(Boolean)

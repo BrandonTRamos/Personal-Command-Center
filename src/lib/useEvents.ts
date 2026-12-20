@@ -18,11 +18,22 @@ function useLocalEvents(): CalendarEvent[] {
 }
 
 const useEventRecords = readList(
-  'events', 'Event', () => client!.models.Event.observeQuery(paged()),
-  (rows: Schema['Event']['type'][]) => rows.map((e): EventRecord => ({
-    id: e.id, calendar: e.calendar, title: e.title, location: e.location, allDay: e.allDay,
-    startsAt: e.startsAt, endsAt: e.endsAt, link: e.link, description: e.description, meetingUrl: e.meetingUrl,
-  })),
+  'events',
+  'Event',
+  () => client!.models.Event.observeQuery(paged()),
+  (rows: Schema['Event']['type'][]) =>
+    rows.map((e): EventRecord => ({
+      id: e.id,
+      calendar: e.calendar,
+      title: e.title,
+      location: e.location,
+      allDay: e.allDay,
+      startsAt: e.startsAt,
+      endsAt: e.endsAt,
+      link: e.link,
+      description: e.description,
+      meetingUrl: e.meetingUrl,
+    })),
 )
 
 function useBackendEvents(): CalendarEvent[] {
@@ -76,7 +87,8 @@ export function useSyncNow(sync: SyncState) {
       if (res.errors?.length) throw new Error(res.errors.map((e) => e.message).join('; '))
     } catch (err) {
       console.error('Sync now failed', err)
-      setPressedAt(null); setFailed(true)
+      setPressedAt(null)
+      setFailed(true)
       later(() => setFailed(false), 6000)
     }
   }

@@ -58,7 +58,11 @@ function splitOutsideQuotes(s: string, sep: string): string[] {
 export function parseIcs(text: string): IcsComponent {
   const root: IcsComponent = { type: 'ROOT', props: [], children: [] }
   const stack = [root]
-  const lines = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n')
+  const lines = text
+    .replace(/^﻿/, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n[ \t]/g, '')
+    .split('\n')
   for (const line of lines) {
     if (!line.trim()) continue
     const prop = parseLine(line)
@@ -167,8 +171,14 @@ function rawOffsetAt(zone: string, t: number): number {
   let f = formatters.get(zone)
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', {
-      timeZone: zone, hourCycle: 'h23',
-      year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
     })
     formatters.set(zone, f)
   }
@@ -273,7 +283,11 @@ function timeProp(c: IcsComponent, name: string, fallbackZone: string) {
   if (!p) return null
   const t = parseIcsTime(p.value)
   if (!t) return null
-  return { t, zone: t.utc ? 'UTC' : ianaZone(p.params.TZID, fallbackZone), dateOnly: t.dateOnly || p.params.VALUE === 'DATE' }
+  return {
+    t,
+    zone: t.utc ? 'UTC' : ianaZone(p.params.TZID, fallbackZone),
+    dateOnly: t.dateOnly || p.params.VALUE === 'DATE',
+  }
 }
 
 function parseEvent(c: IcsComponent, fallbackZone: string): Parsed | null {
@@ -314,7 +328,8 @@ function isCancelled(c: IcsComponent): boolean {
   return text(c, 'STATUS').toUpperCase() === 'CANCELLED' || /^(canceled|cancelled):/i.test(text(c, 'SUMMARY'))
 }
 
-const MEETING_LINK = /https:\/\/(?:teams\.microsoft\.com\/l\/meetup-join|teams\.live\.com\/meet|[\w.-]*zoom\.us\/(?:j|my|w)|[\w.-]*webex\.com\/(?:meet|join|[\w.-]+\/j\.php))[^\s<>"]*/i
+const MEETING_LINK =
+  /https:\/\/(?:teams\.microsoft\.com\/l\/meetup-join|teams\.live\.com\/meet|[\w.-]*zoom\.us\/(?:j|my|w)|[\w.-]*webex\.com\/(?:meet|join|[\w.-]+\/j\.php))[^\s<>"]*/i
 
 function meetingUrl(c: IcsComponent, description: string, location: string): string | null {
   const direct = text(c, 'X-MICROSOFT-SKYPETEAMSMEETINGURL')
@@ -325,7 +340,9 @@ function meetingUrl(c: IcsComponent, description: string, location: string): str
 /** Drops the "Microsoft Teams meeting / Join on your computer…" block Outlook appends to meeting descriptions. */
 export function cleanDescription(description: string): string {
   const lines = description.split('\n')
-  const teams = lines.findIndex((l, i) => /^_{10,}\s*$/.test(l) && /microsoft teams/i.test(lines.slice(i + 1, i + 3).join(' ')))
+  const teams = lines.findIndex(
+    (l, i) => /^_{10,}\s*$/.test(l) && /microsoft teams/i.test(lines.slice(i + 1, i + 3).join(' ')),
+  )
   const kept = teams >= 0 ? lines.slice(0, teams) : lines
   return kept
     .join('\n')
@@ -362,7 +379,13 @@ function occurrences(p: Parsed, rruleValue: string, from: number, to: number): n
     const until = parseIcsTime(untilRaw)
     if (until) {
       // A UTC UNTIL is a real instant; compare it with wall-clock starts. A date-only UNTIL includes that whole day.
-      options.until = new Date(until.dateOnly ? until.floating + DAY - 1 : until.utc ? instantToFloating(until.floating, p.zone) : until.floating)
+      options.until = new Date(
+        until.dateOnly
+          ? until.floating + DAY - 1
+          : until.utc
+            ? instantToFloating(until.floating, p.zone)
+            : until.floating,
+      )
     }
   }
   const rule = new RRule({ ...options, dtstart: new Date(p.start) })
@@ -398,7 +421,9 @@ export function outlookEvents(
   const from = new Date(opts.timeMin).getTime()
   const to = new Date(opts.timeMax).getTime()
   const root = parseIcs(ics)
-  const vevents = root.children.flatMap((cal) => (cal.type === 'VCALENDAR' ? cal.children : [cal])).filter((c) => c.type === 'VEVENT')
+  const vevents = root.children
+    .flatMap((cal) => (cal.type === 'VCALENDAR' ? cal.children : [cal]))
+    .filter((c) => c.type === 'VEVENT')
   const parsed = vevents.map((c) => parseEvent(c, fallbackZone)).filter((p): p is Parsed => p !== null)
 
   // Moved or cancelled occurrences, by series and original start.
@@ -443,12 +468,14 @@ export function outlookEvents(
       moved.delete(start)
     }
     // Overrides whose original time fell outside the expanded range can still have moved into the window.
-    for (const [original, override] of moved) add(override, override.start, `${base}:${occurrenceKey(original, p.allDay)}`)
+    for (const [original, override] of moved)
+      add(override, override.start, `${base}:${occurrenceKey(original, p.allDay)}`)
     overrides.delete(p.uid)
   }
   // Moved occurrences whose series isn't in the feed.
   for (const [uid, moved] of overrides) {
-    for (const [original, override] of moved) add(override, override.start, `${OUTLOOK_PREFIX}${uid}:${occurrenceKey(original, override.allDay)}`)
+    for (const [original, override] of moved)
+      add(override, override.start, `${OUTLOOK_PREFIX}${uid}:${occurrenceKey(original, override.allDay)}`)
   }
   return out
 }

@@ -203,7 +203,14 @@ describe('production is not shown to be this commit', () => {
     const { '/deployed-commit.txt': marker, ...unmarked } = deploy(before)
 
     await expect(check(unmarked)).rejects.toThrow(/404/)
-    for (const wrong of [unmarked['/'], '', 'HEAD', marker.slice(0, 40), marker.replace(/^\w+/, ''), `${marker}${marker}`]) {
+    for (const wrong of [
+      unmarked['/'],
+      '',
+      'HEAD',
+      marker.slice(0, 40),
+      marker.replace(/^\w+/, ''),
+      `${marker}${marker}`,
+    ]) {
       await expect(check({ ...unmarked, '/deployed-commit.txt': wrong })).rejects.toThrow(/deployed-commit\.txt/)
     }
   })
@@ -213,7 +220,8 @@ describe('the deploy', () => {
   it('never fails for want of the marker, and leaves one that is refused', async () => {
     commit({ 'amplify/backend.ts': '1' })
     const live = deploy(before)
-    const run = (cwd: string, env = process.env) => execFileSync('bash', ['-ec', markerCommand], { cwd, env, stdio: 'pipe' })
+    const run = (cwd: string, env = process.env) =>
+      execFileSync('bash', ['-ec', markerCommand], { cwd, env, stdio: 'pipe' })
 
     // Nowhere to write it.
     expect(() => run(repo)).not.toThrow()
@@ -234,7 +242,10 @@ describe('the deploy', () => {
 describe('what the backend is made from', () => {
   it('is all in the list, with every file of this repo that it bundles', async () => {
     const { metafile } = await build({
-      entryPoints: ['amplify/backend.ts', ...readdirSync('amplify/functions').map((name) => `amplify/functions/${name}/handler.ts`)],
+      entryPoints: [
+        'amplify/backend.ts',
+        ...readdirSync('amplify/functions').map((name) => `amplify/functions/${name}/handler.ts`),
+      ],
       bundle: true,
       packages: 'external',
       external: ['$amplify/*'],
@@ -248,6 +259,8 @@ describe('what the backend is made from', () => {
     const files = Object.keys(metafile.inputs)
 
     expect(files).toContain('amplify/functions/notify/handler.ts')
-    expect(files.filter((file) => !BACKEND_INPUTS.some((input) => file === input || file.startsWith(`${input}/`)))).toEqual([])
+    expect(
+      files.filter((file) => !BACKEND_INPUTS.some((input) => file === input || file.startsWith(`${input}/`))),
+    ).toEqual([])
   })
 })

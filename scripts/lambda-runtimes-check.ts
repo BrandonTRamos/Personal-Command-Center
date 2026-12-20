@@ -32,13 +32,36 @@ import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BACKEND_NODE_VERSION } from '../amplify/runtime/runtime'
-import { differenceLine, functionLine, functionsOnOlderNode, lambdaFunctions, runtimeText, templateDifferences, type Templates } from '../amplify/runtime/templates'
+import {
+  differenceLine,
+  functionLine,
+  functionsOnOlderNode,
+  lambdaFunctions,
+  runtimeText,
+  templateDifferences,
+  type Templates,
+} from '../amplify/runtime/templates'
 
 /** Production's backend identity (Amplify app d2bie18ezxg8tg, branch main), as the pipeline gives it. */
-const PRODUCTION_CONTEXT = { 'amplify-backend-namespace': 'd2bie18ezxg8tg', 'amplify-backend-name': 'main', 'amplify-backend-type': 'branch' }
+const PRODUCTION_CONTEXT = {
+  'amplify-backend-namespace': 'd2bie18ezxg8tg',
+  'amplify-backend-name': 'main',
+  'amplify-backend-type': 'branch',
+}
 
 /** Environment variables that could let the build reach AWS; removed from it. */
-const AWS_ACCESS = ['AWS_PROFILE', 'AWS_DEFAULT_PROFILE', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'AWS_SECURITY_TOKEN', 'AWS_WEB_IDENTITY_TOKEN_FILE', 'AWS_ROLE_ARN', 'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI', 'AWS_CONTAINER_CREDENTIALS_FULL_URI']
+const AWS_ACCESS = [
+  'AWS_PROFILE',
+  'AWS_DEFAULT_PROFILE',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'AWS_SESSION_TOKEN',
+  'AWS_SECURITY_TOKEN',
+  'AWS_WEB_IDENTITY_TOKEN_FILE',
+  'AWS_ROLE_ARN',
+  'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI',
+  'AWS_CONTAINER_CREDENTIALS_FULL_URI',
+]
 
 const thisRepo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -62,15 +85,29 @@ function readTemplates(folder: string): Templates {
 
 function build(repo: string, out: string): void {
   if (!existsSync(join(repo, 'amplify', 'backend.ts'))) fail(`No amplify/backend.ts in ${repo}`)
-  if (inside(out, repo) || inside(out, thisRepo)) fail(`Refusing to build into ${out}: it is inside a checkout. Use a folder outside the repo.`)
-  if (existsSync(out) && readdirSync(out).some((name) => name.endsWith('.template.json'))) fail(`${out} already holds a build. Use an empty folder.`)
+  if (inside(out, repo) || inside(out, thisRepo))
+    fail(`Refusing to build into ${out}: it is inside a checkout. Use a folder outside the repo.`)
+  if (existsSync(out) && readdirSync(out).some((name) => name.endsWith('.template.json')))
+    fail(`${out} already holds a build. Use an empty folder.`)
 
-  const env: NodeJS.ProcessEnv = { ...process.env, CDK_CONTEXT_JSON: JSON.stringify(PRODUCTION_CONTEXT), CDK_OUTDIR: out }
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CDK_CONTEXT_JSON: JSON.stringify(PRODUCTION_CONTEXT),
+    CDK_OUTDIR: out,
+  }
   for (const name of AWS_ACCESS) delete env[name]
-  Object.assign(env, { AWS_CONFIG_FILE: '/dev/null', AWS_SHARED_CREDENTIALS_FILE: '/dev/null', AWS_EC2_METADATA_DISABLED: 'true' })
+  Object.assign(env, {
+    AWS_CONFIG_FILE: '/dev/null',
+    AWS_SHARED_CREDENTIALS_FILE: '/dev/null',
+    AWS_EC2_METADATA_DISABLED: 'true',
+  })
 
   console.log(`Building the backend of ${repo} as production's main branch into ${out} (nothing is deployed)…`)
-  const result = spawnSync('npx', ['tsx', 'amplify/backend.ts'], { cwd: repo, env, stdio: ['ignore', 'ignore', 'inherit'] })
+  const result = spawnSync('npx', ['tsx', 'amplify/backend.ts'], {
+    cwd: repo,
+    env,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
   if (result.status !== 0) fail(`The build failed (exit ${result.status ?? result.signal}).`)
 }
 
@@ -122,7 +159,9 @@ if (args[0] === '--compare') {
   check(resolve(args[1]))
 } else {
   const known = new Set(['--repo', '--out'])
-  for (let index = 0; index < args.length; index += 2) if (!known.has(args[index]) || args[index + 1] === undefined) fail(`Unknown or incomplete argument: ${args[index]}. See the top of scripts/lambda-runtimes-check.ts.`)
+  for (let index = 0; index < args.length; index += 2)
+    if (!known.has(args[index]) || args[index + 1] === undefined)
+      fail(`Unknown or incomplete argument: ${args[index]}. See the top of scripts/lambda-runtimes-check.ts.`)
   const repo = resolve(option('--repo') ?? thisRepo)
   const out = resolve(option('--out') ?? mkdtempSync(join(tmpdir(), 'lambda-runtimes-')))
   build(repo, out)

@@ -21,7 +21,8 @@ export function agentName(raw: unknown): string {
     throw new KeyError('Agent name must be 1–40 characters: letters, numbers, spaces, . _ or -')
   }
   // What an agent adds carries its name, and "Fidelity file" already says a Balance came from Fidelity's file.
-  if (isFidelityFileName(name)) throw new KeyError('“Fidelity file” is kept for Balances from Fidelity’s positions file. Pick another name.')
+  if (isFidelityFileName(name))
+    throw new KeyError('“Fidelity file” is kept for Balances from Fidelity’s positions file. Pick another name.')
   return name
 }
 
@@ -35,8 +36,11 @@ export function newKey(): { key: string; hash: string } {
 
 /** Preserve malformed attributes as null, so absent and invalid policies cannot be confused. */
 export function policyFromItem(item: Record<string, AttributeValue>, now: number) {
-  return keyPolicy({
-    scopes: item.scopes === undefined ? undefined : item.scopes.SS ?? null,
-    expiresAt: item.expiresAt === undefined ? undefined : item.expiresAt.S ?? null,
-  }, now)
+  return keyPolicy(
+    {
+      scopes: item.scopes === undefined ? undefined : (item.scopes.SS ?? null),
+      expiresAt: item.expiresAt === undefined ? undefined : (item.expiresAt.S ?? null),
+    },
+    now,
+  )
 }

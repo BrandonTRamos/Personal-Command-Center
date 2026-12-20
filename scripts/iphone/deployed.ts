@@ -105,5 +105,6 @@ function requireSameBackend(deployed: string, repo: string) {
 /** Throws in a checkout without its history, where no deployed commit could ever be compared with this one. */
 export function requireHistory(repo: string) {
   const shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: repo, encoding: 'utf8' }).trim()
-  if (shallow !== 'false') throw new Error('This checkout has no history to find the deployed commit in (fetch-depth: 0)')
+  if (shallow !== 'false')
+    throw new Error('This checkout has no history to find the deployed commit in (fetch-depth: 0)')
 }

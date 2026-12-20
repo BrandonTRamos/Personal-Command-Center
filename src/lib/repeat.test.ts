@@ -61,7 +61,9 @@ describe('nextOccurrence on a fixed schedule', () => {
   })
 
   it('handles positions like "last weekday" and "second Sunday in May"', () => {
-    expect(next('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'due', '2026-10-30', '2026-10-30')?.due).toBe('2026-11-30')
+    expect(next('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', 'due', '2026-10-30', '2026-10-30')?.due).toBe(
+      '2026-11-30',
+    )
     expect(next('FREQ=YEARLY;BYMONTH=5;BYDAY=2SU', 'due', '2026-05-10', '2026-05-10')?.due).toBe('2027-05-09')
   })
 })
@@ -100,17 +102,27 @@ describe('nextOccurrence counted from completion', () => {
   })
 
   it('counts a custom-editor rule from completion', () => {
-    const rule = customToRule({ ...customDefaults('2026-10-23'), freq: 'MONTHLY', interval: 3, monthMode: 'days', monthDays: '23' })
-    expect(['2026-10-20', '2026-10-23', '2026-10-30'].map((done) => next(rule, 'done', '2026-10-23', done)?.due)).toEqual([
-      '2027-01-20',
-      '2027-01-23',
-      '2027-01-30',
-    ])
+    const rule = customToRule({
+      ...customDefaults('2026-10-23'),
+      freq: 'MONTHLY',
+      interval: 3,
+      monthMode: 'days',
+      monthDays: '23',
+    })
+    expect(
+      ['2026-10-20', '2026-10-23', '2026-10-30'].map((done) => next(rule, 'done', '2026-10-23', done)?.due),
+    ).toEqual(['2027-01-20', '2027-01-23', '2027-01-30'])
   })
 
   it('clamps months and years to the month’s length, with the 29th–31st form ignored too', () => {
     expect(next(presetRule('monthDay', '2026-08-31'), 'done', '2026-08-31', '2026-08-31')?.due).toBe('2026-09-30')
-    const quarterly31 = customToRule({ ...customDefaults('2026-08-31'), freq: 'MONTHLY', interval: 3, monthMode: 'days', monthDays: '31' })
+    const quarterly31 = customToRule({
+      ...customDefaults('2026-08-31'),
+      freq: 'MONTHLY',
+      interval: 3,
+      monthMode: 'days',
+      monthDays: '31',
+    })
     expect(next(quarterly31, 'done', '2026-08-31', '2026-08-31')?.due).toBe('2026-11-30')
     expect(next(presetRule('yearly', '2028-02-29'), 'done', '2028-02-29', '2028-02-29')?.due).toBe('2029-02-28')
   })
@@ -207,7 +219,9 @@ describe('parseRule', () => {
 describe('pinRule', () => {
   it('fills in what a fixed schedule leaves to the start date', () => {
     expect(pinRule('FREQ=WEEKLY', due)).toBe('FREQ=WEEKLY;BYDAY=TH')
-    expect(pinRule('FREQ=MONTHLY;INTERVAL=2', '2026-10-31')).toBe('FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=28,29,30,31;BYSETPOS=-1')
+    expect(pinRule('FREQ=MONTHLY;INTERVAL=2', '2026-10-31')).toBe(
+      'FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=28,29,30,31;BYSETPOS=-1',
+    )
     expect(pinRule('FREQ=YEARLY', due)).toBe('FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=22')
     expect(pinRule('FREQ=WEEKLY;BYDAY=MO', due)).toBe('FREQ=WEEKLY;BYDAY=MO')
   })
@@ -244,7 +258,9 @@ describe('custom editor', () => {
   const c = customDefaults(due)
 
   it('builds rules from the controls', () => {
-    expect(customToRule({ ...c, freq: 'WEEKLY', interval: 2, weekdays: [3, 0] })).toBe('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH')
+    expect(customToRule({ ...c, freq: 'WEEKLY', interval: 2, weekdays: [3, 0] })).toBe(
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH',
+    )
     expect(customToRule({ ...c, freq: 'MONTHLY', monthMode: 'days', monthDays: '1st, 15, last' })).toBe(
       'FREQ=MONTHLY;BYMONTHDAY=1,15,-1',
     )
@@ -254,7 +270,9 @@ describe('custom editor', () => {
     expect(customToRule({ ...c, freq: 'YEARLY', months: [5], monthMode: 'nth', nth: 2, nthKind: 'SU' })).toBe(
       'FREQ=YEARLY;BYMONTH=5;BYDAY=+2SU',
     )
-    expect(customToRule({ ...c, freq: 'DAILY', interval: 3, end: 'count', count: 4 })).toBe('FREQ=DAILY;INTERVAL=3;COUNT=4')
+    expect(customToRule({ ...c, freq: 'DAILY', interval: 3, end: 'count', count: 4 })).toBe(
+      'FREQ=DAILY;INTERVAL=3;COUNT=4',
+    )
   })
 
   it('explains what is missing', () => {
@@ -307,7 +325,7 @@ describe('editor state', () => {
     })
     expect(checkRepeat({ ...st, choice: 'custom', typed: 'every quarter' }, due)).toEqual({
       ok: false,
-      error: 'Couldn\'t understand “every quarter”. Try “every 2 weeks on Monday” or FREQ=MONTHLY;BYDAY=-1FR.',
+      error: "Couldn't understand “every quarter”. Try “every 2 weeks on Monday” or FREQ=MONTHLY;BYDAY=-1FR.",
     })
   })
 

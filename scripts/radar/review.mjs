@@ -12,9 +12,10 @@ const capture = async (page, name) => {
 }
 
 function busyDay(page) {
-  return page.route('**/src/data/mock.ts', route => route.fulfill({
-    contentType: 'text/javascript',
-    body: `
+  return page.route('**/src/data/mock.ts', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
       export * from '/src/data/mock.ts?stock'
       import * as stock from '/src/data/mock.ts?stock'
       export const mockEvents = now => [
@@ -25,14 +26,21 @@ function busyDay(page) {
         })),
       ]
     `,
-  }))
+    }),
+  )
 }
 
 async function phone(open) {
-  for (const [height, zoom] of [[667, 1], [568, 1.25], [430, 1]]) {
+  for (const [height, zoom] of [
+    [667, 1],
+    [568, 1.25],
+    [430, 1],
+  ]) {
     const { page } = await open({ width: 375, theme: zoom === 1 ? 'light' : 'dark', before: busyDay })
     await page.setViewportSize({ width: 375, height })
-    await page.evaluate(scale => { document.documentElement.style.zoom = scale }, zoom)
+    await page.evaluate((scale) => {
+      document.documentElement.style.zoom = scale
+    }, zoom)
     await visit(page, 'Calendar')
     const standup = button(page, /^Standup/)
     const tabs = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
@@ -69,12 +77,17 @@ async function reader(open) {
   for (const row of [trends, newest]) {
     await row.press('Enter')
     assert.equal(await row.getAttribute('aria-current'), 'true')
-    assert.ok(await row.evaluate(el => el === document.activeElement && el.matches(':focus-visible') &&
-      getComputedStyle(el).outlineStyle !== 'none'), 'keep visible focus on the selected headline')
+    assert.ok(
+      await row.evaluate(
+        (el) =>
+          el === document.activeElement && el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none',
+      ),
+      'keep visible focus on the selected headline',
+    )
   }
   await capture(page, 'reader-focus')
   await page.keyboard.press('Tab')
-  assert.ok(await trends.evaluate(el => el === document.activeElement))
+  assert.ok(await trends.evaluate((el) => el === document.activeElement))
   await trends.click()
   await page.getByRole('region', { name: /X Trends/ }).waitFor()
   assert.equal(await newest.getAttribute('aria-current'), null)
@@ -84,16 +97,20 @@ async function reader(open) {
 
 async function unread(open) {
   const { page } = await open({
-    width: 1216, theme: 'light',
-    before: page => page.route('**/src/data/mock.ts', route => route.fulfill({
-      contentType: 'text/javascript',
-      body: `
+    width: 1216,
+    theme: 'light',
+    before: (page) =>
+      page.route('**/src/data/mock.ts', (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: `
         export * from '/src/data/mock.ts?stock'
         import * as stock from '/src/data/mock.ts?stock'
         export const mockBriefings = now => stock.mockBriefings(now).map((edition, i) =>
           i === 3 ? { ...edition, readAt: undefined } : edition)
       `,
-    })),
+        }),
+      ),
   })
   await visit(page, /^Briefings/)
   const categories = page.getByRole('combobox', { name: 'Filter editions by category' })
@@ -123,19 +140,26 @@ async function week(open) {
     const a = await market.boundingBox()
     const b = await trip.boundingBox()
     assert.ok(b.x + b.width <= a.x && b.y < a.y && a.y + a.height < b.y + b.height, 'side by side on Saturday')
-    for (const [event, title] of [[market, 'Farmers market'], [trip, 'Camping trip']]) {
-      await event.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    for (const [event, title] of [
+      [market, 'Farmers market'],
+      [trip, 'Camping trip'],
+    ]) {
+      await event.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       const rect = await event.boundingBox()
       assert.ok(rect.width >= 44 && rect.height >= 44, title + ' ' + JSON.stringify(rect))
-      assert.ok(await event.evaluate(el => {
-        const box = el.getBoundingClientRect()
-        for (let x = -21.5; x < 22; x++) {
-          for (let y = -21.5; y < 22; y++) {
-            if (!el.contains(document.elementFromPoint(box.x + box.width / 2 + x, box.y + box.height / 2 + y))) return false
+      assert.ok(
+        await event.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          for (let x = -21.5; x < 22; x++) {
+            for (let y = -21.5; y < 22; y++) {
+              if (!el.contains(document.elementFromPoint(box.x + box.width / 2 + x, box.y + box.height / 2 + y)))
+                return false
+            }
           }
-        }
-        return true
-      }), title + ' full 44px square')
+          return true
+        }),
+        title + ' full 44px square',
+      )
       await page.touchscreen.tap(rect.x + rect.width / 2 + 20, rect.y + rect.height / 2 - 20)
       await details.getByText(title, { exact: true }).waitFor()
       assert.equal(await event.getAttribute('aria-pressed'), 'true')
@@ -147,7 +171,7 @@ async function week(open) {
   }
 }
 
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   for (const test of [phone, reader, unread, week]) {
     if (!process.argv[2] || process.argv[2] === test.name) await test(open)
   }

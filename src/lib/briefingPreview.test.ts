@@ -23,28 +23,40 @@ describe('briefingPreview', () => {
     expect(briefingPreview('<style>p{}</style><script>1</script>')).toEqual({ deck: '', readMinutes: null })
   })
   it('decodes entities once, and keeps words apart across blocks and line breaks', () => {
-    const html = '<p>Tom&#39;s&nbsp;pick &amp; more &mdash; A&lt;B&gt;C &quot;q&quot; &apos;s&apos; 1&ndash;2&hellip; &#x2603; &#9731; &amp;lt;</p><p>Next</p>line<br>two<li>three</li>'
-    expect(briefingPreview(html).deck).toBe('Tom\'s pick & more — A<B>C "q" \'s\' 1–2… ☃ ☃ &lt; Next line two three')
+    const html =
+      '<p>Tom&#39;s&nbsp;pick &amp; more &mdash; A&lt;B&gt;C &quot;q&quot; &apos;s&apos; 1&ndash;2&hellip; &#x2603; &#9731; &amp;lt;</p><p>Next</p>line<br>two<li>three</li>'
+    expect(briefingPreview(html).deck).toBe("Tom's pick & more — A<B>C \"q\" 's' 1–2… ☃ ☃ &lt; Next line two three")
   })
   it('keeps a word whole across inline tags', () => {
-    expect(briefingPreview('<p><b>Up</b>date on <a href="https://example.com">AWS</a>.</p><div>New</div>').deck).toBe('Update on AWS. New')
+    expect(briefingPreview('<p><b>Up</b>date on <a href="https://example.com">AWS</a>.</p><div>New</div>').deck).toBe(
+      'Update on AWS. New',
+    )
   })
   it('skips a leading heading that repeats the title, ignoring case, spacing and punctuation', () => {
-    const page = (heading: string) => `<html><head><title>x</title></head><body>\n${heading}<p>Fed holds rates.</p></body></html>`
-    expect(briefingPreview(page('<h1 class="t">Morning <em>Tech</em> &amp; Markets:  Digest</h1>'), 'Morning Tech & Markets Digest').deck).toBe(
+    const page = (heading: string) =>
+      `<html><head><title>x</title></head><body>\n${heading}<p>Fed holds rates.</p></body></html>`
+    expect(
+      briefingPreview(
+        page('<h1 class="t">Morning <em>Tech</em> &amp; Markets:  Digest</h1>'),
+        'Morning Tech & Markets Digest',
+      ).deck,
+    ).toBe('Fed holds rates.')
+    expect(briefingPreview(page('<H2>morning tech & markets digest!</H2>'), 'Morning Tech & Markets Digest').deck).toBe(
       'Fed holds rates.',
     )
-    expect(briefingPreview(page('<H2>morning tech & markets digest!</H2>'), 'Morning Tech & Markets Digest').deck).toBe('Fed holds rates.')
     expect(briefingPreview(page('<h1>Evening Edition</h1>'), 'News Briefing — Evening Edition').deck).toBe(
       'Evening Edition Fed holds rates.',
     )
     expect(briefingPreview('<p>Intro.</p><h1>Same</h1>', 'Same').deck).toBe('Intro. Same')
   })
   it('cuts a long deck on a word, near 160 characters, with an ellipsis', () => {
-    const sentence = 'Fed holds rates steady; AWS expands Graviton4 in us-east-1, local rail expansion vote passes, and markets close slightly higher on a quiet Friday afternoon session.'
+    const sentence =
+      'Fed holds rates steady; AWS expands Graviton4 in us-east-1, local rail expansion vote passes, and markets close slightly higher on a quiet Friday afternoon session.'
     expect(sentence.length).toBe(164)
     const { deck } = briefingPreview(`<p>${sentence}</p>`)
-    expect(deck).toBe('Fed holds rates steady; AWS expands Graviton4 in us-east-1, local rail expansion vote passes, and markets close slightly higher on a quiet Friday afternoon…')
+    expect(deck).toBe(
+      'Fed holds rates steady; AWS expands Graviton4 in us-east-1, local rail expansion vote passes, and markets close slightly higher on a quiet Friday afternoon…',
+    )
     expect(briefingPreview('<p>Short and sweet.</p>').deck).toBe('Short and sweet.')
     const exact = 'x'.repeat(160)
     expect(briefingPreview(exact).deck).toBe(exact)
@@ -59,13 +71,15 @@ describe('briefingPreview', () => {
 
   it('reads a page whose head is never closed, or that has a title and no head', () => {
     expect(briefingPreview('<head><title>T</title><body><p>Rates held steady.</p>').deck).toBe('Rates held steady.')
-    expect(briefingPreview('<title>News Digest</title><h1>News Digest</h1><p>Real prose here.</p>', 'News Digest').deck).toBe(
-      'Real prose here.',
-    )
+    expect(
+      briefingPreview('<title>News Digest</title><h1>News Digest</h1><p>Real prose here.</p>', 'News Digest').deck,
+    ).toBe('Real prose here.')
   })
 
   it('keeps words apart across links, spans and buttons, joining only formatting tags', () => {
-    expect(briefingPreview('<nav><a href="/">Top</a><a href="/m">Markets</a></nav><p>Body.</p>').deck).toBe('Top Markets Body.')
+    expect(briefingPreview('<nav><a href="/">Top</a><a href="/m">Markets</a></nav><p>Body.</p>').deck).toBe(
+      'Top Markets Body.',
+    )
     expect(briefingPreview('<span>One</span><span>Two</span>').deck).toBe('One Two')
     expect(briefingPreview('<p><strong>Up</strong><em>date</em> to v<sup>2</sup></p>').deck).toBe('Update to v2')
   })

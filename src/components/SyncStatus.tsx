@@ -19,7 +19,8 @@ export function SyncStatus({ sync, compact = false }: Props) {
       <div className="sync" role="status">
         <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
         <span id="calendar-sync-status" className={compact ? 'rail-label' : undefined}>
-          {compact && 'Sync calendars now · '}{status.text}
+          {compact && 'Sync calendars now · '}
+          {status.text}
         </span>
       </div>
       <button

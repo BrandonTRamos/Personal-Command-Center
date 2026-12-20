@@ -8,8 +8,17 @@ it('sends server-side version and completion conditions and full subscription fi
     calls.push({ query, variables })
     return { data: { updateTask: { id: 't', title: 'Roof', done: true, due: null } } }
   }
-  const result = await maintenanceMutation(graphql, 'update', 't', { done: true, doneAt: '2026-11-08' }, { done: false, updatedAt: 'version-1' })
-  expect(calls[0].variables).toEqual({ input: { id: 't', done: true, doneAt: '2026-11-08' }, condition: { and: [{ done: { eq: false } }, { updatedAt: { eq: 'version-1' } }] } })
+  const result = await maintenanceMutation(
+    graphql,
+    'update',
+    't',
+    { done: true, doneAt: '2026-11-08' },
+    { done: false, updatedAt: 'version-1' },
+  )
+  expect(calls[0].variables).toEqual({
+    input: { id: 't', done: true, doneAt: '2026-11-08' },
+    condition: { and: [{ done: { eq: false } }, { updatedAt: { eq: 'version-1' } }] },
+  })
   expect(calls[0].query).toContain('ModelTaskConditionInput')
   expect(calls[0].query).toContain('maintenanceId maintenanceArea')
   // Every Task field the app reads, or subscribers get rows without it.
@@ -21,7 +30,15 @@ it('sends server-side version and completion conditions and full subscription fi
 
 it('returns GraphQL conditional failures so a concurrent completion can be adopted safely', async () => {
   const errors = [{ message: 'Conditional request failed' }]
-  const result = await maintenanceMutation(async () => { throw { errors } }, 'delete', 't', {}, { updatedAt: 'changed' })
+  const result = await maintenanceMutation(
+    async () => {
+      throw { errors }
+    },
+    'delete',
+    't',
+    {},
+    { updatedAt: 'changed' },
+  )
   expect(result.errors).toEqual(errors)
 })
 
@@ -30,10 +47,16 @@ it('round trips tag lists through conditional writes and refreshed Task records'
   expect(taskRecord(legacy).maintenanceTags).toBeUndefined()
   expect(taskRecord({ ...legacy, maintenanceTags: null }).maintenanceTags).toBeUndefined()
   for (const tags of [['Annual', 'Roof & gutters'], []]) {
-    await maintenanceMutation(async (query, { input }) => {
-      expect(query).toContain('maintenanceTags')
-      expect(taskRecord(JSON.parse(JSON.stringify({ ...legacy, ...input }))).maintenanceTags).toEqual(tags)
-      return {}
-    }, 'update', 't', { maintenanceTags: tags }, { done: false })
+    await maintenanceMutation(
+      async (query, { input }) => {
+        expect(query).toContain('maintenanceTags')
+        expect(taskRecord(JSON.parse(JSON.stringify({ ...legacy, ...input }))).maintenanceTags).toEqual(tags)
+        return {}
+      },
+      'update',
+      't',
+      { maintenanceTags: tags },
+      { done: false },
+    )
   }
 })

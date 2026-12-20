@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { existenceChanged, saveOrder, writeEither, type Write } from './eitherWrite'
 
-const conditional = [{ errorType: 'DynamoDB:ConditionalCheckFailedException', message: 'The conditional request failed' }]
+const conditional = [
+  { errorType: 'DynamoDB:ConditionalCheckFailedException', message: 'The conditional request failed' },
+]
 
 describe('save order', () => {
   it('updates first when a row was loaded, creating it if another device deleted it', () => {

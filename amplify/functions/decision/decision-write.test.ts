@@ -10,12 +10,17 @@ const endpoint = process.env.DYNAMODB_TEST_ENDPOINT
 const TableName = 'fictional-decisions-' + randomUUID()
 const createdAt = new Date().toISOString()
 const expiresAt = new Date(Date.now() + 60 * 60_000).toISOString()
-const choices = [{ id: 'fri', label: 'Friday afternoon' }, { id: 'skip', label: 'Skip this visit' }]
+const choices = [
+  { id: 'fri', label: 'Friday afternoon' },
+  { id: 'skip', label: 'Skip this visit' },
+]
 
 function connect() {
   if (endpoint !== 'http://127.0.0.1:18888') throw new Error('Requires isolated DynamoDB Local')
   return new DynamoDBClient({
-    endpoint, region: 'us-east-1', maxAttempts: 1,
+    endpoint,
+    region: 'us-east-1',
+    maxAttempts: 1,
     credentials: { accessKeyId: 'FictionalLocal', secretAccessKey: 'FictionalLocalOnly' },
   })
 }
@@ -24,24 +29,47 @@ function agentStore() {
   const db = connect()
   const decisions: Store['decisions'] = {
     async create(q) {
-      await db.send(new PutItemCommand({ TableName, ConditionExpression: 'attribute_not_exists(id)', Item: {
-        id: { S: q.id }, source: { S: q.source }, text: { S: q.text }, requestKey: { S: q.requestKey },
-        createdAt: { S: createdAt }, expiresAt: { S: q.expiresAt },
-        choices: { L: q.choices.map(c => ({ M: { id: { S: c.id }, label: { S: c.label } } })) },
-      } }))
+      await db.send(
+        new PutItemCommand({
+          TableName,
+          ConditionExpression: 'attribute_not_exists(id)',
+          Item: {
+            id: { S: q.id },
+            source: { S: q.source },
+            text: { S: q.text },
+            requestKey: { S: q.requestKey },
+            createdAt: { S: createdAt },
+            expiresAt: { S: q.expiresAt },
+            choices: { L: q.choices.map((c) => ({ M: { id: { S: c.id }, label: { S: c.label } } })) },
+          },
+        }),
+      )
       return true
     },
     async get(id) {
-      const { Item: row } = await db.send(new GetItemCommand({ TableName, Key: { id: { S: id } }, ConsistentRead: true }))
+      const { Item: row } = await db.send(
+        new GetItemCommand({ TableName, Key: { id: { S: id } }, ConsistentRead: true }),
+      )
       if (!row) return undefined
       const requestKey = row.requestKey.S!
-      return { requestKey, ...toDecision({
-        id: row.id.S!, createdAt: row.createdAt.S!, updatedAt: row.updatedAt?.S ?? createdAt, requestKey,
-        source: row.source.S!, text: row.text.S!, expiresAt: row.expiresAt.S!,
-        choices: row.choices.L!.map(c => ({ id: c.M!.id.S!, label: c.M!.label.S! })),
-        dismissedAt: row.dismissedAt?.S, snoozedUntil: row.snoozedUntil?.S,
-        choiceId: row.choiceId?.S, answeredAt: row.answeredAt?.S, revision: Number(row.revision?.N ?? 0),
-      }) }
+      return {
+        requestKey,
+        ...toDecision({
+          id: row.id.S!,
+          createdAt: row.createdAt.S!,
+          updatedAt: row.updatedAt?.S ?? createdAt,
+          requestKey,
+          source: row.source.S!,
+          text: row.text.S!,
+          expiresAt: row.expiresAt.S!,
+          choices: row.choices.L!.map((c) => ({ id: c.M!.id.S!, label: c.M!.label.S! })),
+          dismissedAt: row.dismissedAt?.S,
+          snoozedUntil: row.snoozedUntil?.S,
+          choiceId: row.choiceId?.S,
+          answeredAt: row.answeredAt?.S,
+          revision: Number(row.revision?.N ?? 0),
+        }),
+      }
     },
     async list() {
       const row = await decisions.get(postedId)
@@ -50,7 +78,8 @@ function agentStore() {
   }
   let postedId = ''
   const store: Pick<Store, 'decisions' | 'today' | 'authenticate' | 'getToday'> = {
-    decisions, today: () => createdAt.slice(0, 10),
+    decisions,
+    today: () => createdAt.slice(0, 10),
     async authenticate(key) {
       return ['issuing', 'other'].includes(key) ? { name: 'Twin', scopes: ['get_today', 'add_summary'] } : null
     },
@@ -60,7 +89,8 @@ function agentStore() {
   }
   async function call(key: string, name: string, args = {}) {
     const response = await handleRequest(store as Store, {
-      method: 'POST', headers: { authorization: 'Bearer ' + key },
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + key },
       body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'tools/call', params: { name, arguments: args } }),
     })
     const { result } = JSON.parse(response.body)
@@ -70,7 +100,8 @@ function agentStore() {
   return {
     async post() {
       const { id } = await call('issuing', 'add_summary', {
-        text: 'Which visit?', decision: { choices, request_key: randomUUID(), expires_at: expiresAt },
+        text: 'Which visit?',
+        decision: { choices, request_key: randomUUID(), expires_at: expiresAt },
       })
       postedId = id
       return id as string
@@ -84,22 +115,35 @@ function agentStore() {
 
 // The session verifier stands in for AppSync. Only its trusted identity reaches the actual resolver.
 function client(session: string, at: string) {
-  const sessions = new Map([['phone-session', 'owner'], ['web-session', 'owner']])
+  const sessions = new Map([
+    ['phone-session', 'owner'],
+    ['web-session', 'owner'],
+  ])
   const sub = sessions.get(session)
   const resolve = decisionHandler(connect(), TableName, () => new Date(at))
   type Response = string | { action: 'dismiss' | 'snooze'; choiceId?: string; snoozedUntil?: string }
-  return (id: string, response: Response, revision = 0) => resolve({
-    identity: sub ? { sub, claims: { sub } } : null,
-    arguments: { id, createdAt, revision, ...(typeof response === 'string' ? { action: 'answer', choiceId: response } : response) },
-  })
+  return (id: string, response: Response, revision = 0) =>
+    resolve({
+      identity: sub ? { sub, claims: { sub } } : null,
+      arguments: {
+        id,
+        createdAt,
+        revision,
+        ...(typeof response === 'string' ? { action: 'answer', choiceId: response } : response),
+      },
+    })
 }
 
 describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
   beforeAll(async () => {
-    await connect().send(new CreateTableCommand({
-      TableName, BillingMode: 'PAY_PER_REQUEST', AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
-      KeySchema: [{ AttributeName: 'id', KeyType: 'HASH' }],
-    }))
+    await connect().send(
+      new CreateTableCommand({
+        TableName,
+        BillingMode: 'PAY_PER_REQUEST',
+        AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
+        KeySchema: [{ AttributeName: 'id', KeyType: 'HASH' }],
+      }),
+    )
   })
 
   it('checks a lost response through an authenticated read without submitting another choice', async () => {
@@ -124,18 +168,31 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     expect(await client('web-session', later)(id, { action: 'dismiss' })).toEqual(saved)
     expect(await client('web-session', later)(id, 'skip', 1)).toEqual(saved)
     expect(await agentStore().read(id, 'other')).toEqual([])
-    expect(await agentStore().read(id)).toEqual([{
-      id, requestKey: expect.any(String), text: 'Which visit?', choices, expiresAt, status: 'dismissed',
-    }])
+    expect(await agentStore().read(id)).toEqual([
+      {
+        id,
+        requestKey: expect.any(String),
+        text: 'Which visit?',
+        choices,
+        expiresAt,
+        status: 'dismissed',
+      },
+    ])
   })
 
   it('keeps an explicit Skip answer even if a dismissal arrives with the current revision', async () => {
     const id = await agentStore().post()
     const saved = await client('web-session', createdAt)(id, 'skip')
     expect(await client('phone-session', createdAt)(id, { action: 'dismiss' }, 1)).toEqual(saved)
-    expect(await agentStore().read(id)).toMatchObject([{
-      id, status: 'answered', choiceId: 'skip', choiceLabel: 'Skip this visit', answeredAt: createdAt,
-    }])
+    expect(await agentStore().read(id)).toMatchObject([
+      {
+        id,
+        status: 'answered',
+        choiceId: 'skip',
+        choiceLabel: 'Skip this visit',
+        answeredAt: createdAt,
+      },
+    ])
   })
 
   it('lets one of a concurrent answer and dismissal win and reports that same outcome after reload', async () => {
@@ -172,9 +229,17 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     const saved = await client('phone-session', createdAt)(id, { action: 'snooze', snoozedUntil })
     expect(saved).toMatchObject({ id, revision: 1, snoozedUntil })
     expect(await agentStore().read(id, 'other')).toEqual([])
-    expect(await agentStore().read(id)).toEqual([{
-      id, requestKey: expect.any(String), text: 'Which visit?', choices, expiresAt, status: 'snoozed', snoozedUntil,
-    }])
+    expect(await agentStore().read(id)).toEqual([
+      {
+        id,
+        requestKey: expect.any(String),
+        text: 'Which visit?',
+        choices,
+        expiresAt,
+        status: 'snoozed',
+        snoozedUntil,
+      },
+    ])
   })
 
   it('rejects unauthorized, past and late snoozes and never replaces a winning answer', async () => {
@@ -183,9 +248,16 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     const valid = { action: 'snooze' as const, snoozedUntil: new Date(Date.parse(expiresAt) - 1).toISOString() }
     await expect(client('issuing', createdAt)(id, valid)).rejects.toThrow('Sign in')
     await expect(phone(id, { ...valid, choiceId: 'fri' })).rejects.toThrow('Invalid decision response')
-    for (const snoozedUntil of [new Date(Date.parse(createdAt) - 1).toISOString(), createdAt,
-      expiresAt, new Date(Date.parse(expiresAt) + 1).toISOString()]) {
-      expect(await phone(id, { action: 'snooze', snoozedUntil })).toMatchObject({ revision: 0, snoozedUntil: undefined })
+    for (const snoozedUntil of [
+      new Date(Date.parse(createdAt) - 1).toISOString(),
+      createdAt,
+      expiresAt,
+      new Date(Date.parse(expiresAt) + 1).toISOString(),
+    ]) {
+      expect(await phone(id, { action: 'snooze', snoozedUntil })).toMatchObject({
+        revision: 0,
+        snoozedUntil: undefined,
+      })
     }
     const answered = await client('web-session', createdAt)(id, 'fri')
     expect(await phone(id, valid, 1)).toEqual(answered)
@@ -219,10 +291,18 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     expect(await client('web-session', expiresAt)(id, 'fri')).toEqual(saved)
     expect(await agentStore().read(id, 'other')).toEqual([])
     for (let i = 0; i < 2; i++) {
-      expect(await agentStore().read(id)).toMatchObject([{
-        id, status: 'answered', choiceId: 'fri', choiceLabel: 'Friday afternoon', answeredAt: at,
-        text: 'Which visit?', choices, expiresAt,
-      }])
+      expect(await agentStore().read(id)).toMatchObject([
+        {
+          id,
+          status: 'answered',
+          choiceId: 'fri',
+          choiceLabel: 'Friday afternoon',
+          answeredAt: at,
+          text: 'Which visit?',
+          choices,
+          expiresAt,
+        },
+      ])
     }
   })
 

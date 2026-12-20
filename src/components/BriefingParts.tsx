@@ -6,8 +6,16 @@ import { useNow } from '../lib/now'
 import { BriefingCover } from './BriefingCover'
 import { ChevronRightIcon, NewspaperIcon } from './Icons'
 
-export function BriefingRow({ briefing: b, showCategory, preview, onOpen }: {
-  briefing: Briefing; showCategory?: boolean; preview?: BriefingPreview; onOpen: MouseEventHandler<HTMLButtonElement>
+export function BriefingRow({
+  briefing: b,
+  showCategory,
+  preview,
+  onOpen,
+}: {
+  briefing: Briefing
+  showCategory?: boolean
+  preview?: BriefingPreview
+  onOpen: MouseEventHandler<HTMLButtonElement>
 }) {
   const category = showCategory ? categoryLabel(b.category) : undefined
   return (
@@ -15,7 +23,8 @@ export function BriefingRow({ briefing: b, showCategory, preview, onOpen }: {
       <BriefingCover category={b.category} />
       <span className="bf-text">
         <span className="bf-meta">
-          {category && `${category} · `}{b.source} · {briefingTime(b)}
+          {category && `${category} · `}
+          {b.source} · {briefingTime(b)}
           {preview?.readMinutes != null && ` · ${preview.readMinutes} min`}
           {!b.readAt && <span className="bf-dot" aria-hidden="true" />}
         </span>
@@ -28,7 +37,15 @@ export function BriefingRow({ briefing: b, showCategory, preview, onOpen }: {
   )
 }
 
-export function BriefingHero({ briefing: b, preview, onOpen }: { briefing: Briefing; preview?: BriefingPreview; onOpen: () => void }) {
+export function BriefingHero({
+  briefing: b,
+  preview,
+  onOpen,
+}: {
+  briefing: Briefing
+  preview?: BriefingPreview
+  onOpen: () => void
+}) {
   const now = useNow()
   const category = categoryLabel(b.category)
   const { status, byline } = heroLabels(b, now)
@@ -45,7 +62,9 @@ export function BriefingHero({ briefing: b, preview, onOpen }: { briefing: Brief
         </span>
         <span className="bf-hero-title">{b.title}</span>
         {preview?.deck && <span className="bf-hero-deck">{preview.deck}</span>}
-        <span className="bf-hero-cta">Read briefing <span aria-hidden="true">→</span></span>
+        <span className="bf-hero-cta">
+          Read briefing <span aria-hidden="true">→</span>
+        </span>
       </span>
     </button>
   )
@@ -55,16 +74,35 @@ function TabLabel({ tab, dot }: { tab: BriefingTab; dot: boolean }) {
   return (
     <>
       {tab.label}
-      {dot && <><span className="bf-tab-dot" aria-hidden="true" /><span className="sr-only">, {tab.unread} unread</span></>}
+      {dot && (
+        <>
+          <span className="bf-tab-dot" aria-hidden="true" />
+          <span className="sr-only">, {tab.unread} unread</span>
+        </>
+      )}
     </>
   )
 }
 
-export function BriefingCategoryPills({ tabs, active, onChange }: { tabs: BriefingTab[]; active: BriefingTab; onChange: (id: string) => void }) {
+export function BriefingCategoryPills({
+  tabs,
+  active,
+  onChange,
+}: {
+  tabs: BriefingTab[]
+  active: BriefingTab
+  onChange: (id: string) => void
+}) {
   return (
     <div className="bf-cats" role="group" aria-label="Category">
       {tabs.map((t) => (
-        <button key={t.id} type="button" className="bf-cat" aria-pressed={t.id === active.id} onClick={() => onChange(t.id)}>
+        <button
+          key={t.id}
+          type="button"
+          className="bf-cat"
+          aria-pressed={t.id === active.id}
+          onClick={() => onChange(t.id)}
+        >
           <TabLabel tab={t} dot={t.id !== active.id && t.unread > 0} />
         </button>
       ))}
@@ -81,9 +119,17 @@ export function LatestBriefing({ briefings, onOpen }: { briefings: Briefing[]; o
     <section className="card today-edition" aria-label="Briefings">
       <h2>Briefings</h2>
       <button type="button" className="bf-latest" onClick={() => onOpen(b.id)}>
-        {categoryLabel(b.category) ? <BriefingCover category={b.category} /> : <span className="bf-latest-icon" aria-hidden="true"><NewspaperIcon size={20} /></span>}
+        {categoryLabel(b.category) ? (
+          <BriefingCover category={b.category} />
+        ) : (
+          <span className="bf-latest-icon" aria-hidden="true">
+            <NewspaperIcon size={20} />
+          </span>
+        )}
         <span className="bf-text">
-          <span className="bf-latest-label">{unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}</span>
+          <span className="bf-latest-label">
+            {unread.length === 1 ? 'New briefing' : `${unread.length} new briefings`}
+          </span>
           <span className="bf-title">{b.title}</span>
           <span className="bf-meta">{briefingMeta(b, now)}</span>
         </span>

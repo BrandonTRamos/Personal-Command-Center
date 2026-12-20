@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
-const nav = page => page.getByRole('navigation', { name: 'Main' })
-const hub = page => page.getByRole('navigation', { name: 'More' })
+const nav = (page) => page.getByRole('navigation', { name: 'Main' })
+const hub = (page) => page.getByRole('navigation', { name: 'More' })
 const tab = (page, name) => button(nav(page), new RegExp('^' + name + '\\b'))
 const tile = (page, name) => button(hub(page), new RegExp(name))
 
@@ -19,10 +19,15 @@ async function geometry(open) {
   assert.equal((await button(page, /Calendar sync/).boundingBox()).height, 57)
   await button(page, /^Notifications & Settings/).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
-  assert.deepEqual(await settings.evaluate(el => [getComputedStyle(el).borderTopLeftRadius,
-    Math.round(el.getBoundingClientRect().height)]), ['28px', 760])
+  assert.deepEqual(
+    await settings.evaluate((el) => [
+      getComputedStyle(el).borderTopLeftRadius,
+      Math.round(el.getBoundingClientRect().height),
+    ]),
+    ['28px', 760],
+  )
   const notifications = settings.getByRole('region', { name: 'Notifications' })
-  assert.equal(await notifications.evaluate(el => getComputedStyle(el).borderRadius), '18px')
+  assert.equal(await notifications.evaluate((el) => getComputedStyle(el).borderRadius), '18px')
   if (process.env.BROWSER !== 'webkit') {
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 48 } })
@@ -35,8 +40,8 @@ async function geometry(open) {
 }
 
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
-const pressed = async control => assert.equal(await control.getAttribute('aria-pressed'), 'true')
-const focused = control => control.evaluate(el => el === document.activeElement)
+const pressed = async (control) => assert.equal(await control.getAttribute('aria-pressed'), 'true')
+const focused = (control) => control.evaluate((el) => el === document.activeElement)
 
 async function settingsWorkflow(page, phone) {
   const launch = button(page, phone ? /^Notifications & Settings/ : 'Settings')
@@ -51,7 +56,15 @@ async function settingsWorkflow(page, phone) {
   assert.equal(await time.inputValue(), '07:30')
   assert.equal(await lead.inputValue(), '15')
   assert.equal(await sheet.getByRole('switch').count(), 7)
-  for (const name of ['Morning brief', 'Event reminders', 'New briefings', 'Order updates', 'Research and answers', 'Bookings', 'Failed builds']) {
+  for (const name of [
+    'Morning brief',
+    'Event reminders',
+    'New briefings',
+    'Order updates',
+    'Research and answers',
+    'Bookings',
+    'Failed builds',
+  ]) {
     const toggle = sheet.getByRole('switch', { name })
     await toggle.click()
     assert.equal(await toggle.isChecked(), name === 'New briefings')
@@ -125,7 +138,10 @@ async function destinations(page, phone, current) {
       const edit = dialog(page, 'Edit order')
       const tracking = edit.getByLabel('Tracking link')
       await tracking.fill('invalid')
-      await edit.getByRole('alert').filter({ hasText: /must start with/ }).waitFor()
+      await edit
+        .getByRole('alert')
+        .filter({ hasText: /must start with/ })
+        .waitFor()
       assert.ok(await button(edit, 'Save').isDisabled())
       await tracking.fill('')
       await edit.getByRole('textbox', { name: /Notes/i }).fill('Draft')
@@ -169,9 +185,16 @@ async function destinations(page, phone, current) {
 async function swipe(page) {
   const sheet = dialog(page, 'Settings')
   await button(page, /^Notifications & Settings/).tap()
-  await sheet.evaluate(el => {
-    for (const [type, dy] of [['touchstart', 0], ['touchmove', 160], ['touchend', null]]) {
-      const touches = dy === null ? [] : [new Touch({ identifier: 1, target: el, clientX: 190, clientY: el.getBoundingClientRect().top + 9 + dy })]
+  await sheet.evaluate((el) => {
+    for (const [type, dy] of [
+      ['touchstart', 0],
+      ['touchmove', 160],
+      ['touchend', null],
+    ]) {
+      const touches =
+        dy === null
+          ? []
+          : [new Touch({ identifier: 1, target: el, clientX: 190, clientY: el.getBoundingClientRect().top + 9 + dy })]
       el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches }))
     }
   })
@@ -191,9 +214,9 @@ async function responsive(open) {
     } else await button(page, 'Settings').click()
     await sheet.waitFor()
     const switches = await sheet.getByRole('switch').all()
-    const right = await Promise.all(switches.map(async control => (await control.boundingBox()).x))
+    const right = await Promise.all(switches.map(async (control) => (await control.boundingBox()).x))
     assert.ok(right.length === 7 && Math.max(...right) - Math.min(...right) < 1, 'align notification switches')
-    const fits = await sheet.getByLabel('Reminder lead time').evaluate(el => {
+    const fits = await sheet.getByLabel('Reminder lead time').evaluate((el) => {
       const natural = el.cloneNode(true)
       natural.style.width = 'max-content'
       natural.style.position = 'absolute'
@@ -215,12 +238,12 @@ async function responsive(open) {
     const box = await name.boundingBox()
     assert.ok(box.y >= 0 && box.y + box.height <= (await button(sheet, 'Done').boundingBox()).y)
     assert.equal(await name.inputValue(), 'Draft')
-    assert.ok(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.ok(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth))
     await button(sheet, 'Cancel').click()
     await button(sheet, 'Delete revoked keys (1)').click()
     await button(sheet, 'Cancel').click()
     await button(sheet, 'Done').click()
-    await zoom.evaluate(el => el.remove())
+    await zoom.evaluate((el) => el.remove())
   }
   await page.close()
 }
@@ -245,13 +268,18 @@ async function capture(open, version) {
             const sync = button(page, phone ? /^Calendar sync/ : 'Sync calendars now')
             await sync.hover()
             await sync.click()
-            await page.getByText(/Syncing/).first().waitFor({ state: 'attached' })
+            await page
+              .getByText(/Syncing/)
+              .first()
+              .waitFor({ state: 'attached' })
           }
         }
         if (state !== 'Calendar sync' || phone) await page.mouse.move(0, 0)
         const name = state.toLowerCase().replace(' ', '-')
         const path = process.env.RADAR_OUTPUT + '/' + [name, width, theme, version].join('-') + '.png'
-        await page.evaluate(async () => { await document.fonts.ready })
+        await page.evaluate(async () => {
+          await document.fonts.ready
+        })
         await surface.screenshot({ path, animations: 'disabled' })
         await page.close()
       }
@@ -260,8 +288,8 @@ async function capture(open, version) {
 }
 
 if (process.env.RADAR_OUTPUT) {
-  await withDemo('baseline', open => capture(open, 'baseline'))
-  await withDemo('current', async open => {
+  await withDemo('baseline', (open) => capture(open, 'baseline'))
+  await withDemo('current', async (open) => {
     await capture(open, 'current')
     await capture(open, 'prototype')
   })
@@ -269,7 +297,7 @@ if (process.env.RADAR_OUTPUT) {
 }
 
 for (const version of ['baseline', 'current']) {
-  await withDemo(version, async open => {
+  await withDemo(version, async (open) => {
     if (version === 'current') {
       await geometry(open)
       await responsive(open)

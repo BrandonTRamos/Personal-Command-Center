@@ -16,7 +16,12 @@ export function costWindow(now: Date) {
   const today = utcDay(now)
   const weekStart = addUtcDays(today, -7)
   const monthStart = monthStartOf(today)
-  return { today, start: weekStart < monthStart ? weekStart : monthStart, end: addUtcDays(today, 1), forecastEnd: nextMonthStart(today) }
+  return {
+    today,
+    start: weekStart < monthStart ? weekStart : monthStart,
+    end: addUtcDays(today, 1),
+    forecastEnd: nextMonthStart(today),
+  }
 }
 
 export const PROJECT_TAG = 'project'
@@ -66,11 +71,12 @@ export function toCostBreakdown(results: ApiResult[]): { days: CostDay[]; projec
 
 export function mergeProjectDays(projects: ProjectCosts[]): CostDay[] {
   const merged = new Map<string, Record<string, number>>()
-  for (const p of projects) for (const d of p.days) {
-    const services = merged.get(d.date) ?? {}
-    merged.set(d.date, services)
-    for (const [name, amount] of Object.entries(d.services)) services[name] = round((services[name] ?? 0) + amount)
-  }
+  for (const p of projects)
+    for (const d of p.days) {
+      const services = merged.get(d.date) ?? {}
+      merged.set(d.date, services)
+      for (const [name, amount] of Object.entries(d.services)) services[name] = round((services[name] ?? 0) + amount)
+    }
   return toDays(merged, true)
 }
 
@@ -85,10 +91,11 @@ function toDays(byDate: Map<string, Record<string, number>>, keepEmpty = false):
 }
 
 export function currencyOf(results: ApiResult[]): string {
-  for (const r of results) for (const g of r.Groups ?? []) {
-    const unit = g.Metrics?.UnblendedCost?.Unit
-    if (unit) return unit
-  }
+  for (const r of results)
+    for (const g of r.Groups ?? []) {
+      const unit = g.Metrics?.UnblendedCost?.Unit
+      if (unit) return unit
+    }
   return 'USD'
 }
 

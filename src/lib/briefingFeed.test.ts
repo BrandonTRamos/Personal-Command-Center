@@ -6,7 +6,11 @@ const news: Row = { id: 'a', title: 'Morning news', updatedAt: '2026-11-15T08:00
 const film: Row = { id: 'b', title: 'Film picks', updatedAt: '2026-11-15T10:00:00Z' }
 const social: Row = { id: 'c', title: 'On X today', updatedAt: '2026-11-15T12:00:00Z' }
 const T = Date.parse('2026-11-15T12:00:00Z')
-const titles = (feed: ReturnType<typeof briefingFeed<Row>>) => feed.items()?.map((r) => r.title).sort()
+const titles = (feed: ReturnType<typeof briefingFeed<Row>>) =>
+  feed
+    .items()
+    ?.map((r) => r.title)
+    .sort()
 
 describe('the briefing feed', () => {
   it('has no list until a read completes', () => {
@@ -25,7 +29,10 @@ describe('the briefing feed', () => {
     feed.loaded(feed.loadStarted(T), [news])
     feed.message({ type: 'create', item: film }, T + 60_000)
     expect(titles(feed)).toEqual(['Film picks', 'Morning news'])
-    feed.message({ type: 'update', item: { ...news, title: 'Morning news, corrected', updatedAt: '2026-11-15T13:00:00Z' } }, T + 61_000)
+    feed.message(
+      { type: 'update', item: { ...news, title: 'Morning news, corrected', updatedAt: '2026-11-15T13:00:00Z' } },
+      T + 61_000,
+    )
     feed.message({ type: 'delete', item: film }, T + 62_000)
     expect(titles(feed)).toEqual(['Morning news, corrected'])
   })
@@ -83,7 +90,10 @@ describe('the briefing feed', () => {
   it('keeps the newer version when a message is older than what a read returned', () => {
     const feed = briefingFeed<Row>()
     const load = feed.loadStarted(T)
-    feed.message({ type: 'update', item: { ...news, title: 'First correction', updatedAt: '2026-11-15T09:00:00Z' } }, T + 100)
+    feed.message(
+      { type: 'update', item: { ...news, title: 'First correction', updatedAt: '2026-11-15T09:00:00Z' } },
+      T + 100,
+    )
     feed.loaded(load, [{ ...news, title: 'Second correction', updatedAt: '2026-11-15T09:30:00Z' }])
     expect(titles(feed)).toEqual(['Second correction'])
   })

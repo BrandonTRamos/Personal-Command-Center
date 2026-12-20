@@ -92,7 +92,8 @@ describe('desktop edition list', () => {
     const read = b('one', 1)
     expect(briefingSummary([read])).toEqual({ unread: 0, text: '1 edition · Kept for 3 days' })
     expect(briefingSummary([read, b('two', 2, 'news', false)])).toEqual({
-      unread: 1, text: '2 editions · 1 unread · Kept for 3 days',
+      unread: 1,
+      text: '2 editions · 1 unread · Kept for 3 days',
     })
   })
 
@@ -141,9 +142,9 @@ describe('featuredBriefing', () => {
   })
 
   it('features the newest unread briefing, even when a newer one has been read', () => {
-    expect(featuredBriefing([b('old-unread', 6, false), b('newest-read', 9, true), b('new-unread', 8, false)])?.id).toBe(
-      'new-unread',
-    )
+    expect(
+      featuredBriefing([b('old-unread', 6, false), b('newest-read', 9, true), b('new-unread', 8, false)])?.id,
+    ).toBe('new-unread')
   })
 
   it('features the newest one once everything is read, and nothing when there are none', () => {

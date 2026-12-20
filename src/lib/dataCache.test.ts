@@ -70,16 +70,25 @@ describe('saved copies of Today data', () => {
 
   it('signing out deletes every saved copy and leaves other settings alone', () => {
     const session = cache.dataSession()
-    for (const part of ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost'] as const) cache.writeCached(part, [task], session)
+    for (const part of ['tasks', 'brief', 'events', 'eventLinks', 'ec2', 'awsCost'] as const)
+      cache.writeCached(part, [task], session)
     cache.flushDataCache()
     cache.clearDataCache()
     expect([...storage.keys()]).toEqual(['cc-theme'])
   })
 
   it.each([
-    { name: 'Home facts', part: 'homeFacts', row: { id: 'f1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling' } },
+    {
+      name: 'Home facts',
+      part: 'homeFacts',
+      row: { id: 'f1', label: 'Furnace filter size', value: '16×25×1', area: 'Heating & cooling' },
+    },
     { name: 'Vendors', part: 'vendors', row: { id: 'v1', name: 'Lawn Doctor', phone: '(555) 123-4567' } },
-    { name: 'Net worth Accounts', part: 'netWorthAccounts', row: { id: 'a1', name: 'Fidelity 401k', kind: 'retirement' } },
+    {
+      name: 'Net worth Accounts',
+      part: 'netWorthAccounts',
+      row: { id: 'a1', name: 'Fidelity 401k', kind: 'retirement' },
+    },
     {
       name: 'Net worth Balances',
       part: 'netWorthBalances',
@@ -120,9 +129,15 @@ describe('saved copies of Today data', () => {
 
   it('carries on when storage is full or blocked', () => {
     vi.stubGlobal('localStorage', {
-      getItem: () => { throw new Error('blocked') },
-      setItem: () => { throw new Error('full') },
-      removeItem: () => { throw new Error('blocked') },
+      getItem: () => {
+        throw new Error('blocked')
+      },
+      setItem: () => {
+        throw new Error('full')
+      },
+      removeItem: () => {
+        throw new Error('blocked')
+      },
     })
     cache.writeCached('tasks', [task], cache.dataSession())
     expect(() => cache.flushDataCache()).not.toThrow()

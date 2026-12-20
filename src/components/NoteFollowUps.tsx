@@ -8,7 +8,15 @@ import { Linkify } from './Linkify'
  * Follow-up questions about a note's findings, each with the agent's answer or "Waiting for an answer". `clamped`
  * (the card) cuts long answers to their first lines; the sheet shows them whole.
  */
-export function FollowUpThread({ followUps, now, clamped = false }: { followUps: NoteFollowUp[]; now: Date; clamped?: boolean }) {
+export function FollowUpThread({
+  followUps,
+  now,
+  clamped = false,
+}: {
+  followUps: NoteFollowUp[]
+  now: Date
+  clamped?: boolean
+}) {
   if (!followUps.length) return null
   return (
     <ol className="note-follow-ups" aria-label="Follow-up questions">

@@ -8,16 +8,16 @@ export const TODAY = '2026-11-15'
 
 /** The Task table in memory. Each write gets a later timestamp, as AppSync's updatedAt would. */
 export function table(...tasks: Task[]) {
-  const rows = new Map(tasks.map(t => [t.id, t]))
+  const rows = new Map(tasks.map((t) => [t.id, t]))
   let clock = 0
   let ids = 0
   /** Stream records of the rows `store.remove` deleted (an Undo taking back an occurrence), for `handle`. */
   const removals: (readonly [Task, null])[] = []
   const stamp = () => `2026-11-15T12:00:${String(++clock).padStart(2, '0')}.000Z`
   const store: SeriesStore = {
-    get: async id => rows.get(id) ?? null,
-    occurrencesOf: async id => [...rows.values()].filter(t => t.repeatOf === id),
-    create: async fields => {
+    get: async (id) => rows.get(id) ?? null,
+    occurrencesOf: async (id) => [...rows.values()].filter((t) => t.repeatOf === id),
+    create: async (fields) => {
       const at = stamp()
       const id = (fields as { id?: string }).id ?? `next-${++ids}`
       // Like AppSync's create, which refuses an id that's already taken.
@@ -29,7 +29,7 @@ export function table(...tasks: Task[]) {
       const row = rows.get(id)
       if (row) rows.set(id, { ...row, nextId: patch.nextId ?? undefined, updatedAt: stamp() })
     },
-    remove: async id => {
+    remove: async (id) => {
       const row = rows.get(id)
       rows.delete(id)
       if (row) removals.push([row, null])

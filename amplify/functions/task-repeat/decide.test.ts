@@ -6,7 +6,13 @@ const image = (o: Record<string, string | number | boolean | null>): Image =>
   Object.fromEntries(
     Object.entries({ id: 't1', title: 'Medication', __typename: 'Task', ...o }).map(([k, v]) => [
       k,
-      v === null ? { NULL: true } : typeof v === 'boolean' ? { BOOL: v } : typeof v === 'number' ? { N: String(v) } : { S: v },
+      v === null
+        ? { NULL: true }
+        : typeof v === 'boolean'
+          ? { BOOL: v }
+          : typeof v === 'number'
+            ? { N: String(v) }
+            : { S: v },
     ]),
   )
 const repeating = { due: '2026-10-22', repeat: 'FREQ=DAILY', repeatFrom: 'due' }
@@ -51,9 +57,22 @@ describe('taskFromImage', () => {
 
 describe('decide', () => {
   it('retains maintenance metadata and creates an undated successor even without an interval', () => {
-    const before = task({ done: false, maintenanceId: 'root', maintenanceArea: 'Roof', maintenanceWho: 'Pro', maintenanceFrequency: 'Every few years', maintenanceArchived: false })
+    const before = task({
+      done: false,
+      maintenanceId: 'root',
+      maintenanceArea: 'Roof',
+      maintenanceWho: 'Pro',
+      maintenanceFrequency: 'Every few years',
+      maintenanceArchived: false,
+    })
     const after = task({ done: true, doneAt: '2026-11-08', maintenanceId: 'root' })
-    expect(before).toMatchObject({ maintenanceId: 'root', maintenanceArea: 'Roof', maintenanceWho: 'Pro', maintenanceFrequency: 'Every few years', maintenanceArchived: false })
+    expect(before).toMatchObject({
+      maintenanceId: 'root',
+      maintenanceArea: 'Roof',
+      maintenanceWho: 'Pro',
+      maintenanceFrequency: 'Every few years',
+      maintenanceArchived: false,
+    })
     expect(decide(before, after)).toEqual({ kind: 'next', task: after })
   })
   it('makes the next occurrence when a repeating task is completed', () => {
@@ -72,7 +91,12 @@ describe('decide', () => {
     const after = task({ ...repeating, done: true, nextId: 'n1' })
     expect(decide(task({ ...repeating, done: false, nextId: 'n1' }), after)).toEqual({ kind: 'next', task: after })
     // Maintenance keeps its own path: a recorded successor is left to it.
-    expect(decide(task({ done: false, maintenanceId: 'root', nextId: 'n1' }), task({ done: true, maintenanceId: 'root', nextId: 'n1' }))).toBeNull()
+    expect(
+      decide(
+        task({ done: false, maintenanceId: 'root', nextId: 'n1' }),
+        task({ done: true, maintenanceId: 'root', nextId: 'n1' }),
+      ),
+    ).toBeNull()
   })
 
   it('ignores one-off tasks, other edits, and its own writes', () => {

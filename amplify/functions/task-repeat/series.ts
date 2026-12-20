@@ -59,7 +59,7 @@ export async function undoNext(store: SeriesStore, task: Task) {
   // nextId, though one has been recorded since. So read the task as it is now, and look for occurrences too.
   const current = await store.get(task.id)
   const nextId = current?.nextId ?? task.nextId
-  const candidates = new Map((await store.occurrencesOf(task.id)).map(t => [t.id, t]))
+  const candidates = new Map((await store.occurrencesOf(task.id)).map((t) => [t.id, t]))
   if (nextId && !candidates.has(nextId)) {
     const recorded = await store.get(nextId)
     if (recorded) candidates.set(nextId, recorded)

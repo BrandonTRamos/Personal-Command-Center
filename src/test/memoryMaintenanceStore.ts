@@ -10,15 +10,15 @@ import type { MaintenanceStore } from '../lib/maintenanceStore'
  * just before the next remove or update only, to stand in for another device.
  */
 export function memoryMaintenanceStore(initial: Task[] = []) {
-  const rows = new Map(initial.map(t => [t.id, structuredClone(t)]))
+  const rows = new Map(initial.map((t) => [t.id, structuredClone(t)]))
   let tick = 0
   let failId = ''
   let beforeRemove: (() => Promise<void>) | undefined
   let beforeUpdate: ((id: string, patch: Partial<Task>) => Promise<void>) | undefined
   const store: MaintenanceStore = {
-    get: async id => structuredClone(rows.get(id) ?? null),
+    get: async (id) => structuredClone(rows.get(id) ?? null),
     list: async () => structuredClone([...rows.values()]),
-    create: async task => {
+    create: async (task) => {
       if (task.id === failId) throw new Error('Offline')
       if (rows.has(task.id)) throw new Error('Already exists')
       const timestamp = String(++tick)
@@ -27,29 +27,39 @@ export function memoryMaintenanceStore(initial: Task[] = []) {
       return structuredClone(saved)
     },
     update: async (id, patch, expected) => {
-      const hook = beforeUpdate; beforeUpdate = undefined
+      const hook = beforeUpdate
+      beforeUpdate = undefined
       await hook?.(id, patch)
       if (id === failId) throw new Error('Offline')
       const task = rows.get(id)
       if (!task) throw new Error('Not found')
-      if (expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
+      if (expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v))
+        throw new Error('Record changed')
       const saved = { ...task, ...patch, id, updatedAt: String(++tick) }
       rows.set(id, saved)
       return structuredClone(saved)
     },
     remove: async (id, expected) => {
-      const hook = beforeRemove; beforeRemove = undefined
+      const hook = beforeRemove
+      beforeRemove = undefined
       await hook?.()
       const task = rows.get(id)
-      if (task && expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v)) throw new Error('Record changed')
+      if (task && expected && Object.entries(expected).some(([k, v]) => task[k as keyof Task] !== v))
+        throw new Error('Record changed')
       rows.delete(id)
     },
   }
   return {
     store,
     rows,
-    fail: (id: string) => { failId = id },
-    onRemove: (hook: () => Promise<void>) => { beforeRemove = hook },
-    onUpdate: (hook: (id: string, patch: Partial<Task>) => Promise<void>) => { beforeUpdate = hook },
+    fail: (id: string) => {
+      failId = id
+    },
+    onRemove: (hook: () => Promise<void>) => {
+      beforeRemove = hook
+    },
+    onUpdate: (hook: (id: string, patch: Partial<Task>) => Promise<void>) => {
+      beforeUpdate = hook
+    },
   }
 }

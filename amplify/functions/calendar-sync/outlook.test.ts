@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { cleanDescription, feedUrl, floatingToInstant, ianaZone, outlookEvents, parseIcs, unescapeText } from './outlook'
+import {
+  cleanDescription,
+  feedUrl,
+  floatingToInstant,
+  ianaZone,
+  outlookEvents,
+  parseIcs,
+  unescapeText,
+} from './outlook'
 
 // Shaped like a real Outlook (Microsoft 365) published calendar: CRLF, Windows zone names, folded lines.
 const VTIMEZONE = [
@@ -21,17 +29,37 @@ const VTIMEZONE = [
 ]
 
 function feed(...events: string[][]): string {
-  return ['BEGIN:VCALENDAR', 'METHOD:PUBLISH', 'PRODID:Microsoft Exchange Server 2010', 'VERSION:2.0', 'X-WR-CALNAME:Calendar', ...VTIMEZONE, ...events.flatMap((e) => ['BEGIN:VEVENT', ...e, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n')
+  return [
+    'BEGIN:VCALENDAR',
+    'METHOD:PUBLISH',
+    'PRODID:Microsoft Exchange Server 2010',
+    'VERSION:2.0',
+    'X-WR-CALNAME:Calendar',
+    ...VTIMEZONE,
+    ...events.flatMap((e) => ['BEGIN:VEVENT', ...e, 'END:VEVENT']),
+    'END:VCALENDAR',
+  ].join('\r\n')
 }
 
-const window = { calendar: 'Work' as const, timeMin: '2026-10-24T12:00:00.000Z', timeMax: '2027-02-05T12:00:00.000Z', fallbackZone: 'America/New_York' }
+const window = {
+  calendar: 'Work' as const,
+  timeMin: '2026-10-24T12:00:00.000Z',
+  timeMax: '2027-02-05T12:00:00.000Z',
+  fallbackZone: 'America/New_York',
+}
 
 describe('reading the file', () => {
   it('unfolds lines, reads parameters and unescapes text', () => {
-    const root = parseIcs('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Budget\\, Q4 \r\n review\r\nDTSTART;TZID="Eastern Standard Time":20261110T090000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')
+    const root = parseIcs(
+      'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Budget\\, Q4 \r\n review\r\nDTSTART;TZID="Eastern Standard Time":20261110T090000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n',
+    )
     const ev = root.children[0].children[0]
     expect(ev.props.find((p) => p.name === 'SUMMARY')?.value).toBe('Budget\\, Q4 review')
-    expect(ev.props.find((p) => p.name === 'DTSTART')).toEqual({ name: 'DTSTART', params: { TZID: 'Eastern Standard Time' }, value: '20261110T090000' })
+    expect(ev.props.find((p) => p.name === 'DTSTART')).toEqual({
+      name: 'DTSTART',
+      params: { TZID: 'Eastern Standard Time' },
+      value: '20261110T090000',
+    })
     expect(unescapeText('a\\nb\\; c\\\\d')).toBe('a\nb; c\\d')
   })
 
@@ -44,8 +72,12 @@ describe('reading the file', () => {
   })
 
   it('turns wall-clock times into instants across daylight saving', () => {
-    expect(new Date(floatingToInstant(Date.UTC(2026, 9, 30, 9), 'America/New_York')).toISOString()).toBe('2026-10-30T13:00:00.000Z')
-    expect(new Date(floatingToInstant(Date.UTC(2026, 10, 2, 9), 'America/New_York')).toISOString()).toBe('2026-11-02T14:00:00.000Z')
+    expect(new Date(floatingToInstant(Date.UTC(2026, 9, 30, 9), 'America/New_York')).toISOString()).toBe(
+      '2026-10-30T13:00:00.000Z',
+    )
+    expect(new Date(floatingToInstant(Date.UTC(2026, 10, 2, 9), 'America/New_York')).toISOString()).toBe(
+      '2026-11-02T14:00:00.000Z',
+    )
   })
 
   it('accepts webcal links and treats an unset secret as no feed', () => {
@@ -92,7 +124,13 @@ describe('outlookEvents', () => {
     const events = outlookEvents(
       feed(
         ['UID:a', 'SUMMARY:Offsite', 'DTSTART;VALUE=DATE:20261112', 'DTEND;VALUE=DATE:20261114'],
-        ['UID:b', 'SUMMARY:Holiday', 'DTSTART;TZID=Eastern Standard Time:20261126T000000', 'DTEND;TZID=Eastern Standard Time:20261127T000000', 'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE'],
+        [
+          'UID:b',
+          'SUMMARY:Holiday',
+          'DTSTART;TZID=Eastern Standard Time:20261126T000000',
+          'DTEND;TZID=Eastern Standard Time:20261127T000000',
+          'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE',
+        ],
       ),
       window,
     )
@@ -118,7 +156,13 @@ describe('outlookEvents', () => {
       'DTSTART;TZID=Eastern Standard Time:20261110T110000',
       'DTEND;TZID=Eastern Standard Time:20261110T111500',
     ]
-    const cancelled = ['UID:standup', 'RECURRENCE-ID;TZID=Eastern Standard Time:20261117T093000', 'STATUS:CANCELLED', 'SUMMARY:Team standup', 'DTSTART;TZID=Eastern Standard Time:20261117T093000']
+    const cancelled = [
+      'UID:standup',
+      'RECURRENCE-ID;TZID=Eastern Standard Time:20261117T093000',
+      'STATUS:CANCELLED',
+      'SUMMARY:Team standup',
+      'DTSTART;TZID=Eastern Standard Time:20261117T093000',
+    ]
     const events = outlookEvents(feed(series, moved, cancelled), window)
     expect(events.map((e) => [e.id, e.title, e.startsAt])).toEqual([
       ['outlook:standup:20261026T093000', 'Team standup', '2026-10-26T13:30:00.000Z'],
@@ -139,8 +183,20 @@ describe('outlookEvents', () => {
       feed(
         ['UID:old', 'SUMMARY:Long ago', 'DTSTART:20250101T150000Z', 'DTEND:20250101T160000Z'],
         ['UID:far', 'SUMMARY:Far off', 'DTSTART:20270601T150000Z', 'DTEND:20270601T160000Z'],
-        ['UID:m', 'SUMMARY:Monthly 1:1', 'DTSTART;TZID=Pacific Standard Time:20260105T080000', 'DURATION:PT30M', 'RRULE:FREQ=MONTHLY;BYDAY=1MO'],
-        ['UID:y', 'SUMMARY:Anniversary', 'DTSTART;VALUE=DATE:20201215', 'DTEND;VALUE=DATE:20201216', 'RRULE:FREQ=YEARLY'],
+        [
+          'UID:m',
+          'SUMMARY:Monthly 1:1',
+          'DTSTART;TZID=Pacific Standard Time:20260105T080000',
+          'DURATION:PT30M',
+          'RRULE:FREQ=MONTHLY;BYDAY=1MO',
+        ],
+        [
+          'UID:y',
+          'SUMMARY:Anniversary',
+          'DTSTART;VALUE=DATE:20201215',
+          'DTEND;VALUE=DATE:20201216',
+          'RRULE:FREQ=YEARLY',
+        ],
       ),
       window,
     )
@@ -177,10 +233,26 @@ describe('outlookEvents', () => {
   it('preserves exact wall-clock instants across spring-forward and fall-back DST transition days', () => {
     const events = outlookEvents(
       feed(
-        ['UID:dst-spring', 'SUMMARY:Morning check', 'DTSTART;TZID=Eastern Standard Time:20260307T090000', 'DTEND;TZID=Eastern Standard Time:20260307T100000', 'RRULE:FREQ=DAILY;COUNT=3'],
-        ['UID:dst-fall', 'SUMMARY:Night check', 'DTSTART;TZID=Eastern Standard Time:20261101T003000', 'DTEND;TZID=Eastern Standard Time:20261101T033000'],
+        [
+          'UID:dst-spring',
+          'SUMMARY:Morning check',
+          'DTSTART;TZID=Eastern Standard Time:20260307T090000',
+          'DTEND;TZID=Eastern Standard Time:20260307T100000',
+          'RRULE:FREQ=DAILY;COUNT=3',
+        ],
+        [
+          'UID:dst-fall',
+          'SUMMARY:Night check',
+          'DTSTART;TZID=Eastern Standard Time:20261101T003000',
+          'DTEND;TZID=Eastern Standard Time:20261101T033000',
+        ],
       ),
-      { calendar: 'Work', timeMin: '2026-03-01T00:00:00Z', timeMax: '2026-11-10T00:00:00Z', fallbackZone: 'America/New_York' },
+      {
+        calendar: 'Work',
+        timeMin: '2026-03-01T00:00:00Z',
+        timeMax: '2026-11-10T00:00:00Z',
+        fallbackZone: 'America/New_York',
+      },
     )
     expect(events.map((e) => [e.title, e.startsAt, e.endsAt])).toEqual([
       ['Morning check', '2026-03-07T14:00:00.000Z', '2026-03-07T15:00:00.000Z'],

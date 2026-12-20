@@ -1,7 +1,10 @@
 import { DEFAULT_SETTINGS, type NotifySettings } from '../../amplify/functions/notify/plan'
 
 /** The stored row; the newer fields are missing on older rows. */
-type Row = Omit<NotifySettings, 'briefingsEnabled' | 'ordersEnabled' | 'researchEnabled' | 'bookingsEnabled' | 'buildsEnabled'> & {
+type Row = Omit<
+  NotifySettings,
+  'briefingsEnabled' | 'ordersEnabled' | 'researchEnabled' | 'bookingsEnabled' | 'buildsEnabled'
+> & {
   briefingsEnabled?: boolean | null
   ordersEnabled?: boolean | null
   researchEnabled?: boolean | null
@@ -17,9 +20,7 @@ type GetResult = { data?: Row | null; errors?: GraphQLError[] }
  * or a failure to offer Try again for.
  */
 export type LoadOutcome =
-  | { kind: 'saved'; settings: NotifySettings }
-  | { kind: 'none'; settings: NotifySettings }
-  | { kind: 'failed' }
+  { kind: 'saved'; settings: NotifySettings } | { kind: 'none'; settings: NotifySettings } | { kind: 'failed' }
 
 /** `result` is the model `get` response. A request that throws is a failure; the hook doesn't call this for it. */
 export function loadOutcome({ data, errors }: GetResult): LoadOutcome {
@@ -51,7 +52,9 @@ export function settingsForRun(result: GetResult | null | undefined): NotifySett
   const outcome = loadOutcome(result ?? {})
   if (outcome.kind === 'failed') {
     const reasons = (result?.errors ?? []).map((e) => e.message ?? e.errorType).filter(Boolean)
-    throw new Error(`Notification settings couldn't be read, so nothing was sent${reasons.length ? `: ${reasons.join('; ')}` : ''}`)
+    throw new Error(
+      `Notification settings couldn't be read, so nothing was sent${reasons.length ? `: ${reasons.join('; ')}` : ''}`,
+    )
   }
   return outcome.settings
 }

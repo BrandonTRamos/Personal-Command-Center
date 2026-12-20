@@ -1,6 +1,10 @@
 export type PushState = 'unavailable' | 'blocked' | 'off' | 'on' | 'unverified'
 export type PushStatus = PushState | 'register'
-export type Subscription = { endpoint: string; keys: { p256dh?: string; auth?: string }; unsubscribe: () => Promise<boolean> }
+export type Subscription = {
+  endpoint: string
+  keys: { p256dh?: string; auth?: string }
+  unsubscribe: () => Promise<boolean>
+}
 
 export type RegistrationDeps = {
   isCurrent: () => boolean
@@ -13,8 +17,16 @@ export type RegistrationDeps = {
 export type Registration = { state: PushState; deviceId: string | null }
 export const ENABLE_FAILED = "Couldn't turn notifications on. Check your connection and try again."
 
-export function pushStatus({ available, permission, subscribed, registered }: {
-  available: boolean; permission: NotificationPermission; subscribed: boolean; registered: boolean | null
+export function pushStatus({
+  available,
+  permission,
+  subscribed,
+  registered,
+}: {
+  available: boolean
+  permission: NotificationPermission
+  subscribed: boolean
+  registered: boolean | null
 }): PushStatus {
   if (!available) return 'unavailable'
   if (permission === 'denied') return 'blocked'
@@ -36,7 +48,10 @@ export function ensureRegistered(deps: RegistrationDeps, { renew }: { renew: boo
     if (renew) {
       await sub.unsubscribe()
       sub = await deps.subscribe()
-      if (!deps.isCurrent()) { await sub.unsubscribe().catch(() => false); return null }
+      if (!deps.isCurrent()) {
+        await sub.unsubscribe().catch(() => false)
+        return null
+      }
     }
     return deps.createDevice(sub)
   }
@@ -59,15 +74,25 @@ export async function enableDevice(deps: RegistrationDeps): Promise<Registration
     await dropSubscription(deps)
     throw new Error(ENABLE_FAILED, { cause: err })
   }
-  if (!deviceId || !deps.isCurrent()) { await dropSubscription(deps); return { state: 'off', deviceId: null } }
+  if (!deviceId || !deps.isCurrent()) {
+    await dropSubscription(deps)
+    return { state: 'off', deviceId: null }
+  }
   return { state: 'on', deviceId }
 }
 
-export async function readPushState(deps: RegistrationDeps, env: { available: boolean; permission: NotificationPermission }): Promise<Registration> {
+export async function readPushState(
+  deps: RegistrationDeps,
+  env: { available: boolean; permission: NotificationPermission },
+): Promise<Registration> {
   const sub = env.available ? await deps.getSubscription() : null
-  let registered: boolean | null = null, deviceId: string | null = null
+  let registered: boolean | null = null,
+    deviceId: string | null = null
   if (sub && env.permission === 'granted') {
-    try { deviceId = await deps.findDevice(sub.endpoint); registered = deviceId !== null } catch {}
+    try {
+      deviceId = await deps.findDevice(sub.endpoint)
+      registered = deviceId !== null
+    } catch {}
   }
   const status = pushStatus({ ...env, subscribed: Boolean(sub), registered })
   if (status !== 'register') return { state: status, deviceId }
@@ -76,7 +101,8 @@ export async function readPushState(deps: RegistrationDeps, env: { available: bo
 }
 
 export async function markSeen(
-  deps: RegistrationDeps & { recordSeen: (id: string) => Promise<boolean> }, cachedId: string | null,
+  deps: RegistrationDeps & { recordSeen: (id: string) => Promise<boolean> },
+  cachedId: string | null,
 ): Promise<string | null> {
   const seen = async (id: string) => {
     if (!(await deps.recordSeen(id))) return false
@@ -84,12 +110,16 @@ export async function markSeen(
     return true
   }
   try {
-    if (!(await deps.getSubscription())) { if (deps.isCurrent()) deps.checked('off'); return null }
+    if (!(await deps.getSubscription())) {
+      if (deps.isCurrent()) deps.checked('off')
+      return null
+    }
     if (cachedId && (await seen(cachedId))) return cachedId
     const id = await ensureRegistered(deps, { renew: true })
     return id && (await seen(id)) ? id : null
   } catch (err) {
-    if (deps.isCurrent()) deps.checked((await deps.getSubscription().catch(() => undefined)) === null ? 'off' : 'unverified')
+    if (deps.isCurrent())
+      deps.checked((await deps.getSubscription().catch(() => undefined)) === null ? 'off' : 'unverified')
     throw err
   }
 }

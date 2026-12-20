@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { diffRecords } from './ec2'
-import { fromStoredApp, productionBranchOf, sameApp, toAppRecord, toDeployJob, toStoredApp, type ApiJob } from './amplify'
+import {
+  fromStoredApp,
+  productionBranchOf,
+  sameApp,
+  toAppRecord,
+  toDeployJob,
+  toStoredApp,
+  type ApiJob,
+} from './amplify'
 
 const job = (id: string, over: Partial<ApiJob> = {}): ApiJob => ({
   jobId: id,
@@ -27,14 +35,20 @@ describe('toDeployJob', () => {
   })
 
   it("drops a manual deploy's placeholder commit and a running job's missing end", () => {
-    const manual = toDeployJob(job('3', { jobType: 'MANUAL', commitId: 'HEAD', commitMessage: 'HEAD', endTime: undefined, status: 'RUNNING' }))
+    const manual = toDeployJob(
+      job('3', { jobType: 'MANUAL', commitId: 'HEAD', commitMessage: 'HEAD', endTime: undefined, status: 'RUNNING' }),
+    )
     expect(manual).toMatchObject({ commitId: null, commitMessage: null, endedAt: null, status: 'RUNNING' })
     expect(toDeployJob({})).toBeNull()
   })
 })
 
 describe('productionBranchOf', () => {
-  const branches = [{ branchName: 'dev', stage: 'DEVELOPMENT' }, { branchName: 'main' }, { branchName: 'live', stage: 'PRODUCTION' }]
+  const branches = [
+    { branchName: 'dev', stage: 'DEVELOPMENT' },
+    { branchName: 'main' },
+    { branchName: 'live', stage: 'PRODUCTION' },
+  ]
   it("prefers Amplify's production branch, then the PRODUCTION stage, then main", () => {
     expect(productionBranchOf({ productionBranch: { branchName: 'dev' } }, branches)).toBe('dev')
     expect(productionBranchOf({}, branches)).toBe('live')
@@ -55,18 +69,30 @@ describe('toAppRecord', () => {
     )!
     expect(rec.productionBranch).toBe('main')
     expect(rec.jobs.map((j) => j.id)).toEqual(['7', '6', '5', '4', '3'])
-    expect(rec.branches).toEqual([{ name: 'preview', stage: null, latest: expect.objectContaining({ id: '9', status: 'FAILED' }) }])
+    expect(rec.branches).toEqual([
+      { name: 'preview', stage: null, latest: expect.objectContaining({ id: '9', status: 'FAILED' }) },
+    ])
   })
 })
 
 describe('stored apps', () => {
-  const rec = toAppRecord('us-east-1', { appId: 'app1', name: 'Site' }, [{ branchName: 'main' }], [job('2'), job('1')], new Map())!
+  const rec = toAppRecord(
+    'us-east-1',
+    { appId: 'app1', name: 'Site' },
+    [{ branchName: 'main' }],
+    [job('2'), job('1')],
+    new Map(),
+  )!
 
   it('round-trips through the stored row, and survives bad JSON', () => {
     const row = { ...toStoredApp(rec), createdAt: 'x', updatedAt: 'y' }
     expect(fromStoredApp(row)).toEqual(rec)
     expect(sameApp(fromStoredApp(row), rec)).toBe(true)
-    expect(fromStoredApp({ id: 'app1', jobs: '{oops', branches: null })).toMatchObject({ jobs: [], branches: [], name: 'app1' })
+    expect(fromStoredApp({ id: 'app1', jobs: '{oops', branches: null })).toMatchObject({
+      jobs: [],
+      branches: [],
+      name: 'app1',
+    })
   })
 
   it("updates only apps whose deploys changed, and keeps an unreachable region's apps", () => {

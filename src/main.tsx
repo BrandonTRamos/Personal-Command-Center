@@ -14,9 +14,7 @@ if (!backendConfigured) for (const part of ['brief', 'tasks', 'events'] as const
 // app's build (docs/iphone/README.md, "The web build").
 function mount() {
   createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      {backendConfigured ? <SignedIn /> : <App />}
-    </StrictMode>,
+    <StrictMode>{backendConfigured ? <SignedIn /> : <App />}</StrictMode>,
   )
 }
 

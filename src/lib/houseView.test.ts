@@ -5,12 +5,18 @@ import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCall
 
 const today = '2026-11-08'
 const seed = maintenanceSeed(today)
-const doneOn = (task: Task, doneAt: string): Task => ({ ...task, id: `${task.id}:${doneAt}`, done: true, doneAt, due: doneAt })
+const doneOn = (task: Task, doneAt: string): Task => ({
+  ...task,
+  id: `${task.id}:${doneAt}`,
+  done: true,
+  doneAt,
+  due: doneAt,
+})
 
 // One Job's group from its open occurrence (plus optional history), as House builds it.
 const job = (title: string, change: Partial<Task> = {}, history: Task[] = []): MaintenanceGroup => {
-  const task = { ...seed.find(t => t.title === title)!, ...change }
-  return maintenanceGroups([task, ...history]).find(g => g.id === task.maintenanceId)!
+  const task = { ...seed.find((t) => t.title === title)!, ...change }
+  return maintenanceGroups([task, ...history]).find((g) => g.id === task.maintenanceId)!
 }
 const airFilter = 'Check the heating/cooling air filter'
 const acService = 'Air conditioning service'
@@ -25,9 +31,22 @@ const vendors: Vendor[] = [
 
 describe('rowCallVendor', () => {
   it('offers the booked vendor first, else the usual one', () => {
-    expect(rowCallVendor(job(chimney, { bookingState: 'booked', due: '2026-11-11', dueTime: '09:00', bookingVendorId: 'v3', usualVendorId: 'v1' }), vendors)?.id).toBe('v3')
+    expect(
+      rowCallVendor(
+        job(chimney, {
+          bookingState: 'booked',
+          due: '2026-11-11',
+          dueTime: '09:00',
+          bookingVendorId: 'v3',
+          usualVendorId: 'v1',
+        }),
+        vendors,
+      )?.id,
+    ).toBe('v3')
     expect(rowCallVendor(job(chimney, { usualVendorId: 'v1' }), vendors)?.id).toBe('v1')
-    expect(rowCallVendor(job(chimney, { bookingState: 'to_book', booker: 'brandon', usualVendorId: 'v2' }), vendors)?.id).toBe('v2')
+    expect(
+      rowCallVendor(job(chimney, { bookingState: 'to_book', booker: 'brandon', usualVendorId: 'v2' }), vendors)?.id,
+    ).toBe('v2')
   })
   it('offers nothing without a vendor, or one without a phone number', () => {
     expect(rowCallVendor(job(chimney), vendors)).toBeNull()
@@ -35,7 +54,9 @@ describe('rowCallVendor', () => {
     expect(rowCallVendor(job(chimney, { usualVendorId: 'gone' }), vendors)).toBeNull()
   })
   it('offers nothing while an agent is arranging the booking', () => {
-    expect(rowCallVendor(job(acService, { bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v2' }), vendors)).toBeNull()
+    expect(
+      rowCallVendor(job(acService, { bookingState: 'to_book', booker: 'agent', bookingVendorId: 'v2' }), vendors),
+    ).toBeNull()
   })
   it('offers nothing on an archived Job', () => {
     expect(rowCallVendor(job(chimney, { usualVendorId: 'v1', maintenanceArchived: true }), vendors)).toBeNull()
@@ -51,13 +72,28 @@ describe('agendaRow', () => {
     expect(agendaRow(job(heater), today, now).meta).toBe('')
   })
   it('keeps overdue and due dates visible alongside booking status', () => {
-    expect(row({ due: '2026-11-07', bookingState: 'booked', dueTime: '09:00' })).toEqual({ meta: 'Booked · 9 AM', date: '1 day late', status: 'overdue' })
-    expect(row({ due: '2026-11-05', bookingState: 'to_book', booker: 'brandon' })).toMatchObject({ meta: 'To book', date: '3 days late' })
-    expect(row({ due: '2026-11-11', bookingState: 'to_book', booker: 'agent', bookingBy: 'House agent' })).toMatchObject({ meta: 'House agent booking', date: 'Nov 11' })
+    expect(row({ due: '2026-11-07', bookingState: 'booked', dueTime: '09:00' })).toEqual({
+      meta: 'Booked · 9 AM',
+      date: '1 day late',
+      status: 'overdue',
+    })
+    expect(row({ due: '2026-11-05', bookingState: 'to_book', booker: 'brandon' })).toMatchObject({
+      meta: 'To book',
+      date: '3 days late',
+    })
+    expect(
+      row({ due: '2026-11-11', bookingState: 'to_book', booker: 'agent', bookingBy: 'House agent' }),
+    ).toMatchObject({ meta: 'House agent booking', date: 'Nov 11' })
   })
   it('shows waiting and follow-up alongside the date', () => {
-    expect(row({ due: '2026-11-20', waitingSince: '2026-11-05T12:00:00.000Z', waitingOn: 'Plumber', followUp: '2026-11-10' }))
-      .toMatchObject({ meta: 'Waiting on Plumber · 3 days · Follow up Tue, Nov 10', date: 'Nov 20' })
+    expect(
+      row({
+        due: '2026-11-20',
+        waitingSince: '2026-11-05T12:00:00.000Z',
+        waitingOn: 'Plumber',
+        followUp: '2026-11-10',
+      }),
+    ).toMatchObject({ meta: 'Waiting on Plumber · 3 days · Follow up Tue, Nov 10', date: 'Nov 20' })
   })
   it('distinguishes an unset interval from an unset date and suppresses archived bookings', () => {
     expect(row({ due: null }).date).toBe('Set date')
@@ -75,7 +111,7 @@ describe('futureAgenda', () => {
     const coming = maintenanceSections(tasks, today).coming
     const { soon, later } = futureAgenda(coming, today)
     expect(soon).toEqual(coming.slice(0, 2))
-    expect(soon.map(group => group.current?.due)).toEqual(['2026-11-09', '2026-11-22'])
+    expect(soon.map((group) => group.current?.due)).toEqual(['2026-11-09', '2026-11-22'])
     expect(later).toEqual([
       ['November 2026', coming.slice(2, 4)],
       ['January 2027', [coming[4]]],
@@ -91,9 +127,11 @@ describe('futureAgenda', () => {
 })
 
 it('groups history by completion month and year without losing undated entries', () => {
-  const entries = ['2026-11-08', '2026-11-01', '2025-11-08', ''].map(day => doneOn(seed[0], day))
+  const entries = ['2026-11-08', '2026-11-01', '2025-11-08', ''].map((day) => doneOn(seed[0], day))
   expect(historyMonths(entries)).toEqual([
-    ['November 2026', entries.slice(0, 2)], ['November 2025', [entries[2]]], ['Other completions', [entries[3]]],
+    ['November 2026', entries.slice(0, 2)],
+    ['November 2025', [entries[2]]],
+    ['Other completions', [entries[3]]],
   ])
 })
 
@@ -108,9 +146,12 @@ describe('maintenanceFilterChips', () => {
   })
   it('counts archived jobs and leaves them out of the other two', () => {
     // Two undated jobs and one dated (seasonal) job archived.
-    const undated = seed.filter(t => !t.due).slice(0, 2).map(t => t.id)
-    const dated = seed.find(t => t.due)!.id
-    const tasks = seed.map(t => undated.includes(t.id) || t.id === dated ? { ...t, maintenanceArchived: true } : t)
+    const undated = seed
+      .filter((t) => !t.due)
+      .slice(0, 2)
+      .map((t) => t.id)
+    const dated = seed.find((t) => t.due)!.id
+    const tasks = seed.map((t) => (undated.includes(t.id) || t.id === dated ? { ...t, maintenanceArchived: true } : t))
     expect(chips(tasks)).toEqual([
       { id: 'active', label: 'Active', count: 24 },
       { id: 'needs', label: 'Needs dates', count: 15 },
@@ -118,6 +159,10 @@ describe('maintenanceFilterChips', () => {
     ])
   })
   it('shows Needs dates 0 once every active job has a date', () => {
-    expect(chips(seed.map(t => ({ ...t, due: '2026-12-01' })))[1]).toEqual({ id: 'needs', label: 'Needs dates', count: 0 })
+    expect(chips(seed.map((t) => ({ ...t, due: '2026-12-01' })))[1]).toEqual({
+      id: 'needs',
+      label: 'Needs dates',
+      count: 0,
+    })
   })
 })

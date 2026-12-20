@@ -13,14 +13,18 @@ export function createTokenCache(): TokenCache {
   let cached: { fingerprint: string; token: string; mintedAt: number } | null = null
   return {
     get(config, now) {
-      const fingerprint = createHash('sha256').update(`${config.keyId}\0${config.teamId}\0${config.key}`).digest('base64url')
+      const fingerprint = createHash('sha256')
+        .update(`${config.keyId}\0${config.teamId}\0${config.key}`)
+        .digest('base64url')
       const nowMs = now.getTime()
       if (cached && cached.fingerprint === fingerprint && nowMs - cached.mintedAt < TOKEN_TTL_MS) return cached.token
       const token = appleProviderToken({ keyId: config.keyId, teamId: config.teamId, key: config.key, now })
       cached = { fingerprint, token, mintedAt: nowMs }
       return token
     },
-    clear() { cached = null },
+    clear() {
+      cached = null
+    },
   }
 }
 
@@ -43,10 +47,19 @@ function parseAppleKey(raw: string | undefined): string | null {
   const body = text.slice(start + PEM_HEADER.length, end).replace(/\s+/g, '')
   if (!body) return null
   const pem = `${PEM_HEADER}\n${body}\n${PEM_FOOTER}\n`
-  try { return createPrivateKey(pem).asymmetricKeyType === 'ec' ? pem : null } catch { return null }
+  try {
+    return createPrivateKey(pem).asymmetricKeyType === 'ec' ? pem : null
+  } catch {
+    return null
+  }
 }
 
-export function appleConfig(env: { key?: string; keyId?: string; teamId?: string; topic?: string }): AppleConfig | null {
+export function appleConfig(env: {
+  key?: string
+  keyId?: string
+  teamId?: string
+  topic?: string
+}): AppleConfig | null {
   const keyId = env.keyId?.trim() ?? ''
   const teamId = env.teamId?.trim() ?? ''
   const topic = env.topic?.trim() ?? ''
@@ -57,18 +70,26 @@ export function appleConfig(env: { key?: string; keyId?: string; teamId?: string
 
 function redact(e: unknown, secrets: string[]): string {
   const err = (e ?? {}) as { message?: unknown }
-  const text = typeof e === 'string' ? e : typeof err.message === 'string' && err.message ? err.message : 'unknown error'
+  const text =
+    typeof e === 'string' ? e : typeof err.message === 'string' && err.message ? err.message : 'unknown error'
   return secrets.filter((s) => s.length > 0).reduce((t, s) => t.split(s).join('[hidden]'), text)
 }
 
-export function appleSender(config: AppleConfig, post: PostToApple, options?: { now?: () => Date; host?: string; cache?: TokenCache }): Sender<AppleDevice> {
+export function appleSender(
+  config: AppleConfig,
+  post: PostToApple,
+  options?: { now?: () => Date; host?: string; cache?: TokenCache },
+): Sender<AppleDevice> {
   const nowFn = options?.now ?? (() => new Date())
   const host = options?.host ?? APPLE_HOSTS.production
   const cache = options?.cache ?? createTokenCache()
   return async (device, message) => {
     let path: string
-    try { path = applePath(device.address) }
-    catch (e) { return { ok: false, gone: false, reason: redact(e, [device.address, config.key, config.keyId, config.teamId]) } }
+    try {
+      path = applePath(device.address)
+    } catch (e) {
+      return { ok: false, gone: false, reason: redact(e, [device.address, config.key, config.keyId, config.teamId]) }
+    }
     const now = nowFn()
     const { headers, payload } = appleRequest(message, { topic: config.topic, now })
     let token = ''
@@ -81,7 +102,11 @@ export function appleSender(config: AppleConfig, post: PostToApple, options?: { 
       if (answer.outcome === 'key-refused') cache.clear()
       return { ok: false, gone: false, reason: answer.reason }
     } catch (e) {
-      return { ok: false, gone: false, reason: redact(e, [device.address, token, config.key, config.keyId, config.teamId]) }
+      return {
+        ok: false,
+        gone: false,
+        reason: redact(e, [device.address, token, config.key, config.keyId, config.teamId]),
+      }
     }
   }
 }

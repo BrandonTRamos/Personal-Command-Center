@@ -29,7 +29,10 @@ function useLocalHoldings(_balances: Balance[], _ready: boolean, seed?: () => Ho
       return Promise.resolve(true)
     }, []),
     tidy: useCallback((id: string) => setItems((prev) => prev.filter((r) => r.id !== id)), []),
-    removeAll: useCallback((accountId: string) => setItems((prev) => prev.filter((r) => r.accountId !== accountId)), []),
+    removeAll: useCallback(
+      (accountId: string) => setItems((prev) => prev.filter((r) => r.accountId !== accountId)),
+      [],
+    ),
   }
 }
 
@@ -54,36 +57,82 @@ function useBackendHoldings(balances: Balance[], balancesReady: boolean): Holdin
     return rows.map(holdingsFromRow)
   }, [])
 
-  const load = useCallback((accountId: string) =>
-    listFor(accountId).then(
-      (rows) => { loaded.current.set(accountId, rows); show(); return true },
-      (err: unknown) => { console.error('Couldn’t load Holdings', logged(err)); return false },
-    ), [listFor, show])
+  const load = useCallback(
+    (accountId: string) =>
+      listFor(accountId).then(
+        (rows) => {
+          loaded.current.set(accountId, rows)
+          show()
+          return true
+        },
+        (err: unknown) => {
+          console.error('Couldn’t load Holdings', logged(err))
+          return false
+        },
+      ),
+    [listFor, show],
+  )
 
-  const save = useCallback((record: HoldingsRecord, exists: boolean, label: string) =>
-    write(record.id, { ...record, updatedAt: new Date().toISOString() }, `save the Holdings for “${label}”`, () =>
-      saveHoldingsRow(record, exists, client!.models.NetWorthHoldings), { creates: !exists },
-    ).then((ok) => { if (ok) setChanged((n) => n + 1); return ok }), [write])
+  const save = useCallback(
+    (record: HoldingsRecord, exists: boolean, label: string) =>
+      write(
+        record.id,
+        { ...record, updatedAt: new Date().toISOString() },
+        `save the Holdings for “${label}”`,
+        () => saveHoldingsRow(record, exists, client!.models.NetWorthHoldings),
+        { creates: !exists },
+      ).then((ok) => {
+        if (ok) setChanged((n) => n + 1)
+        return ok
+      }),
+    [write],
+  )
 
-  const forget = useCallback((id: string) => {
-    for (const [accountId, rows] of loaded.current) loaded.current.set(accountId, rows.filter((r) => r.id !== id))
-    saved.current = saved.current.filter((r) => r.id !== id)
-    show()
-  }, [show])
+  const forget = useCallback(
+    (id: string) => {
+      for (const [accountId, rows] of loaded.current)
+        loaded.current.set(
+          accountId,
+          rows.filter((r) => r.id !== id),
+        )
+      saved.current = saved.current.filter((r) => r.id !== id)
+      show()
+    },
+    [show],
+  )
 
-  const tidy = useCallback((id: string, balanceSaved: Promise<boolean>) => {
-    void write(id, null, 'tidy Holdings', async () => {
-      if (!(await balanceSaved)) throw new Error('The balance wasn’t saved')
-      return client!.models.NetWorthHoldings.delete({ id })
-    }, { quiet: true }).then((ok) => { if (ok) forget(id) })
-  }, [write, forget])
+  const tidy = useCallback(
+    (id: string, balanceSaved: Promise<boolean>) => {
+      void write(
+        id,
+        null,
+        'tidy Holdings',
+        async () => {
+          if (!(await balanceSaved)) throw new Error('The balance wasn’t saved')
+          return client!.models.NetWorthHoldings.delete({ id })
+        },
+        { quiet: true },
+      ).then((ok) => {
+        if (ok) forget(id)
+      })
+    },
+    [write, forget],
+  )
 
-  const removeAll = useCallback((accountId: string, label: string) => {
-    listFor(accountId).then(
-      (rows) => { for (const r of rows) void write(r.id, null, `delete the Holdings for “${label}”`, () => client!.models.NetWorthHoldings.delete({ id: r.id })) },
-      (err: unknown) => console.error('Couldn’t list Holdings to delete', logged(err)),
-    )
-  }, [listFor, write])
+  const removeAll = useCallback(
+    (accountId: string, label: string) => {
+      listFor(accountId).then(
+        (rows) => {
+          for (const r of rows)
+            void write(r.id, null, `delete the Holdings for “${label}”`, () =>
+              client!.models.NetWorthHoldings.delete({ id: r.id }),
+            )
+        },
+        (err: unknown) => console.error('Couldn’t list Holdings to delete', logged(err)),
+      )
+    },
+    [listFor, write],
+  )
 
   useEffect(() => {
     if (changed && balancesReady) writeCached('netWorthHoldings', newestHoldings(items, balances), session)

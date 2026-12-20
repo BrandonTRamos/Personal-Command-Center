@@ -22,7 +22,9 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <AgentKeySection />
       <SignOutButton />
       <div className="sheet-actions">
-        <button type="button" className="btn" onClick={onClose}>Done</button>
+        <button type="button" className="btn" onClick={onClose}>
+          Done
+        </button>
       </div>
     </Sheet>
   )
@@ -35,7 +37,9 @@ function AppearanceSection() {
       <h3>Appearance</h3>
       <div className="segmented three" role="group" aria-label="Appearance">
         {THEME_OPTIONS.map((o) => (
-          <button key={o.value} type="button" aria-pressed={pref === o.value} onClick={() => setThemePref(o.value)}>{o.label}</button>
+          <button key={o.value} type="button" aria-pressed={pref === o.value} onClick={() => setThemePref(o.value)}>
+            {o.label}
+          </button>
         ))}
       </div>
     </section>
@@ -43,8 +47,13 @@ function AppearanceSection() {
 }
 
 const NOTIFICATIONS = [
-  ['briefEnabled', 'Morning brief'], ['remindersEnabled', 'Event reminders'], ['briefingsEnabled', 'New briefings'],
-  ['ordersEnabled', 'Order updates'], ['researchEnabled', 'Research and answers'], ['bookingsEnabled', 'Bookings'], ['buildsEnabled', 'Failed builds'],
+  ['briefEnabled', 'Morning brief'],
+  ['remindersEnabled', 'Event reminders'],
+  ['briefingsEnabled', 'New briefings'],
+  ['ordersEnabled', 'Order updates'],
+  ['researchEnabled', 'Research and answers'],
+  ['bookingsEnabled', 'Bookings'],
+  ['buildsEnabled', 'Failed builds'],
 ] as const
 
 function NotificationSection() {
@@ -52,14 +61,25 @@ function NotificationSection() {
   const [draft, setDraft] = useState<NotifySettings | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const current = draft ?? settings
-  const change = (patch: Partial<NotifySettings>) => { if (current) { setDraft({ ...current, ...patch }); setStatus('idle') } }
+  const change = (patch: Partial<NotifySettings>) => {
+    if (current) {
+      setDraft({ ...current, ...patch })
+      setStatus('idle')
+    }
+  }
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(settings)
 
   const onSave = async () => {
     if (!draft) return
     setStatus('saving')
-    try { await save(draft); setDraft(null); setStatus('saved') }
-    catch (err) { console.error('Could not save notification settings', err); setStatus('error') }
+    try {
+      await save(draft)
+      setDraft(null)
+      setStatus('saved')
+    } catch (err) {
+      console.error('Could not save notification settings', err)
+      setStatus('error')
+    }
   }
 
   return (
@@ -75,33 +95,67 @@ function NotificationSection() {
       {failed ? (
         <div className="settings-row" role="alert">
           <div className="settings-hint">Couldn't load your notification settings.</div>
-          <button type="button" className="btn" onClick={retry}>Try again</button>
+          <button type="button" className="btn" onClick={retry}>
+            Try again
+          </button>
         </div>
-      ) : current === null ? <p className="settings-hint">Loading…</p> : (
+      ) : current === null ? (
+        <p className="settings-hint">Loading…</p>
+      ) : (
         <>
           {NOTIFICATIONS.map(([key, label]) => (
             <div className="settings-row" key={key}>
               <label className="switch-label">
-                <input type="checkbox" role="switch" className="switch" checked={current[key]} onChange={(e) => change({ [key]: e.target.checked })} />
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={current[key]}
+                  onChange={(e) => change({ [key]: e.target.checked })}
+                />
                 {label}
               </label>
               {key === 'briefEnabled' && (
-                <input className="field settings-field" type="time" aria-label="Morning brief time" value={current.briefTime}
-                  disabled={!current.briefEnabled} onChange={(e) => e.target.value && change({ briefTime: e.target.value })} />
+                <input
+                  className="field settings-field"
+                  type="time"
+                  aria-label="Morning brief time"
+                  value={current.briefTime}
+                  disabled={!current.briefEnabled}
+                  onChange={(e) => e.target.value && change({ briefTime: e.target.value })}
+                />
               )}
               {key === 'remindersEnabled' && (
-                <select className="field settings-field" aria-label="Reminder lead time" value={current.reminderMinutes}
-                  disabled={!current.remindersEnabled} onChange={(e) => change({ reminderMinutes: Number(e.target.value) })}>
-                  {REMINDER_OPTIONS.map((m) => <option key={m} value={m}>{m === 60 ? '1 hour' : `${m} min`} before</option>)}
+                <select
+                  className="field settings-field"
+                  aria-label="Reminder lead time"
+                  value={current.reminderMinutes}
+                  disabled={!current.remindersEnabled}
+                  onChange={(e) => change({ reminderMinutes: Number(e.target.value) })}
+                >
+                  {REMINDER_OPTIONS.map((m) => (
+                    <option key={m} value={m}>
+                      {m === 60 ? '1 hour' : `${m} min`} before
+                    </option>
+                  ))}
                 </select>
               )}
             </div>
           ))}
           <div className="settings-save">
             <span className="settings-hint">
-              {status === 'saved' ? 'Saved. Applies to every device with notifications on.' : status === 'error' ? "Couldn't save. Try again." : 'Applies to every device with notifications on.'}
+              {status === 'saved'
+                ? 'Saved. Applies to every device with notifications on.'
+                : status === 'error'
+                  ? "Couldn't save. Try again."
+                  : 'Applies to every device with notifications on.'}
             </span>
-            <button type="button" className="btn primary" disabled={!dirty || status === 'saving'} onClick={() => void onSave()}>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={!dirty || status === 'saving'}
+              onClick={() => void onSave()}
+            >
               {status === 'saving' ? 'Saving…' : 'Save'}
             </button>
           </div>
@@ -113,22 +167,42 @@ function NotificationSection() {
 
 const MCP_URL = new URL('/mcp', mcpUrl ?? 'https://example.lambda-url.us-east-1.on.aws/').href
 const SCOPE_LABELS: Record<ToolScope, string> = {
-  add_summary: 'Add brief items', add_task: 'Add tasks', add_note: 'Add notes', get_research_requests: 'Read notes to research',
-  get_house: 'Read house maintenance', add_house: 'Add house maintenance', update_house: 'Edit house maintenance', house_action: 'Complete or archive house maintenance', postpone_house: 'Postpone house maintenance',
-  get_home_profile: 'Read the Home profile', save_home_fact: 'Add, edit or remove Home facts', save_vendor: 'Add, edit or remove Vendors', record_house_service: 'Record service details on house history', book_house: 'Book house jobs (To book, Booked)',
-  post_research: 'Post research findings', get_orders: 'Read orders', add_order: 'Add orders', update_order: 'Update orders',
-  get_today: 'Read today’s brief and tasks', publish_briefing: 'Publish briefings',
+  add_summary: 'Add brief items',
+  add_task: 'Add tasks',
+  add_note: 'Add notes',
+  get_research_requests: 'Read notes to research',
+  get_house: 'Read house maintenance',
+  add_house: 'Add house maintenance',
+  update_house: 'Edit house maintenance',
+  house_action: 'Complete or archive house maintenance',
+  postpone_house: 'Postpone house maintenance',
+  get_home_profile: 'Read the Home profile',
+  save_home_fact: 'Add, edit or remove Home facts',
+  save_vendor: 'Add, edit or remove Vendors',
+  record_house_service: 'Record service details on house history',
+  book_house: 'Book house jobs (To book, Booked)',
+  post_research: 'Post research findings',
+  get_orders: 'Read orders',
+  add_order: 'Add orders',
+  update_order: 'Update orders',
+  get_today: 'Read today’s brief and tasks',
+  publish_briefing: 'Publish briefings',
   record_balance: 'Record net worth balances (no amounts shown)',
   get_net_worth: 'Read net worth figures and holdings (totals, balances, history)',
 }
-const expiryDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+const expiryDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState(false)
   const copy = async () => {
-    try { await navigator.clipboard.writeText(value) }
-    catch { input.current?.select(); document.execCommand('copy') }
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      input.current?.select()
+      document.execCommand('copy')
+    }
     setCopied(true)
     window.setTimeout(() => setCopied(false), 2000)
   }
@@ -136,8 +210,17 @@ function CopyField({ label, value }: { label: string; value: string }) {
     <div className="copy-field">
       <span className="copy-label">{label}</span>
       <div className="copy-row">
-        <input ref={input} className="field copy-value" readOnly value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="btn copy-btn" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy'}</button>
+        <input
+          ref={input}
+          className="field copy-value"
+          readOnly
+          value={value}
+          aria-label={label}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <button type="button" className="btn copy-btn" onClick={() => void copy()}>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
       </div>
     </div>
   )
@@ -147,34 +230,67 @@ function NewKeyPanel({ made, onDone }: { made: NewKey; onDone: () => void }) {
   return (
     <div className="key-new" role="status">
       <div className="settings-label">New key for {made.agent}</div>
-      <p className="settings-hint">Copy it now and give it to the agent with the MCP URL. It can't be shown again; if it's lost, revoke it and make another.</p>
+      <p className="settings-hint">
+        Copy it now and give it to the agent with the MCP URL. It can't be shown again; if it's lost, revoke it and make
+        another.
+      </p>
       <CopyField label="API key" value={made.key} />
-      <p className="settings-hint">The agent sends it as <code>Authorization: Bearer &lt;key&gt;</code>.</p>
-      <p className="settings-hint">{made.expiresAt ? `Expires ${expiryDate(made.expiresAt)}. ` : ''}Permissions: {made.scopes.map((s) => SCOPE_LABELS[s]).join(', ')}.</p>
-      <button type="button" className="btn primary" onClick={onDone}>Done, I've copied it</button>
+      <p className="settings-hint">
+        The agent sends it as <code>Authorization: Bearer &lt;key&gt;</code>.
+      </p>
+      <p className="settings-hint">
+        {made.expiresAt ? `Expires ${expiryDate(made.expiresAt)}. ` : ''}Permissions:{' '}
+        {made.scopes.map((s) => SCOPE_LABELS[s]).join(', ')}.
+      </p>
+      <button type="button" className="btn primary" onClick={onDone}>
+        Done, I've copied it
+      </button>
     </div>
   )
 }
 
-function NewKeyForm({ onCreate, onCancel }: { onCreate: (agent: string, scopes: ToolScope[]) => Promise<string | null>; onCancel: () => void }) {
+function NewKeyForm({
+  onCreate,
+  onCancel,
+}: {
+  onCreate: (agent: string, scopes: ToolScope[]) => Promise<string | null>
+  onCancel: () => void
+}) {
   const [name, setName] = useState('')
   const [scopes, setScopes] = useState<ToolScope[]>([...DEFAULT_SCOPES])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submit = async (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault(); setBusy(true); setError(await onCreate(name, scopes)); setBusy(false)
+    e.preventDefault()
+    setBusy(true)
+    setError(await onCreate(name, scopes))
+    setBusy(false)
   }
   return (
     <form className="key-new" onSubmit={(e) => void submit(e)}>
-      <label className="field-label">Agent name
-        <input className="field" value={name} maxLength={40} autoFocus placeholder="e.g. Inbox agent" onChange={(e) => setName(e.target.value)} />
+      <label className="field-label">
+        Agent name
+        <input
+          className="field"
+          value={name}
+          maxLength={40}
+          autoFocus
+          placeholder="e.g. Inbox agent"
+          onChange={(e) => setName(e.target.value)}
+        />
       </label>
       <p className="settings-hint">Shown as the source on the brief items, tasks and briefings it adds.</p>
       <fieldset className="key-scopes">
         <legend className="settings-label">Tool permissions</legend>
         {TOOL_SCOPES.map((scope) => (
           <label className="settings-row switch-label" key={scope}>
-            <input type="checkbox" checked={scopes.includes(scope)} onChange={(e) => setScopes((cur) => e.target.checked ? [...cur, scope] : cur.filter((v) => v !== scope))} />
+            <input
+              type="checkbox"
+              checked={scopes.includes(scope)}
+              onChange={(e) =>
+                setScopes((cur) => (e.target.checked ? [...cur, scope] : cur.filter((v) => v !== scope)))
+              }
+            />
             {SCOPE_LABELS[scope]}
           </label>
         ))}
@@ -182,8 +298,12 @@ function NewKeyForm({ onCreate, onCancel }: { onCreate: (agent: string, scopes: 
       <p className="settings-hint">Choose only what this agent needs. Keys expire after 90 days.</p>
       {error && <p className="settings-error">{error}</p>}
       <div className="key-actions">
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn primary" disabled={busy || !name.trim() || !scopes.length}>{busy ? 'Creating…' : 'Create key'}</button>
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="btn primary" disabled={busy || !name.trim() || !scopes.length}>
+          {busy ? 'Creating…' : 'Create key'}
+        </button>
       </div>
     </form>
   )
@@ -200,63 +320,123 @@ function AgentKeySection() {
   const now = useNow()
   const date = (iso: string | null) => (iso ? monthDay(new Date(iso)) : 'unknown date')
 
-  const onRevoke = async (id: string) => { setRevoking(true); try { await revoke(id) } finally { setRevoking(false); setConfirming(null) } }
-  const onDeleteRevoked = async () => { setClearing('busy'); try { await deleteRevoked() } finally { setClearing(null) } }
+  const onRevoke = async (id: string) => {
+    setRevoking(true)
+    try {
+      await revoke(id)
+    } finally {
+      setRevoking(false)
+      setConfirming(null)
+    }
+  }
+  const onDeleteRevoked = async () => {
+    setClearing('busy')
+    try {
+      await deleteRevoked()
+    } finally {
+      setClearing(null)
+    }
+  }
   const onCreate = async (agent: string, scopes: ToolScope[]) => {
     const result = await create(agent, scopes)
     if ('error' in result) return result.error
-    setAdding(false); setMade(result)
+    setAdding(false)
+    setMade(result)
     return null
   }
 
   return (
     <section className="settings-section" aria-label="Agent keys">
       <h3>Agent keys</h3>
-      <p className="settings-hint">Agents such as Grokbot connect to this MCP URL, each with its own key. Revoking a key stops it working immediately.</p>
+      <p className="settings-hint">
+        Agents such as Grokbot connect to this MCP URL, each with its own key. Revoking a key stops it working
+        immediately.
+      </p>
       <CopyField label="MCP URL" value={MCP_URL} />
-      {made ? <NewKeyPanel made={made} onDone={() => setMade(null)} /> : adding ? <NewKeyForm onCreate={onCreate} onCancel={() => setAdding(false)} /> : (
-        <button type="button" className="btn key-add" onClick={() => setAdding(true)}>New key</button>
+      {made ? (
+        <NewKeyPanel made={made} onDone={() => setMade(null)} />
+      ) : adding ? (
+        <NewKeyForm onCreate={onCreate} onCancel={() => setAdding(false)} />
+      ) : (
+        <button type="button" className="btn key-add" onClick={() => setAdding(true)}>
+          New key
+        </button>
       )}
       {error && <p className="settings-error">{error}</p>}
-      {keys === null ? !error && <p className="settings-hint">Loading…</p> : !keys.length ? <p className="settings-hint">No keys yet.</p> : (
+      {keys === null ? (
+        !error && <p className="settings-hint">Loading…</p>
+      ) : !keys.length ? (
+        <p className="settings-hint">No keys yet.</p>
+      ) : (
         <ul className="key-list">
           {keys.map((k) => (
             <li key={k.id} className="key-row" data-revoked={Boolean(k.revokedAt)}>
               <div className="key-main">
                 <div className="settings-label">{k.agent}</div>
                 <div className="settings-hint">
-                  Created {date(k.createdAt)} · {k.lastUsedAt ? `used ${ago(new Date(k.lastUsedAt), now)}` : 'never used'} · <span className="key-id" title={k.id}>…{k.id.slice(-6)}</span>
+                  Created {date(k.createdAt)} ·{' '}
+                  {k.lastUsedAt ? `used ${ago(new Date(k.lastUsedAt), now)}` : 'never used'} ·{' '}
+                  <span className="key-id" title={k.id}>
+                    …{k.id.slice(-6)}
+                  </span>
                 </div>
-                <div className="settings-hint">{k.scopes.length ? k.scopes.map((s) => SCOPE_LABELS[s]).join(' · ') : 'Invalid permissions — replace this key'}</div>
+                <div className="settings-hint">
+                  {k.scopes.length
+                    ? k.scopes.map((s) => SCOPE_LABELS[s]).join(' · ')
+                    : 'Invalid permissions — replace this key'}
+                </div>
                 {k.expiresAt && (
                   <div className={new Date(k.expiresAt) <= now ? 'settings-error' : 'settings-hint'}>
                     {new Date(k.expiresAt) <= now ? 'Expired' : 'Expires'} {expiryDate(k.expiresAt)}
                   </div>
                 )}
               </div>
-              {k.revokedAt ? <span className="tag">Revoked {date(k.revokedAt)}</span> : confirming === k.id ? (
+              {k.revokedAt ? (
+                <span className="tag">Revoked {date(k.revokedAt)}</span>
+              ) : confirming === k.id ? (
                 <div className="key-actions">
-                  <button type="button" className="btn" onClick={() => setConfirming(null)}>Cancel</button>
-                  <button type="button" className="btn danger" disabled={revoking} onClick={() => void onRevoke(k.id)}>{revoking ? 'Revoking…' : 'Revoke'}</button>
+                  <button type="button" className="btn" onClick={() => setConfirming(null)}>
+                    Cancel
+                  </button>
+                  <button type="button" className="btn danger" disabled={revoking} onClick={() => void onRevoke(k.id)}>
+                    {revoking ? 'Revoking…' : 'Revoke'}
+                  </button>
                 </div>
               ) : (
-                <button type="button" className="btn danger-outline" onClick={() => setConfirming(k.id)}>Revoke</button>
+                <button type="button" className="btn danger-outline" onClick={() => setConfirming(k.id)}>
+                  Revoke
+                </button>
               )}
             </li>
           ))}
         </ul>
       )}
-      {revokedCount > 0 && (clearing ? (
-        <div className="key-clear">
-          <p className="settings-hint">Delete {revokedCount === 1 ? '1 revoked key' : `${revokedCount} revoked keys`}? Revoked keys already don't work; this just removes them from the list.</p>
-          <div className="key-actions">
-            <button type="button" className="btn" disabled={clearing === 'busy'} onClick={() => setClearing(null)}>Cancel</button>
-            <button type="button" className="btn danger" disabled={clearing === 'busy'} onClick={() => void onDeleteRevoked()}>{clearing === 'busy' ? 'Deleting…' : 'Delete'}</button>
+      {revokedCount > 0 &&
+        (clearing ? (
+          <div className="key-clear">
+            <p className="settings-hint">
+              Delete {revokedCount === 1 ? '1 revoked key' : `${revokedCount} revoked keys`}? Revoked keys already don't
+              work; this just removes them from the list.
+            </p>
+            <div className="key-actions">
+              <button type="button" className="btn" disabled={clearing === 'busy'} onClick={() => setClearing(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn danger"
+                disabled={clearing === 'busy'}
+                onClick={() => void onDeleteRevoked()}
+              >
+                {clearing === 'busy' ? 'Deleting…' : 'Delete'}
+              </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <button type="button" className="btn danger-outline key-add" onClick={() => setClearing('confirm')}>Delete revoked keys ({revokedCount})</button>
-      ))}
+        ) : (
+          <button type="button" className="btn danger-outline key-add" onClick={() => setClearing('confirm')}>
+            Delete revoked keys ({revokedCount})
+          </button>
+        ))}
     </section>
   )
 }

@@ -35,5 +35,9 @@ function subscribe(listener: () => void) {
 
 /** Changes each time the app returns from the background or comes back online. Add it to a live query's effect deps. */
 export function useResumeCount(): number {
-  return useSyncExternalStore(subscribe, () => count, () => 0)
+  return useSyncExternalStore(
+    subscribe,
+    () => count,
+    () => 0,
+  )
 }

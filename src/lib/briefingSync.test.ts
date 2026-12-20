@@ -92,8 +92,14 @@ describe('reading a briefing', () => {
 describe('marking every briefing read', () => {
   it('shows every unread briefing read at once and sends each read', () => {
     const s = readAllLocally(briefingSync([older, newer]), READ)
-    expect(shownBriefings(s).map((b) => [b.id, b.readAt])).toEqual([['b', READ], ['a', READ]])
-    expect(readsToSend(s)).toEqual([{ id: 'a', readAt: READ }, { id: 'b', readAt: READ }])
+    expect(shownBriefings(s).map((b) => [b.id, b.readAt])).toEqual([
+      ['b', READ],
+      ['a', READ],
+    ])
+    expect(readsToSend(s)).toEqual([
+      { id: 'a', readAt: READ },
+      { id: 'b', readAt: READ },
+    ])
   })
 
   it('leaves already read briefings and ones read moments ago as they were', () => {
@@ -126,7 +132,10 @@ describe('marking every briefing read', () => {
     expect(readsToSend(s)).toEqual([])
     s = received(s, [older, newer]) // the server's list, made before the reads reached it
     expect(shownBriefings(s).every((b) => b.readAt === READ)).toBe(true)
-    expect(readsToSend(s)).toEqual([{ id: 'a', readAt: READ }, { id: 'b', readAt: READ }])
+    expect(readsToSend(s)).toEqual([
+      { id: 'a', readAt: READ },
+      { id: 'b', readAt: READ },
+    ])
   })
 })
 
@@ -156,7 +165,10 @@ describe('deleting a briefing', () => {
 
   it('keeps it in the device copy (with its page) until the server has deleted it', () => {
     let s = deleteStarted(readLocally(briefingSync([older, newer]), older, READ), 'a')
-    expect(briefingsToSave(s).map((b) => [b.id, b.readAt])).toEqual([['b', undefined], ['a', READ]])
+    expect(briefingsToSave(s).map((b) => [b.id, b.readAt])).toEqual([
+      ['b', undefined],
+      ['a', READ],
+    ])
     s = deleteSaved(s, 'a')
     expect(briefingsToSave(s).map((b) => b.id)).toEqual(['b'])
   })
@@ -197,13 +209,17 @@ describe('a list that says nothing new', () => {
   it('takes a list that differs', () => {
     const s = received(briefingSync([older]), [older])
     expect(shownBriefings(received(s, [older, newer])).map((b) => b.id)).toEqual(['b', 'a'])
-    expect(shownBriefings(received(s, [{ ...older, title: 'Morning news, corrected' }]))[0].title).toBe('Morning news, corrected')
+    expect(shownBriefings(received(s, [{ ...older, title: 'Morning news, corrected' }]))[0].title).toBe(
+      'Morning news, corrected',
+    )
   })
 })
 
 describe('emptyBriefingsText', () => {
   it('says there are none once the list has loaded', () => {
-    expect(emptyBriefingsText({ ready: true, failed: false, online: true })).toBe('No briefings yet. Agents publish them here.')
+    expect(emptyBriefingsText({ ready: true, failed: false, online: true })).toBe(
+      'No briefings yet. Agents publish them here.',
+    )
   })
 
   it('says Loading while the first list is on its way', () => {

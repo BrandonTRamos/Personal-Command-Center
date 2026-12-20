@@ -11,8 +11,18 @@ describe('terminal key setup', () => {
     try {
       const capture = join(dir, 'request.json')
       const outputs = join(dir, 'outputs.json')
-      writeFileSync(outputs, JSON.stringify({ custom: { agentKeysTable: 'test-keys', mcpUrl: 'https://example.invalid' }, auth: { aws_region: 'us-east-1' } }))
-      writeFileSync(join(dir, 'aws'), '#!/usr/bin/env node\nrequire("node:fs").writeFileSync(process.env.CAPTURE_KEY_REQUEST, JSON.stringify(process.argv.slice(2)))\n', { mode: 0o700 })
+      writeFileSync(
+        outputs,
+        JSON.stringify({
+          custom: { agentKeysTable: 'test-keys', mcpUrl: 'https://example.invalid' },
+          auth: { aws_region: 'us-east-1' },
+        }),
+      )
+      writeFileSync(
+        join(dir, 'aws'),
+        '#!/usr/bin/env node\nrequire("node:fs").writeFileSync(process.env.CAPTURE_KEY_REQUEST, JSON.stringify(process.argv.slice(2)))\n',
+        { mode: 0o700 },
+      )
       // A fixed, non-secret fixture prevents failure diagnostics from ever showing a usable key.
       writeFileSync(join(dir, 'openssl'), '#!/usr/bin/env bash\nprintf "nonsecret-test-fixture"\n', { mode: 0o700 })
       const env = { ...process.env, PATH: `${dir}:${process.env.PATH}`, CAPTURE_KEY_REQUEST: capture }
@@ -25,9 +35,13 @@ describe('terminal key setup', () => {
       expect(item.key).toBeUndefined()
       expect(args[args.indexOf('--condition-expression') + 1]).toBe('attribute_not_exists(keyHash)')
       rmSync(capture)
-      expect(() => execFileSync('bash', [script, 'Reader', outputs, 'get_today,unknown'], { env, stdio: 'pipe' })).toThrow()
+      expect(() =>
+        execFileSync('bash', [script, 'Reader', outputs, 'get_today,unknown'], { env, stdio: 'pipe' }),
+      ).toThrow()
       expect(() => readFileSync(capture)).toThrow()
-      expect(() => execFileSync('bash', [script, 'fidelity  File', outputs, 'get_today'], { env, stdio: 'pipe' })).toThrow()
+      expect(() =>
+        execFileSync('bash', [script, 'fidelity  File', outputs, 'get_today'], { env, stdio: 'pipe' }),
+      ).toThrow()
       expect(() => readFileSync(capture)).toThrow()
       execFileSync('bash', [script, 'Recorder', outputs, 'record_balance'], { env, stdio: 'pipe' })
       const named: string[] = JSON.parse(readFileSync(capture, 'utf8'))

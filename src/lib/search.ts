@@ -10,7 +10,8 @@ import { byEta, isOpenStatus, orderTiming, statusLabel } from './orders'
 import { isOverdue, searchText, taskMeta } from './tasks'
 
 /** Where a page result goes. `settings` opens the Settings sheet. */
-export type SearchPage = 'today' | 'calendar' | 'tasks' | 'briefings' | 'notes' | 'orders' | 'netWorth' | 'house' | 'aws' | 'settings'
+export type SearchPage =
+  'today' | 'calendar' | 'tasks' | 'briefings' | 'notes' | 'orders' | 'netWorth' | 'house' | 'aws' | 'settings'
 
 /** What picking a result does. House jobs are tasks (the task sheet opens them as maintenance). */
 export type SearchTarget =
@@ -54,10 +55,20 @@ export const PAGES: readonly { page: SearchPage; title: string; meta: string; wo
   { page: 'notes', title: 'Notes', meta: 'Yours and your agents’', words: 'research' },
   { page: 'orders', title: 'Orders', meta: 'What’s on the way', words: 'packages deliveries shipping tracking' },
   // The page only: Accounts and amounts are never searched, so typing in search can't show them.
-  { page: 'netWorth', title: 'Net worth', meta: 'Accounts and balances', words: 'money accounts balances assets debts savings retirement' },
+  {
+    page: 'netWorth',
+    title: 'Net worth',
+    meta: 'Accounts and balances',
+    words: 'money accounts balances assets debts savings retirement',
+  },
   { page: 'house', title: 'House', meta: 'Maintenance and service history', words: 'home maintenance' },
   { page: 'aws', title: 'AWS dashboard', meta: 'Instances, apps and costs', words: 'ec2 amplify costs servers' },
-  { page: 'settings', title: 'Settings', meta: 'Notifications, agent keys, sign out', words: 'notifications keys mcp account' },
+  {
+    page: 'settings',
+    title: 'Settings',
+    meta: 'Notifications, agent keys, sign out',
+    words: 'notifications keys mcp account',
+  },
 ]
 
 function hasNonAscii(s: string): boolean {
@@ -68,7 +79,12 @@ function hasNonAscii(s: string): boolean {
 /** Lower-cased, accents dropped and curly quotes made straight, so "cafe" finds "Café" and "moms" style typing works. */
 export function normalize(text: string): string {
   if (!hasNonAscii(text)) return text.toLowerCase()
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').toLowerCase()
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .toLowerCase()
 }
 
 export function searchWords(query: string): string[] {
@@ -120,7 +136,7 @@ type Entry = { title: string; all: string; hit: () => SearchHit; series?: string
 function entry(title: string, rest: string, describe: () => Omit<SearchHit, 'title'>, series?: string): Entry {
   const t = normalize(title)
   let result: SearchHit | undefined
-  return { title: t, all: t + '\n' + normalize(rest), hit: () => result ??= { title, ...describe() }, series }
+  return { title: t, all: t + '\n' + normalize(rest), hit: () => (result ??= { title, ...describe() }), series }
 }
 
 const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ')
@@ -169,65 +185,124 @@ function sections({ tasks, events, notes, orders, briefings }: SearchSources, no
   }
   const eventOrder = (a: CalendarEvent, b: CalendarEvent) => {
     const aPast = a.date < today
-    if (aPast !== (b.date < today)) return aPast ? 1 : -1
+    if (aPast !== b.date < today) return aPast ? 1 : -1
     const day = aPast ? cmp(b.date, a.date) : cmp(a.date, b.date)
     return day || (a.allDay === b.allDay ? a.start - b.start : a.allDay ? -1 : 1)
   }
   return [
-    { kind: 'pages', label: 'Go to', entries: PAGES.map(p => entry(p.title, p.words, () => ({
-      key: `page:${p.page}`, meta: p.meta, target: { kind: 'page', page: p.page },
-    }))) },
-    { kind: 'tasks', label: 'Tasks', entries: tasks.filter(t => !t.maintenanceId).sort(taskOrder).map(t =>
-      entry(t.title, searchText(t, now, dueDays), () => ({
-        key: `task:${t.id}`, meta: join(t.category, taskMeta(t, now)), late: isOverdue(t, now), done: t.done,
-        target: { kind: 'task', id: t.id },
-      }))),
+    {
+      kind: 'pages',
+      label: 'Go to',
+      entries: PAGES.map((p) =>
+        entry(p.title, p.words, () => ({
+          key: `page:${p.page}`,
+          meta: p.meta,
+          target: { kind: 'page', page: p.page },
+        })),
+      ),
     },
-    { kind: 'events', label: 'Events', entries: [...events].sort(eventOrder).map(event => {
-      const series = seriesKey(event)
-      const copies = event.copies ?? [event]
-      const calendars = copies.map(c => c.calendar).join(' + ')
-      return entry(event.title, text(event.where, event.description, calendars, ...copies.map(c => c.title)), () => ({
-        key: `event:${series}`, meta: join(dayFor(event.date), event.time, calendars),
-        done: event.date < today, target: { kind: 'event', event },
-      }), series)
-    }) },
-    { kind: 'notes', label: 'Notes', entries: shownNotes(notes).map(note => {
-      const title = note.title?.trim() || note.text.trim().split('\n', 1)[0]
-      const who = note.source || 'You'
-      return entry(title, text(note.text, note.findings, who), () => ({
-        key: `note:${note.id}`, meta: join(who, note.createdAt && dayLabel(new Date(note.createdAt), now), researchMeta[researchState(note)]),
-        target: { kind: 'note', id: note.id },
-      }))
-    }) },
-    { kind: 'orders', label: 'Orders', entries: [...orders].sort(orderByArrival).map(o => {
-      const status = statusLabel(o.status)
-      const rest = text(o.store, status, o.carrier, o.tracking, o.orderNumber, o.notes, o.source || 'You')
-      return entry(o.item, rest, () => {
-        const timing = orderTiming(o, now)
-        return {
-          key: `order:${o.id}`, meta: join(o.store, !timing.text.startsWith(status) && status, timing.text),
-          late: timing.late, done: !isOpenStatus(o.status), target: { kind: 'order', id: o.id },
-        }
-      })
-    }) },
-    { kind: 'house', label: 'House', entries: maintenanceGroups(tasks).map(group => {
-      const t = maintenanceOpenTask(group)
-      const rest = text(t.description, t.notes, t.maintenanceArea, t.maintenanceWho, t.maintenanceFrequency)
-      return entry(t.title, rest, () => {
-        const due = group.current?.due
-        const when = group.archived ? 'Archived' : !group.current ? `Done ${maintenanceDate(t.doneAt)}`
-          : due ? `Due ${maintenanceDate(due)}` : 'Needs scheduling'
-        return {
-          key: `house:${group.id}`, meta: join(t.maintenanceArea, when), late: !group.archived && !!due && due < today,
-          done: group.archived, target: { kind: 'task', id: t.id },
-        }
-      })
-    }) },
-    { kind: 'briefings', label: 'Briefings', entries: [...briefings].sort(newestFirst).map(b =>
-      entry(b.title, text(b.source, categoryLabel(b.category)), () => ({
-        key: `briefing:${b.id}`, meta: briefingMeta(b, now), target: { kind: 'briefing', id: b.id },
-      }))),
+    {
+      kind: 'tasks',
+      label: 'Tasks',
+      entries: tasks
+        .filter((t) => !t.maintenanceId)
+        .sort(taskOrder)
+        .map((t) =>
+          entry(t.title, searchText(t, now, dueDays), () => ({
+            key: `task:${t.id}`,
+            meta: join(t.category, taskMeta(t, now)),
+            late: isOverdue(t, now),
+            done: t.done,
+            target: { kind: 'task', id: t.id },
+          })),
+        ),
+    },
+    {
+      kind: 'events',
+      label: 'Events',
+      entries: [...events].sort(eventOrder).map((event) => {
+        const series = seriesKey(event)
+        const copies = event.copies ?? [event]
+        const calendars = copies.map((c) => c.calendar).join(' + ')
+        return entry(
+          event.title,
+          text(event.where, event.description, calendars, ...copies.map((c) => c.title)),
+          () => ({
+            key: `event:${series}`,
+            meta: join(dayFor(event.date), event.time, calendars),
+            done: event.date < today,
+            target: { kind: 'event', event },
+          }),
+          series,
+        )
+      }),
+    },
+    {
+      kind: 'notes',
+      label: 'Notes',
+      entries: shownNotes(notes).map((note) => {
+        const title = note.title?.trim() || note.text.trim().split('\n', 1)[0]
+        const who = note.source || 'You'
+        return entry(title, text(note.text, note.findings, who), () => ({
+          key: `note:${note.id}`,
+          meta: join(who, note.createdAt && dayLabel(new Date(note.createdAt), now), researchMeta[researchState(note)]),
+          target: { kind: 'note', id: note.id },
+        }))
+      }),
+    },
+    {
+      kind: 'orders',
+      label: 'Orders',
+      entries: [...orders].sort(orderByArrival).map((o) => {
+        const status = statusLabel(o.status)
+        const rest = text(o.store, status, o.carrier, o.tracking, o.orderNumber, o.notes, o.source || 'You')
+        return entry(o.item, rest, () => {
+          const timing = orderTiming(o, now)
+          return {
+            key: `order:${o.id}`,
+            meta: join(o.store, !timing.text.startsWith(status) && status, timing.text),
+            late: timing.late,
+            done: !isOpenStatus(o.status),
+            target: { kind: 'order', id: o.id },
+          }
+        })
+      }),
+    },
+    {
+      kind: 'house',
+      label: 'House',
+      entries: maintenanceGroups(tasks).map((group) => {
+        const t = maintenanceOpenTask(group)
+        const rest = text(t.description, t.notes, t.maintenanceArea, t.maintenanceWho, t.maintenanceFrequency)
+        return entry(t.title, rest, () => {
+          const due = group.current?.due
+          const when = group.archived
+            ? 'Archived'
+            : !group.current
+              ? `Done ${maintenanceDate(t.doneAt)}`
+              : due
+                ? `Due ${maintenanceDate(due)}`
+                : 'Needs scheduling'
+          return {
+            key: `house:${group.id}`,
+            meta: join(t.maintenanceArea, when),
+            late: !group.archived && !!due && due < today,
+            done: group.archived,
+            target: { kind: 'task', id: t.id },
+          }
+        })
+      }),
+    },
+    {
+      kind: 'briefings',
+      label: 'Briefings',
+      entries: [...briefings].sort(newestFirst).map((b) =>
+        entry(b.title, text(b.source, categoryLabel(b.category)), () => ({
+          key: `briefing:${b.id}`,
+          meta: briefingMeta(b, now),
+          target: { kind: 'briefing', id: b.id },
+        })),
+      ),
     },
   ]
 }
@@ -239,7 +314,8 @@ export function prepareSearch(sources: SearchSources, now: Date) {
     const words = searchWords(query)
     if (!words.length) return []
     index ??= sections(sources, now)
-    const titled: SearchSection[] = [], other: SearchSection[] = []
+    const titled: SearchSection[] = [],
+      other: SearchSection[] = []
     const seen = new Set<string>()
     for (const { kind, label, entries } of index) {
       const matches: SearchHit[][] = [[], [], []]

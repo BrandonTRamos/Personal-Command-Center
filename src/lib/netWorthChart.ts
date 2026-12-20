@@ -26,7 +26,12 @@ export function periodStart(period: Exclude<Period, 'all'>, today: string): stri
  * to `startDate` when set. Undefined when there are no Balances on or before `today` for any known Account.
  * Balances recorded earlier than `startDate` still carry forward into `startDate` and later.
  */
-export function historyStart(accounts: Account[], balances: Balance[], today: string, startDate?: string | null): string | undefined {
+export function historyStart(
+  accounts: Account[],
+  balances: Balance[],
+  today: string,
+  startDate?: string | null,
+): string | undefined {
   const ids = new Set(accounts.map((a) => a.id))
   let first: string | undefined
   for (const b of balances) if (ids.has(b.accountId) && b.date <= today && (!first || b.date < first)) first = b.date
@@ -122,7 +127,11 @@ export function heroChange(change: NetWorthChange | null, today: string, hidden 
   if (change.amount === 0) return { direction: 'flat', text: `No change · ${since}`, ariaLabel }
   const up = change.amount > 0
   const percent = change.percent === null ? '' : ` (${up ? '+' : '-'}${fPercent.format(Math.abs(change.percent))})`
-  return { direction: up ? 'up' : 'down', text: `${up ? '▲' : '▼'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} · ${since}`, ariaLabel }
+  return {
+    direction: up ? 'up' : 'down',
+    text: `${up ? '▲' : '▼'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} · ${since}`,
+    ariaLabel,
+  }
 }
 
 export type ChartGeometry = {
@@ -143,7 +152,11 @@ function niceStep(span: number): number {
  * Where the points and gridlines go: x by date (so gaps in time show), y between round amounts covering the line. With
  * amounts hidden the gridlines stay where they are but their labels are dots.
  */
-export function chartGeometry(points: ChartPoint[], { width, height }: { width: number; height: number }, { hidden = false } = {}): ChartGeometry {
+export function chartGeometry(
+  points: ChartPoint[],
+  { width, height }: { width: number; height: number },
+  { hidden = false } = {},
+): ChartGeometry {
   const values = points.map((p) => p.netWorth)
   let low = Math.min(...values, Infinity)
   let high = Math.max(...values, -Infinity)
@@ -173,7 +186,8 @@ export function chartGeometry(points: ChartPoint[], { width, height }: { width: 
 export function nearestPoint(geometry: ChartGeometry, x: number): number {
   const pts = geometry.points
   if (pts.length <= 1 || x <= pts[0].x) return 0
-  let lo = 0, hi = pts.length - 1
+  let lo = 0,
+    hi = pts.length - 1
   if (x >= pts[hi].x) return hi
   while (lo + 1 < hi) {
     const mid = (lo + hi) >> 1
@@ -183,9 +197,16 @@ export function nearestPoint(geometry: ChartGeometry, x: number): number {
   return Math.abs(pts[hi].x - x) < Math.abs(pts[lo].x - x) ? hi : lo
 }
 
-const fCompact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const fCompact = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+})
 /** A gridline's amount, shortened: "$812.4K", "$1.25M". */
 export const axisMoney = (value: number) => fCompact.format(value)
 
 /** The readout: "Tue, Nov 24 · $812,400" (the year when it isn't this year; dots for the amount while hidden). */
-export const pointLabel = (point: ChartPoint, today: string, hidden = false) => `${weekdayShort(fromISODate(point.date))}, ${chartDay(point.date, today)} · ${shownMoney(point.netWorth, hidden)}`
+export const pointLabel = (point: ChartPoint, today: string, hidden = false) =>
+  `${weekdayShort(fromISODate(point.date))}, ${chartDay(point.date, today)} · ${shownMoney(point.netWorth, hidden)}`

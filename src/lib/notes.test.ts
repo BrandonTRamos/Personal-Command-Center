@@ -1,10 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import type { Note, NoteFollowUp } from '../data/types'
 import {
-  answerMeta, askedMeta, askLabel, canAskFollowUp, checkFindings, checkNote, checkQuestion, findingsMeta, followUpQueue,
-  followUpRefusal, followUpsOf, latestResearchAt, newResearch, newResearchLabel, noteLabel, noteMeta, researchQueue, researchRefusal,
-  matchesNoteFilter, noteBucket, noteFilterChips, notesSummary, researchState, shownNotes, taskFromNote,
-  filterForNewNote, followUpCount, isDossierNote, layoutNotes, shortNoteDay,
+  answerMeta,
+  askedMeta,
+  askLabel,
+  canAskFollowUp,
+  checkFindings,
+  checkNote,
+  checkQuestion,
+  findingsMeta,
+  followUpQueue,
+  followUpRefusal,
+  followUpsOf,
+  latestResearchAt,
+  newResearch,
+  newResearchLabel,
+  noteLabel,
+  noteMeta,
+  researchQueue,
+  researchRefusal,
+  matchesNoteFilter,
+  noteBucket,
+  noteFilterChips,
+  notesSummary,
+  researchState,
+  shownNotes,
+  taskFromNote,
+  filterForNewNote,
+  followUpCount,
+  isDossierNote,
+  layoutNotes,
+  shortNoteDay,
 } from './notes'
 
 const note = (over: Partial<Note>): Note => ({ id: 'n', text: 'x', ...over })
@@ -14,7 +40,11 @@ const readyNote = (id: string, over: Partial<Note> = {}) =>
 
 describe('checkNote', () => {
   it('trims, and drops an empty title', () => {
-    expect(checkNote({ title: '  Wifi ', text: ' Home\nrouter  ' })).toEqual({ ok: true, title: 'Wifi', text: 'Home\nrouter' })
+    expect(checkNote({ title: '  Wifi ', text: ' Home\nrouter  ' })).toEqual({
+      ok: true,
+      title: 'Wifi',
+      text: 'Home\nrouter',
+    })
     expect(checkNote({ title: '   ', text: 'x' })).toEqual({ ok: true, text: 'x' })
   })
 
@@ -40,7 +70,9 @@ describe('shownNotes', () => {
 describe('noteMeta and noteLabel', () => {
   const now = new Date('2026-11-12T15:00:00-05:00')
   it('says who wrote it and when', () => {
-    expect(noteMeta(note({ source: 'Inbox agent', createdAt: '2026-11-12T09:14:00-05:00' }), now)).toBe('Inbox agent · Today, 9:14 AM')
+    expect(noteMeta(note({ source: 'Inbox agent', createdAt: '2026-11-12T09:14:00-05:00' }), now)).toBe(
+      'Inbox agent · Today, 9:14 AM',
+    )
     expect(noteMeta(note({ createdAt: '2026-11-11T18:02:00-05:00' }), now)).toBe('You · Yesterday, 6:02 PM')
     expect(noteMeta(note({ createdAt: '2026-11-09T08:00:00-05:00' }), now)).toBe('You · Mon, Nov 9, 8:00 AM')
     expect(noteMeta(note({}), now)).toBe('You')
@@ -55,24 +87,43 @@ describe('noteMeta and noteLabel', () => {
 
 describe('taskFromNote', () => {
   it('uses the title and keeps the text as the task notes', () => {
-    expect(taskFromNote(note({ title: 'Deck quotes', text: 'Ridgeline $4,800', source: 'Inbox agent' }), '2026-11-12')).toEqual({
-      title: 'Deck quotes', due: '2026-11-12', description: 'Ridgeline $4,800', priority: 'normal', source: 'Inbox agent',
+    expect(
+      taskFromNote(note({ title: 'Deck quotes', text: 'Ridgeline $4,800', source: 'Inbox agent' }), '2026-11-12'),
+    ).toEqual({
+      title: 'Deck quotes',
+      due: '2026-11-12',
+      description: 'Ridgeline $4,800',
+      priority: 'normal',
+      source: 'Inbox agent',
     })
   })
 
   it('takes the first line as the title without a title, and no notes when that is the whole note', () => {
     expect(taskFromNote(note({ text: 'Call the vet' }), '2026-11-12')).toEqual({
-      title: 'Call the vet', due: '2026-11-12', description: undefined, priority: 'normal',
+      title: 'Call the vet',
+      due: '2026-11-12',
+      description: undefined,
+      priority: 'normal',
     })
     expect(taskFromNote(note({ text: '\nCall the vet\nabout the senior food' }), '2026-11-12')).toMatchObject({
-      title: 'Call the vet', description: 'Call the vet\nabout the senior food',
+      title: 'Call the vet',
+      description: 'Call the vet\nabout the senior food',
     })
   })
 
   it('adds research findings after the text, naming the agent', () => {
-    const researched = note({ title: 'Heat pumps', text: 'Worth it here?', findings: 'Yes: rebates cover 30%.', researchSource: 'Researcher' })
-    expect(taskFromNote(researched, '2026-11-12').description).toBe('Worth it here?\n\nResearch (Researcher):\nYes: rebates cover 30%.')
-    expect(taskFromNote(note({ text: 'Heat pumps', findings: 'Yes.' }), '2026-11-12').description).toBe('Research (agent):\nYes.')
+    const researched = note({
+      title: 'Heat pumps',
+      text: 'Worth it here?',
+      findings: 'Yes: rebates cover 30%.',
+      researchSource: 'Researcher',
+    })
+    expect(taskFromNote(researched, '2026-11-12').description).toBe(
+      'Worth it here?\n\nResearch (Researcher):\nYes: rebates cover 30%.',
+    )
+    expect(taskFromNote(note({ text: 'Heat pumps', findings: 'Yes.' }), '2026-11-12').description).toBe(
+      'Research (agent):\nYes.',
+    )
   })
 
   it('adds follow-up questions and answers after the findings', () => {
@@ -122,7 +173,10 @@ describe('research', () => {
   })
 
   it('checks findings', () => {
-    expect(checkFindings('  Rebates cover 30%\nSource: https://a.b  ')).toEqual({ ok: true, findings: 'Rebates cover 30%\nSource: https://a.b' })
+    expect(checkFindings('  Rebates cover 30%\nSource: https://a.b  ')).toEqual({
+      ok: true,
+      findings: 'Rebates cover 30%\nSource: https://a.b',
+    })
     expect(checkFindings('  ')).toEqual({ ok: false, error: 'findings is required' })
     expect(checkFindings(5)).toEqual({ ok: false, error: 'findings must be a string' })
     expect(checkFindings('x'.repeat(20001))).toMatchObject({ ok: false })
@@ -131,7 +185,9 @@ describe('research', () => {
 
   it('says who posted the findings and when', () => {
     const now = new Date('2026-11-12T15:00:00-05:00')
-    expect(findingsMeta(note({ researchSource: 'Researcher', researchedAt: '2026-11-12T10:02:00-05:00' }), now)).toBe('Researcher · Today, 10:02 AM')
+    expect(findingsMeta(note({ researchSource: 'Researcher', researchedAt: '2026-11-12T10:02:00-05:00' }), now)).toBe(
+      'Researcher · Today, 10:02 AM',
+    )
     expect(findingsMeta(note({}), now)).toBe('Agent')
   })
 })
@@ -162,7 +218,11 @@ describe('follow-up questions', () => {
   })
 
   it('queues unanswered questions on notes still showing findings, oldest first', () => {
-    const notes = [note({ id: 'n', findings: 'x' }), note({ id: 'task', findings: 'x', taskId: 't1' }), note({ id: 'none' })]
+    const notes = [
+      note({ id: 'n', findings: 'x' }),
+      note({ id: 'task', findings: 'x', taskId: 't1' }),
+      note({ id: 'none' }),
+    ]
     const list = [
       ask({ id: 'late', createdAt: '2026-11-12T10:00:00Z' }),
       ask({ id: 'early', createdAt: '2026-11-10T10:00:00Z' }),
@@ -184,7 +244,11 @@ describe('follow-up questions', () => {
 
   it('says who asked and answered, and whom the box asks', () => {
     const now = new Date('2026-11-12T15:00:00-05:00')
-    const f = ask({ createdAt: '2026-11-12T10:14:00-05:00', answeredBy: 'Researcher', answeredAt: '2026-11-12T10:20:00-05:00' })
+    const f = ask({
+      createdAt: '2026-11-12T10:14:00-05:00',
+      answeredBy: 'Researcher',
+      answeredAt: '2026-11-12T10:20:00-05:00',
+    })
     expect(askedMeta(f, now)).toBe('You · Today, 10:14 AM')
     expect(answerMeta(f, now)).toBe('Researcher · Today, 10:20 AM')
     expect(askLabel({ researchSource: 'Researcher' })).toBe('Ask Researcher a follow-up')
@@ -194,15 +258,27 @@ describe('follow-up questions', () => {
 
 describe('new research (Today pill)', () => {
   const note = (id: string, extra: Partial<Note> = {}): Note => ({
-    id, text: id, research: true, findings: 'Found it', researchSource: 'Research agent', researchedAt: '2026-11-20T10:00:00.000Z', ...extra,
+    id,
+    text: id,
+    research: true,
+    findings: 'Found it',
+    researchSource: 'Research agent',
+    researchedAt: '2026-11-20T10:00:00.000Z',
+    ...extra,
   })
   const answer = (id: string, noteId: string, answeredAt?: string): NoteFollowUp => ({
-    id, noteId, question: 'And?', ...(answeredAt ? { answer: 'Yes', answeredBy: 'Research agent', answeredAt } : {}),
+    id,
+    noteId,
+    question: 'And?',
+    ...(answeredAt ? { answer: 'Yes', answeredBy: 'Research agent', answeredAt } : {}),
   })
 
   it('lists findings the user has not opened, newest first', () => {
     const items = newResearch([note('a'), note('b', { researchedAt: '2026-11-20T11:00:00.000Z' })], [])
-    expect(items.map((i) => [i.note.id, i.kind])).toEqual([['b', 'findings'], ['a', 'findings']])
+    expect(items.map((i) => [i.note.id, i.kind])).toEqual([
+      ['b', 'findings'],
+      ['a', 'findings'],
+    ])
     expect(newResearchLabel(items)).toBe('2 research updates')
   })
 
@@ -213,24 +289,41 @@ describe('new research (Today pill)', () => {
     const items = newResearch([seen], [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])
     expect(items.map((i) => [i.note.id, i.kind, i.at])).toEqual([['a', 'answer', '2026-11-20T12:00:00.000Z']])
     expect(newResearchLabel(items)).toBe('Answer ready')
-    expect(newResearch([{ ...seen, researchSeenAt: '2026-11-20T12:00:00.000Z' }], [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toEqual([])
+    expect(
+      newResearch(
+        [{ ...seen, researchSeenAt: '2026-11-20T12:00:00.000Z' }],
+        [answer('q1', 'a', '2026-11-20T12:00:00.000Z')],
+      ),
+    ).toEqual([])
   })
 
   it('brings a note back when an agent replaces its findings', () => {
-    const items = newResearch([note('a', { researchSeenAt: '2026-11-20T10:00:00.000Z', researchedAt: '2026-11-20T13:00:00.000Z' })], [])
+    const items = newResearch(
+      [note('a', { researchSeenAt: '2026-11-20T10:00:00.000Z', researchedAt: '2026-11-20T13:00:00.000Z' })],
+      [],
+    )
     expect(newResearchLabel(items)).toBe('Research ready')
   })
 
   it('leaves out notes without findings, notes made into tasks and other notes’ answers', () => {
-    expect(newResearch([note('a', { findings: undefined, researchedAt: undefined })], [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toEqual([])
+    expect(
+      newResearch(
+        [note('a', { findings: undefined, researchedAt: undefined })],
+        [answer('q1', 'a', '2026-11-20T12:00:00.000Z')],
+      ),
+    ).toEqual([])
     expect(newResearch([note('a', { taskId: 't1' })], [])).toEqual([])
     const seen = note('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
     expect(newResearch([seen], [answer('q1', 'b', '2026-11-20T12:00:00.000Z')])).toEqual([])
   })
 
   it('latestResearchAt takes the later of findings and answers', () => {
-    expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T09:00:00.000Z')])).toBe('2026-11-20T10:00:00.000Z')
-    expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2026-11-20T12:00:00.000Z')
+    expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T09:00:00.000Z')])).toBe(
+      '2026-11-20T10:00:00.000Z',
+    )
+    expect(latestResearchAt(note('a'), [answer('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe(
+      '2026-11-20T12:00:00.000Z',
+    )
   })
 })
 
@@ -257,12 +350,20 @@ describe('notesSummary', () => {
 
   it('says "answer ready" when the one new thing is an answer', () => {
     const seen = readyNote('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
-    expect(notesSummary([seen, note({ id: 'b' })], [asked('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe('2 notes · 1 answer ready')
+    expect(notesSummary([seen, note({ id: 'b' })], [asked('q1', 'a', '2026-11-20T12:00:00.000Z')])).toBe(
+      '2 notes · 1 answer ready',
+    )
   })
 
   it('counts research still being worked on when nothing new is ready', () => {
     const seen = readyNote('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
-    const list = [seen, note({ id: 'b', research: true }), note({ id: 'c', research: true }), note({ id: 'd' }), note({ id: 'e' })]
+    const list = [
+      seen,
+      note({ id: 'b', research: true }),
+      note({ id: 'c', research: true }),
+      note({ id: 'd' }),
+      note({ id: 'e' }),
+    ]
     expect(notesSummary(list, [asked('q1', 'a')])).toBe('5 notes · 2 researching')
     expect(notesSummary([seen, note({ id: 'b' })], [])).toBe('2 notes')
   })
@@ -373,7 +474,13 @@ describe('note status filters', () => {
     expect(chips.find((c) => c.id === 'ready')).toEqual({ id: 'ready', label: 'Ready', count: 1, highlight: true })
     const seen = readyNote('a', { researchSeenAt: '2026-11-20T10:00:00.000Z' })
     expect(noteFilterChips([seen, scratch('b')], []).find((c) => c.id === 'ready')?.highlight).toBeUndefined()
-    const answered: NoteFollowUp = { id: 'q1', noteId: 'a', question: 'And?', answer: 'Yes', answeredAt: '2026-11-20T12:00:00.000Z' }
+    const answered: NoteFollowUp = {
+      id: 'q1',
+      noteId: 'a',
+      question: 'And?',
+      answer: 'Yes',
+      answeredAt: '2026-11-20T12:00:00.000Z',
+    }
     expect(noteFilterChips([seen, scratch('b')], [answered]).find((c) => c.id === 'ready')?.highlight).toBe(true)
   })
 
@@ -400,5 +507,4 @@ describe('note status filters', () => {
     expect(filterForNewNote('pending', { research: false })).toBe('all')
     expect(filterForNewNote('scratch', { research: true })).toBe('all')
   })
-
 })

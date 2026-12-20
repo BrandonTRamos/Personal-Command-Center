@@ -9,13 +9,19 @@ export const SERVICE_BY_MAX = 200
 export type ServiceWho = { vendorId: string } | { name: string }
 export type ServiceDetails = { who?: ServiceWho | null; cost?: number | null; notes?: string | null }
 export type ServiceFields = Pick<Task, 'serviceBy' | 'serviceVendorId' | 'serviceCost' | 'serviceNotes'>
-export const NO_SERVICE_DETAILS: ServiceFields = { serviceBy: undefined, serviceVendorId: undefined, serviceCost: undefined, serviceNotes: undefined }
+export const NO_SERVICE_DETAILS: ServiceFields = {
+  serviceBy: undefined,
+  serviceVendorId: undefined,
+  serviceCost: undefined,
+  serviceNotes: undefined,
+}
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 export const formatServiceCost = (cost: number) => money.format(cost)
 
 export function checkServiceCost(cost: number): number {
-  if (typeof cost !== 'number' || !Number.isFinite(cost)) throw new Error('Enter the cost in dollars, like 120 or 89.50.')
+  if (typeof cost !== 'number' || !Number.isFinite(cost))
+    throw new Error('Enter the cost in dollars, like 120 or 89.50.')
   if (cost < 0) throw new Error('The cost can’t be negative.')
   if (cost > SERVICE_COST_MAX) throw new Error(`The cost can be at most ${formatServiceCost(SERVICE_COST_MAX)}.`)
   const cents = Math.round(cost * 100)
@@ -33,7 +39,8 @@ export function parseServiceCost(text: string): number | null {
 }
 
 export function checkServiceDetails(details: ServiceDetails, vendors: Vendor[]): Partial<ServiceFields> {
-  const fields: Partial<ServiceFields> = {}, { who, cost, notes } = details
+  const fields: Partial<ServiceFields> = {},
+    { who, cost, notes } = details
   if (who === null) Object.assign(fields, { serviceBy: undefined, serviceVendorId: undefined })
   else if (who && 'vendorId' in who) {
     const vendor = vendors.find((v) => v.id === who.vendorId)
@@ -63,16 +70,22 @@ export function defaultServiceWho(task: Task, vendors: Vendor[]): ServiceWho | n
 
 export const serviceByLabel = (task: Pick<Task, 'serviceBy'>) => task.serviceBy || 'You'
 export const serviceSummary = (task: Pick<Task, 'serviceBy' | 'serviceCost'>) =>
-  [serviceByLabel(task), task.serviceCost == null ? '' : formatServiceCost(task.serviceCost)].filter(Boolean).join(' · ')
-export const serviceCostLabel = (task: Pick<Task, 'serviceCost'>) => (task.serviceCost == null ? 'Not recorded' : formatServiceCost(task.serviceCost))
+  [serviceByLabel(task), task.serviceCost == null ? '' : formatServiceCost(task.serviceCost)]
+    .filter(Boolean)
+    .join(' · ')
+export const serviceCostLabel = (task: Pick<Task, 'serviceCost'>) =>
+  task.serviceCost == null ? 'Not recorded' : formatServiceCost(task.serviceCost)
 
 export type ServiceForm = { who: string; name: string; cost: string; notes: string }
 
 export function serviceForm(task: Task, vendors: Vendor[], fallback: ServiceWho | null = null): ServiceForm {
-  const cost = task.serviceCost == null ? '' : task.serviceCost.toFixed(2), notes = task.serviceNotes ?? ''
+  const cost = task.serviceCost == null ? '' : task.serviceCost.toFixed(2),
+    notes = task.serviceNotes ?? ''
   if (task.serviceBy) {
     const vendor = vendors.find((v) => v.id === task.serviceVendorId && v.name === task.serviceBy)
-    return vendor ? { who: `vendor:${vendor.id}`, name: '', cost, notes } : { who: 'other', name: task.serviceBy, cost, notes }
+    return vendor
+      ? { who: `vendor:${vendor.id}`, name: '', cost, notes }
+      : { who: 'other', name: task.serviceBy, cost, notes }
   }
   const who = !fallback ? '' : 'vendorId' in fallback ? `vendor:${fallback.vendorId}` : 'other'
   return { who, name: fallback && 'name' in fallback ? fallback.name : '', cost, notes }
@@ -80,8 +93,16 @@ export function serviceForm(task: Task, vendors: Vendor[], fallback: ServiceWho 
 
 export function serviceFormDetails(form: ServiceForm, initial?: ServiceForm): ServiceDetails {
   const untouched = initial && form.who === initial.who && (form.who !== 'other' || form.name === initial.name)
-  const who: ServiceWho | null = form.who.startsWith('vendor:') ? { vendorId: form.who.slice(7) } : form.who === 'other' ? { name: form.name } : null
-  const details: ServiceDetails = { ...(untouched ? {} : { who }), cost: parseServiceCost(form.cost), notes: form.notes.trim() || null }
+  const who: ServiceWho | null = form.who.startsWith('vendor:')
+    ? { vendorId: form.who.slice(7) }
+    : form.who === 'other'
+      ? { name: form.name }
+      : null
+  const details: ServiceDetails = {
+    ...(untouched ? {} : { who }),
+    cost: parseServiceCost(form.cost),
+    notes: form.notes.trim() || null,
+  }
   checkServiceDetails({ ...details, who: who && 'name' in who ? who : undefined }, [])
   return details
 }

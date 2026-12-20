@@ -64,7 +64,11 @@ function subscribe(listener: () => void) {
 }
 
 export function useThemePref(): ThemePref {
-  return useSyncExternalStore(subscribe, () => pref, () => 'system')
+  return useSyncExternalStore(
+    subscribe,
+    () => pref,
+    () => 'system',
+  )
 }
 
 /** The theme actually showing: the preference, or the device's setting when it's "system". */

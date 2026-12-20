@@ -18,5 +18,13 @@ export function isAuthenticationFailure(error: unknown): boolean {
 /** Only known transport/service failures permit a cached session after an offline launch. */
 export function isTransientAuthFailure(error: unknown): boolean {
   if (!error || typeof error !== 'object' || !('name' in error)) return false
-  return ['NetworkError', 'AbortError', 'TimeoutError', 'TooManyRequestsException', 'ServiceUnavailableException', 'InternalErrorException', 'InternalFailure'].includes(String(error.name))
+  return [
+    'NetworkError',
+    'AbortError',
+    'TimeoutError',
+    'TooManyRequestsException',
+    'ServiceUnavailableException',
+    'InternalErrorException',
+    'InternalFailure',
+  ].includes(String(error.name))
 }

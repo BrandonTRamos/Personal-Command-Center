@@ -9,9 +9,13 @@ import { Linkify } from './Linkify'
 import { AskFollowUp, FollowUpThread } from './NoteFollowUps'
 
 type Props = {
-  note?: Note; onSave: (edit: NoteEdit) => void; onClose: () => void
-  onMakeTask?: (edit: NoteEdit) => void; onDelete?: () => void
-  followUps?: NoteFollowUp[]; onAsk?: (question: string) => void
+  note?: Note
+  onSave: (edit: NoteEdit) => void
+  onClose: () => void
+  onMakeTask?: (edit: NoteEdit) => void
+  onDelete?: () => void
+  followUps?: NoteFollowUp[]
+  onAsk?: (question: string) => void
 }
 
 export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followUps = [], onAsk }: Props) {
@@ -22,7 +26,12 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followU
   // Removing findings waits for Save, so Cancel (or Undo) keeps them.
   const [removeFindings, setRemoveFindings] = useState(false)
   const check = checkNote({ title, text })
-  const changed = !note || title.trim() !== (note.title ?? '') || text.trim() !== note.text || research !== (note.research ?? false) || removeFindings
+  const changed =
+    !note ||
+    title.trim() !== (note.title ?? '') ||
+    text.trim() !== note.text ||
+    research !== (note.research ?? false) ||
+    removeFindings
   const edit: NoteEdit | null = check.ok ? { title: check.title, text: check.text, research, removeFindings } : null
   const findings = note?.findings && !removeFindings ? note.findings : null
 
@@ -36,19 +45,42 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followU
   return (
     <Sheet label={note ? 'Edit note' : 'New note'} onClose={onClose} onSubmit={submit}>
       <h2>{note ? 'Note' : 'New note'}</h2>
-      <input className="field" type="text" placeholder="Title (optional)" aria-label="Title"
-        maxLength={NOTE_TITLE_MAX} value={title} onChange={e => setTitle(e.target.value)} />
-      <textarea className="field note-field" rows={8} placeholder="Write a note…" aria-label="Note"
-        autoFocus={!note} maxLength={NOTE_TEXT_MAX} value={text} onChange={e => setText(e.target.value)} />
+      <input
+        className="field"
+        type="text"
+        placeholder="Title (optional)"
+        aria-label="Title"
+        maxLength={NOTE_TITLE_MAX}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <textarea
+        className="field note-field"
+        rows={8}
+        placeholder="Write a note…"
+        aria-label="Note"
+        autoFocus={!note}
+        maxLength={NOTE_TEXT_MAX}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
       {note && <p className="muted-13">{noteMeta(note, now)}</p>}
 
       <label className="note-research-switch">
-        <input type="checkbox" role="switch" className="switch" checked={research} onChange={e => setResearch(e.target.checked)} />
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={research}
+          onChange={(e) => setResearch(e.target.checked)}
+        />
         <span className="note-research-label">
           <strong>Research</strong>
           <span>
-            {findings ? 'An agent researched this. Its findings are below.'
-              : research ? 'An agent will look into this and post what it finds under the note.'
+            {findings
+              ? 'An agent researched this. Its findings are below.'
+              : research
+                ? 'An agent will look into this and post what it finds under the note.'
                 : 'Ask an agent to look into this for you.'}
           </span>
         </span>
@@ -57,10 +89,17 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followU
       {findings && note && (
         <section className="note-findings" aria-label="Research findings">
           <div className="note-findings-head">
-            <span className="note-findings-who"><SearchIcon size={14} />{findingsMeta(note, now)}</span>
-            <button type="button" className="link-btn" onClick={() => setRemoveFindings(true)}>Remove</button>
+            <span className="note-findings-who">
+              <SearchIcon size={14} />
+              {findingsMeta(note, now)}
+            </span>
+            <button type="button" className="link-btn" onClick={() => setRemoveFindings(true)}>
+              Remove
+            </button>
           </div>
-          <p className="note-findings-text"><Linkify text={findings} /></p>
+          <p className="note-findings-text">
+            <Linkify text={findings} />
+          </p>
         </section>
       )}
       {findings && note && <FollowUpThread followUps={followUps} now={now} />}
@@ -69,16 +108,21 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followU
         <p className="muted-13 note-findings-removed">
           {followUps.length ? 'Findings and follow-up questions' : 'Findings'} will be removed when you save
           {research ? ', and an agent will research this again.' : '.'}{' '}
-          <button type="button" className="link-btn" onClick={() => setRemoveFindings(false)}>Undo</button>
+          <button type="button" className="link-btn" onClick={() => setRemoveFindings(false)}>
+            Undo
+          </button>
         </p>
       )}
 
       {note && onMakeTask && (
         <button type="button" className="btn note-make-task" disabled={!edit} onClick={() => edit && onMakeTask(edit)}>
-          <CheckSquareIcon size={18} />Make it a task
+          <CheckSquareIcon size={18} />
+          Make it a task
         </button>
       )}
-      <SaveActions onClose={onClose} onDelete={onDelete} disabled={!edit}>{note ? 'Save' : 'Add note'}</SaveActions>
+      <SaveActions onClose={onClose} onDelete={onDelete} disabled={!edit}>
+        {note ? 'Save' : 'Add note'}
+      </SaveActions>
     </Sheet>
   )
 }

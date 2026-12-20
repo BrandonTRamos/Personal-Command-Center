@@ -16,13 +16,27 @@ const owner = { email: 'owner@example.com', password: 'correct horse battery', t
 /** Minimal in-memory Storage matching browser localStorage/sessionStorage for Node tests. */
 class MemoryStorage implements Storage {
   #map = new Map<string, string>()
-  get length() { return this.#map.size }
-  clear() { this.#map.clear() }
-  getItem(key: string) { return this.#map.get(key) ?? null }
-  key(index: number) { return [...this.#map.keys()][index] ?? null }
-  removeItem(key: string) { this.#map.delete(key) }
-  setItem(key: string, value: string) { this.#map.set(key, String(value)) }
-  entries(): [string, string][] { return [...this.#map.entries()] }
+  get length() {
+    return this.#map.size
+  }
+  clear() {
+    this.#map.clear()
+  }
+  getItem(key: string) {
+    return this.#map.get(key) ?? null
+  }
+  key(index: number) {
+    return [...this.#map.keys()][index] ?? null
+  }
+  removeItem(key: string) {
+    this.#map.delete(key)
+  }
+  setItem(key: string, value: string) {
+    this.#map.set(key, String(value))
+  }
+  entries(): [string, string][] {
+    return [...this.#map.entries()]
+  }
 }
 
 let cognito: FakeCognito
@@ -88,12 +102,21 @@ function launch(native: FakeNativeBridge): LaunchedApp {
 
   authLifecycle = createAuthSession({
     currentUser: () => session.currentUser(),
-    onState: (screen) => { state.screen = screen },
-    onAuthenticated: () => { state.privateData = true },
-    onUnauthenticated: () => { state.privateData = false },
+    onState: (screen) => {
+      state.screen = screen
+    },
+    onAuthenticated: () => {
+      state.privateData = true
+    },
+    onUnauthenticated: () => {
+      state.privateData = false
+    },
   })
   const unlisten = Hub.listen('auth', ({ payload }) => {
-    authLifecycle.event(payload.event, payload.event === 'tokenRefresh_failure' ? (payload.data as { error?: unknown })?.error : undefined)
+    authLifecycle.event(
+      payload.event,
+      payload.event === 'tokenRefresh_failure' ? (payload.data as { error?: unknown })?.error : undefined,
+    )
   })
 
   const unmount = () => {
@@ -602,7 +625,9 @@ describe('renewing the session', () => {
     await waitUntil(() => native.tokens.item !== item)
     for (const written of native.tokens.written) {
       const kinds = Object.keys((JSON.parse(written) as { tokens: object }).tokens).map((key) => key.split('.').at(-1))
-      expect(kinds).toEqual(expect.arrayContaining(['LastAuthUser', 'accessToken', 'idToken', 'refreshToken', 'signInDetails']))
+      expect(kinds).toEqual(
+        expect.arrayContaining(['LastAuthUser', 'accessToken', 'idToken', 'refreshToken', 'signInDetails']),
+      )
     }
     const renewed = /"renewal":(\d+)/
     const times = Object.entries(inKeychain(native)!).flatMap(([key, token]) =>
@@ -684,7 +709,9 @@ describe('signing out', () => {
 
     await app.session.signOut({
       clearPrivateData: async () => {},
-      disablePush: async () => { throw new Error('Offline') },
+      disablePush: async () => {
+        throw new Error('Offline')
+      },
     })
 
     await waitUntil(() => app.state.screen === 'out')
@@ -933,7 +960,10 @@ describe('signing out', () => {
     cognito.refuseSignIn = false
 
     cognito.refuseTotp = true
-    const step1 = await app.session.authenticatorServices.handleSignIn({ username: owner.email, password: owner.password })
+    const step1 = await app.session.authenticatorServices.handleSignIn({
+      username: owner.email,
+      password: owner.password,
+    })
     expect(step1.isSignedIn).toBe(false)
     await expect(
       app.session.authenticatorServices.handleConfirmSignIn({ challengeResponse: '000000' }),

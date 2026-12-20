@@ -68,30 +68,44 @@ const entry = `
 export async function states(browser, root, version, options) {
   const result = await build({
     stdin: { resolveDir: root, loader: 'jsx', contents: entry },
-    write: false, bundle: true, outdir: 'out', jsx: 'automatic', loader: { '.woff2': 'dataurl', '.svg': 'dataurl' },
+    write: false,
+    bundle: true,
+    outdir: 'out',
+    jsx: 'automatic',
+    loader: { '.woff2': 'dataurl', '.svg': 'dataurl' },
     define: { 'import.meta.env.MODE': '"production"', 'import.meta.env.CONFIGURED_BUILD': 'true' },
-    plugins: [{ name: 'local-services', setup(plugin) {
-      plugin.onLoad({ filter: /\/src\/lib\/backend\.ts$/ }, () => ({ contents: data }))
-      plugin.onResolve({ filter: /^aws-amplify\/auth$/ }, () => ({ path: 'auth', namespace: 'fixture' }))
-      plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'export const signOut = async () => { window.signedOut = true }' }))
-    } }],
+    plugins: [
+      {
+        name: 'local-services',
+        setup(plugin) {
+          plugin.onLoad({ filter: /\/src\/lib\/backend\.ts$/ }, () => ({ contents: data }))
+          plugin.onResolve({ filter: /^aws-amplify\/auth$/ }, () => ({ path: 'auth', namespace: 'fixture' }))
+          plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
+            contents: 'export const signOut = async () => { window.signedOut = true }',
+          }))
+        },
+      },
+    ],
   })
   const page = await browser.newPage(options)
   page.setDefaultTimeout(8000)
   const errors = []
-  page.on('pageerror', e => errors.push(e.message))
+  page.on('pageerror', (e) => errors.push(e.message))
   await page.clock.install({ time: new Date(clock) })
-  await page.route('**/*', route => {
-    if (route.request().url() === 'https://fixture.invalid/') return route.fulfill({ contentType: 'text/html', body: '<main class="app"></main>' })
+  await page.route('**/*', (route) => {
+    if (route.request().url() === 'https://fixture.invalid/')
+      return route.fulfill({ contentType: 'text/html', body: '<main class="app"></main>' })
     errors.push('unexpected request')
     return route.abort()
   })
-  const button = name => page.getByRole('button', { name, exact: true })
+  const button = (name) => page.getByRole('button', { name, exact: true })
   for (const permission of ['denied', 'granted']) {
     await page.goto('https://fixture.invalid/')
-    await page.evaluate(value => { window.permission = value }, permission)
-    await page.addStyleTag({ content: result.outputFiles.find(f => f.path.endsWith('.css')).text })
-    await page.addScriptTag({ content: result.outputFiles.find(f => f.path.endsWith('.js')).text })
+    await page.evaluate((value) => {
+      window.permission = value
+    }, permission)
+    await page.addStyleTag({ content: result.outputFiles.find((f) => f.path.endsWith('.css')).text })
+    await page.addScriptTag({ content: result.outputFiles.find((f) => f.path.endsWith('.js')).text })
     await button(/AWS dashboard Instances, apps and costs/).waitFor()
     await button(/Net worth What you own and owe/).waitFor()
     await button(/Orders What’s on the way/).waitFor()
@@ -103,11 +117,13 @@ export async function states(browser, root, version, options) {
     await page.getByText("Couldn't load your notification settings.").waitFor()
     await button('Try again').click()
     await button('Unable to verify notifications').waitFor()
-    await page.evaluate(() => { window.verified = true })
+    await page.evaluate(() => {
+      window.verified = true
+    })
     await button('Unable to verify notifications').click()
     await button('Notifications on').waitFor()
     await button(/Notifications & Settings Push on/).waitFor()
-    assert.ok(!await page.evaluate(() => window.unsubscribed))
+    assert.ok(!(await page.evaluate(() => window.unsubscribed)))
     await page.getByRole('switch', { name: 'New briefings' }).click()
     await button('Save').click()
     await page.getByText("Couldn't save. Try again.").waitFor()

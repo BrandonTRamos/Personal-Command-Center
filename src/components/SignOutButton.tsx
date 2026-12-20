@@ -38,11 +38,17 @@ export function SignOutButton() {
   return (
     <section className="settings-section" aria-label="Account">
       <h3>Account</h3>
-      <p className="settings-hint">Signing out removes saved briefings, tasks and calendar events and turns off notifications on this device.</p>
+      <p className="settings-hint">
+        Signing out removes saved briefings, tasks and calendar events and turns off notifications on this device.
+      </p>
       <button type="button" className="btn danger-outline" disabled={busy} onClick={() => void leave()}>
         {busy ? 'Signing out…' : 'Sign out'}
       </button>
-      {error && <p className="settings-error" role="alert">Couldn't sign out. Try again.</p>}
+      {error && (
+        <p className="settings-error" role="alert">
+          Couldn't sign out. Try again.
+        </p>
+      )}
     </section>
   )
 }

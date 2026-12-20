@@ -16,8 +16,11 @@ function weekBounds(now: Date) {
   const today = startOfDay(now)
   const sat = (6 - now.getDay() + 7) % 7
   return {
-    today: toISODate(today), tomorrow: toISODate(addDays(today, 1)),
-    sat: toISODate(addDays(today, sat)), sun: toISODate(addDays(today, sat + 1)), nextSun: toISODate(addDays(today, sat + 8)),
+    today: toISODate(today),
+    tomorrow: toISODate(addDays(today, 1)),
+    sat: toISODate(addDays(today, sat)),
+    sun: toISODate(addDays(today, sat + 1)),
+    nextSun: toISODate(addDays(today, sat + 8)),
   }
 }
 
@@ -31,30 +34,43 @@ function groupWithBounds(due: string | null | undefined, b: ReturnType<typeof we
   return due <= b.nextSun ? 'Next week' : 'Later'
 }
 
-export const groupOf = (task: Task, now: Date): TaskGroupName => (task.due ? groupWithBounds(task.due, weekBounds(now)) : 'Later')
+export const groupOf = (task: Task, now: Date): TaskGroupName =>
+  task.due ? groupWithBounds(task.due, weekBounds(now)) : 'Later'
 
 export function taskList(tasks: Task[], now: Date, tab: TaskTab, matches: (task: Task) => boolean) {
   const b = weekBounds(now)
   const tabs = groupBy(tasks, (t) => (t.done ? 'done' : isWaiting(t) ? 'waiting' : 'upcoming'))
-  const open = tabs.get('upcoming') ?? [], waiting = tabs.get('waiting') ?? [], completed = tabs.get('done') ?? []
+  const open = tabs.get('upcoming') ?? [],
+    waiting = tabs.get('waiting') ?? [],
+    completed = tabs.get('done') ?? []
   const pool = tabs.get(tab) ?? []
   const followUps = waiting.filter((t) => followUpOn(t, b.today, true)).length
   const due = groupBy(open, (t) => groupWithBounds(t.due, b))
   const minutes = now.getHours() * 60 + now.getMinutes()
-  const overdue = (due.get('Overdue')?.length ?? 0) + (due.get('Today')?.filter((t) => pastDueTime(t.dueTime, minutes)).length ?? 0)
-  const summary = [open.length + ' open', overdue && overdue + ' overdue', waiting.length && waiting.length + ' waiting'].filter(Boolean).join(' · ')
-  const groups = tab === 'done'
-    ? [{ name: 'Done', items: sortCompleted(completed.filter(matches)) }]
-    : tab === 'waiting'
-      ? waitingGroups(waiting.filter(matches), b.today)
-      : GROUP_ORDER.map((name) => ({ name, items: sortTasks((due.get(name) ?? []).filter(matches)) }))
+  const overdue =
+    (due.get('Overdue')?.length ?? 0) + (due.get('Today')?.filter((t) => pastDueTime(t.dueTime, minutes)).length ?? 0)
+  const summary = [
+    open.length + ' open',
+    overdue && overdue + ' overdue',
+    waiting.length && waiting.length + ' waiting',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const groups =
+    tab === 'done'
+      ? [{ name: 'Done', items: sortCompleted(completed.filter(matches)) }]
+      : tab === 'waiting'
+        ? waitingGroups(waiting.filter(matches), b.today)
+        : GROUP_ORDER.map((name) => ({ name, items: sortTasks((due.get(name) ?? []).filter(matches)) }))
   return { open, waiting, completed, pool, summary, followUps, groups: groups.filter((g) => g.items.length > 0) }
 }
 
 export function oneDayLater(task: Task, now: Date): { label: 'Tomorrow' | 'Next day'; due: string } {
   const today = startOfDay(now)
   const due = task.due && fromISODate(task.due)
-  return due && dayDiff(today, due) > 0 ? { label: 'Next day', due: toISODate(addDays(due, 1)) } : { label: 'Tomorrow', due: toISODate(addDays(today, 1)) }
+  return due && dayDiff(today, due) > 0
+    ? { label: 'Next day', due: toISODate(addDays(due, 1)) }
+    : { label: 'Tomorrow', due: toISODate(addDays(today, 1)) }
 }
 
 export function isOverdue(task: Task, now: Date): boolean {
@@ -64,13 +80,15 @@ export function isOverdue(task: Task, now: Date): boolean {
 }
 
 const atTime = (task: Task) => (task.dueTime ? ` · ${timeLabel(task.dueTime)}` : '')
-const datedLabel = (d: Date, now: Date) => (d.getFullYear() === now.getFullYear() ? monthDay(d) : `${monthDay(d)}, ${d.getFullYear()}`)
+const datedLabel = (d: Date, now: Date) =>
+  d.getFullYear() === now.getFullYear() ? monthDay(d) : `${monthDay(d)}, ${d.getFullYear()}`
 
 export function dueLabel(task: Task, now: Date, days?: Map<string, string>): string {
   if (!task.due) return 'No date'
   let day = days?.get(task.due)
   if (!day) {
-    const due = fromISODate(task.due), diff = dayDiff(now, due)
+    const due = fromISODate(task.due),
+      diff = dayDiff(now, due)
     day = diff === 0 ? 'Today' : Math.abs(diff) <= 6 ? `${weekdayShort(due)}, ${monthDay(due)}` : monthDay(due)
     days?.set(task.due, day)
   }
@@ -78,7 +96,8 @@ export function dueLabel(task: Task, now: Date, days?: Map<string, string>): str
 }
 
 function doneDay(doneAt: string, now: Date, words = { today: 'Today', yesterday: 'Yesterday' }): string {
-  const done = fromISODate(doneAt), diff = dayDiff(now, done)
+  const done = fromISODate(doneAt),
+    diff = dayDiff(now, done)
   if (diff === 0) return words.today
   if (diff === -1) return words.yesterday
   return diff < 0 && diff >= -6 ? weekdayShort(done) : datedLabel(done, now)
@@ -87,7 +106,10 @@ function doneDay(doneAt: string, now: Date, words = { today: 'Today', yesterday:
 export const doneLabel = (task: Task, now: Date) => (task.doneAt ? doneDay(task.doneAt, now) : '—')
 
 export function taskMeta(task: Task, now: Date): string {
-  if (task.done) return task.doneAt ? `Completed ${doneDay(task.doneAt, now, { today: 'today', yesterday: 'yesterday' })}` : 'Completed'
+  if (task.done)
+    return task.doneAt
+      ? `Completed ${doneDay(task.doneAt, now, { today: 'today', yesterday: 'yesterday' })}`
+      : 'Completed'
   if (isWaiting(task)) {
     const due = task.due && fromISODate(task.due)
     return waitingLabel(task, now) + (due ? ` · Due ${weekdayShort(due)}, ${monthDay(due)}` : '')
@@ -99,20 +121,34 @@ export function taskMeta(task: Task, now: Date): string {
   return groupOf(task, now) === 'Overdue' ? `Due ${label}` : label
 }
 
-export const PRIORITIES: { value: Priority; label: string }[] = [{ value: 'low', label: 'Low' }, { value: 'normal', label: 'Normal' }, { value: 'high', label: 'High' }]
+export const PRIORITIES: { value: Priority; label: string }[] = [
+  { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'high', label: 'High' },
+]
 const PRIORITY_LABEL: Record<Priority, string> = { low: 'Low', normal: 'Normal', high: 'High' }
 export const priorityOf = (task: Task): Priority => task.priority ?? 'normal'
 const RANK: Record<Priority, number> = { high: 0, normal: 1, low: 2 }
 
 export const sortCompleted = (tasks: Task[]) =>
-  [...tasks].sort((a, b) => Number(!a.doneAt) - Number(!b.doneAt) || cmpIso(b.doneAt ?? '', a.doneAt ?? '') || cmpIso(b.updatedAt ?? '', a.updatedAt ?? '') || a.id.localeCompare(b.id))
+  [...tasks].sort(
+    (a, b) =>
+      Number(!a.doneAt) - Number(!b.doneAt) ||
+      cmpIso(b.doneAt ?? '', a.doneAt ?? '') ||
+      cmpIso(b.updatedAt ?? '', a.updatedAt ?? '') ||
+      a.id.localeCompare(b.id),
+  )
 
 export function sortTasks(tasks: Task[]): Task[] {
   const placed = (t: Task) => t.sortOrder !== undefined && t.sortOrder !== null
-  return [...tasks].sort((a, b) =>
-    Number(placed(b)) - Number(placed(a)) || (placed(a) && placed(b) ? a.sortOrder! - b.sortOrder! : 0) ||
-    RANK[priorityOf(a)] - RANK[priorityOf(b)] || cmpIso(a.due ?? '9999-12-31', b.due ?? '9999-12-31') ||
-    cmpIso(a.dueTime ?? '99:99', b.dueTime ?? '99:99') || cmpIso(a.createdAt ?? '', b.createdAt ?? ''),
+  return [...tasks].sort(
+    (a, b) =>
+      Number(placed(b)) - Number(placed(a)) ||
+      (placed(a) && placed(b) ? a.sortOrder! - b.sortOrder! : 0) ||
+      RANK[priorityOf(a)] - RANK[priorityOf(b)] ||
+      cmpIso(a.due ?? '9999-12-31', b.due ?? '9999-12-31') ||
+      cmpIso(a.dueTime ?? '99:99', b.dueTime ?? '99:99') ||
+      cmpIso(a.createdAt ?? '', b.createdAt ?? ''),
   )
 }
 
@@ -120,16 +156,23 @@ export function addedLabel(task: Task, now: Date): string {
   if (!task.createdAt) return ''
   const added = new Date(task.createdAt)
   if (Number.isNaN(added.getTime())) return ''
-  const diff = dayDiff(now, added), time = clockTime(added)
+  const diff = dayDiff(now, added),
+    time = clockTime(added)
   return `${diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : datedLabel(added, now)}, ${time}`
 }
 
-export function nextOf(task: Task, today: string, options?: NextOccurrenceOptions): { due: string; repeat: string } | null {
+export function nextOf(
+  task: Task,
+  today: string,
+  options?: NextOccurrenceOptions,
+): { due: string; repeat: string } | null {
   if (!task.repeat) return null
   try {
     const next = nextOccurrence(task.repeat, task.repeatFrom ?? 'due', task.due, today, options)
     return next && { due: next.due, repeat: next.rule }
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 export function skipNext(task: Task, today: string): { due: string; repeat: string } | null {
@@ -152,20 +195,38 @@ export function deleteTaskMessage(task: Task, now: Date): string {
 
 export function occurrenceAfter(task: Task, next: { due: string; repeat: string }) {
   return {
-    title: task.title, note: task.note, source: task.source, description: task.description, category: task.category,
-    sortOrder: task.sortOrder, priority: task.priority ?? ('normal' as Priority), due: next.due,
-    dueTime: task.dueTime, remindBefore: task.remindBefore, remindAt: task.remindAt,
-    repeat: next.repeat, repeatFrom: task.repeatFrom ?? 'due', repeatOf: task.id, done: false,
-    maintenanceId: task.maintenanceId, maintenanceArea: task.maintenanceArea, maintenanceWho: task.maintenanceWho,
-    maintenanceFrequency: task.maintenanceFrequency, maintenanceArchived: task.maintenanceArchived,
+    title: task.title,
+    note: task.note,
+    source: task.source,
+    description: task.description,
+    category: task.category,
+    sortOrder: task.sortOrder,
+    priority: task.priority ?? ('normal' as Priority),
+    due: next.due,
+    dueTime: task.dueTime,
+    remindBefore: task.remindBefore,
+    remindAt: task.remindAt,
+    repeat: next.repeat,
+    repeatFrom: task.repeatFrom ?? 'due',
+    repeatOf: task.id,
+    done: false,
+    maintenanceId: task.maintenanceId,
+    maintenanceArea: task.maintenanceArea,
+    maintenanceWho: task.maintenanceWho,
+    maintenanceFrequency: task.maintenanceFrequency,
+    maintenanceArchived: task.maintenanceArchived,
   }
 }
 
 export const taskNotes = (task: { description?: string | null; notes?: string | null }) =>
-  [task.description, task.notes].map((s) => s?.trim()).filter(Boolean).join('\n\n')
+  [task.description, task.notes]
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .join('\n\n')
 
 export const CATEGORY_MAX = 40
-export const cleanCategory = (raw: string | null | undefined) => (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, CATEGORY_MAX).trim() || undefined
+export const cleanCategory = (raw: string | null | undefined) =>
+  (raw ?? '').trim().replace(/\s+/g, ' ').slice(0, CATEGORY_MAX).trim() || undefined
 
 export function taskCategories(tasks: { category?: string | null }[]): string[] {
   const byKey = new Map<string, string>()
@@ -185,8 +246,14 @@ export function taskFilterChips(tasks: Task[], active: TaskQuickFilter = null): 
   if (!hasHigh && !categories.length) return []
   return [
     { id: 'all', label: 'All', filter: null },
-    ...(hasHigh ? [{ id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' } as const] : []),
-    ...categories.map((c) => ({ id: `cat:${c.toLowerCase()}`, label: c, filter: { kind: 'category' as const, value: c } })),
+    ...(hasHigh
+      ? [{ id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' } as const]
+      : []),
+    ...categories.map((c) => ({
+      id: `cat:${c.toLowerCase()}`,
+      label: c,
+      filter: { kind: 'category' as const, value: c },
+    })),
   ]
 }
 
@@ -206,22 +273,37 @@ export function sameTaskFilter(a: TaskQuickFilter, b: TaskQuickFilter): boolean 
 
 export function matchCategory(raw: string | null | undefined, existing: string[]): string | undefined {
   const name = cleanCategory(raw)
-  return name ? existing.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name : undefined
+  return name ? (existing.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name) : undefined
 }
 
 export function searchText(task: Task, now: Date, days?: Map<string, string>): string {
   let repeat = ''
-  try { repeat = task.repeat ? ruleLabel(task.repeat, task.repeatFrom) : '' } catch {}
+  try {
+    repeat = task.repeat ? ruleLabel(task.repeat, task.repeatFrom) : ''
+  } catch {}
   const reminder = reminderLabel(task)
   return [
-    task.title, task.description, task.notes, task.note, task.category, task.source ?? 'You',
-    PRIORITY_LABEL[priorityOf(task)], repeat, dueLabel(task, now, days),
-    reminder && `Reminder ${reminder}`, task.done ? `Completed ${doneLabel(task, now)}` : '',
-    isWaiting(task) && waitingLabel(task, now), isWaiting(task) && task.followUp && followUpLabel(task.followUp, now),
-  ].filter(Boolean).join('\n').toLowerCase()
+    task.title,
+    task.description,
+    task.notes,
+    task.note,
+    task.category,
+    task.source ?? 'You',
+    PRIORITY_LABEL[priorityOf(task)],
+    repeat,
+    dueLabel(task, now, days),
+    reminder && `Reminder ${reminder}`,
+    task.done ? `Completed ${doneLabel(task, now)}` : '',
+    isWaiting(task) && waitingLabel(task, now),
+    isWaiting(task) && task.followUp && followUpLabel(task.followUp, now),
+  ]
+    .filter(Boolean)
+    .join('\n')
+    .toLowerCase()
 }
 
-export const movableOverdueTasks = (items: Task[]) => items.filter((t) => !t.done && !isWaiting(t) && !!t.due && !isBooked(t))
+export const movableOverdueTasks = (items: Task[]) =>
+  items.filter((t) => !t.done && !isWaiting(t) && !!t.due && !isBooked(t))
 
 export function restorableRescued<M extends { id: string }>(moved: M[], tasks: Task[], to: string): M[] {
   return moved.filter((m) => {

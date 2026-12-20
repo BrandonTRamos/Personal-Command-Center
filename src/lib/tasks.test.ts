@@ -41,11 +41,11 @@ describe('taskList', () => {
     task({ id: 'past', due: '2026-10-21' }),
   ]
   it('counts all tasks before filtering and groups only the visible rows', () => {
-    const list = taskList(tasks, now, 'upcoming', t => t.id !== 'today')
+    const list = taskList(tasks, now, 'upcoming', (t) => t.id !== 'today')
     expect(list.summary).toBe('3 open · 2 overdue · 1 waiting')
     expect(list.followUps).toBe(1)
     expect(list.pool).toHaveLength(3)
-    expect(list.groups.map(g => g.name)).toEqual(['Overdue', 'Tomorrow'])
+    expect(list.groups.map((g) => g.name)).toEqual(['Overdue', 'Tomorrow'])
     expect(taskList(tasks, now, 'waiting', () => true).groups).toEqual([{ name: 'Follow up', items: [tasks[3]] }])
     expect(taskList(tasks, now, 'done', () => true).groups).toEqual([{ name: 'Done', items: [tasks[1]] }])
   })
@@ -139,7 +139,9 @@ describe('labels', () => {
   it('says when it was added', () => {
     expect(addedLabel(task({ createdAt: new Date(2026, 9, 22, 14, 15).toISOString() }), now)).toBe('Today, 2:15 PM')
     expect(addedLabel(task({ createdAt: new Date(2026, 9, 21, 9, 3).toISOString() }), now)).toBe('Yesterday, 9:03 AM')
-    expect(addedLabel(task({ createdAt: new Date(2025, 11, 30, 16, 40).toISOString() }), now)).toBe('Dec 30, 2025, 4:40 PM')
+    expect(addedLabel(task({ createdAt: new Date(2025, 11, 30, 16, 40).toISOString() }), now)).toBe(
+      'Dec 30, 2025, 4:40 PM',
+    )
     expect(addedLabel(task({}), now)).toBe('')
   })
 })
@@ -190,7 +192,10 @@ describe('sortCompleted', () => {
   })
 
   it('does not change the list it is given', () => {
-    const list = [task({ id: 'x', done: true, doneAt: '2026-10-01' }), task({ id: 'y', done: true, doneAt: '2026-10-02' })]
+    const list = [
+      task({ id: 'x', done: true, doneAt: '2026-10-01' }),
+      task({ id: 'y', done: true, doneAt: '2026-10-02' }),
+    ]
     sortCompleted(list)
     expect(ids(list)).toEqual(['x', 'y'])
   })
@@ -344,7 +349,9 @@ describe('due times', () => {
   })
 
   it('finds tasks by their reminder', () => {
-    expect(matchesSearch(task({ due: '2026-10-22', dueTime: '17:00', remindBefore: 15 }), 'reminder 15 min', now)).toBe(true)
+    expect(matchesSearch(task({ due: '2026-10-22', dueTime: '17:00', remindBefore: 15 }), 'reminder 15 min', now)).toBe(
+      true,
+    )
   })
 
   it('carries the time and reminder to the next occurrence', () => {
@@ -359,7 +366,9 @@ describe('due times', () => {
 
 describe('taskNotes', () => {
   it("is the description, with a House Job's notes after it", () => {
-    expect(taskNotes({ description: 'Replace the furnace filter.', notes: 'Size is on the old one.' })).toBe('Replace the furnace filter.\n\nSize is on the old one.')
+    expect(taskNotes({ description: 'Replace the furnace filter.', notes: 'Size is on the old one.' })).toBe(
+      'Replace the furnace filter.\n\nSize is on the old one.',
+    )
     expect(taskNotes({ description: '  Only this  ' })).toBe('Only this')
     expect(taskNotes({ notes: 'Only notes' })).toBe('Only notes')
     expect(taskNotes({ description: ' ', notes: null })).toBe('')
@@ -406,13 +415,27 @@ describe('oneDayLater', () => {
 
 describe('afterDelete', () => {
   const plants: Task = {
-    id: 'w2', title: 'Water plants', due: '2026-11-14', done: false, repeat: 'FREQ=WEEKLY;BYDAY=SA', repeatFrom: 'due', repeatOf: 'w1',
-    waitingSince: '2026-11-10', waitingOn: 'Sam', followUp: '2026-11-13',
+    id: 'w2',
+    title: 'Water plants',
+    due: '2026-11-14',
+    done: false,
+    repeat: 'FREQ=WEEKLY;BYDAY=SA',
+    repeatFrom: 'due',
+    repeatOf: 'w1',
+    waitingSince: '2026-11-10',
+    waitingOn: 'Sam',
+    followUp: '2026-11-13',
   }
   it('is the same row as the next occurrence: next date, open, still in its series', () => {
     expect(afterDelete(plants, '2026-11-15')).toMatchObject({
-      id: 'w2', title: 'Water plants', due: '2026-11-21', done: false, repeatOf: 'w1',
-      waitingSince: undefined, waitingOn: undefined, followUp: undefined,
+      id: 'w2',
+      title: 'Water plants',
+      due: '2026-11-21',
+      done: false,
+      repeatOf: 'w1',
+      waitingSince: undefined,
+      waitingOn: undefined,
+      followUp: undefined,
     })
     expect(afterDelete({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=3' }, '2026-11-15')?.repeat).toBe('FREQ=WEEKLY;COUNT=2')
   })
@@ -446,14 +469,21 @@ describe('afterDelete', () => {
 
 describe('deleteTaskMessage', () => {
   const now = new Date(2026, 10, 15, 10, 0) // Sun, Nov 15
-  const plants: Task = { id: 'w1', title: 'Water plants', due: '2026-11-14', done: false, repeat: 'FREQ=WEEKLY;BYDAY=SA', repeatFrom: 'due' }
+  const plants: Task = {
+    id: 'w1',
+    title: 'Water plants',
+    due: '2026-11-14',
+    done: false,
+    repeat: 'FREQ=WEEKLY;BYDAY=SA',
+    repeatFrom: 'due',
+  }
   it('says a repeating task carries on, when, and how to stop it instead', () => {
     expect(deleteTaskMessage(plants, now)).toBe(
       '“Water plants” will be removed, and the next one will come up on Sat, Nov 21. To stop it repeating, set Repeat to Never instead.',
     )
   })
   it('says a one-off task, or the last of a series, is gone for good', () => {
-    const gone = '“Water plants” will be permanently removed. This can\'t be undone.'
+    const gone = "“Water plants” will be permanently removed. This can't be undone."
     expect(deleteTaskMessage({ ...plants, repeat: undefined }, now)).toBe(gone)
     expect(deleteTaskMessage({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, now)).toBe(gone)
   })
@@ -462,7 +492,9 @@ describe('deleteTaskMessage', () => {
 describe('quick filter chips', () => {
   it('offers no chips when no task has a category or High priority', () => {
     expect(taskFilterChips([])).toEqual([])
-    expect(taskFilterChips([task({}), task({ priority: 'low' }), task({ priority: 'normal', category: ' ' })])).toEqual([])
+    expect(taskFilterChips([task({}), task({ priority: 'low' }), task({ priority: 'normal', category: ' ' })])).toEqual(
+      [],
+    )
   })
 
   it('offers All, High, then each category once in alphabetical order', () => {
@@ -491,12 +523,9 @@ describe('quick filter chips', () => {
     expect(taskFilterChips([task({ category: 'Home' })], high).map((c) => c.label)).toEqual(['All', 'High', 'Home'])
     const garden = { kind: 'category', value: 'Garden' } as const
     expect(taskFilterChips([], garden).map((c) => c.label)).toEqual(['All', 'Garden'])
-    expect(taskFilterChips([task({ category: 'Home' }), task({ category: 'Errands' })], garden).map((c) => c.label)).toEqual([
-      'All',
-      'Errands',
-      'Garden',
-      'Home',
-    ])
+    expect(
+      taskFilterChips([task({ category: 'Home' }), task({ category: 'Errands' })], garden).map((c) => c.label),
+    ).toEqual(['All', 'Errands', 'Garden', 'Home'])
   })
 
   it('adds no second chip for an active category still in use in another case', () => {
@@ -544,9 +573,9 @@ describe('sameTaskFilter', () => {
     expect(sameTaskFilter(high, { kind: 'category', value: 'high' })).toBe(false)
   })
   it('compares categories as they are matched, ignoring spacing too', () => {
-    expect(sameTaskFilter({ kind: 'category', value: ' Home  Office ' }, { kind: 'category', value: 'home office' })).toBe(
-      true,
-    )
+    expect(
+      sameTaskFilter({ kind: 'category', value: ' Home  Office ' }, { kind: 'category', value: 'home office' }),
+    ).toBe(true)
   })
 })
 
@@ -581,7 +610,9 @@ describe('restorableRescued', () => {
     expect(restorableRescued(moved, tasks, to)).toEqual(moved)
   })
   it('skips a task completed, moved again or deleted since', () => {
-    expect(restorableRescued(moved, [task({ id: 'a', due: to, done: true }), task({ id: 'x', due: to })], to)).toEqual([])
+    expect(restorableRescued(moved, [task({ id: 'a', due: to, done: true }), task({ id: 'x', due: to })], to)).toEqual(
+      [],
+    )
     expect(restorableRescued(moved, [task({ id: 'a', due: '2026-10-23' }), task({ id: 'b', due: to })], to)).toEqual([
       moved[1],
     ])

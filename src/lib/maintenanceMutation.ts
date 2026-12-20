@@ -15,15 +15,28 @@ maintenanceId maintenanceArea maintenanceWho maintenanceTags maintenanceFrequenc
 serviceBy serviceVendorId serviceCost serviceNotes bookingState booker bookingVendorId bookingBy bookingAt
 createdAt updatedAt`
 
-export async function maintenanceMutation(graphql: MaintenanceGraphql, operation: 'update' | 'delete', id: string, patch: Partial<Task>, expected: TaskExpectation) {
+export async function maintenanceMutation(
+  graphql: MaintenanceGraphql,
+  operation: 'update' | 'delete',
+  id: string,
+  patch: Partial<Task>,
+  expected: TaskExpectation,
+) {
   const mutation = `${operation}Task`
   const inputType = operation === 'update' ? 'UpdateTaskInput' : 'DeleteTaskInput'
   const variables: Variables = {
     input: { ...(operation === 'update' ? taskUpdateFields(patch) : {}), id },
-    condition: { and: Object.entries(expected).filter(([, value]) => value !== undefined).map(([field, value]) => ({ [field]: { eq: value! } })) },
+    condition: {
+      and: Object.entries(expected)
+        .filter(([, value]) => value !== undefined)
+        .map(([field, value]) => ({ [field]: { eq: value! } })),
+    },
   }
   try {
-    const res = await graphql(`mutation MaintenanceWrite($input: ${inputType}!, $condition: ModelTaskConditionInput) { ${mutation}(input: $input, condition: $condition) { ${selection} } }`, variables)
+    const res = await graphql(
+      `mutation MaintenanceWrite($input: ${inputType}!, $condition: ModelTaskConditionInput) { ${mutation}(input: $input, condition: $condition) { ${selection} } }`,
+      variables,
+    )
     return { data: res.data?.[mutation], errors: res.errors }
   } catch (error) {
     if (error && typeof error === 'object' && 'errors' in error)

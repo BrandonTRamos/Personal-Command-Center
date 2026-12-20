@@ -28,6 +28,8 @@ export function shiftFor(i: number, from: number, to: number, height: number): n
 }
 
 /** The new `sortOrder` for each task in a dragged list whose order changed (0, 1, 2, … top to bottom). */
-export function orderUpdates(ordered: { id: string; sortOrder?: number | null }[]): { id: string; sortOrder: number }[] {
+export function orderUpdates(
+  ordered: { id: string; sortOrder?: number | null }[],
+): { id: string; sortOrder: number }[] {
   return ordered.flatMap((t, i) => (t.sortOrder === i ? [] : [{ id: t.id, sortOrder: i }]))
 }

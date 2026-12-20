@@ -29,7 +29,10 @@ describe('followPushState', () => {
   const deferred = () => {
     let resolve!: (s: PushState) => void
     let reject!: (err: unknown) => void
-    const promise = new Promise<PushState>((res, rej) => { resolve = res; reject = rej })
+    const promise = new Promise<PushState>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
     return { promise, resolve, reject }
   }
 
@@ -37,7 +40,11 @@ describe('followPushState', () => {
     const push = pushAnnouncer()
     const check = deferred()
     const shown: PushState[] = []
-    followPushState(() => check.promise, push.listen, (s) => shown.push(s))
+    followPushState(
+      () => check.promise,
+      push.listen,
+      (s) => shown.push(s),
+    )
     check.resolve('off')
     await check.promise
     push.announce('on')
@@ -48,7 +55,11 @@ describe('followPushState', () => {
     const push = pushAnnouncer()
     const check = deferred()
     const shown: PushState[] = []
-    followPushState(() => check.promise, push.listen, (s) => shown.push(s))
+    followPushState(
+      () => check.promise,
+      push.listen,
+      (s) => shown.push(s),
+    )
     push.announce('on')
     check.resolve('off')
     await check.promise
@@ -59,7 +70,11 @@ describe('followPushState', () => {
     const push = pushAnnouncer()
     const failing = deferred()
     const shown: PushState[] = []
-    const stopFirst = followPushState(() => failing.promise, push.listen, (s) => shown.push(s))
+    const stopFirst = followPushState(
+      () => failing.promise,
+      push.listen,
+      (s) => shown.push(s),
+    )
     failing.reject(new Error('offline'))
     await failing.promise.catch(() => undefined)
     await Promise.resolve()
@@ -67,7 +82,11 @@ describe('followPushState', () => {
     stopFirst()
 
     const late = deferred()
-    const stop = followPushState(() => late.promise, push.listen, (s) => shown.push(s))
+    const stop = followPushState(
+      () => late.promise,
+      push.listen,
+      (s) => shown.push(s),
+    )
     stop()
     late.resolve('on')
     await late.promise

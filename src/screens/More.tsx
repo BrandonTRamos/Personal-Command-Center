@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import type { Note, NoteFollowUp, Task } from '../data/types'
-import { ChevronRightIcon, NotesIcon, PackageIcon, RefreshIcon, ServerIcon, SettingsIcon, SparkIcon, TrendIcon, WrenchIcon } from '../components/Icons'
+import {
+  ChevronRightIcon,
+  NotesIcon,
+  PackageIcon,
+  RefreshIcon,
+  ServerIcon,
+  SettingsIcon,
+  SparkIcon,
+  TrendIcon,
+  WrenchIcon,
+} from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { SearchButton } from '../components/SearchButton'
 import { toISODate } from '../lib/dates'
@@ -44,7 +54,9 @@ function Tile({ hub, title, subtitle, Icon, status, onClick }: TileProps) {
   return (
     <button type="button" className="card more-link more-tile" onClick={onClick}>
       <span className="more-tile-top">
-        <span className="more-tile-ico" data-hub={hub}><Icon size={23} /></span>
+        <span className="more-tile-ico" data-hub={hub}>
+          <Icon size={23} />
+        </span>
         {status || <ChevronRightIcon size={17} />}
       </span>
       <strong className="more-tile-title">{title}</strong>
@@ -54,7 +66,11 @@ function Tile({ hub, title, subtitle, Icon, status, onClick }: TileProps) {
 }
 
 const statusBadge = (badge: HubBadge | null) =>
-  badge ? <span className="more-badge" data-tone={badge.tone}>{badge.label}</span> : null
+  badge ? (
+    <span className="more-badge" data-tone={badge.tone}>
+      {badge.label}
+    </span>
+  ) : null
 
 // Shorter than Settings' System / Light / Dark so the switch fits the row at 375px.
 const THEMES: { value: ThemePref; label: string; title: string }[] = [
@@ -80,22 +96,45 @@ function UtilityCard({ active, onOpenSettings, sync, now }: Pick<Props, 'active'
   return (
     <section className="card more-util" aria-label="Settings">
       <button type="button" className="more-util-row" onClick={onOpenSettings}>
-        <span className="more-util-label"><SettingsIcon size={20} />Notifications &amp; Settings</span>
-        <span className="more-util-value">{pushRowLabel(push)}<ChevronRightIcon size={16} /></span>
+        <span className="more-util-label">
+          <SettingsIcon size={20} />
+          Notifications &amp; Settings
+        </span>
+        <span className="more-util-value">
+          {pushRowLabel(push)}
+          <ChevronRightIcon size={16} />
+        </span>
       </button>
       <div className="more-util-row">
-        <span className="more-util-label" id="more-appearance"><SparkIcon size={20} />Appearance</span>
+        <span className="more-util-label" id="more-appearance">
+          <SparkIcon size={20} />
+          Appearance
+        </span>
         <div className="segmented three more-theme-seg" role="group" aria-labelledby="more-appearance">
-          {THEMES.map(o => (
-            <button key={o.value} type="button" title={o.title} aria-pressed={theme === o.value} onClick={() => setThemePref(o.value)}>
+          {THEMES.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              title={o.title}
+              aria-pressed={theme === o.value}
+              onClick={() => setThemePref(o.value)}
+            >
               {o.label}
             </button>
           ))}
         </div>
       </div>
-      <button type="button" className="more-util-row" disabled={syncing} onClick={() => void syncNow()}
-        aria-label={syncing ? `Calendar sync: ${status.label}` : `Calendar sync: ${status.label}. Sync now`}>
-        <span className="more-util-label"><RefreshIcon size={20} />Calendar sync</span>
+      <button
+        type="button"
+        className="more-util-row"
+        disabled={syncing}
+        onClick={() => void syncNow()}
+        aria-label={syncing ? `Calendar sync: ${status.label}` : `Calendar sync: ${status.label}. Sync now`}
+      >
+        <span className="more-util-label">
+          <RefreshIcon size={20} />
+          Calendar sync
+        </span>
         <span className="more-sync-status" data-tone={status.tone}>
           <span className="sync-dot" data-tone={status.tone} aria-hidden="true" />
           {status.text}
@@ -118,7 +157,9 @@ export function More({ active, onNavigate, notes, followUps, allTasks, onOpenSet
       <div className="screen stack-20">
         <header className="screen-head">
           <div className="stack-4">
-            <h1 ref={titleRef} className="title">More</h1>
+            <h1 ref={titleRef} className="title">
+              More
+            </h1>
             <p className="muted-13">Everything else at a glance</p>
           </div>
           <SearchButton />
@@ -126,19 +167,51 @@ export function More({ active, onNavigate, notes, followUps, allTasks, onOpenSet
         <div className="more-body">
           <nav className="more-hub" aria-label="More">
             <div className="more-grid">
-              <Tile hub="notes" title="Notes" subtitle={notesHub.subtitle} Icon={NotesIcon} status={statusBadge(notesHub.badge)} onClick={() => onNavigate('notes')} />
-              <Tile hub="house" title="House" subtitle={house.subtitle} Icon={WrenchIcon} status={statusBadge(house.badge)} onClick={() => onNavigate('house')} />
-              <Tile hub="orders" title="Orders" subtitle={saved.orders.subtitle} Icon={PackageIcon}
-                status={saved.orders.dots.length > 0 && (
-                  <span className="more-order-dots" aria-hidden="true">
-                    {saved.orders.dots.map(s => <span key={s} data-order-status={s} />)}
-                  </span>
-                )}
-                onClick={() => onNavigate('orders')} />
-              <Tile hub="netWorth" title="Net worth" subtitle={saved.netWorth.subtitle} Icon={TrendIcon} status={statusBadge(saved.netWorth.badge)} onClick={() => onNavigate('netWorth')} />
+              <Tile
+                hub="notes"
+                title="Notes"
+                subtitle={notesHub.subtitle}
+                Icon={NotesIcon}
+                status={statusBadge(notesHub.badge)}
+                onClick={() => onNavigate('notes')}
+              />
+              <Tile
+                hub="house"
+                title="House"
+                subtitle={house.subtitle}
+                Icon={WrenchIcon}
+                status={statusBadge(house.badge)}
+                onClick={() => onNavigate('house')}
+              />
+              <Tile
+                hub="orders"
+                title="Orders"
+                subtitle={saved.orders.subtitle}
+                Icon={PackageIcon}
+                status={
+                  saved.orders.dots.length > 0 && (
+                    <span className="more-order-dots" aria-hidden="true">
+                      {saved.orders.dots.map((s) => (
+                        <span key={s} data-order-status={s} />
+                      ))}
+                    </span>
+                  )
+                }
+                onClick={() => onNavigate('orders')}
+              />
+              <Tile
+                hub="netWorth"
+                title="Net worth"
+                subtitle={saved.netWorth.subtitle}
+                Icon={TrendIcon}
+                status={statusBadge(saved.netWorth.badge)}
+                onClick={() => onNavigate('netWorth')}
+              />
             </div>
             <button type="button" className="card more-link more-aws" onClick={() => onNavigate('aws')}>
-              <span className="more-tile-ico" data-hub="aws"><ServerIcon size={23} /></span>
+              <span className="more-tile-ico" data-hub="aws">
+                <ServerIcon size={23} />
+              </span>
               <span className="more-aws-text">
                 <strong className="more-tile-title">AWS dashboard</strong>
                 <span className="more-tile-sub">{saved.aws.subtitle}</span>

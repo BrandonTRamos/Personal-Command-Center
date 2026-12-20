@@ -4,7 +4,13 @@ import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb'
 import { Effect, Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam'
 import { Rule } from 'aws-cdk-lib/aws-events'
 import { LambdaFunction } from 'aws-cdk-lib/aws-events-targets'
-import { EventSourceMapping, FilterCriteria, FilterRule, FunctionUrlAuthType, StartingPosition } from 'aws-cdk-lib/aws-lambda'
+import {
+  EventSourceMapping,
+  FilterCriteria,
+  FilterRule,
+  FunctionUrlAuthType,
+  StartingPosition,
+} from 'aws-cdk-lib/aws-lambda'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { agentKeys as agentKeysFn } from './functions/agent-keys/resource'
@@ -19,7 +25,18 @@ import { notify } from './functions/notify/resource'
 import { taskRepeat } from './functions/task-repeat/resource'
 import { raiseNodeVersion } from './runtime/runtime'
 
-const backend = defineBackend({ auth, data, mcp, calendarSync, notify, cleanup, decision, agentKeysFn, taskRepeat, awsMonitor })
+const backend = defineBackend({
+  auth,
+  data,
+  mcp,
+  calendarSync,
+  notify,
+  cleanup,
+  decision,
+  agentKeysFn,
+  taskRepeat,
+  awsMonitor,
+})
 
 // Functions' Node version: see amplify/runtime/runtime.ts.
 raiseNodeVersion(backend.stack)
@@ -63,7 +80,13 @@ backend.mcp.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Makes, lists, revokes and deletes revoked keys for Settings > Agent keys (signed-in user only, through the data API).
 // DeleteItem is conditional on revokedAt in the handler, so only revoked keys are removed.
-agentKeys.grant(backend.agentKeysFn.resources.lambda, 'dynamodb:Scan', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem')
+agentKeys.grant(
+  backend.agentKeysFn.resources.lambda,
+  'dynamodb:Scan',
+  'dynamodb:PutItem',
+  'dynamodb:UpdateItem',
+  'dynamodb:DeleteItem',
+)
 backend.agentKeysFn.addEnvironment('AGENT_KEYS_TABLE', agentKeys.tableName)
 
 // Public URL; requests are authenticated by the bearer key inside the function.

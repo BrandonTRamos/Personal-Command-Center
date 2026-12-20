@@ -8,12 +8,22 @@ import { useSavedCopy } from './useSavedCopy'
 
 type Item = { id: string; updatedAt?: string }
 type Query<Row> = {
-  subscribe(observer: { next: (page: { items: Row[]; isSynced: boolean }) => void; error: (err: unknown) => void }): { unsubscribe(): void }
+  subscribe(observer: { next: (page: { items: Row[]; isSynced: boolean }) => void; error: (err: unknown) => void }): {
+    unsubscribe(): void
+  }
 }
-type Source<Row, T> = [part: CachedPart, label: string, query: (scope: string) => Query<Row>, convert: (rows: Row[]) => T[]]
+type Source<Row, T> = [
+  part: CachedPart,
+  label: string,
+  query: (scope: string) => Query<Row>,
+  convert: (rows: Row[]) => T[],
+]
 export type ListWrite<T extends Item> = ReturnType<typeof useOptimisticList<T>>['write']
 
-export const mapRows = <Row, T>(read: (row: Row) => T) => (rows: Row[]) => rows.map(read)
+export const mapRows =
+  <Row, T>(read: (row: Row) => T) =>
+  (rows: Row[]) =>
+    rows.map(read)
 
 function useSubscription<Row, T>(
   [part, label, query, convert]: Source<Row, T>,
@@ -25,7 +35,9 @@ function useSubscription<Row, T>(
   const resumed = useResumeCount()
   useEffect(() => {
     let closed = false
-    const loaded = () => { if (part === 'brief' || part === 'events') splashLoaded(part) }
+    const loaded = () => {
+      if (part === 'brief' || part === 'events') splashLoaded(part)
+    }
     const sub = query(scope ?? '').subscribe({
       next(page) {
         if (closed) return
@@ -40,10 +52,16 @@ function useSubscription<Row, T>(
         loaded()
         setReady?.(true)
         // A failed Fidelity query can include the account numbers in its rows.
-        console.error(`${label} subscription failed`, part === 'fidelityLinks' ? (err instanceof Error ? err.message : String(err)) : err)
+        console.error(
+          `${label} subscription failed`,
+          part === 'fidelityLinks' ? (err instanceof Error ? err.message : String(err)) : err,
+        )
       },
     })
-    return () => { closed = true; sub.unsubscribe() }
+    return () => {
+      closed = true
+      sub.unsubscribe()
+    }
   }, [accept, convert, label, part, query, receive, resumed, scope, setReady])
 }
 
@@ -62,7 +80,11 @@ export function localList<T extends Item>(defaultSeed: () => T[]) {
     const [items, setItems] = useState<T[]>(seed ?? defaultSeed)
     const write: ListWrite<T> = useCallback((id, next) => {
       setItems((prev) =>
-        next === null ? prev.filter((r) => r.id !== id) : prev.some((r) => r.id === id) ? prev.map((r) => (r.id === id ? next : r)) : [...prev, next],
+        next === null
+          ? prev.filter((r) => r.id !== id)
+          : prev.some((r) => r.id === id)
+            ? prev.map((r) => (r.id === id ? next : r))
+            : [...prev, next],
       )
       return Promise.resolve(true)
     }, [])
@@ -88,21 +110,30 @@ export function listEdits<T extends Item, Fields>(model: {
   remove: (id: string) => Promise<SaveResult>
 }) {
   return function useListEdits({ items, write }: Pick<ReturnType<typeof useOptimisticList<T>>, 'items' | 'write'>) {
-    const add = useCallback((fields: Fields) => {
-      const item = model.newItem(fields, crypto.randomUUID(), new Date().toISOString())
-      void write(item.id, item, `add “${model.label(item)}”`, () => model.create(item), { creates: true })
-    }, [write])
-    const update = useCallback((id: string, fields: Fields) => {
-      const item = items.find((r) => r.id === id)
-      if (!item) return
-      const shown = model.edit(item, fields, new Date().toISOString())
-      void write(id, shown, `save “${model.label(shown)}”`, () => model.update(shown))
-    }, [items, write])
-    const remove = useCallback((id: string) => {
-      const item = items.find((r) => r.id === id)
-      if (!item) return Promise.resolve(false)
-      return write(id, null, `delete “${model.label(item)}”`, () => model.remove(id))
-    }, [items, write])
+    const add = useCallback(
+      (fields: Fields) => {
+        const item = model.newItem(fields, crypto.randomUUID(), new Date().toISOString())
+        void write(item.id, item, `add “${model.label(item)}”`, () => model.create(item), { creates: true })
+      },
+      [write],
+    )
+    const update = useCallback(
+      (id: string, fields: Fields) => {
+        const item = items.find((r) => r.id === id)
+        if (!item) return
+        const shown = model.edit(item, fields, new Date().toISOString())
+        void write(id, shown, `save “${model.label(shown)}”`, () => model.update(shown))
+      },
+      [items, write],
+    )
+    const remove = useCallback(
+      (id: string) => {
+        const item = items.find((r) => r.id === id)
+        if (!item) return Promise.resolve(false)
+        return write(id, null, `delete “${model.label(item)}”`, () => model.remove(id))
+      },
+      [items, write],
+    )
     return { add, update, remove }
   }
 }

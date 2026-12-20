@@ -18,8 +18,19 @@ import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
-  taskList, type TaskTab, isOverdue, matchesTaskFilter, movableOverdueTasks, oneDayLater, priorityOf,
-  restorableRescued, sameTaskFilter, taskFilterChips, taskMeta, taskNotes, type TaskQuickFilter,
+  taskList,
+  type TaskTab,
+  isOverdue,
+  matchesTaskFilter,
+  movableOverdueTasks,
+  oneDayLater,
+  priorityOf,
+  restorableRescued,
+  sameTaskFilter,
+  taskFilterChips,
+  taskMeta,
+  taskNotes,
+  type TaskQuickFilter,
 } from '../lib/tasks'
 import { isWaiting } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
@@ -29,37 +40,91 @@ type Rescued = { to: string; items: { id: string; title: string; due: string }[]
 const dueChip = (t: Task) => !t.done && !isWaiting(t) && !t.note && !!t.due
 
 function TaskRowDetails({ task: t, now }: { task: Task; now: Date }) {
-  const meta = !dueChip(t), hasNotes = !!taskNotes(t)
-  const tags = !!(t.source || t.category || t.repeat || t.remindBefore !== undefined || t.remindAt || t.priority === 'high' || t.priority === 'low' || (isWaiting(t) && t.followUp))
+  const meta = !dueChip(t),
+    hasNotes = !!taskNotes(t)
+  const tags = !!(
+    t.source ||
+    t.category ||
+    t.repeat ||
+    t.remindBefore !== undefined ||
+    t.remindAt ||
+    t.priority === 'high' ||
+    t.priority === 'low' ||
+    (isWaiting(t) && t.followUp)
+  )
   if (!meta && !tags && !hasNotes) return null
   return (
     <span className="task-row-details">
-      {meta && <span className="row-meta" data-overdue={isOverdue(t, now)}><Linkify text={taskMeta(t, now)} /></span>}
-      <FollowUpTag task={t} now={now} /><PriorityTag task={t} /><RepeatTag task={t} /><ReminderTag task={t} /><CategoryTag task={t} />
+      {meta && (
+        <span className="row-meta" data-overdue={isOverdue(t, now)}>
+          <Linkify text={taskMeta(t, now)} />
+        </span>
+      )}
+      <FollowUpTag task={t} now={now} />
+      <PriorityTag task={t} />
+      <RepeatTag task={t} />
+      <ReminderTag task={t} />
+      <CategoryTag task={t} />
       {t.source && <span className="tag">{t.source}</span>}
-      {hasNotes && <span className="task-row-notes" title="Has notes"><NotesIcon size={13} /><span className="sr-only">Has notes</span></span>}
+      {hasNotes && (
+        <span className="task-row-notes" title="Has notes">
+          <NotesIcon size={13} />
+          <span className="sr-only">Has notes</span>
+        </span>
+      )}
     </span>
   )
 }
 
 type Props = {
-  tasks: Task[]; onToggle: (id: string) => void; onAdd: () => void; onOpen: (id: string) => void
-  onClearCompleted: () => void; onReschedule: (id: string, due: string) => void
-  onSetWaiting: (id: string, waiting: Waiting | null) => void; onReorder: (ids: string[]) => void
-  allCompleted: boolean; onLoadCompleted: () => void
+  tasks: Task[]
+  onToggle: (id: string) => void
+  onAdd: () => void
+  onOpen: (id: string) => void
+  onClearCompleted: () => void
+  onReschedule: (id: string, due: string) => void
+  onSetWaiting: (id: string, waiting: Waiting | null) => void
+  onReorder: (ids: string[]) => void
+  allCompleted: boolean
+  onLoadCompleted: () => void
 }
 
-export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onReschedule, onSetWaiting, onReorder, allCompleted, onLoadCompleted }: Props) {
+export function Tasks({
+  tasks,
+  onToggle,
+  onAdd,
+  onOpen,
+  onClearCompleted,
+  onReschedule,
+  onSetWaiting,
+  onReorder,
+  allCompleted,
+  onLoadCompleted,
+}: Props) {
   const [filter, setFilterState] = useState<TaskTab>('upcoming')
   const { content: motionRef, onClickCapture } = useTabMotion(filter)
   const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>(null)
-  const setFilter = (next: TaskTab) => { setFilterState(next); setQuickFilter(null) }
+  const setFilter = (next: TaskTab) => {
+    setFilterState(next)
+    setQuickFilter(null)
+  }
   const [addRef, addInView] = useInView<HTMLButtonElement>()
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
-  const now = useNow(), showDone = filter === 'done', today = toISODate(now)
+  const now = useNow(),
+    showDone = filter === 'done',
+    today = toISODate(now)
 
-  const { open, waiting, completed, pool, summary, followUps, groups: visible } = useMemo(
-    () => taskList(tasks, now, filter, (t) => matchesTaskFilter(t, quickFilter)), [tasks, now, filter, quickFilter],
+  const {
+    open,
+    waiting,
+    completed,
+    pool,
+    summary,
+    followUps,
+    groups: visible,
+  } = useMemo(
+    () => taskList(tasks, now, filter, (t) => matchesTaskFilter(t, quickFilter)),
+    [tasks, now, filter, quickFilter],
   )
   const chips = useMemo(() => taskFilterChips(pool, quickFilter), [pool, quickFilter])
   const pickChip = (next: TaskQuickFilter) => setQuickFilter(sameTaskFilter(next, quickFilter) ? null : next)
@@ -88,10 +153,17 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onResc
     <div className="screen tasks-screen">
       <NavTitle title="Tasks" shown={!titleInView} />
       <header className="screen-head">
-        <div className="stack-6"><h1 ref={titleRef} className="title">Tasks</h1><div className="muted-13">{summary}</div></div>
+        <div className="stack-6">
+          <h1 ref={titleRef} className="title">
+            Tasks
+          </h1>
+          <div className="muted-13">{summary}</div>
+        </div>
         <div className="screen-top-actions">
           <SearchButton />
-          <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}><PlusIcon /></button>
+          <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
+            <PlusIcon />
+          </button>
         </div>
       </header>
 
@@ -101,9 +173,21 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onResc
         </button>
         <button type="button" aria-pressed={filter === 'waiting'} onClick={() => setFilter('waiting')}>
           Waiting{waiting.length > 0 && <span className="seg-count">{waiting.length}</span>}
-          {followUps > 0 && <><span className="bf-tab-dot" aria-hidden="true" /><span className="sr-only">, {followUps} to follow up</span></>}
+          {followUps > 0 && (
+            <>
+              <span className="bf-tab-dot" aria-hidden="true" />
+              <span className="sr-only">, {followUps} to follow up</span>
+            </>
+          )}
         </button>
-        <button type="button" aria-pressed={showDone} onClick={() => { setFilter('done'); onLoadCompleted() }}>
+        <button
+          type="button"
+          aria-pressed={showDone}
+          onClick={() => {
+            setFilter('done')
+            onLoadCompleted()
+          }}
+        >
           Done{allCompleted && <span className="seg-count">{completed.length}</span>}
         </button>
       </div>
@@ -111,22 +195,38 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onResc
       {chips.length > 0 && (
         <div className="task-filters" role="group" aria-label="Filter tasks">
           {chips.map((c) => (
-            <button key={c.id} type="button" className="task-filter" data-tone={c.tone}
-              aria-pressed={sameTaskFilter(c.filter, quickFilter)} onClick={() => pickChip(c.filter)}>{c.label}</button>
+            <button
+              key={c.id}
+              type="button"
+              className="task-filter"
+              data-tone={c.tone}
+              aria-pressed={sameTaskFilter(c.filter, quickFilter)}
+              onClick={() => pickChip(c.filter)}
+            >
+              {c.label}
+            </button>
           ))}
         </div>
       )}
 
       {showDone && allCompleted && completed.length > 0 && (
-        <button type="button" className="btn danger-outline clear-done" onClick={onClearCompleted}>Delete all completed</button>
+        <button type="button" className="btn danger-outline clear-done" onClick={onClearCompleted}>
+          Delete all completed
+        </button>
       )}
 
       {rescued && (
         <div className="task-undo rescue-undo" role="status">
-          {rescued.items.length === 1
-            ? <span className="rescue-undo-text">Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to Today</span>
-            : <span>Moved {rescued.items.length} overdue tasks to Today</span>}
-          <button type="button" onClick={undoRescue}>Undo</button>
+          {rescued.items.length === 1 ? (
+            <span className="rescue-undo-text">
+              Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to Today
+            </span>
+          ) : (
+            <span>Moved {rescued.items.length} overdue tasks to Today</span>
+          )}
+          <button type="button" onClick={undoRescue}>
+            Undo
+          </button>
         </div>
       )}
 
@@ -134,40 +234,73 @@ export function Tasks({ tasks, onToggle, onAdd, onOpen, onClearCompleted, onResc
         {visible.map((g) => (
           <section key={g.name} className="card task-panel">
             <div className="group-head-row">
-              <h2 aria-label={`${g.name} · ${g.items.length}`}>{g.name} <span>{g.items.length}</span></h2>
+              <h2 aria-label={`${g.name} · ${g.items.length}`}>
+                {g.name} <span>{g.items.length}</span>
+              </h2>
               {g.name === 'Overdue' && movableOverdue.length > 0 && (
-                <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>Move to Today</button>
+                <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>
+                  Move to Today
+                </button>
               )}
             </div>
-            <ReorderList items={g.items} className="task-list" enabled={filter === 'upcoming' && quickFilter === null} onReorder={onReorder}
+            <ReorderList
+              items={g.items}
+              className="task-list"
+              enabled={filter === 'upcoming' && quickFilter === null}
+              onReorder={onReorder}
               row={(t, reorder) => (
-                <SwipeRow key={t.id} className={!t.done && priorityOf(t) === 'high' ? 'row task-row task-row-high' : 'row task-row'}
-                  right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }} left={leftAction(t)} reorder={reorder}>
+                <SwipeRow
+                  key={t.id}
+                  className={!t.done && priorityOf(t) === 'high' ? 'row task-row task-row-high' : 'row task-row'}
+                  right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
+                  left={leftAction(t)}
+                  reorder={reorder}
+                >
                   <RowOpen onOpen={() => onOpen(t.id)}>
-                    <span className={t.done ? 'row-title done-text' : 'row-title'}><Linkify text={t.title} /></span>
+                    <span className={t.done ? 'row-title done-text' : 'row-title'}>
+                      <Linkify text={t.title} />
+                    </span>
                     <TaskRowDetails task={t} now={now} />
                     <ChevronRightIcon className="task-arrow" size={14} />
                   </RowOpen>
                   {dueChip(t) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
                 </SwipeRow>
-              )} />
+              )}
+            />
           </section>
         ))}
         {!visible.length && quickFilter !== null && (allCompleted || !showDone) && (
           <div className="empty task-filter-empty">
             No {quickFilter.kind === 'priority' ? 'High-priority' : quickFilter.value} tasks here.{' '}
-            <button type="button" className="link" onClick={() => setQuickFilter(null)}>Show all</button>
+            <button type="button" className="link" onClick={() => setQuickFilter(null)}>
+              Show all
+            </button>
           </div>
         )}
         {!visible.length && quickFilter === null && (allCompleted || !showDone) && (
           <div className="empty">
-            {filter === 'done' ? 'Nothing completed yet.' : filter === 'waiting' ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.' : 'All clear. Nothing coming up.'}
+            {filter === 'done'
+              ? 'Nothing completed yet.'
+              : filter === 'waiting'
+                ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
+                : 'All clear. Nothing coming up.'}
           </div>
         )}
-        {showDone && !allCompleted && <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>}
+        {showDone && !allCompleted && (
+          <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
+        )}
       </div>
-      <button type="button" className="icon-btn solid fab" data-shown={!addInView} aria-label="Add task"
-        aria-hidden={addInView} tabIndex={addInView ? -1 : 0} onClick={onAdd}><PlusIcon /></button>
+      <button
+        type="button"
+        className="icon-btn solid fab"
+        data-shown={!addInView}
+        aria-label="Add task"
+        aria-hidden={addInView}
+        tabIndex={addInView ? -1 : 0}
+        onClick={onAdd}
+      >
+        <PlusIcon />
+      </button>
     </div>
   )
 }

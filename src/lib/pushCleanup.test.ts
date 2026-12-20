@@ -4,13 +4,31 @@ import { cleanupPushDevice } from './pushCleanup'
 function device() {
   const state = { subscribed: true, notificationOpen: true, badge: 3, remote: true }
   const registration = {
-    pushManager: { getSubscription: async () => ({ endpoint: 'https://push.example/device', unsubscribe: async () => { state.subscribed = false; return true } }) },
-    getNotifications: async () => [{ close: () => { state.notificationOpen = false } }],
+    pushManager: {
+      getSubscription: async () => ({
+        endpoint: 'https://push.example/device',
+        unsubscribe: async () => {
+          state.subscribed = false
+          return true
+        },
+      }),
+    },
+    getNotifications: async () => [
+      {
+        close: () => {
+          state.notificationOpen = false
+        },
+      },
+    ],
   }
   const dependencies = {
     getRegistration: async () => registration,
-    removeRemote: async () => { state.remote = false },
-    clearBadge: async () => { state.badge = 0 },
+    removeRemote: async () => {
+      state.remote = false
+    },
+    clearBadge: async () => {
+      state.badge = 0
+    },
   }
   return { state, dependencies }
 }
@@ -22,15 +40,35 @@ describe('device cleanup', () => {
     const { state, dependencies } = device()
     state.notificationOpen = false
     let started!: () => void
-    const unsubscribing = new Promise<void>((resolve) => { started = resolve })
+    const unsubscribing = new Promise<void>((resolve) => {
+      started = resolve
+    })
     let finish!: () => void
-    const unsubscribed = new Promise<void>((resolve) => { finish = resolve })
+    const unsubscribed = new Promise<void>((resolve) => {
+      finish = resolve
+    })
     dependencies.getRegistration = async () => ({
-      pushManager: { getSubscription: async () => ({
-        endpoint: 'https://push.example/device',
-        unsubscribe: async () => { started(); await unsubscribed; state.subscribed = false; return true },
-      }) },
-      getNotifications: async () => state.notificationOpen ? [{ close: () => { state.notificationOpen = false } }] : [],
+      pushManager: {
+        getSubscription: async () => ({
+          endpoint: 'https://push.example/device',
+          unsubscribe: async () => {
+            started()
+            await unsubscribed
+            state.subscribed = false
+            return true
+          },
+        }),
+      },
+      getNotifications: async () =>
+        state.notificationOpen
+          ? [
+              {
+                close: () => {
+                  state.notificationOpen = false
+                },
+              },
+            ]
+          : [],
     })
     const clearing = cleanupPushDevice(dependencies, false)
     await unsubscribing
@@ -42,7 +80,9 @@ describe('device cleanup', () => {
 
   it('unsubscribes locally and closes notifications when backend deletion fails', async () => {
     const { state, dependencies } = device()
-    dependencies.removeRemote = async () => { throw new Error('Offline') }
+    dependencies.removeRemote = async () => {
+      throw new Error('Offline')
+    }
     await cleanupPushDevice(dependencies, true)
     expect(state).toEqual({ subscribed: false, notificationOpen: false, badge: 0, remote: true })
   })
@@ -67,7 +107,9 @@ describe('device cleanup', () => {
 
   it('clears the badge even when browser subscription lookup fails', async () => {
     const { state, dependencies } = device()
-    dependencies.getRegistration = async () => { throw new Error('Service worker unavailable') }
+    dependencies.getRegistration = async () => {
+      throw new Error('Service worker unavailable')
+    }
     await cleanupPushDevice(dependencies, true)
     expect(state.badge).toBe(0)
   })

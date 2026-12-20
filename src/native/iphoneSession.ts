@@ -330,9 +330,7 @@ export function createIphoneSession(native: NativeTokens, options: IphoneSession
     else if (toCopy || unsaved) void save()
   }
 
-  const stopVisible = options.onVisible
-    ? options.onVisible(onReturn)
-    : onDocumentVisible(onReturn)
+  const stopVisible = options.onVisible ? options.onVisible(onReturn) : onDocumentVisible(onReturn)
 
   async function opened(): Promise<Tokens> {
     if (!(await open()) || !tokens) throw new Error('The keychain can’t be read')
@@ -375,9 +373,13 @@ export function createIphoneSession(native: NativeTokens, options: IphoneSession
         return auth.getCurrentUser()
       }) as typeof amplifyGetCurrentUser,
       handleSignIn: ((...args: [SignInInput] | [unknown, SignInInput]) =>
-        runSignInStep(() => auth.signIn((args.length === 2 ? args[1] : args[0]) as SignInInput))) as typeof amplifySignIn,
+        runSignInStep(() =>
+          auth.signIn((args.length === 2 ? args[1] : args[0]) as SignInInput),
+        )) as typeof amplifySignIn,
       handleConfirmSignIn: ((...args: [ConfirmSignInInput] | [unknown, ConfirmSignInInput]) =>
-        runSignInStep(() => auth.confirmSignIn((args.length === 2 ? args[1] : args[0]) as ConfirmSignInInput))) as typeof amplifyConfirmSignIn,
+        runSignInStep(() =>
+          auth.confirmSignIn((args.length === 2 ? args[1] : args[0]) as ConfirmSignInInput),
+        )) as typeof amplifyConfirmSignIn,
     },
     // One at a time, as asking twice has nothing more to do.
     signOut: (cleanup) => (signingOut ??= runSignOut(cleanup).finally(() => (signingOut = null))),

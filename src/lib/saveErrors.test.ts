@@ -3,8 +3,9 @@ import { saveErrorText } from './saveErrors'
 
 describe('saveErrorText', () => {
   it('does not claim an entire multi-write command was rolled back after a partial save', () => {
-    expect(saveErrorText('record maintenance', new Error('Next occurrence failed'), true, false).detail)
-      .toBe('Next occurrence failed. Check the saved item before retrying.')
+    expect(saveErrorText('record maintenance', new Error('Next occurrence failed'), true, false).detail).toBe(
+      'Next occurrence failed. Check the saved item before retrying.',
+    )
   })
   it('says what failed and that the change was undone', () => {
     expect(saveErrorText('add “Buy milk”', new Error('Network error'), true)).toEqual({
@@ -27,8 +28,11 @@ describe('saveErrorText', () => {
   })
 
   it('explains a save refused because the item changed elsewhere, without the database jargon', () => {
-    const err = new Error('The conditional request failed (Service: DynamoDb, Status Code: 400, Request ID: 1BJL8BUIBV04S4I7A9)')
-    expect(saveErrorText('save “Furnace or heat pump service”', err, true).detail)
-      .toBe('It changed somewhere else first. Your change was undone.')
+    const err = new Error(
+      'The conditional request failed (Service: DynamoDb, Status Code: 400, Request ID: 1BJL8BUIBV04S4I7A9)',
+    )
+    expect(saveErrorText('save “Furnace or heat pump service”', err, true).detail).toBe(
+      'It changed somewhere else first. Your change was undone.',
+    )
   })
 })

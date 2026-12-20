@@ -4,9 +4,10 @@ import { clock, withDemo } from './demo.mjs'
 
 async function overnight(page) {
   await page.clock.install({ time: new Date(clock) })
-  await page.route('**/src/data/mock.ts', route => route.fulfill({
-    contentType: 'application/javascript',
-    body: `
+  await page.route('**/src/data/mock.ts', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `
       export * from '/src/data/mock.ts?original'
       export const mockSummaries = () => []
       export const mockDecisions = () => [{
@@ -16,10 +17,11 @@ async function overnight(page) {
         choices: [{ id: 'am', label: 'Morning' }, { id: 'pm', label: 'Afternoon' }],
       }]
     `,
-  }))
+    }),
+  )
 }
 
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   for (const width of [375, 1216]) {
     const { page } = await open({ width, before: overnight })
     const brief = page.getByRole('region', { name: 'Your brief' })

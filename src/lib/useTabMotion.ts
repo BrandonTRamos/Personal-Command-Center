@@ -15,7 +15,8 @@ function glide(group: HTMLElement, from: HTMLElement, to: HTMLElement) {
   group.dataset.gliding = ''
   const bounds = (button: HTMLElement) => ({
     transform: `translate(${button.offsetLeft}px, ${button.offsetTop}px)`,
-    width: `${button.offsetWidth}px`, height: `${button.offsetHeight}px`,
+    width: `${button.offsetWidth}px`,
+    height: `${button.offsetHeight}px`,
   })
   const animation = pill.animate([bounds(from), bounds(to)], tabTiming)
   const remove = () => {
@@ -48,7 +49,12 @@ export function useTabMotion(selection: string, main = false) {
     const { group, from, to } = request
     const buttons = Array.from(group.children)
     const selected = group.querySelector(active)
-    const entrance = tabEntrance(buttons.indexOf(from), buttons.indexOf(to), selected ? buttons.indexOf(selected) : -1, main)
+    const entrance = tabEntrance(
+      buttons.indexOf(from),
+      buttons.indexOf(to),
+      selected ? buttons.indexOf(selected) : -1,
+      main,
+    )
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
     if (!entrance || !motion.matches || !from.offsetWidth || !to.offsetWidth) return
 
@@ -71,11 +77,16 @@ export function useTabMotion(selection: string, main = false) {
       if (target.querySelector('[role="dialog"], .brief-notice:not(:empty)')) return stop()
       if (page || target.querySelector('[data-tab-loading]')) return
       target.dataset.entering = ''
-      page = target.animate([
-        { transform: `translateX(${entrance.travel}%)`, opacity: 0 },
-        { transform: 'none', opacity: 1 },
-      ], entrance.timing)
-      page.onfinish = () => { if (pillDone) stop() }
+      page = target.animate(
+        [
+          { transform: `translateX(${entrance.travel}%)`, opacity: 0 },
+          { transform: 'none', opacity: 1 },
+        ],
+        entrance.timing,
+      )
+      page.onfinish = () => {
+        if (pillDone) stop()
+      }
     }
     const observer = new MutationObserver(enter)
     pill.animation.onfinish = () => {

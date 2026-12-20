@@ -16,8 +16,17 @@ import type { NewTask, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import {
-  taskList, type TaskTab, addedLabel, doneLabel, dueLabel, isOverdue,
-  matchesSearch, oneDayLater, priorityOf, taskCategories, taskNotes,
+  taskList,
+  type TaskTab,
+  addedLabel,
+  doneLabel,
+  dueLabel,
+  isOverdue,
+  matchesSearch,
+  oneDayLater,
+  priorityOf,
+  taskCategories,
+  taskNotes,
 } from '../lib/tasks'
 import { followUpOn, isWaiting } from '../lib/waiting'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
@@ -39,7 +48,16 @@ type Props = {
 const sourceOf = (t: Task) => t.source ?? 'You'
 
 export function TasksDesktop({
-  tasks, onToggle, onAdd, onOpen, onDelete, onClearCompleted, onReschedule, onSetWaiting, allCompleted, onLoadCompleted,
+  tasks,
+  onToggle,
+  onAdd,
+  onOpen,
+  onDelete,
+  onClearCompleted,
+  onReschedule,
+  onSetWaiting,
+  allCompleted,
+  onLoadCompleted,
 }: Props) {
   const now = useNow()
   const [filter, setFilter] = useState<TaskTab>('upcoming')
@@ -48,19 +66,20 @@ export function TasksDesktop({
   const [query, setQuery] = useState('')
   const [notesFor, setNotesFor] = useState<string | null>(null)
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
-  const withNotes = tasks.find(t => t.id === notesFor)
-  const waitingTask = tasks.find(t => t.id === waitingFor)
+  const withNotes = tasks.find((t) => t.id === notesFor)
+  const waitingTask = tasks.find((t) => t.id === waitingFor)
   const today = toISODate(now)
   const showDone = filter === 'done'
   const showWaiting = filter === 'waiting'
 
   const { open, waiting, completed, summary, followUps, groups } = useMemo(
-    () => taskList(tasks, now, filter, t => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now)),
+    () => taskList(tasks, now, filter, (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now)),
     [tasks, now, filter, hidden, query],
   )
-  const sources = useMemo(() => [...new Set(tasks.map(sourceOf))].sort((a, b) =>
-    a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b),
-  ), [tasks])
+  const sources = useMemo(
+    () => [...new Set(tasks.map(sourceOf))].sort((a, b) => (a === 'You' ? -1 : b === 'You' ? 1 : a.localeCompare(b))),
+    [tasks],
+  )
   const categories = useMemo(() => taskCategories(tasks), [tasks])
 
   const dateColumn = (t: Task) => {
@@ -73,7 +92,11 @@ export function TasksDesktop({
   }
 
   const toggleSource = (source: string) =>
-    setHidden(prev => { const next = new Set(prev); if (!next.delete(source)) next.add(source); return next })
+    setHidden((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(source)) next.add(source)
+      return next
+    })
 
   return (
     <div className="dt-content dt-tasks">
@@ -97,26 +120,46 @@ export function TasksDesktop({
                 </>
               )}
             </button>
-            <button type="button" aria-pressed={showDone} onClick={() => { setFilter('done'); onLoadCompleted() }}>
+            <button
+              type="button"
+              aria-pressed={showDone}
+              onClick={() => {
+                setFilter('done')
+                onLoadCompleted()
+              }}
+            >
               Completed {allCompleted && <span>{completed.length}</span>}
             </button>
           </div>
-          <div className="tb-search"><TaskSearch value={query} onChange={setQuery} /></div>
+          <div className="tb-search">
+            <TaskSearch value={query} onChange={setQuery} />
+          </div>
           <div ref={motionRef} className="task-groups">
             {/* Only once every completed task is loaded, so "all" means all. */}
             {showDone && allCompleted && completed.length > 0 && (
-              <button type="button" className="pill danger" onClick={onClearCompleted}>Delete all completed</button>
+              <button type="button" className="pill danger" onClick={onClearCompleted}>
+                Delete all completed
+              </button>
             )}
-            {groups.map(g => (
+            {groups.map((g) => (
               <div key={g.name} className="card task-panel">
-                <h2 aria-label={`${g.name} · ${g.items.length}`}>{g.name} <span>{g.items.length}</span></h2>
-                {g.items.map(t => (
+                <h2 aria-label={`${g.name} · ${g.items.length}`}>
+                  {g.name} <span>{g.items.length}</span>
+                </h2>
+                {g.items.map((t) => (
                   <div key={t.id} className="tb-row">
                     <label className="check">
-                      <input type="checkbox" aria-label={`Complete ${t.title}`} checked={t.done} onChange={() => onToggle(t.id)} />
+                      <input
+                        type="checkbox"
+                        aria-label={`Complete ${t.title}`}
+                        checked={t.done}
+                        onChange={() => onToggle(t.id)}
+                      />
                     </label>
                     <RowOpen onOpen={() => onOpen(t.id)}>
-                      <span className={t.done ? 'done-text' : undefined}><Linkify text={t.title} /></span>
+                      <span className={t.done ? 'done-text' : undefined}>
+                        <Linkify text={t.title} />
+                      </span>
                       <span className="tb-tagline">
                         <WaitingTag task={t} now={now} />
                         {!showWaiting && <FollowUpTag task={t} now={now} />}
@@ -127,9 +170,17 @@ export function TasksDesktop({
                         <span>{sourceOf(t)}</span>
                         {t.createdAt && <span>Added {addedLabel(t, now)}</span>}
                       </span>
-                      {taskNotes(t) && <span className="row-sub"><Linkify text={taskNotes(t)} /></span>}
+                      {taskNotes(t) && (
+                        <span className="row-sub">
+                          <Linkify text={taskNotes(t)} />
+                        </span>
+                      )}
                     </RowOpen>
-                    <span className="tb-due" data-overdue={isOverdue(t, now)} data-follow-up={showWaiting && followUpOn(t, today, true)}>
+                    <span
+                      className="tb-due"
+                      data-overdue={isOverdue(t, now)}
+                      data-follow-up={showWaiting && followUpOn(t, today, true)}
+                    >
                       <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
                       {dateColumn(t)}
                     </span>
@@ -159,8 +210,10 @@ export function TasksDesktop({
               <div className="empty tb-empty">
                 {query.trim()
                   ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
-                  : showDone ? 'Nothing completed yet.'
-                    : showWaiting ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
+                  : showDone
+                    ? 'Nothing completed yet.'
+                    : showWaiting
+                      ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
                       : 'All clear. Nothing coming up.'}
               </div>
             )}
@@ -174,22 +227,27 @@ export function TasksDesktop({
           <QuickAdd onAdd={onAdd} categories={categories} />
           <section className="card side-card" aria-label="Added by">
             <div className="side-label">Added by</div>
-            {sources.map(source => (
+            {sources.map((source) => (
               <label key={source} className="check-row">
                 <input type="checkbox" checked={!hidden.has(source)} onChange={() => toggleSource(source)} />
                 {source}
-                <span className="count">{open.filter(t => sourceOf(t) === source).length} open</span>
+                <span className="count">{open.filter((t) => sourceOf(t) === source).length} open</span>
               </label>
             ))}
           </section>
         </aside>
       </div>
-      {waitingTask && <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />}
+      {waitingTask && (
+        <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />
+      )}
       {withNotes && (
         <NotesSheet
           task={withNotes}
           onClose={() => setNotesFor(null)}
-          onEdit={() => { setNotesFor(null); onOpen(withNotes.id) }}
+          onEdit={() => {
+            setNotesFor(null)
+            onOpen(withNotes.id)
+          }}
         />
       )}
     </div>

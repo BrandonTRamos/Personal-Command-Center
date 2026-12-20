@@ -40,7 +40,10 @@ describe('toInstanceRecord', () => {
           InstanceId: 'i-1',
           InstanceType: 't3.micro',
           State: { Name: 'running' },
-          Tags: [{ Key: 'env', Value: 'x' }, { Key: 'Name', Value: ' web ' }],
+          Tags: [
+            { Key: 'env', Value: 'x' },
+            { Key: 'Name', Value: ' web ' },
+          ],
           PublicIpAddress: '3.3.3.3',
           PrivateIpAddress: '10.0.0.1',
           LaunchTime: new Date('2026-11-01T12:00:00Z'),
@@ -74,12 +77,16 @@ describe('toInstanceRecord', () => {
   })
 
   it('reads the control tag (any case) and the Auto Scaling group', () => {
-    const tagged = (Value: string) => toInstanceRecord('us-east-1', { InstanceId: 'i-1', Tags: [{ Key: 'command-center:control', Value }] })
+    const tagged = (Value: string) =>
+      toInstanceRecord('us-east-1', { InstanceId: 'i-1', Tags: [{ Key: 'command-center:control', Value }] })
     expect(tagged('true')?.controllable).toBe(true)
     expect(tagged(' TRUE ')?.controllable).toBe(true)
     expect(tagged('yes')?.controllable).toBe(false)
     expect(
-      toInstanceRecord('us-east-1', { InstanceId: 'i-1', Tags: [{ Key: 'aws:autoscaling:groupName', Value: 'web-asg' }] })?.autoScalingGroup,
+      toInstanceRecord('us-east-1', {
+        InstanceId: 'i-1',
+        Tags: [{ Key: 'aws:autoscaling:groupName', Value: 'web-asg' }],
+      })?.autoScalingGroup,
     ).toBe('web-asg')
   })
 
@@ -100,7 +107,10 @@ describe('regionInstances', () => {
   it('pairs instances across reservations with their status checks', () => {
     const list = regionInstances(
       'us-east-1',
-      [{ Instances: [{ InstanceId: 'i-1', State: { Name: 'running' } }] }, { Instances: [{ InstanceId: 'i-2', State: { Name: 'stopped' } }] }],
+      [
+        { Instances: [{ InstanceId: 'i-1', State: { Name: 'running' } }] },
+        { Instances: [{ InstanceId: 'i-2', State: { Name: 'stopped' } }] },
+      ],
       [{ InstanceId: 'i-1', SystemStatus: { Status: 'initializing' }, InstanceStatus: { Status: 'ok' } }],
     )
     expect(list.map((r) => [r.id, r.systemStatus, r.instanceStatus])).toEqual([
@@ -126,7 +136,13 @@ describe('diffInstances', () => {
   })
 
   it('compares stored rows by their fields only', () => {
-    const stored = fromStored({ ...rec(), createdAt: 'x', updatedAt: 'y', lastAction: 'stop', lastActionAt: 'z' } as InstanceRecord)
+    const stored = fromStored({
+      ...rec(),
+      createdAt: 'x',
+      updatedAt: 'y',
+      lastAction: 'stop',
+      lastActionAt: 'z',
+    } as InstanceRecord)
     expect(diffInstances([stored], [rec()], ['us-east-1']).update).toEqual([])
   })
 
@@ -140,7 +156,10 @@ describe('diffInstances', () => {
 
 describe('triggerOf', () => {
   it('tells the app check, a state change and the schedule apart', () => {
-    expect(triggerOf({ arguments: { costs: true }, info: { fieldName: 'checkAws' } })).toEqual({ kind: 'check', costs: true })
+    expect(triggerOf({ arguments: { costs: true }, info: { fieldName: 'checkAws' } })).toEqual({
+      kind: 'check',
+      costs: true,
+    })
     expect(triggerOf({ arguments: {}, fieldName: 'checkAws' })).toEqual({ kind: 'check', costs: false })
     expect(
       triggerOf({
@@ -175,7 +194,8 @@ describe('actionsFor', () => {
   it('starts stopped instances and stops or reboots running ones', () => {
     expect(actionsFor('stopped')).toEqual(['start'])
     expect(actionsFor('running')).toEqual(['stop', 'reboot'])
-    for (const state of ['pending', 'stopping', 'shutting-down', 'terminated', 'unknown']) expect(actionsFor(state)).toEqual([])
+    for (const state of ['pending', 'stopping', 'shutting-down', 'terminated', 'unknown'])
+      expect(actionsFor(state)).toEqual([])
   })
 })
 
@@ -202,19 +222,27 @@ describe('controlRefusal', () => {
     expect(controlRefusal(rec({ controllable: true }), 'stop')).toBeNull()
     expect(controlRefusal(rec({ controllable: true }), 'reboot')).toBeNull()
     expect(controlRefusal(rec({ controllable: true }), 'start')).toBe("It's running right now, so it can't be started.")
-    expect(controlRefusal(rec({ controllable: true, state: 'stopping' }), 'stop')).toBe("It's stopping right now, so it can't be stopped.")
+    expect(controlRefusal(rec({ controllable: true, state: 'stopping' }), 'stop')).toBe(
+      "It's stopping right now, so it can't be stopped.",
+    )
     expect(controlRefusal(rec({ controllable: true, state: 'stopped' }), 'start')).toBeNull()
   })
 })
 
 describe('controlError', () => {
   it("gives AWS's reason, without the encoded blob on permission errors", () => {
-    expect(controlError({ name: 'UnauthorizedOperation', message: 'You are not authorized. Encoded authorization failure message: AbC…' })).toBe(
-      "AWS refused: the instance isn't tagged command-center:control = true.",
-    )
-    expect(controlError({ name: 'UnsupportedOperation', message: 'The instance  i-1 is a spot instance\n and cannot be stopped.' })).toBe(
-      'AWS refused: The instance i-1 is a spot instance and cannot be stopped.',
-    )
+    expect(
+      controlError({
+        name: 'UnauthorizedOperation',
+        message: 'You are not authorized. Encoded authorization failure message: AbC…',
+      }),
+    ).toBe("AWS refused: the instance isn't tagged command-center:control = true.")
+    expect(
+      controlError({
+        name: 'UnsupportedOperation',
+        message: 'The instance  i-1 is a spot instance\n and cannot be stopped.',
+      }),
+    ).toBe('AWS refused: The instance i-1 is a spot instance and cannot be stopped.')
     expect(controlError({ name: 'TimeoutError' })).toBe("Couldn't reach AWS (TimeoutError).")
     expect(controlError(null)).toBe("Couldn't reach AWS (unknown error).")
   })

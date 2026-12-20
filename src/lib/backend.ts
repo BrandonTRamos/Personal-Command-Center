@@ -24,7 +24,9 @@ export const mcpUrl: string | null = (found as { custom?: { mcpUrl?: string } } 
 // Amplify's generated GraphQL client automatically retries POSTs (including
 // mutations) on transport errors and 503s. A decision must only be sent once.
 export async function submitDecision(
-  variables: Schema['respondToDecision']['args'], signal: AbortSignal, current: () => boolean,
+  variables: Schema['respondToDecision']['args'],
+  signal: AbortSignal,
+  current: () => boolean,
 ) {
   const endpoint = Amplify.getConfig().API?.GraphQL?.endpoint
   const token = (await fetchAuthSession()).tokens?.accessToken
@@ -37,7 +39,9 @@ export async function submitDecision(
     }
   }`
   const response = await fetch(endpoint, {
-    method: 'POST', signal, redirect: 'error',
+    method: 'POST',
+    signal,
+    redirect: 'error',
     headers: { Authorization: token.toString(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables }),
   })

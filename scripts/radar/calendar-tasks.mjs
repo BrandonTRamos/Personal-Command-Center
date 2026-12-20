@@ -6,7 +6,7 @@ const button = (root, name) => root.getByRole('button', { name, exact: typeof na
 const click = (root, name) => button(root, name).click()
 const tab = (page, name) => click(page.getByRole('navigation', { name: 'Main' }), new RegExp('^' + name + '\\b'))
 const heading = (page, name) => page.getByRole('heading', { name, exact: typeof name === 'string' })
-const visible = locator => locator.waitFor({ state: 'visible' })
+const visible = (locator) => locator.waitFor({ state: 'visible' })
 
 async function phoneCalendar(page, radar) {
   await tab(page, 'Calendar')
@@ -14,7 +14,7 @@ async function phoneCalendar(page, radar) {
   assert.equal(await friday.getAttribute('aria-pressed'), 'true')
   if (radar) {
     assert.equal(await heading(page, 'Calendar').count(), 1)
-    assert.equal(await friday.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
+    assert.equal(await friday.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
   }
   const standup = button(page, /^Standup/)
   const initial = (await standup.boundingBox()).y
@@ -202,19 +202,31 @@ async function phoneEvent(page, radar) {
   const details = page.getByRole('dialog', { name: 'Sprint planning' })
   const join = details.getByRole('link', { name: 'Join meeting' })
   await visible(join)
-  if (radar) assert.equal(await join.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(77, 88, 187)')
+  if (radar) assert.equal(await join.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(77, 88, 187)')
   await follow(join, 'https://zoom.us/j/5551234567')
   await follow(details.getByRole('link', { name: /docs.google/ }), 'https://docs.google.com/document/d/sprint-agenda')
   assert.equal(await details.getByRole('link', { name: 'Open in Google Calendar' }).count(), 0)
   await page.evaluate(() => {
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
-      writeText: async text => { window.copied = text },
-    } })
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text) => {
+          window.copied = text
+        },
+      },
+    })
   })
   await click(details, 'Copy')
   await visible(button(details, 'Copied'))
-  assert.equal(await page.evaluate(() => window.copied), 'Agenda: https://docs.google.com/document/d/sprint-agenda\nBring the vendor questions.')
-  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied') } })
+  assert.equal(
+    await page.evaluate(() => window.copied),
+    'Agenda: https://docs.google.com/document/d/sprint-agenda\nBring the vendor questions.',
+  )
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => {
+      throw new Error('Denied')
+    }
+  })
   await click(details, 'Copied')
   await visible(details.getByText(/Couldn’t copy/))
   await click(details, 'Close')
@@ -244,10 +256,9 @@ async function phoneEvent(page, radar) {
   await page.keyboard.press('Escape')
 }
 
-const field = (root, name) => name === 'Notes'
-  ? root.getByRole('textbox', { name, exact: true })
-  : root.getByLabel(name, { exact: true })
-const dialog = page => page.getByRole('dialog')
+const field = (root, name) =>
+  name === 'Notes' ? root.getByRole('textbox', { name, exact: true }) : root.getByLabel(name, { exact: true })
+const dialog = (page) => page.getByRole('dialog')
 
 async function phoneEditor(page, radar) {
   await tab(page, 'Tasks')
@@ -255,8 +266,8 @@ async function phoneEditor(page, radar) {
   const sheet = dialog(page)
   const due = field(sheet, 'Due')
   assert.equal(await due.inputValue(), '2026-12-11')
-  assert.ok(await due.evaluate(el => el === document.activeElement))
-  if (radar) assert.equal(await heading(sheet, 'New task').evaluate(el => getComputedStyle(el).fontSize), '23px')
+  assert.ok(await due.evaluate((el) => el === document.activeElement))
+  if (radar) assert.equal(await heading(sheet, 'New task').evaluate((el) => getComputedStyle(el).fontSize), '23px')
   await field(sheet, 'Title').fill('   ')
   assert.ok(await button(sheet, 'Add task').isDisabled())
   await field(sheet, 'Title').fill('Check fan')
@@ -274,8 +285,14 @@ async function phoneEditor(page, radar) {
   await click(sheet, 'Add task')
   await click(page, /^Check fan/)
   for (const [label, value] of Object.entries({
-    Title: 'Check fan', Notes: 'Clean filter', Time: '14:30', Reminder: 'before:30', Repeat: 'daily', Category: 'Home',
-  })) assert.equal(await field(sheet, label).inputValue(), value)
+    Title: 'Check fan',
+    Notes: 'Clean filter',
+    Time: '14:30',
+    Reminder: 'before:30',
+    Repeat: 'daily',
+    Category: 'Home',
+  }))
+    assert.equal(await field(sheet, label).inputValue(), value)
   assert.equal(await button(sheet, 'High').getAttribute('aria-pressed'), 'true')
   await field(sheet, 'Title').fill('Edited fan')
   await field(sheet, 'Reminder').selectOption('at')
@@ -307,10 +324,16 @@ async function phoneMidnight(page, current) {
   await tab(page, 'Today')
   await click(page, 'All tasks')
   const last = button(page, /^Plan holiday travel/)
-  await last.evaluate(el => el.scrollIntoView({ block: 'end' }))
+  await last.evaluate((el) => el.scrollIntoView({ block: 'end' }))
   const floating = button(page, 'Add task').last()
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some(el =>
-    el.getAttribute('aria-label') === 'Add task' && el.getAttribute('aria-hidden') !== 'true' && el.getBoundingClientRect().top > 300))
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll('button')).some(
+      (el) =>
+        el.getAttribute('aria-label') === 'Add task' &&
+        el.getAttribute('aria-hidden') !== 'true' &&
+        el.getBoundingClientRect().top > 300,
+    ),
+  )
   await floating.tap()
   const due = field(dialog(page), 'Due')
   assert.equal(await due.inputValue(), '2026-12-11')
@@ -357,10 +380,16 @@ async function phoneBooked(page) {
 
 // Observe the real click and destination, cancelling before the browser leaves the demo.
 async function follow(link, expected) {
-  await link.evaluate(el => el.addEventListener('click', event => {
-    event.preventDefault()
-    window.destination = [el.getAttribute('href'), el.target]
-  }, { once: true }))
+  await link.evaluate((el) =>
+    el.addEventListener(
+      'click',
+      (event) => {
+        event.preventDefault()
+        window.destination = [el.getAttribute('href'), el.target]
+      },
+      { once: true },
+    ),
+  )
   await link.click()
   assert.deepEqual(await link.evaluate(() => window.destination), [expected, '_blank'])
 }
@@ -368,21 +397,25 @@ async function follow(link, expected) {
 // Playwright supports tap but not a cross-engine touchscreen drag.
 async function swipe(target, dx, dy = 0) {
   await target.scrollIntoViewIfNeeded()
-  await target.evaluate(async (el, { dx, dy }) => {
-    const box = el.getBoundingClientRect()
-    const dispatch = (type, x, y) => {
-      const touch = { clientX: box.left + box.width / 2 + x, clientY: box.top + box.height / 2 + y }
-      const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
-        touches: type === 'touchend' ? [] : [touch], changedTouches: [touch],
-      })
-      el.dispatchEvent(event)
-    }
-    dispatch('touchstart', 0, 0)
-    if (dy) await new Promise(resolve => setTimeout(resolve, 475))
-    dispatch('touchmove', dx, dy)
-    await new Promise(requestAnimationFrame)
-    dispatch('touchend', dx, dy)
-  }, { dx, dy })
+  await target.evaluate(
+    async (el, { dx, dy }) => {
+      const box = el.getBoundingClientRect()
+      const dispatch = (type, x, y) => {
+        const touch = { clientX: box.left + box.width / 2 + x, clientY: box.top + box.height / 2 + y }
+        const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+          touches: type === 'touchend' ? [] : [touch],
+          changedTouches: [touch],
+        })
+        el.dispatchEvent(event)
+      }
+      dispatch('touchstart', 0, 0)
+      if (dy) await new Promise((resolve) => setTimeout(resolve, 475))
+      dispatch('touchmove', dx, dy)
+      await new Promise(requestAnimationFrame)
+      dispatch('touchend', dx, dy)
+    },
+    { dx, dy },
+  )
 }
 
 async function clearDone(page, segment) {
@@ -400,7 +433,7 @@ async function desktopAppearance(page) {
   await page.emulateMedia({ colorScheme: 'dark' })
   await tab(page, 'Calendar')
   const work = button(page, /^Sprint planning/)
-  assert.equal(await work.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(220, 233, 252)')
+  assert.equal(await work.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(220, 233, 252)')
   await tab(page, 'Tasks')
   const submit = await button(page.getByRole('form', { name: 'Quick add' }), 'Add task').boundingBox()
   assert.ok(submit.y + submit.height <= 844, 'Quick add fits before scrolling at desktop reference size')
@@ -417,14 +450,21 @@ async function responsive(open) {
       await tab(page, destination)
       await visible(heading(page, destination))
       const main = page.getByRole('main')
-      assert.ok(await main.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth),
-        destination + ' overflow at ' + width)
+      assert.ok(
+        await main.evaluate(
+          (el) => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth,
+        ),
+        destination + ' overflow at ' + width,
+      )
       if (phone && destination === 'Calendar') {
         const short = button(page, /^Standup/)
-        assert.ok(await short.evaluate(el => {
-          const box = el.getBoundingClientRect()
-          return el.contains(document.elementFromPoint(box.x + 12, box.y + 43))
-        }), '44px touch target on short meetings')
+        assert.ok(
+          await short.evaluate((el) => {
+            const box = el.getBoundingClientRect()
+            return el.contains(document.elementFromPoint(box.x + 12, box.y + 43))
+          }),
+          '44px touch target on short meetings',
+        )
         await click(page, 'Previous week')
         const day = await button(page, 'Friday 4').boundingBox()
         assert.ok(day.width >= 44 && day.height >= 44)
@@ -433,7 +473,7 @@ async function responsive(open) {
       }
       if (phone && destination === 'Tasks') {
         const last = button(page, /^Plan holiday travel/)
-        await last.evaluate(el => el.scrollIntoView({ block: 'end' }))
+        await last.evaluate((el) => el.scrollIntoView({ block: 'end' }))
         const box = await last.boundingBox()
         assert.ok(box.y + box.height < (await nav.boundingBox()).y)
         await last.tap()
@@ -455,9 +495,11 @@ async function responsive(open) {
 // Optional paired views of controls the prototype abbreviates or omits.
 async function details(open, version) {
   const { page } = await open({ width: 390, theme: 'light' })
-  const shot = async name => {
+  const shot = async (name) => {
     await page.mouse.move(0, 0)
-    await page.screenshot({ path: (process.env.RADAR_OUTPUT || '.superpowers/radar') + '/' + name + '-' + version + '.png' })
+    await page.screenshot({
+      path: (process.env.RADAR_OUTPUT || '.superpowers/radar') + '/' + name + '-' + version + '.png',
+    })
   }
   await tab(page, 'Calendar')
   await click(page, 'Tuesday 8')
@@ -488,9 +530,20 @@ async function details(open, version) {
   await page.close()
 }
 
-const checks = { desktopAppearance, phoneMidnight, desktopMidnight, phoneBooked, phoneEditor, phoneEvent, desktopTasks, phoneTasks, desktopCalendar, phoneCalendar }
+const checks = {
+  desktopAppearance,
+  phoneMidnight,
+  desktopMidnight,
+  phoneBooked,
+  phoneEditor,
+  phoneEvent,
+  desktopTasks,
+  phoneTasks,
+  desktopCalendar,
+  phoneCalendar,
+}
 for (const version of process.env.CURRENT ? ['current'] : ['baseline', 'current']) {
-  await withDemo(version, async open => {
+  await withDemo(version, async (open) => {
     if (process.argv[2] === 'details') return details(open, version)
     if (version === 'current' && (!process.argv[2] || 'responsive'.match(process.argv[2]))) await responsive(open)
     for (const [name, check] of Object.entries(checks)) {

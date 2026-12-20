@@ -7,10 +7,10 @@ const failures = new Set()
 const button = (root, name) => root.getByRole('button', { name, exact: true })
 
 async function target(locator, version, width, label) {
-  const [w, h] = await locator.evaluate(el => {
+  const [w, h] = await locator.evaluate((el) => {
     const box = el.getBoundingClientRect()
-    const x = Math.floor(box.x + box.width / 2) + .5
-    const y = Math.floor(box.y + box.height / 2) + .5
+    const x = Math.floor(box.x + box.width / 2) + 0.5
+    const y = Math.floor(box.y + box.height / 2) + 0.5
     const hit = (dx, dy) => el.contains(document.elementFromPoint(x + dx, y + dy))
     function span(vertical) {
       if (!hit(0, 0)) return 0
@@ -30,7 +30,7 @@ async function target(locator, version, width, label) {
 }
 
 for (const version of ['baseline', 'current']) {
-  await withDemo(version, async open => {
+  await withDemo(version, async (open) => {
     const { page } = await open({ width: 375, theme: 'light' })
     const main = page.getByRole('navigation', { name: 'Main' })
     for (const width of [375, 390, 430]) {

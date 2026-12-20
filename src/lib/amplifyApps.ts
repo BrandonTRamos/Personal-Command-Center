@@ -1,4 +1,9 @@
-import { fromStoredApp, type AppRecord, type BranchInfo, type DeployJob } from '../../amplify/functions/aws-monitor/amplify'
+import {
+  fromStoredApp,
+  type AppRecord,
+  type BranchInfo,
+  type DeployJob,
+} from '../../amplify/functions/aws-monitor/amplify'
 import { dayDiff, monthDay, weekdayShort } from './dates'
 import { ago } from './events'
 import { clockLabel } from './timeline'
@@ -9,19 +14,27 @@ export const toAmplifyApp = fromStoredApp
 
 type Kind = 'deploying' | 'queued' | 'cancelling' | 'deployed' | 'failed' | 'cancelled'
 const KINDS: Record<Kind, { label: string; tone: Tone }> = {
-  deploying: { label: 'Deploying', tone: 'busy' }, queued: { label: 'Queued', tone: 'busy' },
-  cancelling: { label: 'Cancelling', tone: 'busy' }, deployed: { label: 'Deployed', tone: 'ok' },
-  failed: { label: 'Failed', tone: 'bad' }, cancelled: { label: 'Cancelled', tone: 'idle' },
+  deploying: { label: 'Deploying', tone: 'busy' },
+  queued: { label: 'Queued', tone: 'busy' },
+  cancelling: { label: 'Cancelling', tone: 'busy' },
+  deployed: { label: 'Deployed', tone: 'ok' },
+  failed: { label: 'Failed', tone: 'bad' },
+  cancelled: { label: 'Cancelled', tone: 'idle' },
 }
 const STATUS_KIND: Record<string, Kind> = {
-  PROVISIONING: 'deploying', RUNNING: 'deploying', SUCCEED: 'deployed',
-  FAILED: 'failed', CANCELLING: 'cancelling', CANCELLED: 'cancelled',
+  PROVISIONING: 'deploying',
+  RUNNING: 'deploying',
+  SUCCEED: 'deployed',
+  FAILED: 'failed',
+  CANCELLING: 'cancelling',
+  CANCELLED: 'cancelled',
 }
 const kindOf = (status: string): Kind => STATUS_KIND[status] ?? 'queued'
 
 export const deployInfo = (job: Pick<DeployJob, 'status'> | null | undefined): { label: string; tone: Tone } =>
   job ? KINDS[kindOf(job.status)] : { label: 'No deploys', tone: 'idle' }
-export const isDeploying = (job: Pick<DeployJob, 'status'> | null | undefined) => !!job && deployInfo(job).tone === 'busy'
+export const isDeploying = (job: Pick<DeployJob, 'status'> | null | undefined) =>
+  !!job && deployInfo(job).tone === 'busy'
 export const latestJob = (app: AppRecord): DeployJob | null => app.jobs[0] ?? null
 
 export function duration(job: Pick<DeployJob, 'startedAt' | 'endedAt'>): string | null {
@@ -37,7 +50,8 @@ export function duration(job: Pick<DeployJob, 'startedAt' | 'endedAt'>): string 
 export function deployTiming(job: DeployJob | null, now: Date): string | null {
   if (!job) return null
   const kind = kindOf(job.status)
-  const at = kind === 'deploying' || kind === 'queued' || kind === 'cancelling' ? job.startedAt : (job.endedAt ?? job.startedAt)
+  const at =
+    kind === 'deploying' || kind === 'queued' || kind === 'cancelling' ? job.startedAt : (job.endedAt ?? job.startedAt)
   if (!at) return null
   const when = ago(new Date(at), now)
   if (kind === 'deploying' || kind === 'cancelling') return `Started ${when}`
@@ -94,7 +108,9 @@ export function appSummary(list: AppRecord[]): string {
 }
 
 export const appUrl = (app: Pick<AppRecord, 'defaultDomain' | 'productionBranch'>): string | null =>
-  app.defaultDomain && app.productionBranch ? `https://${app.productionBranch.replace(/[^A-Za-z0-9-]/g, '-')}.${app.defaultDomain}` : null
+  app.defaultDomain && app.productionBranch
+    ? `https://${app.productionBranch.replace(/[^A-Za-z0-9-]/g, '-')}.${app.defaultDomain}`
+    : null
 
 export function repoLink(app: Pick<AppRecord, 'repository'>): { href: string; label: string } | null {
   const url = app.repository
@@ -102,7 +118,9 @@ export function repoLink(app: Pick<AppRecord, 'repository'>): { href: string; la
   try {
     const { host, pathname } = new URL(url)
     return { href: url, label: pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '') || host }
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 export const appConsoleUrl = (app: Pick<AppRecord, 'id' | 'region'>) =>

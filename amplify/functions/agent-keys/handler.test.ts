@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ConditionalCheckFailedException, DeleteItemCommand, PutItemCommand, ScanCommand } from '@aws-sdk/client-dynamodb'
+import {
+  ConditionalCheckFailedException,
+  DeleteItemCommand,
+  PutItemCommand,
+  ScanCommand,
+} from '@aws-sdk/client-dynamodb'
 import { DEFAULT_SCOPES } from './policy'
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }))
 vi.mock('@aws-sdk/client-dynamodb', async (original) => ({
-  ...await original<typeof import('@aws-sdk/client-dynamodb')>(),
-  DynamoDBClient: class { send = send },
+  ...(await original<typeof import('@aws-sdk/client-dynamodb')>()),
+  DynamoDBClient: class {
+    send = send
+  },
 }))
 
 beforeEach(() => {
@@ -15,7 +22,10 @@ beforeEach(() => {
   send.mockReset()
   vi.resetModules()
 })
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs() })
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
 
 describe('key management', () => {
   it('stores the chosen scopes and a 90-day expiry and returns only the new key once', async () => {
@@ -40,33 +50,64 @@ describe('key management', () => {
 
   it('rejects malformed permissions before storing anything', async () => {
     const { handler } = await import('./handler')
-    await expect(handler({ fieldName: 'createAgentKey', arguments: { agent: 'Bad', scopes: ['unknown'] } }).then(() => 'created')).rejects.toThrow(/permission/)
+    await expect(
+      handler({ fieldName: 'createAgentKey', arguments: { agent: 'Bad', scopes: ['unknown'] } }).then(() => 'created'),
+    ).rejects.toThrow(/permission/)
     expect(send).not.toHaveBeenCalled()
   })
 
   it('lists permissions and expiry without returning credential material', async () => {
-    send.mockResolvedValue({ Items: [
-      { keyHash: { S: 'broken' }, agent: { S: 'Old agent' } },
-      { keyHash: { S: 'new' }, agent: { S: 'Reader' }, scopes: { SS: ['get_today'] }, expiresAt: { S: '2027-02-06T12:00:00.000Z' } },
-    ] })
+    send.mockResolvedValue({
+      Items: [
+        { keyHash: { S: 'broken' }, agent: { S: 'Old agent' } },
+        {
+          keyHash: { S: 'new' },
+          agent: { S: 'Reader' },
+          scopes: { SS: ['get_today'] },
+          expiresAt: { S: '2027-02-06T12:00:00.000Z' },
+        },
+      ],
+    })
     const { handler } = await import('./handler')
     const result = await handler({ fieldName: 'listAgentKeys', arguments: {} })
-    expect(result).toEqual(expect.arrayContaining([
-      { id: 'broken', agent: 'Old agent', createdAt: null, lastUsedAt: null, revokedAt: null, scopes: [], expiresAt: null },
-      { id: 'new', agent: 'Reader', createdAt: null, lastUsedAt: null, revokedAt: null, scopes: ['get_today'], expiresAt: '2027-02-06T12:00:00.000Z' },
-    ]))
+    expect(result).toEqual(
+      expect.arrayContaining([
+        {
+          id: 'broken',
+          agent: 'Old agent',
+          createdAt: null,
+          lastUsedAt: null,
+          revokedAt: null,
+          scopes: [],
+          expiresAt: null,
+        },
+        {
+          id: 'new',
+          agent: 'Reader',
+          createdAt: null,
+          lastUsedAt: null,
+          revokedAt: null,
+          scopes: ['get_today'],
+          expiresAt: '2027-02-06T12:00:00.000Z',
+        },
+      ]),
+    )
     expect(send.mock.calls[0][0]).toBeInstanceOf(ScanCommand)
     expect(JSON.stringify(result)).not.toContain('"key":')
   })
 
   it('deletes only revoked keys, each conditional on still being revoked', async () => {
-    send.mockImplementation(async (command) => command instanceof ScanCommand
-      ? { Items: [
-          { keyHash: { S: 'active' }, agent: { S: 'Reader' } },
-          { keyHash: { S: 'old-1' }, agent: { S: 'Grokbot' }, revokedAt: { S: '2026-11-01T00:00:00.000Z' } },
-          { keyHash: { S: 'old-2' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
-        ] }
-      : {})
+    send.mockImplementation(async (command) =>
+      command instanceof ScanCommand
+        ? {
+            Items: [
+              { keyHash: { S: 'active' }, agent: { S: 'Reader' } },
+              { keyHash: { S: 'old-1' }, agent: { S: 'Grokbot' }, revokedAt: { S: '2026-11-01T00:00:00.000Z' } },
+              { keyHash: { S: 'old-2' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
+            ],
+          }
+        : {},
+    )
     const { handler } = await import('./handler')
     expect(await handler({ fieldName: 'deleteRevokedAgentKeys', arguments: {} })).toBe(2)
     const deletes = send.mock.calls.map(([c]) => c).filter((c) => c instanceof DeleteItemCommand)
@@ -76,11 +117,15 @@ describe('key management', () => {
 
   it('skips a revoked key another device already deleted', async () => {
     send.mockImplementation(async (command) => {
-      if (command instanceof ScanCommand) return { Items: [
-        { keyHash: { S: 'gone' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
-        { keyHash: { S: 'here' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
-      ] }
-      if (command.input.Key.keyHash.S === 'gone') throw new ConditionalCheckFailedException({ message: 'no', $metadata: {} })
+      if (command instanceof ScanCommand)
+        return {
+          Items: [
+            { keyHash: { S: 'gone' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
+            { keyHash: { S: 'here' }, agent: { S: 'Dot' }, revokedAt: { S: '2026-10-23T00:00:00.000Z' } },
+          ],
+        }
+      if (command.input.Key.keyHash.S === 'gone')
+        throw new ConditionalCheckFailedException({ message: 'no', $metadata: {} })
       return {}
     })
     const { handler } = await import('./handler')

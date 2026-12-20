@@ -8,25 +8,39 @@ const worker = readFileSync(new URL('../../public/push-sw.js', import.meta.url),
 function deliverPush(subscribed: boolean, unsubscribeWhileShowing = false) {
   const state = { subscribed, notifications: 0, badge: 0 }
   const handlers = new Map<string, (event: unknown) => void>()
-  runInNewContext(worker, { self: {
-    addEventListener: (type: string, handler: (event: unknown) => void) => handlers.set(type, handler),
-    navigator: {
-      setAppBadge: async (badge: number) => { state.badge = badge },
-      clearAppBadge: async () => { state.badge = 0 },
-    },
-    registration: {
-      pushManager: { getSubscription: async () => state.subscribed ? {} : null },
-      showNotification: async () => {
-        state.notifications += 1
-        if (unsubscribeWhileShowing) state.subscribed = false
+  runInNewContext(worker, {
+    self: {
+      addEventListener: (type: string, handler: (event: unknown) => void) => handlers.set(type, handler),
+      navigator: {
+        setAppBadge: async (badge: number) => {
+          state.badge = badge
+        },
+        clearAppBadge: async () => {
+          state.badge = 0
+        },
       },
-      getNotifications: async () => [{ close: () => { state.notifications = 0 } }],
+      registration: {
+        pushManager: { getSubscription: async () => (state.subscribed ? {} : null) },
+        showNotification: async () => {
+          state.notifications += 1
+          if (unsubscribeWhileShowing) state.subscribed = false
+        },
+        getNotifications: async () => [
+          {
+            close: () => {
+              state.notifications = 0
+            },
+          },
+        ],
+      },
     },
-  } })
+  })
   let finished!: Promise<void>
   handlers.get('push')!({
     data: { json: () => ({ title: 'Private title', badge: 3 }) },
-    waitUntil: (work: Promise<void>) => { finished = work },
+    waitUntil: (work: Promise<void>) => {
+      finished = work
+    },
   })
   return { state, finished }
 }

@@ -7,7 +7,14 @@ import type { AmplifyApp } from './amplifyApps'
 import { fromSavedCost, toInstance, type CostSnapshot, type Instance } from './aws'
 import { backendConfigured } from './backend'
 import { readCached } from './dataCache'
-import { awsHubSummary, netWorthHubSummary, ordersHubSummary, type AwsHubSummary, type NetWorthHubSummary, type OrdersHubSummary } from './moreHub'
+import {
+  awsHubSummary,
+  netWorthHubSummary,
+  ordersHubSummary,
+  type AwsHubSummary,
+  type NetWorthHubSummary,
+  type OrdersHubSummary,
+} from './moreHub'
 
 export type MoreCache = { orders: OrdersHubSummary; netWorth: NetWorthHubSummary; aws: AwsHubSummary }
 
@@ -16,7 +23,11 @@ function fromSavedCopies(today: string): MoreCache {
   const cost = readCached<CostSnapshot>('awsCost')?.[0]
   return {
     orders: ordersHubSummary(readCached<Order>('orders'), today),
-    netWorth: netWorthHubSummary(readCached<Account>('netWorthAccounts'), readCached<Balance>('netWorthBalances'), today),
+    netWorth: netWorthHubSummary(
+      readCached<Account>('netWorthAccounts'),
+      readCached<Balance>('netWorthBalances'),
+      today,
+    ),
     aws: awsHubSummary(
       readCached<Instance>('ec2')?.map(toInstance) ?? null,
       readCached<AmplifyApp>('amplifyApps'),

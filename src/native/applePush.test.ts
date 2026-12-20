@@ -45,7 +45,11 @@ function phoneWorld({
   }
   const page = native.openPage()
   const storage = memoryStorage(
-    storedAddress ? (storedDeviceId ? { address: storedAddress, deviceId: storedDeviceId } : { address: storedAddress }) : null,
+    storedAddress
+      ? storedDeviceId
+        ? { address: storedAddress, deviceId: storedDeviceId }
+        : { address: storedAddress }
+      : null,
   )
   const state = {
     rows: [] as { id: string; kind: 'apple'; endpoint: string }[],
@@ -107,7 +111,10 @@ function phoneWorld({
 describe('Apple push registration over the native bridge', () => {
   it('starts off before permission is asked and turns on when Brandon allows', async () => {
     const { native, page, storage, state, deps } = phoneWorld()
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
     expect(native.notifications.asked).toBe(0)
 
     expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
@@ -115,7 +122,10 @@ describe('Apple push registration over the native bridge', () => {
     expect(native.notifications.registrations).toBe(1)
     expect(storage.value).toEqual({ address: 'f'.repeat(64), deviceId: 'device-0' })
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: 'f'.repeat(64) }])
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
   })
 
   it('is blocked when permission is refused, and never asks Apple for an address', async () => {
@@ -126,7 +136,10 @@ describe('Apple push registration over the native bridge', () => {
     expect(native.notifications.registrations).toBe(0)
     expect(storage.value).toBeNull()
     expect(state.rows).toEqual([])
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'blocked', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'blocked',
+      deviceId: null,
+    })
   })
 
   it('undoes a failed save so the phone stays off even though iOS granted permission', async () => {
@@ -135,7 +148,10 @@ describe('Apple push registration over the native bridge', () => {
     await expect(enableApplePush(page.notifications, deps)).rejects.toThrow(/Couldn.t turn notifications on/)
     expect(storage.value).toBeNull()
     expect(state.rows).toEqual([])
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
   })
 
   it('undoes a turn-on when Apple gives no push address', async () => {
@@ -144,7 +160,10 @@ describe('Apple push registration over the native bridge', () => {
     await expect(enableApplePush(page.notifications, deps)).rejects.toThrow(/Couldn.t turn notifications on/)
     expect(storage.value).toBeNull()
     expect(state.rows).toEqual([])
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
   })
 
   it('says unable to verify when the server is unreachable, keeping local state until a tap checks again', async () => {
@@ -156,11 +175,17 @@ describe('Apple push registration over the native bridge', () => {
       registered: true,
     })
     state.lookupFails = true
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'unverified', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'unverified',
+      deviceId: null,
+    })
     expect(storage.value).toEqual({ address, deviceId: 'device-0' })
 
     state.lookupFails = false
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
   })
 
   it('restores a registration the server dropped without prompting iOS again', async () => {
@@ -174,7 +199,10 @@ describe('Apple push registration over the native bridge', () => {
     })
     native.notifications.address = newAddress
 
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
     expect(native.notifications.asked).toBe(0)
     expect(storage.value).toEqual({ address: newAddress, deviceId: 'device-0' })
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: newAddress }])
@@ -208,7 +236,10 @@ describe('Apple push registration over the native bridge', () => {
     })
     native.notifications.address = newAddress
 
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: newAddress }])
     expect(state.updated).toEqual([{ id: 'device-0', endpoint: newAddress }])
     expect(storage.value).toEqual({ address: newAddress, deviceId: 'device-0' })
@@ -261,7 +292,10 @@ describe('Apple push registration over the native bridge', () => {
     native.notifications.address = newAddress
     state.lookupFails = true
 
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'unverified', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'unverified',
+      deviceId: null,
+    })
     expect(storage.value).toEqual({ address: oldAddress, deviceId: 'device-0' })
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: oldAddress }])
 
@@ -269,7 +303,10 @@ describe('Apple push registration over the native bridge', () => {
     expect(state.told).toEqual(['unverified'])
 
     state.lookupFails = false
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: newAddress }])
     expect(storage.value).toEqual({ address: newAddress, deviceId: 'device-0' })
   })
@@ -336,7 +373,10 @@ describe('Apple push registration over the native bridge', () => {
     expect(native.notifications.badge).toBe(0)
     expect(native.notifications.delivered).toBe(0)
     expect(native.notifications.removedDelivered).toBe(1)
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
 
     // Turning back on does not re-prompt iOS and registers again.
     expect(await enableApplePush(page.notifications, deps)).toEqual({ state: 'on', deviceId: 'device-0' })
@@ -366,7 +406,10 @@ describe('Apple push registration over the native bridge', () => {
     expect(native.notifications.delivered).toBe(0)
     expect(native.notifications.removedDelivered).toBe(1)
     // Signing back in later leaves notifications off until turned on again.
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
   })
 
   it('still unregisters, clears badge and removes delivered notifications even when local storage was already empty', async () => {
@@ -466,8 +509,14 @@ describe('Apple push registration over the native bridge', () => {
       registered: true,
     })
     native.notifications.permission = 'denied'
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'blocked', deviceId: null })
-    expect(await readApplePushState(page.notifications, deps, { available: false })).toEqual({ state: 'unavailable', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'blocked',
+      deviceId: null,
+    })
+    expect(await readApplePushState(page.notifications, deps, { available: false })).toEqual({
+      state: 'unavailable',
+      deviceId: null,
+    })
     expect(await markAppleDeviceSeen(page.notifications, deps, 'device-0')).toBeNull()
     expect(state.seen).toEqual([])
     expect(state.told).toEqual(['blocked'])
@@ -504,7 +553,10 @@ describe('Apple push registration over the native bridge', () => {
       return origRegister()
     }
 
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
     expect(storage.value).toBeNull()
     expect(state.updated).toEqual([])
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: oldAddress }])
@@ -512,7 +564,11 @@ describe('Apple push registration over the native bridge', () => {
 
   it('clears the icon badge and records seenAt on opening and on return, leaving the badge alone when hidden', async () => {
     const address = 'e'.repeat(64)
-    const { native, page, state, deps } = phoneWorld({ permission: 'granted', storedAddress: address, registered: true })
+    const { native, page, state, deps } = phoneWorld({
+      permission: 'granted',
+      storedAddress: address,
+      registered: true,
+    })
     let cachedId: string | null = null
     const mark = async () => {
       cachedId = await markAppleDeviceSeen(page.notifications, deps, cachedId)
@@ -539,7 +595,11 @@ describe('Apple push registration over the native bridge', () => {
 
   it('still clears the icon badge while offline, and still records seenAt if iOS refuses setBadge', async () => {
     const address = 'e'.repeat(64)
-    const { native, page, state, deps } = phoneWorld({ permission: 'granted', storedAddress: address, registered: true })
+    const { native, page, state, deps } = phoneWorld({
+      permission: 'granted',
+      storedAddress: address,
+      registered: true,
+    })
     native.notifications.badge = 4
     state.lookupFails = true
 
@@ -578,7 +638,10 @@ describe('surviving iOS web-storage eviction via native savedAddress', () => {
     storage.clear()
     expect(storage.value).toBeNull()
 
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
     expect(storage.value).toEqual({ address, deviceId: 'device-0' })
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: address }])
   })
@@ -619,7 +682,10 @@ describe('surviving iOS web-storage eviction via native savedAddress', () => {
     state.rows = []
     native.notifications.address = newAddress
 
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'on', deviceId: 'device-0' })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'on',
+      deviceId: 'device-0',
+    })
     expect(native.notifications.asked).toBe(1)
     expect(state.rows).toEqual([{ id: 'device-0', kind: 'apple', endpoint: newAddress }])
     expect(storage.value).toEqual({ address: newAddress, deviceId: 'device-0' })
@@ -644,7 +710,10 @@ describe('surviving iOS web-storage eviction via native savedAddress', () => {
     expect(native.notifications.delivered).toBe(0)
     expect(await page.notifications.savedAddress()).toEqual({ address: null })
     // Signing back in later stays off rather than re-hydrating.
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
   })
 
   it('stays off after explicit disable or session loss even when local storage is empty', async () => {
@@ -656,7 +725,10 @@ describe('surviving iOS web-storage eviction via native savedAddress', () => {
     await cleanupApplePush({ notifications: page.notifications, storage, removeRemote }, false)
     expect(storage.value).toBeNull()
     expect(await page.notifications.savedAddress()).toEqual({ address: null })
-    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({ state: 'off', deviceId: null })
+    expect(await readApplePushState(page.notifications, deps, { available: true })).toEqual({
+      state: 'off',
+      deviceId: null,
+    })
   })
 })
 

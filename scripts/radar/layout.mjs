@@ -12,9 +12,15 @@ async function responsive(open) {
   const tasks = main.getByRole('button', { name: 'Tasks' })
   await tasks.tap()
   const last = page.getByText('Plan holiday travel', { exact: true })
-  await last.evaluate(el => el.scrollIntoView({ block: 'end' }))
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('span')).some(el =>
-    el.textContent === 'Tasks' && el.getBoundingClientRect().y < 44 && getComputedStyle(el.parentElement).opacity === '1'))
+  await last.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll('span')).some(
+      (el) =>
+        el.textContent === 'Tasks' &&
+        el.getBoundingClientRect().y < 44 &&
+        getComputedStyle(el.parentElement).opacity === '1',
+    ),
+  )
   const row = await last.boundingBox()
   assert.ok(row.y + row.height < (await main.boundingBox()).y)
   await last.tap()
@@ -34,9 +40,13 @@ async function responsive(open) {
     const end = dialog.getByRole('option', { name: /^Settings/ })
     await end.waitFor()
     assert.equal(await end.getAttribute('aria-selected'), 'true')
-    await page.waitForFunction(el => el.getBoundingClientRect().bottom <= innerHeight + 1, await end.elementHandle(), { timeout: 2500 })
+    await page.waitForFunction(
+      (el) => el.getBoundingClientRect().bottom <= innerHeight + 1,
+      await end.elementHandle(),
+      { timeout: 2500 },
+    )
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
     await page.keyboard.press('Escape')
   }
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
@@ -47,9 +57,11 @@ async function responsive(open) {
 
 async function sweep(open, theme) {
   const { page } = await open({ width: 1216, theme, motion: true })
-  const frame = name => page.screenshot({
-    clip: { x: 18, y: 20, width: 46, height: 44 }, path: output + '/mark-' + theme + '-' + name + '.png',
-  })
+  const frame = (name) =>
+    page.screenshot({
+      clip: { x: 18, y: 20, width: 46, height: 44 },
+      path: output + '/mark-' + theme + '-' + name + '.png',
+    })
   const start = Date.now()
   for (let n = 0; n <= 4; n++) {
     await page.waitForTimeout(Math.max(0, start + n * 1300 - Date.now()))
@@ -66,7 +78,7 @@ async function sweep(open, theme) {
   console.log(theme, 'motion preference changes passed')
 }
 
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   await responsive(open)
-  await Promise.all(['light', 'dark'].map(theme => sweep(open, theme)))
+  await Promise.all(['light', 'dark'].map((theme) => sweep(open, theme)))
 })

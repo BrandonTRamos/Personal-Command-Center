@@ -12,8 +12,16 @@ export type HomeFactFields = Pick<HomeFact, 'label' | 'value' | 'area'>
 export type HomeFactInput = { [K in keyof HomeFactFields]?: unknown }
 
 /** How each field is named in error messages: the agent tools' argument names by default. */
-export const MCP_HOME_FACT_NAMES: Record<keyof HomeFactFields, string> = { label: 'label', value: 'value', area: 'area' }
-export const APP_HOME_FACT_NAMES: Record<keyof HomeFactFields, string> = { label: 'Label', value: 'Value', area: 'Area' }
+export const MCP_HOME_FACT_NAMES: Record<keyof HomeFactFields, string> = {
+  label: 'label',
+  value: 'value',
+  area: 'area',
+}
+export const APP_HOME_FACT_NAMES: Record<keyof HomeFactFields, string> = {
+  label: 'Label',
+  value: 'Value',
+  area: 'Area',
+}
 
 type Check = { ok: true; fields: HomeFactFields } | { ok: false; error: string; existingId?: string }
 
@@ -24,7 +32,11 @@ export function matchArea(area: string, existing: string[]): string {
   return existing.find((a) => same(a, area)) ?? area
 }
 
-const LIMITS: [keyof HomeFactFields, number][] = [['label', HOME_FACT_LABEL_MAX], ['value', HOME_FACT_VALUE_MAX], ['area', HOME_FACT_AREA_MAX]]
+const LIMITS: [keyof HomeFactFields, number][] = [
+  ['label', HOME_FACT_LABEL_MAX],
+  ['value', HOME_FACT_VALUE_MAX],
+  ['area', HOME_FACT_AREA_MAX],
+]
 
 /**
  * Trimmed fields, or why they can't be saved. The area takes an existing spelling (`matchArea`). A second fact with
@@ -38,7 +50,8 @@ export function checkHomeFact(
   const fields: Partial<HomeFactFields> = {}
   for (const [key, max] of LIMITS) {
     const raw = input[key]
-    if (raw !== undefined && raw !== null && typeof raw !== 'string') return { ok: false, error: `${names[key]} must be a string` }
+    if (raw !== undefined && raw !== null && typeof raw !== 'string')
+      return { ok: false, error: `${names[key]} must be a string` }
     const value = (raw ?? '').trim()
     if (!value) return { ok: false, error: `${names[key]} is required` }
     if (value.length > max) return { ok: false, error: `${names[key]} must be at most ${max} characters` }
@@ -62,7 +75,9 @@ export function homeFactGroups(facts: HomeFact[]): { area: string; facts: HomeFa
     group.facts.push(f)
     groups.set(key, group)
   }
-  return [...groups.values()].sort((a, b) => byName(a.area, b.area)).map((g) => ({ ...g, facts: g.facts.sort(byLabel) }))
+  return [...groups.values()]
+    .sort((a, b) => byName(a.area, b.area))
+    .map((g) => ({ ...g, facts: g.facts.sort(byLabel) }))
 }
 
 /** The facts filed under a Job's area, for its details. */

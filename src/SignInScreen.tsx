@@ -12,7 +12,9 @@ export default function SignInScreen() {
     <ThemeProvider theme={authTheme} colorMode={pref}>
       {/* Single user: accounts are created by an admin, so no sign-up form. SignedIn swaps in the app on sign-in. */}
       {import.meta.env.MODE === 'iphone' ? (
-        <Authenticator hideSignUp services={connectedIphoneSession()?.authenticatorServices}>{() => <></>}</Authenticator>
+        <Authenticator hideSignUp services={connectedIphoneSession()?.authenticatorServices}>
+          {() => <></>}
+        </Authenticator>
       ) : (
         <Authenticator hideSignUp>{() => <></>}</Authenticator>
       )}

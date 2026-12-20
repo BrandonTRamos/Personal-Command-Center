@@ -19,7 +19,9 @@ const event = (e: Partial<CalendarEvent> & { id: string; title: string; date: st
 const empty: SearchSources = { tasks: [], events: [], notes: [], orders: [], briefings: [] }
 const search = (sources: Partial<SearchSources>, query: string) => searchAll({ ...empty, ...sources }, query, now)
 const titles = (sources: Partial<SearchSources>, query: string, kind: string) =>
-  search(sources, query).find((s) => s.kind === kind)?.hits.map((h) => h.title)
+  search(sources, query)
+    .find((s) => s.kind === kind)
+    ?.hits.map((h) => h.title)
 
 describe('normalize and matchRank', () => {
   it('ignores case, accents and curly quotes', () => {
@@ -49,8 +51,16 @@ describe('searchAll', () => {
     const first = event({ id: 'e_20261120', title: 'Book club', date: '2026-11-20', where: 'Cafe' })
     const second = event({ id: 'e_20261127', title: 'Book club', date: '2026-11-27', where: 'Library' })
     const find = prepareSearch({ ...empty, events: [second, first] }, now)
-    for (const [word, wanted] of [['club', first], ['library', second], ['cafe', first]] as const) {
-      expect(find(word).find(s => s.kind === 'events')?.hits.map(h => h.target)).toEqual([{ kind: 'event', event: wanted }])
+    for (const [word, wanted] of [
+      ['club', first],
+      ['library', second],
+      ['cafe', first],
+    ] as const) {
+      expect(
+        find(word)
+          .find((s) => s.kind === 'events')
+          ?.hits.map((h) => h.target),
+      ).toEqual([{ kind: 'event', event: wanted }])
     }
   })
 
@@ -83,8 +93,23 @@ describe('searchAll', () => {
 
   it('keeps house jobs out of Tasks and lists each job once', () => {
     const tasks = [
-      task({ id: 'm1', maintenanceId: 'm1', title: 'Replace HVAC filter', done: true, doneAt: '2026-08-01', maintenanceArea: 'HVAC' }),
-      task({ id: 'm2', maintenanceId: 'm1', repeatOf: 'm1', title: 'Replace HVAC filter', due: '2026-11-01', maintenanceArea: 'HVAC', createdAt: '2026-08-01T12:00:00Z' }),
+      task({
+        id: 'm1',
+        maintenanceId: 'm1',
+        title: 'Replace HVAC filter',
+        done: true,
+        doneAt: '2026-08-01',
+        maintenanceArea: 'HVAC',
+      }),
+      task({
+        id: 'm2',
+        maintenanceId: 'm1',
+        repeatOf: 'm1',
+        title: 'Replace HVAC filter',
+        due: '2026-11-01',
+        maintenanceArea: 'HVAC',
+        createdAt: '2026-08-01T12:00:00Z',
+      }),
     ]
     const sections = search({ tasks }, 'hvac')
     expect(sections.map((s) => s.kind)).toEqual(['house'])
@@ -108,7 +133,16 @@ describe('searchAll', () => {
   it('lists each holiday on a holiday calendar separately', () => {
     const cal = 'en.usa#holiday@group.v.calendar.google.com'
     const holiday = (id: string, title: string, date: string) =>
-      event({ id: `${cal}:${id}#${date}`, title, date, calendar: 'Holidays', allDay: true, start: 0, end: 0, time: 'All day' })
+      event({
+        id: `${cal}:${id}#${date}`,
+        title,
+        date,
+        calendar: 'Holidays',
+        allDay: true,
+        start: 0,
+        end: 0,
+        time: 'All day',
+      })
     const events = [
       holiday('20261126_thx', 'Thanksgiving', '2026-11-26'),
       holiday('20261224_eve', 'Christmas Eve', '2026-12-24'),
@@ -136,11 +170,21 @@ describe('searchAll', () => {
 
   it('finds notes by text and findings, titled by their first line when untitled', () => {
     const notes: Note[] = [
-      { id: 'n1', text: 'Whole-house humidifier options\nAprilaire vs Honeywell', research: true, findings: 'Aprilaire 600 is quieter', createdAt: '2026-11-19T15:00:00Z' },
+      {
+        id: 'n1',
+        text: 'Whole-house humidifier options\nAprilaire vs Honeywell',
+        research: true,
+        findings: 'Aprilaire 600 is quieter',
+        createdAt: '2026-11-19T15:00:00Z',
+      },
       { id: 'n2', title: 'Moved', text: 'humidifier', taskId: 't1' },
     ]
     const hit = search({ notes }, 'quieter')[0].hits[0]
-    expect(hit).toMatchObject({ title: 'Whole-house humidifier options', meta: 'You · Yesterday · Research ready', target: { kind: 'note', id: 'n1' } })
+    expect(hit).toMatchObject({
+      title: 'Whole-house humidifier options',
+      meta: 'You · Yesterday · Research ready',
+      target: { kind: 'note', id: 'n1' },
+    })
     expect(titles({ notes }, 'humidifier', 'notes')).toEqual(['Whole-house humidifier options'])
   })
 
@@ -161,7 +205,13 @@ describe('searchAll', () => {
 
   it('finds briefings by title, agent and category', () => {
     const briefings: Briefing[] = [
-      { id: 'b1', title: 'Morning headlines', source: 'Newsbot', publishedAt: '2026-11-20T12:00:00Z', category: 'news' },
+      {
+        id: 'b1',
+        title: 'Morning headlines',
+        source: 'Newsbot',
+        publishedAt: '2026-11-20T12:00:00Z',
+        category: 'news',
+      },
       { id: 'b2', title: 'Weekend films', source: 'Film agent', publishedAt: '2026-11-19T12:00:00Z', category: 'film' },
     ]
     expect(titles({ briefings }, 'newsbot', 'briefings')).toEqual(['Morning headlines'])

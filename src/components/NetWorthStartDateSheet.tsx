@@ -35,7 +35,8 @@ export function NetWorthStartDateSheet({ startDate, today, onSave, onClose }: Pr
     <Sheet label="History start date" onClose={onClose} className="nw-start-date-sheet" onSubmit={submit} noValidate>
       <h2>History start date</h2>
       <p className="field-hint">
-        Ignore earlier days in your Net worth chart, change line and agent history. Balances recorded earlier still carry forward.
+        Ignore earlier days in your Net worth chart, change line and agent history. Balances recorded earlier still
+        carry forward.
       </p>
       <label className="field-label">
         Start date
@@ -53,7 +54,9 @@ export function NetWorthStartDateSheet({ startDate, today, onSave, onClose }: Pr
           {shownError}
         </p>
       )}
-      <SaveActions onClose={onClose} disabled={!changed || !check.ok}>Save</SaveActions>
+      <SaveActions onClose={onClose} disabled={!changed || !check.ok}>
+        Save
+      </SaveActions>
     </Sheet>
   )
 }

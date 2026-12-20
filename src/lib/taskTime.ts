@@ -40,13 +40,17 @@ export function beforeLabel(minutes: number): string {
 }
 
 export function reminderOf(task: ReminderFields): Reminder {
-  if (typeof task.remindBefore === 'number' && task.remindBefore >= 0) return { kind: 'before', minutes: task.remindBefore }
+  if (typeof task.remindBefore === 'number' && task.remindBefore >= 0)
+    return { kind: 'before', minutes: task.remindBefore }
   const at = cleanTime(task.remindAt)
   return at ? { kind: 'at', time: at } : { kind: 'none' }
 }
 
 /** The fields to store for a reminder. A reminder needs a due date and time; without them there is none. */
-export function reminderFields(reminder: Reminder, hasTime: boolean): { remindBefore: number | null; remindAt: string | null } {
+export function reminderFields(
+  reminder: Reminder,
+  hasTime: boolean,
+): { remindBefore: number | null; remindAt: string | null } {
   if (!hasTime || reminder.kind === 'none') return { remindBefore: null, remindAt: null }
   if (reminder.kind === 'before') return { remindBefore: reminder.minutes, remindAt: null }
   return { remindBefore: null, remindAt: reminder.time }
@@ -59,7 +63,8 @@ export function reminderLabel(task: ReminderFields): string {
 }
 
 /** Days since 1970-01-01 for a `YYYY-MM-DD`, ignoring time zones. */
-const dayNumber = (date: string) => Math.round(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000)
+const dayNumber = (date: string) =>
+  Math.round(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000)
 
 /** A local wall-clock moment as one number (minutes since 1970-01-01 local midnight), for comparing and subtracting. */
 export const wallMinutes = (date: string, minutes: number) => dayNumber(date) * 1440 + minutes

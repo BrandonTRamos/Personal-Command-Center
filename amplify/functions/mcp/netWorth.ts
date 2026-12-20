@@ -4,7 +4,17 @@
 import type { Account, Balance, HoldingsRecord } from '../../../src/data/types'
 import { isISODate } from '../../../src/lib/dates'
 import { byValue, dropsHoldings, newestHoldings } from '../../../src/lib/holdings'
-import { balanceOn, byAccountName, closedAccounts, freshnessOf, isClosed, netWorthHistory, netWorthOn, recordBalance, sameName } from '../../../src/lib/netWorth'
+import {
+  balanceOn,
+  byAccountName,
+  closedAccounts,
+  freshnessOf,
+  isClosed,
+  netWorthHistory,
+  netWorthOn,
+  recordBalance,
+  sameName,
+} from '../../../src/lib/netWorth'
 import { historyStart } from '../../../src/lib/netWorthChart'
 import { validateKeys } from './house'
 
@@ -27,25 +37,39 @@ export type NetWorthStore = {
 /** A refusal the agent reads as text (server.ts shows only these and HouseError). */
 export class NetWorthError extends Error {}
 
-const openAccounts = (accounts: Account[], today: string) => accounts.filter((a) => !isClosed(a, today)).sort(byAccountName)
+const openAccounts = (accounts: Account[], today: string) =>
+  accounts.filter((a) => !isClosed(a, today)).sort(byAccountName)
 
 /** An open Account as a recording agent sees it: no amounts. `lastUpdated` null = no Balance yet. */
 function accountView(account: Account, balances: Balance[], today: string) {
   const balance = balanceOn(account.id, balances, today)
   return {
-    id: account.id, name: account.name, kind: account.kind, heldAt: account.heldAt ?? null,
+    id: account.id,
+    name: account.name,
+    kind: account.kind,
+    heldAt: account.heldAt ?? null,
     lastUpdated: balance?.date ?? null,
     outOfDate: freshnessOf(account, balance, today) === 'out_of_date',
   }
 }
 
-const openList = (open: Account[]) => (open.length ? `Open accounts: ${open.map((a) => a.name).join(', ')}.` : 'There are no open accounts; Brandon adds them in the app.')
-const required = (field: string) => new NetWorthError(`${field} is required to record a balance. Call record_balance with no arguments to list the accounts.`)
+const openList = (open: Account[]) =>
+  open.length
+    ? `Open accounts: ${open.map((a) => a.name).join(', ')}.`
+    : 'There are no open accounts; Brandon adds them in the app.'
+const required = (field: string) =>
+  new NetWorthError(
+    `${field} is required to record a balance. Call record_balance with no arguments to list the accounts.`,
+  )
 
 /** By id, else by name matched exactly ignoring case (open Accounts first: names are unique only among them). */
 function findAccount(accounts: Account[], open: Account[], ref: unknown): Account | undefined {
   if (typeof ref !== 'string') return undefined
-  return accounts.find((a) => a.id === ref) ?? open.find((a) => sameName(a.name, ref)) ?? accounts.find((a) => sameName(a.name, ref))
+  return (
+    accounts.find((a) => a.id === ref) ??
+    open.find((a) => sameName(a.name, ref)) ??
+    accounts.find((a) => sameName(a.name, ref))
+  )
 }
 
 /**
@@ -54,7 +78,12 @@ function findAccount(accounts: Account[], open: Account[], ref: unknown): Accoun
  * with the agent through the app's rules (`recordBalance`, incl. the swing check) and returns what it recorded, whether
  * it replaced one that day, and the list. Never adds, edits, closes or deletes an Account.
  */
-export async function recordBalanceTool(store: NetWorthStore, args: Record<string, unknown>, today: string, agent: string) {
+export async function recordBalanceTool(
+  store: NetWorthStore,
+  args: Record<string, unknown>,
+  today: string,
+  agent: string,
+) {
   validateKeys(args, ['account', 'amount', 'date', 'confirm'])
   const [accounts, balances] = await Promise.all([store.accounts(), store.balances()])
   const open = openAccounts(accounts, today)
@@ -63,11 +92,14 @@ export async function recordBalanceTool(store: NetWorthStore, args: Record<strin
 
   if (args.account === undefined || args.account === null || args.account === '') throw required('account')
   if (args.amount === undefined || args.amount === null || args.amount === '') throw required('amount')
-  if (args.confirm !== undefined && typeof args.confirm !== 'boolean') throw new NetWorthError('confirm must be true or false')
+  if (args.confirm !== undefined && typeof args.confirm !== 'boolean')
+    throw new NetWorthError('confirm must be true or false')
   const account = findAccount(accounts, open, typeof args.account === 'string' ? args.account.trim() : args.account)
   if (!account) {
     const shown = typeof args.account === 'string' ? args.account.trim() : String(args.account)
-    throw new NetWorthError(`No open account called “${shown}”. ${openList(open)} Call record_balance with no arguments for their ids.`)
+    throw new NetWorthError(
+      `No open account called “${shown}”. ${openList(open)} Call record_balance with no arguments for their ids.`,
+    )
   }
   const result = recordBalance(
     { accountId: account.id, amount: args.amount, date: args.date ?? today, confirm: args.confirm === true },
@@ -75,13 +107,21 @@ export async function recordBalanceTool(store: NetWorthStore, args: Record<strin
   )
   if (!result.ok) {
     // A Closed Account's refusal also names the ones it can record against.
-    throw new NetWorthError(isClosed(account, typeof args.date === 'string' ? args.date : today) ? `${result.error} ${openList(open)}` : result.error)
+    throw new NetWorthError(
+      isClosed(account, typeof args.date === 'string' ? args.date : today)
+        ? `${result.error} ${openList(open)}`
+        : result.error,
+    )
   }
   await store.saveBalance(result.balance, Boolean(result.replaces))
   // Over a file's Balance, that day's Holdings no longer add up to it (holdingsCount), so they stop showing at once; the
   // record is deleted as tidying, and a failed delete changes nothing the app or an agent sees.
   if (dropsHoldings(result.replaces, result.balance)) {
-    await store.deleteHoldings(result.balance.id).catch((err: unknown) => console.warn('Couldn’t delete a replaced Holdings record', err instanceof Error ? err.message : err))
+    await store
+      .deleteHoldings(result.balance.id)
+      .catch((err: unknown) =>
+        console.warn('Couldn’t delete a replaced Holdings record', err instanceof Error ? err.message : err),
+      )
   }
   const after = [...balances.filter((b) => b.id !== result.balance.id), result.balance]
   return {
@@ -99,7 +139,14 @@ function holdingsView(record: HoldingsRecord | undefined) {
   if (!record) return null
   return {
     date: record.date,
-    items: byValue(record.holdings).map((h) => ({ name: h.name, symbol: h.symbol || null, quantity: h.quantity, price: h.price, value: h.value, costBasis: h.costBasis })),
+    items: byValue(record.holdings).map((h) => ({
+      name: h.name,
+      symbol: h.symbol || null,
+      quantity: h.quantity,
+      price: h.price,
+      value: h.value,
+      costBasis: h.costBasis,
+    })),
   }
 }
 
@@ -109,7 +156,8 @@ const recorder = (balance: Balance) => balance.source ?? 'user'
 /** The last `months` month ends on or before today, oldest first. */
 function monthEnds(today: string, months: number): string[] {
   const [y, m] = today.split('-').map(Number)
-  const end = (index: number) => new Date(Date.UTC(Math.floor(index / 12), (index % 12) + 1, 0)).toISOString().slice(0, 10)
+  const end = (index: number) =>
+    new Date(Date.UTC(Math.floor(index / 12), (index % 12) + 1, 0)).toISOString().slice(0, 10)
   // Month index of the latest month end on or before today: this month when today is its last day, else last month.
   const latest = y * 12 + (m - 1) - (end(y * 12 + (m - 1)) === today ? 0 : 1)
   return Array.from({ length: months }, (_, i) => end(latest - (months - 1 - i)))
@@ -128,7 +176,8 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
   if (typeof months !== 'number' || !Number.isInteger(months) || months < 1 || months > MONTHS_MAX) {
     throw new NetWorthError(`months must be a whole number from 1 to ${MONTHS_MAX}.`)
   }
-  if (args.holdings !== undefined && typeof args.holdings !== 'boolean') throw new NetWorthError('holdings must be true or false.')
+  if (args.holdings !== undefined && typeof args.holdings !== 'boolean')
+    throw new NetWorthError('holdings must be true or false.')
   const [accounts, balances, startDate, records] = await Promise.all([
     store.accounts(),
     store.balances(),
@@ -149,13 +198,32 @@ export async function getNetWorthTool(store: NetWorthStore, args: Record<string,
     assets: day.assets,
     debts: day.debts,
     byKind: day.groups.map((g) => ({ kind: g.kind, total: g.total })),
-    accounts: day.groups.flatMap((g) => g.rows).map(({ account, balance }) => ({
-      id: account.id, name: account.name, kind: account.kind, heldAt: account.heldAt ?? null,
-      balance: balance?.amount ?? null, date: balance?.date ?? null, recordedBy: balance ? recorder(balance) : null,
-      outOfDate: freshnessOf(account, balance, today) === 'out_of_date',
-      ...(held ? { holdings: holdingsView(held.get(account.id)) } : {}),
+    accounts: day.groups
+      .flatMap((g) => g.rows)
+      .map(({ account, balance }) => ({
+        id: account.id,
+        name: account.name,
+        kind: account.kind,
+        heldAt: account.heldAt ?? null,
+        balance: balance?.amount ?? null,
+        date: balance?.date ?? null,
+        recordedBy: balance ? recorder(balance) : null,
+        outOfDate: freshnessOf(account, balance, today) === 'out_of_date',
+        ...(held ? { holdings: holdingsView(held.get(account.id)) } : {}),
+      })),
+    closedAccounts: closedAccounts(accounts, today).map((a) => ({
+      id: a.id,
+      name: a.name,
+      kind: a.kind,
+      heldAt: a.heldAt ?? null,
+      closedOn: a.closedOn!,
     })),
-    closedAccounts: closedAccounts(accounts, today).map((a) => ({ id: a.id, name: a.name, kind: a.kind, heldAt: a.heldAt ?? null, closedOn: a.closedOn! })),
-    history: floor ? netWorthHistory(accounts, balances, monthEnds(today, months).filter((date) => date >= floor)) : [],
+    history: floor
+      ? netWorthHistory(
+          accounts,
+          balances,
+          monthEnds(today, months).filter((date) => date >= floor),
+        )
+      : [],
   }
 }

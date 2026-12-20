@@ -20,7 +20,14 @@ describe('loadOutcome', () => {
   })
 
   it('fills fields older rows lack with the defaults', () => {
-    const old = { ...row, briefingsEnabled: null, ordersEnabled: undefined, researchEnabled: null, bookingsEnabled: null, buildsEnabled: null }
+    const old = {
+      ...row,
+      briefingsEnabled: null,
+      ordersEnabled: undefined,
+      researchEnabled: null,
+      bookingsEnabled: null,
+      buildsEnabled: null,
+    }
     expect(loadOutcome({ data: old })).toEqual({
       kind: 'saved',
       settings: {

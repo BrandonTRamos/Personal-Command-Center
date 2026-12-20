@@ -2,10 +2,22 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Account, FidelityLink } from '../data/types'
 import { readFidelityFile } from './fidelityFile'
-import { accountLink, fidelityAccountLabel, linkLabel, removeLinkAction, removeLinkMessage, withoutLink } from './fidelityLinks'
+import {
+  accountLink,
+  fidelityAccountLabel,
+  linkLabel,
+  removeLinkAction,
+  removeLinkMessage,
+  withoutLink,
+} from './fidelityLinks'
 import { choose, initialChoices, toggle, offeredAccounts, planUpload, type UploadContext } from './fidelityUpload'
 
-const account = (id: string, name: string, kind: Account['kind'], extra: Partial<Account> = {}): Account => ({ id, name, kind, ...extra })
+const account = (id: string, name: string, kind: Account['kind'], extra: Partial<Account> = {}): Account => ({
+  id,
+  name,
+  kind,
+  ...extra,
+})
 const BROKERAGE = account('aBrok', 'Brokerage', 'investments')
 const OLD_IRA = account('aOldIra', 'Traditional IRA', 'retirement', { closedOn: '2026-09-15' })
 const CHECKING = account('aChecking', 'Checking', 'cash')
@@ -29,14 +41,18 @@ describe('an Account’s Fidelity link', () => {
 
   it('is none for an unlinked Account, and an ignored number goes to no Account', () => {
     expect(accountLink(CHECKING, LINKS)).toBeUndefined()
-    expect(accountLink(CHECKING, [...LINKS, { id: 'Z00000005', ignored: true, accountId: 'aChecking', name: 'Cash' }])).toBeUndefined()
+    expect(
+      accountLink(CHECKING, [...LINKS, { id: 'Z00000005', ignored: true, accountId: 'aChecking', name: 'Cash' }]),
+    ).toBeUndefined()
   })
 })
 
 describe('removing a link', () => {
   it('asks first, naming the Account and the masked number, and says the Account and its Balances stay', () => {
     const message = removeLinkMessage(accountLink(BROKERAGE, LINKS)!, BROKERAGE)
-    expect(message).toBe('The next Fidelity file will ask where Individual (Fidelity ••0001) goes. Brokerage and its balances stay as they are.')
+    expect(message).toBe(
+      'The next Fidelity file will ask where Individual (Fidelity ••0001) goes. Brokerage and its balances stay as they are.',
+    )
     expect(message).not.toContain('Z00000001')
   })
 
@@ -45,7 +61,10 @@ describe('removing a link', () => {
   })
 })
 
-const read = readFidelityFile(readFileSync(new URL('./fixtures/fidelity-positions-made-up.csv', import.meta.url), 'utf8'), 'positions.csv')
+const read = readFidelityFile(
+  readFileSync(new URL('./fixtures/fidelity-positions-made-up.csv', import.meta.url), 'utf8'),
+  'positions.csv',
+)
 if (!read.ok) throw new Error(read.error)
 const FILE = read
 const TODAY = '2026-11-26'
@@ -89,7 +108,11 @@ describe('Stop ignoring in the review', () => {
     const p = planUpload(FILE, TODAY, open)
     const picked = toggle(initialChoices(p, open), 'Z00000001', false)
     const back = ctx(withoutLink(LINKS, 'Z00000006'))
-    expect(initialChoices(planUpload(FILE, TODAY, back), back, picked)['Z00000001']).toEqual({ to: 'account', accountId: 'aBrok', checked: false })
+    expect(initialChoices(planUpload(FILE, TODAY, back), back, picked)['Z00000001']).toEqual({
+      to: 'account',
+      accountId: 'aBrok',
+      checked: false,
+    })
   })
 
   it('doesn’t start it on an Account already picked on another row', () => {

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { ago, carriedOver, fromOutlook, lastRunOf, spanLabel, syncLabel, syncNowLabel, syncPillLabel, syncRowLabel, timeRange, toCalendarEvents, toSyncState, type SyncState } from './events'
+import {
+  ago,
+  carriedOver,
+  fromOutlook,
+  lastRunOf,
+  spanLabel,
+  syncLabel,
+  syncNowLabel,
+  syncPillLabel,
+  syncRowLabel,
+  timeRange,
+  toCalendarEvents,
+  toSyncState,
+  type SyncState,
+} from './events'
 
 const rec = (o: object) => ({ id: 'x', calendar: 'Work', title: 'T', allDay: false, startsAt: '', endsAt: '', ...o })
 /** Local time on Oct 20, 2026 (or another day). */
@@ -43,7 +57,9 @@ describe('toCalendarEvents', () => {
 
   it('adds no empty part when an event ends exactly at midnight', () => {
     const parts = toCalendarEvents([rec({ startsAt: local(23), endsAt: local(0, 0, 21) })])
-    expect(parts.map((e) => [e.date, e.start, e.end, e.time, e.span])).toEqual([['2026-10-20', 1380, 1440, '11:00 PM – 12:00 AM', undefined]])
+    expect(parts.map((e) => [e.date, e.start, e.end, e.time, e.span])).toEqual([
+      ['2026-10-20', 1380, 1440, '11:00 PM – 12:00 AM', undefined],
+    ])
     expect(parts[0].id).toBe('x')
     const two = toCalendarEvents([rec({ startsAt: local(20, 0, 18), endsAt: local(0, 0, 20) })])
     expect(two.map((e) => [e.date, e.start, e.end, e.time])).toEqual([
@@ -65,7 +81,14 @@ describe('toCalendarEvents', () => {
 
   it('expands all-day events per day (end exclusive)', () => {
     const days = toCalendarEvents([
-      rec({ id: 'v', allDay: true, startsAt: '2026-10-24', endsAt: '2026-10-27', calendar: 'Holidays', location: null }),
+      rec({
+        id: 'v',
+        allDay: true,
+        startsAt: '2026-10-24',
+        endsAt: '2026-10-27',
+        calendar: 'Holidays',
+        location: null,
+      }),
     ])
     expect(days.map((d) => d.date)).toEqual(['2026-10-24', '2026-10-25', '2026-10-26'])
     expect(days[0]).toMatchObject({ time: 'All day', allDay: true, start: 0, end: 0, calendar: 'Holidays', where: '' })
@@ -74,7 +97,11 @@ describe('toCalendarEvents', () => {
 
   it('keeps the five calendars and files anything else under Personal', () => {
     const names = ['Work', 'Family', 'Personal', 'Birthdays', 'Holidays', 'Vacation']
-    const days = toCalendarEvents(names.map((calendar) => rec({ id: calendar, allDay: true, startsAt: '2026-10-24', endsAt: '2026-10-25', calendar })))
+    const days = toCalendarEvents(
+      names.map((calendar) =>
+        rec({ id: calendar, allDay: true, startsAt: '2026-10-24', endsAt: '2026-10-25', calendar }),
+      ),
+    )
     expect(days.map((d) => d.calendar)).toEqual(['Work', 'Family', 'Personal', 'Birthdays', 'Holidays', 'Personal'])
   })
 
@@ -165,7 +192,13 @@ describe('sync status', () => {
 
   it('formats error, waiting, and demo pill states', () => {
     const idle = { syncing: false, failed: false }
-    expect(syncPillLabel({ kind: 'error', since: new Date('2026-10-20T11:00:00Z'), message: 'gone', source: 'outlook' }, now, idle)).toEqual({
+    expect(
+      syncPillLabel(
+        { kind: 'error', since: new Date('2026-10-20T11:00:00Z'), message: 'gone', source: 'outlook' },
+        now,
+        idle,
+      ),
+    ).toEqual({
       text: 'Sync error',
       tone: 'error',
       label: 'Outlook sync failing · started 1 hr ago',
@@ -194,11 +227,13 @@ describe('sync status', () => {
       tone: 'ok',
       label: 'Synced with Google Calendar · just now',
     })
-    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T11:58:00Z'), outlook: true }, now, idle)).toEqual({
-      text: 'Synced 2m',
-      tone: 'ok',
-      label: 'Synced with Google and Outlook · 2 min ago',
-    })
+    expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T11:58:00Z'), outlook: true }, now, idle)).toEqual(
+      {
+        text: 'Synced 2m',
+        tone: 'ok',
+        label: 'Synced with Google and Outlook · 2 min ago',
+      },
+    )
     expect(syncPillLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T09:00:00Z') }, now, idle)).toEqual({
       text: 'Synced 3h',
       tone: 'ok',
@@ -227,13 +262,21 @@ describe('syncRowLabel', () => {
       tone: 'ok',
       label: 'Synced with Google and Outlook · 2 min ago',
     })
-    expect(syncRowLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T09:00:00Z') }, now, idle).text).toBe('Synced 3h ago')
-    expect(syncRowLabel({ kind: 'ok', syncedAt: new Date('2026-10-18T12:00:00Z') }, now, idle).text).toBe('Synced 2d ago')
+    expect(syncRowLabel({ kind: 'ok', syncedAt: new Date('2026-10-20T09:00:00Z') }, now, idle).text).toBe(
+      'Synced 3h ago',
+    )
+    expect(syncRowLabel({ kind: 'ok', syncedAt: new Date('2026-10-18T12:00:00Z') }, now, idle).text).toBe(
+      'Synced 2d ago',
+    )
   })
 
   it('shows a sync under way and one that couldn’t start', () => {
     const ok: SyncState = { kind: 'ok', syncedAt: new Date('2026-10-20T11:58:00Z') }
-    expect(syncRowLabel(ok, now, { syncing: true, failed: false })).toEqual({ text: 'Syncing…', tone: 'idle', label: 'Syncing calendars…' })
+    expect(syncRowLabel(ok, now, { syncing: true, failed: false })).toEqual({
+      text: 'Syncing…',
+      tone: 'idle',
+      label: 'Syncing calendars…',
+    })
     expect(syncRowLabel(ok, now, { syncing: false, failed: true })).toEqual({
       text: 'Sync failed',
       tone: 'error',
@@ -242,12 +285,22 @@ describe('syncRowLabel', () => {
   })
 
   it('names a failing sync, the first sync and demo data', () => {
-    expect(syncRowLabel({ kind: 'error', since: new Date('2026-10-20T11:00:00Z'), message: 'gone', source: 'outlook' }, now, idle)).toEqual({
+    expect(
+      syncRowLabel(
+        { kind: 'error', since: new Date('2026-10-20T11:00:00Z'), message: 'gone', source: 'outlook' },
+        now,
+        idle,
+      ),
+    ).toEqual({
       text: 'Sync error',
       tone: 'error',
       label: 'Outlook sync failing · started 1 hr ago',
     })
     expect(syncRowLabel({ kind: 'waiting' }, now, idle).text).toBe('Waiting for first sync')
-    expect(syncRowLabel({ kind: 'demo' }, now, idle)).toEqual({ text: 'Demo data', tone: 'idle', label: 'Demo data, not synced' })
+    expect(syncRowLabel({ kind: 'demo' }, now, idle)).toEqual({
+      text: 'Demo data',
+      tone: 'idle',
+      label: 'Demo data, not synced',
+    })
   })
 })

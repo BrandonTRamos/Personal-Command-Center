@@ -14,8 +14,20 @@ export type VendorFields = Pick<Vendor, 'name' | 'phone' | 'email' | 'services' 
 export type VendorInput = { [K in keyof VendorFields]?: unknown }
 
 /** How each field is named in error messages: the agent tools' argument names by default. */
-export const MCP_VENDOR_NAMES: Record<keyof VendorFields, string> = { name: 'name', phone: 'phone', email: 'email', services: 'services', notes: 'notes' }
-export const APP_VENDOR_NAMES: Record<keyof VendorFields, string> = { name: 'Name', phone: 'Phone', email: 'Email', services: 'What they do', notes: 'Notes' }
+export const MCP_VENDOR_NAMES: Record<keyof VendorFields, string> = {
+  name: 'name',
+  phone: 'phone',
+  email: 'email',
+  services: 'services',
+  notes: 'notes',
+}
+export const APP_VENDOR_NAMES: Record<keyof VendorFields, string> = {
+  name: 'Name',
+  phone: 'Phone',
+  email: 'Email',
+  services: 'What they do',
+  notes: 'Notes',
+}
 
 type Check = { ok: true; fields: VendorFields } | { ok: false; error: string; existingId?: string }
 
@@ -43,18 +55,25 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
  * Trimmed fields (empty optional ones left out), or why they can't be saved. A second Vendor with the same name
  * (ignoring case) is refused with the existing Vendor's id; `id` is the Vendor being edited.
  */
-export function checkVendor(input: VendorInput, context: { vendors: Vendor[]; id?: string }, names: Record<keyof VendorFields, string> = MCP_VENDOR_NAMES): Check {
+export function checkVendor(
+  input: VendorInput,
+  context: { vendors: Vendor[]; id?: string },
+  names: Record<keyof VendorFields, string> = MCP_VENDOR_NAMES,
+): Check {
   const fields: Partial<VendorFields> = {}
   for (const [key, max] of LIMITS) {
     const raw = input[key]
-    if (raw !== undefined && raw !== null && typeof raw !== 'string') return { ok: false, error: `${names[key]} must be a string` }
+    if (raw !== undefined && raw !== null && typeof raw !== 'string')
+      return { ok: false, error: `${names[key]} must be a string` }
     const value = (raw ?? '').trim()
     if (value.length > max) return { ok: false, error: `${names[key]} must be at most ${max} characters` }
     if (value) fields[key] = value
   }
   if (!fields.name) return { ok: false, error: `${names.name} is required` }
-  if (fields.phone && !isPhone(fields.phone)) return { ok: false, error: `${names.phone} should be a phone number, like (555) 123-4567` }
-  if (fields.email && !EMAIL.test(fields.email)) return { ok: false, error: `${names.email} should look like name@example.com` }
+  if (fields.phone && !isPhone(fields.phone))
+    return { ok: false, error: `${names.phone} should be a phone number, like (555) 123-4567` }
+  if (fields.email && !EMAIL.test(fields.email))
+    return { ok: false, error: `${names.email} should look like name@example.com` }
   const existing = context.vendors.find((v) => v.id !== context.id && same(v.name.trim(), fields.name!))
   if (existing) return { ok: false, error: `${existing.name} is already in your Vendors`, existingId: existing.id }
   return { ok: true, fields: fields as VendorFields }

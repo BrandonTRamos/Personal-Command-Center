@@ -98,10 +98,13 @@ function staticImports(script: string, path: string): string[] {
   const found: string[] = []
   for (const statement of parseAst(script).body) {
     const source =
-      statement.type === 'ImportDeclaration' || statement.type === 'ExportAllDeclaration' || statement.type === 'ExportNamedDeclaration'
+      statement.type === 'ImportDeclaration' ||
+      statement.type === 'ExportAllDeclaration' ||
+      statement.type === 'ExportNamedDeclaration'
         ? statement.source?.value
         : undefined
-    if (typeof source === 'string' && source.startsWith('.')) found.push(new URL(source, `https://site${path}`).pathname)
+    if (typeof source === 'string' && source.startsWith('.'))
+      found.push(new URL(source, `https://site${path}`).pathname)
   }
   return found
 }

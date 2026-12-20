@@ -1,5 +1,13 @@
 // Demo data for the AWS page (no backend), generated relative to now.
-import { addUtcDays, costWindow, mergeProjectDays, monthForecast, nextMonthStart, utcDay, type ProjectCosts } from '../../amplify/functions/aws-monitor/costs'
+import {
+  addUtcDays,
+  costWindow,
+  mergeProjectDays,
+  monthForecast,
+  nextMonthStart,
+  utcDay,
+  type ProjectCosts,
+} from '../../amplify/functions/aws-monitor/costs'
 import type { AmplifyApp, DeployJob } from '../lib/amplifyApps'
 import type { CostSnapshot, Instance } from '../lib/aws'
 
@@ -67,8 +75,19 @@ export function mockInstances(now: Date): Instance[] {
 
 /** Each demo project's daily services (before the day-to-day wobble), so their mixes differ. '' is Unallocated. */
 const MOCK_PROJECTS: Record<string, Record<string, number>> = {
-  'command-center': { 'AWS Amplify': 0.21, 'AWS AppSync': 0.039, 'Amazon DynamoDB': 0.0046, 'AWS Lambda': 0.002, 'AWS Secrets Manager': 0.0133 },
-  'wellbeing-app': { 'AWS Amplify': 0.18, 'Amazon DynamoDB': 0.012, 'Amazon Cognito': 0.006, 'Amazon Simple Storage Service': 0.004 },
+  'command-center': {
+    'AWS Amplify': 0.21,
+    'AWS AppSync': 0.039,
+    'Amazon DynamoDB': 0.0046,
+    'AWS Lambda': 0.002,
+    'AWS Secrets Manager': 0.0133,
+  },
+  'wellbeing-app': {
+    'AWS Amplify': 0.18,
+    'Amazon DynamoDB': 0.012,
+    'Amazon Cognito': 0.006,
+    'Amazon Simple Storage Service': 0.004,
+  },
   'family-photos': { 'AWS Amplify': 0.13, 'Amazon Simple Storage Service': 0.024, 'Amazon CloudFront': 0.017 },
   '': { 'Amazon Elastic Compute Cloud - Compute': 0.5, 'EC2 - Other': 0.08, 'AWS Cost Explorer': 0.02 },
 }
@@ -83,12 +102,16 @@ export function mockCosts(now: Date): CostSnapshot {
     projects.forEach((p, k) => {
       const services: Record<string, number> =
         p.project === 'wellbeing'
-          ? i < 3 ? { 'AWS Amplify': 0.05 } : {}
+          ? i < 3
+            ? { 'AWS Amplify': 0.05 }
+            : {}
           : Object.fromEntries(Object.entries(MOCK_PROJECTS[p.project]).map(([name, n]) => [name, wave(n, k)]))
       if (p.project === '' && date.endsWith('-01')) services['Amazon Route 53'] = 1.0
       // Today is only partly in.
-      if (date === today) for (const name of Object.keys(services)) services[name] = Math.round(services[name] * 0.3 * 1e4) / 1e4
-      if (Object.keys(services).length > 0) p.days.push({ date, services, total: Object.values(services).reduce((s, n) => s + n, 0) })
+      if (date === today)
+        for (const name of Object.keys(services)) services[name] = Math.round(services[name] * 0.3 * 1e4) / 1e4
+      if (Object.keys(services).length > 0)
+        p.days.push({ date, services, total: Object.values(services).reduce((s, n) => s + n, 0) })
     })
   }
   // The account is the sum of its projects, as on the server.
@@ -108,7 +131,13 @@ export function mockCosts(now: Date): CostSnapshot {
 /** Demo Amplify apps: one deploying, one that failed, two deployed (one with a preview branch). */
 export function mockApps(now: Date): AmplifyApp[] {
   const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString()
-  const job = (id: number, status: string, startedAgo: number, took: number | null, commitMessage: string | null): DeployJob => ({
+  const job = (
+    id: number,
+    status: string,
+    startedAgo: number,
+    took: number | null,
+    commitMessage: string | null,
+  ): DeployJob => ({
     id: String(id),
     status,
     commitId: commitMessage ? `${id}f3a9c1e7b2d4085a6c9e1f2b3d4c5a6e7f8091a`.slice(0, 40) : null,
@@ -141,7 +170,10 @@ export function mockApps(now: Date): AmplifyApp[] {
       repository: 'https://github.com/example/Wellbeing-App-2',
       defaultDomain: 'd1wellbeing2x.amplifyapp.com',
       productionBranch: 'main',
-      jobs: [job(12, 'FAILED', 20, 4, 'Add mood check-in reminders'), job(11, 'SUCCEED', 2 * 1440, 5, 'Weekly summary screen')],
+      jobs: [
+        job(12, 'FAILED', 20, 4, 'Add mood check-in reminders'),
+        job(11, 'SUCCEED', 2 * 1440, 5, 'Weekly summary screen'),
+      ],
       branches: [],
     },
     {
@@ -151,7 +183,10 @@ export function mockApps(now: Date): AmplifyApp[] {
       repository: 'https://github.com/example/family-photo-app',
       defaultDomain: 'd3familyphoto.amplifyapp.com',
       productionBranch: 'main',
-      jobs: [job(41, 'SUCCEED', 2 * 60, 8, 'Album sharing links'), job(40, 'SUCCEED', 3 * 1440, 9, 'Faster thumbnails')],
+      jobs: [
+        job(41, 'SUCCEED', 2 * 60, 8, 'Album sharing links'),
+        job(40, 'SUCCEED', 3 * 1440, 9, 'Faster thumbnails'),
+      ],
       branches: [{ name: 'dev', stage: 'DEVELOPMENT', latest: job(18, 'SUCCEED', 5 * 60, 6, 'Try a new upload flow') }],
     },
     {

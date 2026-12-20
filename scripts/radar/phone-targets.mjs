@@ -10,8 +10,8 @@ async function hitSquare(control, label, inset = 0) {
     const left = box.x + box.width / 2 - 22
     const top = box.y + box.height / 2 - 22
     if (top < inset) return { top, inset }
-    for (let x = left + .5; x < left + 44; x++) {
-      for (let y = top + .5; y < top + 44; y++) {
+    for (let x = left + 0.5; x < left + 44; x++) {
+      for (let y = top + 0.5; y < top + 44; y++) {
         const hit = document.elementFromPoint(x, y)
         if (!el.contains(hit)) return { x, y, hit: hit?.tagName, text: hit?.innerText?.slice(0, 30) }
       }
@@ -21,7 +21,7 @@ async function hitSquare(control, label, inset = 0) {
   assert.equal(miss, null, label + ' misses ' + JSON.stringify(miss))
 }
 
-await withDemo('current', async open => {
+await withDemo('current', async (open) => {
   for (const width of [375, 390, 430, 899]) {
     const { page } = await open({ width, theme: 'light' })
     const nav = page.getByRole('navigation', { name: 'Main' })
@@ -45,10 +45,10 @@ await withDemo('current', async open => {
     }
     if (width === 375) {
       // Force horizontal scrolling inside the strip, then reach both ends.
-      await strip.getByRole('button').evaluateAll(pills => {
+      await strip.getByRole('button').evaluateAll((pills) => {
         for (const pill of pills) pill.style.fontSize = parseFloat(getComputedStyle(pill).fontSize) * 1.25 + 'px'
       })
-      assert.ok(await strip.evaluate(el => el.scrollWidth > el.clientWidth && el.clientWidth <= innerWidth))
+      assert.ok(await strip.evaluate((el) => el.scrollWidth > el.clientWidth && el.clientWidth <= innerWidth))
       for (const name of ['Personal', 'All']) {
         const pill = button(strip, new RegExp('^' + name))
         await pill.scrollIntoViewIfNeeded()

@@ -55,7 +55,9 @@ export function localApplePushStorage(key = DEFAULT_STORAGE_KEY): ApplePushStora
     },
     set(record: StoredApplePush) {
       try {
-        const value = record.deviceId ? { address: record.address, deviceId: record.deviceId } : { address: record.address }
+        const value = record.deviceId
+          ? { address: record.address, deviceId: record.deviceId }
+          : { address: record.address }
         localStorage.setItem(key, JSON.stringify(value))
       } catch {
         // Storage unavailable: registration still runs, next launch checks again.

@@ -35,11 +35,26 @@ type Props = {
   onSettings: () => void
 }
 
-export function DesktopRail({ onClickCapture, tab, go, unreadBriefings, newResearch, sync, onSearch, onSettings }: Props) {
+export function DesktopRail({
+  onClickCapture,
+  tab,
+  go,
+  unreadBriefings,
+  newResearch,
+  sync,
+  onSearch,
+  onSettings,
+}: Props) {
   return (
     <aside className="dt-side" aria-label="Command Center">
       <RadarMark />
-      <button type="button" className="rail-search" onClick={onSearch} aria-label="Search" aria-keyshortcuts="Meta+k Control+k /">
+      <button
+        type="button"
+        className="rail-search"
+        onClick={onSearch}
+        aria-label="Search"
+        aria-keyshortcuts="Meta+k Control+k /"
+      >
         <SearchIcon size={18} strokeWidth={1.8} />
         <span className="rail-label">Search · {isApple() ? '⌘K' : 'Ctrl K'}</span>
       </button>
@@ -47,8 +62,13 @@ export function DesktopRail({ onClickCapture, tab, go, unreadBriefings, newResea
         {TABS.map(({ id, label, Icon }) => {
           const dot = (id === 'briefings' && unreadBriefings) || (id === 'notes' && newResearch)
           return (
-            <button key={id} type="button" aria-label={dot ? label + ', new' : label}
-              aria-current={id === tab ? 'page' : undefined} onClick={() => go(id)}>
+            <button
+              key={id}
+              type="button"
+              aria-label={dot ? label + ', new' : label}
+              aria-current={id === tab ? 'page' : undefined}
+              onClick={() => go(id)}
+            >
               <Icon size={21} strokeWidth={id === tab ? 2.2 : 1.75} />
               <span className="rail-label">{label}</span>
               {dot && <span className="rail-dot" />}

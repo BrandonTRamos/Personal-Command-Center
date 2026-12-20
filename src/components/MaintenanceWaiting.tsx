@@ -33,22 +33,71 @@ export function MaintenanceWaiting({ task, disabled, onWait }: Props) {
   return (
     <section className="maintenance-waiting" aria-label="Waiting on">
       <h3>Waiting on</h3>
-      {waiting && <p className="maintenance-waiting-line"><strong>{waitingLabel(task, now)}</strong>{task.followUp && <span>{followUpLabel(task.followUp, now)}</span>}</p>}
-      {booked ? <p className="maintenance-help">Booked, so it isn’t waiting on anyone. Clear the booking first to wait on a reply.</p> : <>
-        {!waiting && !editing && <p className="maintenance-help">Waiting on a reply or a quote? It leaves Today and Tasks until the follow-up day, and stays here.</p>}
-        <div className="field-label">
-          Status
-          <div className="segmented" role="group" aria-label="Waiting status">
-            <button type="button" disabled={disabled} aria-pressed={!waiting && !editing} onClick={() => { if (waiting) void onWait(null); setEditing(false) }}>Open</button>
-            <button type="button" disabled={disabled} aria-pressed={waiting || editing} onClick={() => setEditing(true)}>Waiting on someone</button>
+      {waiting && (
+        <p className="maintenance-waiting-line">
+          <strong>{waitingLabel(task, now)}</strong>
+          {task.followUp && <span>{followUpLabel(task.followUp, now)}</span>}
+        </p>
+      )}
+      {booked ? (
+        <p className="maintenance-help">
+          Booked, so it isn’t waiting on anyone. Clear the booking first to wait on a reply.
+        </p>
+      ) : (
+        <>
+          {!waiting && !editing && (
+            <p className="maintenance-help">
+              Waiting on a reply or a quote? It leaves Today and Tasks until the follow-up day, and stays here.
+            </p>
+          )}
+          <div className="field-label">
+            Status
+            <div className="segmented" role="group" aria-label="Waiting status">
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={!waiting && !editing}
+                onClick={() => {
+                  if (waiting) void onWait(null)
+                  setEditing(false)
+                }}
+              >
+                Open
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={waiting || editing}
+                onClick={() => setEditing(true)}
+              >
+                Waiting on someone
+              </button>
+            </div>
           </div>
-        </div>
-        {editing && <div className="maintenance-waiting-form">
-          <WaitingFields id={`maintenance-waiting-${task.id}`} task={task} now={now} on={on} onOn={setOn} followUp={followUp} onFollowUp={setFollowUp} autoFocus={!waiting} />
-          <button type="button" className="btn maintenance-save" disabled={disabled} onClick={() => void save()}>{waiting ? 'Save' : 'Move to Waiting'}</button>
-        </div>}
-        {waiting && !editing && <button type="button" className="btn" disabled={disabled} onClick={() => setEditing(true)}>Change</button>}
-      </>}
+          {editing && (
+            <div className="maintenance-waiting-form">
+              <WaitingFields
+                id={`maintenance-waiting-${task.id}`}
+                task={task}
+                now={now}
+                on={on}
+                onOn={setOn}
+                followUp={followUp}
+                onFollowUp={setFollowUp}
+                autoFocus={!waiting}
+              />
+              <button type="button" className="btn maintenance-save" disabled={disabled} onClick={() => void save()}>
+                {waiting ? 'Save' : 'Move to Waiting'}
+              </button>
+            </div>
+          )}
+          {waiting && !editing && (
+            <button type="button" className="btn" disabled={disabled} onClick={() => setEditing(true)}>
+              Change
+            </button>
+          )}
+        </>
+      )}
     </section>
   )
 }

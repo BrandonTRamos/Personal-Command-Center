@@ -67,21 +67,34 @@ export interface Difference {
 export function templateDifferences(before: Templates, after: Templates): Difference[] {
   const differences: Difference[] = []
   for (const name of keysOf(before, after)) {
-    const add = (path: string[], a: unknown, b: unknown) => differences.push({ template: name, path, before: a, after: b })
+    const add = (path: string[], a: unknown, b: unknown) =>
+      differences.push({ template: name, path, before: a, after: b })
     compare(name in before ? before[name] : undefined, name in after ? after[name] : undefined, [], add)
   }
   return differences
 }
 
 function compare(a: unknown, b: unknown, path: string[], add: (path: string[], a: unknown, b: unknown) => void): void {
-  if (a === undefined || b === undefined || !isContainer(a) || !isContainer(b) || Array.isArray(a) !== Array.isArray(b)) {
+  if (
+    a === undefined ||
+    b === undefined ||
+    !isContainer(a) ||
+    !isContainer(b) ||
+    Array.isArray(a) !== Array.isArray(b)
+  ) {
     if (JSON.stringify(a) !== JSON.stringify(b)) add(path, a, b)
     return
   }
   const left = a as Record<string, unknown>
   const right = b as Record<string, unknown>
   const keys = Array.isArray(a) ? indexesOf(a, b as unknown[]) : keysOf(left, right)
-  for (const key of keys) compare(Object.hasOwn(left, key) ? left[key] : undefined, Object.hasOwn(right, key) ? right[key] : undefined, [...path, key], add)
+  for (const key of keys)
+    compare(
+      Object.hasOwn(left, key) ? left[key] : undefined,
+      Object.hasOwn(right, key) ? right[key] : undefined,
+      [...path, key],
+      add,
+    )
 }
 
 function isContainer(value: unknown): value is object {

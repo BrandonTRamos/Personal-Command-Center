@@ -8,12 +8,9 @@ describe('calendars', () => {
   })
 
   it('treats birthdays and holidays as background days', () => {
-    expect(['Birthdays', 'Holidays', 'Family', 'Work'].map((calendar) => isBackground({ calendar: calendar as never }))).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ])
+    expect(
+      ['Birthdays', 'Holidays', 'Family', 'Work'].map((calendar) => isBackground({ calendar: calendar as never })),
+    ).toEqual([true, true, false, false])
   })
 
   it('matches all events when filter is null and filters single-calendar events', () => {
@@ -53,7 +50,12 @@ describe('calendars', () => {
     { name: 'a repeated calendar beside another', calendars: ['Work', 'Work', 'Family'], label: 'Work + Family' },
     { name: 'a repeated calendar among three', calendars: ['Work', 'Personal', 'Work', 'Family'], label: 'Work + 2' },
   ])('mergedLabel: $name', ({ calendars, label }) => {
-    const copies = calendars?.map((calendar, i) => ({ id: String(i + 1), calendar, title: 'Kickoff', time: '4:30 – 5:30 PM' }))
+    const copies = calendars?.map((calendar, i) => ({
+      id: String(i + 1),
+      calendar,
+      title: 'Kickoff',
+      time: '4:30 – 5:30 PM',
+    }))
     expect(mergedLabel(copies ? { copies } : {})).toBe(label)
   })
 })

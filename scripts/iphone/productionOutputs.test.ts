@@ -48,7 +48,10 @@ const outputs = {
     model_introspection: {
       version: 1,
       models: Object.fromEntries(
-        Array.from({ length: 200 }, (_, i) => [`Model${i}`, { name: `It's "quoted" \`${i}\` \\ \${x}`, isArray: false, key: null }]),
+        Array.from({ length: 200 }, (_, i) => [
+          `Model${i}`,
+          { name: `It's "quoted" \`${i}\` \\ \${x}`, isArray: false, key: null },
+        ]),
       ),
     },
   },
@@ -62,7 +65,11 @@ describe("reading the backend's configuration out of a built script", () => {
   })
 
   it('gives back a short one too', async () => {
-    const short = { auth: outputs.auth, data: { url: 'https://example.com/graphql', model_introspection: {} }, version: '1.5' }
+    const short = {
+      auth: outputs.auth,
+      data: { url: 'https://example.com/graphql', model_introspection: {} },
+      version: '1.5',
+    }
 
     expect(outputsIn(await builtWith(short))).toEqual(short)
   })

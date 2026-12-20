@@ -6,9 +6,10 @@ const output = process.env.RADAR_OUTPUT || '.superpowers/radar/08'
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 
 function delayed(page) {
-  return page.route('**/src/data/mock.ts', route => route.fulfill({
-    contentType: 'text/javascript',
-    body: `
+  return page.route('**/src/data/mock.ts', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
       export * from '/src/data/mock.ts?stock'
       export const mockDecisions = () => []
       import { mockBriefingHtml as stock } from '/src/data/mock.ts?stock'
@@ -20,23 +21,27 @@ function delayed(page) {
           () => reject(Error('Demo page unavailable')), { once: true }))
       }
     `,
-  }))
+    }),
+  )
 }
 
 for (const version of ['baseline', 'current']) {
-  await withDemo(version, async open => {
+  await withDemo(version, async (open) => {
     for (const width of [390, 1216]) {
       const phone = width === 390
       const theme = phone ? 'light' : 'dark'
       const { page } = await open({ width, theme, before: delayed })
-      const capture = async name => {
+      const capture = async (name) => {
         await page.mouse.move(0, 0)
         await page.screenshot({ path: output + '/' + [name, width, theme, version].join('-') + '.png' })
       }
       const nav = page.getByRole('navigation', { name: 'Main' })
       const brief = page.getByRole('region', { name: 'Your brief' })
       for (let n = 0; n < 4; n++) await brief.getByRole('checkbox').first().click()
-      await brief.getByText(/All clear/i).first().waitFor()
+      await brief
+        .getByText(/All clear/i)
+        .first()
+        .waitFor()
       await button(brief, 'Undo').waitFor()
       await capture('clear')
       await button(brief, 'Undo').click()
@@ -51,7 +56,10 @@ for (const version of ['baseline', 'current']) {
       await capture('failure')
       if (phone) await button(page, 'Back').click()
       else await button(page, /X Trends Briefing/).click()
-      await page.getByText(/1 unread · Kept/).first().waitFor()
+      await page
+        .getByText(/1 unread · Kept/)
+        .first()
+        .waitFor()
       await page.evaluate(() => window.dispatchEvent(new Event('restore-demo')))
       await first.click()
       await button(page.frameLocator('iframe'), 'Toggle summaries').waitFor()
@@ -65,7 +73,7 @@ for (const version of ['baseline', 'current']) {
       await edit.getByLabel('Tracking link').fill('invalid')
       const error = edit.getByRole('alert').filter({ hasText: /must start with/ })
       await error.waitFor()
-      await error.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await error.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       assert.ok(await button(edit, 'Save').isDisabled())
       const message = await error.boundingBox()
       assert.ok(message.y + message.height < (await button(edit, 'Save').boundingBox()).y)
@@ -77,7 +85,10 @@ for (const version of ['baseline', 'current']) {
       await expand.waitFor()
       assert.equal(new URL(page.url()).search, '')
       await expand.click()
-      await page.frameLocator('iframe').getByText(/More detail on trend 1/).waitFor()
+      await page
+        .frameLocator('iframe')
+        .getByText(/More detail on trend 1/)
+        .waitFor()
       await page.close()
       console.log(version, width, 'clear, Undo, loading, failed, restored, validation, cold briefing link')
     }
