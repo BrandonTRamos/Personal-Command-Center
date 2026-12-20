@@ -17,7 +17,8 @@
   - Settings shows the defaults only when the server answers with no row and no errors; a failed load shows "Couldn't load…" with Try again instead, and saving updates or creates, switching to the other if the row appeared or vanished since loading (`loadOutcome` in `src/lib/notificationSettings.ts`, `saveOrder`/`writeEither` in `src/lib/eitherWrite.ts`, tested).
   - Sending is delivery (`notify/deliver.ts`, pure, tested with stand-in senders): `plan` decides what goes out, then `deliver({ notes, devices, senders, markSent, forget, report, skip })` sends every planned notification to every device, each with its own badge count, through the sender for that device's kind
     - `senders.web`: see `webPushSender` in `notify/webPush.ts` for the payload passed to `web-push`'s `sendNotification` (15-minute TTL, 404/410 = gone).
-    - `senders.apple`: `appleSender` in `notify/appleSender.ts` uses `postToApple` over `apple.ts` (15-minute expiry, 40-minute cached provider JWT, 410 = gone). See `iphone-app.md` under How it is built for APNs payload and headers.
+    - `senders.apple`: `appleSender` in `notify/appleSender.ts` uses `postToApple` over `apple.ts` (15-minute expiry, 40-minute cached provider JWT, 410 = gone).
+      See `iphone-app.md` under How it is built for APNs payload and headers.
   - `deviceFromRecord` reads a `PushDevice` row without `kind` as `'web'` (the Web app saves its devices that way).
   - A notification is logged (`markSent`, `NotificationLog`) only when at least one device of either kind got it, else the next run tries again;
     - one kind failing never stops the other;
