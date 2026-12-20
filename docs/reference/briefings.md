@@ -10,7 +10,8 @@
   - All (the default) is every briefing but the hero, so it isn't repeated; a category holds every briefing in it, the hero too, so it never looks empty while it has one; a pill's unread count leaves the hero out, so its dot (on pills not picked) only shows for unread briefings below the hero.
   - The picked pill's briefings show grouped by day (Today, Yesterday, "Mon, Oct 19"), with the category on rows only under All, or "No film briefings yet."; picking is in-memory, through `useBriefingTab`.
   - No strip or list with only one briefing (the hero shows it).
-  - `BriefingRow` in `src/components/BriefingParts.tsx` renders the preview. `.bf-snippet` in `src/index.css` limits it to one line.
+  - `BriefingRow` in `src/components/BriefingParts.tsx` renders the preview.
+    `.bf-snippet` in `src/index.css` limits it to one line.
   - Keep the local artwork in `src/components/BriefingCover.tsx` consistent with Radar.
   - Older records with no known category omit the artwork.
 - Phone feature (`BriefingHero` in `src/components/BriefingParts.tsx`): the newest unread briefing, else the newest (`featuredBriefing`).
@@ -42,8 +43,10 @@
 
 ## Storage, reader, feed and offline
 
-- Store both models in the database, not S3 (fields in `amplify/data/resource.ts`). Only `Briefing` metadata goes through the live list to stay under AppSync's 240 KB cap.
-  - Load `BriefingBody` separately by the same ID. Previews and offline prefetch can load it before opening (`src/lib/useBriefings.ts`).
+- Store both models in the database, not S3 (fields in `amplify/data/resource.ts`).
+  Only `Briefing` metadata goes through the live list to stay under AppSync's 240 KB cap.
+  - Load `BriefingBody` separately by the same ID.
+    Previews and offline prefetch can load it before opening (`src/lib/useBriefings.ts`).
   - DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
 - Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens).
   - `prepareBriefing` prefixes a trusted head/CSP before all agent HTML, with `<base target="_blank">`, a fragment-link handler and a `text-size-adjust: 100%` rule (`TEXT_SIZE`: iPhones enlarge a framed page's text in landscape and leave it enlarged back in portrait; the page's own styles can override it).
