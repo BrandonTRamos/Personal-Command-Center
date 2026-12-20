@@ -2,7 +2,9 @@
 
 **Status:** ready-for-agent
 
-Scoped 2026-12-20, as the follow-up to the pull request that added the `Checks` job and cut `AGENTS.md` to an index (#127). Three pieces of work, in this order, each its own pull request or set of pull requests: the formatter, the wider lint rules, the reference docs. Brandon agreed the test seams below before this was written. No tickets yet.
+Scoped 2026-12-20, as the follow-up to the pull request that added the `Checks` job and cut `AGENTS.md` to an index (#127). Three pieces of work, in this order, each its own pull request or set of pull requests: the formatter, the wider lint rules, the reference docs. Brandon agreed the test seams below before this was written.
+
+**Tickets:** ten, in `issues/`. 01 is the formatter; 02 to 04 are the lint rules, each blocked by the one before it except 04, which like 03 needs only 02; 05 and 06 break up long lines in the reference docs; 07 is the guard, after both; 08 to 10 prune, each after the line-breaking of its own files. 01, 05 and 06 can start at once.
 
 ## Problem Statement
 
