@@ -17,7 +17,9 @@
   - Header: "5 notes · 1 research ready" (`notesSummary` in `src/lib/notes.ts`: the unseen findings and answers from `newResearch`, "1 answer ready" when the one new thing is an answer, else "· 2 researching" for notes still waiting on research) and a + button
 - Quick capture (`.note-capture`, directly under the header on phone and desktop): a one-line "Jot a note or question…" box, a one-tap Research button (`aria-pressed`, check mark while on) and a + labelled Add that shows once something is typed.
   - Enter or Add checks it with `checkNote`, adds it through `api.add({ text, research })` with no title, clears the box, turns Research back off and keeps focus in the box for the next one, and goes back to All when the status chip that's on wouldn't show the new note (`filterForNewNote` in `src/lib/notes.ts`; a note added through +'s sheet does the same). + still opens the full sheet for a title or a longer note
-- Status filters (`.segmented.note-filters`, under quick capture on both layouts): single selection with counts, scrollable sideways. See `BUCKETS`, `noteBucket`, `noteFilterChips` and `matchesNoteFilter` in `src/lib/notes.ts` for labels and membership.
+- Status filters (`.segmented.note-filters`) sit under quick capture on both layouts.
+  They show counts, allow one selection and scroll sideways.
+  See `BUCKETS`, `noteBucket`, `noteFilterChips` and `matchesNoteFilter` in `src/lib/notes.ts` for labels and membership.
   - No strip while every note sits in one bucket.
   - Ready has a dot while findings or an answer haven't been opened (`highlight`, from `newResearch`).
   - Tapping the chip that's on, or All, goes back to All.
