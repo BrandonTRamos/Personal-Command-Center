@@ -35,4 +35,4 @@ Notes-only: merge with the skip-build message (Deploy section of `AGENTS.md`). N
 
 ## Comments
 
-- 2026-12-20 — PR #134. Net worth and House now link to separate Fidelity and maintenance guides. All four guides are indexed and under 15 KB.
+- 2026-12-20 — PR #134. Net worth and House now link to separate Fidelity and maintenance guides. All four guides are indexed and under 15 KB. Each non-merge pruning commit changed one file. Some files needed follow-up commits, and some merges resolved conflicts across files.
