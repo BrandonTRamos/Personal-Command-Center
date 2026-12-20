@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-20
 
+### Fixed
+- Dragging a task down into the last position on Today or the Tasks tab now swaps reliably instead of snapping back, including across rows of different heights. Rows now shift as soon as the dragged task passes the middle of a neighbor in either direction.
+
 ### Behind the scenes
 - Updated error messages to keep private web addresses and personal data out of them (#130).
 - Pull requests can’t merge if the startup instructions exceed 12 KB or a line in the reference notes exceeds 1,000 characters.

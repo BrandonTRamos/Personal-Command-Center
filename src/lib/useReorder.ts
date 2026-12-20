@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type TouchEvent } from 'react'
-import { dropIndex, moveItem, shiftFor } from './reorder'
+import { dragBounds, dropIndex, moveItem, shiftFor, type RowBox } from './reorder'
 
 const HOLD_MS = 400
 const SLOP = 8
@@ -13,7 +13,7 @@ type Drag = {
   startY: number
   listTop: number
   lastY: number
-  mids: number[]
+  boxes: RowBox[]
   height: number
   min: number
   max: number
@@ -54,7 +54,7 @@ export function useReorder(ids: string[], onReorder: (ids: string[]) => void, en
     if (!d || !list.current) return
     const top = list.current.getBoundingClientRect().top
     const dy = Math.max(d.min, Math.min(d.max, d.lastY - top - (d.startY - d.listTop)))
-    d.to = dropIndex(d.mids, d.from, d.mids[d.from] + dy)
+    d.to = dropIndex(d.boxes, d.from, dy)
     d.rows.forEach((el, i) => {
       if (i === d.from) {
         el.style.transform = `translateY(${dy}px) scale(1.02)`
@@ -86,7 +86,8 @@ export function useReorder(ids: string[], onReorder: (ids: string[]) => void, en
     if (at < 0 || !list.current || els.some((el) => !el) || !hold.current) return
     const listTop = list.current.getBoundingClientRect().top
     const rects = (els as HTMLElement[]).map((el) => el.getBoundingClientRect())
-    const mids = rects.map((r) => r.top - listTop + r.height / 2)
+    const boxes = rects.map((r) => ({ top: r.top - listTop, bottom: r.bottom - listTop }))
+    const { min, max } = dragBounds(boxes, at)
     drag.current = {
       id,
       from: at,
@@ -94,10 +95,10 @@ export function useReorder(ids: string[], onReorder: (ids: string[]) => void, en
       startY: hold.current.y,
       listTop,
       lastY: hold.current.y,
-      mids,
+      boxes,
       height: rects[at].height,
-      min: rects[0].top - listTop - (rects[at].top - listTop),
-      max: rects[rects.length - 1].bottom - listTop - (rects[at].bottom - listTop),
+      min,
+      max,
       rows: els as HTMLElement[],
     }
     hold.current = null
