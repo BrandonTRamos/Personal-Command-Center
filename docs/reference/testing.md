@@ -54,27 +54,34 @@
 - `src/lib/netWorthChart.test.ts` covers period changes, closing days and History start. Carry earlier Balances forward, avoid jumps for backdated Accounts and handle today or future starts.
 - `src/lib/netWorthSettings.test.ts` covers `saveNetWorthSettingsRow`, validation and empty charts. Distinguish default `2026-11-27` from cleared `null`.
 - `src/lib/netWorthClosed.test.ts` covers zero value and refused Balances from closing day, level rollovers, exemption from stale counts, name reuse and clashes on reopening.
-  - hiding amounts: dots for amounts, the change line, readout and gridlines, the remembered choice with blocked storage, the button's label;
-  - a Balance on a Closed Account; the swing check at its 25% and $1,000 edges, against the next later Balance, confirm, and no check with none, against zero or for Brandon),
-- the `record_balance` tool (the list with no amount anywhere in it, by id and by name, today by default, replaced, each refusal, no Account changes, the confirm path, its permission off by default),
-- the `get_net_worth` tool (totals reconciling with its Accounts, month-end history agreeing with the chart's points and leaving out days before the first Balance or configured `startDate` while carrying forward earlier Balances, today as a month end, the `months` refusals, changing nothing, a recording-only key refused it and a reading-only key unable to record;
-  - `holdings`: left out leaves the result unchanged and reads no Holdings, the newest counting set per open Account in order with nulls, records that no longer count and Closed Accounts left out, its refusals, no new permission, and no Fidelity account number in any `get_net_worth` or `record_balance` result)
-- and opt-in key permissions (left out of a key made without a list and the script's default), a stored key missing its permissions or expiry refused,
+- `src/lib/hideAmounts.test.ts` checks dots, change text, readout, gridlines, button labels and remembered choice with blocked storage.
+- `src/lib/netWorth.test.ts` checks swings at 25% and $1,000, fallback to the next later Balance and confirmation. Skip the check without a comparison, against zero or for Brandon.
+- `amplify/functions/mcp/server.test.ts` covers both tools and their separate, opt-in permissions.
+  - `record_balance` lists no amounts, accepts ID or name, defaults to today and leaves Accounts unchanged. Check replacement, confirmation and refusals including Closed Accounts.
+  - `get_net_worth` changes nothing. Reconcile Accounts and totals. Match month ends (including today) to chart points, carrying earlier Balances forward and excluding days before the first Balance or configured `startDate`. Check `months` refusals.
+  - Omitting `holdings` preserves the result and reads no Holdings. Check refusals, order, nulls and newest qualifying sets for open Accounts only. No extra permission. Neither tool returns Fidelity account numbers.
+- Check that default keys and the script omit opt-in permissions. See `amplify/functions/mcp/access.test.ts` for refusal of stored keys missing permissions or expiry.
 
 ### House, MCP, notes and orders
 
-- House job status (boundaries, labels) and `get_house` `within_days`,
-- the House screen's view (`houseView.test.ts`: the 14-day cutoff, later jobs and service history by month, vendor calls, job dates, booking and waiting labels, and Maintenance filter counts),
-- MCP protocol and tools (incl. add_note, the research tools with follow-up questions and answers, and the order tools),
-- notes (checks, order, labels, making a task, research state, queue and findings, follow-up questions: checks, queue, refusals and labels; the Notes screen's header line `notesSummary`, status buckets and chips `noteBucket`/`noteFilterChips`/`matchesNoteFilter`, the chip after adding a note `filterForNewNote`, card shapes `isDossierNote`/`layoutNotes`, `shortNoteDay` and `followUpCount`),
-- orders (checks and status words, grouping, arrival wording and lateness, tracking links, duplicates),
-- Home facts (checks, area spelling, duplicates, grouping, a Job's facts),
-- Vendors (checks, phone and email shape, duplicate names, order, call and email links, the removal message),
-- See `src/lib/maintenance.test.ts` and `src/lib/maintenanceMutation.test.ts` for waiting and both successor paths. Preserve waiting start. Follow-ups resurface even undated Jobs and trigger push. House Upcoming keeps them visible.
-- `src/lib/booking.test.ts` covers booking rules. Booked excludes waiting, even via row actions, and stays on Today when due. Booking ends waiting, clearing keeps the date, postponing clears booking and removing a Vendor preserves booking.
-- `src/lib/serviceDetails.test.ts` covers form rules. Complete in one write with the booked Vendor default. Preserve history after Vendor removal. Editing history must leave the open occurrence alone. Check Undo and clean successors.
-- `amplify/functions/mcp/house.test.ts` covers `book_house` (To book with waiting in one write, app changes clear agent attribution), `house_action` (details only on completion), `record_house_service` (partial edits, null clears, completed entries even on archived Jobs) and `save_vendor`. Check older keys with `get_house` and Vendors in `get_home_profile`.
-- See `src/lib/maintenanceMutation.test.ts` and `src/lib/maintenanceStore.test.ts` for usual Vendor inheritance with or without repeats, archived locks and removal. Clear only open occurrences, preserve concurrent changes and continue after a failed row.
+Check these areas too.
+
+- House Job status (boundaries, labels) and `get_house` `within_days`.
+- the House screen's view (`houseView.test.ts`: the 14-day cutoff, later jobs and service history by month, vendor calls, job dates, booking and waiting labels, and Maintenance filter counts).
+- MCP protocol and tools (incl. add_note, the research tools with follow-up questions and answers, and the order tools).
+- notes (checks, order, labels, making a task, research state, queue and findings, follow-up questions: checks, queue, refusals and labels; the Notes screen's header line `notesSummary`, status buckets and chips `noteBucket`/`noteFilterChips`/`matchesNoteFilter`, the chip after adding a note `filterForNewNote`, card shapes `isDossierNote`/`layoutNotes`, `shortNoteDay` and `followUpCount`).
+- orders (checks and status words, grouping, arrival wording and lateness, tracking links, duplicates).
+- Home facts (checks, area spelling, duplicates, grouping, a Job's facts).
+- Vendors (checks, phone and email shape, duplicate names, order, call and email links, the removal message).
+
+- `src/lib/maintenance.test.ts` checks successors and waiting. Waiting Jobs stay in House Maintenance under their due date, leave Tasks’ Upcoming and return to Today on follow-up even without a due date. See `amplify/functions/notify/plan.test.ts` for follow-up push.
+- `src/lib/booking.test.ts` checks row eligibility and Booker defaults. See `src/lib/serviceDetails.test.ts` for form rules.
+- `src/lib/maintenanceStore.test.ts` checks that edits preserve the waiting start. It also covers both successor paths and Undo.
+  - Booked ends waiting, blocks row waiting and stays on Today when due. Clear keeps the date. Postpone clears booking. Removing a Vendor preserves booking state and service history.
+  - Complete in one write with the booked Vendor default. Editing history leaves the open occurrence alone. Successors start without booking, waiting or Service details.
+  - Check usual Vendor inheritance with or without repeats, archived locks and removal. Clear only open occurrences, preserve concurrent changes and continue after a failed row. See `src/lib/maintenanceMutation.test.ts` for conditional writes.
+- `amplify/functions/mcp/house.test.ts` covers `book_house` (To book with waiting in one write, app changes clear agent attribution), `house_action` (details only on completion) and `record_house_service` (partial edits, null clears, completed entries even on archived Jobs).
+- `amplify/functions/mcp/server.test.ts` covers `save_vendor`, booking clearance in `postpone_house` and older keys reading Vendors in `get_home_profile` and usual Vendors in `get_house`.
 
 ### Notifications and sign-in
 
@@ -106,7 +113,7 @@
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
 - `npx tsx scripts/check-docs.ts` reports the first line that takes `AGENTS.md` past 12,000 UTF-8 bytes and every Markdown line over 1,000 Unicode code points under `docs/reference/`. Line endings count toward the index size only.
 - `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
-- See `deploy.md` for required pull request checks (`.github/workflows/ci.yml`) and `AGENTS.md` Deploy for the second test gate (`amplify.yml`).
+- See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Run from a demo checkout as described in `.scratch/radar-redesign/evidence/05/README.md`.
 - `npm run test:browser` checks hostile briefing markup and the real iframe under hosting CSP, including allowed interactivity/resources and blocked network/app access.
