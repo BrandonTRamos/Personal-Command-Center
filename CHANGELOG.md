@@ -7,6 +7,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-20
 
 ### Behind the scenes
+- Kept phone search ready to open the keyboard with one tap, even as the rest of the screen updates.
+- Reviewed when screens refresh and preserved how you drag tasks after a long press and where keyboard focus goes after you cancel or confirm a briefing deletion.
 - Local checks and pull requests now catch more likely mistakes and performance problems. A single warning stops the change from merging.
 - The code now follows one layout, checked automatically on every proposed change so edits are easier to review.
 - Every proposed change is now checked automatically before it can be merged: code style, the full test suite, type checks for the app and the backend, and the backend functions' Node.js version. A change that fails any of them can't be merged, so a broken change no longer reaches the main branch and stops a deploy.

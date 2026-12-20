@@ -194,7 +194,7 @@ function useBackendBriefings(): BriefingsApi {
       window.clearTimeout(resubscribe)
       document.removeEventListener('visibilitychange', refresh)
     }
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: restart the briefing feed on resume and retry
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed reconnects the feed after time away and attempt restarts failed subscriptions after backoff
   }, [resumed, session, attempt])
 
   useEffect(() => {

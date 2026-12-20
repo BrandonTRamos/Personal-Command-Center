@@ -154,7 +154,7 @@ export function Today(props: TodayProps) {
                 className="list home-list"
                 enabled
                 onReorder={onReorder}
-                // oxlint-disable-next-line react/no-unstable-nested-components -- to review: preserve Today row rendering during reorder
+                // oxlint-disable-next-line react/no-unstable-nested-components -- ReorderList invokes row as a callback. The mounted SwipeRow keeps its task ID key.
                 row={(t, reorder) => (
                   <SwipeRow
                     key={t.id}

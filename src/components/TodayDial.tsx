@@ -35,7 +35,7 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     motion.addEventListener('change', sync)
     return () => motion.removeEventListener('change', sync)
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: resync dial animations when contacts change
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- open changes the number of SVG contacts whose animations must start in sync with the beam
   }, [open])
 
   return (
@@ -75,7 +75,7 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
           <path d="M0 0H104" stroke="var(--sweep)" strokeWidth="1.8" />
         </g>
         {positions.slice(0, 1 + open).map(({ x, y, radius, hit }, i) => (
-          // oxlint-disable-next-line react/no-array-index-key -- to review: preserve dial contact animation identity
+          // oxlint-disable-next-line react/no-array-index-key -- Contacts occupy fixed slots. Changing the count only adds or drops trailing slots.
           <g key={i} transform={`translate(${x} ${y})`} style={{ '--hit': hit } as CSSProperties}>
             <circle r={radius * 2.8} fill="var(--glow)" opacity=".3" filter={`url(#${id}glow)`} />
             <circle className="dial-ring" r={radius * 2} />
