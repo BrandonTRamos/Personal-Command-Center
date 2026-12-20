@@ -41,7 +41,8 @@ function lambdaRuntime(node: IConstruct): { value: unknown; set(runtime: string)
   }
   if (CfnResource.isCfnResource(node) && node.cfnResourceType === 'AWS::Lambda::Function') {
     // A raw resource keeps the properties it was made with, unrendered.
-    const properties = (node as unknown as { _cfnProperties: { Runtime?: unknown } })._cfnProperties
+    // CDK names this protected property _cfnProperties. Brackets avoid a no-underscore-dangle warning.
+    const properties = (node as unknown as { _cfnProperties: { Runtime?: unknown } })['_cfnProperties']
     return { value: properties.Runtime, set: (runtime) => node.addPropertyOverride('Runtime', runtime) }
   }
   return undefined

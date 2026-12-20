@@ -31,6 +31,7 @@ export function HoldingsList({ heading, note, lines }: Props) {
       {note && <p className="field-hint holdings-note">{note}</p>}
       <ul className="holdings-list">
         {lines.map((h, i) => (
+          // oxlint-disable-next-line react/no-array-index-key -- to review: preserve position keys for displayed holdings
           <li key={i} className="holding">
             <span className="holding-text">
               <span className="holding-name">{h.name}</span>

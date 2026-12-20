@@ -154,6 +154,7 @@ export function Today(props: TodayProps) {
                 className="list home-list"
                 enabled
                 onReorder={onReorder}
+                // oxlint-disable-next-line react/no-unstable-nested-components -- to review: preserve Today row rendering during reorder
                 row={(t, reorder) => (
                   <SwipeRow
                     key={t.id}

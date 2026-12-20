@@ -64,7 +64,7 @@ export default defineConfig(({ mode, command }) => {
         define: {
           ...define,
           // Records this build's commit and whether it came from `main` for the iPhone build banner.
-          __IPHONE_BUILD__: JSON.stringify(readBuildInfo()),
+          IPHONE_BUILD_INFO: JSON.stringify(readBuildInfo()),
         },
         build: { outDir: 'dist-iphone', rolldownOptions },
       }

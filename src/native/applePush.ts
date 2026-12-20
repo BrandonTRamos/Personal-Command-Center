@@ -280,11 +280,11 @@ export async function markAppleDeviceSeen(
  */
 export async function recordAppleVisit(
   notifications: Pick<NativeNotifications, 'setBadge'>,
-  { visible, markSeen }: { visible: boolean; markSeen: () => Promise<void> },
+  visit: { visible: boolean; markSeen: () => Promise<void> },
 ): Promise<void> {
-  const clear = visible ? notifications.setBadge({ count: 0 }).catch(() => {}) : undefined
+  const clear = visit.visible ? notifications.setBadge({ count: 0 }).catch(() => {}) : undefined
   try {
-    await markSeen()
+    await visit.markSeen()
   } finally {
     await clear
   }

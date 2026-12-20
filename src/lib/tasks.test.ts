@@ -468,7 +468,7 @@ describe('afterDelete', () => {
 })
 
 describe('deleteTaskMessage', () => {
-  const now = new Date(2026, 10, 15, 10, 0) // Sun, Nov 15
+  const referenceTime = new Date(2026, 10, 15, 10, 0) // Sun, Nov 15
   const plants: Task = {
     id: 'w1',
     title: 'Water plants',
@@ -478,14 +478,14 @@ describe('deleteTaskMessage', () => {
     repeatFrom: 'due',
   }
   it('says a repeating task carries on, when, and how to stop it instead', () => {
-    expect(deleteTaskMessage(plants, now)).toBe(
+    expect(deleteTaskMessage(plants, referenceTime)).toBe(
       '“Water plants” will be removed, and the next one will come up on Sat, Nov 21. To stop it repeating, set Repeat to Never instead.',
     )
   })
   it('says a one-off task, or the last of a series, is gone for good', () => {
     const gone = "“Water plants” will be permanently removed. This can't be undone."
-    expect(deleteTaskMessage({ ...plants, repeat: undefined }, now)).toBe(gone)
-    expect(deleteTaskMessage({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, now)).toBe(gone)
+    expect(deleteTaskMessage({ ...plants, repeat: undefined }, referenceTime)).toBe(gone)
+    expect(deleteTaskMessage({ ...plants, repeat: 'FREQ=WEEKLY;COUNT=1' }, referenceTime)).toBe(gone)
   })
 })
 

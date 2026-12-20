@@ -315,6 +315,7 @@ function ReviewRow({
         </summary>
         <ul>
           {lines.map((h, i) => (
+            // oxlint-disable-next-line react/no-array-index-key -- to review: preserve position keys for imported holdings
             <li key={i}>
               <span className="fr-holding-text">
                 <span className="fr-holding-name">{h.name}</span>

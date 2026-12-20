@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "oxc"],
+  "categories": { "suspicious": "warn", "perf": "warn" },
   "rules": {
+    // The automatic JSX runtime needs no React import.
+    "react/react-in-jsx-scope": "off",
+    // Sequential operations such as dependent writes must finish in order.
+    "no-await-in-loop": "off",
+    // Copying React state in map keeps shared objects unchanged.
+    "oxc/no-map-spread": "off",
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   }

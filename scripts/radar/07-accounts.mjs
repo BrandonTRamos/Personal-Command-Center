@@ -5,7 +5,11 @@ import { clock, withDemo } from './demo.mjs'
 
 for (const version of process.argv.length > 2 ? process.argv.slice(2) : ['current', 'baseline']) {
   await withDemo(version, async (open) => {
-    const { page } = await open({ width: 390, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
+    const { page } = await open({
+      width: 390,
+      theme: 'light',
+      before: (tab) => tab.setDefaultTimeout(90000),
+    })
     const url = page.url()
     await page.close()
     const { stdout } = await promisify(execFile)(process.execPath, ['scripts/net-worth-browser-check.mjs'], {

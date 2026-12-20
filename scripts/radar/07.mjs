@@ -37,7 +37,11 @@ async function fits(page, width, targets) {
 
 async function layout(open) {
   for (const width of [390, 1216]) {
-    const { page } = await open({ width, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
+    const { page } = await open({
+      width,
+      theme: 'light',
+      before: (tab) => tab.setDefaultTimeout(90000),
+    })
     await visit(page, width, 'Net worth')
     await worthLayout(page)
     const mix = heading(page, 'Asset mix')
@@ -60,7 +64,11 @@ async function layout(open) {
   }
 
   for (const width of [390, 1216]) {
-    const { page } = await open({ width, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
+    const { page } = await open({
+      width,
+      theme: 'light',
+      before: (tab) => tab.setDefaultTimeout(90000),
+    })
     await visit(page, width, 'AWS')
     assert.equal(await heading(page, 'AWS').count(), 1, 'Full AWS title at both sizes')
     const sections = page.getByRole('group').filter({ has: heading(page, 'EC2 instances') })
@@ -209,9 +217,9 @@ async function emptyAndFailed(open) {
     width: 390,
     theme: 'dark',
     path: '?page=aws',
-    before: async (page) => {
-      page.setDefaultTimeout(90000)
-      await page.route(
+    before: async (tab) => {
+      tab.setDefaultTimeout(90000)
+      await tab.route(
         (url) => url.pathname === '/src/data/mockAws.ts' && !url.searchParams.has('stock'),
         (route) =>
           route.fulfill({
@@ -244,7 +252,11 @@ for (const version of ['baseline', 'current']) {
       console.log('Radar layouts and overflow checks passed')
     }
     for (const width of [390, 1216]) {
-      const { page } = await open({ width, theme: 'light', before: (page) => page.setDefaultTimeout(90000) })
+      const { page } = await open({
+        width,
+        theme: 'light',
+        before: (tab) => tab.setDefaultTimeout(90000),
+      })
       await privacy(page, width)
       console.log(version, width, 'amounts, periods, keyboard, theme, reload')
       const amounts = await dashboard(page, width)

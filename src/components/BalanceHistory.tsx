@@ -23,6 +23,7 @@ export function BalanceHistory({
   account,
   accounts,
   balances,
+  // oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the balance history fallback holdings array
   holdings = [],
   today,
   hidden = false,

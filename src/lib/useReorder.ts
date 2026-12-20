@@ -123,6 +123,7 @@ export function useReorder(ids: string[], onReorder: (ids: string[]) => void, en
     if (d.to !== d.from) onReorder(moveItem(ids, d.from, d.to))
   }
 
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: keep hold cancellation tied to unmount
   useEffect(() => () => cancelHold(), [])
 
   const endTouch = () => {

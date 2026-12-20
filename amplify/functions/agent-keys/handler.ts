@@ -1,3 +1,4 @@
+import { keyCreationCategory, keyCreationError } from '../../runtime/publicErrors'
 import {
   ConditionalCheckFailedException,
   DeleteItemCommand,
@@ -141,10 +142,10 @@ export const handler = async (event: ResolverEvent) => {
       try {
         return await create(agentName(event.arguments.agent), event.arguments.scopes)
       } catch (err) {
-        // Name problems go back to the app as written; anything else is logged without detail.
+        // Return validation errors as written. Log only an approved category for other failures.
         if (err instanceof KeyError || err instanceof ScopeError) throw err
-        console.error('createAgentKey failed', (err as Error).name)
-        throw new Error('The key could not be created. Try again.')
+        console.error('createAgentKey failed', keyCreationCategory(err))
+        throw keyCreationError()
       }
     case 'revokeAgentKey':
       if (!event.arguments.id) throw new Error('id is required')

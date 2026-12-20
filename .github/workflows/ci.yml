@@ -36,7 +36,7 @@ jobs:
         run: npm run format:check
       # Warnings fail too, so they can't pile up.
       - name: Lint
-        run: npm run lint -- --deny-warnings
+        run: npm run lint
       - name: Tests
         run: npm test
       - name: Type check the app

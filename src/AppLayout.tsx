@@ -171,6 +171,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
   }
 
   return (
+    // oxlint-disable-next-line react/jsx-no-constructed-context-values -- to review: preserve the phone search callback identity
     <SearchContext.Provider value={desktop ? null : openSearch}>
       <div className={desktop ? 'dt-app' : 'app'}>
         {desktop && (

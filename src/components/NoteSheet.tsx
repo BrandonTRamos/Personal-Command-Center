@@ -18,6 +18,7 @@ type Props = {
   onAsk?: (question: string) => void
 }
 
+// oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the note fallback follow-up array
 export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followUps = [], onAsk }: Props) {
   const now = useNow()
   const [title, setTitle] = useState(note?.title ?? '')

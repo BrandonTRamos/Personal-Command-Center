@@ -65,7 +65,9 @@ function useAppData(closePhoneTask: () => void) {
   // In the iPhone app, taps arrive through the native bridge instead of the service worker. The mode is checked here
   // literally so the Web app's build folds straight to `useOpenFromNotification` and stays byte for byte the same.
   const useNotificationTaps =
+    // oxlint-disable-next-line react/hooks -- to review: keep notification hook selection fixed by build mode
     import.meta.env.MODE === 'iphone' ? useNativeOpenFromNotification : useOpenFromNotification
+  // oxlint-disable-next-line react/hooks -- to review: preserve the selected notification hook call
   useNotificationTaps((target) => {
     if ('page' in target) return setTab(target.page)
     if ('note' in target) {

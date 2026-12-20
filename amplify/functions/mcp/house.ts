@@ -210,7 +210,7 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
   ])
   const title = string(input.title, 'title', true, 200)
   const area = string(input.area, 'area', true, 200)
-  const who = string(input.who, 'who', true, 200)
+  const maintenanceWho = string(input.who, 'who', true, 200)
   const frequency = string(input.frequency, 'frequency', true, 100)
   if (!frequencies.includes(frequency)) throw new HouseError(`frequency must be one of: ${frequencies.join(', ')}`)
   const id = crypto.randomUUID()
@@ -219,7 +219,7 @@ export async function createHouse(store: MaintenanceStore, input: Input, today: 
     maintenanceId: id,
     title,
     maintenanceArea: area,
-    maintenanceWho: who,
+    maintenanceWho,
     maintenanceFrequency: frequency,
     description: string(input.description, 'description'),
     notes: string(input.notes, 'notes'),

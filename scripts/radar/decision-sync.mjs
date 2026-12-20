@@ -87,7 +87,9 @@ const store = {
           ConditionExpression: 'attribute_not_exists(id)',
           Item: {
             ...Object.fromEntries(Object.entries(fields).map(([key, S]) => [key, { S }])),
-            choices: { L: choices.map(({ id, label }) => ({ M: { id: { S: id }, label: { S: label } } })) },
+            choices: {
+              L: choices.map(({ id: choiceId, label }) => ({ M: { id: { S: choiceId }, label: { S: label } } })),
+            },
           },
         }),
       )
@@ -177,19 +179,19 @@ async function signedIn(open, width) {
   sessions.set(token, payload.sub)
   const { page } = await open({
     width,
-    before: async (page) => {
-      await page.clock.setFixedTime(new Date())
-      await page.addInitScript((token) => {
+    before: async (tab) => {
+      await tab.clock.setFixedTime(new Date())
+      await tab.addInitScript((sessionToken) => {
         // Loopback-only namespaces may appear offline even with a reachable local server.
         Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
         const prefix = 'CognitoIdentityServiceProvider.fixture.'
         localStorage.setItem(prefix + 'LastAuthUser', 'example')
-        for (const name of ['accessToken', 'idToken']) localStorage.setItem(prefix + 'example.' + name, token)
+        for (const name of ['accessToken', 'idToken']) localStorage.setItem(prefix + 'example.' + name, sessionToken)
       }, token)
-      await page.route('**/graphql', (route) => serve(route, device))
+      await tab.route('**/graphql', (route) => serve(route, device))
       // Use synthesized model metadata and the real Amplify client for decisions.
       // Other screens use their normal demo data, without any service connections.
-      await page.route('**/src/lib/backend.ts', async (route) => {
+      await tab.route('**/src/lib/backend.ts', async (route) => {
         const response = await route.fetch()
         const config = {
           version: '1.4',
@@ -206,7 +208,7 @@ async function signedIn(open, width) {
           .replace(/const backendConfigured = .*?;/, 'const backendConfigured = false;')
         await route.fulfill({ response, body })
       })
-      await page.route(
+      await tab.route(
         /\/src\/(main\.tsx|lib\/use(Summaries|Decisions)\.ts|components\/SignOutButton\.tsx)$/,
         async (route) => {
           const response = await route.fetch()
@@ -214,7 +216,7 @@ async function signedIn(open, width) {
           await route.fulfill({ response, body })
         },
       )
-      await page.route('**/fixture.js', (route) =>
+      await tab.route('**/fixture.js', (route) =>
         route.fulfill({
           contentType: 'text/javascript',
           body: `
@@ -265,15 +267,15 @@ await withDemo('current', async (open) => {
   )
 
   async function show(name) {
-    const id = await post(name)
+    const postedId = await post(name)
     await both((d) => d.refresh())
     await both((d) => d.question(name).waitFor({ timeout: 5000 }))
-    return id
+    return postedId
   }
   const races = []
   for (const second of ['Afternoon', 'Dismiss']) {
     const name = 'Morning or ' + second + '?'
-    const id = await show(name)
+    const shownId = await show(name)
     const barrier = Promise.withResolvers()
     let waiting = 0
     phone.beforeWrite = desktop.beforeWrite = () => {
@@ -285,30 +287,30 @@ await withDemo('current', async (open) => {
     delete phone.beforeWrite
     delete desktop.beforeWrite
     assert.equal(waiting, 2)
-    const winner = await read(id)
+    const winner = await read(shownId)
     assert.ok(winner.status === 'answered' || (second === 'Dismiss' && winner.status === 'dismissed'))
     const state = await resolve({
       identity: { sub: 'owner', claims: { sub: 'owner' } },
-      arguments: { id, createdAt: (await list()).find((q) => q.id === id).createdAt },
+      arguments: { id: shownId, createdAt: (await list()).find((q) => q.id === shownId).createdAt },
     })
     assert.equal(state.revision, 1)
     races.push(state)
     if (state.answeredAt) assert.equal(winner.answeredAt, state.answeredAt)
     const label = winner.choiceLabel ?? 'dismissed'
     await both((d) => d.brief.getByRole('status').filter({ hasText: label }).waitFor())
-    assert.deepEqual(await read(id), winner)
+    assert.deepEqual(await read(shownId), winner)
     console.log(name, label, state.answeredAt ?? state.dismissedAt)
   }
   await both((d) => d.page.reload())
   await both((d) => d.brief.getByText(/3 done/).waitFor())
   for (const winner of races) {
-    const { id, createdAt } = winner
+    const { id: winnerId, createdAt } = winner
     const reloaded = await decisionHandler(
       db,
       TableName,
     )({
       identity: { sub: 'owner', claims: { sub: 'owner' } },
-      arguments: { id, createdAt },
+      arguments: { id: winnerId, createdAt },
     })
     assert.deepEqual(reloaded, winner)
   }
@@ -344,9 +346,9 @@ await withDemo('current', async (open) => {
   const offline = 'Leave at the door?'
   const offlineId = await show(offline)
   const network = (online) =>
-    phone.page.evaluate((online) => {
-      Object.defineProperty(navigator, 'onLine', { configurable: true, value: online })
-      window.dispatchEvent(new Event(online ? 'online' : 'offline'))
+    phone.page.evaluate((isOnline) => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: isOnline })
+      window.dispatchEvent(new Event(isOnline ? 'online' : 'offline'))
     }, online)
   await network(false)
   await phone
@@ -399,7 +401,7 @@ await withDemo('current', async (open) => {
   await phone.page.reload()
   await uncertain('Dismissal').waitFor()
   assert.equal(await uncertain('Answer').count(), 0)
-  for (const id of [secondId, urgentId]) assert.equal(writes.filter((w) => w === id).length, 1)
+  for (const questionId of [secondId, urgentId]) assert.equal(writes.filter((w) => w === questionId).length, 1)
   console.log('Independent saving, two unconfirmed results across reload, urgent answer and selective recovery')
   phone.unreachable.clear()
   await phone.refresh()
@@ -414,14 +416,14 @@ await withDemo('current', async (open) => {
   const last = 'Collect tomorrow?'
   await show(last)
   await both(async (d) => {
-    const hold = Promise.withResolvers()
-    const saving = Promise.withResolvers()
+    const holdWrite = Promise.withResolvers()
+    const writeStarted = Promise.withResolvers()
     d.beforeWrite = () => {
-      saving.resolve()
-      return hold.promise
+      writeStarted.resolve()
+      return holdWrite.promise
     }
     await d.tap(last, 'Morning')
-    await saving.promise
+    await writeStarted.promise
     if (d === phone) {
       await d.page.getByRole('button', { name: 'Settings', exact: true }).click()
       await d.page.getByRole('button', { name: 'Sign out', exact: true }).click()
@@ -433,7 +435,7 @@ await withDemo('current', async (open) => {
       })
     }
     await d.brief.waitFor({ state: 'detached' })
-    hold.resolve()
+    holdWrite.resolve()
     await d.page.waitForTimeout(900)
     assert.deepEqual(
       await d.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('cc-data-decision'))),

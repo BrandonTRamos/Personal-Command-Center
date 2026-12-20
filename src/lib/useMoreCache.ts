@@ -60,6 +60,7 @@ export function useMoreCache(active: boolean, today: string): MoreCache {
     return () => {
       live = false
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: refresh demo data each day
   }, [today])
   return demo ?? read.cache
 }

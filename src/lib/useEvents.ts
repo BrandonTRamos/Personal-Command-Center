@@ -58,6 +58,7 @@ function useBackendSync(): SyncState {
       error: (err) => console.error('Sync status subscription failed', err),
     })
     return () => sub.unsubscribe()
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: reload calendar events on resume
   }, [resumed])
   return state
 }

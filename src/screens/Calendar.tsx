@@ -89,17 +89,19 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
   const byDate = useMemo(() => groupBy(events, (e) => e.date), [events])
   const { allTimedCount, dayEvents, allDay, timed, slots, gaps, total } = useMemo(() => {
     const rows = byDate.get(selectedKey) ?? []
-    const dayEvents = rows.filter((e) => matchesCalendarFilter(e, calendarFilter)).sort((a, b) => a.start - b.start)
-    const allDay = dayEvents.filter((e) => e.allDay),
-      timed = dayEvents.filter((e) => !e.allDay)
+    const filteredEvents = rows
+      .filter((e) => matchesCalendarFilter(e, calendarFilter))
+      .sort((a, b) => a.start - b.start)
+    const allDayEvents = filteredEvents.filter((e) => e.allDay),
+      timedEvents = filteredEvents.filter((e) => !e.allDay)
     return {
       total: rows.length,
       allTimedCount: rows.filter((e) => !e.allDay).length,
-      dayEvents,
-      allDay,
-      timed,
-      slots: layoutDay(timed),
-      gaps: freeGaps(timed),
+      dayEvents: filteredEvents,
+      allDay: allDayEvents,
+      timed: timedEvents,
+      slots: layoutDay(timedEvents),
+      gaps: freeGaps(timedEvents),
     }
   }, [byDate, selectedKey, calendarFilter])
   const hiddenByFilter = calendarFilter !== null && total > 0 && !dayEvents.length
@@ -138,6 +140,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
       screenRef.current.scrollTo({
         top: timelineScrollTop(screenRef.current, gridRef.current, headRef.current, target.current, 12),
       })
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: scroll on day or event count changes only
   }, [scrollKey])
 
   useEffect(() => {
@@ -169,6 +172,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
       window.removeEventListener('resize', measure)
       ro?.disconnect()
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: remeasure the now indicator after timeline changes
   }, [isToday, nowAt, scrollKey])
 
   const backToNow = () => {

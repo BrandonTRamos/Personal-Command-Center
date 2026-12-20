@@ -35,5 +35,6 @@ export function useTickAt(at: number, now: Date) {
     if (!Number.isFinite(at)) return
     const alarm = window.setTimeout(tick, Math.max(0, at - Date.now()))
     return () => window.clearTimeout(alarm)
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: reschedule the alarm after clock changes
   }, [at, now])
 }

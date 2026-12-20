@@ -317,6 +317,7 @@ function useBackendSource(vendors: () => Vendor[]): TaskSource {
       closed = true
       subs.forEach((s) => s.unsubscribe())
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: refresh tasks on resume
   }, [show, resumed])
 
   const [wantCompleted, setWantCompleted] = useState(false)

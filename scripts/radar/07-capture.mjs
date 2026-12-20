@@ -12,7 +12,7 @@ for (const source of process.argv.length > 2 ? process.argv.slice(2) : ['prototy
           const { page, surface } = await open({
             width,
             theme,
-            before: (page) => page.setDefaultTimeout(90000),
+            before: (tab) => tab.setDefaultTimeout(90000),
             prototype: source === 'prototype' ? name : undefined,
           })
           const capture = async (state) => {
