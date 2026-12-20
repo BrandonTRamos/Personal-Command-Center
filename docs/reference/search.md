@@ -17,10 +17,13 @@
   - With nothing typed it lists the pages to go to (`PAGES`).
   - Net worth is there as a page only: its Accounts and amounts are never searched.
 - `searchAll`: every word must appear (accents, case and curly quotes ignored, `normalize`; a one-letter word only at a word start); per result `matchRank` (title word starts, then title, then other text).
-  - See `sections` in `src/lib/search.ts` for groups and indexed fields. Groups with a title match come first. Show 5 each with Show all (`SECTION_LIMIT`).
+  - See `sections` in `src/lib/search.ts` for groups and indexed fields.
+    Groups with a title match come first.
+    Show 5 each with Show all (`SECTION_LIMIT`).
   - Tasks: ordinary tasks (`searchText` in `tasks.ts`, as the Tasks search), open by due date then completed; meta = category + `taskMeta`, red when overdue.
   - Events: one per series (`seriesKey`; each holiday is its own, one across years), its next occurrence else its latest; "Today · 2:00 – 2:45 PM · Work".
-  - Notes fall back to the first line for untitled notes. Findings are searchable.
+  - Notes fall back to the first line for untitled notes.
+    Findings are searchable.
   - Orders: outstanding first, `orderTiming` red when late.
   - House: one per job (open occurrence, else latest record).
 - Picking: a page goes there (Settings opens the Settings sheet); a task or house job opens its task/maintenance sheet; an event opens `EventSheet`; a briefing opens the reader (desktop: the Briefings page); a note goes to Notes and opens there through `openNoteId`, the same path as a "Research ready" notification; an order goes to Orders and opens its sheet (`open` prop: opened once the list is ready, on the Done view for a done order; any other navigation clears it).
