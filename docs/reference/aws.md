@@ -8,7 +8,8 @@
   - Counts and summaries stay visible while collapsed.
 - On the phone it opens full screen from More > AWS dashboard (Back returns to More); on desktop AWS is the last destination in the rail, directly after Net worth (`TABS` in `src/components/tabs.ts`).
   - Settings holds appearance, notifications, agent keys and sign-out.
-- EC2 covers every region of this account, running first. See `LiveStatus`, `Instances` and `InstanceCard` in `src/screens/Aws.tsx` for live status and row fields (Name tag falls back to ID).
+- EC2 covers every region of this account, running first.
+  See `LiveStatus`, `Instances` and `InstanceCard` in `src/screens/Aws.tsx` for live status and row fields (Name tag falls back to ID).
   - `InstanceHealth` in `src/components/InstanceSheet.tsx` handles the two running checks and uptime, including stops from the app.
   - Tap for details in that file (bottom sheet on phone, dialog on desktop), including Elastic IP, Auto Scaling group, last app action and the EC2 console link.
 - Apps (between EC2 and Costs; on desktop under EC2 in the left column): a section with its own "Live · checked" line (`check.appsError`) and an "Amplify" label over one row per Amplify app (every region):
@@ -16,7 +17,10 @@
   - `commitTitle` shortens GitHub merge commits and identifies manual deploys.
   - Deploying apps first, then by latest deploy.
   - The production branch is Amplify's production branch, else the one staged PRODUCTION, else `main`, else the only branch (`productionBranchOf`)
-- Tap an app for `src/components/AppSheet.tsx` (sheet/dialog like the instance one). See `appUrl` and `repoLink` in `src/lib/amplifyApps.ts` for links. Keep the web address on one line with an ellipsis. Show the last 5 production deploys and each other branch's latest deploy, hiding that section if empty.
+- Tap an app for `src/components/AppSheet.tsx` (sheet/dialog like the instance one).
+  See `appUrl` and `repoLink` in `src/lib/amplifyApps.ts` for links.
+  Keep the web address on one line with an ellipsis.
+  Show the last 5 production deploys and each other branch's latest deploy, hiding that section if empty.
   - Read-only: no redeploy/cancel, no build logs.
   - A failed build is pushed (see Failed builds in `notifications.md`).
   - Logic: `src/lib/amplifyApps.ts`
