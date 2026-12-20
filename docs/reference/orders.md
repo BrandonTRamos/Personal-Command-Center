@@ -16,12 +16,18 @@
   - Opening a card still goes straight to the edit sheet.
 - On the way: four tiles (Out for delivery, Delayed, Shipped, Ordered, with counts) that filter to one status when tapped; then a group per status in that order, each soonest first, undated last (`outstandingGroups`).
   - Done: arrived, returned and cancelled, most recent first (`doneOrders`)
-- See `src/screens/Orders.tsx` for card fields and `orderTiming` in `src/lib/orders.ts` for arrival wording. Out for delivery means arriving today. A missed date or window end turns the timing red.
+- See `src/screens/Orders.tsx` for card fields and `orderTiming` in `src/lib/orders.ts` for arrival wording.
+  Out for delivery means arriving today.
+  A missed date or window end turns the timing red.
   - Footer: Track (the tracking link, else one built for UPS, USPS, FedEx and DHL from the tracking number, `trackingHref`; else View order with the order link) and Mark arrived (outstanding only; Undo for 8 seconds puts back the old status and its time)
 - On the phone, swipe left on an order in Done (arrived, returned or cancelled) to reveal Delete and open the existing confirmation sheet; Cancel keeps it.
   - Outstanding orders and desktop cards have no swipe action.
   - Uses `SwipeRow` in `src/screens/Orders.tsx`.
-- Tap to edit in `src/components/OrderSheet.tsx` (`OrderSheet`). Latest requires Arrives. Equal dates mean no window. Confirm Delete. + opens it empty.
+- Tap to edit in `src/components/OrderSheet.tsx` (`OrderSheet`).
+  Latest requires Arrives.
+  Equal dates mean no window.
+  Confirm Delete.
+  `+` opens an empty sheet.
   - Rules (`checkOrder` in `src/lib/orders.ts`, shared with the MCP tools): item required (max 200), links http(s), dates `YYYY-MM-DD`, loose status words accepted (`cleanStatus`: delivered → arrived, canceled → cancelled, in transit → shipped).
   - A status change stamps `statusAt`
 - Live list saved on the device (`dataCache` part `orders`), changes shown at once (`useOptimisticList`, `src/lib/useOrders.ts`; Mark arrived writes only status, statusAt and statusBy so it can't overwrite an agent's update).
