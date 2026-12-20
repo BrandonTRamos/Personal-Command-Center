@@ -5,7 +5,8 @@
 
 ## How it is built
 
-- Capacitor 8 (`ios/`), iPhone only, iOS 27+, portrait. See `capacitor.config.json` for app name and bundle ID.
+- The Capacitor 8 app (`ios/`) runs only on iPhone in portrait on iOS 27+.
+  See `capacitor.config.json` for app name and bundle ID.
   - `npm run build:iphone` (`vite build --mode iphone`, into `dist-iphone`, git-ignored) bundles the web code without the service worker, the home-screen pieces (manifest, icons) and the Refresh banner, with the live content security policy as a `<meta>` tag (`scripts/iphone/page.ts`, from `customHttp.yml`); `npm run sync:iphone` also copies it into `ios/` (works on Linux; commit `ios/App/CapApp-SPM/Package.swift` when it changes).
   - The Web app's build stays byte for byte the same: code that differs between the two builds tests `import.meta.env.MODE !== 'iphone'` written out where it's used (a shared constant changed the web files).
   - Notifications reach the iPhone app through Apple's push service (ticket 07), taps route to their screens and opening/returning clears the icon badge and records `seenAt` (ticket 08), and registration upkeep and sign-out cleanup are in place (ticket 09); on-device sign-off is ticket 12 in `.scratch/iphone-app/`.
