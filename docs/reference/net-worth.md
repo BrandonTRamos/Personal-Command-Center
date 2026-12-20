@@ -8,11 +8,17 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 
 - What Brandon owns minus what's owed.
 - Phone: Back to More and Search share a slim row (`.nw-top-bar`) above the title, so the title row has room for its three 44px buttons (6px apart) without "Net worth" wrapping at 375px.
-- See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for card contents and responsive order. Import stays available even without Accounts. Keep the 34px phone / 40px desktop figure and at least 44px period targets (`PERIODS[].shortLabel`, announced by `label`).
-- Keep Asset mix percentages and the Debt ratio visible when masked (`debtRatioLabel` in `src/lib/netWorth.ts`, only when both totals are positive). With no Accounts, put `importNote` under the empty state.
+- See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for card contents and responsive order.
+  Import stays available even without Accounts.
+  Keep the 34px phone / 40px desktop figure and at least 44px period targets (`PERIODS[].shortLabel`, announced by `label`).
+- Keep Asset mix percentages and the Debt ratio visible when masked (`debtRatioLabel` in `src/lib/netWorth.ts`, only when both totals are positive).
+  With no Accounts, put `importNote` under the empty state.
 - With the reminder declined, Retirement and its first Account must fit above the tab bar at 390×844.
-- See `KINDS` in `src/lib/netWorth.ts` for group order and `AccountRowButton` for rows by name. Keep the monthly change right-aligned below the Balance (`.nw-row-figures`, `accountMonthlyDelta` / `formatAccountDelta`). Compare today's Balance with the one in force a month ago (`monthsBefore` in `src/lib/dates.ts`, shared with `periodStart`).
-- Green (`--nw-good`) when it's good news, an Asset up or a Debt paid down, red when not, muted when flat; none for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan).
+- See `KINDS` in `src/lib/netWorth.ts` for group order and `AccountRowButton` for rows by name.
+  Keep the monthly change right-aligned below the Balance (`.nw-row-figures`, `accountMonthlyDelta` / `formatAccountDelta`).
+  Compare today's Balance with the one in force a month ago (`monthsBefore` in `src/lib/dates.ts`, shared with `periodStart`).
+- Use green (`--nw-good`) for an Asset increase or Debt reduction, red for the reverse and muted text for no change.
+  Omit the delta for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan).
 - Amounts show cents only when there are some (`formatMoney`), and totals keep theirs, so the figure, tiles and subtotals always add up exactly.
 - Dollar amounts appear only on this page: not on Today, in search results or in notifications
 - Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button beside `+` swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("▲ •••• (+1.5%) · since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
@@ -26,7 +32,12 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 
 ## Accounts and Balance history
 
-- Tap `+` to open `AccountSheet`. See `src/components/AccountSheet.tsx` for add and edit fields. Only write the Account when `accountChanged`. Initial Balance optional, date defaults to today, never future. Rhythm follows Kind until explicitly picked (Property starts at 6 months).
+- Tap `+` to open `AccountSheet`.
+  See `src/components/AccountSheet.tsx` for add and edit fields.
+  Only write the Account when `accountChanged`.
+  The initial Balance is optional.
+  Its date defaults to today and cannot be in the future.
+  Rhythm follows Kind until explicitly picked (Property starts at 6 months).
 - A Balance on a day that already has one says "This replaces the Oct 1 balance of $X." first.
 - Changing the Kind says first that its whole history moves to the other group, and across Assets and Debts that past Net worth changes (`kindChangeWarning`; Save becomes "Move and save").
 - Balance history (`src/components/BalanceHistory.tsx`, in the Account sheet): the Account's Balances newest first (`balanceHistory`), the 5 newest then "Show all N balances": date, who recorded it ("You" or the agent, `recordedBy`) and the amount.
@@ -36,13 +47,16 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 ## Chart
 
 - Chart (`src/components/NetWorthChart.tsx`, inline SVG, no chart library; rules in `src/lib/netWorthChart.ts`, pure, tested): 100px tall on the phone, 114px on desktop.
-- See the SVG gradient and marker in `NetWorthChart` and gutter labels in `axisMoney`. Match `tone` to direction, using text colour for flat or hidden.
+- See the SVG gradient and marker in `NetWorthChart` and gutter labels in `axisMoney`.
+  Match `tone` to direction, using text colour for flat or hidden.
 - Points (`netWorthChart`): the start of the period, each day a Balance was recorded in it and today, each Net worth on that day (`netWorthHistory`, one pass over the ordered Balances using the same totals as `netWorthOn`), joined by straight lines and placed by date (`chartGeometry`).
 - Periods (`PERIODS`): 3 months, 1 year (default, `DEFAULT_PERIOD`) and All; `periodStart` goes back 3 or 12 months clamped to a shorter month's end.
 - No period starts before the first Balance or before the configured History start date (`historyStart`; with a shorter history 1 year and All match, and the line doesn't climb from $0); Balances recorded earlier than the start date still carry forward into it via `netWorthHistory`; "All" starts there; Balances of a deleted Account are ignored.
 - Touching and dragging sideways (up-and-down still scrolls, `touch-action: pan-y`) or hovering reads the nearest point in place of the change line just above the chart ("Tue, Nov 24 · $812,400", `nearestPoint`/`pointLabel`; it covers that line rather than taking a row of its own), with a crosshair; arrow keys step through the points.
 - With nothing before today (or a start date on/after today) it degrades to a single point and shows `chartEmptyMessage` instead.
-- Change line (`netWorthChange` / `heroChange`): see `data-dir` in `src/networth.css`. Deepen Light green towards text colour for contrast at 13px. Keep the arrows `aria-hidden` and give screen readers `changeLine` words via `sr-only`, including hidden status instead of dots.
+- Change line (`netWorthChange` / `heroChange`): see `data-dir` in `src/networth.css`.
+  Deepen Light green towards text colour for contrast at 13px.
+  Keep the arrows `aria-hidden` and give screen readers `changeLine` words via `sr-only`, including hidden status instead of dots.
   - no percentage when the starting figure is zero or negative; the year when the start isn't this year.
 - History start date (`src/lib/netWorthSettings.ts`, pure, tested; `src/components/NetWorthStartDateSheet.tsx`): stored in the single shared `NetWorthSettings` row (`id = "default"`), defaulting to `DEFAULT_NET_WORTH_START_DATE` (`2026-11-27`) when no row exists yet so history begins once all accounts were entered;
   - a "History starts" row at the bottom of the figure card (`startDateLabel`: "Nov 27" or "First balance") opens the sheet to pick any real day up to today (`checkStartDate`) or clear it back to the first Balance (`null`, written via `saveNetWorthSettingsRow` / `writeEither` through `useOptimisticList` and cached in `dataCache` part `netWorthSettings`);
@@ -58,7 +72,11 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Out of date (`freshness` in `netWorth.ts`): an Account whose latest Balance is more than 35, 100, 190 or 380 days old for a rhythm of 1, 3, 6 or 12 months (`rhythmOf`: its `updateEvery`, else `defaultRhythm`, monthly or 6 months for Property).
 - It still counts toward Net worth at that Balance.
 - Its row shows a clock marker with "Out of date · Updated Sep 1" on a line of its own under where it's held, so it's never cut off on the phone (only a long agent name after it is shortened) (`accountStatus`; an Account with no Balance yet gets the marker with "No balance yet");
-- `staleBanner` in `netWorth.ts` names one Account with age or missing Balance, otherwise gives a count. `staleAge` switches from days to months at 45 days and years at one year. Keep `.nw-needs-update` full width, at least 44px, with text and clock alongside colour. Wrap long names without breaking the clock or Update action. Dim on press.
+- `staleBanner` in `netWorth.ts` names one Account with age or missing Balance, otherwise gives a count.
+  `staleAge` switches from days to months at 45 days and years at one year.
+  Keep `.nw-needs-update` full width, at least 44px, with text and clock alongside colour.
+  Wrap long names without breaking the clock or Update action.
+  Dim on press.
 - Tapping it opens that Account's sheet, or with several the one to do first: no Balance yet, then the oldest Balance, then by Kind and name.
 - Recording a Balance moves it on to the next one, and it goes once none need updating (nothing shows when none do).
 - A Closed Account is never Out of date (`freshness` 'closed') or counted
@@ -75,7 +93,8 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 ## Demo and browser checks
 
 - See `mockNetWorth` in `src/data/mockNetWorth.ts` for the ten Accounts and 12 months, including agent attribution, a stale loan and a mid-month closure.
-- Run `node scripts/net-worth-browser-check.mjs` against `VITE_DEMO=1 npm run dev` (`NET_WORTH_TEST_URL`). That script owns the scenarios, including 375 and 390px alignment, blocked storage, Fidelity review and Holdings in both themes on phone and desktop.
+- Run `node scripts/net-worth-browser-check.mjs` against `VITE_DEMO=1 npm run dev` (`NET_WORTH_TEST_URL`).
+  That script owns the scenarios, including 375 and 390px alignment, blocked storage, Fidelity review and Holdings in both themes on phone and desktop.
 
 ## Agent access and Closed Accounts
 
@@ -85,7 +104,8 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - The sheet's Close account… opens a Closing date (today unless changed) with Close account / Keep it open; `checkClose` refuses a future day and one on or before a Balance the Account has ("… has a balance on Nov 1. Close it after its last balance, or delete that balance first.").
 - A Closed Account's sheet says "Closed Oct 15. It counts as nothing from then on…", offers "Add an earlier balance" with its Date starting on (and capped at) the day before it closed, and Reopen account (`checkReopen`: refused with a plain message while another open Account has its name).
 - Close and Reopen are saved at once and write only `closedOn` (`setClosed` in `useNetWorth`).
-- See `closedAccounts` and `closedLine` for the collapsed Closed list. Most recent closure first, no amount.
+- See `closedAccounts` and `closedLine` for the collapsed Closed list.
+  List closures newest first and omit amounts.
 - Delete account (every Account's sheet) asks first (`ConfirmDeleteSheet`, `deleteAccountMessage`: "Old 401k and its 12 balances will be deleted. Your Net worth chart will change on every day they counted…", counting days of Holdings too), then `deleteAccount` deletes the Account row and, once that has saved, its Balances, Holdings and Fidelity link (a failed delete puts the Account back with the red message)
 - Agents with the `get_net_worth` permission (also off by default) read the figures in one call: Net worth today, Assets, Debts, totals by Kind, each open Account with its Balance, date, who recorded it and Out of date, the Closed Accounts and month-end history, and on request each open Account's newest Holdings (see `mcp.md`).
 - It's the only way an agent sees an amount, so Settings labels it "Read net worth figures and holdings" beside "Record net worth balances (no amounts shown)"
