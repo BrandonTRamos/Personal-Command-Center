@@ -13,6 +13,7 @@ export function Linkify({ text }: { text: string }) {
       {splitLinks(text).map((part, i) =>
         part.href ? (
           <a
+            // oxlint-disable-next-line react/no-array-index-key -- to review: preserve link identity for repeated URLs
             key={i}
             className="inline-link"
             {...linkAttrs(part.href, isAppleMobile())}
@@ -21,6 +22,7 @@ export function Linkify({ text }: { text: string }) {
             {part.text}
           </a>
         ) : (
+          // oxlint-disable-next-line react/no-array-index-key -- to review: preserve fragment identity for repeated text
           <Fragment key={i}>{part.text}</Fragment>
         ),
       )}

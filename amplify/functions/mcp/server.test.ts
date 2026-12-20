@@ -425,7 +425,7 @@ describe('decisions in Your brief', () => {
         [choices[0], { id: 'b', label: 3 }],
         [choices[0], { id: 'b', label: 'x'.repeat(61) }],
         [choices[0], { ...choices[1], selected: true }],
-      ].map((choices) => ({ ...decision, choices })),
+      ].map((invalidChoices) => ({ ...decision, choices: invalidChoices })),
       { ...decision, snoozedUntil: '2026-10-21T14:00:00.000Z' },
       { ...decision, status: 'snoozed' },
       { ...decision, choice_id: 'fri' },
@@ -450,9 +450,9 @@ describe('decisions in Your brief', () => {
     '2026-10-20T11:59:59-04:00',
     '2026-10-27T16:00:00.001Z',
   ])('refuses an invalid or out-of-window deadline %j', async (expires_at) => {
-    const post = tool('add_summary', { ...question, decision: { ...decision, expires_at } })
+    const submission = tool('add_summary', { ...question, decision: { ...decision, expires_at } })
     await vi.runAllTimersAsync()
-    expect((await post).error).toMatch(/expires_at/)
+    expect((await submission).error).toMatch(/expires_at/)
     expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
   })
 
@@ -2593,7 +2593,7 @@ describe('get_net_worth', () => {
 
     it('says Holdings are as of their day, not live prices', async () => {
       const tools = JSON.parse((await post(rpc('tools/list'))).body).result.tools
-      const t = tools.find((t: { name: string }) => t.name === 'get_net_worth')
+      const t = tools.find((candidate: { name: string }) => candidate.name === 'get_net_worth')
       expect(t.description).toMatch(/as of the day/i)
       expect(t.description).toMatch(/not live prices/i)
       expect(t.inputSchema.properties.holdings.type).toBe('boolean')

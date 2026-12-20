@@ -46,6 +46,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, deleting, onDelete
   const confirming = useRef<string | null>(null)
   useLayoutEffect(() => {
     current.current?.scrollIntoView({ block: 'nearest' })
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: scroll the selected briefing into view
   }, [selected?.id])
   useLayoutEffect(() => {
     if (deleting) confirming.current = selected?.id ?? null
@@ -54,6 +55,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, deleting, onDelete
       target?.focus()
       confirming.current = null
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: preserve focus restoration after deletion confirmation
   }, [deleting, selected?.id])
 
   return (

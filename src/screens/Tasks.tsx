@@ -248,6 +248,7 @@ export function Tasks({
               className="task-list"
               enabled={filter === 'upcoming' && quickFilter === null}
               onReorder={onReorder}
+              // oxlint-disable-next-line react/no-unstable-nested-components -- to review: preserve task row rendering during reorder
               row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}

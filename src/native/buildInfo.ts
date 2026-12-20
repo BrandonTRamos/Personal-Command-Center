@@ -4,9 +4,9 @@ export interface BuildInfo {
 }
 
 /** Replaced at build time in `vite.config.ts` for `mode === 'iphone'` only. */
-declare const __IPHONE_BUILD__: BuildInfo | undefined
+declare const IPHONE_BUILD_INFO: BuildInfo | undefined
 
 /** The commit this iPhone build came from, and whether it was built from `main`. */
 export function currentBuild(): BuildInfo {
-  return typeof __IPHONE_BUILD__ === 'undefined' ? { commit: '', fromMain: false } : __IPHONE_BUILD__
+  return typeof IPHONE_BUILD_INFO === 'undefined' ? { commit: '', fromMain: false } : IPHONE_BUILD_INFO
 }

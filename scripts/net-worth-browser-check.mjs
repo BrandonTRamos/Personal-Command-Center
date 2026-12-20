@@ -716,12 +716,12 @@ for (const scheme of ['light', 'dark']) {
 
       // A backdated Balance: a future day is refused; an earlier one goes into the history, newest first, as Brandon's,
       // and "All" now starts there.
-      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      const futureDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
       const longAgo = new Date(now.getFullYear() - 2, now.getMonth(), 15)
       await page.locator('.nw-row').filter({ hasText: 'Checking' }).first().click()
       sheet = page.getByRole('dialog', { name: 'Checking' })
       await sheet.getByLabel('Update balance').fill('3,000')
-      await sheet.getByLabel('Date', { exact: true }).fill(iso(tomorrow))
+      await sheet.getByLabel('Date', { exact: true }).fill(iso(futureDate))
       await sheet.getByText('A balance can’t be dated in the future.').waitFor()
       await sheet.getByLabel('Date', { exact: true }).fill(iso(longAgo))
       await sheet.getByRole('button', { name: 'Save' }).click()

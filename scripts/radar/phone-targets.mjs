@@ -5,11 +5,11 @@ import { withDemo } from './demo.mjs'
 const button = (root, name) => root.getByRole('button', { name, exact: true })
 
 async function hitSquare(control, label, inset = 0) {
-  const miss = await control.evaluate((el, inset) => {
+  const miss = await control.evaluate((el, edgeInset) => {
     const box = el.getBoundingClientRect()
     const left = box.x + box.width / 2 - 22
     const top = box.y + box.height / 2 - 22
-    if (top < inset) return { top, inset }
+    if (top < edgeInset) return { top, inset: edgeInset }
     for (let x = left + 0.5; x < left + 44; x++) {
       for (let y = top + 0.5; y < top + 44; y++) {
         const hit = document.elementFromPoint(x, y)

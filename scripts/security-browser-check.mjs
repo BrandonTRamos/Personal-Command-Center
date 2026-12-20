@@ -84,8 +84,8 @@ try {
     `<template><head></head></template>${probe}<p>Template trick</p>`,
   ]
   for (const html of cases) {
-    await page.evaluate((html) => window.showBriefing(html), html)
-    await page.waitForFunction((html) => document.querySelector('iframe')?.srcdoc.endsWith(html), html)
+    await page.evaluate((markup) => window.showBriefing(markup), html)
+    await page.waitForFunction((markup) => document.querySelector('iframe')?.srcdoc.endsWith(markup), html)
     const frame = page.frameLocator('iframe')
     await frame.locator('body').waitFor()
     const result = await frame

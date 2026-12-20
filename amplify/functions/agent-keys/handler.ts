@@ -144,7 +144,7 @@ export const handler = async (event: ResolverEvent) => {
         // Name problems go back to the app as written; anything else is logged without detail.
         if (err instanceof KeyError || err instanceof ScopeError) throw err
         console.error('createAgentKey failed', (err as Error).name)
-        throw new Error('The key could not be created. Try again.')
+        throw new Error('The key could not be created. Try again.', { cause: err })
       }
     case 'revokeAgentKey':
       if (!event.arguments.id) throw new Error('id is required')

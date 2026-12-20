@@ -52,6 +52,7 @@ export function AccountSheet({
   account,
   accounts,
   balances,
+  // oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the account sheet fallback holdings array
   holdings = [],
   onLoadHoldings,
   today,

@@ -159,13 +159,13 @@ awsMonitorLambda.addToRolePolicy(
 // EC2 state changes (started, stopped, …) reach the function as they happen, so the page updates at once. EventBridge
 // rules are per region: this one sees instances in the backend's region (us-east-1); the page's live check covers the
 // rest. AWS service events on the default bus are free.
-new Rule(Stack.of(awsMonitorLambda), 'Ec2StateChange', {
+void new Rule(Stack.of(awsMonitorLambda), 'Ec2StateChange', {
   description: 'EC2 instance state changes to the AWS page (aws-monitor)',
   eventPattern: { source: ['aws.ec2'], detailType: ['EC2 Instance State-change Notification'] },
   targets: [new LambdaFunction(awsMonitorLambda, { retryAttempts: 2 })],
 })
 // Amplify deploys starting, succeeding or failing, the same way (us-east-1 apps only; the live check covers the rest).
-new Rule(Stack.of(awsMonitorLambda), 'AmplifyDeployChange', {
+void new Rule(Stack.of(awsMonitorLambda), 'AmplifyDeployChange', {
   description: 'Amplify deploy status changes to the AWS page (aws-monitor)',
   eventPattern: { source: ['aws.amplify'], detailType: [DEPLOY_CHANGE] },
   targets: [new LambdaFunction(awsMonitorLambda, { retryAttempts: 2 })],

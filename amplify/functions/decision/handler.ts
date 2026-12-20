@@ -99,7 +99,8 @@ export function decisionHandler(db: DynamoDBClient, table: string | undefined, c
         )
         row = result.Attributes
       } catch (error) {
-        if (!(error instanceof ConditionalCheckFailedException)) throw new Error('Could not save the response')
+        if (!(error instanceof ConditionalCheckFailedException))
+          throw new Error('Could not save the response', { cause: error })
         row = error.Item
       }
     }

@@ -52,7 +52,7 @@ async function iphone(root, version) {
     outdir: 'out',
     jsx: 'automatic',
     loader: { '.woff2': 'dataurl' },
-    define: { __IPHONE_BUILD__: JSON.stringify(scheduled) },
+    define: { IPHONE_BUILD_INFO: JSON.stringify(scheduled) },
   })
   await page.setContent('<main class="app"></main>')
   await page.addStyleTag({ content: result.outputFiles.find((file) => file.path.endsWith('.css')).text })

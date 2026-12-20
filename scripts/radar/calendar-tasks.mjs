@@ -56,26 +56,26 @@ async function desktopCalendar(page, radar) {
     const date = await week.getByText('11', { exact: true }).boundingBox()
     assert.ok(fri.x < date.x && Math.abs(fri.y - date.y) < 10, 'paired weekday and date')
   }
-  const details = page.getByRole('region', { name: 'Event details' })
+  const eventRegion = page.getByRole('region', { name: 'Event details' })
   const planning = button(week, /^Sprint planning/)
-  await visible(details.getByText('Camping trip'))
+  await visible(eventRegion.getByText('Camping trip'))
   await planning.press('Enter')
-  await visible(details.getByText('Sprint planning'))
-  await follow(details.getByRole('link', { name: 'Join meeting' }), 'https://zoom.us/j/5551234567')
+  await visible(eventRegion.getByText('Sprint planning'))
+  await follow(eventRegion.getByRole('link', { name: 'Join meeting' }), 'https://zoom.us/j/5551234567')
   assert.equal(await planning.getAttribute('aria-pressed'), 'true')
   const work = page.getByRole('checkbox', { name: /^Work 12/ })
   await work.uncheck()
   assert.equal(await planning.count(), 0)
   await work.check()
-  await visible(details.getByText('Sprint planning'))
+  await visible(eventRegion.getByText('Sprint planning'))
   await click(week, 'Veterans Day')
-  await visible(details.getByText('Public holiday'))
+  await visible(eventRegion.getByText('Public holiday'))
   await click(page, 'Next week')
-  await visible(details.getByText('Nothing scheduled this week.'))
+  await visible(eventRegion.getByText('Nothing scheduled this week.'))
   await click(page, 'Previous week')
   await visible(planning)
   await click(page.getByRole('main'), 'Today')
-  await visible(details.getByText('Camping trip'))
+  await visible(eventRegion.getByText('Camping trip'))
 }
 
 async function phoneTasks(page, radar) {
@@ -199,13 +199,16 @@ async function phoneEvent(page, radar) {
   await tab(page, 'Calendar')
   await click(page, 'Tuesday 8')
   await click(page, /^Sprint planning/)
-  const details = page.getByRole('dialog', { name: 'Sprint planning' })
-  const join = details.getByRole('link', { name: 'Join meeting' })
+  const eventDialog = page.getByRole('dialog', { name: 'Sprint planning' })
+  const join = eventDialog.getByRole('link', { name: 'Join meeting' })
   await visible(join)
   if (radar) assert.equal(await join.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(77, 88, 187)')
   await follow(join, 'https://zoom.us/j/5551234567')
-  await follow(details.getByRole('link', { name: /docs.google/ }), 'https://docs.google.com/document/d/sprint-agenda')
-  assert.equal(await details.getByRole('link', { name: 'Open in Google Calendar' }).count(), 0)
+  await follow(
+    eventDialog.getByRole('link', { name: /docs.google/ }),
+    'https://docs.google.com/document/d/sprint-agenda',
+  )
+  assert.equal(await eventDialog.getByRole('link', { name: 'Open in Google Calendar' }).count(), 0)
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -216,8 +219,8 @@ async function phoneEvent(page, radar) {
       },
     })
   })
-  await click(details, 'Copy')
-  await visible(button(details, 'Copied'))
+  await click(eventDialog, 'Copy')
+  await visible(button(eventDialog, 'Copied'))
   assert.equal(
     await page.evaluate(() => window.copied),
     'Agenda: https://docs.google.com/document/d/sprint-agenda\nBring the vendor questions.',
@@ -227,9 +230,9 @@ async function phoneEvent(page, radar) {
       throw new Error('Denied')
     }
   })
-  await click(details, 'Copied')
-  await visible(details.getByText(/Couldn’t copy/))
-  await click(details, 'Close')
+  await click(eventDialog, 'Copied')
+  await visible(eventDialog.getByText(/Couldn’t copy/))
+  await click(eventDialog, 'Close')
   await click(page, 'Wednesday 9')
   const harbor = button(page, /^Harbor Project Kickoff/)
   const copy = button(page, /^Brandon Kickoff/)
@@ -398,7 +401,7 @@ async function follow(link, expected) {
 async function swipe(target, dx, dy = 0) {
   await target.scrollIntoViewIfNeeded()
   await target.evaluate(
-    async (el, { dx, dy }) => {
+    async (el, { dx: deltaX, dy: deltaY }) => {
       const box = el.getBoundingClientRect()
       const dispatch = (type, x, y) => {
         const touch = { clientX: box.left + box.width / 2 + x, clientY: box.top + box.height / 2 + y }
@@ -409,10 +412,10 @@ async function swipe(target, dx, dy = 0) {
         el.dispatchEvent(event)
       }
       dispatch('touchstart', 0, 0)
-      if (dy) await new Promise((resolve) => setTimeout(resolve, 475))
-      dispatch('touchmove', dx, dy)
+      if (deltaY) await new Promise((resolve) => setTimeout(resolve, 475))
+      dispatch('touchmove', deltaX, deltaY)
       await new Promise(requestAnimationFrame)
-      dispatch('touchend', dx, dy)
+      dispatch('touchend', deltaX, deltaY)
     },
     { dx, dy },
   )

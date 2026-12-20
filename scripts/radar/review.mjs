@@ -99,8 +99,8 @@ async function unread(open) {
   const { page } = await open({
     width: 1216,
     theme: 'light',
-    before: (page) =>
-      page.route('**/src/data/mock.ts', (route) =>
+    before: (initialPage) =>
+      initialPage.route('**/src/data/mock.ts', (route) =>
         route.fulfill({
           contentType: 'text/javascript',
           body: `

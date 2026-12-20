@@ -10,6 +10,7 @@ type Props = {
   dots?: Partial<Record<MobileTab, boolean>>
 }
 
+// oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the tab indicator fallback object
 export function TabBar({ onClickCapture, active, onChange, dots = {} }: Props) {
   return (
     <nav onClickCapture={onClickCapture} className="tabbar" aria-label="Main">

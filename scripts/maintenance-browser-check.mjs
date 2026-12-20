@@ -991,7 +991,8 @@ try {
   // A booked push tapped while the app is open: the service worker posts its URL, and House opens on that Job.
   const tapPush = (url) =>
     page.evaluate(
-      (url) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'open', url } })),
+      (targetUrl) =>
+        navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'open', url: targetUrl } })),
       url,
     )
   const chimneyId = 'home-maintenance-v1-row-18'

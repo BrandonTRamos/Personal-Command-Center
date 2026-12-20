@@ -5,12 +5,12 @@ import { withDemo } from './demo.mjs'
 await withDemo('current', async (open) => {
   for (const failure of ['full', 'blocked', 'ignored']) {
     const { page } = await open({ width: 375, before: offlineReload })
-    await page.evaluate((failure) => {
+    await page.evaluate((simulatedFailure) => {
       const set = Storage.prototype.setItem
       Storage.prototype.setItem = function (name, value) {
         if (!name.startsWith('cc-data-decisionCheck')) return set.call(this, name, value)
-        if (failure === 'ignored') return
-        throw new DOMException('Unavailable', failure === 'full' ? 'QuotaExceededError' : 'SecurityError')
+        if (simulatedFailure === 'ignored') return
+        throw new DOMException('Unavailable', simulatedFailure === 'full' ? 'QuotaExceededError' : 'SecurityError')
       }
     }, failure)
     const porch = page.getByRole('button', { name: 'Front porch' })
@@ -79,7 +79,7 @@ await withDemo('current', async (open) => {
       'Skip this visit',
     ])
     for (const el of await question.locator('a, button').all()) {
-      assert.ok(await el.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+      assert.ok(await el.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))
       const box = await el.boundingBox()
       assert.ok(box.x >= 0 && box.x + box.width <= width)
     }
@@ -400,8 +400,8 @@ async function visibleFeedback(message) {
   assert.ok(box.y >= 0 && box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width, JSON.stringify(box))
   assert.ok(
     await message.evaluate((el) => {
-      const { left, top, width, height } = el.getBoundingClientRect()
-      return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+      const { left, top, width: boxWidth, height: boxHeight } = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(left + boxWidth / 2, top + boxHeight / 2))
     }),
     'feedback must be unobscured',
   )

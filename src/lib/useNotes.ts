@@ -47,7 +47,7 @@ export function useNotes(): NotesApi {
 
   const dropFollowUps = useCallback(
     (noteId: string) => {
-      for (const f of followUps.filter((f) => f.noteId === noteId)) {
+      for (const f of followUps.filter((candidate) => candidate.noteId === noteId)) {
         void writeFollowUp(f.id, null, 'remove a follow-up question', () =>
           client!.models.NoteFollowUp.delete({ id: f.id }),
         )

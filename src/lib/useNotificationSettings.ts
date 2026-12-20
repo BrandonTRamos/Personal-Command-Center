@@ -36,6 +36,7 @@ function useBackendSettings(): NotificationSettingsApi {
     return () => {
       live = false
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: retry notification settings after failure
   }, [attempt])
 
   const retry = useCallback(() => {

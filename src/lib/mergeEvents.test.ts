@@ -278,9 +278,9 @@ describe('events that run past midnight', () => {
   })
 
   it('give a merged part the whole merged time: earliest start to latest end', () => {
-    const work = { ...rec('outlook:LATE', 'Work', 'Launch night'), location: 'HQ', endsAt: at(15, 10) }
-    const family = { ...rec('fam:launch', 'Family', 'Launch night party'), location: 'Home', endsAt: at(15, 11) }
-    const merged = mergeEvents(toCalendarEvents([work, family]), [])
+    const workEvent = { ...rec('outlook:LATE', 'Work', 'Launch night'), location: 'HQ', endsAt: at(15, 10) }
+    const familyEvent = { ...rec('fam:launch', 'Family', 'Launch night party'), location: 'Home', endsAt: at(15, 11) }
+    const merged = mergeEvents(toCalendarEvents([workEvent, familyEvent]), [])
     expect(merged.map((e) => [e.date, e.start, e.end, e.time, e.title, e.where])).toEqual([
       ['2026-11-14', 1320, 1440, '10:00 PM – Sun 11:00 AM', 'Launch night', 'HQ'],
       ['2026-11-15', 0, 660, 'Until 11:00 AM', 'Launch night', 'HQ'],
@@ -289,7 +289,7 @@ describe('events that run past midnight', () => {
     expect(upNext(merged, '2026-11-15', new Date(2026, 10, 15, 9))).toMatchObject({ now: true, minutes: 120 })
     // A one-day copy merged with a copy running past midnight.
     const short = { ...rec('outlook:S', 'Work', 'Launch night'), endsAt: at(14, 23) }
-    const day1 = mergeEvents(toCalendarEvents([short, family]), []).filter((e) => e.date === '2026-11-14')
+    const day1 = mergeEvents(toCalendarEvents([short, familyEvent]), []).filter((e) => e.date === '2026-11-14')
     expect(day1.map((e) => [e.end, e.time, e.span?.endsAt, e.copies?.length])).toEqual([
       [1440, '10:00 PM – Sun 11:00 AM', at(15, 11), 2],
     ])

@@ -112,6 +112,7 @@ function useBackendAws(): AwsApi {
     tick()
     document.addEventListener('visibilitychange', tick)
     return () => document.removeEventListener('visibilitychange', tick)
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: refresh AWS data on ticks and resume
   }, [tick, resumed])
   usePolling(tick, !!instances?.some((r) => isChanging(r.state)))
 

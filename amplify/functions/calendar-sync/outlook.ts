@@ -148,7 +148,7 @@ const ZONE_HINTS: [RegExp, string][] = [
 
 function validZone(zone: string): boolean {
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: zone })
+    void new Intl.DateTimeFormat('en-US', { timeZone: zone })
     return true
   } catch {
     return false

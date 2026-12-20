@@ -32,17 +32,22 @@ await mkdir(output, { recursive: true })
 await withDemo('current', async (open) => {
   for (const width of [390, 1216]) {
     for (const theme of ['light', 'dark']) {
-      const { page } = await open({ width, theme, motion: true, before: (page) => page.setDefaultTimeout(90000) })
+      const { page } = await open({
+        width,
+        theme,
+        motion: true,
+        before: (initialPage) => initialPage.setDefaultTimeout(90000),
+      })
       const phone = width === 390
       const card = page.getByRole('region', { name: 'Your brief' })
       const pixels = async (name, clear = false) => {
         const dial = card.locator('.today-dial')
         await dial.scrollIntoViewIfNeeded()
-        const { x, y, width, height } = await dial.boundingBox()
+        const { x, y, width: dialWidth, height } = await dial.boundingBox()
         assert.equal(height, clear ? 45 : 78)
-        const clip = { x: Math.round(x), y: Math.round(y), width: Math.round(width), height }
+        const clip = { x: Math.round(x), y: Math.round(y), width: Math.round(dialWidth), height }
         const shot = await page.screenshot({ clip })
-        if (name) await writeFile(`${output}/dial-${width}-${theme}-${name}.png`, shot)
+        if (name) await writeFile(`${output}/dial-${dialWidth}-${theme}-${name}.png`, shot)
         return PNG.sync.read(shot)
       }
       const samples = []

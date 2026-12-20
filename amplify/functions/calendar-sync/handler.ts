@@ -113,7 +113,10 @@ async function fetchOutlookEvents(url: string, now: Date): Promise<StoredEvent[]
   try {
     res = await fetch(url, { headers: { accept: 'text/calendar' }, signal: AbortSignal.timeout(30_000) })
   } catch (err) {
-    throw new Error(`Couldn't reach the Outlook calendar feed (${err instanceof Error ? err.name : 'network error'}).`)
+    throw new Error(
+      `Couldn't reach the Outlook calendar feed (${err instanceof Error ? err.name : 'network error'}).`,
+      { cause: err },
+    )
   }
   if (!res.ok) {
     throw new Error(

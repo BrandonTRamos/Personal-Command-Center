@@ -62,6 +62,7 @@ function useSubscription<Row, T>(
       closed = true
       sub.unsubscribe()
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: restart live reads on resume
   }, [accept, convert, label, part, query, receive, resumed, scope, setReady])
 }
 

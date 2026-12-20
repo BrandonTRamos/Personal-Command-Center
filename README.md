@@ -13,7 +13,9 @@ With that demo server running, `node scripts/maintenance-browser-check.mjs` chec
 
 Run `npm run format` to fix formatting with the pinned version of Prettier.
 
-Every pull request runs `.github/workflows/ci.yml`: formatting, lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npm run format:check`, `npm run lint -- --deny-warnings`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
+Every pull request runs `.github/workflows/ci.yml`: formatting, lint, the tests, type checks for the app and the backend, and the backend functions' Node.js version. `main` only takes a pull request whose `Checks` job passed. To run the same locally: `npm run format:check`, `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
+
+Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- to review: reset scroll when the selection changes`.
 
 ## iPhone app
 

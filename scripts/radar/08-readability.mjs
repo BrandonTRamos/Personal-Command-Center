@@ -21,7 +21,7 @@ async function contrast(locator) {
       if (bg !== 'rgba(0, 0, 0, 0)') break
     }
     if (!fg.startsWith('rgb(') || !bg.startsWith('rgb(')) throw Error('Non-opaque colour ' + [fg, bg])
-    const [a, b] = [fg, bg].map(luminance).sort((a, b) => a - b)
+    const [a, b] = [fg, bg].map(luminance).sort((left, right) => left - right)
     return (b + 0.05) / (a + 0.05)
   })
 }
