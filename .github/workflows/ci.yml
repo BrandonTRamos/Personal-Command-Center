@@ -1,5 +1,5 @@
 # The checks a change must pass before it is done (AGENTS.md, Working preferences), on every pull
-# request: formatting, lint, the tests, both type checks and the functions' runtimes. The ruleset on main requires
+# request: formatting, documentation limits, lint, the tests, both type checks and the functions' runtimes. The ruleset on main requires
 # the Checks job, so it has no path filter: a pull request that never ran it could not merge. Code from
 # anyone's fork runs here, so nothing here may name a secret or an environment. Nothing reaches AWS.
 name: CI
@@ -34,6 +34,8 @@ jobs:
         run: git diff --exit-code package-lock.json
       - name: Check formatting (fix with npm run format)
         run: npm run format:check
+      - name: Documentation limits
+        run: npx tsx scripts/check-docs.ts
       # Warnings fail too, so they can't pile up.
       - name: Lint
         run: npm run lint

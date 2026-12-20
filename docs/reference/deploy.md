@@ -22,7 +22,7 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
 - Type-checking functions (`npx tsc --noEmit -p amplify/tsconfig.json`) needs `.amplify/generated/env/<function>.ts` (gitignored).
   - `npx tsx scripts/lambda-runtimes-check.ts` writes them as a by-product, in a few seconds and with no AWS access, which is how CI gets them; `npx ampx sandbox` writes them too.
   - A copy of another function's file works as a stand-in.
-- Pull request checks (`.github/workflows/ci.yml`, job `Checks`, Linux, Node.js 22 as Amplify's build): `npm ci` with the lockfile unchanged, `npm run format:check` (fix with `npm run format`), `npm run lint` (correctness, suspicious and performance checks, with warnings fatal locally and in CI), `npm test`, `npx tsc -b`, the functions' runtimes check, then the backend type check.
+- Pull request checks (`.github/workflows/ci.yml`, job `Checks`, Linux, Node.js 22 as Amplify's build): `npm ci` with the lockfile unchanged, `npm run format:check` (fix with `npm run format`), `npx tsx scripts/check-docs.ts` (index size and reference doc line length), `npm run lint` (correctness, suspicious and performance checks, with warnings fatal locally and in CI), `npm test`, `npx tsc -b`, the functions' runtimes check, then the backend type check.
   - No secrets, no AWS access and no path filter.
   - The ruleset "main only through pull requests" requires `Checks` to pass, so a pull request can't merge red; renaming the job means changing the ruleset's required check too.
   - It runs on notes-only pull requests as well: a required check that never ran would block the merge.
