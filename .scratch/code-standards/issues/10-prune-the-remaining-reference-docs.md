@@ -35,4 +35,4 @@ Notes-only: merge with the skip-build message (Deploy section of `AGENTS.md`). N
 
 ## Comments
 
-- 2026-12-20 — PR #134. The audit covers all twelve remaining guides, including the code and documentation pointers for removed material.
+- 2026-12-20 — PR #134. The audit covers all twelve remaining guides, including the code and documentation pointers for removed material. Each non-merge pruning commit changed one file. Some files needed follow-up commits, and some merges resolved conflicts across files.
