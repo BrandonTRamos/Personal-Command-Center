@@ -9,11 +9,21 @@
   - `get_research_requests` (`notes`: notes Brandon switched Research on for that have no findings yet: id, title, text, addedBy, createdAt; `followUps`: his unanswered follow-up questions: id, noteId, question, askedAt, the note's title/text/findings/findingsBy and `earlier` answered questions)
   - and `post_research` (`note_id`, `findings` plain text up to 20000 characters; shown under the note; with `follow_up_id`, `findings` is the answer to that question instead and the findings stay. No new tool, so existing keys with `post_research` can answer),
   - `get_orders` (outstanding orders soonest first with `late`; `include_done` adds the 50 most recent done ones),
-  - `add_order` requires `item` (fields in `ORDER_PROPERTIES`, `amplify/functions/mcp/server.ts`). `duplicateOrder` rejects the same store + item (+ order number).
-  - `update_order` takes `order_id` and a subset of those fields. Only supplied fields change. "" or null clears one except item and status. A status change stamps `statusAt` and `statusBy` and pushes it to Brandon. `get_orders` shows `statusUpdatedBy`.
-  - `add_task` (schema in `server.ts`): either reminder needs `due_time` (HH:MM). `notes` accepts the older `description` name. Free-form categories reuse existing spelling. Repeat accepts English or RRULE, based on due or done. `follow_up` requires `waiting_on`.
+  - `add_order` requires `item` (fields in `ORDER_PROPERTIES`, `amplify/functions/mcp/server.ts`).
+    `duplicateOrder` rejects the same store + item (+ order number).
+  - `update_order` takes `order_id` and a subset of those fields.
+    Only supplied fields change. "" or null clears one except item and status.
+    A status change stamps `statusAt` and `statusBy` and pushes it to Brandon.
+    `get_orders` shows `statusUpdatedBy`.
+  - `add_task` (schema in `server.ts`): either reminder needs `due_time` (HH:MM).
+    `notes` accepts the older `description` name.
+    Free-form categories reuse existing spelling.
+    Repeat accepts English or RRULE, based on due or done.
+    `follow_up` requires `waiting_on`.
   - `get_today` (also lists brief items the user checked off, under `completedSummaries` with `movedToTask` when turned into a task, and snoozed ones with `snoozedUntil`, so agents don't re-add them) (today's brief + overdue/due-today open tasks with their category, due time and reminder, waiting tasks under `waiting` with who, since when and follow-up day, plus `taskCategories`: every category in use),
-  - `publish_briefing` (`html` up to 350 KB, required `category` from `BRIEFING_CATEGORIES` in `src/lib/briefings.ts`, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing),
+  - `publish_briefing` takes `html` up to 350 KB and requires a `category` from `BRIEFING_CATEGORIES` in `src/lib/briefings.ts`.
+    The optional `title` defaults to the page’s `<title>`.
+    Reusing an optional `key` with the same agent replaces that briefing.
   - `record_balance` (Net worth, `amplify/functions/mcp/netWorth.ts`: no arguments = records nothing and lists the open Accounts with id, name, kind, heldAt, `lastUpdated` (null = no Balance yet) and `outOfDate`, never an amount;
     - `account` (id, or name exactly ignoring case) + `amount` + optional `date` (default today) + optional `confirm` records a Balance through `recordBalance` with the agent as `source` and returns `recorded`, `replaced` and the list;
     - refuses an unknown Account naming the open ones, and a Closed one (not in the list) for a day on or after its closing day, also naming the open ones, while an earlier day is still recorded by its id or name to fill in its history; a bad amount or date, unknown arguments and a swing that needs `confirm: true`;
