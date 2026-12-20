@@ -2,11 +2,11 @@
 
 `defineData` (AppSync + DynamoDB), in `amplify/data/resource.ts`.
 
-- `Task`: title, due, optional dueTime and reminder (remindBefore minutes / remindAt time), done, source (e.g. "Inbox agent"), optional category (free-form, one per task), optional sortOrder (where it was dragged in its list), optional repeat rule, optional waiting state (waitingSince, waitingOn, followUp)
+- `Task`: see the schema above for fields. Reminders use minutes before or a clock time. Each task has at most one free-form category. Dragging sets `sortOrder`.
   - Maintenance occurrences also have `maintenanceId` (retained root ID), area, DIY/Pro designation, optional custom tags (`maintenanceTags`, a list of strings), source frequency, archive projection, reconciliation error, `usualVendorId` (the Job's usual Vendor, on its open occurrence),
     - booking on its open occurrence (`bookingState` to_book/booked, `booker` brandon/agent, `bookingVendorId`, `bookingBy` the agent that last changed it (unset = Brandon in the app), `bookingAt`; see Booking in `house.md`) and Service details on completed ones (`serviceBy`, `serviceVendorId`, `serviceCost`, `serviceNotes`; see `house.md`).
     - House uses the same Task IDs as Today and Tasks; its completions are retained permanently.
-- `Summary`: date, source, text (agent-written brief items), optional links, snoozedUntil, taskId
+- `Summary`: agent-written items in Your brief (fields in the schema above).
 - `Decision`: an agent question in Your brief.
   - The signed-in app can only read the model.
   - It stores the authenticated source, text, links, ordered choices (id and label), requestKey, optional requestDate (the explicit date for retry comparison), expiresAt and AppSync timestamps.
@@ -22,13 +22,13 @@
   - Both a successful write and a conflict return the stored state, preserving the first outcome and timestamp.
   - Older app versions cannot clear one through Summary.
 - `Note`: optional title, text (required), source (the agent; unset = Brandon), taskId (set once made into a task, which hides it), research (the Research switch), findings, researchSource and researchedAt (posted by an agent with `post_research`), researchSeenAt (the newest findings/answer time when Brandon last opened the note; app-only, drives Today's research pill)
-- `NoteFollowUp`: a follow-up question about a note's findings: noteId, question, then answer, answeredBy and answeredAt once an agent answers (`post_research` with `follow_up_id`).
+- `NoteFollowUp`: question about a note's findings. An agent fills in the answer fields via `post_research` with `follow_up_id`.
   - Rows of their own, not a list on the Note, so a new question and an agent's answer can't overwrite each other
-- `Order`: item (required), store, status (ordered / shipped / out_for_delivery / delayed = outstanding; arrived / returned / cancelled = done), eta and optional etaLatest (an arrival window), carrier, tracking, trackingUrl, orderNumber, orderUrl, notes, source (the agent; unset = Brandon), statusAt (when the status last changed), statusBy (the agent that last set the status; unset = Brandon, cleared when he changes it in the app; agents' changes are pushed)
+- `Order`: item required. See `ORDER_STATUSES` in `src/lib/orders.ts` for outstanding vs done. `etaLatest` turns `eta` into a window. Missing source or `statusBy` means Brandon. `statusAt` dates the last change. Agent changes set `statusBy` and trigger a push. App changes clear it.
 - `HomeFact`: label (required), value (required), area (required; a Job area, spelled like an existing one when only the case differs), source (the agent; unset = Brandon).
   - House's Home profile (see `house.md`)
-- `Vendor`: name (required, unique ignoring case), phone, email, services (what they do), notes, source (the agent; unset = Brandon).
-  - House's Vendor list (see `house.md`); agents add, edit and remove them with `save_vendor`; the notify function can read it (schema-wide grant) for booking pushes to come
+- `Vendor`: name required and unique ignoring case. Missing source means Brandon.
+  - See `house.md` for the Vendor list. Agents use `save_vendor` to add, edit and remove Vendors. The notify function uses its schema-wide grant to read IDs and names for booking pushes.
 - `NetWorthAccount`: name (required, unique among open Accounts ignoring case), kind (required: retirement, investments, cash, property or debt), heldAt (where it's held), updateEvery (update rhythm in months: 1, 3, 6 or 12; unset = 1, or 6 for Property), closedOn (the day it was Closed, `YYYY-MM-DD`; unset while open; `isClosed`).
   - The Net worth page's Accounts (see `net-worth.md`); added and edited in the app only (agents only record Balances, `record_balance`, and read the figures, `get_net_worth`)
 - `NetWorthBalance`: accountId, date (`YYYY-MM-DD`), amount (dollars, a Debt's as the positive amount owed), source (the agent, "Fidelity file" for one read from Fidelity's positions file; unset = Brandon).
@@ -45,4 +45,4 @@
   - Rules: `src/lib/netWorthSettings.ts`
 - `EventLink`: a remembered merge choice for two event series (id = the two series keys sorted and joined by `|`; `seriesA`, `seriesB`, `same`)
 - `PushDevice`: `kind` (`'web'` or `'apple'`, optional: the Web app saves its browser devices without one, which means `'web'`), `endpoint` (required: web push subscription URL for `'web'`, Apple push address hex for `'apple'`), optional `p256dh` and `auth` (set on `'web'` rows, omitted on `'apple'`), `userAgent`, `seenAt`
-- `Ec2Instance` (id = instance id; incl. `controllable`, `elasticIp`, `autoScalingGroup`, and `lastAction`/`lastActionAt` from the app's controls), `AmplifyApp` (id = app id; `jobs` and `branches` as JSON strings) and `AwsCost` (one row, `current`): the AWS page's data, written only by `aws-monitor` (see `aws.md`)
+- `Ec2Instance` (id = instance id; `lastAction`/`lastActionAt` from the app's controls), `AmplifyApp` (id = app id; `jobs` and `branches` as JSON strings) and `AwsCost` (one row, `current`): the AWS page's data, written only by `aws-monitor` (see `aws.md`)
