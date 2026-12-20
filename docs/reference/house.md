@@ -105,7 +105,7 @@ See [House MCP](../house-mcp.md) for the agent fields.
 - Only open, non-archived maintenance occurrences that are Booked (`isBooked`) with `bookingBy` set (an agent's change; an app change clears it) and `bookingAt` in the last hour (`BOOKING_WINDOW`), once per booking change (log key `booked:<occurrence id>:<bookingAt>`, so a rebooking pushes again); tag `booked:<Job id>`, so a newer booking replaces the old notification.
 - To book, waiting, Postpone and Clear send nothing.
 - Vendor names come from the `Vendor` table (the notify function reads it through the schema-wide grant).
-- Tapping opens `/?house=<Job id>`: House with that Job's details (phone sheet or desktop drawer) once it's loaded, cold launch or app open (`houseFromUrl`/`targetIn` in `openFromNotification.ts`, `houseJobId` in `App.tsx`, `openJobId`/`onOpened` on `House`, `maintenanceOpenTarget` in `maintenance.ts`; any other navigation forgets it).
+- Tapping opens `/?house=<Job id>`: House with that Job's details (phone sheet or desktop drawer) once it's loaded, cold launch or app open (`targetFromUrl`/`targetIn` in `src/lib/openFromNotification.ts`, `houseJobId` in `App.tsx`, `openJobId`/`onOpened` on `House`, `maintenanceOpenTarget` in `maintenance.ts`; any other navigation forgets it).
 - Setting: Bookings (`NotificationSettings.bookingsEnabled`, null = on).
 
 ## Waiting on
