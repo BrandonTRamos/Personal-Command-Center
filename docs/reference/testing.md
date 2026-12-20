@@ -116,7 +116,13 @@
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
-- Every pull request checks formatting and runs lint, `npm test`, both type checks and the functions' runtimes check (`.github/workflows/ci.yml`, required to merge; see `deploy.md`).
+- Run `npx tsx scripts/check-docs.ts` to check documentation limits before merging.
+  - Keep `AGENTS.md` within 12,000 UTF-8 bytes, including line endings.
+  - The check reports the first line that exceeds the file budget.
+  - Keep each Markdown line under `docs/reference/` within 1,000 Unicode code points, excluding line endings.
+  - The check reports every oversized reference line.
+- `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
+- Every pull request checks formatting and documentation limits and runs lint, `npm test`, both type checks and the functions' runtimes check (`.github/workflows/ci.yml`, required to merge; see `deploy.md`).
 - Amplify runs `npm test` again before `ampx pipeline-deploy` (`amplify.yml`), so a failing test stops the whole deploy.
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Run from a demo checkout as described in `.scratch/radar-redesign/evidence/05/README.md`.

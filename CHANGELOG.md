@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-20
 
 ### Behind the scenes
+- Pull requests can’t merge if the startup instructions exceed 12 KB or a line in the reference notes exceeds 1,000 characters.
 - Kept phone search ready to open the keyboard with one tap, even as the rest of the screen updates.
 - Reviewed when screens refresh and preserved how you drag tasks after a long press and where keyboard focus goes after you cancel or confirm a briefing deletion.
 - Local checks and pull requests now catch more likely mistakes and performance problems. A single warning stops the change from merging.
