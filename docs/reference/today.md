@@ -2,8 +2,7 @@
 
 - Both layouts use `src/lib/useToday.tsx` for the selected day, task actions, undo, and the event and task notes sheets.
   - Each keeps its own event display rules.
-- Today title, full date and greeting.
-  - The phone header has Settings, Search, Add task and a compact read on the day ("A clear / light / busy morning/afternoon/evening." (`dayHeadline` in `src/lib/daySummary.ts`: busy at 3+ events left or 6+ things in all)).
+- Phone header and actions in `src/screens/Today.tsx`. The headline counts as busy at 3+ events left or 6+ things in all (`dayHeadline` in `src/lib/daySummary.ts`).
   - Under it, chips for events left today, tasks due and overdue (red, only when there are some), opening Calendar or Tasks.
   - Always today, whatever day the cards below show
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
@@ -11,7 +10,7 @@
   - Opening a note's sheet writes `researchSeenAt` = that latest time (`markSeen` in `useNotes`, only that field; once per note and time, so an offline failure isn't retried in a loop), so the pill goes on every device; newer research brings it back.
   - `useNotes` runs once in `App.tsx` and is passed to Today, Notes and the desktop layout
 - "Up next" card (both layouts, `src/components/UpNext.tsx`): the event on now ("Now · ends in 25 min") or next today ("Up next · in 1h 56m"), edged on the left in its calendar's colour (split between the first two calendars for a merged event), with time, calendar and place ("9:15 – 10:05 AM · Work · Google Meet", the calendar once when the place repeats it; `upNextMeta`) and a strip of the coming hours (from an hour ago, 7 hours wide) showing today's events in their calendar colours and an accent-coloured marker for now; tap for its details.
-  - With a meeting link, a pill with a video icon and the provider label (`Join Meet` / `Join Zoom` / `Join Teams` / `Join Webex` / `Join FaceTime` / `Join`, from `meetingJoinLabel` in `src/lib/links.ts`) sits at its top right and opens the call directly (`linkAttrs`); it is the card's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`), and the label leaves room for it (`data-has-join`).
+  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its top right and opens the call directly (`linkAttrs`); it is the card's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`), and the label leaves room for it (`data-has-join`).
   - With nothing left: "Nothing else on your calendar today" and tomorrow's first event (`upNext`, `countdown` in `src/lib/daySummary.ts`)
 - Your brief (`src/components/BriefParts.tsx`): each one-off summary shows the agent, text, links and a round check-off control.
   - Both layouts put the same green `TodayBrief` card and radar directly after Up next.
