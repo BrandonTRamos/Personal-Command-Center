@@ -4,13 +4,25 @@
 
 Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/CalendarDesktop.tsx`
 
-- See `src/screens/Calendar.tsx` for the pinned header and sync pill (`syncPillLabel` in `src/lib/events.ts`, `useSyncNow`). Tap a day or swipe for another week.
-  - Phone filters are single-select, horizontally scrollable and session-only. Apply `matchesCalendarFilter` to week dots, all-day events and timed blocks without resetting scroll. Offer Show all when filtering hides every event that day. See `CALENDAR_NAMES` and `CALENDAR_COLORS` in `src/lib/calendars.ts`.
+- See `src/screens/Calendar.tsx` for the pinned header and sync pill (`syncPillLabel` in `src/lib/events.ts`, `useSyncNow`).
+  Tap a day or swipe for another week.
+  - Phone filters are single-select, horizontally scrollable and session-only.
+    Apply `matchesCalendarFilter` to week dots, all-day events and timed blocks without resetting scroll.
+    Offer Show all when filtering hides every event that day.
+    See `CALENDAR_NAMES` and `CALENDAR_COLORS` in `src/lib/calendars.ts`.
   - The sticky header scrolls internally above 60% of the available content height so the timeline stays usable on short screens and at increased zoom.
-- Phone timeline spans 24 hours at 56px per hour. See `CALENDAR_COLORS` in `src/lib/calendars.ts` and `.cal-ev-wrap` in `src/screens/Calendar.tsx`. Overlaps sit side by side. Events under 50 minutes put time beside title.
-  - Only full-width blocks lasting at least 50 minutes show extras. Join wins over `.cal-ev-merged` (`mergedLabel` in `src/lib/calendars.ts`). Keep `.cal-ev-join` a sibling of `.cal-ev` to avoid opening `EventSheet`. Use `linkAttrs(e.meetingUrl, isAppleMobile())`, `::after` for tap area and `data-has-join` to reserve title space.
+- Phone timeline spans 24 hours at 56px per hour.
+  See `CALENDAR_COLORS` in `src/lib/calendars.ts` and `.cal-ev-wrap` in `src/screens/Calendar.tsx`.
+  Overlaps sit side by side.
+  Events under 50 minutes put time beside title.
+  - Only full-width blocks lasting at least 50 minutes show extras.
+    Join wins over `.cal-ev-merged` (`mergedLabel` in `src/lib/calendars.ts`).
+    Keep `.cal-ev-join` a sibling of `.cal-ev` to avoid opening `EventSheet`.
+    Use `linkAttrs(e.meetingUrl, isAppleMobile())`, `::after` for tap area and `data-has-join` to reserve title space.
   - Quiet dashed focus-gap boxes (`freeGaps`/`gapLabel` in `src/lib/timeline.ts`, `aria-hidden`, `pointer-events: none`, inset 4px vertically) label open stretches of 60+ minutes strictly between consecutive merged busy intervals of the day's visible timed events and update live with the calendar filter.
-  - Today’s time sits in the gutter behind event blocks. When outside the band between `.cal-head` and `--tabbar-clear`, offer directional Back to now above the tab bar with smooth scrolling. Tap events for details.
+  - Today’s time sits in the gutter behind event blocks.
+    When outside the band between `.cal-head` and `--tabbar-clear`, offer directional Back to now above the tab bar with smooth scrolling.
+    Tap events for details.
 - See `src/desktop/CalendarDesktop.tsx` for week controls and selection styling.
   - The range still expands for early, late and multi-day events.
   - `weekColumns` in `src/lib/timeline.ts` allows 48px per timed event plus gutters, accounting for short blocks in overlap checks.
@@ -20,8 +32,12 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
 - Opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive.
   - Swipe the timeline left/right for the next/previous day (`DaySwipe`)
 - Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card
-- Merging is display-only across both layouts. `useEvents` applies `mergeEvents` in `src/lib/mergeEvents.ts`. Automatic matches require different calendars, the same day, the same start minute or two all-day events, and equal titles or a meaningful shared word. See `sameTitle`, `similarTitles` and `COMMON` for case, apostrophes and excluded words including out-of-office terms.
-  - `CALENDAR_PRIORITY` in `src/lib/calendars.ts` chooses title, place and notes so personal copies outrank Google birthdays and holidays. Span earliest start to latest end, keep meeting and Google links and retain all `copies`.
+- Merging is display-only across both layouts.
+  `useEvents` applies `mergeEvents` in `src/lib/mergeEvents.ts`.
+  Automatic matches require different calendars, the same day, the same start minute or two all-day events, and equal titles or a meaningful shared word.
+  See `sameTitle`, `similarTitles` and `COMMON` for case, apostrophes and excluded words including out-of-office terms.
+  - `CALENDAR_PRIORITY` in `src/lib/calendars.ts` chooses title, place and notes so personal copies outrank Google birthdays and holidays.
+    Span earliest start to latest end, keep meeting and Google links and retain all `copies`.
   - Its colour edge splits between the first two calendars (`eventColors`/`mergedAttr` in `src/lib/calendars.ts`; CSS under "Merged events").
   - The event sheet (and desktop details panel) lists each calendar with that copy's title/time where different, and `EventMerge` (`src/components/EventMerge.tsx`) offers "Same as…" (pick an event on another calendar that day to merge with) and "Not the same event" (split a merge).
   - Both are saved as `EventLink` rows for the whole series (`seriesKey`: the per-day `#<date>` suffix at the very end of a display id is dropped, never more, since holiday and contacts calendar ids contain `#` themselves;
@@ -33,7 +49,8 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
   - Push reminders (notify) still see each calendar's copy
 - At the bottom: an "Open in Google Calendar" link.
   - An event's details sheet has the same link, except for Outlook events (the feed has no per-event link)
-- `src/components/EventDetails.tsx` handles Copy on both layouts. Preserve full notes including line breaks, confirm success and hide Copy without notes.
+- `src/components/EventDetails.tsx` handles Copy on both layouts.
+  Preserve full notes including line breaks, confirm success and hide Copy without notes.
 
 ## Sync (Google and work Outlook)
 
@@ -51,7 +68,8 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
   - Birthdays come as `eventType: 'birthday'` events on the primary calendar (moved to Birthdays whichever calendar holds them) or from the older contacts calendar (`#contacts@group.v.calendar.google.com`); `dropDuplicateBirthdays` keeps one per title and day, preferring the primary calendar's.
   - Titles always say whose birthday it is (`birthdayTitle`: "Mom" → "Mom’s birthday"; anniversaries likewise).
   - A holiday keeps only Google's first description line ("Public holiday" or "Observance") as its note, so observances can be filtered later.
-  - Both layouts offer Birthdays and Holidays. Phone selects one calendar at a time, desktop uses independent checkboxes.
+  - Both layouts offer Birthdays and Holidays.
+    Phone selects one calendar at a time, desktop uses independent checkboxes.
 - Sync logic with no AWS imports is in `google.ts`; `handler.ts` does the network and data calls.
   - `src/lib/events.ts` turns stored events into per-day display events (`toCalendarEvents`): all-day events are expanded per day and kept out of the hourly timelines; a timed event that runs past midnight shows on every day it covers (start to midnight, whole days between, midnight to its end; an end at exactly midnight adds nothing to the next day), up to 31 days for either kind.
   - Each part gets a `<stored id>#<date>` id (one series via `seriesKey`), a part-specific label and the whole `span` (`spanPart` in `src/lib/events.ts`).
