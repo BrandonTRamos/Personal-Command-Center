@@ -101,8 +101,7 @@
 - No waiting period: the next occurrence's id is fixed per task (`nextOccurrenceId`), so when the stream and the repair make it at once the second create is refused and adopts the first; a task unchecked while the repair makes it has that occurrence taken back.
 - A task whose recorded `nextId` was deleted is left alone: the series may carry on past a deleted completed occurrence, and a deleted open one is never actually removed (it moves to its next date).
 - Maintenance is left alone too (it has its own Retry).
-- Rules are RFC 5545 RRULEs without DTSTART in `Task.repeat` (e.g.
-- `FREQ=MONTHLY;BYDAY=-1FR`), parsed with the `rrule` library.
+- Rules are RFC 5545 RRULEs without DTSTART in `Task.repeat` (e.g. `FREQ=MONTHLY;BYDAY=-1FR`), parsed with the `rrule` library.
 - With `repeatFrom: due`, completing a daily task before its series end date (if set) advances from its due date, so the next scheduled day can be today or overdue.
 - Other fixed-schedule completions, Skip and Delete advance past missed dates.
 - With `repeatFrom: done`, a part of the rule that names just one day is ignored (one weekday on a weekly rule, one day of the month on a monthly rule incl. the 29th–31st form, one month and day on a yearly rule; `plainInterval`), so presets and custom-editor rules count from completion too: the next occurrence is the completion day + the interval, with months clamped (3 months after Aug 31 is Nov 30; a year after Feb 29 is Feb 28).

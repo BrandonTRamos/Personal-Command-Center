@@ -13,10 +13,8 @@
 - It follows Accounts on phone and sits below the figure on desktop.
 - Both percentages stay with Hide amounts on.
 - Under the card: the needs-updating banner (below), then any Import from Fidelity message (`importNote`; under the empty state with no Accounts) and the reminder offer.
-- With the reminder turned down, the Retirement group and its first Account show above the tab bar on a 390×844 phone;
-- then a group per Kind (Retirement, Investments, Cash, Property, Debt) with its subtotal and one row per Account by name: name, where it's held · "Updated Nov 1" ("by <agent>" for an agent's Balance; "No balance yet"; "Out of date · Updated Sep 1", see below),
-  - and the Balance with its 1-month change under it, right-aligned (`.nw-row-figures`; `accountMonthlyDelta`/`formatAccountDelta` in `netWorth.ts`: "+$2,180 (1M)", "-$620 (1M)", "$0 (1M)", from the Balance in force a month ago (`monthsBefore` in `src/lib/dates.ts`, shared with the chart's `periodStart`) to today's;
-  - green (`--ok`) when it's good news, an Asset up or a Debt paid down, red when not, muted when flat; none for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan)).
+- With the reminder turned down, the Retirement group and its first Account show above the tab bar on a 390×844 phone; then a group per Kind (Retirement, Investments, Cash, Property, Debt) with its subtotal and one row per Account by name: name, where it's held · "Updated Nov 1" ("by <agent>" for an agent's Balance; "No balance yet"; "Out of date · Updated Sep 1", see below),
+  - and the Balance with its 1-month change under it, right-aligned (`.nw-row-figures`; `accountMonthlyDelta`/`formatAccountDelta` in `netWorth.ts`: "+$2,180 (1M)", "-$620 (1M)", "$0 (1M)", from the Balance in force a month ago (`monthsBefore` in `src/lib/dates.ts`, shared with the chart's `periodStart`) to today's; green (`--ok`) when it's good news, an Asset up or a Debt paid down, red when not, muted when flat; none for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan)).
 - Desktop: the figure, Asset mix, the needs-updating banner and the reminder offer on the left, grouped Accounts on the right.
 - With no Accounts it invites adding the first one
 - Amounts show cents only when there are some (`formatMoney`), and totals keep theirs, so the figure, tiles and subtotals always add up exactly.
@@ -60,8 +58,7 @@
 
 - Rules (`src/lib/netWorth.ts`, pure, for the agent tools to reuse): `checkAccount` (name up to 100, unique among open Accounts ignoring case with the existing id on a clash, so a Closed Account's name can be reused and a Closed one renamed freely; one of `KINDS`; held at up to 100),
 - `parseAmount` ("$268,400.50" or 268400.5, `$`/commas dropped; 0 to $1,000,000,000, at most 2 decimal places; a plain message otherwise),
-- `recordBalance` (the Balance to write and the one it replaces that day, or why not: unknown Account, a date not a real day or in the future, a day on or after a Closed Account's closing date, a bad amount;
-- `by` tags an agent and turns on the swing check: an agent's amount more than 25% and more than $1,000 (`SWING_SHARE`, `SWING_FLOOR`) from the Balance in force on that date, else the next later one, is refused with `needsConfirm` unless `confirm` is true, and the message never states that Balance; no check with no Balance yet or against zero, and never for Brandon's own),
+- `recordBalance` (the Balance to write and the one it replaces that day, or why not: unknown Account, a date not a real day or in the future, a day on or after a Closed Account's closing date, a bad amount; `by` tags an agent and turns on the swing check: an agent's amount more than 25% and more than $1,000 (`SWING_SHARE`, `SWING_FLOOR`) from the Balance in force on that date, else the next later one, is refused with `needsConfirm` unless `confirm` is true, and the message never states that Balance; no check with no Balance yet or against zero, and never for Brandon's own),
 - `balanceOn` (latest Balance on or before a day),
 - `netWorthOn` (each Account at its Balance on the day, Assets minus Debts with a Debt entered as what's owed, groups and the bar's shares, added in whole cents; a Balance whose Account is gone is ignored), `balanceUpdated`
 - Out of date (`freshness` in `netWorth.ts`): an Account whose latest Balance is more than 35, 100, 190 or 380 days old for a rhythm of 1, 3, 6 or 12 months (`rhythmOf`: its `updateEvery`, else `defaultRhythm`, monthly or 6 months for Property).
@@ -81,7 +78,7 @@
 
 - Live lists saved on the device (`dataCache` parts `netWorthAccounts`, `netWorthBalances`, `netWorthSettings`; cleared at sign-out), changes shown at once and undone with the red message if saving fails (`useOptimisticList`, `src/lib/useNetWorth.ts`, started by the page); a new Account's first Balance is written once the Account has saved, so a failed add leaves no Balance behind.
 
-### Demo and browser checks
+## Demo and browser checks
 
 - Demo: ten Accounts in every Kind with a Balance on the 1st of each of the last 12 months (`mockNetWorth`, `src/data/mockNetWorth.ts`), the latest brokerage one by an agent, the Student loan's stopping two months ago so it's Out of date, and Old checking Closed on the 15th five months ago.
 - Browser check: `node scripts/net-worth-browser-check.mjs` against `VITE_DEMO=1 npm run dev` (`NET_WORTH_TEST_URL`; also covers the header's three buttons with at least 44px targets with the title on one line, the compact hero (short period switch, arrowed change line neutral while hidden, the Debts ratio, a separate Asset mix card) and Retirement above the fold at 390×844,
@@ -106,13 +103,11 @@
 
 ### Reviewing a file
 
-- `FidelityReviewSheet` (`src/components/FidelityReviewSheet.tsx`): "Balances for Thu, Nov 26" (a date box when the file has no day; a future day refused, `checkUploadDay`),
-  - then one row per readable Fidelity account: checkbox, name and "Fidelity ••0001", the new Balance, "Goes to <Account>" for a linked one or a Goes to select (New account, the `offeredAccounts` under "Your accounts": open, unlinked Retirement/Investments/Cash Accounts not picked on another row, and Ignore; a linked row can't be changed here);
+- `FidelityReviewSheet` (`src/components/FidelityReviewSheet.tsx`): "Balances for Thu, Nov 26" (a date box when the file has no day; a future day refused, `checkUploadDay`), then one row per readable Fidelity account: checkbox, name and "Fidelity ••0001", the new Balance, "Goes to <Account>" for a linked one or a Goes to select (New account, the `offeredAccounts` under "Your accounts": open, unlinked Retirement/Investments/Cash Accounts not picked on another row, and Ignore; a linked row can't be changed here);
   - on New account, Name and Kind fields (Retirement, Investments or Cash) pre-filled with Fidelity's name and `guessKind` (Retirement when the name contains 401, 403, IRA, Roth or HSA, Cash for Cash, else Investments, ignoring case), held at `NEW_ACCOUNT_HELD_AT` "Fidelity", the Kind's update rhythm;
   - `reviewErrors` refuses a checked new row whose name an open Account has (`checkAccount`'s message) or an earlier checked new row has ("Another new account here is called …"), in red on the row, holding Save until it's fixed or unchecked,
   - the change from the Balance in force that day ("+$2,327.05 since Nov 1", "No change", "First balance"), a "Large change" flag (`swings` from `netWorth.ts`: more than 25% and $1,000; a mark only), "Replaces your Nov 26 balance of $X", and an "N holdings" disclosure (`reviewHoldings`);
-  - then Skipped (with the reason, incl. a linked Account Closed on or before the file's day, and one whose Kind was changed since to Property or Debt: "Roth IRA is a Property account now. Change its Kind, or remove its Fidelity link, to record it from a file"),
-  - Not in this file (linked open Accounts the file doesn't mention; untouched) and Ignored (numbers whose link is `ignored`, left out of the rows, masked).
+  - then Skipped (with the reason, incl. a linked Account Closed on or before the file's day, and one whose Kind was changed since to Property or Debt: "Roth IRA is a Property account now. Change its Kind, or remove its Fidelity link, to record it from a file"), Not in this file (linked open Accounts the file doesn't mention; untouched) and Ignored (numbers whose link is `ignored`, left out of the rows, masked).
 - Save N balances / Cancel.
 - Hide amounts turns every figure and quantity into dots.
 
@@ -122,9 +117,9 @@
   - `initialChoices` (linked: checked; unlinked: an offered Account with the same name ignoring case, else New account, both checked);
   - `choose(…, destination)` (an Account or New account checks, Ignore unchecks; an Account not offered, or any change to a linked row, is refused), `editNew` (name or a linkable Kind) and `toggle` (Ignore can't be checked); `rowView`;
   - `uploadWrites` (in order per row: a checked New account's Account (`createAccount`, random id from `newId`, so no Account id carries a number; an unchecked one writes nothing), the link when new or changed (Account, ignored or Fidelity's name), `exists` when a row with that number is there;
-  - Ignore writes only `{ id, ignored: true, name }`, checked or not, with no Account or Balance; a row `reviewErrors` refuses writes nothing;
-  - per checked row the Balance from `recordBalance` with `by: FIDELITY_FILE` and `confirm: true`, so no swing check;
-  - then, for every other Fidelity account in the file with a link record (ignored, skipped, unchecked), a name-only link write when Fidelity's name changed, `UploadPlan.file`);
+    - Ignore writes only `{ id, ignored: true, name }`, checked or not, with no Account or Balance; a row `reviewErrors` refuses writes nothing;
+    - per checked row the Balance from `recordBalance` with `by: FIDELITY_FILE` and `confirm: true`, so no swing check;
+    - then, for every other Fidelity account in the file with a link record (ignored, skipped, unchecked), a name-only link write when Fidelity's name changed, `UploadPlan.file`);
   - `savedMessage(outcome, day, today)` ("Updated 3 accounts from Fidelity · Nov 26", counting only the Balances that saved, or "Remembered your choices · no balances recorded" when there were none to record; none when something failed and nothing was recorded, the red message having said what), shown under the hero card once every row has settled.
   - `linkedAccount`: a link to a deleted Account counts as no link.
 - `useNetWorth().importFidelity(writes)` hands its writes to `saveUpload(writes, saves)` (`src/lib/fidelitySave.ts`, pure, tested with the writes passed in; the demo passes in-memory ones), which saves each row on its own, every row's first write going out at once in the review's order: a new Account (`add “…”`; when it fails, nothing else for the row), then the link (`saveLinkRow` in `netWorthRows.ts`, create or update then the other), then its Holdings, then the Balance, each once the one before has saved;

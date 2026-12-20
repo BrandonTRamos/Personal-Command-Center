@@ -16,15 +16,13 @@
   - The list renders from `visible`, the notes under the status chip that's on.
   - Header: "5 notes · 1 research ready" (`notesSummary` in `src/lib/notes.ts`: the unseen findings and answers from `newResearch`, "1 answer ready" when the one new thing is an answer, else "· 2 researching" for notes still waiting on research) and a + button
 - Quick capture (`.note-capture`, directly under the header on phone and desktop): a one-line "Jot a note or question…" box, a one-tap Research button (`aria-pressed`, check mark while on) and a + labelled Add that shows once something is typed.
-  - Enter or Add checks it with `checkNote`, adds it through `api.add({ text, research })` with no title, clears the box, turns Research back off and keeps focus in the box for the next one, and goes back to All when the status chip that's on wouldn't show the new note (`filterForNewNote` in `src/lib/notes.ts`; a note added through +'s sheet does the same).
-  - + still opens the full sheet for a title or a longer note
+  - Enter or Add checks it with `checkNote`, adds it through `api.add({ text, research })` with no title, clears the box, turns Research back off and keeps focus in the box for the next one, and goes back to All when the status chip that's on wouldn't show the new note (`filterForNewNote` in `src/lib/notes.ts`; a note added through +'s sheet does the same). + still opens the full sheet for a title or a longer note
 - Status filters (`.segmented.note-filters`, under quick capture on phone and desktop): a single-pick strip that scrolls sideways if needed, with options of All, Ready (findings back), Pending (research asked for, none yet) and Scratch (no research), each with its count (`noteBucket`, `noteFilterChips`, `matchesNoteFilter` in `src/lib/notes.ts`).
   - No strip while every note sits in one bucket.
   - Ready has a dot while findings or an answer haven't been opened (`highlight`, from `newResearch`).
   - Tapping the chip that's on, or All, goes back to All.
   - The chip that's on stays, pressed, even once its last note is made into a task or deleted, with "No Ready notes." and Show all; in-memory only, so reopening Notes starts on All
-- Tapping a card (outside its links, Ask strip and Make task) opens `NoteSheet` (`src/components/NoteSheet.tsx`): edit the title and text, Make it a task, Delete (confirmed) or Save.
-  - + opens the same sheet empty ("Add note").
+- Tapping a card (outside its links, Ask strip and Make task) opens `NoteSheet` (`src/components/NoteSheet.tsx`): edit the title and text, Make it a task, Delete (confirmed) or Save. + opens the same sheet empty ("Add note").
   - Title optional (max 200), text required (max 5000): `checkNote` in `src/lib/notes.ts`, shared with the MCP tool
 - Research: a switch in the sheet (new or existing notes) sets `research`.
   - While no findings have come back the card shows it as waiting: both card sizes say "Researching" with a clock; agents list those notes with `get_research_requests` (`researchQueue`: on the screen, no findings, oldest first) and answer with `post_research` (refused unless the note still asks and isn't a task: `researchRefusal`; replaces earlier findings; max 20000 characters, `checkFindings`).

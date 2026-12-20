@@ -16,8 +16,7 @@
   - `publish_briefing` (`html` up to 350 KB, required `category` news/film/social/personal, optional `title` defaulting to the page's `<title>`, optional `key`: same agent + key replaces that briefing),
   - `record_balance` (Net worth, `amplify/functions/mcp/netWorth.ts`: no arguments = records nothing and lists the open Accounts with id, name, kind, heldAt, `lastUpdated` (null = no Balance yet) and `outOfDate`, never an amount;
     - `account` (id, or name exactly ignoring case) + `amount` + optional `date` (default today) + optional `confirm` records a Balance through `recordBalance` with the agent as `source` and returns `recorded`, `replaced` and the list;
-    - refuses an unknown Account naming the open ones, and a Closed one (not in the list) for a day on or after its closing day, also naming the open ones, while an earlier day is still recorded by its id or name to fill in its history;
-    - a bad amount or date, unknown arguments and a swing that needs `confirm: true`;
+    - refuses an unknown Account naming the open ones, and a Closed one (not in the list) for a day on or after its closing day, also naming the open ones, while an earlier day is still recorded by its id or name to fill in its history; a bad amount or date, unknown arguments and a swing that needs `confirm: true`;
     - can't add, rename, close or delete an Account;
     - errors it shows are `NetWorthError`;
     - recording over a "Fidelity file" Balance for the same day then deletes that day's Holdings record (`deleteHoldings` on the store, `dropsHoldings`), whose failure is only logged since the record no longer counts),

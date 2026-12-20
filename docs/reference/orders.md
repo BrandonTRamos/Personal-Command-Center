@@ -21,8 +21,7 @@
 - On the phone, swipe left on an order in Done (arrived, returned or cancelled) to reveal Delete and open the existing confirmation sheet; Cancel keeps it.
   - Outstanding orders and desktop cards have no swipe action.
   - Uses `SwipeRow` in `src/screens/Orders.tsx`.
-- Tapping a card opens `OrderSheet` (`src/components/OrderSheet.tsx`): item, store, status chips, Arrives and Latest dates (Latest only with Arrives; same day = no window), carrier, tracking number and link, order number and link, notes, who added it; Delete (confirmed), Cancel, Save.
-  - + opens it empty.
+- Tapping a card opens `OrderSheet` (`src/components/OrderSheet.tsx`): item, store, status chips, Arrives and Latest dates (Latest only with Arrives; same day = no window), carrier, tracking number and link, order number and link, notes, who added it; Delete (confirmed), Cancel, Save. + opens it empty.
   - Rules (`checkOrder` in `src/lib/orders.ts`, shared with the MCP tools): item required (max 200), links http(s), dates `YYYY-MM-DD`, loose status words accepted (`cleanStatus`: delivered → arrived, canceled → cancelled, in transit → shipped).
   - A status change stamps `statusAt`
 - Live list saved on the device (`dataCache` part `orders`), changes shown at once (`useOptimisticList`, `src/lib/useOrders.ts`; Mark arrived writes only status, statusAt and statusBy so it can't overwrite an agent's update).

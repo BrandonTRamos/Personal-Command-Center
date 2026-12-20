@@ -16,8 +16,7 @@
   - content scrolls on underneath it (screens leave `--tabbar-clear` of room at the bottom; anything pinned above the bar uses it too).
 - More (`src/screens/More.tsx`, "Everything else at a glance") is a hub of live tiles, each a `.more-link` button: a 2×2 grid (`.more-grid`) of Notes, House, Orders and Net worth (`.more-tile`: a 46px pastel icon, a status pill or, on Orders, a dot per status on the way, the name and a wrapping summary), then a full-width AWS dashboard card (`.more-aws`) with a health dot.
 - Under them, a utility card (`.more-util`, three 57px minimum `.more-util-row` rows):
-  - Notifications & Settings opens the Settings sheet (`onOpenSettings`) and shows this device's push state (`pushRowLabel` in `moreHub.ts`: "Push on", "Push off" also when blocked, else "Settings" while checking, unverifiable or unavailable, as in demo mode),
-    - checked through `src/lib/push.ts` each time More is shown and followed while it is (`followPushState`: `pushState`, Web or Apple push, no `MODE` check in More, then every announcement; a check that finishes after an announcement is ignored; rules in `src/lib/pushAnnounce.ts`, pure, tested).
+  - Notifications & Settings opens the Settings sheet (`onOpenSettings`) and shows this device's push state (`pushRowLabel` in `moreHub.ts`: "Push on", "Push off" also when blocked, else "Settings" while checking, unverifiable or unavailable, as in demo mode), checked through `src/lib/push.ts` each time More is shown and followed while it is (`followPushState`: `pushState`, Web or Apple push, no `MODE` check in More, then every announcement; a check that finishes after an announcement is ignored; rules in `src/lib/pushAnnounce.ts`, pure, tested).
     - `pushState` (unless something newer was announced meanwhile), `enablePush`, `disablePush`, the app-open update and `clearLocalPush` announce what they find (`onPushStateChange`), each only while its session is current, so the row follows the Settings toggle and its checks;
   - Appearance is a one-tap Auto / Light / Dark switch (`.more-theme-seg`, `useThemePref`/`setThemePref`, 28px segments stretched to a 44px touch area with `::after`);
   - Calendar sync shows `syncRowLabel` (`src/lib/events.ts`: "Up to date" within a minute, "Synced 2m ago", "Syncing…", "Sync failed" / "Sync error" in red, "Waiting for first sync", "Demo data") beside a `.sync-dot`, and a tap runs `useSyncNow(sync)`.
@@ -29,9 +28,7 @@
   - `netWorthHubSummary` ("9 accounts · Amounts hidden here", badge "1 stale"; it never reads an amount, so no dollar figure reaches More)
   - and `awsHubSummary` ("2/3 EC2 up · Deploys OK · $24.80 MTD"; danger for a failed production deploy or failing status check, busy while one deploys or an instance starts or stops).
 - Notes and House use what `App.tsx` already has (`notes`, `followUps`, `allTasks`);
-  - Orders, Net worth and AWS read the device's saved copies each time More is shown and when the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`: `readCached` of `orders`, `netWorthAccounts`, `netWorthBalances`, `ec2`, `amplifyApps`, `awsCost`;
-  - More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved;
-  - Accounts saved without Balances count none as stale; keeps only the summaries), with no query or subscription of its own and never `checkAws` (a Cost Explorer request costs $0.01);
+  - Orders, Net worth and AWS read the device's saved copies each time More is shown and when the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`: `readCached` of `orders`, `netWorthAccounts`, `netWorthBalances`, `ec2`, `amplifyApps`, `awsCost`; More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved; Accounts saved without Balances count none as stale; keeps only the summaries), with no query or subscription of its own and never `checkAws` (a Cost Explorer request costs $0.01);
   - a tile whose page hasn't been opened on this device yet describes the page instead.
 - Demo mode loads its made-up data (`src/data/mockMoreHub.ts`) with `import()`, so it stays out of the main bundle; Notes, House, Orders and Net worth keep More selected (`mobileTabOf` in `tabs.ts`, also when opened from a push, Today's research pill or Search) and have Back to More (`onBack`, phone only), while AWS opens full screen with Back returning to More; tapping the More tab also returns to it.
 - Mobile uses `MOBILE_TABS`; desktop uses `TABS` (Today, Calendar, Tasks, Briefings, then Notes, House, Orders, Net worth and AWS) in an 84px rail at 900px and wider (`src/components/tabs.ts`, `src/desktop/DesktopRail.tsx`, `rail.css`).
@@ -71,9 +68,7 @@
   - In the Web app, the service worker waits for the user; `src/components/UpdateBanner.tsx` shows "A new version is available · Refresh" and checks for deploys every 30 min and on resume.
   - The banner lives in the signed-in app only; signed out, a sign-in screen that won't load switches to a waiting version by itself (see Bundle below).
   - In the iPhone app, `src/components/BuildBanner.tsx` sits in the Refresh banner's place (`src/AppLayout.tsx`):
-    - the iPhone build records its commit and whether it was built from `main` (`scripts/iphone/buildInfo.ts`, injected in `vite.config.ts` in `iphone` mode only; checks `GITHUB_REF === 'refs/heads/main'` for CI's detached HEAD, else `git rev-parse --abbrev-ref HEAD`),
-    - compares it against production's `deployed-commit.txt` through the native bridge (`src/native/buildUpdate.ts`, pure, tested) on opening, on return and every 30 min while open,
-    - and shows "A newer version is ready · Open TestFlight" when they differ.
+    - the iPhone build records its commit and whether it was built from `main` (`scripts/iphone/buildInfo.ts`, injected in `vite.config.ts` in `iphone` mode only; checks `GITHUB_REF === 'refs/heads/main'` for CI's detached HEAD, else `git rev-parse --abbrev-ref HEAD`), compares it against production's `deployed-commit.txt` through the native bridge (`src/native/buildUpdate.ts`, pure, tested) on opening, on return and every 30 min while open, and shows "A newer version is ready · Open TestFlight" when they differ.
   - Branch builds, failed checks and malformed markers show nothing; tapping opens TestFlight through `UpdatesPlugin.swift`.
 - In a configured production build `vite.config.ts` sets `import.meta.env.CONFIGURED_BUILD` so both clients drop demo records and local hooks.
   - Keep the literal check in `useMoreCache.ts` so the mock import disappears too.
@@ -85,8 +80,7 @@
 - Bundle: the sign-in screen (`src/SignInScreen.tsx`) and the desktop layout load lazily; keep heavy UI out of the main bundle.
   - The service worker precaches the app and the Latin Manrope font but not the sign-in screen (about 720 KB, only needed signed out; `workbox` in `vite.config.ts`).
   - So a page still running a version from before a deploy can't fetch it (its file name changed):
-    - `SignedIn.tsx` loads it through `loadSignInScreen` (`src/lib/signInRecovery.ts`: the browser parts) and `loadOrRecover` (`src/lib/signInLoad.ts`, pure, tested), which on a failed load looks for a newer service worker (`registration.update()`), tells a waiting one to take over (`SKIP_WAITING`) and reloads, with no prompt (signed out, nothing to lose),
-    - at most once until the screen loads (`cc-signin-reloaded` in sessionStorage, cleared by a successful load so a later deploy in the same tab recovers too; no reload if it can't be recorded).
+    - `SignedIn.tsx` loads it through `loadSignInScreen` (`src/lib/signInRecovery.ts`: the browser parts) and `loadOrRecover` (`src/lib/signInLoad.ts`, pure, tested), which on a failed load looks for a newer service worker (`registration.update()`), tells a waiting one to take over (`SKIP_WAITING`) and reloads, with no prompt (signed out, nothing to lose), at most once until the screen loads (`cc-signin-reloaded` in sessionStorage, cleared by a successful load so a later deploy in the same tab recovers too; no reload if it can't be recorded).
   - No newer version, offline, or a second failure: "Couldn't load the sign-in screen" with Try again (`.signin-unavailable`), which runs the same load again.
 
 ## Settings and sheets

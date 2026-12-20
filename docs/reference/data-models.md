@@ -4,8 +4,7 @@
 
 - `Task`: title, due, optional dueTime and reminder (remindBefore minutes / remindAt time), done, source (e.g. "Inbox agent"), optional category (free-form, one per task), optional sortOrder (where it was dragged in its list), optional repeat rule, optional waiting state (waitingSince, waitingOn, followUp)
   - Maintenance occurrences also have `maintenanceId` (retained root ID), area, DIY/Pro designation, optional custom tags (`maintenanceTags`, a list of strings), source frequency, archive projection, reconciliation error, `usualVendorId` (the Job's usual Vendor, on its open occurrence),
-    - booking on its open occurrence (`bookingState` to_book/booked, `booker` brandon/agent, `bookingVendorId`, `bookingBy` the agent that last changed it (unset = Brandon in the app), `bookingAt`; see Booking in `house.md`)
-    - and Service details on completed ones (`serviceBy`, `serviceVendorId`, `serviceCost`, `serviceNotes`; see `house.md`).
+    - booking on its open occurrence (`bookingState` to_book/booked, `booker` brandon/agent, `bookingVendorId`, `bookingBy` the agent that last changed it (unset = Brandon in the app), `bookingAt`; see Booking in `house.md`) and Service details on completed ones (`serviceBy`, `serviceVendorId`, `serviceCost`, `serviceNotes`; see `house.md`).
     - House uses the same Task IDs as Today and Tasks; its completions are retained permanently.
 - `Summary`: date, source, text (agent-written brief items), optional links, snoozedUntil, taskId
 - `Decision`: an agent question in Your brief.

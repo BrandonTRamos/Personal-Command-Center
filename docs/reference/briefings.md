@@ -17,15 +17,15 @@
   - Its 108px illustration sits above the category, author, day, time, read time, unread dot, title, deck and Read briefing arrow.
   - The deck and read time come from the briefing's own page, worked out on the device:
     - `useBriefingPreviews(briefings, load)` (`src/lib/useBriefingPreviews.ts`, run inside `useBriefings`, so previews last while the app is open and reach both screens as `api.previews`) runs `briefingPreview(html, title)` (`src/lib/briefingPreview.ts`, pure, tested: plain string work, so nothing in the page runs;
-    - one pass from start to end, so its time grows only with the page's length even on hostile markup (a long run of unclosed tags);
-    - a tag or comment left open at the end drops the rest, as in a browser;
-    - titles, styles, scripts, noscript, templates, SVG and comments left out, with or without a closed head;
-    - tags keep words apart except pure formatting (`b`, `em`, `strong`, `sup` …), so a row of links doesn't run together, and no space is left before closing punctuation;
-    - a ">" inside a quoted attribute stays in the tag;
-    - a leading `<h1>`/`<h2>` repeating the title skipped, ignoring case and punctuation;
-    - entities decoded;
-    - about 160 characters cut on a word with "…";
-    - read time at 220 words a minute, none under 20 words) on each page `load` returns, one page at a time (the hero's first, then newest first; only pages without a preview), keyed by `previewKey` (`id@publishedAt`).
+      - one pass from start to end, so its time grows only with the page's length even on hostile markup (a long run of unclosed tags);
+      - a tag or comment left open at the end drops the rest, as in a browser;
+      - titles, styles, scripts, noscript, templates, SVG and comments left out, with or without a closed head;
+      - tags keep words apart except pure formatting (`b`, `em`, `strong`, `sup` …), so a row of links doesn't run together, and no space is left before closing punctuation;
+      - a ">" inside a quoted attribute stays in the tag;
+      - a leading `<h1>`/`<h2>` repeating the title skipped, ignoring case and punctuation;
+      - entities decoded;
+      - about 160 characters cut on a word with "…";
+      - read time at 220 words a minute, none under 20 words) on each page `load` returns, one page at a time (the hero's first, then newest first; only pages without a preview), keyed by `previewKey` (`id@publishedAt`).
   - `load` reads the copy saved on the device and shares one request per page with the background prefetch, so previews add no requests; a page not loaded yet (or that fails) just has no deck or read time.
   - Demo pages (`mockBriefingHtml`) open with a prose paragraph so both show.
 - Mobile: that list, with a full-screen reader with Back and Delete
