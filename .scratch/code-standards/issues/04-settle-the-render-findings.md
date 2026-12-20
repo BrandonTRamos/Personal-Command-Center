@@ -14,12 +14,16 @@ Merge normally: this changes code, so it starts a deploy.
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No finding of these kinds still carries a "to review" reason
-- [ ] Each kept finding names the rule and gives a reason a later reader can check against the code
-- [ ] The pull request lists each finding with what was done (fixed or kept) and why
-- [ ] Each screen whose code changed was looked at in demo mode at 390px and on desktop, in Light and Dark, and the pull request says which
-- [ ] The tests, lint, both type checks, the format check and both builds pass
-- [ ] The changelog has a plain-language line for any fix that changes what Brandon sees, under Fixed; otherwise one "Behind the scenes" line
-- [ ] Once this ticket and ticket 03 are both done, a search of the code finds no "to review" lint suppression
+- [x] No finding of these kinds still carries a "to review" reason
+- [x] Each kept finding names the rule and gives a reason a later reader can check against the code
+- [x] The pull request lists each finding with what was done (fixed or kept) and why
+- [x] Each screen whose code changed was looked at in demo mode at 390px and on desktop, in Light and Dark, and the pull request says which
+- [x] The tests, lint, both type checks, the format check and both builds pass
+- [x] The changelog has a plain-language line for any fix that changes what Brandon sees, under Fixed; otherwise one "Behind the scenes" line
+- [x] Once this ticket and ticket 03 are both done, a search of the code finds no "to review" lint suppression
+
+## Comments
+
+- 2026-12-20 — PR #131. Fixed 7 of 14 render findings and documented why the other 7 stay. No list keys changed. No temporary lint suppressions remain. At `61096ec`, all checks and both Web and iPhone builds passed. The demo review covered 48 views across phone and desktop in Light and Dark. Browser checks confirmed task dragging and focus after canceling or confirming a briefing deletion.
