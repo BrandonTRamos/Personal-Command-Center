@@ -6,7 +6,7 @@
   - agents' House bookings (Settings toggle Bookings, on by default; see Booking in `house.md`),
   - failed Amplify builds (Failed builds, below)
   - and research: "Research ready: <note>" when an agent posts findings and "Answer ready: <note>" when it answers a follow-up, body "<agent>: <first line>", within an hour of `researchedAt`/`answeredAt` (`RESEARCH_WINDOW`), once each (log keys `research:<noteId>:<researchedAt>`, `answer:<id>:<answeredAt>`), not for notes made into tasks;
-  - tapping opens `/?note=<id>` (Notes with that note's sheet; `noteFromUrl`, `openNoteId` on `Notes`), tag `note:<id>`.
+  - tapping opens `/?note=<id>` (Notes with that note's sheet; `targetFromUrl` in `src/lib/openFromNotification.ts`, `openNoteId` on `Notes`), tag `note:<id>`.
   - Setting: Research and answers (`NotificationSettings.researchEnabled`, null = on) using web-push.
   - Failed builds: "Build failed: Command Center" / "main · PR #62 · t3/fix-event-merge · Build #58" (`buildNote`, wording from `commitTitle`/`buildLabel` in `src/lib/amplifyApps.ts`) for every `AmplifyApp` row's FAILED jobs that ended (else started) in the last 12 hours (`BUILD_WINDOW`: us-east-1 apps update at once through EventBridge, other regions only on the AWS page's check or the daily sweep):
     - on the production branch the failures newer than its latest successful deploy, on other branches the latest deploy when it failed (`failedBuilds`), once per job (log key `build:<app id>:<branch>:<job id>`);
