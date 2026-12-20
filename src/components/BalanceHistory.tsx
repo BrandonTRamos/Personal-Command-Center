@@ -19,12 +19,13 @@ type Props = {
 
 const SHOWN = 5
 
+const emptyHoldings: HoldingsRecord[] = []
+
 export function BalanceHistory({
   account,
   accounts,
   balances,
-  // oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the balance history fallback holdings array
-  holdings = [],
+  holdings = emptyHoldings,
   today,
   hidden = false,
   onBalance,

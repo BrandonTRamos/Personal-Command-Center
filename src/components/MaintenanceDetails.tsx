@@ -54,14 +54,15 @@ export type MaintenanceDetailsProps = {
   onCurrent?: (id: string) => void
 }
 
+const emptyHomeFacts: HomeFact[] = []
+const emptyVendors: Vendor[] = []
+
 export function MaintenanceDetails({
   task,
   group,
   api,
-  // oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the maintenance fallback facts array
-  homeFacts = [],
-  // oxlint-disable-next-line react/no-object-type-as-default-prop -- to review: preserve the maintenance fallback vendors array
-  vendors = [],
+  homeFacts = emptyHomeFacts,
+  vendors = emptyVendors,
   agenda = false,
   onClose,
   onComplete,

@@ -13,7 +13,7 @@ export function Linkify({ text }: { text: string }) {
       {splitLinks(text).map((part, i) =>
         part.href ? (
           <a
-            // oxlint-disable-next-line react/no-array-index-key -- to review: preserve link identity for repeated URLs
+            // oxlint-disable-next-line react/no-array-index-key -- URLs may repeat. The anchor displays one text segment and has no component state.
             key={i}
             className="inline-link"
             {...linkAttrs(part.href, isAppleMobile())}
@@ -22,7 +22,7 @@ export function Linkify({ text }: { text: string }) {
             {part.text}
           </a>
         ) : (
-          // oxlint-disable-next-line react/no-array-index-key -- to review: preserve fragment identity for repeated text
+          // oxlint-disable-next-line react/no-array-index-key -- Identical text can recur between links. These fragments hold only plain text.
           <Fragment key={i}>{part.text}</Fragment>
         ),
       )}

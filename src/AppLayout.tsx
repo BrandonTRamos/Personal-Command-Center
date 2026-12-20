@@ -1,5 +1,5 @@
 import { useTabMotion } from './lib/useTabMotion'
-import { lazy, Suspense, useRef } from 'react'
+import { lazy, Suspense, useCallback, useRef } from 'react'
 import type { AppData } from './App'
 import type { DesktopViews } from './desktop/DesktopApp'
 import type { usePanels } from './lib/usePanels'
@@ -112,10 +112,10 @@ export function AppLayout({ data, panels, desktop }: Props) {
     if (desktop) setAdding({ due })
     else flushSync(() => setAdding({ due }))
   }
-  const openSearch = () => {
+  const openSearch = useCallback(() => {
     keyboardRef.current?.focus({ preventScroll: true })
     setSearching(true)
-  }
+  }, [setSearching])
   useSearchShortcut(() => setSearching(true))
   const pickSearch = (target: SearchTarget) => {
     if (target.kind === 'page') {
@@ -171,7 +171,6 @@ export function AppLayout({ data, panels, desktop }: Props) {
   }
 
   return (
-    // oxlint-disable-next-line react/jsx-no-constructed-context-values -- to review: preserve the phone search callback identity
     <SearchContext.Provider value={desktop ? null : openSearch}>
       <div className={desktop ? 'dt-app' : 'app'}>
         {desktop && (
