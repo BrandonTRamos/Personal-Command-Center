@@ -1,6 +1,6 @@
 # House maintenance Jobs
 
-See [House](house.md) for Home facts, Vendors, Service details, Booking and Waiting on.
+See [House](house.md) for Home facts, Vendors, Service details, Booking and Waiting on. See [Demo mode](house.md#demo-mode) for the browser check.
 
 ## Agenda and filters
 
