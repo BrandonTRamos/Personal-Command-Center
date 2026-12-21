@@ -9,13 +9,12 @@ type FieldProps = {
   onChange: (value: string) => void
   /** Categories already in use, offered as you type (taskCategories in src/lib/tasks.ts). */
   suggestions: string[]
-  labelClassName?: string
 }
 
 /** Free-form category with the ones already in use suggested, so the same name gets reused. */
-export function CategoryField({ id, value, onChange, suggestions, labelClassName = 'field-label' }: FieldProps) {
+export function CategoryField({ id, value, onChange, suggestions }: FieldProps) {
   return (
-    <label className={labelClassName}>
+    <label className="field-label">
       Category
       <input
         className="field"
