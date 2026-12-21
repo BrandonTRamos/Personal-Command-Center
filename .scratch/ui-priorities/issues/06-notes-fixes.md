@@ -8,8 +8,8 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Status:** ready-for-agent
 
-- [ ] Search comes before + on every phone header that has both.
-- [ ] Desktop note cards use their natural height in two columns, with no card stretched to match its neighbour.
-- [ ] Reading and keyboard order still follow the list, and filters and the open-note action work as before.
-- [ ] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
-- [ ] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+- [x] Search comes before + on every phone header that has both.
+- [x] Desktop note cards use their natural height in two columns, with no card stretched to match its neighbour.
+- [x] Reading and keyboard order still follow the list, and filters and the open-note action work as before.
+- [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
+- [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.

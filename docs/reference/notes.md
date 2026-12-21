@@ -12,9 +12,11 @@
     - and a separated footer with author and time (`noteMeta`), agent spark and Make task (`NoteDossier` in `src/screens/Notes.tsx`).
   - Short notes are **compact cards** (`.note-compact-grid` → `.note-mini`): the title (2 lines) and text (3 lines, 4 untitled), with Make it a task and Delete in the sheet.
   - Both shapes show the status (Research ready, Researching or Quick note), source and day (`shortNoteDay`), with Read answer or Open note inside the same tappable area.
-  - Phone has one column, desktop two, with Dossiers spanning two rows and the short-note wrapper using display: contents so the grid follows the list order.
+  - Phone has one column, desktop two. The short-note wrapper uses `display: contents`, so every card is laid out in list order.
+  - On desktop every card keeps its own height: none stretches to match its neighbour. `placeInColumns` (`src/lib/noteColumns.ts`, pure, tested) puts each card, in list order, in the column that's free first, going left when the two end within 24px.
+  - `useNoteColumns` (`src/lib/useNoteColumns.ts`) measures the cards and sets their column and top, again whenever cards come, go or change height. The cards' order in the page never changes, so Tab and screen readers follow the list. Its gap (14px) must match the column gap in `src/screens/notes.css`.
   - The list renders from `visible`, the notes under the status chip that's on.
-  - Header: "5 notes · 1 research ready" (`notesSummary` in `src/lib/notes.ts`: the unseen findings and answers from `newResearch`, "1 answer ready" when the one new thing is an answer, else "· 2 researching" for notes still waiting on research) and a + button
+  - Header: "5 notes · 1 research ready" (`notesSummary` in `src/lib/notes.ts`: the unseen findings and answers from `newResearch`, "1 answer ready" when the one new thing is an answer, else "· 2 researching" for notes still waiting on research) and a + button. On the phone, Search sits before +
 - Quick capture (`.note-capture`, directly under the header on phone and desktop): a one-line "Jot a note or question…" box, a one-tap Research button (`aria-pressed`, check mark while on) and a + labelled Add that shows once something is typed.
   - Enter or Add checks it with `checkNote`, adds it through `api.add({ text, research })` with no title, clears the box, turns Research back off and keeps focus in the box for the next one, and goes back to All when the status chip that's on wouldn't show the new note (`filterForNewNote` in `src/lib/notes.ts`; a note added through +'s sheet does the same). + still opens the full sheet for a title or a longer note
 - Status filters (`.segmented.note-filters`) sit under quick capture on both layouts.

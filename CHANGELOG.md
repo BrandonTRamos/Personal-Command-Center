@@ -21,6 +21,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Fixed
 - A selected event in the week stays readable while the mouse is over it.
+- Search now comes before + on Notes, as it does on the other phone screens.
+- On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
 
 ### Behind the scenes
 
