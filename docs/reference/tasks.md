@@ -4,15 +4,16 @@
 
 - Phone and desktop share `taskList` in `src/lib/tasks.ts`.
 - It groups open tasks by due date once and keeps the unfiltered tab counts.
-- The desktop Quick add form and the Add task sheet share `src/components/AddTaskSheet.tsx`.
-- Quick add owns its input state so typing leaves the list alone.
-- The forms and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
+- The one-line add on desktop (`src/desktop/AddLine.tsx`) owns its input state so typing leaves the list alone.
+- The Add task sheet (`src/components/AddTaskSheet.tsx`) and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
 - See `src/screens/Tasks.tsx` and `src/desktop/TasksDesktop.tsx` for headers and tabs.
   The phone’s floating `+` appears only when the header `+` scrolls away (`.fab` sticky inside the scroll area, `useInView` in `src/lib/useInView.ts`).
 - Desktop `src/components/TaskSearch.tsx` filters live.
   Every word must match (`matchesSearch` in `src/lib/tasks.ts`).
   Escape clears it.
   Phone uses global search only.
+- Desktop search, the Added by menu (`src/desktop/AddedByMenu.tsx`) and the tabs sit in the page header, and the list uses the full width.
+  Added by hides tasks by who added them. Its button is highlighted and counts what's shown ("Added by: 3 of 4") while a filter is on.
 - Tab totals ignore filters and search.
   Waiting marks due follow-ups with a dot.
   Phone hides zeroes.
@@ -65,11 +66,21 @@
 
 ### Adding tasks and notes
 
-- Desktop Quick add (Tasks sidebar): its Due field follows today, moving on at midnight while the tab stays open, until a date (or No date) is picked, which is then kept, even today's date (`quickAddDue`/`chooseDue` in `src/lib/quickAdd.ts`).
-- The repeat picker's suggestions use that same date
+- Desktop adds from one typed line above the list, such as "Book dentist tomorrow 3pm #Health". `parseTaskLine` in `src/lib/taskLine.ts` reads it.
+  - Dates: today, tomorrow, a weekday's full name (the next one, never today), "next" plus a weekday (in the Monday-to-Sunday week after this one), and a month and day ("Dec 25", "12/25"; next year once past). One followed by a year is left as words.
+  - Times: "3pm", "3:30 pm" and "15:30". A time without am or pm is on the 24-hour clock, so "3:30" is 3:30 AM. Bare numbers are never times.
+  - `#category` is one word with at least one letter. It takes an existing category's spelling (`matchCategory`), or makes a new one.
+  - The last date, time and category win. Earlier ones stay in the title.
+  - No date means today, with or without a time. It's worked out from the current time, so a line left open moves on at midnight.
+  - Backspace right after a recognised part, or clicking it, turns it back into words until those words are edited (`keepPlain`).
+  - A line with only recognised parts has no title and can't be added.
+  - The highlights are a copy of the words drawn over the input, whose own text is transparent. Both must keep the same font, padding and scroll position.
+  - More options opens the Add task sheet with everything recognised filled in. Cancel keeps the line; adding clears it.
+- N on desktop focuses the line on Tasks and opens the Add task sheet elsewhere (`src/lib/useNewTaskShortcut.ts`).
+  It does nothing while typing, with a modifier key or with a sheet open.
 - On the phone, New task focuses Due during the opening tap so the native date picker can appear (`AddTaskSheet`).
 - It starts with today or the day selected on Today, and also opens Due when making a note into a task
-- Notes: one "Notes" field per task (add sheet, task sheet, desktop Quick add), stored in `Task.description`.
+- Notes: one "Notes" field per task (add sheet, task sheet), stored in `Task.description`.
 - `Task.notes` is a House Job's own notes (its instructions are `description`); `taskNotes` (`src/lib/tasks.ts`) shows a Job's row with both, instructions first.
 - Not to be confused with `note`, the short agent-set line under a title ("3 emails")
 - Only rows with notes get `src/components/TaskNotes.tsx` on Today and desktop Tasks.
@@ -87,14 +98,13 @@
 - Swipe left uses `oneDayLater` in `src/lib/tasks.ts` (tomorrow at earliest, otherwise due date + 1).
 - Desktop has no swipe, so open rows on Today and Tasks get a calendar-arrow button that does the same (`src/components/LaterButton.tsx`; on Today it follows the day shown and moves a waiting task's follow-up, as the swipe does).
 - `src/desktop/TasksDesktop.tsx` puts metadata under titles to leave room for actions.
-  Sidebar stacks below on narrow desktops.
 - Drag to reorder (phone, Today's task card and the Tasks tab's Upcoming groups): touch and hold a row (400 ms, without moving) and it lifts; drag it up or down and the others slide out of the way; let go to drop.
 - Only within its list (Today, Tomorrow, …), not while a filter chip other than All is on, not on Waiting or Completed.
 - The new order is saved as `Task.sortOrder` (0, 1, 2, … top to bottom; only changed rows are written, via `reorder` in `useTasks`) and `sortTasks` puts arranged tasks first in that order, then the rest (new ones, ones moved from another day) in the usual order, so Today, Tasks and desktop all show the same order.
 - Moving a task to another day (swipe left, Later button, or a new date in the task sheet) clears its place; the next occurrence of a repeating task keeps it (`occurrenceAfter`).
 - Gesture: `src/lib/useReorder.ts` (a non-passive touchmove listener on the list blocks scrolling during a drag; auto-scrolls near the screen's top and bottom edges; the release doesn't count as a tap), `src/components/ReorderList.tsx`, `reorder` prop on `SwipeRow` (which ignores a row being dragged); pure bounds and slot math in `src/lib/reorder.ts` (`dragBounds`, `dropIndex` compares the dragged row's leading edge—top when moving up, bottom when moving down—against each neighbor's midpoint so first and last positions stay reachable across equal and unequal row heights).
 - No dragging on desktop yet
-- Categories: free-form, one per task, typed in the add/edit sheets and desktop quick add with the ones in use suggested (`src/components/CategoryField.tsx`).
+- Categories: free-form, one per task, typed in the add/edit sheets with the ones in use suggested (`src/components/CategoryField.tsx`), or as `#category` in the desktop line.
 - A category that matches an existing one apart from case takes the existing spelling (`cleanCategory`, `matchCategory`, `taskCategories` in `src/lib/tasks.ts`, shared with the MCP tool)
 
 ## Repeating tasks

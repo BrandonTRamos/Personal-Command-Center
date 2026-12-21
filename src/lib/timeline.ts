@@ -64,10 +64,10 @@ export const WEEK_HOUR = 51.5
 export const WEEK_PAD = 3
 export const WEEK_TARGET = 48 // full 44px target inside rounded corners
 
-export function weekColumns(keys: string[], visible: CalendarEvent[]) {
+export function weekColumns(keys: string[], blocks: CalendarEvent[]) {
   const minMinutes = Math.ceil((WEEK_TARGET / WEEK_HOUR) * 60)
   return keys.map((key) => {
-    const dayEvents = visible.filter((e) => e.date === key && !e.allDay)
+    const dayEvents = blocks.filter((e) => e.date === key)
     const slots = layoutDay(dayEvents, minMinutes)
     const lanes = Math.max(1, ...Array.from(slots.values(), (slot) => slot.cols))
     return { key, dayEvents, slots, minimum: 1 + lanes * (WEEK_TARGET + 2 * WEEK_PAD) }

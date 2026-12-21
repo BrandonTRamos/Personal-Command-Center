@@ -16,10 +16,11 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 - `capture.mjs` writes PNGs to `.superpowers/radar` or `RADAR_OUTPUT`, named by screen, width, appearance and source. Defaults are Today, Search and Empty. Each pair uses 390 × 844 or 1216 × 844, Light and Dark, with reduced motion. The third source is the offline prototype, variant C, at native scale with preview controls, device frame and simulated system chrome excluded. Its fictional records differ from the app's. Use it for appearance only. Desktop has direct destinations in place of More. Compare Settings and calendar sync where they live in each client. The script captures initial states, so check that any delayed data has appeared before using a shot as evidence.
 - `navigation.mjs` replays actions on both versions and checks the current design. `layout.mjs` exercises scrolling, the breakpoint and reachability, then samples the rail mark at roughly 1.3 second intervals and checks the effect of changing Reduce Motion. The frames are visual evidence, not an exact speed measurement.
 
-The full House and Net worth checks also honor `BROWSER=webkit`. Without it they run in Chromium. Both use fictional records.
+The full House and Net worth checks also honor `BROWSER=webkit`. Without it they run in Chromium. Both use fictional records. `ORDERS=1` checks Orders alone.
 
 ```sh
 BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
+BROWSER=webkit VERSION=current ORDERS=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
 
@@ -63,6 +64,7 @@ done
 - `08-access` compares the original and current app, including the lower-edge Move to Today tap, News and the category strip. Original News reports 43 px for comparison.
 - `08-readability` samples contrast and checks each destination for overflow at default size, 115% CSS zoom and 125% text. Chromium also simulates 59 px top and 48 px bottom insets.
 - `task-reorder.mjs` (`node scripts/radar/task-reorder.mjs` and `BROWSER=webkit node scripts/radar/task-reorder.mjs`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
+- `add-line.mjs` (`node scripts/radar/add-line.mjs` and `BROWSER=webkit node scripts/radar/add-line.mjs`) checks desktop Tasks' one-line add at 900, 1000 and 1440 px in Light and Dark: highlights and their alignment, turning parts back into words, More options, N, the Added by menu, target sizes and overflow.
 - `phone-targets` checks the whole 44 × 44 px square on Move to Today, the first overdue task, all five categories and Back to More. It taps the first task and Back near their top edge and scrolls enlarged categories to both ends.
 - `07-cost-days` checks every available bar and its date control when the bar is narrower than 44 px. It tests selection, readouts, disabled days, keyboard focus, zoom and overflow. See [07's month-end setup](../../.scratch/radar-redesign/evidence/07/README.md#aws-daily-cost-targets) for all 31 dates.
 - Run `node scripts/radar/briefings-notes.mjs` without arguments for the 12-edition density check and screenshots. Use `--replay --notes --layout` for behaviour and last-row access. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
@@ -85,6 +87,10 @@ for (const version of ['baseline', 'current']) {
 }
 ```
 
+## Desktop week
+
+`node scripts/radar/week-daytime.mjs` (and with `BROWSER=webkit`) opens the week at 1440 × 900 and 1000 × 844 in Light and Dark. It checks that every Standup is in view, the bars never overlap, and only a new week or its first events move the hours. A second fixture adds an early flight, a trip from last week and four more all-day events after opening. Screenshots go to `.superpowers/radar/week` or `RADAR_OUTPUT`.
+
 ## PR 109 review
 
 Run the [review checks](./review.mjs) in a demo checkout. The default runs all four scenarios. Pass `phone`, `week`, `reader` or `unread` as the first argument to repeat just one.
@@ -96,6 +102,6 @@ done
 ```
 
 - Phone Calendar adds seven fictional all-day events alongside the demo birthday. It taps Standup before and after opening every all-day event at 375 × 667, 375 × 568 with 125% CSS zoom, and 375 × 430.
-- Desktop Calendar enables touch in the local browser context at 900, 1216 and 1440 px. It checks the side-by-side Saturday events, samples the full central 44 × 44 square of each and taps near a corner to verify selection and details.
+- Desktop Calendar enables touch in the local browser context at 900, 1216 and 1440 px. It checks that the camping trip is one bar above Saturday's market, samples the full central 44 × 44 square of each and taps near a corner to verify selection and details.
 - Desktop Briefings checks Enter on X Trends, Enter on the newest Evening Edition, visible focus, the next Tab and pointer selection. Another fixture makes the fourth edition unread, switches categories, then checks that filtering leaves the reader alone and opening that edition lowers the unread count.
 - `extractDemo` in [demo.mjs](./demo.mjs) extracts the same allowlist into caller-owned temporary folders. The ordinary replay serves the working tree directly for current. [more-updates.mjs](./more-updates.mjs) extracts both versions separately so its two local releases and fake native bridge stay isolated.
