@@ -16,9 +16,13 @@
   - With nothing left: "Nothing else on your calendar today" and tomorrow's first event (`upNext`, `countdown` in `src/lib/daySummary.ts`)
 - Your brief (`src/components/BriefParts.tsx`): each one-off summary shows the agent, text, links and a round check-off control.
   - Both layouts put the same green `TodayBrief` card and radar directly after Up next.
-  - `BriefHead` shows open and done counts (`doneOnBriefDay` in `src/lib/briefDay.ts`, exposed as `doneCount` from `useSummaries`).
-  - With no open items it collapses to All clear.
-  - The phone opens one item at a time (`oneOpen` on `TodayBrief`); desktop keeps every item open.
+  - `briefForToday` in `src/lib/briefDay.ts` splits the day into `brief` (what needs Brandon) and `updates` (items whose `kind` is `update`), each oldest first. A missing `kind` or a question always needs him.
+  - `BriefHead` shows both counts, such as "3 need you · 2 updates" (`briefCount` in `src/lib/briefFold.ts`), and the done count (`doneOnBriefDay` in `src/lib/briefDay.ts`, exposed as `doneCount` from `useSummaries`), which includes updates.
+  - With nothing left that needs Brandon it reads All clear with the smaller radar, even with updates left. The radar's contacts never count updates.
+  - Updates are one 52px row after the items on both layouts: "2 updates, nothing to do" with Show or Hide.
+    - It starts folded each time Today opens (state in `TodayBrief`, never saved). Opened, every update shows in full with its usual links, Make task, Snooze and check-off, and the phone's open item stays open.
+    - Notifications and the icon badge count updates like any other item.
+  - The phone opens one item that needs him at a time (`oneOpen` on `TodayBrief`); desktop keeps every one open.
     - The oldest item starts open. Every other item is a 52px row (`BriefRow`): agent icon, text on one line, and a question's deadline or the number of links (`foldedNote`).
     - `foldBrief` in `src/lib/briefFold.ts` decides which is open. When the open item leaves (done, made a task, snoozed, answered, dismissed or expired) the next one below opens, or the oldest left if it was last.
     - A refresh, an arrival or an Undo never changes which is open.
@@ -26,7 +30,7 @@
     - A folded question has no answer controls, so it can't send anything. Its saving state and expiry carry on in `useDecisions.ts`, and feedback shows in the shared area.
   - Undo stays below the heading for eight seconds after the last action.
   - Questions (`BriefQuestion` in `BriefParts.tsx`) show the agent, question, local deadline, ordered answer buttons, separate reference links and a Dismiss button.
-    - `briefForToday` in `briefDay.ts` mixes pending questions with visible summaries oldest first.
+    - `briefForToday` mixes pending questions with the summaries that need Brandon, oldest first.
     - A question counts once as open, with no check-off or Make task.
     - The inline Snooze picker on both layouts offers only the ordinary times strictly before expiry (`snoozeOptions` in `briefActions.ts`).
     - It disappears when one hour or less remains.

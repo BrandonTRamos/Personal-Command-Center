@@ -35,7 +35,7 @@ node scripts/radar/brief-fold.mjs
 BROWSER=webkit node scripts/radar/brief-fold.mjs
 ```
 
-`brief-fold.mjs` checks the phone's one open brief item and writes screenshots to `.superpowers/brief-fold` or `RADAR_OUTPUT`.
+`brief-fold.mjs` checks the phone's one open brief item and the folded updates row on both layouts, and writes screenshots to `.superpowers/brief-fold` or `RADAR_OUTPUT`.
 
 ### Two signed-in sessions
 

@@ -17,12 +17,19 @@ export async function openInBrief(item) {
   if (await row.count()) await row.first().click()
 }
 
-/** Check off every ordinary item, opening the next one when a question is in the way. */
+/** Updates start as one folded row on both layouts. */
+export async function openUpdates(brief) {
+  const row = brief.locator('.brief-updates[aria-expanded="false"]')
+  if (await row.count()) await row.click()
+}
+
+/** Check off ordinary items and then updates, opening the next one when a question is in the way. */
 export async function checkOffBrief(brief, count) {
   for (let i = 0; i < count; i++) {
     if (!(await brief.getByRole('checkbox').count())) {
       await openInBrief(brief.getByRole('listitem').filter({ hasNot: brief.getByRole('article') }))
     }
+    if (!(await brief.getByRole('checkbox').count())) await openUpdates(brief)
     await brief.getByRole('checkbox').first().click()
   }
 }
