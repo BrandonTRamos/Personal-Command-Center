@@ -240,9 +240,9 @@ Keep the Radar look and change the order and emphasis. What needs me comes first
 ### Data, cost and delivery
 
 - The only stored change is the optional brief field. No tables, functions, schedules or outside services are added, and running cost doesn't change.
-- Suggested order, each shippable alone: (1) late rule, High label and phone Today; (2) desktop Today and the rail; (3) the brief's `kind` field and updates row; (4) desktop Calendar; (5) desktop Tasks; (6) Orders; (7) AWS; (8) Notes.
-- Until step 3 ships, every item counts as needing Brandon and no updates row appears.
-- Agents must be told about `kind` before updates fold, so step 3 updates the agent setup docs.
+- The work is split into 13 tickets in `issues/`, each shippable alone. Each names the tickets that block it.
+- Until ticket 08 ships, every item counts as needing Brandon and no updates row appears.
+- Agents must be told about `kind` before updates fold, so ticket 08 updates the agent setup docs.
 - Each PR updates the matching reference docs, the interactive architecture page and the changelog.
 
 ## Testing Decisions
