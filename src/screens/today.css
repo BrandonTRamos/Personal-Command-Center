@@ -1,17 +1,40 @@
-.screen.today,
+.screen.today {
+  gap: 10px;
+}
 .today .day-swipe {
-  gap: 13px;
+  gap: 8px;
 }
 .screen.today .title {
   font-size: 29px;
   letter-spacing: -1.2px;
 }
-.today-date,
-.today-summary {
+.today-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   font-size: 13px;
   font-weight: 640;
   color: var(--text-2);
-  margin-top: 4px;
+}
+.today-line > span {
+  white-space: nowrap;
+}
+.today-line > span + span::before {
+  content: '·';
+  margin-inline: 5px;
+}
+/* A 44px target over the title and the gap below. The negative margins keep it from making the line taller. */
+.today-late {
+  display: inline-flex;
+  align-items: flex-end;
+  min-width: 44px;
+  height: 44px;
+  margin: -18px 0 -9px -7px;
+  padding: 0 7px 9px;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
 }
 .today .screen-top-actions {
   gap: 4px;
@@ -29,6 +52,40 @@
 }
 .today > .stat-chip {
   justify-content: center;
+}
+.today-day-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+.today-day-row .today-switch {
+  flex: 1 1 164px;
+}
+.day-step {
+  display: flex;
+  flex: none;
+  margin: 0 -12px 0 auto;
+}
+.day-step button {
+  min-width: 46px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+/* Wide enough for "Wed, Dec 23", so the arrows stay put while stepping. */
+.day-step .day-step-name {
+  min-width: 82px;
+  font-size: 13px;
+  font-weight: 730;
+  white-space: nowrap;
+}
+.day-step .day-step-name[data-away] {
+  color: var(--link);
 }
 .today-switch {
   display: flex;
@@ -55,9 +112,6 @@
   min-height: 68px;
   font-weight: 650;
   font-size: 15px;
-}
-.today .day-stepper {
-  flex-wrap: wrap;
 }
 .today .home-card-head .link {
   min-height: 44px;
@@ -111,43 +165,34 @@
   gap: 7px;
   border-radius: 10px;
   padding-inline: 13px;
-  top: 24px;
+  inset-block: 0;
+  margin-block: auto;
   right: 17px;
 }
-.upnext .mini-day {
-  margin-top: 10px;
+.upnext[data-compact] {
+  padding-block: 10px;
+  gap: 1px;
 }
-.upnext .mini-hours span {
-  color: var(--meeting-meta);
+.upnext[data-compact] .upnext-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.upnext .mini-hours span:last-child {
-  transform: translateX(-100%);
+/* A long name gives way to the time after it. */
+.upnext-then {
+  display: flex;
+  white-space: pre;
 }
-.upnext .mini-track {
-  background: repeating-linear-gradient(90deg, #6b738539 0 1px, transparent 1px 2.5%);
-  border-radius: 0;
-  border-bottom: 1px solid #6b738555;
-  height: 14px;
+.upnext-then > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.upnext .mini-ev {
-  top: 2px;
-  bottom: 2px;
-  border-radius: 3px;
+.today .brief-head {
+  min-height: 74px;
 }
-.upnext .mini-now {
-  width: 2px;
-  top: -2px;
-  bottom: 0;
-}
-.upnext .mini-now::before {
-  content: '';
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  left: -2px;
-  top: -2px;
-  border-radius: 50%;
-  background: var(--ink);
+.today .today-dial {
+  height: 64px;
 }
 .today-desktop.dt-content {
   max-width: 770px;

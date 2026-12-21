@@ -35,7 +35,9 @@ async function phoneLayout(open) {
   assert.ok((await box(button(page, 'Add task').first())).y < next.y)
   const brief = await box(region(page, 'Your brief'))
   assert.equal(brief.x, 18)
-  assert.equal(brief.y - next.y - next.height, 13)
+  assert.equal(brief.y - next.y - next.height, 10)
+  assert.equal(await title.locator('..').innerText(), 'Today\nFri, Dec 11\n3 tasks due\n2 late')
+  assert.equal(await button(page, 'Settings').count(), 0)
   const views = page.getByRole('group', { name: 'Day view' })
   const tasks = region(page, 'Tasks today')
   const schedule = region(page, 'Events today')
@@ -43,7 +45,7 @@ async function phoneLayout(open) {
   assert.equal(await schedule.count(), 0)
   assert.equal(await button(views, 'Tasks 5').getAttribute('aria-pressed'), 'true')
   await lowerCard(page, tasks, 'phone-tasks')
-  await button(views, 'Schedule').click()
+  await button(views, 'Schedule 4').click()
   assert.equal(await tasks.count(), 0)
   assert.ok((await box(views)).y < (await box(schedule)).y)
   assert.ok((await box(schedule)).y < (await box(button(page, 'Answer ready'))).y)
@@ -51,12 +53,94 @@ async function phoneLayout(open) {
   await lowerCard(page, schedule, 'phone-schedule')
   await button(views, /^Tasks/).click()
   assert.ok(await tasks.isVisible())
-  await button(page, '3 events').click()
-  assert.equal(await button(page, /^Friday 11/).getAttribute('aria-pressed'), 'true')
-  const main = page.getByRole('navigation', { name: 'Main' })
-  await button(main, /^Today/).click()
   await button(page, '2 late').click()
   await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
+  await page.close()
+}
+
+async function firstTask(open, theme) {
+  const { page } = await open({ width: 390, theme })
+  const row = page.locator('.home-list .row').first()
+  await row.getByText('Renew car registration', { exact: true }).waitFor()
+  const task = await box(row)
+  const tabs = await box(page.getByRole('navigation', { name: 'Main' }))
+  const name = process.env.BROWSER || 'chromium'
+  console.log(name, theme, 'first task ends', tabs.y - task.y - task.height, 'px above the tab bar')
+  assert.ok(task.y + task.height <= tabs.y, 'First task clears the tab bar')
+  const output = process.env.RADAR_OUTPUT || '.superpowers/today'
+  await mkdir(output, { recursive: true })
+  await page.screenshot({ path: `${output}/phone-${theme}-${name}.png` })
+  await page.close()
+}
+
+async function phoneDays(open) {
+  const { page } = await open({ width: 390, theme: 'light' })
+  const days = page.getByRole('group', { name: 'Choose day' })
+  const added = async (due) => {
+    await button(page, /^Add task/).click()
+    const sheet = page.getByRole('dialog', { name: 'Add task' })
+    assert.equal(await sheet.getByLabel('Due', { exact: true }).inputValue(), due)
+    await button(sheet, 'Cancel').click()
+  }
+  const arrows = async () => [await box(button(days, 'Previous day')), await box(button(days, 'Next day'))]
+  const start = await arrows()
+  await button(days, 'Next day').click()
+  await region(page, 'Tasks tomorrow').waitFor()
+  await button(days, 'Next day').click()
+  await region(page, 'Tasks on Sun, Dec 13').waitFor()
+  assert.deepEqual(await arrows(), start, 'The arrows stay put')
+  await added('2026-12-13')
+  // The header, Up next and the brief stay on today.
+  await button(page, '2 late').waitFor()
+  await button(page, /Now .*Standup/i).waitFor()
+  await button(days, 'Sun, Dec 13, back to today').click()
+  await region(page, 'Tasks today').waitFor()
+  await button(days, 'Previous day').click()
+  await region(page, 'Tasks yesterday').waitFor()
+  await button(days, 'Yesterday, back to today').click()
+
+  await button(page, /^Schedule/).click()
+  const events = region(page, 'Events today')
+  const point = { clientX: 300, clientY: 700, identifier: 1 }
+  await events.dispatchEvent('touchstart', { touches: [point] })
+  await events.dispatchEvent('touchmove', { touches: [{ ...point, clientX: 190 }] })
+  await events.dispatchEvent('touchend', { touches: [] })
+  await region(page, 'Events tomorrow').waitFor()
+  await button(days, 'Tomorrow, back to today').waitFor()
+  await page.close()
+}
+
+async function phoneMoments(open) {
+  const { page } = await open({ width: 390, theme: 'light' })
+  const at = async (time) => {
+    await page.clock.setFixedTime(new Date(`2026-12-${time}:00-05:00`))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  assert.match(
+    await button(page, /Now .*Standup/i).innerText(),
+    /ends in 4 min\s+Standup\s+Then Camping trip\s*, 3 PM/i,
+  )
+  await at('08T13:50')
+  const next = button(page, /Up next .*Sprint planning/i)
+  assert.match(await next.innerText(), /2 PM, in 10 min\s+Sprint planning\s+Then 1:1 sync\s*, 4:15 PM/i)
+  await page.getByText('No tasks due', { exact: true }).waitFor()
+  assert.equal(
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: / late$/ })
+      .count(),
+    0,
+  )
+  // The last event of the day has nothing after it, so it shows its own details.
+  await at('08T17:35')
+  await button(page, /Now .*Daycare pickup.*5:30 PM · Family · Daycare/i).waitFor()
+  await at('07T18:10')
+  await page.getByText('Nothing else on your calendar today').waitFor()
+
+  await page.keyboard.press('/')
+  await page.getByRole('combobox', { name: 'Search everything' }).fill('Settings')
+  await page.getByRole('option', { name: /^Settings/ }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).waitFor()
   await page.close()
 }
 
@@ -104,12 +188,17 @@ async function desktopLayout(open) {
 
 async function responsive(open) {
   const { page } = await open({ width: 375, theme: 'light' })
-  for (const width of [375, 430, 899, 900, 1199, 1200, 1216, 1440]) {
+  for (const width of [320, 375, 430, 899, 900, 1199, 1200, 1216, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     const phone = width < 900
     const target = region(page, phone ? 'Tasks today' : 'Tasks')
     await target.waitFor()
     const preview = region(page, 'Briefings')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.ok(
+      await page.locator('.screen, .dt-main').evaluate((el) => el.scrollWidth <= el.clientWidth),
+      'No sideways scroll at ' + width,
+    )
     assert.ok(await preview.isVisible(), 'The unread preview has a separate Briefings heading')
     const views = page.getByRole('group', { name: 'Day view' })
     const schedule = button(views, /^Schedule/)
@@ -154,7 +243,7 @@ async function responsive(open) {
   await region(page, 'Tasks today').waitFor()
   const zoom = await page.addStyleTag({ content: 'body { zoom: 1.15 }' })
   for (const name of ['Tasks today', 'Events today', 'Your brief', 'Briefings']) {
-    if (name === 'Events today') await button(page.getByRole('group', { name: 'Day view' }), 'Schedule').click()
+    if (name === 'Events today') await button(page.getByRole('group', { name: 'Day view' }), /^Schedule/).click()
     assert.ok(await region(page, name).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Zoomed ' + name)
   }
   await zoom.evaluate((el) => el.remove())
@@ -166,5 +255,8 @@ await withDemo('current', async (open) => {
   const load = (options) => open({ ...options, before: (page) => page.setDefaultTimeout(90000) })
   await responsive(load)
   await phoneLayout(load)
+  for (const theme of ['light', 'dark']) await firstTask(load, theme)
+  await phoneDays(load)
+  await phoneMoments(load)
   await desktopLayout(load)
 })

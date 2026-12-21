@@ -16,6 +16,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Move to today only moves tasks from earlier days, and hides when there are none.
 - High priority is now an amber "High" label instead of a red one with a red bar, so red only means late or failed. Rows no longer say "Normal".
 - On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
+- On the phone, Today now fits your day on one screen, with your first task in view. One line under the title gives the date, tasks due and how many are late; tap the late count to open Tasks. The greeting, the three buttons under it and the gear are gone. Settings is in More and Search.
+- Up next on the phone is a shorter card that names what comes after, such as “Then Architecture review, 3 PM”. The strip of hours is gone on the phone and desktop.
+- On the phone, the day switch now sits beside Tasks and Schedule. Use the arrows or swipe to change the day, and tap the day's name to return to today. To add a task for the day you're looking at, use + at the top.
 - Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
 - Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
 - Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.

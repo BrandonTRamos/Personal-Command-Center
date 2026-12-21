@@ -206,7 +206,6 @@ export function AppLayout({ data, panels, desktop }: Props) {
               research={research}
               onOpenResearch={openResearch}
               onOpenEvent={setOpenEvent}
-              onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
           {page === 'calendar' &&

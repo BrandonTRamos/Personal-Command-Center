@@ -327,7 +327,7 @@ async function changeDay(page, day) {
 
 async function phoneMidnight(page, current) {
   await click(page, 'Next day')
-  if (current) await click(page.getByRole('group', { name: 'Day view' }), 'Schedule')
+  if (current) await click(page.getByRole('group', { name: 'Day view' }), /^Schedule/)
   await click(page.getByRole('main'), 'Calendar')
   await visible(heading(page, 'Saturday, Dec 12'))
   await tab(page, 'Today')

@@ -44,38 +44,3 @@ export function dayProgress(tasks: Task[], day: Date, now: Date) {
   const done = tasks.filter((task) => task.done && task.doneAt === key).length
   return { shown, done, overdue: shown.filter((task) => isOverdue(task, now)).length, total: done + shown.length }
 }
-
-export type DayStepperPill = { label: string; offset: number; active: boolean }
-export type DayStepperModel = { prevOffset: number | null; nextOffset: number | null; pills: DayStepperPill[] }
-
-export function dayStepperModel(now: Date, offset: number): DayStepperModel {
-  const day = shownDay(now, offset),
-    byDate = `${weekdayShort(day)} · ${monthDay(day)}`
-  if (offset >= 2)
-    return {
-      prevOffset: offset - 1,
-      nextOffset: offset + 1,
-      pills: [
-        { label: 'Today', offset: 0, active: false },
-        { label: byDate, offset, active: true },
-      ],
-    }
-  if (offset < 0)
-    return {
-      prevOffset: offset - 1,
-      nextOffset: offset < -1 ? offset + 1 : null,
-      pills: [
-        { label: offset === -1 ? `Yesterday · ${weekdayShort(day)}` : byDate, offset, active: true },
-        { label: 'Today', offset: 0, active: false },
-      ],
-    }
-  const tomorrow = shownDay(now, 1)
-  return {
-    prevOffset: null,
-    nextOffset: offset + 1,
-    pills: [
-      { label: 'Today', offset: 0, active: offset === 0 },
-      { label: `Tomorrow · ${weekdayShort(tomorrow)}`, offset: 1, active: offset === 1 },
-    ],
-  }
-}

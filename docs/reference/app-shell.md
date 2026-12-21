@@ -95,7 +95,7 @@
 
 ## Settings and sheets
 
-- Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, Notifications & Settings in More's utility card (phone), the gear in the desktop rail, or Settings in global search.
+- Settings sheet (`src/components/SettingsSheet.tsx`): Notifications & Settings in More's utility card (phone), the gear in the desktop rail, or Settings in global search.
   - For section order and switch placement see `src/components/SettingsSheet.tsx`.
     Appearance comes first and takes effect immediately on this device.
 - Sheets (bottom sheets on mobile, centred dialogs on desktop): every sheet uses `src/components/Sheet.tsx`, which calls `useSheet(onClose)` (`src/lib/useSheet.ts`) and puts the returned ref on its `.sheet` element: Escape closes the top one (`useEscape`), and on the phone (inside `.app`) a swipe down closes it, from the top of the sheet (grabber and title) at any time, or from anywhere while its content is scrolled to the top; it follows the finger and closes past 140px (or 30% of a short sheet) or on a quick flick, else springs back.

@@ -23,12 +23,13 @@
 - `scripts/radar/review.mjs` checks both engines for phone Calendar, desktop event targets and Briefings.
 - `scripts/radar/week-daytime.mjs` checks both engines for the desktop week: opening hours, bars, when it scrolls, late-arriving events and a crowded all-day row.
 - For Radar 08 (PR #109), see `.scratch/radar-redesign/evidence/08/README.md` for original, integrated and offline prototype comparisons, replay and device limits.
-- `phone-targets.mjs` and `07-cost-days.mjs` run alongside access and readability in both engines.
+- `phone-targets.mjs` (Today's header and day row, Tasks, Briefings and Back to More) and `07-cost-days.mjs` run alongside access and readability in both engines.
   See `scripts/radar/README.md` for commands, including `scripts/radar/08-*.mjs`.
 - Radar 07 checks privacy, navigation and simulated AWS operations (`scripts/radar/07.mjs`).
   The fixed-day demo replays Accounts and Fidelity (`scripts/radar/07-accounts.mjs`).
   See `.scratch/radar-redesign/evidence/07/README.md` for versions and capture.
 - See `scripts/radar/README.md` for navigation.mjs, layout.mjs and capture.mjs, paired stills under `.superpowers/radar/`, the fixed day and WebKit.
+- `node scripts/radar/today.mjs` (and with `BROWSER=webkit`) checks both Today layouts, including that the phone's first task clears the tab bar in Light and Dark, its header line, day switch, swipe, + and Up next.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.

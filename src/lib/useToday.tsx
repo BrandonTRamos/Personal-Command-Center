@@ -32,7 +32,6 @@ export type TodayProps = {
   research: NewResearch[]
   onOpenResearch: () => void
   onOpenEvent: (event: CalendarEvent) => void
-  onOpenSettings?: () => void
 }
 
 /** Shared day navigation, task actions and details. Each layout chooses which events to show for that day. */
