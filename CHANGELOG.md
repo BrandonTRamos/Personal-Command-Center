@@ -6,8 +6,12 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
-### Fixed
+### Changed
+- On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
+- Trips and overnight events in the week are now single bars across the top, with their start and end times.
 
+### Fixed
+- A selected event in the week stays readable while the mouse is over it.
 - Search now comes before + on Notes, as it does on the other phone screens.
 - On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
 

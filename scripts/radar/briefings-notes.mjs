@@ -522,7 +522,7 @@ const layoutOf = (page) =>
 function checkColumns(cards, theme) {
   const lefts = [...new Set(cards.map((c) => Math.round(c.x)))]
   assert.equal(lefts.length, 2, 'two columns')
-  for (const card of cards) assert.ok(box.spare < 3, box.name + ' is stretched in ' + theme)
+  for (const box of cards) assert.ok(box.spare < 3, box.name + ' is stretched in ' + theme)
   for (const x of lefts) {
     const column = cards.filter((c) => Math.round(c.x) === x)
     column.slice(1).forEach((box, i) => {
