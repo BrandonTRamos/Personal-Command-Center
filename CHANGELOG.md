@@ -12,6 +12,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Changed
 - Apps, EC2 and Costs on the AWS page start open, with Apps first. On the phone, Costs is one row with the month so far; tap it for the rest.
 - The AWS tile on More uses the same list of problems as the AWS page, so the two always agree. A failed deploy stays flagged until one succeeds.
+- On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
+- Trips and overnight events in the week are now single bars across the top, with their start and end times.
+
+### Fixed
+- A selected event in the week stays readable while the mouse is over it.
 
 ### Behind the scenes
 
