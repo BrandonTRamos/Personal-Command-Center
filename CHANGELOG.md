@@ -6,6 +6,10 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Changed
+
+- On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
+
 ### Behind the scenes
 
 - Coding assistants can now keep a separate map of the code for each working copy.

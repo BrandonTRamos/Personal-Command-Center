@@ -554,6 +554,50 @@
   letter-spacing: 0.6px;
   text-transform: uppercase;
 }
+/* Phone: one item is open and the rest are single rows. */
+.brief-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.brief-row[aria-disabled] {
+  cursor: default;
+}
+.brief-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.brief-list > li[data-folded] {
+  padding-block: 0;
+}
+[data-folded] .brief-row {
+  min-height: 52px;
+}
+.brief-row > svg {
+  flex: none;
+  color: var(--brief-action);
+}
+.brief-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brief-row-note {
+  flex: none;
+  color: var(--brief-label);
+  font-size: 12.5px;
+}
 .brief-link {
   max-width: 100%;
 }

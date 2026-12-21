@@ -435,15 +435,16 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The radar tracks open brief items and shrinks when all are clear.',
+    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. The radar tracks open brief items and shrinks when all are clear.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_summary on the MCP endpoint with its key.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
       'The open app gets it over its live subscription and shows it on the brief. The dial sweeps every 5.2 seconds unless Reduce Motion is on.',
+      'On the phone the oldest item starts open. Finishing it opens the next, and tapping a row opens that one instead. A refresh or new item never changes which is open (foldBrief in briefFold.ts).',
       'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
     ],
-    files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts'],
+    files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts', 'src/lib/briefFold.ts'],
   },
   {
     id: 'decisions', area: 'Today', name: 'Agent questions',

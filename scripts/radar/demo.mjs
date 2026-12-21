@@ -11,6 +11,22 @@ import { createServer } from 'vite'
 export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
 export const clock = '2026-12-11T09:41:00-05:00'
 
+/** The phone keeps one brief item open, so open the wanted one first. Desktop has no rows to open. */
+export async function openInBrief(item) {
+  const row = item.locator('.brief-row[aria-expanded="false"]')
+  if (await row.count()) await row.first().click()
+}
+
+/** Check off every ordinary item, opening the next one when a question is in the way. */
+export async function checkOffBrief(brief, count) {
+  for (let i = 0; i < count; i++) {
+    if (!(await brief.getByRole('checkbox').count())) {
+      await openInBrief(brief.getByRole('listitem').filter({ hasNot: brief.getByRole('article') }))
+    }
+    await brief.getByRole('checkbox').first().click()
+  }
+}
+
 // Only app inputs, never production outputs or a shared build. The caller owns the temporary root.
 export async function extractDemo(root, version) {
   const paths = [
