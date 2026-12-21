@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { withDemo } from './demo.mjs'
-import { visit } from './07-visit.mjs'
+import { section, visit } from './07-visit.mjs'
 
 const dir = process.env.RADAR_OUTPUT || '.superpowers/radar-07'
 await mkdir(dir, { recursive: true })
@@ -30,10 +30,8 @@ for (const source of process.argv.length > 2 ? process.argv.slice(2) : ['prototy
             if (name === 'Net worth') {
               await page.getByRole('button', { name: 'Not now' }).click()
             } else {
-              await capture('collapsed')
-              for (const section of ['EC2 instances', 'Apps', 'Costs']) {
-                await page.getByRole('heading', { name: section, exact: true }).click()
-              }
+              await capture('opened')
+              for (const title of ['EC2 instances', 'Apps', 'Costs']) await section(page, title)
               await page.getByRole('list', { name: 'Cost per day' }).waitFor()
               if (width < 900) {
                 await page.getByRole('heading', { name: 'Costs' }).evaluate((el) => el.scrollIntoView())

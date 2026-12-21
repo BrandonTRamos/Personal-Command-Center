@@ -30,6 +30,7 @@
   The fixed-day demo replays Accounts and Fidelity (`scripts/radar/07-accounts.mjs`).
   See `.scratch/radar-redesign/evidence/07/README.md` for versions and capture.
 - See `scripts/radar/README.md` for navigation.mjs, layout.mjs and capture.mjs, paired stills under `.superpowers/radar/`, the fixed day and WebKit.
+- `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
@@ -174,7 +175,7 @@
   The hero appears in categories but is excluded from unread counts and All.
 - See `briefingPreview.test.ts` for `briefingPreview` including 350 KB of unclosed tags and `briefingSync.test.ts` for offline reads and deletes.
 - Tests cover event mapping and link detection.
-- See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
+- See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display, `src/lib/awsProblems.test.ts` for the problem list, its wording and its agreement with More, and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
 
 ## Checks and test configuration
 
