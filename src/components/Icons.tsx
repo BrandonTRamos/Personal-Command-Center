@@ -59,6 +59,11 @@ export const ChevronRightIcon = (p: IconProps) => (
     <path d="M9 6l6 6-6 6" />
   </I>
 )
+export const ChevronDownIcon = (p: IconProps) => (
+  <I {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </I>
+)
 export const SparkIcon = (p: IconProps) => (
   <I {...p}>
     <path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z" />

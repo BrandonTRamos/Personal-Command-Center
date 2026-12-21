@@ -7,7 +7,6 @@ type Props = {
   onTime: (time: string) => void
   reminder: Reminder
   onReminder: (reminder: Reminder) => void
-  labelClassName?: string
 }
 
 function focusDueDate(input: HTMLInputElement | null) {
@@ -30,7 +29,7 @@ export function DueTimeFields({
   const id = time.id + '-due'
   return (
     <>
-      <div className={time.labelClassName ?? 'field-label'}>
+      <div className="field-label">
         <label htmlFor={id}>Due</label>
         <div className="qa-due">
           <input
@@ -54,7 +53,7 @@ export function DueTimeFields({
 
 const encode = (r: Reminder) => (r.kind === 'before' ? `before:${r.minutes}` : r.kind)
 
-function TimeFields({ id, due, time, onTime, reminder, onReminder, labelClassName = 'field-label' }: Props) {
+function TimeFields({ id, due, time, onTime, reminder, onReminder }: Props) {
   if (!due) return null
   // Keep any lead time set elsewhere (e.g. 45 minutes by an agent) as a choice.
   const leads =
@@ -69,7 +68,7 @@ function TimeFields({ id, due, time, onTime, reminder, onReminder, labelClassNam
 
   return (
     <>
-      <div className={labelClassName}>
+      <div className="field-label">
         <label htmlFor={`${id}-time`}>Time</label>
         <div className="qa-due">
           <input
@@ -86,7 +85,7 @@ function TimeFields({ id, due, time, onTime, reminder, onReminder, labelClassNam
         </div>
       </div>
       {time && (
-        <div className={labelClassName}>
+        <div className="field-label">
           <label htmlFor={`${id}-remind`}>Reminder</label>
           <div className="qa-due">
             <select

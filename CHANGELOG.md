@@ -6,6 +6,14 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Added
+- On desktop, add a task by typing one line, such as “Book dentist tomorrow 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
+- On desktop, press N to start a new task from any page.
+
+### Changed
+- The one-line add replaces the Quick add form on desktop Tasks. More options opens the full form with what you typed filled in.
+- On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks.
+
 ### Behind the scenes
 
 - Coding assistants can now keep a separate map of the code for each working copy.
