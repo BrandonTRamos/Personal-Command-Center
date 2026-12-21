@@ -81,6 +81,10 @@ for (const version of ['baseline', 'current']) {
 }
 ```
 
+## Desktop week
+
+`node scripts/radar/week-daytime.mjs` (and with `BROWSER=webkit`) opens the week at 1440 × 900 and 1000 × 844 in Light and Dark. It checks that every Standup is in view, the bars never overlap, and only a new week or its first events move the hours. A second fixture adds an early flight, a trip from last week and four more all-day events after opening. Screenshots go to `.superpowers/radar/week` or `RADAR_OUTPUT`.
+
 ## PR 109 review
 
 Run the [review checks](./review.mjs) in a demo checkout. The default runs all four scenarios. Pass `phone`, `week`, `reader` or `unread` as the first argument to repeat just one.
@@ -92,6 +96,6 @@ done
 ```
 
 - Phone Calendar adds seven fictional all-day events alongside the demo birthday. It taps Standup before and after opening every all-day event at 375 × 667, 375 × 568 with 125% CSS zoom, and 375 × 430.
-- Desktop Calendar enables touch in the local browser context at 900, 1216 and 1440 px. It checks the side-by-side Saturday events, samples the full central 44 × 44 square of each and taps near a corner to verify selection and details.
+- Desktop Calendar enables touch in the local browser context at 900, 1216 and 1440 px. It checks that the camping trip is one bar above Saturday's market, samples the full central 44 × 44 square of each and taps near a corner to verify selection and details.
 - Desktop Briefings checks Enter on X Trends, Enter on the newest Evening Edition, visible focus, the next Tab and pointer selection. Another fixture makes the fourth edition unread, switches categories, then checks that filtering leaves the reader alone and opening that edition lowers the unread count.
 - `extractDemo` in [demo.mjs](./demo.mjs) extracts the same allowlist into caller-owned temporary folders. The ordinary replay serves the working tree directly for current. [more-updates.mjs](./more-updates.mjs) extracts both versions separately so its two local releases and fake native bridge stay isolated.

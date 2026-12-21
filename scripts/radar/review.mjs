@@ -136,10 +136,11 @@ async function week(open) {
     const grid = page.getByRole('region', { name: 'Week' })
     const details = page.getByRole('region', { name: 'Event details' })
     const market = button(grid, /^Farmers market/)
-    const trip = button(grid, /^Camping trip/).nth(1) // Saturday, the middle of three days
+    const trip = button(grid, /^Camping trip.*Fri 3\sPM – Sun 11\sAM/) // one bar over three days
+    assert.equal(await button(grid, /^Camping trip/).count(), 1)
     const a = await market.boundingBox()
     const b = await trip.boundingBox()
-    assert.ok(b.x + b.width <= a.x && b.y < a.y && a.y + a.height < b.y + b.height, 'side by side on Saturday')
+    assert.ok(b.x < a.x && b.x + b.width > a.x + a.width && b.y + b.height <= a.y, 'trip spans above Saturday')
     for (const [event, title] of [
       [market, 'Farmers market'],
       [trip, 'Camping trip'],
@@ -167,7 +168,7 @@ async function week(open) {
     }
     await capture(page, 'week-' + width)
     await page.close()
-    console.log(width, a.width, b.width, 'overlap and direct selection')
+    console.log(width, a.width, b.width, 'bar and direct selection')
   }
 }
 
