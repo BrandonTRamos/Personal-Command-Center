@@ -15,6 +15,6 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] Links, Make task, Snooze, answers, Dismiss, Undo and feedback work as before.
 - [x] A folded question sends nothing, and its saving, uncertainty and expiry safeguards are unchanged. Its feedback stays reachable.
 - [x] The rule for which item is open is a pure function with unit tests, including removal, expiry and arrival.
-- [ ] The questions browser checks pass in Chromium and WebKit, updated where they expect every item open.
+- [x] The questions browser checks pass in Chromium and WebKit, updated where they expect every item open.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
