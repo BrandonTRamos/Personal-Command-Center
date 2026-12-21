@@ -488,3 +488,114 @@ if (process.argv.includes('--layout')) {
     }
   })
 }
+
+// Search sits before + on every phone header with both.
+async function headerOrder(open, theme) {
+  const { page } = await open({ width: 390, theme })
+  for (const [name, add] of [
+    ['Today', /^Add/],
+    ['Tasks', 'Add task'],
+    ['Notes', 'New note'],
+  ]) {
+    if (name !== 'Today') await visit(page, name)
+    const search = await button(page, 'Search').first().boundingBox()
+    const plus = await page.locator('.screen-top-actions').getByRole('button', { name: add }).boundingBox()
+    assert.ok(search.x + search.width <= plus.x, name + ': Search comes before +')
+    for (const box of [search, plus]) assert.ok(box.width >= 44 && box.height >= 44, name + ': 44px targets')
+  }
+  await noOverflow(page)
+  await page.screenshot({ path: output + '/notes-header-390-' + theme + '.png' })
+  await page.close()
+}
+
+const layoutOf = (page) =>
+  page.getByRole('article').evaluateAll((nodes) =>
+    nodes.map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      // The card's own content, so a stretched card shows up as spare height.
+      const last = el.lastElementChild.getBoundingClientRect()
+      const spare = y + height - last.bottom - parseFloat(getComputedStyle(el).paddingBottom)
+      return { name: el.getAttribute('aria-label'), x, y, width, height, bottom: y + height, spare }
+    }),
+  )
+
+function checkColumns(cards, theme) {
+  const lefts = [...new Set(cards.map((c) => Math.round(c.x)))]
+  assert.equal(lefts.length, 2, 'two columns')
+  for (const box of cards) assert.ok(box.spare < 3, box.name + ' is stretched in ' + theme)
+  for (const x of lefts) {
+    const column = cards.filter((c) => Math.round(c.x) === x)
+    column.slice(1).forEach((box, i) => {
+      const gap = box.y - column[i].bottom
+      assert.ok(gap > 12 && gap < 16, 'even gap above ' + box.name + ', got ' + gap)
+    })
+  }
+  cards.slice(1).forEach((box, i) => assert.ok(box.y > cards[i].y - 25, box.name + ' keeps its place in the list'))
+}
+
+async function columns(open, width, theme) {
+  const { page } = await open({ width, theme })
+  await visit(page, 'Notes')
+  const cards = page.getByRole('article')
+  await cards.last().waitFor()
+  const all = await layoutOf(page)
+  checkColumns(all, theme)
+  await page.screenshot({ path: output + '/notes-columns-' + width + '-' + theme + '.png' })
+
+  // Tab visits the cards in list order.
+  await cards.first().getByRole('button').first().focus()
+  const visited = [all[0].name]
+  for (let i = 0; i < 60 && visited.length < all.length; i++) {
+    await page.keyboard.press(process.env.BROWSER === 'webkit' ? 'Alt+Tab' : 'Tab')
+    const name = await page.evaluate(() => document.activeElement.closest('article')?.getAttribute('aria-label'))
+    if (name && name !== visited.at(-1)) visited.push(name)
+  }
+  assert.deepEqual(
+    visited,
+    all.map((c) => c.name),
+  )
+
+  // Asking a question makes its card taller, and the cards below move down.
+  const ask = text(page, /Ask Research agent/).first()
+  await ask.fill('A question long enough to change the card?')
+  await ask.press('Enter')
+  await page.getByText('Waiting for an answer').first().waitFor()
+  await page.waitForTimeout(100)
+  checkColumns(await layoutOf(page), theme)
+
+  const filters = page.getByRole('group', { name: 'Filter notes' })
+  await button(filters, /^Scratch/).click()
+  checkColumns(await layoutOf(page), theme)
+  await button(filters, /^All/).click()
+  checkColumns(await layoutOf(page), theme)
+
+  // Crossing the phone breakpoint and back.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await main(page).getByRole('button', { name: /^More/ }).waitFor()
+  await noOverflow(page)
+  const phone = await layoutOf(page)
+  assert.equal(new Set(phone.map((c) => c.x)).size, 1, 'one column on the phone')
+  phone.slice(1).forEach((box, i) => assert.ok(box.y >= phone[i].bottom, 'phone cards never overlap'))
+  await page.setViewportSize({ width, height: 844 })
+  await main(page)
+    .getByRole('button', { name: /^Notes/ })
+    .waitFor()
+  await page.waitForTimeout(100)
+  checkColumns(await layoutOf(page), theme)
+  await noOverflow(page)
+  await cards.last().getByRole('button').first().press('Enter')
+  await dialog(page, 'Edit note').waitFor()
+  await page.close()
+}
+
+if (process.argv.includes('--columns')) {
+  await withDemo('current', async (open) => {
+    for (const theme of ['light', 'dark']) {
+      await headerOrder(open, theme)
+      for (const width of [1000, 1440]) {
+        await columns(open, width, theme)
+        console.log(width, theme, 'note columns')
+      }
+    }
+  })
+}

@@ -119,6 +119,8 @@
   Follow-up cases cover validation, queue, refusals and labels.
   View tests cover `notesSummary`, `noteBucket`, `noteFilterChips`, `matchesNoteFilter` and `filterForNewNote`.
   Card tests cover `isDossierNote`, `layoutNotes`, `shortNoteDay` and `followUpCount`.
+  `src/lib/noteColumns.test.ts` covers where desktop cards go.
+  `node scripts/radar/briefings-notes.mjs --columns` checks the columns, Tab order and the phone headers' Search and + in a browser.
 - Order tests cover validation, status words, grouping, arrival wording, lateness, tracking links and duplicates.
 - Home facts tests cover validation, area spelling, duplicates, grouping and Job facts.
 - Vendor tests cover phone and email validation, duplicate names, order, contact links and removal wording.

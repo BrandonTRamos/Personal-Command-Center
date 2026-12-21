@@ -492,14 +492,21 @@ textarea.note-field {
   font-size: 15px;
 }
 .notes-desktop .note-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  display: block;
+  position: relative;
+  flex: none;
 }
+/* useNoteColumns sets each card's column and top. */
 .notes-desktop .note-list article {
+  position: absolute;
+  left: 0;
+  width: calc(50% - 7px);
   padding: 15px 19px;
 }
+.notes-desktop .note-list article[data-column='1'] {
+  left: calc(50% + 7px);
+}
 .notes-desktop .note-list .note-dossier {
-  grid-row: span 2;
   padding-bottom: 2px;
 }
 .notes-desktop .note-list .row-open {
