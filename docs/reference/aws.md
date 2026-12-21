@@ -4,15 +4,21 @@
 
 `src/screens/Aws.tsx`, lazy-loaded with its own `src/aws.css`
 
-- EC2 instances, Apps and Costs are separate Radar cards with independent native disclosures, collapsed each time the dashboard opens on phone and desktop; tap a heading to toggle it.
-  - Counts and summaries stay visible while collapsed.
+- Problem card (`Problems` in `src/screens/Aws.tsx`), above everything and absent when nothing is wrong: production deploys whose latest finished run failed (newest failure first), then running instances failing a health check.
+  - `awsProblems` in `src/lib/awsProblems.ts` is the only rule for what counts, shared with `awsHubSummary` on More, so the two agree. Change it there, never in a screen.
+  - A cancelled deploy fixes nothing, so a failure before it stays listed. A failure also stays while a newer deploy is queued or running, with a line saying so (`next`).
+  - `problemText` always gives a time: when the deploy failed; for an instance, the last check, or its row's `updatedAt` ("Last updated") until a check has reached every region.
+  - See deploy and See instance open the usual sheets, which `AwsScreen` renders (`Details`) so they stay open if the problem clears. Open app shows only when `appUrl` gives an address.
+- Apps, EC2 instances and Costs are separate Radar cards with independent native disclosures, open each time the dashboard opens; tap a heading to toggle it.
+  - On the phone, Costs comes first and starts closed, as one row with the month so far (`asRow`); it opens to the full section.
+  - Counts and summaries stay visible while closed.
 - On the phone it opens full screen from More > AWS dashboard (Back returns to More); on desktop AWS is the last destination in the rail, directly after Net worth (`TABS` in `src/components/tabs.ts`).
   - Settings holds appearance, notifications, agent keys and sign-out.
 - EC2 covers every region of this account, running first.
   See `LiveStatus`, `Instances` and `InstanceCard` in `src/screens/Aws.tsx` for live status and row fields (Name tag falls back to ID).
   - `InstanceHealth` in `src/components/InstanceSheet.tsx` handles the two running checks and uptime, including stops from the app.
   - Tap for details in that file (bottom sheet on phone, dialog on desktop), including Elastic IP, Auto Scaling group, last app action and the EC2 console link.
-- Apps (between EC2 and Costs; on desktop under EC2 in the left column): a section with its own "Live · checked" line (`check.appsError`) and an "Amplify" label over one row per Amplify app (every region):
+- Apps (above EC2; on desktop both are in the left column): a section with its own "Live · checked" line (`check.appsError`) and an "Amplify" label over one row per Amplify app (every region):
   - See `AppCard` in `src/screens/Aws.tsx` for the production branch's latest deploy and `src/lib/amplifyApps.ts` for labels, timing and counts (`deployInfo`, `deployTiming`, `appSummary`).
   - `commitTitle` shortens GitHub merge commits and identifies manual deploys.
   - Deploying apps first, then by latest deploy.

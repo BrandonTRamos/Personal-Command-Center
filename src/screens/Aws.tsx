@@ -5,6 +5,7 @@ import { AppSheet } from '../components/AppSheet'
 import { InstanceSheet, InstanceState, InstanceHealth } from '../components/InstanceSheet'
 import {
   appSummary,
+  appUrl,
   buildLabel,
   commitLine,
   deployInfo,
@@ -35,14 +36,23 @@ import {
   type Instance,
   type ProjectOption,
 } from '../lib/aws'
+import { awsProblems, problemText, type AwsProblem } from '../lib/awsProblems'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import { ago } from '../lib/events'
 import { useNow } from '../lib/now'
 import { useAws, type AwsApi } from '../lib/useAws'
 import { useEscape } from '../lib/useEscape'
 
+type Opened = { kind: AwsProblem['kind']; id: string }
+
 export function AwsScreen({ desktop = false, onClose }: { desktop?: boolean; onClose?: () => void }) {
   const api = useAws()
+  const [opened, setOpened] = useState<Opened | null>(null)
+  const openApp = (id: string) => setOpened({ kind: 'deploy', id })
+  const openInstance = (id: string) => setOpened({ kind: 'instance', id })
+  const problems = <Problems api={api} onOpenApp={openApp} onOpenInstance={openInstance} />
+  // Here rather than in the card or section that opened it, so it stays open when a problem clears.
+  const details = opened && <Details api={api} opened={opened} onClose={() => setOpened(null)} />
   if (desktop)
     return (
       <div className="dt-content aws">
@@ -53,13 +63,15 @@ export function AwsScreen({ desktop = false, onClose }: { desktop?: boolean; onC
           </div>
           <RefreshButton api={api} />
         </header>
+        {problems}
         <div className="aws-columns">
           <div className="aws-column">
-            <Instances api={api} />
-            <Apps api={api} />
+            <Apps api={api} onOpen={openApp} />
+            <Instances api={api} onOpen={openInstance} />
           </div>
           <Costs api={api} />
         </div>
+        {details}
       </div>
     )
   return (
@@ -76,10 +88,12 @@ export function AwsScreen({ desktop = false, onClose }: { desktop?: boolean; onC
           <h1 className="title">AWS</h1>
           <div className="muted-13">Every region</div>
         </div>
-        <Instances api={api} />
-        <Apps api={api} />
-        <Costs api={api} />
+        {problems}
+        <Costs api={api} asRow />
+        <Apps api={api} onOpen={openApp} />
+        <Instances api={api} onOpen={openInstance} />
       </div>
+      {details}
     </div>
   )
 }
@@ -107,12 +121,100 @@ function RefreshButton({ api }: { api: AwsApi }) {
   )
 }
 
-function AwsSection({ title, summary, children }: { title: string; summary?: ReactNode; children: ReactNode }) {
+function Details({ api, opened, onClose }: { api: AwsApi; opened: Opened; onClose: () => void }) {
+  const now = useNow()
+  if (opened.kind === 'deploy') {
+    const app = api.apps?.find((a) => a.id === opened.id)
+    return app ? <AppSheet app={app} now={now} onClose={onClose} /> : null
+  }
+  const rec = api.instances?.find((r) => r.id === opened.id)
+  return rec ? <InstanceSheet rec={rec} now={now} control={api.control} onClose={onClose} /> : null
+}
+
+function Problems({
+  api,
+  onOpenApp,
+  onOpenInstance,
+}: {
+  api: AwsApi
+  onOpenApp: (id: string) => void
+  onOpenInstance: (id: string) => void
+}) {
+  const now = useNow()
+  const { instances, apps, check } = api
+  const problems = awsProblems(instances, apps)
+  if (!problems.length) return null
+  // After a check that missed a region, an instance's own time is the only sure one.
+  const checkedAt = check.error ? null : check.checkedAt
   return (
-    <details className="card aws-section">
-      <summary className="aws-section-head">
+    <section className="card aws-problems" aria-labelledby="aws-problems-title">
+      <h2 id="aws-problems-title">
+        {problems.length === 1 ? '1 thing needs a look' : `${problems.length} things need a look`}
+      </h2>
+      <ul>
+        {problems.map((p) => {
+          const { title, detail, next } = problemText(p, now, checkedAt)
+          const deploy = p.kind === 'deploy'
+          const id = deploy ? p.app.id : p.instance.id
+          const url = deploy ? appUrl(p.app) : null
+          const see = deploy ? 'See deploy' : 'See instance'
+          const name = deploy ? p.app.name : (p.instance.name ?? id)
+          return (
+            <li key={`${p.kind}:${id}`}>
+              <div className="aws-problem-text">
+                <h3>{title}</h3>
+                <p>{detail}</p>
+                {next && (
+                  <p className="aws-problem-next" data-tone="busy">
+                    <span className="aws-dot" aria-hidden="true" />
+                    {next}
+                  </p>
+                )}
+              </div>
+              <div className="aws-problem-actions">
+                <button
+                  type="button"
+                  className="btn primary"
+                  aria-label={`${see}: ${name}`}
+                  onClick={() => (deploy ? onOpenApp(id) : onOpenInstance(id))}
+                >
+                  {see}
+                </button>
+                {url && (
+                  <a className="btn" href={url} target="_blank" rel="noreferrer" aria-label={`Open app: ${name}`}>
+                    Open app
+                  </a>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+function AwsSection({
+  title,
+  summary,
+  amount,
+  startOpen = true,
+  children,
+}: {
+  title: string
+  summary?: ReactNode
+  /** Shown large on the right, with the summary under the title. */
+  amount?: string
+  startOpen?: boolean
+  children: ReactNode
+}) {
+  // `open` never changes after the first render, so React leaves the tapped state alone.
+  return (
+    <details className="card aws-section" open={startOpen}>
+      <summary className="aws-section-head" data-row={amount !== undefined || undefined}>
         <h2>{title}</h2>
         {summary && <span>{summary}</span>}
+        {amount !== undefined && <strong>{amount}</strong>}
         <ChevronRightIcon size={20} className="aws-section-chevron" />
       </summary>
       <div className="aws-section-content">{children}</div>
@@ -134,11 +236,9 @@ function LiveStatus({ error, checkedAt, now }: { error: string | null; checkedAt
   )
 }
 
-function Instances({ api }: { api: AwsApi }) {
+function Instances({ api, onOpen }: { api: AwsApi; onOpen: (id: string) => void }) {
   const now = useNow()
   const { instances, check } = api
-  const [openId, setOpenId] = useState<string | null>(null)
-  const open = instances?.find((r) => r.id === openId)
   return (
     <AwsSection title="EC2 instances" summary={instances && instanceSummary(instances)}>
       <LiveStatus error={check.error} checkedAt={check.checkedAt} now={now} />
@@ -150,12 +250,11 @@ function Instances({ api }: { api: AwsApi }) {
         <ul className="aws-instances">
           {sortInstances(instances).map((r) => (
             <li key={r.id}>
-              <InstanceCard rec={r} now={now} onOpen={() => setOpenId(r.id)} />
+              <InstanceCard rec={r} now={now} onOpen={() => onOpen(r.id)} />
             </li>
           ))}
         </ul>
       )}
-      {open && <InstanceSheet rec={open} now={now} control={api.control} onClose={() => setOpenId(null)} />}
     </AwsSection>
   )
 }
@@ -180,11 +279,9 @@ function InstanceCard({ rec, now, onOpen }: { rec: Instance; now: Date; onOpen: 
   )
 }
 
-function Apps({ api }: { api: AwsApi }) {
+function Apps({ api, onOpen }: { api: AwsApi; onOpen: (id: string) => void }) {
   const now = useNow()
   const { apps, check } = api
-  const [openId, setOpenId] = useState<string | null>(null)
-  const open = apps?.find((a) => a.id === openId)
   return (
     <AwsSection title="Apps" summary={apps && apps.length > 0 ? appSummary(apps) : undefined}>
       <LiveStatus error={check.appsError} checkedAt={check.checkedAt} now={now} />
@@ -197,12 +294,11 @@ function Apps({ api }: { api: AwsApi }) {
         <ul className="aws-instances">
           {sortApps(apps).map((a) => (
             <li key={a.id}>
-              <AppCard app={a} now={now} onOpen={() => setOpenId(a.id)} />
+              <AppCard app={a} now={now} onOpen={() => onOpen(a.id)} />
             </li>
           ))}
         </ul>
       )}
-      {open && <AppSheet app={open} now={now} onClose={() => setOpenId(null)} />}
     </AwsSection>
   )
 }
@@ -230,7 +326,8 @@ function AppCard({ app, now, onOpen }: { app: AmplifyApp; now: Date; onOpen: () 
   )
 }
 
-function Costs({ api }: { api: AwsApi }) {
+/** `asRow` (phone): starts as one row with the month so far. */
+function Costs({ api, asRow = false }: { api: AwsApi; asRow?: boolean }) {
   const now = useNow()
   const [period, setPeriod] = useState<CostPeriod>('month')
   const [picked, setPicked] = useState<string | null>(null)
@@ -240,8 +337,18 @@ function Costs({ api }: { api: AwsApi }) {
   const view = cost && projectView(cost, project)
   const label = project === null ? null : options.find((o) => o.project === project)!.label
 
+  const month = asRow && view?.asOf ? view : null
+  const summary = month
+    ? [label, periodTitle(month.asOf!, 'month')].filter(Boolean).join(' · ')
+    : (label ?? 'Whole account')
+
   return (
-    <AwsSection title="Costs" summary={label ?? 'Whole account'}>
+    <AwsSection
+      title="Costs"
+      summary={summary}
+      amount={month ? money(sumDays(periodDays(month, 'month')), month.currency) : undefined}
+      startOpen={!asRow}
+    >
       {cost?.asOf &&
         (cost.projects ? (
           <ProjectPicker options={options} project={project} onPick={setPicked} />
