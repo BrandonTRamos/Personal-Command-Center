@@ -535,7 +535,7 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week grid with the selected event and calendar filters in a separate panel. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
+    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week from 7 AM to 7 PM, opened near now, with trips and overnight events as bars on top, and the selected event and calendar filters in a separate panel. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal, plus every subscribed holiday calendar as Holidays and contacts\' birthdays (birthday events on the primary calendar, or the older Birthdays calendar) as Birthdays.',
@@ -545,11 +545,12 @@ const FEATURES = [
       'The app turns each Event row into per-day entries (events.ts): all-day events on each of their days, and a timed event that runs past midnight on every day it covers ("10:00 PM – Wed 2:00 AM", then "Until 2:00 AM"), up to 31 days. The parts share one series and carry the whole span, so details, merging and Up next treat them as one event (a trip\'s middle day is on now all day, counting down to its real end).',
       'On the phone, a calendar filter strip (matchesCalendarFilter in calendars.ts, remembered for the session) filters the week-strip dots, all-day row, timed blocks and focus gaps, keeping merged events visible whenever any copy matches.',
       'The phone header scrolls within 60% of the available height, leaving the timeline usable with many all-day events. Desktop weekColumns sizes each day for side-by-side tap targets and aligns the headings and event rows. Exceptionally busy weeks scroll within the card.',
+      'The desktop week splits events in layoutWeek (weekLayout.ts): all-day events and timed ones covering more than one day become stacked bars with their real times, and only events within one day set the hours. The hours scroll inside the card, open where weekScrollTarget says, and move again only for a new week or when its events first arrive.',
       'Full-width 50m+ timed blocks on the phone show an inline Join ↗ link (when meetingUrl is set) or a merged-calendar badge (mergedLabel in calendars.ts); quiet dashed focus-gap boxes (freeGaps / gapLabel in timeline.ts) mark stretches of 60m+ between consecutive timed events, and a floating Back to now pill appears on Today whenever the current-time line scrolls out of view.',
       'Copy in the event details copies the displayed notes to the browser clipboard as plain text, including line breaks.',
       'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/lib/weekLayout.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
   },
   {
     id: 'merge-events', area: 'Calendar', name: 'Same event, several calendars',

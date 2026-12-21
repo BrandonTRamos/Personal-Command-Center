@@ -11,6 +11,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - All late tasks sit in one Late group, and each says how late it is, such as "2 days late" or "since 8 AM". Search finds them by "late" or "overdue".
 - Move to today only moves tasks from earlier days, and hides when there are none.
 - High priority is now an amber "High" label instead of a red one with a red bar, so red only means late or failed. Rows no longer say "Normal".
+- On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
+- Trips and overnight events in the week are now single bars across the top, with their start and end times.
+
+### Fixed
+- A selected event in the week stays readable while the mouse is over it.
 
 ### Behind the scenes
 

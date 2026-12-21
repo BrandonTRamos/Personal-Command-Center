@@ -19,6 +19,7 @@
 - House and Net worth checks default to Chromium and use WebKit with `BROWSER=webkit`.
 - `scripts/radar/README.md` lists demo commands.
 - `scripts/radar/review.mjs` checks both engines for phone Calendar, desktop event targets and Briefings.
+- `scripts/radar/week-daytime.mjs` checks both engines for the desktop week: opening hours, bars, when it scrolls, late-arriving events and a crowded all-day row.
 - For Radar 08 (PR #109), see `.scratch/radar-redesign/evidence/08/README.md` for original, integrated and offline prototype comparisons, replay and device limits.
 - `phone-targets.mjs` and `07-cost-days.mjs` run alongside access and readability in both engines.
   See `scripts/radar/README.md` for commands, including `scripts/radar/08-*.mjs`.
