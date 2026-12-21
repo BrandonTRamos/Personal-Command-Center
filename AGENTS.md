@@ -2,6 +2,12 @@
 
 Personal PWA for Brandon (single user): a daily brief, a calendar view (Google Calendar plus his work Outlook calendar), tasks, notes, orders on their way, a Net worth page (Accounts and their Balances), and an AWS page (EC2 instances, with start/stop/reboot for tagged ones, Amplify apps and their deploys, and costs). Two clients share one codebase: the Web app (the PWA) and the iPhone app (Command, the same web code in a native shell, delivered through TestFlight; see `docs/reference/iphone-app.md`).
 
+## Graphify
+
+Work from this worktree's root. Before exploring unfamiliar code, run `graphify query "feature or symbol" --budget 600`. Apply this to delegated investigations too. For shared changes, check `graphify callers NAME` or `graphify affected "NAME"`. Verify against source and use direct search if results are incomplete or unavailable.
+
+Run `graphify update .` if the graph is missing or stale and before handing off uncommitted code. Keep graphs local. Once per clone, run `uv tool install graphifyy==0.9.132` and `bash scripts/setup-graphify.sh` to index this checkout and refresh on checkout, commit, merge and rewrite across linked worktrees.
+
 ## Stack
 Diagrams: `docs/architecture.svg` (static) and `docs/architecture.html` (interactive: pick a feature to see which parts it uses, or a part to see its features; open it in a browser).
 - Vite + React + TypeScript, with `vite-plugin-pwa` for the service worker and manifest

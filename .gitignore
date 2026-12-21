@@ -56,3 +56,4 @@ dev-dist
 *.dSYM.zip
 ExportOptions.plist
 Portfolio_Positions*.csv
+/graphify-out/
