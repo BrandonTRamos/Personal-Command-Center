@@ -6,7 +6,7 @@ export function usePanels() {
   const [deleteBriefingId, setDeleteBriefingId] = useState<string | null>(null)
   // The add-task sheet, with the due date to start from (today when not given).
   const [adding, setAdding] = useState<{ due?: string } | null>(null)
-  // The day Calendar opens on when Today sends it there; tapping the Calendar tab opens today.
+  // The day Calendar or Today opens on when the other sends it there; tapping either tab opens today.
   const [calendarDay, setCalendarDay] = useState<string>()
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)

@@ -6,8 +6,8 @@ import { clockLabel, hourRange, scrollTarget } from './timeline'
 export type WeekBar = {
   /** The covered day whose details open: the one merged from the most calendars, else the first. */
   event: CalendarEvent
-  /** Display ids of every day the bar covers. */
-  ids: string[]
+  /** The event on each covered day, in order. */
+  parts: CalendarEvent[]
   /** First day covered, 0 to 6. */
   from: number
   days: number
@@ -61,7 +61,7 @@ export function layoutWeek(keys: string[], events: CalendarEvent[]) {
     laneEnds[lane] = from + parts.length
     return {
       event: parts.reduce((a, b) => ((b.copies?.length ?? 1) > (a.copies?.length ?? 1) ? b : a)),
-      ids: parts.map((e) => e.id),
+      parts,
       from,
       days: parts.length,
       lane,
