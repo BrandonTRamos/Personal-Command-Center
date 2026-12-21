@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-21
 
 ### Added
+- The AWS page now opens with anything broken in one card at the top: a failed deploy or an unhealthy instance, when it happened, and buttons to see the details or open the app. If a new deploy is already under way, it says so. When all is well, there's no card.
 - On desktop, add a task by typing one line, such as “Book dentist tomorrow 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
 - On desktop, press N to start a new task from any page.
 
@@ -15,6 +16,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - All late tasks sit in one Late group, and each says how late it is, such as "2 days late" or "since 8 AM". Search finds them by "late" or "overdue".
 - Move to today only moves tasks from earlier days, and hides when there are none.
 - High priority is now an amber "High" label instead of a red one with a red bar, so red only means late or failed. Rows no longer say "Normal".
+- Apps, EC2 and Costs on the AWS page start open, with Apps first. On the phone, Costs is one row with the month so far; tap it for the rest.
+- The AWS tile on More uses the same list of problems as the AWS page, so the two always agree. A failed deploy stays flagged until one succeeds.
 - On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
 - Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
 - Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.

@@ -1,7 +1,7 @@
 // Ticket 07. Exercise the intact plot and the alternative day targets with local demo data.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
-import { button, heading } from './07-visit.mjs'
+import { button, section } from './07-visit.mjs'
 
 // Measure the actual hit region, including clipping, along both axes and at all four corners.
 async function checkTarget(target) {
@@ -126,7 +126,7 @@ await withDemo('current', async (open) => {
     await page.evaluate((scale) => {
       document.body.style.zoom = String(scale)
     }, zoom)
-    await heading(page, 'Costs').click()
+    await section(page, 'Costs')
     await page.getByRole('list', { name: 'Cost per day' }).waitFor()
     assert.equal(await page.getByText(/Dec \d+ · \$/).count(), 0)
     assert.equal(

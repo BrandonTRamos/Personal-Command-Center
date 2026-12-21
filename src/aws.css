@@ -117,6 +117,112 @@
   color: var(--text-2);
 }
 
+/* The phone's Costs row: the month so far on the right, its label under the title. */
+.aws-section-head[data-row] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 10px;
+  padding: 6px 0;
+}
+.aws-section-head[data-row] > span {
+  grid-area: 2 / 1;
+  margin: 0;
+  text-align: left;
+}
+.aws-section-head[data-row] > strong {
+  grid-area: 1 / 2 / span 2;
+  font-size: 24px;
+  font-weight: 785;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+.aws-section-head[data-row] > .aws-section-chevron {
+  grid-area: 1 / 3 / span 2;
+}
+
+/* ---------- Problems ---------- */
+
+.aws-problems {
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 16px;
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--card));
+  background: var(--danger-bg);
+  overflow-wrap: anywhere;
+}
+.aws-problems h2 {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--danger);
+}
+.aws-problems ul {
+  list-style: none;
+}
+.aws-problems li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 0;
+  border-top: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+}
+.aws-problems li:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+.aws-problems li:last-child {
+  padding-bottom: 0;
+}
+.aws-problem-text {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.aws-problem-text h3 {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+.aws-problem-text p {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.aws-problem-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.aws-problem-next .aws-dot {
+  flex-shrink: 0;
+}
+.aws-problem-actions {
+  flex: 1 1 260px;
+  display: flex;
+  gap: 10px;
+}
+.aws-problem-actions .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.aws-problem-actions .btn.primary {
+  color: var(--on-ink);
+}
+.aws-problem-actions .btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (min-width: 900px) {
+  .aws-problem-actions {
+    flex: 0 0 auto;
+  }
+}
+
 /* ---------- Instances ---------- */
 
 .aws-instances,

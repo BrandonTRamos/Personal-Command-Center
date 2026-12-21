@@ -1042,17 +1042,18 @@ const FEATURES = [
   // AWS
   {
     id: 'aws-page', area: 'AWS', name: 'AWS dashboard',
-    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS after Net worth in the rail.',
+    what: 'Anything broken first (failed production deploys, instances failing a health check), then Amplify apps, EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS after Net worth in the rail.',
     edges: ['pwa>appsync', 'appsync>awsMonitor', 'awsMonitor>appsync', 'awsMonitor>awsApis', 'awsApis>awsMonitor', 'appsync>dynamodb'],
     extra: ['scheduler'],
     flow: [
       'The app calls checkAws on open and every 30 seconds while visible, or every 5 seconds during a state change. EC2 and Amplify share the enabled region lookup. A failed region keeps its stored rows. Changes reach the page over its live subscriptions.',
-      'The EC2 instances, Apps and Costs cards start collapsed on phone and desktop. Tap a heading to expand it independently. Counts and summaries remain visible while closed. Status dots accompany the instance and deployment labels. The daily chart keeps partial days faded. Tap or hover over a bar to see the daily cost. When bars are too narrow to tap easily, a scrollable row of date buttons below the full chart selects the same days.',
+      'The problem card at the top comes from awsProblems (pure, tested), worked out from data already loaded, so it adds no request. The AWS tile on More uses the same function. Each problem shows its time and opens the app or instance details; with nothing wrong there is no card.',
+      'The Apps, EC2 instances and Costs cards start open, except that on the phone Costs starts as one row with the month so far. Tap a heading to open or close it. Counts and summaries remain visible while closed. Status dots accompany the instance and deployment labels. The daily chart keeps partial days faded. Tap or hover over a bar to see the daily cost. When bars are too narrow to tap easily, a scrollable row of date buttons below the full chart selects the same days.',
       'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
       'Once a day at 6 AM New York time (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service and the month\'s forecast from Cost Explorer into the AwsCost row.',
       'Instances and costs are saved on the device, so the page opens at once and offline.',
     ],
-    files: ['src/screens/Aws.tsx', 'src/aws.css', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/inventory.ts', 'amplify/functions/aws-monitor/handler.ts'],
+    files: ['src/screens/Aws.tsx', 'src/aws.css', 'src/lib/awsProblems.ts', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/inventory.ts', 'amplify/functions/aws-monitor/handler.ts'],
   },
   {
     id: 'aws-cost-projects', area: 'AWS', name: 'Costs by project',
