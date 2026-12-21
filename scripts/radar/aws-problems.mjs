@@ -23,7 +23,7 @@ const records = {
     instances[1].systemStatus = 'impaired'
   `,
 }
-const use = (name) => async (page) => {
+const withRecords = (name) => async (page) => {
   if (!records[name]) return
   await page.route(
     (url) => url.pathname === '/src/data/mockAws.ts' && !url.searchParams.has('stock'),
@@ -91,7 +91,7 @@ await withDemo('current', async (open) => {
     const phone = width < 900
     for (const theme of ['light', 'dark']) {
       const visit = async (name) => {
-        const { page } = await open({ width, theme, path: '?page=aws', before: use(name) })
+        const { page } = await open({ width, theme, path: '?page=aws', before: withRecords(name) })
         await heading(page, 'EC2 instances').waitFor()
         await page.screenshot({ path: `${dir}/${name}-${width}-${theme}-${engine}.png` })
         return page

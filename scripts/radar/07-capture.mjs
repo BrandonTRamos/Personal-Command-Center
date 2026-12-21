@@ -31,7 +31,7 @@ for (const source of process.argv.length > 2 ? process.argv.slice(2) : ['prototy
               await page.getByRole('button', { name: 'Not now' }).click()
             } else {
               await capture('opened')
-              for (const name of ['EC2 instances', 'Apps', 'Costs']) await section(page, name)
+              for (const title of ['EC2 instances', 'Apps', 'Costs']) await section(page, title)
               await page.getByRole('list', { name: 'Cost per day' }).waitFor()
               if (width < 900) {
                 await page.getByRole('heading', { name: 'Costs' }).evaluate((el) => el.scrollIntoView())
