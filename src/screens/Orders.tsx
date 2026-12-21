@@ -2,38 +2,28 @@ import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import type { Order, OrderStatus } from '../data/types'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import {
-  ArrowUpRightIcon,
-  CheckSquareIcon,
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  PackageIcon,
-  PlusIcon,
-  SparkIcon,
-  TruckIcon,
-} from '../components/Icons'
+import { CheckIcon, ChevronLeftIcon, PackageIcon, PlusIcon } from '../components/Icons'
 import { RowOpen } from '../components/Linkify'
 import { NavTitle } from '../components/NavTitle'
+import { OrderActions } from '../components/OrderActions'
 import { OrderSheet } from '../components/OrderSheet'
 import { SwipeRow } from '../components/SwipeRow'
 import { toISODate } from '../lib/dates'
-import { linkAttrs } from '../lib/links'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import {
+  arrivalLabel,
   deliveryProgress,
   doneOrders,
-  OPEN_ORDER,
+  isOpenStatus,
   orderLabel,
+  orderRowText,
+  ordersByArrival,
   ordersSummary,
   orderTiming,
-  outstandingGroups,
   statusLabel,
-  trackingHref,
-  isOpenStatus,
+  type ArrivalGroup,
 } from '../lib/orders'
-import { isAppleMobile } from '../lib/platform'
 import { useInView } from '../lib/useInView'
 import { useOrders } from '../lib/useOrders'
 import { SearchButton } from '../components/SearchButton'
@@ -60,7 +50,6 @@ export function Orders({
   const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [view, setView] = useState<'open' | 'done'>('open')
   const { content: motionRef, onClickCapture } = useTabMotion(view)
-  const [filter, setFilter] = useState<OrderStatus | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -70,7 +59,6 @@ export function Orders({
     setOpened(open)
     const order = api.orders.find((o) => o.id === open.id)
     if (order) {
-      setFilter(null)
       setView(isOpenStatus(order.status) ? 'open' : 'done')
       setFocusedId(order.id)
       setEditing({ id: order.id })
@@ -79,12 +67,10 @@ export function Orders({
   const editOrder = editing?.id ? api.orders.find((o) => o.id === editing.id) : undefined
   const deleteOrder = api.orders.find((o) => o.id === deleteId)
 
-  const groups = useMemo(() => outstandingGroups(api.orders), [api.orders])
+  const groups = useMemo(() => ordersByArrival(api.orders, today), [api.orders, today])
   const done = useMemo(() => doneOrders(api.orders), [api.orders])
-  const shown = filter ? groups.filter((g) => g.status === filter) : groups
-  const visible = !desktop ? [] : view === 'done' ? done : shown.flatMap((group) => group.orders)
+  const visible = !desktop ? [] : view === 'done' ? done : groups.flatMap((group) => group.orders)
   const selected = visible.find((order) => order.id === focusedId) ?? visible[0]
-  const count = (status: OrderStatus) => groups.find((g) => g.status === status)?.orders.length ?? 0
   const openCount = groups.reduce((n, g) => n + g.orders.length, 0)
 
   const markArrived = (order: Order) => {
@@ -99,18 +85,19 @@ export function Orders({
   }
 
   const summary = api.ready ? ordersSummary(api.orders, today) : 'Loading…'
-  const card = (order: Order) => (
-    <OrderCard
+  const row = (order: Order, group?: ArrivalGroup) => (
+    <OrderRow
       key={order.id}
       order={order}
       now={now}
+      group={group}
       selected={selected?.id === order.id}
       onFocus={desktop ? () => setFocusedId(order.id) : undefined}
       onOpen={() => {
         if (desktop) setFocusedId(order.id)
         setEditing({ id: order.id })
       }}
-      onArrived={isOpenStatus(order.status) ? () => markArrived(order) : undefined}
+      onArrived={() => markArrived(order)}
     />
   )
 
@@ -164,63 +151,38 @@ export function Orders({
             )}
 
             <div ref={motionRef} className="orders-feed">
-              {view === 'open' && openCount > 0 && (
-                <div className="order-tiles" role="group" aria-label="Filter by status">
-                  {OPEN_ORDER.map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      className="order-tile"
-                      data-order-status={status}
-                      aria-pressed={filter === status}
-                      disabled={count(status) === 0 && filter !== status}
-                      onClick={() => setFilter((f) => (f === status ? null : status))}
-                    >
-                      <strong>{count(status)}</strong>
-                      <span>{statusLabel(status)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
               {view === 'open' &&
-                (shown.length > 0
-                  ? shown.map((group) => (
-                      <section key={group.status} aria-label={group.label}>
-                        <h2 className="sr-only">
-                          {group.label} · {group.orders.length}
-                        </h2>
-                        <div className="order-list">{group.orders.map(card)}</div>
+                (groups.length > 0
+                  ? groups.map((group) => (
+                      <section
+                        key={group.id}
+                        className="card order-group"
+                        data-group={group.id}
+                        aria-label={group.label}
+                      >
+                        <h2>{group.label}</h2>
+                        {group.orders.map((order) => row(order, group.id))}
                       </section>
                     ))
                   : api.ready && (
                       <div className="empty">
-                        {filter ? (
-                          <>
-                            Nothing {statusLabel(filter).toLowerCase()} right now.{' '}
-                            <button type="button" className="link-btn order-show-all" onClick={() => setFilter(null)}>
-                              Show all
-                            </button>
-                          </>
-                        ) : (
-                          'Nothing on the way. Tap + to track an order; agents can add them from your email too.'
-                        )}
+                        Nothing on the way. Tap + to track an order; agents can add them from your email too.
                       </div>
                     ))}
 
               {view === 'done' &&
                 (done.length > 0 ? (
-                  <div className="order-list">
+                  <div className="card order-group">
                     {done.map((order) =>
                       desktop ? (
-                        card(order)
+                        row(order)
                       ) : (
                         <SwipeRow
                           key={order.id}
                           className="order-swipe-content"
                           left={{ label: 'Delete', onSwipe: () => setDeleteId(order.id) }}
                         >
-                          {card(order)}
+                          {row(order)}
                         </SwipeRow>
                       ),
                     )}
@@ -239,6 +201,14 @@ export function Orders({
           key={editing.id ?? 'new'}
           order={editOrder}
           onSave={(fields) => (editOrder ? api.update(editOrder.id, fields) : api.add(fields))}
+          onArrived={
+            editOrder
+              ? () => {
+                  setEditing(null)
+                  markArrived(editOrder)
+                }
+              : undefined
+          }
           onClose={() => setEditing(null)}
           onDelete={
             editOrder
@@ -331,9 +301,10 @@ function DeliveryDetails({ order, now, onArrived }: { order: Order; now: Date; o
   )
 }
 
-function OrderCard({
+function OrderRow({
   order,
   now,
+  group,
   selected,
   onFocus,
   onOpen,
@@ -341,81 +312,26 @@ function OrderCard({
 }: {
   order: Order
   now: Date
+  /** Its group in On the way. Done orders have none. */
+  group?: ArrivalGroup
   selected: boolean
   onFocus?: () => void
   onOpen: () => void
-  onArrived?: () => void
+  onArrived: () => void
 }) {
-  const timing = orderTiming(order, now),
-    track = trackingHref(order),
-    from = storeLine(order)
-  const shipping = [order.carrier, order.tracking].filter(Boolean).join(' · ')
   return (
-    <article
-      className="card order-card"
-      onFocus={onFocus}
-      data-selected={selected}
-      data-order-status={order.status}
-      aria-label={orderLabel(order)}
-    >
+    <article className="order-row" onFocus={onFocus} data-selected={selected} aria-label={orderLabel(order)}>
       <RowOpen onOpen={onOpen}>
-        <span className="order-head">
+        <span className="order-line">
           <ParcelArt item={order.item} />
           <span className="order-copy">
-            {from && <span className="order-from">{from}</span>}
             <strong className="order-item">{order.item}</strong>
-            <span className="order-detail">
-              <OrderPill status={order.status} />
-              <span data-late={timing.late}>{timing.text}</span>
-            </span>
+            <span className="order-detail">{orderRowText(order, now)}</span>
           </span>
-          <ChevronRightIcon size={17} />
+          {group && <span className="order-when">{arrivalLabel(order, toISODate(now))}</span>}
         </span>
-        {(shipping || order.source) && (
-          <span className="order-meta">
-            {order.source && (
-              <span className="order-source">
-                <SparkIcon size={12} />
-                {order.source}
-              </span>
-            )}
-            {shipping && (
-              <span className="order-shipping">
-                <TruckIcon size={13} />
-                {shipping}
-              </span>
-            )}
-          </span>
-        )}
       </RowOpen>
-      {(track || order.orderUrl || onArrived) && (
-        <footer className="order-foot">
-          {track ? (
-            <a className="order-action" {...linkAttrs(track, isAppleMobile())}>
-              <ArrowUpRightIcon size={15} />
-              Track
-            </a>
-          ) : (
-            order.orderUrl && (
-              <a className="order-action" {...linkAttrs(order.orderUrl, isAppleMobile())}>
-                <ArrowUpRightIcon size={15} />
-                View order
-              </a>
-            )
-          )}
-          {onArrived && (
-            <button
-              type="button"
-              className="order-action order-arrived"
-              aria-label={`Mark “${orderLabel(order)}” arrived`}
-              onClick={onArrived}
-            >
-              <CheckSquareIcon size={15} />
-              Mark arrived
-            </button>
-          )}
-        </footer>
-      )}
+      {group && group !== 'coming' && <OrderActions order={order} onArrived={onArrived} strong={group === 'late'} />}
     </article>
   )
 }

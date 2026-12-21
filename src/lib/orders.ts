@@ -12,7 +12,7 @@ export const ORDER_STATUSES: readonly { id: OrderStatus; label: string; open: bo
   { id: 'returned', label: 'Returned', open: false },
   { id: 'cancelled', label: 'Cancelled', open: false },
 ]
-export const OPEN_ORDER: readonly OrderStatus[] = ['out_for_delivery', 'delayed', 'shipped', 'ordered']
+const OPEN_ORDER: readonly OrderStatus[] = ['out_for_delivery', 'delayed', 'shipped', 'ordered']
 
 export function deliveryProgress(status: OrderStatus) {
   const stages: OrderStatus[] =
@@ -180,17 +180,39 @@ export const isLate = (order: Order, today: string) => {
   return isOpenStatus(order.status) && !!last && last < today
 }
 
-export function arrivingToday(order: Order, today: string): boolean {
-  if (!isOpenStatus(order.status) || isLate(order, today)) return false
-  return order.status === 'out_for_delivery' || (!!order.eta && order.eta <= today && today <= (lastDay(order) ?? ''))
+export type ArrivalGroup = 'late' | 'today' | 'coming'
+const ARRIVAL_GROUPS: readonly { id: ArrivalGroup; label: string }[] = [
+  { id: 'late', label: 'Late' },
+  { id: 'today', label: 'Today' },
+  { id: 'coming', label: 'Coming up' },
+]
+
+function arrivalGroup(order: Order, today: string): ArrivalGroup {
+  if (order.status === 'delayed' || isLate(order, today)) return 'late'
+  const inWindow = !!order.eta && order.eta <= today
+  return order.status === 'out_for_delivery' || inWindow ? 'today' : 'coming'
+}
+
+/** The On the way list: each outstanding order once, in the first group that fits, soonest first. */
+export function ordersByArrival(orders: Order[], today: string) {
+  const groups: Record<ArrivalGroup, Order[]> = { late: [], today: [], coming: [] }
+  for (const order of orders) if (isOpenStatus(order.status)) groups[arrivalGroup(order, today)].push(order)
+  // Out for delivery arrives today, whatever its date says.
+  const sortable = (o: Order) =>
+    o.status === 'out_for_delivery' && !isLate(o, today) ? { ...o, eta: today, etaLatest: undefined } : o
+  return ARRIVAL_GROUPS.map((group) => ({
+    ...group,
+    orders: groups[group.id].sort((a, b) => byEta(sortable(a), sortable(b))),
+  })).filter((group) => group.orders.length > 0)
 }
 
 export function ordersSummary(orders: Order[], today: string): string {
-  const open = orders.filter((o) => isOpenStatus(o.status))
-  if (!open.length) return 'Nothing on the way'
-  const todayCount = open.filter((o) => arrivingToday(o, today)).length
-  const late = open.filter((o) => isLate(o, today)).length
-  return [`${open.length} on the way`, todayCount && `${todayCount} arriving today`, late && `${late} late`]
+  const groups = ordersByArrival(orders, today)
+  const count = (id: ArrivalGroup) => groups.find((g) => g.id === id)?.orders.length ?? 0
+  const [late, dueToday] = [count('late'), count('today')]
+  const open = late + dueToday + count('coming')
+  if (!open) return 'Nothing on the way'
+  return [`${open} on the way`, dueToday && `${dueToday} arriving today`, late && `${late} late`]
     .filter(Boolean)
     .join(' · ')
 }
@@ -251,6 +273,39 @@ export function arrivalTiming(order: Order, today: string): { text: string; late
   }
 }
 
+const fWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' })
+
+/** A row's short arrival: "2 days late", "Today", "Wed 23", "Fri 25 – 27", "Jan 4" or "No date". */
+export function arrivalLabel(order: Order, today: string): string {
+  const { eta } = order,
+    last = lastDay(order)
+  if (last && last < today) return `${plural(daysBetween(last, today), 'day')} late`
+  if (order.status === 'out_for_delivery') return 'Today'
+  if (!eta || !last) return 'No date'
+  const day = (iso: string) => {
+    const diff = daysBetween(today, iso)
+    if (diff === 0) return 'Today'
+    if (diff === 1) return 'Tomorrow'
+    return diff < 7 ? `${fWeekday.format(utc(iso))} ${utc(iso).getUTCDate()}` : fMonthDay.format(utc(iso))
+  }
+  if (last === today) return 'Today'
+  if (last === eta) return day(eta)
+  if (eta <= today) return `By ${day(last).replace('Tomorrow', 'tomorrow')}`
+  const sameMonth = eta.slice(0, 7) === last.slice(0, 7)
+  return sameMonth && daysBetween(today, eta) < 7
+    ? `${fWeekday.format(utc(eta))} ${utc(eta).getUTCDate()} – ${utc(last).getUTCDate()}`
+    : windowLabel(eta, last)
+}
+
+/** A row's second line, with the status in words: "REI · UPS, shipped". Done orders say when. */
+export function orderRowText(order: Order, now: Date): string {
+  const status = isOpenStatus(order.status) ? statusLabel(order.status) : orderTiming(order, now).text
+  const carrier = same(order.carrier, order.store) ? undefined : order.carrier
+  if (!order.store && !carrier) return status
+  const lower = status[0].toLowerCase() + status.slice(1)
+  return [order.store, carrier ? `${carrier}, ${lower}` : lower].filter(Boolean).join(' · ')
+}
+
 export function orderMeta(order: Order, now: Date): string {
   const who = order.source || 'You'
   if (!order.createdAt) return who
@@ -271,6 +326,13 @@ export function trackingHref(order: Pick<Order, 'carrier' | 'tracking' | 'tracki
     number = order.tracking?.replace(/\s+/g, '')
   const match = carrier && number ? CARRIER_LINKS.find(([re]) => re.test(carrier)) : undefined
   return match ? match[1](encodeURIComponent(number!)) : undefined
+}
+
+/** Where Track goes, or View order when there's nothing to track with. */
+export function orderLink(order: Order): { label: 'Track' | 'View order'; href: string } | undefined {
+  const track = trackingHref(order)
+  if (track) return { label: 'Track', href: track }
+  return order.orderUrl ? { label: 'View order', href: order.orderUrl } : undefined
 }
 
 const same = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()

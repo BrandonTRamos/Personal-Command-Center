@@ -68,7 +68,7 @@ for (const version of ['baseline', 'current']) {
         await button(nav, /^More/).click()
         await button(page.getByRole('navigation', { name: 'More' }), /Orders/).click()
       } else await button(nav, 'Orders').click()
-      await button(page, /Running shoes.*Shipped/).click()
+      await button(page, /Running shoes.*Shipped/i).click()
       const edit = page.getByRole('dialog', { name: 'Edit order' })
       await edit.getByLabel('Tracking link').fill('invalid')
       const error = edit.getByRole('alert').filter({ hasText: /must start with/ })
