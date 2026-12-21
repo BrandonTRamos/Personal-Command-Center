@@ -6,6 +6,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Fixed
+
+- Search now comes before + on Notes, as it does on the other phone screens.
+- On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
+
 ### Behind the scenes
 
 - Coding assistants can now keep a separate map of the code for each working copy.

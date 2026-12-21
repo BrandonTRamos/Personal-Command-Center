@@ -34,6 +34,7 @@ import {
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
 import { useInView } from '../lib/useInView'
+import { useNoteColumns } from '../lib/useNoteColumns'
 import type { NoteFields, NotesApi } from '../lib/useNotes'
 import { SearchButton } from '../components/SearchButton'
 
@@ -106,6 +107,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   const chips = useMemo(() => noteFilterChips(api.notes, api.followUps, filter), [api.notes, api.followUps, filter])
   const filterLabel = chips.find((c) => c.id === filter)?.label ?? ''
   const blocks = useMemo(() => layoutNotes(api.notes.filter((n) => matchesNoteFilter(n, filter))), [api.notes, filter])
+  const listRef = useNoteColumns(desktop, blocks)
   const summary = useMemo(
     () => (api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'),
     [api.ready, api.notes, api.followUps],
@@ -146,6 +148,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
             <div className="muted-13">{summary}</div>
           </div>
           <div className="screen-top-actions">
+            <SearchButton />
             <button
               type="button"
               className="icon-btn solid"
@@ -154,7 +157,6 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
             >
               <PlusIcon />
             </button>
-            <SearchButton />
           </div>
         </header>
 
@@ -216,7 +218,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         )}
 
         {blocks.length > 0 ? (
-          <div className="note-list">
+          <div ref={listRef} className="note-list">
             {blocks.map((block) =>
               block.kind === 'dossier' ? (
                 <NoteDossier
