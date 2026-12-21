@@ -7,10 +7,14 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-21
 
 ### Changed
-
 - Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
 - Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
 - Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.
+- On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
+- Trips and overnight events in the week are now single bars across the top, with their start and end times.
+
+### Fixed
+- A selected event in the week stays readable while the mouse is over it.
 
 ### Behind the scenes
 
