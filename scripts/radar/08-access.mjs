@@ -36,7 +36,7 @@ for (const version of ['baseline', 'current']) {
     for (const width of [375, 390, 430]) {
       await page.setViewportSize({ width, height: 844 })
       await button(main, 'Tasks').tap()
-      const rescue = button(page, 'Move to Today')
+      const rescue = button(page, version === 'baseline' ? 'Move to Today' : 'Move to today')
       await target(rescue, version, width, 'Move to Today')
       if (width === 375) {
         const box = await rescue.boundingBox()

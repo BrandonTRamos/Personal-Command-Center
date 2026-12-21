@@ -108,13 +108,13 @@ await withDemo('current', async (open) => {
           const samples = [
             title,
             page.getByText('Friday, December 11', { exact: true }).first(),
-            button(page, '1 overdue'),
+            button(page, '2 late'),
             button(nav, 'Today'),
           ]
           const ratios = await Promise.all(samples.map(contrast))
           console.log(
             theme,
-            'title, date, overdue, selected tab',
+            'title, date, late, selected tab',
             ratios.map((n) => n.toFixed(2)),
           )
           if (ratios.some((n) => n < 4.5)) issues.add(theme + ' contrast below 4.5')

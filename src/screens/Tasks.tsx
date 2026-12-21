@@ -11,6 +11,7 @@ import { RepeatTag } from '../components/RepeatTag'
 import { NavTitle } from '../components/NavTitle'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
+import { TaskCounts } from '../components/TaskCounts'
 import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
@@ -24,7 +25,6 @@ import {
   matchesTaskFilter,
   movableOverdueTasks,
   oneDayLater,
-  priorityOf,
   restorableRescued,
   sameTaskFilter,
   taskFilterChips,
@@ -37,10 +37,11 @@ import { SearchButton } from '../components/SearchButton'
 import './tasks.css'
 
 type Rescued = { to: string; items: { id: string; title: string; due: string }[] }
-const dueChip = (t: Task) => !t.done && !isWaiting(t) && !t.note && !!t.due
+/** A late task always shows how late it is. Otherwise an agent's note takes the date's place. */
+const dueChip = (t: Task, now: Date) => !t.done && !isWaiting(t) && !!t.due && (!t.note || isOverdue(t, now))
 
 function TaskRowDetails({ task: t, now }: { task: Task; now: Date }) {
-  const meta = !dueChip(t),
+  const meta = dueChip(t, now) ? t.note : taskMeta(t, now),
     hasNotes = !!taskNotes(t)
   const tags = !!(
     t.source ||
@@ -55,13 +56,13 @@ function TaskRowDetails({ task: t, now }: { task: Task; now: Date }) {
   if (!meta && !tags && !hasNotes) return null
   return (
     <span className="task-row-details">
+      <PriorityTag task={t} />
       {meta && (
-        <span className="row-meta" data-overdue={isOverdue(t, now)}>
-          <Linkify text={taskMeta(t, now)} />
+        <span className="row-meta">
+          <Linkify text={meta} />
         </span>
       )}
       <FollowUpTag task={t} now={now} />
-      <PriorityTag task={t} />
       <RepeatTag task={t} />
       <ReminderTag task={t} />
       <CategoryTag task={t} />
@@ -119,7 +120,7 @@ export function Tasks({
     waiting,
     completed,
     pool,
-    summary,
+    late,
     followUps,
     groups: visible,
   } = useMemo(
@@ -136,8 +137,8 @@ export function Tasks({
     return { label: later.label, onSwipe: () => onReschedule(t.id, later.due) }
   }
 
-  const overdueGroup = filter === 'upcoming' ? visible.find((g) => g.name === 'Overdue') : undefined
-  const movableOverdue = overdueGroup ? movableOverdueTasks(overdueGroup.items) : []
+  const lateGroup = filter === 'upcoming' ? visible.find((g) => g.name === 'Late') : undefined
+  const movableOverdue = lateGroup ? movableOverdueTasks(lateGroup.items, today) : []
   const { value: rescued, remember: rememberRescued, forget: forgetRescued } = useUndoWindow<Rescued>()
   const rescueOverdue = (items: Task[]) => {
     const moved = items.map((t) => ({ id: t.id, title: t.title, due: t.due! }))
@@ -157,7 +158,9 @@ export function Tasks({
           <h1 ref={titleRef} className="title">
             Tasks
           </h1>
-          <div className="muted-13">{summary}</div>
+          <div className="muted-13">
+            <TaskCounts open={open.length} late={late} waiting={waiting.length} />
+          </div>
         </div>
         <div className="screen-top-actions">
           <SearchButton />
@@ -219,10 +222,10 @@ export function Tasks({
         <div className="task-undo rescue-undo" role="status">
           {rescued.items.length === 1 ? (
             <span className="rescue-undo-text">
-              Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to Today
+              Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to today
             </span>
           ) : (
-            <span>Moved {rescued.items.length} overdue tasks to Today</span>
+            <span>Moved {rescued.items.length} late tasks to today</span>
           )}
           <button type="button" onClick={undoRescue}>
             Undo
@@ -237,9 +240,9 @@ export function Tasks({
               <h2 aria-label={`${g.name} · ${g.items.length}`}>
                 {g.name} <span>{g.items.length}</span>
               </h2>
-              {g.name === 'Overdue' && movableOverdue.length > 0 && (
+              {g.name === 'Late' && movableOverdue.length > 0 && (
                 <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>
-                  Move to Today
+                  Move to today
                 </button>
               )}
             </div>
@@ -252,7 +255,7 @@ export function Tasks({
               row={(t, reorder) => (
                 <SwipeRow
                   key={t.id}
-                  className={!t.done && priorityOf(t) === 'high' ? 'row task-row task-row-high' : 'row task-row'}
+                  className="row task-row"
                   right={{ label: t.done ? 'Undo' : 'Done', onSwipe: () => onToggle(t.id) }}
                   left={leftAction(t)}
                   reorder={reorder}
@@ -264,7 +267,7 @@ export function Tasks({
                     <TaskRowDetails task={t} now={now} />
                     <ChevronRightIcon className="task-arrow" size={14} />
                   </RowOpen>
-                  {dueChip(t) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
+                  {dueChip(t, now) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
                 </SwipeRow>
               )}
             />

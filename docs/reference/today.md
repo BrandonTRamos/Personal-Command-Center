@@ -4,7 +4,8 @@
   - Each keeps its own event display rules.
 - The phone header and actions live in `src/screens/Today.tsx`.
   The headline counts as busy at 3+ events left or 6+ things in all (`dayHeadline` in `src/lib/daySummary.ts`).
-  - Under it, chips for events left today, tasks due and overdue (red, only when there are some), opening Calendar or Tasks.
+  - Under it, chips for events left today, tasks due and late (red, only when there are some), opening Calendar or Tasks.
+  - Due and late don't overlap, and both come from `dayProgress`, so the late count matches Tasks.
   - Always today, whatever day the cards below show
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
   - One opens that note's sheet; several open Notes, where they carry a "New findings" or "New answer" pill.
@@ -82,15 +83,15 @@
   - Below them the day controls sit beside the Tasks and Schedule switch, with counts for the selected day.
   - Task queue includes progress for that day.
   - Schedule keeps all-day items above the timeline, reserves one 44px hour row for short blocks when placing overlaps and collapses when there are no timed events.
-  - Desktop `dayProgress` in `src/lib/dayView.ts` sorts the `tasksOn` queue, counts overdue work in it and adds only loaded completions whose `doneAt` matches the selected day.
+  - Desktop `dayProgress` in `src/lib/dayView.ts` sorts the `tasksOn` queue, counts late work in it (`isOverdue`) and adds only loaded completions whose `doneAt` matches the selected day.
   - No extra history query.
 - The compact Briefings preview opens the newest unread edition and shows the unread count and category artwork (a newspaper for an unknown category).
   - It disappears when none remain.
   - It follows research on the phone and the selected Tasks or Schedule card on desktop.
-- Task checklist (open tasks due that day, including overdue when viewing today, plus waiting tasks whose follow-up day it is, tagged "Follow up"; their left swipe moves the follow-up a day).
+- Task checklist (open tasks due that day, including late ones when viewing today, plus waiting tasks whose follow-up day it is, tagged "Follow up"; their left swipe moves the follow-up a day).
   - Phone and desktop share `tasksOn` in `src/lib/dayView.ts`; other days show only that day's tasks.
   - On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes.
   - A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
-- Overdue tasks on Today show the same red due-date pill as the phone's Tasks tab (`src/components/TaskDueTag.tsx`, shared on phone and desktop).
-  - It includes the due time when set, replacing the separate time label, and always shows the date even for agent tasks with a note.
+- Late tasks on Today show how late they are in the same red pill as the phone's Tasks tab (`src/components/TaskDueTag.tsx`, shared on phone and desktop).
+  - It replaces the separate time label, shows even for agent tasks with a note, and reads out the full due date and time.
   - Tapping the pill opens the task.
