@@ -24,14 +24,28 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     When outside the band between `.cal-head` and `--tabbar-clear`, offer directional Back to now above the tab bar with smooth scrolling.
     Tap events for details.
 - See `src/desktop/CalendarDesktop.tsx` for week controls and selection styling.
-  - The range still expands for early, late and multi-day events.
+  - `layoutWeek` in `src/lib/weekLayout.ts` splits the week.
+    All-day events and timed events covering more than one day are bars above the hours, all others are blocks.
+    An event ending at exactly midnight covers one day.
+  - A bar joins neighbouring days that share a stored event in any merged copy, and is cut at the edges of the week.
+    Separate events that repeat daily stay separate.
+    Timed bars show their real start and end, with dates instead of weekdays once they run a week or more.
+    Clicking one opens the day merged from the most calendars, else its first day in the week.
+  - Hours run 7 AM to 7 PM and grow only for early or late blocks, whatever the calendar switches show.
+  - The hours scroll inside the card (`.wk-scroll`) under the pinned days and bars (`.wk-top`).
+    More than three rows of bars scroll on their own.
+  - It opens near now in this week, else near the week's earliest event (`weekScrollTarget`, on the shared `scrollTarget`).
+    It moves again only when the week changes or its events first arrive.
+    Earlier hours added by a later sync keep the same time in view.
+    Use `scroll-margin-top` on events, not `scroll-padding`, which makes a click on a pinned bar scroll the hours.
   - `weekColumns` in `src/lib/timeline.ts` allows 48px per timed event plus gutters, accounting for short blocks in overlap checks.
-  - The headings and both event grids share the same widths.
+  - The headings, bars and hours share the same widths.
   - An exceptionally crowded week can scroll sideways inside its card.
   - Event details and independent calendar checkboxes stay beside the week, or below it on narrow desktops.
-- Opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive.
+- The phone day view opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive.
   - Swipe the timeline left/right for the next/previous day (`DaySwipe`)
-- Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card
+- Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card.
+  Bars and blocks for the desktop week are in `src/lib/weekLayout.ts`.
 - Merging is display-only across both layouts.
   `useEvents` applies `mergeEvents` in `src/lib/mergeEvents.ts`.
   Automatic matches require different calendars, the same day, the same start minute or two all-day events, and equal titles or a meaningful shared word.
@@ -78,7 +92,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     - list rows show "Until 2 AM" or "All day" instead of "12 AM" (`listTime` in `timeline.ts`),
     - automatic merging compares later days' parts by the minute they really started,
     - a merged event spans the earliest start to the latest end of its copies (each day's part and label from that whole span, `spanPart`; title, place and notes still by calendar priority),
-    - the desktop grids show each part from midnight (widening to fit it, like any event),
+    - Today's desktop schedule shows each part from midnight (widening to fit it, like any event), and the desktop week draws one bar,
     - and the rest of an earlier day's event (`carriedOver`) doesn't pull the phone timeline's opening spot back to midnight.
   - Push reminders use the stored rows, so they go out once.
 - Work Outlook calendar: read from its published .ics link in the Amplify secret `OUTLOOK_ICS_URL` (setup: `docs/connect-outlook-calendar.txt`).

@@ -13,6 +13,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Changed
 - The one-line add replaces the Quick add form on desktop Tasks. More options opens the full form with what you typed filled in.
 - On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks.
+- On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
+- Trips and overnight events in the week are now single bars across the top, with their start and end times.
+
+### Fixed
+- A selected event in the week stays readable while the mouse is over it.
 
 ### Behind the scenes
 

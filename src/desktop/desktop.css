@@ -200,7 +200,7 @@
   color: var(--text);
   text-align: left;
 }
-button.ev:hover {
+button.ev:not([aria-pressed='true']):hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
 .ev.plain {
@@ -273,8 +273,26 @@ button.ev:hover {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* The hours scroll in here, not the page. */
+  max-height: max(480px, calc(100dvh - 140px));
   padding: 15px 20px 10px;
-  overflow-x: auto;
+}
+.wk-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overflow-anchor: none;
+}
+/* Days and bars stay in view while the hours scroll. */
+.wk-top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex: none;
+  min-width: min-content;
+  background: var(--card);
 }
 .wk-grid {
   display: grid;
@@ -312,8 +330,7 @@ button.ev:hover {
 }
 .wk-body {
   position: relative;
-  flex: 1;
-  margin-top: 8px;
+  flex: 1 0 auto;
 }
 .wk-lines {
   position: absolute;
@@ -338,10 +355,13 @@ button.ev:hover {
   border-left: 1px solid var(--divider);
 }
 .wk-dayhead[data-today='true'],
+.wk-allday-col[data-today='true'],
 .wk-col[data-today='true'] {
   background: color-mix(in srgb, var(--tab-pill) 40%, transparent);
 }
 .wk .ev {
+  /* On the events, not scroll-padding: that would also scroll when a pinned bar takes focus. */
+  scroll-margin-top: var(--wk-top);
   border-radius: 5px;
   padding: 5px 4px;
   letter-spacing: -0.015em;
@@ -534,7 +554,7 @@ button.ev:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-button.ad-pill:hover {
+button.ad-pill:not([aria-pressed='true']):hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
 .ad-pill[aria-pressed='true'] {
@@ -542,21 +562,43 @@ button.ad-pill:hover {
   color: var(--on-ink);
 }
 .wk-allday {
-  padding: 8px 0;
+  /* Three rows and part of a fourth, so a crowded week shows there is more and leaves room for the hours. */
+  max-height: 176px;
+  row-gap: 3px;
+  overflow-y: auto;
+  padding: 6px 0;
   border-bottom: 1px solid var(--divider);
 }
 .wk-allday-label {
+  grid-area: 1 / 1;
   align-self: center;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-2);
 }
 .wk-allday-col {
+  margin-block: -6px;
+  border-left: 1px solid var(--divider);
+}
+.wk .ad-pill {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-wrap: wrap;
+  align-content: center;
+  column-gap: 8px;
+  max-width: none;
   min-width: 0;
-  padding: 0 4px;
+  margin: 0 4px;
+}
+.wk-bar-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wk-bar-time {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
 }
 
 .tb-tags {
