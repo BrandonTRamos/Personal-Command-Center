@@ -19,7 +19,12 @@ import { clockLabel } from './timeline'
 export type { CostDay, Ec2Action, InstanceRecord, ProjectCosts }
 export { actionsFor, CONTROL_TAG }
 
-export type Instance = InstanceRecord & { lastAction: Ec2Action | null; lastActionAt: string | null }
+export type Instance = InstanceRecord & {
+  lastAction: Ec2Action | null
+  lastActionAt: string | null
+  /** When its row last changed. Missing in demo data and older saved copies. */
+  updatedAt?: string
+}
 export type CostSnapshot = {
   syncedAt: string | null
   error: string | null
@@ -32,13 +37,18 @@ export type CostSnapshot = {
 export type Tone = 'ok' | 'busy' | 'idle' | 'bad'
 
 export function toInstance(
-  row: Parameters<typeof fromStored>[0] & { lastAction?: string | null; lastActionAt?: string | null },
+  row: Parameters<typeof fromStored>[0] & {
+    lastAction?: string | null
+    lastActionAt?: string | null
+    updatedAt?: string
+  },
 ): Instance {
   const action = row.lastAction as Ec2Action | null | undefined
   return {
     ...fromStored(row),
     lastAction: action === 'start' || action === 'stop' || action === 'reboot' ? action : null,
     lastActionAt: row.lastActionAt ?? null,
+    updatedAt: row.updatedAt,
   }
 }
 

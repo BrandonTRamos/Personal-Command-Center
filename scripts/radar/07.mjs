@@ -1,7 +1,7 @@
 // Ticket 07. Run on loopback with demo records only. See evidence/07 for comparisons.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
-import { button, heading, chart, visit } from './07-visit.mjs'
+import { button, heading, chart, section, visit } from './07-visit.mjs'
 
 const periods = (page) => page.getByRole('group', { name: 'Period' })
 
@@ -75,11 +75,9 @@ async function layout(open) {
     assert.ok(
       await sections.evaluateAll((els) => els.some((el) => parseFloat(getComputedStyle(el).borderRadius) >= 18)),
     )
-    await heading(page, 'Costs').click()
+    await section(page, 'Costs')
     const active = button(periods(page), 'Month')
     assert.equal(await active.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
-    await heading(page, 'EC2 instances').click()
-    await heading(page, 'Apps').click()
     await fits(page, width, [
       button(page, /^home-server/),
       button(page, /^Personal-Command-Center/),
@@ -153,17 +151,17 @@ async function controls(page) {
   await button(page, /^build-box Running/).waitFor()
 }
 
-async function dashboard(page, width) {
+async function dashboard(page, width, version) {
   await visit(page, width, 'AWS')
-  const ec2 = heading(page, 'EC2 instances')
-  const apps = heading(page, 'Apps')
   const costs = heading(page, 'Costs')
   const project = page.getByRole('combobox', { name: 'Project' })
   const app = button(page, /^family-photo-app/)
-  for (const item of [instance(page, 'vpn'), app, project]) assert.equal(await item.isVisible(), false)
-  await ec2.click()
+  const starts = version === 'current'
+  for (const item of [instance(page, 'vpn'), app]) assert.equal(await item.isVisible(), starts)
+  assert.equal(await project.isVisible(), starts && width >= 900)
+  await section(page, 'EC2 instances')
   await instance(page, 'vpn').waitFor()
-  await apps.click()
+  await section(page, 'Apps')
   await app.click()
   const sheet = dialog(page, 'family-photo-app')
   await heading(sheet, 'Recent deploys').waitFor()
@@ -171,8 +169,8 @@ async function dashboard(page, width) {
   assert.match(await sheet.innerText(), /Other branches\s+dev/)
   await button(sheet, 'Close').click()
   assert.ok(await instance(page, 'vpn').isVisible())
-  await costs.click()
-  await ec2.click()
+  await section(page, 'Costs')
+  await section(page, 'EC2 instances', false)
   assert.equal(await instance(page, 'vpn').isVisible(), false)
   assert.ok(await app.isVisible())
   await project.waitFor()
@@ -191,7 +189,11 @@ async function dashboard(page, width) {
       assert.equal(await choice.getAttribute('aria-pressed'), 'true')
       assert.equal(await bars.count(), period === 'Month' ? 31 : 7)
       await page.mouse.move(0, 0)
-      const visible = await page.getByRole('group').filter({ has: costs }).innerText()
+      // Without the heading, which only the current phone layout gives an amount.
+      const visible = await page
+        .getByRole('group')
+        .filter({ has: costs })
+        .evaluate((el) => el.innerText.slice(el.querySelector('summary').innerText.length))
       assert.equal(visible.includes('On track for'), label === 'All projects' && period === 'Month')
       const amounts = visible.match(/\$[\d.,]+/g)
       assert.ok(amounts?.length >= 2)
@@ -201,7 +203,7 @@ async function dashboard(page, width) {
   await button(page, 'Refresh').click()
   assert.ok(await button(page, 'Refreshing').isDisabled())
   await button(page, 'Refresh').waitFor()
-  await ec2.click()
+  await section(page, 'EC2 instances')
   await controls(page)
   if (width < 900) {
     await button(page, 'Back').click()
@@ -234,7 +236,7 @@ async function emptyAndFailed(open) {
       )
     },
   })
-  for (const name of ['EC2 instances', 'Apps', 'Costs']) await heading(page, name).click()
+  for (const name of ['EC2 instances', 'Apps', 'Costs']) await section(page, name)
   await match(page, 'No EC2 instances in any region.')
   await match(page, 'No Amplify apps in any region.')
   await match(page, 'Last update failed: Demo cost update failed')
@@ -259,7 +261,7 @@ for (const version of ['baseline', 'current']) {
       })
       await privacy(page, width)
       console.log(version, width, 'amounts, periods, keyboard, theme, reload')
-      const amounts = await dashboard(page, width)
+      const amounts = await dashboard(page, width, version)
       if (version === 'baseline') expected.set(width, amounts)
       else assert.deepEqual(amounts, expected.get(width))
       console.log(version, width, 'AWS controls, deployments, breakdowns, project and period totals')
@@ -273,7 +275,7 @@ for (const version of ['baseline', 'current']) {
         if (screen === 'Net worth') await chart(page).waitFor()
         else {
           await heading(page, 'EC2 instances').waitFor()
-          assert.equal(await instance(page, 'vpn').isVisible(), false)
+          assert.equal(await instance(page, 'vpn').isVisible(), version === 'current')
         }
       }
       await page.close()

@@ -2,6 +2,7 @@
 // approved phone hub and drawer. Permission, cache and service failures use isolated fixtures.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
+import { section } from './07-visit.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const nav = (page) => page.getByRole('navigation', { name: 'Main' })
@@ -160,7 +161,7 @@ async function destinations(page, phone, current) {
       await pressed(button(page, '3 months'))
     } else {
       if (phone) await dialog(page, 'AWS').waitFor()
-      await page.getByRole('heading', { name: 'EC2 instances' }).click()
+      await section(page, 'EC2 instances')
       await button(page, /^home-server/).click()
       const instance = dialog(page, 'home-server')
       await button(instance, 'Stop').click()
