@@ -143,15 +143,15 @@ async function phoneTasks(page, radar) {
 async function desktopTasks(page, radar) {
   await tab(page, 'Tasks')
   const list = page.getByRole('region', { name: 'Task list' })
-  const form = page.getByRole('form', { name: 'Quick add' })
   await visible(heading(list, radar ? /Today.*2/ : /Today.*3/))
   if (radar) {
-    assert.equal(await button(list, 'Upcoming 11').count(), 1)
-    assert.ok((await form.boundingBox()).x > (await list.boundingBox()).x)
+    assert.equal(await button(page, 'Upcoming 11').count(), 1)
+    assert.equal(await page.getByRole('form', { name: 'Quick add' }).count(), 0)
   }
   const search = field(page, 'Search tasks')
   await search.fill('inbox high')
   await visible(button(list, /^Reply to inbox/))
+  if (radar) await click(page, /^Added by/)
   const inbox = page.getByRole('checkbox', { name: /^Inbox agent/ })
   await inbox.uncheck()
   await visible(list.getByText(/No tasks match/))
@@ -177,11 +177,15 @@ async function desktopTasks(page, radar) {
   assert.equal(await field(dialog(page), 'Follow up').inputValue(), '2026-12-13')
   await click(dialog(page), 'Back to open')
   await click(page, /^Upcoming/)
-  await field(form, 'Task').fill('Practice')
-  await field(form, 'Notes').fill('Keyboard entry')
-  await field(form, 'Category').fill('Home')
-  await click(form, 'High')
-  await field(form, 'Task').press('Enter')
+  if (radar) {
+    await field(page, 'New task').fill('Practice #home')
+    await field(page, 'New task').press('Enter')
+  } else {
+    const form = page.getByRole('form', { name: 'Quick add' })
+    await field(form, 'Task').fill('Practice')
+    await field(form, 'Category').fill('Home')
+    await field(form, 'Task').press('Enter')
+  }
   const complete = page.getByRole('checkbox', { name: 'Complete Practice' })
   await complete.click()
   await complete.waitFor({ state: 'hidden' })
@@ -349,20 +353,25 @@ async function phoneMidnight(page, current) {
   assert.equal(await due.inputValue(), '2026-12-12')
 }
 
-async function desktopMidnight(page) {
+async function desktopMidnight(page, radar) {
   await tab(page, 'Tasks')
+  if (radar) {
+    const line = page.getByRole('form', { name: 'Add a task' })
+    const input = field(line, 'New task')
+    await input.fill('Call mom')
+    await visible(line.getByText('Fri, Dec 11', { exact: true }))
+    await changeDay(page, 12)
+    await visible(line.getByText('Sat, Dec 12', { exact: true }))
+    await input.fill('Call mom Dec 14')
+    await changeDay(page, 13)
+    await visible(line.getByText('Mon, Dec 14', { exact: true }))
+    return
+  }
   const form = page.getByRole('form', { name: 'Quick add' })
   const due = field(form, 'Due')
   assert.equal(await due.inputValue(), '2026-12-11')
   await changeDay(page, 12)
   assert.equal(await due.inputValue(), '2026-12-12')
-  await due.fill('2026-12-14')
-  await due.fill('2026-12-12')
-  await changeDay(page, 13)
-  assert.equal(await due.inputValue(), '2026-12-12')
-  await click(form, 'No date')
-  await changeDay(page, 14)
-  assert.equal(await due.inputValue(), '')
 }
 
 async function phoneBooked(page, radar) {
@@ -440,8 +449,9 @@ async function desktopAppearance(page) {
   const work = button(page, /^Sprint planning/)
   assert.equal(await work.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(220, 233, 252)')
   await tab(page, 'Tasks')
-  const submit = await button(page.getByRole('form', { name: 'Quick add' }), 'Add task').boundingBox()
-  assert.ok(submit.y + submit.height <= 844, 'Quick add fits before scrolling at desktop reference size')
+  const form = await page.getByRole('form', { name: 'Add a task' }).boundingBox()
+  const list = await page.getByRole('region', { name: 'Task list' }).boundingBox()
+  assert.ok(form.y + form.height <= list.y && form.width === list.width, 'the add line sits above the full-width list')
 }
 
 async function responsive(open) {

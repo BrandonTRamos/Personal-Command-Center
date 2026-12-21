@@ -30,6 +30,7 @@
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
+- `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
 
 ## Vitest coverage
 
@@ -117,6 +118,8 @@
   Follow-up cases cover validation, queue, refusals and labels.
   View tests cover `notesSummary`, `noteBucket`, `noteFilterChips`, `matchesNoteFilter` and `filterForNewNote`.
   Card tests cover `isDossierNote`, `layoutNotes`, `shortNoteDay` and `followUpCount`.
+  `src/lib/noteColumns.test.ts` covers where desktop cards go.
+  `node scripts/radar/briefings-notes.mjs --columns` checks the columns, Tab order and the phone headers' Search and + in a browser.
 - Order tests cover validation, status words, grouping, arrival wording, lateness, tracking links and duplicates.
 - Home facts tests cover validation, area spelling, duplicates, grouping and Job facts.
 - Vendor tests cover phone and email validation, duplicate names, order, contact links and removal wording.

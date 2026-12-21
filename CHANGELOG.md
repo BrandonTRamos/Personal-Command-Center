@@ -6,16 +6,27 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Added
+- On desktop, add a task by typing one line, such as “Book dentist tomorrow 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
+- On desktop, press N to start a new task from any page.
+
 ### Changed
 - Late now means the same thing everywhere. A task is late when its day has passed, or when it's due today and its time has passed. Today and Tasks show the same late count.
 - All late tasks sit in one Late group, and each says how late it is, such as "2 days late" or "since 8 AM". Search finds them by "late" or "overdue".
 - Move to today only moves tasks from earlier days, and hides when there are none.
 - High priority is now an amber "High" label instead of a red one with a red bar, so red only means late or failed. Rows no longer say "Normal".
+- Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
+- Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
+- Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.
+- The one-line add replaces the Quick add form on desktop Tasks. More options opens the full form with what you typed filled in.
+- On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks.
 - On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
 - Trips and overnight events in the week are now single bars across the top, with their start and end times.
 
 ### Fixed
 - A selected event in the week stays readable while the mouse is over it.
+- Search now comes before + on Notes, as it does on the other phone screens.
+- On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
 
 ### Behind the scenes
 

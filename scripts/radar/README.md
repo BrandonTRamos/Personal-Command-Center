@@ -16,10 +16,11 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 - `capture.mjs` writes PNGs to `.superpowers/radar` or `RADAR_OUTPUT`, named by screen, width, appearance and source. Defaults are Today, Search and Empty. Each pair uses 390 × 844 or 1216 × 844, Light and Dark, with reduced motion. The third source is the offline prototype, variant C, at native scale with preview controls, device frame and simulated system chrome excluded. Its fictional records differ from the app's. Use it for appearance only. Desktop has direct destinations in place of More. Compare Settings and calendar sync where they live in each client. The script captures initial states, so check that any delayed data has appeared before using a shot as evidence.
 - `navigation.mjs` replays actions on both versions and checks the current design. `layout.mjs` exercises scrolling, the breakpoint and reachability, then samples the rail mark at roughly 1.3 second intervals and checks the effect of changing Reduce Motion. The frames are visual evidence, not an exact speed measurement.
 
-The full House and Net worth checks also honor `BROWSER=webkit`. Without it they run in Chromium. Both use fictional records.
+The full House and Net worth checks also honor `BROWSER=webkit`. Without it they run in Chromium. Both use fictional records. `ORDERS=1` checks Orders alone.
 
 ```sh
 BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
+BROWSER=webkit VERSION=current ORDERS=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
 
@@ -66,9 +67,10 @@ done
 - `08-access` compares the original and current app, including the lower-edge Move to Today tap, News and the category strip. Original News reports 43 px for comparison.
 - `08-readability` samples contrast and checks each destination for overflow at default size, 115% CSS zoom and 125% text. Chromium also simulates 59 px top and 48 px bottom insets.
 - `task-reorder.mjs` (`node scripts/radar/task-reorder.mjs` and `BROWSER=webkit node scripts/radar/task-reorder.mjs`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
+- `add-line.mjs` (`node scripts/radar/add-line.mjs` and `BROWSER=webkit node scripts/radar/add-line.mjs`) checks desktop Tasks' one-line add at 900, 1000 and 1440 px in Light and Dark: highlights and their alignment, turning parts back into words, More options, N, the Added by menu, target sizes and overflow.
 - `phone-targets` checks the whole 44 × 44 px square on Move to Today, the first overdue task, all five categories and Back to More. It taps the first task and Back near their top edge and scrolls enlarged categories to both ends.
 - `07-cost-days` checks every available bar and its date control when the bar is narrower than 44 px. It tests selection, readouts, disabled days, keyboard focus, zoom and overflow. See [07's month-end setup](../../.scratch/radar-redesign/evidence/07/README.md#aws-daily-cost-targets) for all 31 dates.
-- Run `node scripts/radar/briefings-notes.mjs` without arguments for the 12-edition density check and screenshots. Use `--replay --notes --layout` for behaviour and last-row access. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
+- Run `node scripts/radar/briefings-notes.mjs` without arguments for the 12-edition density check and screenshots. Use `--replay --notes --layout` for behaviour and last-row access, and `--columns` for desktop note cards (height, gaps, Tab order) and Search before + on phone headers. `08-pulses.mjs` measures visible contact growth relative to the rendered beam. `08-states.mjs` delays a fictional article, fails it and restores it on reopen, with paired captures of loading, failure, validation and all-clear states.
 
 ## Adding an independent replay
 

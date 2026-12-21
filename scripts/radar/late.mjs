@@ -70,7 +70,7 @@ await withDemo('current', async (open) => {
       await heading(page, 'Today · 2').waitFor()
       await main.getByText('11 open · 2 late · 2 waiting').waitFor()
       assert.equal(await main.getByText(/overdue/i).count(), 0)
-      assert.equal(await main.getByText('Normal', { exact: true }).count(), phone ? 0 : 1, 'only Quick add says Normal')
+      assert.equal(await main.getByText('Normal', { exact: true }).count(), 0, 'rows never say Normal')
       await lateRows()
       await readable(row('Renew car registration').getByText('High', { exact: true }), 'Tasks High label')
       await fits('Tasks')

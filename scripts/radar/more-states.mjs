@@ -148,10 +148,11 @@ export async function states(browser, root, version, options) {
     const arrived = button(/Mark “Demo parcel” arrived/)
     await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false }))
     for (const dismiss of [true, false]) {
+      await button(/^Demo parcel/).click()
       await arrived.click()
       const alert = page.getByRole('alert')
       await alert.getByText("You're offline. Your change was undone.").waitFor()
-      assert.ok(await arrived.isVisible())
+      assert.ok(await button(/^Demo parcel/).isVisible())
       if (dismiss) await button('Dismiss').click()
       else await page.clock.fastForward(10100)
       await alert.waitFor({ state: 'hidden' })
