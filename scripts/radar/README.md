@@ -16,10 +16,11 @@ node scripts/radar/capture.mjs Calendar Tasks Briefings More Notes House Orders 
 - `capture.mjs` writes PNGs to `.superpowers/radar` or `RADAR_OUTPUT`, named by screen, width, appearance and source. Defaults are Today, Search and Empty. Each pair uses 390 × 844 or 1216 × 844, Light and Dark, with reduced motion. The third source is the offline prototype, variant C, at native scale with preview controls, device frame and simulated system chrome excluded. Its fictional records differ from the app's. Use it for appearance only. Desktop has direct destinations in place of More. Compare Settings and calendar sync where they live in each client. The script captures initial states, so check that any delayed data has appeared before using a shot as evidence.
 - `navigation.mjs` replays actions on both versions and checks the current design. `layout.mjs` exercises scrolling, the breakpoint and reachability, then samples the rail mark at roughly 1.3 second intervals and checks the effect of changing Reduce Motion. The frames are visual evidence, not an exact speed measurement.
 
-The full House and Net worth checks also honor `BROWSER=webkit`. Without it they run in Chromium. Both use fictional records.
+The full House and Net worth checks also honor `BROWSER=webkit`. Without it they run in Chromium. Both use fictional records. `ORDERS=1` checks Orders alone.
 
 ```sh
 BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
+BROWSER=webkit VERSION=current ORDERS=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
 

@@ -6,6 +6,12 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Changed
+
+- Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
+- Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
+- Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.
+
 ### Behind the scenes
 
 - Coding assistants can now keep a separate map of the code for each working copy.

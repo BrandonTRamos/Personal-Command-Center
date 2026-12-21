@@ -64,23 +64,30 @@ async function house(page, current) {
 async function orders(page, current) {
   await visit(page, 'Orders')
   const filters = page.getByRole('group', { name: 'Filter by status' })
-  await filters.waitFor()
+  await page.getByRole('article').first().waitFor()
   const phone = page.viewportSize().width < 900
   if (current) {
-    const tile = button(filters, /Delayed/)
-    const { height } = await tile.boundingBox()
-    assert.equal(height, phone ? 71 : 82, 'Radar status tile height')
-    const first = await page.getByRole('article').first().boundingBox()
-    const tiles = await filters.boundingBox()
-    assert.equal(Math.round(first.y - tiles.y - tiles.height), phone ? 14 : 19, 'Cards directly below status counts')
+    assert.equal(await filters.count(), 0, 'No status tiles')
+    for (const [group, items] of [
+      ['Late', ['Bookshelf']],
+      ['Today', ['Noise-cancelling headphones']],
+      ['Coming up', ['Running shoes', 'Coffee beans (2 bags)', 'Birthday card for Mom']],
+    ]) {
+      const section = page.getByRole('region', { name: group, exact: true })
+      const rows = section.getByRole('article')
+      assert.deepEqual(await rows.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label'))), items)
+      const each = group === 'Coming up' ? 0 : 1
+      assert.equal(await section.getByRole('button', { name: /^Mark .* arrived$/ }).count(), each)
+      assert.equal(await section.getByRole('link').count(), each)
+    }
+    await page.getByText('5 on the way · 1 arriving today · 1 late', { exact: true }).waitFor()
     if (phone)
       assert.ok((await button(page, 'Search').boundingBox()).y < (await button(page, 'New order').boundingBox()).y)
   }
   const cards = page.getByRole('article')
   const labels = () => cards.evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))
   const names = [
-    'Noise-cancelling headphones',
-    'Bookshelf',
+    ...(current ? ['Bookshelf', 'Noise-cancelling headphones'] : ['Noise-cancelling headphones', 'Bookshelf']),
     'Running shoes',
     'Coffee beans (2 bags)',
     'Birthday card for Mom',
@@ -90,23 +97,30 @@ async function orders(page, current) {
   if (current && !phone) {
     assert.ok(await panel.isVisible(), 'Show delivery details alongside the orders')
     assert.ok((await panel.boundingBox()).x > (await cards.first().boundingBox()).x + 400)
-    assert.match(await panel.innerText(), /Noise-cancelling headphones/)
+    assert.match(await panel.innerText(), /Bookshelf/)
   }
-  assert.match(await cards.nth(1).innerText(), /Expected Dec 9 · 2 days late/)
-  assert.match(await cards.nth(3).innerText(), /Dec 15.*17/)
-  assert.match(await cards.last().innerText(), /No delivery date yet/)
-  for (const [index, status] of ['Out for delivery', 'Delayed', 'Shipped', 'Ordered'].entries()) {
-    const tile = button(filters, new RegExp(status))
-    await tile.click()
-    assert.equal(await tile.getAttribute('aria-pressed'), 'true')
-    assert.deepEqual(await labels(), index === 3 ? names.slice(3) : [names[index]])
-    if (current && !phone) assert.ok((await panel.innerText()).includes(names[index]))
-    await tile.click()
+  if (current) {
+    assert.match(await cards.nth(0).innerText(), /Wayfair · FedEx, delayed\s+2 days late/)
+    assert.match(await cards.nth(1).innerText(), /Amazon · out for delivery\s+Today/)
+    assert.match(await cards.nth(2).innerText(), /REI · UPS, shipped\s+Sun 13/)
+    assert.match(await cards.nth(3).innerText(), /Trade · ordered\s+Tue 15 – 17/)
+    assert.match(await cards.last().innerText(), /Etsy · ordered\s+No date/)
+  } else {
+    assert.match(await cards.nth(1).innerText(), /Expected Dec 9 · 2 days late/)
+    assert.match(await cards.nth(3).innerText(), /Dec 15.*17/)
+    assert.match(await cards.last().innerText(), /No delivery date yet/)
+    for (const [index, status] of ['Out for delivery', 'Delayed', 'Shipped', 'Ordered'].entries()) {
+      const tile = button(filters, new RegExp(status))
+      await tile.click()
+      assert.equal(await tile.getAttribute('aria-pressed'), 'true')
+      assert.deepEqual(await labels(), index === 3 ? names.slice(3) : [names[index]])
+      await tile.click()
+    }
   }
   // Follow both destinations, fulfilling each popup inside Playwright before it reaches the network.
   for (const [index, name, url] of [
-    [0, 'View order', 'https://www.amazon.com/your-orders'],
-    [1, 'Track', 'https://www.fedex.com/fedextrack/?trknbr=771234567890'],
+    [names.indexOf('Noise-cancelling headphones'), 'View order', 'https://www.amazon.com/your-orders'],
+    [names.indexOf('Bookshelf'), 'Track', 'https://www.fedex.com/fedextrack/?trknbr=771234567890'],
   ]) {
     const link = cards.nth(index).getByRole('link', { name, exact: true })
     assert.equal(await link.getAttribute('href'), url)
@@ -142,22 +156,32 @@ async function orders(page, current) {
   const confirm = page.getByRole('alertdialog', { name: 'Delete this order?' })
   await swipe(cards.first())
   assert.equal(await confirm.count(), 0)
-  const delayed = button(filters, /Delayed/)
-  await delayed.click()
-  await button(cards.first(), /Mark .*Bookshelf.* arrived/).click()
-  await button(page, 'Show all').waitFor()
-  assert.equal(await cards.count(), 0)
-  await button(page, 'Undo').click()
-  assert.deepEqual(await labels(), ['Bookshelf'])
-  await delayed.click()
+  if (current) {
+    await button(cards.first(), /Mark .*Bookshelf.* arrived/).click()
+    await page.getByText('4 on the way · 1 arriving today', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('region', { name: 'Late' }).count(), 0, 'Empty groups are hidden')
+    assert.deepEqual(await labels(), names.slice(1))
+    await button(page, 'Undo').click()
+    assert.deepEqual(await labels(), names)
+  } else {
+    const delayed = button(filters, /Delayed/)
+    await delayed.click()
+    await button(cards.first(), /Mark .*Bookshelf.* arrived/).click()
+    await button(page, 'Show all').waitFor()
+    assert.equal(await cards.count(), 0)
+    await button(page, 'Undo').click()
+    assert.deepEqual(await labels(), ['Bookshelf'])
+    await delayed.click()
+  }
 
   const sheet = page.getByRole('dialog')
-  await cards.first().getByRole('button').first().click()
+  const headphones = page.getByRole('article', { name: 'Noise-cancelling headphones' })
+  await headphones.getByRole('button').first().click()
   const attribution = sheet.getByText(/^Added by Inbox agent/)
   const original = await attribution.innerText()
   await sheet.getByLabel(/^Notes/).fill('Demo delivery instructions')
   await button(sheet, 'Save').click()
-  await cards.first().getByRole('button').first().click()
+  await headphones.getByRole('button').first().click()
   assert.equal(await attribution.innerText(), original)
   assert.equal(await sheet.getByLabel(/^Notes/).inputValue(), 'Demo delivery instructions')
   await button(sheet, 'Cancel').click()
@@ -176,14 +200,24 @@ async function orders(page, current) {
   assert.equal(await sheet.getByLabel('Latest', { exact: true }).inputValue(), '2026-12-13')
   await sheet.getByLabel('Latest', { exact: true }).fill('2026-12-14')
   await button(sheet, 'Save').click()
-  assert.match(await parcel.innerText(), /Dec 12.*14/)
+  assert.match(await parcel.innerText(), current ? /Sat 12 – 14/ : /Dec 12.*14/)
   if (current && !phone) {
     assert.ok((await panel.innerText()).includes('Demo parcel'))
     await button(panel, 'Mark arrived').click()
+  } else if (current) {
+    // Other orders keep both actions in the sheet. Mark arrived waits for unsaved edits.
+    await button(parcel, /Demo parcel/).click()
+    const arrive = button(sheet, /Mark .*Demo parcel.* arrived/)
+    await sheet.getByLabel(/^Notes/).fill('Unsaved')
+    assert.ok(await arrive.isDisabled())
+    await sheet.getByLabel(/^Notes/).fill('')
+    await arrive.click()
+    await sheet.waitFor({ state: 'hidden' })
+    await button(page, 'Undo').waitFor()
   } else await button(parcel, /Mark .* arrived/).click()
   await button(page, /Done · 3/).click()
   assert.deepEqual(await labels(), ['Demo parcel', 'Phone case', 'Desk lamp'])
-  assert.match(await cards.last().innerText(), /Returned/)
+  assert.match(await cards.last().innerText(), /returned/i)
   await parcel.getByRole('button').click()
   await sheet.getByRole('radio', { name: 'Cancelled' }).click()
   await button(sheet, 'Save').click()
@@ -245,7 +279,7 @@ async function scheduleCoverage(open, current) {
 }
 
 async function layout(open, current) {
-  for (const width of [375, 430, 899, 900, 1440]) {
+  for (const width of [375, 390, 430, 899, 900, 1000, 1440]) {
     const { page } = await open({ width, theme: 'dark' })
     await visit(page, 'House')
     await button(page, 'Import 27 maintenance items').click()
@@ -258,10 +292,19 @@ async function layout(open, current) {
     await visit(page, 'Orders')
     await page.getByRole('article').first().waitFor()
     await fits(page)
+    if (current) {
+      const small = await page
+        .getByRole('article')
+        .locator('a, [role=button], button')
+        .evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.innerText))
+      assert.deepEqual(small, [], 'Order controls are at least 44px tall')
+    }
     const last = page.getByRole('article').last().getByRole('button').first()
     await last.focus()
     await page.keyboard.press('Enter')
-    await page.getByRole('dialog', { name: 'Edit order' }).waitFor()
+    const edit = page.getByRole('dialog', { name: 'Edit order' })
+    await edit.waitFor()
+    if (current) await button(edit, /Mark .*Birthday card for Mom.* arrived/).waitFor()
     await page.keyboard.press('Escape')
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await page.close()
@@ -321,8 +364,10 @@ for (const version of process.env.VERSION ? [process.env.VERSION] : ['baseline',
     }
     for (const width of [390, 1216]) {
       const { page } = await open({ width, theme: 'light' })
-      await house(page, version === 'current')
-      if (width < 900) await button(page, 'Back to More').click()
+      if (!process.env.ORDERS) {
+        await house(page, version === 'current')
+        if (width < 900) await button(page, 'Back to More').click()
+      }
       await orders(page, version === 'current')
       await page.close()
       console.log(version, width, 'passed')

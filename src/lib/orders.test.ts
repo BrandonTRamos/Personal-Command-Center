@@ -7,8 +7,12 @@ import {
   deliveryProgress,
   doneOrders,
   duplicateOrder,
+  arrivalLabel,
   isLate,
+  orderLink,
+  orderRowText,
   orderLabel,
+  ordersByArrival,
   ordersSummary,
   orderTiming,
   outstandingGroups,
@@ -114,7 +118,94 @@ describe('lists', () => {
     expect(ordersSummary([...orders, order({ status: 'shipped', eta: '2026-11-11' })], today)).toBe(
       '6 on the way · 1 arriving today · 1 late',
     )
+    expect(ordersSummary([order({ status: 'delayed', eta: '2026-11-17' })], today)).toBe('1 on the way · 1 late')
     expect(ordersSummary([], today)).toBe('Nothing on the way')
+  })
+})
+
+describe('ordersByArrival', () => {
+  const ids = (orders: Order[]) => ordersByArrival(orders, today).map((g) => [g.label, g.orders.map((o) => o.id)])
+
+  it('puts orders past their date or window, and any delayed one, under Late, soonest first', () => {
+    expect(
+      ids([
+        order({ id: 'delayed-no-date', status: 'delayed' }),
+        order({ id: 'delayed-future', status: 'delayed', eta: '2026-11-17' }),
+        order({ id: 'delayed-today', status: 'delayed', eta: today }),
+        order({ id: 'window-over', status: 'shipped', eta: '2026-11-10', etaLatest: '2026-11-12' }),
+        order({ id: 'out-but-late', status: 'out_for_delivery', eta: '2026-11-11' }),
+      ]),
+    ).toEqual([['Late', ['out-but-late', 'window-over', 'delayed-today', 'delayed-future', 'delayed-no-date']]])
+  })
+
+  it('puts orders due today, out for delivery or inside their window under Today', () => {
+    expect(
+      ids([
+        order({ id: 'inside-window', eta: '2026-11-12', etaLatest: '2026-11-15' }),
+        order({ id: 'out-no-date', status: 'out_for_delivery', createdAt: '2026-11-03' }),
+        order({ id: 'out-early', status: 'out_for_delivery', eta: '2026-11-18', createdAt: '2026-11-02' }),
+        order({ id: 'due', status: 'shipped', eta: today, createdAt: '2026-11-01' }),
+      ]),
+    ).toEqual([['Today', ['due', 'out-early', 'out-no-date', 'inside-window']]])
+  })
+
+  it('puts the rest under Coming up, undated last, and leaves out done orders and empty groups', () => {
+    expect(
+      ids([
+        order({ id: 'undated' }),
+        order({ id: 'window', eta: '2026-11-14', etaLatest: '2026-11-18' }),
+        order({ id: 'tomorrow', status: 'shipped', eta: '2026-11-14' }),
+        order({ id: 'done', status: 'arrived', eta: '2026-11-10' }),
+        order({ id: 'late', eta: '2026-11-12' }),
+      ]),
+    ).toEqual([
+      ['Late', ['late']],
+      ['Coming up', ['tomorrow', 'window', 'undated']],
+    ])
+    expect(ids([])).toEqual([])
+  })
+})
+
+describe('order rows', () => {
+  const arrival = (o: Partial<Order>) => arrivalLabel(order(o), today)
+
+  it('says briefly when an order arrives', () => {
+    expect(arrival({ eta: '2026-11-11' })).toBe('2 days late')
+    expect(arrival({ eta: '2026-11-10', etaLatest: '2026-11-12' })).toBe('1 day late')
+    expect(arrival({ eta: today })).toBe('Today')
+    expect(arrival({ status: 'out_for_delivery', eta: '2026-11-15' })).toBe('Today')
+    expect(arrival({ eta: '2026-11-14' })).toBe('Tomorrow')
+    expect(arrival({ status: 'delayed', eta: '2026-11-18' })).toBe('Wed 18')
+    expect(arrival({ eta: '2026-11-20' })).toBe('Nov 20')
+    expect(arrival({})).toBe('No date')
+  })
+
+  it('says briefly when a window is', () => {
+    expect(arrival({ eta: '2026-11-17', etaLatest: '2026-11-19' })).toBe('Tue 17 – 19')
+    expect(arrival({ eta: '2026-11-28', etaLatest: '2026-12-02' })).toBe('Nov 28 – Dec 2')
+    expect(arrival({ eta: '2026-11-12', etaLatest: '2026-11-17' })).toBe('By Tue 17')
+    expect(arrival({ eta: '2026-11-12', etaLatest: '2026-11-14' })).toBe('By tomorrow')
+    expect(arrival({ eta: '2026-11-12', etaLatest: today })).toBe('Today')
+  })
+
+  it('names the store, carrier and status', () => {
+    const text = (o: Partial<Order>) => orderRowText(order(o), now)
+    expect(text({ store: 'REI', carrier: 'UPS', status: 'shipped' })).toBe('REI · UPS, shipped')
+    expect(text({ store: 'Amazon', carrier: 'amazon', status: 'out_for_delivery' })).toBe('Amazon · out for delivery')
+    expect(text({ store: 'Trade' })).toBe('Trade · ordered')
+    expect(text({ status: 'delayed' })).toBe('Delayed')
+    const statusAt = new Date(2026, 10, 13, 9, 14).toISOString()
+    expect(text({ store: 'Apple', status: 'arrived', statusAt })).toBe('Apple · arrived today, 9:14 AM')
+  })
+
+  it('links to tracking first, then the order page', () => {
+    const orderUrl = 'https://shop.example/1'
+    expect(orderLink(order({ orderUrl, trackingUrl: 'https://track.example/1' }))).toEqual({
+      label: 'Track',
+      href: 'https://track.example/1',
+    })
+    expect(orderLink(order({ orderUrl }))).toEqual({ label: 'View order', href: orderUrl })
+    expect(orderLink(order({}))).toBeUndefined()
   })
 })
 
