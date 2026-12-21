@@ -128,6 +128,11 @@ async function layout(page, name) {
   const long = 'Ask about the paperwork for the fence and the shed, then call '.repeat(3) + 'tomorrow 3pm #Health'
   await input.fill('')
   await input.pressSequentially(long)
+  // WebKit scrolls the input on the next frame.
+  await page.waitForFunction(() => {
+    const [typed, words] = document.querySelector('.add-line-field').children
+    return typed.scrollLeft > 0 && Math.abs(typed.scrollLeft - words.scrollLeft) <= 1
+  })
   const [scroll, copy, width, copyWidth] = await page.locator('.add-line-field').evaluate((el) => {
     const [typed, words] = el.children
     return [
