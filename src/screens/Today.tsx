@@ -13,7 +13,7 @@ import {
 import { NavTitle } from '../components/NavTitle'
 import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
 import { greeting, fullDate, toISODate } from '../lib/dates'
-import { dayPhrase, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
+import { dayPhrase, dayProgress, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
 import { useInView } from '../lib/useInView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
@@ -30,7 +30,6 @@ import { ResearchChip } from '../components/ResearchChip'
 import { dayHeadline } from '../lib/daySummary'
 import { UpNext } from '../components/UpNext'
 import { listTime } from '../lib/timeline'
-import { isWaiting } from '../lib/waiting'
 import { sortTasks } from '../lib/tasks'
 import { useToday, type TodayProps } from '../lib/useToday'
 import { TodayTaskTime } from '../components/TaskDueTag'
@@ -76,8 +75,7 @@ export function Today(props: TodayProps) {
   const addLabel = isToday ? 'Add task' : `Add task for ${title}`
   const todayKey = toISODate(now)
   const todayEvents = isToday ? dayEvents : eventsOn(allEvents, now, now)
-  const todayTasks = isToday ? list : tasksOn(tasks, now, now)
-  const overdue = tasks.filter((t) => !t.done && !isWaiting(t) && t.due && t.due < todayKey).length
+  const { shown: todayTasks, overdue } = useMemo(() => dayProgress(tasks, now, now), [tasks, now])
   const stats = {
     events: todayEvents.filter((e) => !isBackground(e)).length,
     due: todayTasks.length - overdue,
@@ -120,7 +118,7 @@ export function Today(props: TodayProps) {
           {overdue > 0 && (
             <button type="button" className="stat-chip" data-tone="danger" onClick={() => onNavigate('tasks')}>
               <ClockIcon size={15} />
-              {overdue} overdue
+              {overdue} late
             </button>
           )}
         </div>
@@ -158,7 +156,7 @@ export function Today(props: TodayProps) {
                 row={(t, reorder) => (
                   <SwipeRow
                     key={t.id}
-                    className={`row row-compact${t.priority === 'high' ? ' task-row-high' : ''}`}
+                    className="row row-compact"
                     right={{ label: 'Done', onSwipe: () => completeTask(t) }}
                     left={{ label: isToday ? 'Tomorrow' : 'Next day', onSwipe: () => later(t) }}
                     reorder={reorder}
@@ -168,11 +166,11 @@ export function Today(props: TodayProps) {
                         <Linkify text={t.title} />
                       </span>
                       <span className="today-task-meta">
+                        <PriorityTag task={t} />
                         {t.category}
                         <FollowUpTag task={t} now={now} compact />
                         <ReminderTag task={t} compact />
                         <RepeatTag task={t} compact />
-                        <PriorityTag task={t} />
                       </span>
                     </RowOpen>
                     <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />

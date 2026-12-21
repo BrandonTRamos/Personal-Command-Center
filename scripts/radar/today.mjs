@@ -55,7 +55,7 @@ async function phoneLayout(open) {
   assert.equal(await button(page, /^Friday 11/).getAttribute('aria-pressed'), 'true')
   const main = page.getByRole('navigation', { name: 'Main' })
   await button(main, /^Today/).click()
-  await button(page, '1 overdue').click()
+  await button(page, '2 late').click()
   await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   await page.close()
 }

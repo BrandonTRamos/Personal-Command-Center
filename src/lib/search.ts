@@ -7,7 +7,7 @@ import { maintenanceDate, maintenanceGroups, maintenanceOpenTask } from './maint
 import { seriesKey } from './mergeEvents'
 import { researchState, shownNotes } from './notes'
 import { byEta, isOpenStatus, orderTiming, statusLabel } from './orders'
-import { isOverdue, searchText, taskMeta } from './tasks'
+import { isOverdue, lateLabel, searchText, taskMeta } from './tasks'
 
 /** Where a page result goes. `settings` opens the Settings sheet. */
 export type SearchPage =
@@ -25,9 +25,9 @@ export type SearchTarget =
 export type SearchHit = {
   key: string
   title: string
-  /** The grey line under the title: "Home · Due Mon, Nov 16". */
+  /** The grey line under the title: "Home · 2 days late · Due Mon, Nov 16". */
   meta: string
-  /** Shown in red: an overdue task or house job, a late order. */
+  /** Shown in red: a late task, an overdue house job, a late order. */
   late?: boolean
   /** Completed task, done order: shown quieter. */
   done?: boolean
@@ -210,7 +210,7 @@ function sections({ tasks, events, notes, orders, briefings }: SearchSources, no
         .map((t) =>
           entry(t.title, searchText(t, now, dueDays), () => ({
             key: `task:${t.id}`,
-            meta: join(t.category, taskMeta(t, now)),
+            meta: join(t.category, lateLabel(t, now), taskMeta(t, now)),
             late: isOverdue(t, now),
             done: t.done,
             target: { kind: 'task', id: t.id },

@@ -20,7 +20,7 @@
   - See `sections` in `src/lib/search.ts` for groups and indexed fields.
     Groups with a title match come first.
     Show 5 each with Show all (`SECTION_LIMIT`).
-  - Tasks: ordinary tasks (`searchText` in `tasks.ts`, as the Tasks search), open by due date then completed; meta = category + `taskMeta`, red when overdue.
+  - Tasks: ordinary tasks (`searchText` in `tasks.ts`, as the Tasks search), open by due date then completed; meta = category + `lateLabel` + `taskMeta`, red when late; "late" and "overdue" both find late tasks.
   - Events: one per series (`seriesKey`; each holiday is its own, one across years), its next occurrence else its latest; "Today · 2:00 – 2:45 PM · Work".
   - Notes fall back to the first line for untitled notes.
     Findings are searchable.

@@ -23,6 +23,13 @@ BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit node scripts/radar/07-accounts.mjs current
 ```
 
+The late check compares the late counts on Today and Tasks, the late wording, Move to today and the High label's contrast at 390, 1000 and 1440px in Light and Dark.
+
+```sh
+node scripts/radar/late.mjs
+BROWSER=webkit node scripts/radar/late.mjs
+```
+
 The agent question check covers phone and desktop, including scrolled confirmations, short link targets and unavailable recovery storage. It also simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
 
 ```sh

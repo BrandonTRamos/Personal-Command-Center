@@ -676,6 +676,7 @@ button.ad-pill:hover {
   white-space: normal;
 }
 .tb .tb-due[data-overdue='true'] {
+  justify-self: end;
   padding: 4px 8px;
   border-radius: 7px;
   background: var(--danger-bg);

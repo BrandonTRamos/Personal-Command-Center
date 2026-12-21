@@ -1,12 +1,22 @@
 import type { Priority, Task } from '../data/types'
 import { byName, groupBy } from './lists'
 import { isBooked } from './booking'
-import { clockTime, addDays, dayDiff, fromISODate, monthDay, startOfDay, toISODate, weekdayShort } from './dates'
+import {
+  clockTime,
+  addDays,
+  dayDiff,
+  fromISODate,
+  monthDay,
+  fullDate,
+  startOfDay,
+  toISODate,
+  weekdayShort,
+} from './dates'
 import { nextOccurrence, ruleLabel, type NextOccurrenceOptions } from './repeat'
 import { pastDueTime, reminderLabel, timeLabel } from './taskTime'
 import { followUpLabel, followUpOn, isWaiting, waitingGroups, waitingLabel } from './waiting'
 
-export const GROUP_ORDER = ['Overdue', 'Today', 'Tomorrow', 'This week', 'This weekend', 'Next week', 'Later'] as const
+export const GROUP_ORDER = ['Late', 'Today', 'Tomorrow', 'This week', 'This weekend', 'Next week', 'Later'] as const
 export type TaskGroupName = (typeof GROUP_ORDER)[number]
 export type TaskTab = 'upcoming' | 'waiting' | 'done'
 
@@ -16,6 +26,7 @@ function weekBounds(now: Date) {
   const today = startOfDay(now)
   const sat = (6 - now.getDay() + 7) % 7
   return {
+    minutes: now.getHours() * 60 + now.getMinutes(),
     today: toISODate(today),
     tomorrow: toISODate(addDays(today, 1)),
     sat: toISODate(addDays(today, sat)),
@@ -24,10 +35,11 @@ function weekBounds(now: Date) {
   }
 }
 
-function groupWithBounds(due: string | null | undefined, b: ReturnType<typeof weekBounds>): TaskGroupName {
+/** Late holds every open task past its day, or past its time today, so the group always matches the late count. */
+function groupWithBounds({ due, dueTime }: Task, b: ReturnType<typeof weekBounds>): TaskGroupName {
   if (!due) return 'Later'
-  if (due < b.today) return 'Overdue'
-  if (due === b.today) return 'Today'
+  if (due < b.today) return 'Late'
+  if (due === b.today) return pastDueTime(dueTime, b.minutes) ? 'Late' : 'Today'
   if (due === b.tomorrow) return 'Tomorrow'
   if (due < b.sat) return 'This week'
   if (due <= b.sun) return 'This weekend'
@@ -35,7 +47,7 @@ function groupWithBounds(due: string | null | undefined, b: ReturnType<typeof we
 }
 
 export const groupOf = (task: Task, now: Date): TaskGroupName =>
-  task.due ? groupWithBounds(task.due, weekBounds(now)) : 'Later'
+  task.due ? groupWithBounds(task, weekBounds(now)) : 'Later'
 
 export function taskList(tasks: Task[], now: Date, tab: TaskTab, matches: (task: Task) => boolean) {
   const b = weekBounds(now)
@@ -45,24 +57,15 @@ export function taskList(tasks: Task[], now: Date, tab: TaskTab, matches: (task:
     completed = tabs.get('done') ?? []
   const pool = tabs.get(tab) ?? []
   const followUps = waiting.filter((t) => followUpOn(t, b.today, true)).length
-  const due = groupBy(open, (t) => groupWithBounds(t.due, b))
-  const minutes = now.getHours() * 60 + now.getMinutes()
-  const overdue =
-    (due.get('Overdue')?.length ?? 0) + (due.get('Today')?.filter((t) => pastDueTime(t.dueTime, minutes)).length ?? 0)
-  const summary = [
-    open.length + ' open',
-    overdue && overdue + ' overdue',
-    waiting.length && waiting.length + ' waiting',
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const due = groupBy(open, (t) => groupWithBounds(t, b))
+  const late = due.get('Late')?.length ?? 0
   const groups =
     tab === 'done'
       ? [{ name: 'Done', items: sortCompleted(completed.filter(matches)) }]
       : tab === 'waiting'
         ? waitingGroups(waiting.filter(matches), b.today)
         : GROUP_ORDER.map((name) => ({ name, items: sortTasks((due.get(name) ?? []).filter(matches)) }))
-  return { open, waiting, completed, pool, summary, followUps, groups: groups.filter((g) => g.items.length > 0) }
+  return { open, waiting, completed, pool, late, followUps, groups: groups.filter((g) => g.items.length > 0) }
 }
 
 export function oneDayLater(task: Task, now: Date): { label: 'Tomorrow' | 'Next day'; due: string } {
@@ -74,9 +77,21 @@ export function oneDayLater(task: Task, now: Date): { label: 'Tomorrow' | 'Next 
 }
 
 export function isOverdue(task: Task, now: Date): boolean {
-  if (task.done || isWaiting(task)) return false
-  const group = groupOf(task, now)
-  return group === 'Overdue' || (group === 'Today' && pastDueTime(task.dueTime, now.getHours() * 60 + now.getMinutes()))
+  return !task.done && !isWaiting(task) && groupOf(task, now) === 'Late'
+}
+
+/** How late a task is: "1 day late", "2 days late", or "since 8 AM" once past its time today. '' when it isn't. */
+export function lateLabel(task: Task, now: Date): string {
+  if (!isOverdue(task, now)) return ''
+  const days = dayDiff(fromISODate(task.due!), now)
+  return days ? `${days} ${days === 1 ? 'day' : 'days'} late` : `since ${timeLabel(task.dueTime!)}`
+}
+
+/** The full due date and time, read out after the late label: "due Saturday, December 19 at 8 AM". */
+export function lateDue(task: Task, now: Date): string {
+  const due = fromISODate(task.due!)
+  const year = due.getFullYear() === now.getFullYear() ? '' : `, ${due.getFullYear()}`
+  return `due ${fullDate(due)}${year}${task.dueTime ? ` at ${timeLabel(task.dueTime)}` : ''}`
 }
 
 const atTime = (task: Task) => (task.dueTime ? ` · ${timeLabel(task.dueTime)}` : '')
@@ -118,7 +133,7 @@ export function taskMeta(task: Task, now: Date): string {
   if (!task.due) return 'No due date'
   const due = fromISODate(task.due)
   const label = `${weekdayShort(due)}, ${monthDay(due)}${atTime(task)}`
-  return groupOf(task, now) === 'Overdue' ? `Due ${label}` : label
+  return groupOf(task, now) === 'Late' ? `Due ${label}` : label
 }
 
 export const PRIORITIES: { value: Priority; label: string }[] = [
@@ -238,7 +253,7 @@ export function taskCategories(tasks: { category?: string | null }[]): string[] 
 }
 
 export type TaskQuickFilter = null | { kind: 'priority'; value: 'high' } | { kind: 'category'; value: string }
-export type TaskFilterChip = { id: string; label: string; filter: TaskQuickFilter; tone?: 'danger' }
+export type TaskFilterChip = { id: string; label: string; filter: TaskQuickFilter; tone?: 'high' }
 
 export function taskFilterChips(tasks: Task[], active: TaskQuickFilter = null): TaskFilterChip[] {
   const hasHigh = active?.kind === 'priority' || tasks.some((t) => priorityOf(t) === 'high')
@@ -247,7 +262,7 @@ export function taskFilterChips(tasks: Task[], active: TaskQuickFilter = null): 
   return [
     { id: 'all', label: 'All', filter: null },
     ...(hasHigh
-      ? [{ id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' } as const]
+      ? [{ id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'high' } as const]
       : []),
     ...categories.map((c) => ({
       id: `cat:${c.toLowerCase()}`,
@@ -281,7 +296,8 @@ export function searchText(task: Task, now: Date, days?: Map<string, string>): s
   try {
     repeat = task.repeat ? ruleLabel(task.repeat, task.repeatFrom) : ''
   } catch {}
-  const reminder = reminderLabel(task)
+  const reminder = reminderLabel(task),
+    late = lateLabel(task, now)
   return [
     task.title,
     task.description,
@@ -292,6 +308,7 @@ export function searchText(task: Task, now: Date, days?: Map<string, string>): s
     PRIORITY_LABEL[priorityOf(task)],
     repeat,
     dueLabel(task, now, days),
+    late && `Late Overdue ${late}`,
     reminder && `Reminder ${reminder}`,
     task.done ? `Completed ${doneLabel(task, now)}` : '',
     isWaiting(task) && waitingLabel(task, now),
@@ -302,8 +319,9 @@ export function searchText(task: Task, now: Date, days?: Map<string, string>): s
     .toLowerCase()
 }
 
-export const movableOverdueTasks = (items: Task[]) =>
-  items.filter((t) => !t.done && !isWaiting(t) && !!t.due && !isBooked(t))
+/** What Move to today moves: tasks due before today. Ones past their time today are already due today. */
+export const movableOverdueTasks = (items: Task[], today: string) =>
+  items.filter((t) => !t.done && !isWaiting(t) && !!t.due && t.due < today && !isBooked(t))
 
 export function restorableRescued<M extends { id: string }>(moved: M[], tasks: Task[], to: string): M[] {
   return moved.filter((m) => {

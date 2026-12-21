@@ -272,7 +272,21 @@ async function checkTheme(open, theme) {
     await heading(page, /^Tomorrow/).waitFor({ state: 'visible' })
     assert.deepEqual(await titles(tomorrowRows), ['Submit daycare form', 'Prep vendor demo questions'])
 
-    // Today group in Tasks tab (3 rows)
+    // Late group: tasks from earlier days and ones past their time today reorder together, and keep their order
+    const lateRows = page.locator('section.task-panel', { has: heading(page, /^Late ·/) }).locator('.swipe')
+    const lateBefore = await titles(lateRows)
+    assert.deepEqual(lateBefore.toSorted(), ['Renew car registration', 'Take vitamins'])
+    await touchDrag(lateRows.nth(0), 120)
+    assert.deepEqual(await titles(lateRows), lateBefore.toReversed())
+    await tab(page, 'Today')
+    await tab(page, 'Tasks')
+    await heading(page, 'Late · 2').waitFor({ state: 'visible' })
+    assert.deepEqual(await titles(lateRows), lateBefore.toReversed())
+
+    // Today group in Tasks tab: 3 rows before 8 AM, when the vitamins aren't late yet
+    await page.clock.setFixedTime(new Date('2026-12-11T07:30:00-05:00'))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await heading(page, 'Late · 1').waitFor({ state: 'visible' })
     const tasksTodayPanel = page.locator('section.task-panel', { has: heading(page, /^Today/) })
     const tasksTodayRows = tasksTodayPanel.locator('.swipe')
     const tasksTodayStart = await titles(tasksTodayRows)

@@ -4,6 +4,12 @@
 
 - Phone and desktop share `taskList` in `src/lib/tasks.ts`.
 - It groups open tasks by due date once and keeps the unfiltered tab counts.
+- Late means one thing everywhere: `isOverdue` in `src/lib/tasks.ts` (due before today, or due today with its time passed, and neither done nor waiting; not late at the exact due time).
+  The Late group holds exactly those tasks, so its count matches `late` in the header (`TaskCounts`) and the count on Today.
+- `lateLabel` words it ("1 day late", "2 days late", "since 8 AM") and `lateDue` gives the full due date and time read out after it (`LateText` in `src/components/TaskDueTag.tsx`).
+- Red is only for late or failed.
+  High priority is an amber "High" label (`PriorityTag`, tokens `--high`, `--high-bg`, `--on-high`) at the start of a row's second line, and the High chip uses the same amber.
+  Low has a quiet outlined label; Normal shows nothing.
 - The desktop Quick add form and the Add task sheet share `src/components/AddTaskSheet.tsx`.
 - Quick add owns its input state so typing leaves the list alone.
 - The forms and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
@@ -11,6 +17,7 @@
   The phone’s floating `+` appears only when the header `+` scrolls away (`.fab` sticky inside the scroll area, `useInView` in `src/lib/useInView.ts`).
 - Desktop `src/components/TaskSearch.tsx` filters live.
   Every word must match (`matchesSearch` in `src/lib/tasks.ts`).
+  Late tasks match both "late" and "overdue".
   Escape clears it.
   Phone uses global search only.
 - Tab totals ignore filters and search.
@@ -41,7 +48,7 @@
   Who and follow-up date are optional.
   Desktop stopwatch and task sheet share `WaitingFields` in `src/components/WaitingSheet.tsx`.
   Hide the stopwatch for Booked Jobs (`canMoveToWaiting` in `src/lib/booking.ts`).
-- Waiting tasks leave Upcoming and Today, never count as overdue, and their due-time reminder is paused.
+- Waiting tasks leave Upcoming and Today, never count as late, and their due-time reminder is paused.
 - See `taskList` for Waiting groups (due follow-ups, then longest waiting first).
   Swipe right to complete or left to reopen (`setWaiting` in `useTasks`).
   Like completion and deletion, stopwatch and swipe on House Jobs must use the House action (`maintenance.wait`) for version checks and refusals.
@@ -53,14 +60,15 @@
 - See `groupOf` in `src/lib/tasks.ts`.
   On Sunday the weekend ahead is the next one.
   Card counts reflect filtering.
-- Phone Upcoming’s Move to Today (`.overdue-rescue`) uses swipe’s `onReschedule` (`moveTask`) for visible overdue tasks only.
+- Phone Upcoming’s Move to today (`.overdue-rescue`) uses swipe’s `onReschedule` (`moveTask`) for visible tasks due before today only.
+  Tasks already due today (past their time) stay in Late.
   Exclude Booked Jobs to preserve appointments and avoid the clearing prompt.
   Hide if none qualify (`movableOverdueTasks` in `src/lib/tasks.ts`).
 - Undo (`role="status"`, `.task-undo.rescue-undo`) lasts 8 seconds (`useUndoWindow` in `src/lib/useJustDone.ts`).
   Restore dates except for tasks since completed, moved, set to waiting or Booked (`restorableRescued` in `src/lib/tasks.ts`).
   Moves clear `sortOrder` permanently.
 - Due time and reminder: with a due date a task can have a time ("HH:MM", app timezone); with a time, a push reminder either some minutes/hours before (0 = at the time, up to the day before) or at a set time on the due date (`src/components/DueTimeFields.tsx`; rules and labels in `src/lib/taskTime.ts`, shared with the MCP tool and the notify function: no time without a date, no reminder without a time).
-- Timed tasks sort first on their day; one due today whose time has passed shows red and counts as overdue but stays under Today.
+- Timed tasks sort first on their day; one due today whose time has passed is late and moves to the Late group.
 - Rows show the time (Today: on the right) and a bell for a reminder (`src/components/ReminderTag.tsx`)
 
 ### Adding tasks and notes
@@ -78,8 +86,8 @@
 ### Rows and reordering
 
 - Phone row content and due chip rules live in `dueChip` and `TaskRowDetails` in `src/screens/Tasks.tsx` (`.task-row` in `src/index.css`).
-  - an open High-priority task's row also has a 3px red (`--danger`) bar down its left edge (`.task-row-high`, a `::before` on the row's moving `.swipe-content`, so it slides with swipes and lifts with a drag; the High tag stays in the details as the text cue);
-  - a task with an agent's note shows the note in the details instead of the chip.
+  - a late task always has the red chip saying how late it is;
+  - otherwise a task with an agent's note shows the note in the details instead of the chip.
 - Phone rows have no buttons.
   Tap opens the task sheet, which must support completion without swiping.
   Swipe right completes.
@@ -89,7 +97,7 @@
 - `src/desktop/TasksDesktop.tsx` puts metadata under titles to leave room for actions.
   Sidebar stacks below on narrow desktops.
 - Drag to reorder (phone, Today's task card and the Tasks tab's Upcoming groups): touch and hold a row (400 ms, without moving) and it lifts; drag it up or down and the others slide out of the way; let go to drop.
-- Only within its list (Today, Tomorrow, …), not while a filter chip other than All is on, not on Waiting or Completed.
+- Only within its list (Late, Today, Tomorrow, …), not while a filter chip other than All is on, not on Waiting or Completed.
 - The new order is saved as `Task.sortOrder` (0, 1, 2, … top to bottom; only changed rows are written, via `reorder` in `useTasks`) and `sortTasks` puts arranged tasks first in that order, then the rest (new ones, ones moved from another day) in the usual order, so Today, Tasks and desktop all show the same order.
 - Moving a task to another day (swipe left, Later button, or a new date in the task sheet) clears its place; the next occurrence of a repeating task keeps it (`occurrenceAfter`).
 - Gesture: `src/lib/useReorder.ts` (a non-passive touchmove listener on the list blocks scrolling during a drag; auto-scrolls near the screen's top and bottom edges; the release doesn't count as a tap), `src/components/ReorderList.tsx`, `reorder` prop on `SwipeRow` (which ignores a row being dragged); pure bounds and slot math in `src/lib/reorder.ts` (`dragBounds`, `dropIndex` compares the dragged row's leading edge—top when moving up, bottom when moving down—against each neighbor's midpoint so first and last positions stay reachable across equal and unequal row heights).

@@ -6,6 +6,12 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Changed
+- Late now means the same thing everywhere. A task is late when its day has passed, or when it's due today and its time has passed. Today and Tasks show the same late count.
+- All late tasks sit in one Late group, and each says how late it is, such as "2 days late" or "since 8 AM". Search finds them by "late" or "overdue".
+- Move to today only moves tasks from earlier days, and hides when there are none.
+- High priority is now an amber "High" label instead of a red one with a red bar, so red only means late or failed. Rows no longer say "Normal".
+
 ### Behind the scenes
 
 - Coding assistants can now keep a separate map of the code for each working copy.
