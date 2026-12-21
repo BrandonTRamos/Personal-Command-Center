@@ -4,6 +4,12 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-21
+
+### Behind the scenes
+
+- Coding assistants can now keep a separate map of the code for each working copy.
+
 ## 2026-12-20
 
 ### Fixed
