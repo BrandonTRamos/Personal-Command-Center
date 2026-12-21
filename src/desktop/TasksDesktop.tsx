@@ -8,6 +8,8 @@ import { RepeatTag } from '../components/RepeatTag'
 import { LaterButton } from '../components/LaterButton'
 import { RowActions } from '../components/RowActions'
 import { NotesButton, NotesSheet } from '../components/TaskNotes'
+import { LateText } from '../components/TaskDueTag'
+import { TaskCounts } from '../components/TaskCounts'
 import { TaskSearch } from '../components/TaskSearch'
 import { FollowUpTag, WaitingTag } from '../components/WaitingTag'
 import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
@@ -23,7 +25,6 @@ import {
   isOverdue,
   matchesSearch,
   oneDayLater,
-  priorityOf,
   taskCategories,
   taskNotes,
 } from '../lib/tasks'
@@ -75,7 +76,7 @@ export function TasksDesktop({
   const showDone = filter === 'done'
   const showWaiting = filter === 'waiting'
 
-  const { open, waiting, completed, summary, followUps, groups } = useMemo(
+  const { open, waiting, completed, late, followUps, groups } = useMemo(
     () => taskList(tasks, now, filter, (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now)),
     [tasks, now, filter, hidden, query],
   )
@@ -105,7 +106,9 @@ export function TasksDesktop({
     <div className="dt-content dt-tasks">
       <header className="dt-head">
         <h1 className="title">Tasks</h1>
-        <div className="eyebrow-date">{summary}</div>
+        <div className="eyebrow-date">
+          <TaskCounts open={open.length} late={late} waiting={waiting.length} />
+        </div>
         <div className="dt-task-tools">
           <TaskSearch value={query} onChange={setQuery} />
           <AddedByMenu
@@ -171,12 +174,12 @@ export function TasksDesktop({
                       <Linkify text={t.title} />
                     </span>
                     <span className="tb-tagline">
+                      <PriorityTag task={t} />
                       <WaitingTag task={t} now={now} />
                       {!showWaiting && <FollowUpTag task={t} now={now} />}
                       <RepeatTag task={t} />
                       <ReminderTag task={t} />
                       <CategoryTag task={t} />
-                      {priorityOf(t) === 'normal' ? 'Normal' : <PriorityTag task={t} />}
                       <span>{sourceOf(t)}</span>
                       {t.createdAt && <span>Added {addedLabel(t, now)}</span>}
                     </span>
@@ -191,8 +194,10 @@ export function TasksDesktop({
                     data-overdue={isOverdue(t, now)}
                     data-follow-up={showWaiting && followUpOn(t, today, true)}
                   >
-                    <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
-                    {dateColumn(t)}
+                    {!isOverdue(t, now) && (
+                      <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
+                    )}
+                    {isOverdue(t, now) ? <LateText task={t} now={now} /> : dateColumn(t)}
                   </span>
                   <RowActions
                     title={t.title}

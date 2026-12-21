@@ -88,7 +88,11 @@ describe('searchAll', () => {
     ]
     expect(titles({ tasks }, 'filter', 'tasks')).toEqual(['Replace filter', 'Buy filter', 'Old filter', 'Call plumber'])
     const overdue = search({ tasks }, 'replace')[0].hits[0]
-    expect(overdue).toMatchObject({ meta: 'Home · Due Wed, Nov 18', late: true, target: { kind: 'task', id: 'd' } })
+    expect(overdue).toMatchObject({
+      meta: 'Home · 2 days late · Due Wed, Nov 18',
+      late: true,
+      target: { kind: 'task', id: 'd' },
+    })
   })
 
   it('keeps house jobs out of Tasks and lists each job once', () => {

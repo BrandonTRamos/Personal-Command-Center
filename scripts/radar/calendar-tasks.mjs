@@ -6,6 +6,7 @@ const button = (root, name) => root.getByRole('button', { name, exact: typeof na
 const click = (root, name) => button(root, name).click()
 const tab = (page, name) => click(page.getByRole('navigation', { name: 'Main' }), new RegExp('^' + name + '\\b'))
 const heading = (page, name) => page.getByRole('heading', { name, exact: typeof name === 'string' })
+const moveToToday = /^Move to today$/i
 const visible = (locator) => locator.waitFor({ state: 'visible' })
 
 async function phoneCalendar(page, radar) {
@@ -79,8 +80,9 @@ async function desktopCalendar(page, radar) {
 }
 
 async function phoneTasks(page, radar) {
+  const late = radar ? /Late · 1/ : /Overdue.*1/
   await tab(page, 'Tasks')
-  await visible(heading(page, /Overdue.*1/))
+  await visible(heading(page, radar ? /Late · 2/ : late))
   if (radar) {
     assert.equal(await button(page, /^Done 2$/).count(), 1)
     const first = await button(page, /^Renew car registration/).boundingBox()
@@ -90,12 +92,12 @@ async function phoneTasks(page, radar) {
   await click(filters, 'High')
   await visible(heading(page, /Today.*1/))
   await click(filters, 'Home')
-  assert.equal(await button(page, 'Move to Today').count(), 0)
+  assert.equal(await button(page, moveToToday).count(), 0)
   await click(filters, 'Errands')
-  await click(page, 'Move to Today')
+  await click(page, moveToToday)
   await visible(heading(page, /Today.*1/))
   await click(page, 'Undo')
-  await visible(heading(page, /Overdue.*1/))
+  await visible(heading(page, late))
   await click(filters, 'All')
   const first = button(page, /^Reply to inbox/)
   const groceries = button(page, /^Order groceries/)
@@ -141,7 +143,7 @@ async function phoneTasks(page, radar) {
 async function desktopTasks(page, radar) {
   await tab(page, 'Tasks')
   const list = page.getByRole('region', { name: 'Task list' })
-  await visible(heading(list, /Today.*3/))
+  await visible(heading(list, radar ? /Today.*2/ : /Today.*3/))
   if (radar) {
     assert.equal(await button(page, 'Upcoming 11').count(), 1)
     assert.equal(await page.getByRole('form', { name: 'Quick add' }).count(), 0)
@@ -372,22 +374,22 @@ async function desktopMidnight(page, radar) {
   assert.equal(await due.inputValue(), '2026-12-12')
 }
 
-async function phoneBooked(page) {
+async function phoneBooked(page, radar) {
   await tab(page, 'More')
   await click(page, /^House/)
   await click(page, 'Import 27 maintenance items')
-  await visible(page.getByText(/17 jobs need a first date/).first())
+  await visible(radar ? button(page, 'Needs dates 17').first() : page.getByText(/17 jobs need a first date/).first())
   await tab(page, 'Tasks')
   const chimney = button(page, /^Chimney check/)
   await changeDay(page, 15)
-  await click(page, 'Move to Today')
-  await visible(heading(page, /Overdue · 1/))
+  await click(page, moveToToday)
+  await visible(heading(page, radar ? /Late · 1/ : /Overdue · 1/))
   await swipe(chimney, -105)
   const confirm = page.getByRole('alertdialog', { name: 'Clear the booking?' })
   await click(confirm, 'Cancel')
   await swipe(chimney, -105)
   await click(confirm, 'Move it')
-  await heading(page, /^Overdue/).waitFor({ state: 'hidden' })
+  await heading(page, radar ? /^Late ·/ : /^Overdue/).waitFor({ state: 'hidden' })
 }
 
 // Observe the real click and destination, cancelling before the browser leaves the demo.

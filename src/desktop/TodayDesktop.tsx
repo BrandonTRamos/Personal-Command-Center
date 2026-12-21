@@ -124,7 +124,7 @@ export function TodayDesktop(props: TodayProps) {
             </div>
             <div className="today-readout">
               {done} of {total} done
-              {overdue > 0 && <strong> · {overdue} overdue</strong>}
+              {overdue > 0 && <strong> · {overdue} late</strong>}
               <div
                 className="progress-marks"
                 aria-hidden="true"
@@ -150,7 +150,10 @@ export function TodayDesktop(props: TodayProps) {
                     <span>
                       <Linkify text={t.title} />
                     </span>
-                    {t.category && <span className="row-sub">{t.category}</span>}
+                    <span className="today-task-meta">
+                      <PriorityTag task={t} />
+                      {t.category}
+                    </span>
                     {taskNotes(t) && (
                       <span className="row-sub task-preview">
                         <Linkify text={taskNotes(t)} />
@@ -162,7 +165,6 @@ export function TodayDesktop(props: TodayProps) {
                     <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
                     <ReminderTag task={t} compact />
                     <RepeatTag task={t} compact />
-                    <PriorityTag task={t} />
                     {t.source && <span className="tag">{t.source}</span>}
                   </span>
                   <span className="today-tools">

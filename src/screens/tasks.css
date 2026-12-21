@@ -24,11 +24,6 @@
   padding-inline: 13px;
   font-weight: 680;
 }
-.tasks-screen .task-filter[data-tone='danger']:not([aria-pressed='true']) {
-  background: var(--card);
-  border-color: var(--border);
-  color: var(--text-2);
-}
 .task-tabs.segmented {
   flex: none;
   border-radius: 12px;
@@ -134,10 +129,6 @@
   color: var(--text-2);
   background: none;
   padding-inline: 0;
-}
-.task-panel .task-row-high::before {
-  top: calc(50% - 12px);
-  height: 24px;
 }
 
 .sheet.task-sheet h2 {

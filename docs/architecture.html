@@ -488,7 +488,7 @@ const FEATURES = [
   },
   {
     id: 'today-events', area: 'Today', name: "Headline, Up next & schedule",
-    what: 'A one-line read on the day with event/task/overdue chips, an "Up next" card (edged in its calendar\'s colour, with a one-tap Join Meet / Zoom / Teams button when it has a call link) with a strip of the coming hours, and a Schedule card listing the day\'s events.',
+    what: 'A one-line read on the day with event/task/late chips, an "Up next" card (edged in its calendar\'s colour, with a one-tap Join Meet / Zoom / Teams button when it has a call link) with a strip of the coming hours, and a Schedule card listing the day\'s events.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'calendar-sync copies Google and work Outlook events into the Event table every 10 minutes.',
@@ -515,12 +515,12 @@ const FEATURES = [
   },
   {
     id: 'today-tasks', area: 'Today', name: 'Task checklist & swipe to complete',
-    what: 'Tasks due that day, including overdue when viewing today; swipe right to complete (Undo for 8 s), left for tomorrow; desktop has a move-a-day button on each row.',
+    what: 'Tasks due that day, including late ones when viewing today; swipe right to complete (Undo for 8 s), left for tomorrow; desktop has a move-a-day button on each row.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
-      'Desktop task progress appears inside Task queue. dayProgress pairs the sorted open queue and its overdue count with loaded completions dated on the shown day. No history request is needed.',
-      'Overdue tasks show a red due-date pill shared with the Tasks tab, including the time when set; tap it to open the task.',
+      'Desktop task progress appears inside Task queue. dayProgress pairs the sorted open queue and its late count with loaded completions dated on the shown day. No history request is needed.',
+      'Late means the same on Today and Tasks (isOverdue): due before today, or past its time today, and neither done nor waiting. Late tasks show a red pill such as "2 days late" or "since 8 AM" (lateLabel), read out with the full due date; tap it to open the task. High priority is an amber label.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
     ],
@@ -824,12 +824,13 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to Today. Desktop has a one-line add, search, row controls and an Added by menu. The completed total waits for the full history.',
+    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, row controls and an Added by menu. The completed total waits for the full history.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',
       'Phone filter chips (taskFilterChips / matchesTaskFilter): All, High when the tab has a High-priority task, and each category in use; one at a time, reset on switching tabs. Drag to reorder pauses while one is on.',
-      'Move to Today (phone, Overdue heading on Upcoming): moves every overdue task showing under the chip to today except Booked House jobs (movableOverdueTasks), one ordinary Task update each, then Undo for 8 seconds writes their old due dates back.',
+      'The Late group holds every late task, including ones past their time today, so it always matches the late count. Search finds them by "late" or "overdue".',
+      'Move to today (phone, Late heading on Upcoming): moves every task due before today showing under the chip except Booked House jobs (movableOverdueTasks), one ordinary Task update each, then Undo for 8 seconds writes their old due dates back.',
       'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).',
       'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
       'Desktop adds from one typed line: parseTaskLine picks out the date, time and #category, highlights them and shows the result before adding. Backspace after a part, or clicking it, turns it back into words. No date means today (moving on at midnight while the tab stays open). More options opens the full sheet filled in.',

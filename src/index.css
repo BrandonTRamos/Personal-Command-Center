@@ -35,7 +35,10 @@
   --brief-rule: #34342f;
   --brief-action: #f4b08a;
   --danger-bg: #ffede9;
-  --on-danger: #ffffff;
+  /* High priority. Red is only for late or failed. */
+  --high: #8a4b00;
+  --high-bg: #ffebcc;
+  --on-high: #ffffff;
   --empty-border: #c3ced5;
   --shadow: rgba(0, 0, 0, 0.08);
   --backdrop: #09131b52;
@@ -98,7 +101,9 @@
   --link-hover: #a0ffdb;
   --danger: #ff9589;
   --danger-bg: #3b2829;
-  --on-danger: #1b0907;
+  --high: #ffc56e;
+  --high-bg: #3d3018;
+  --on-high: #241700;
   --ok: #34c77b;
   --busy: #f2b443;
   --badge-ink-share: 75%;
@@ -709,8 +714,8 @@ button.more-util-row:focus-visible {
   align-self: center;
 }
 .tag.priority.high {
-  color: var(--danger);
-  background: var(--danger-bg);
+  color: var(--high);
+  background: var(--high-bg);
 }
 .tag.priority.low {
   color: var(--text-muted);
@@ -977,20 +982,6 @@ button.more-util-row:focus-visible {
 .row-compact .task-row-due {
   max-width: none;
 }
-.task-row-high {
-  position: relative;
-  padding-left: 12px;
-}
-.task-row-high::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--danger);
-}
 
 .row-title {
   font-size: 15px;
@@ -1001,8 +992,9 @@ button.more-util-row:focus-visible {
   font-weight: 600;
   color: var(--text-2);
 }
-.row-meta[data-overdue='true'] {
+.late-count {
   color: var(--danger);
+  font-weight: inherit;
 }
 .done-text {
   color: var(--text-done);
@@ -1132,14 +1124,14 @@ button.more-util-row:focus-visible {
   background: var(--ink);
   color: var(--on-ink);
 }
-.task-filter[data-tone='danger'] {
+.task-filter[data-tone='high'] {
   border-color: transparent;
-  background: var(--danger-bg);
-  color: var(--danger);
+  background: var(--high-bg);
+  color: var(--high);
 }
-.task-filter[data-tone='danger'][aria-pressed='true'] {
-  background: var(--danger);
-  color: var(--on-danger);
+.task-filter[data-tone='high'][aria-pressed='true'] {
+  background: var(--high);
+  color: var(--on-high);
 }
 .task-filter-empty .link,
 .note-filter-empty .link {

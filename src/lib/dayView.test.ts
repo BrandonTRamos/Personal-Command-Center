@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
 import { dayPhrase, dayProgress, dayStepperModel, dayTitle, eventsOn, shownDay, tasksOn } from './dayView'
+import { taskList } from './tasks'
 
 // Saturday, Oct 24, 2026, 2 PM.
 const now = new Date(2026, 9, 24, 14, 0)
@@ -59,6 +60,22 @@ describe('day view', () => {
     ]
     expect(dayProgress(tasks, now, now)).toEqual({ shown: [late, waiting], overdue: 1, done: 1, total: 3 })
     expect(dayProgress(tasks, shownDay(now, 1), now)).toEqual({ shown: [tomorrow], overdue: 0, done: 0, total: 1 })
+  })
+
+  it('gives Today the same late count as Tasks, apart from the tasks still due', () => {
+    const at940 = new Date(2026, 9, 24, 9, 40)
+    const tasks = [
+      task({ id: 'days', due: '2026-10-22' }),
+      task({ id: 'missed', due: '2026-10-24', dueTime: '08:00' }),
+      task({ id: 'any time', due: '2026-10-24' }),
+      task({ id: 'tonight', due: '2026-10-24', dueTime: '18:00' }),
+      task({ id: 'follow up', due: '2026-10-20', waitingSince: '2026-10-20T12:00:00Z', followUp: '2026-10-24' }),
+      task({ id: 'done', due: '2026-10-22', done: true, doneAt: '2026-10-24' }),
+    ]
+    const { shown, overdue } = dayProgress(tasks, at940, at940)
+    expect(overdue).toBe(2)
+    expect(shown.length - overdue).toBe(3)
+    expect(taskList(tasks, at940, 'upcoming', () => true).late).toBe(2)
   })
 
   it('lists open tasks due on the day', () => {

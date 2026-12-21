@@ -1,21 +1,32 @@
 import type { Task } from '../data/types'
 import { timeLabel } from '../lib/taskTime'
 import { isWaiting } from '../lib/waiting'
-import { isOverdue, taskMeta } from '../lib/tasks'
+import { isOverdue, lateDue, lateLabel, taskMeta } from '../lib/tasks'
 
 type Props = { task: Task; now: Date; onOpen: () => void }
 
-/** Today shows overdue dates, otherwise just the time. Waiting tasks use their follow-up tag. */
+/** Today shows how late a task is, otherwise just the time. Waiting tasks use their follow-up tag. */
 export function TodayTaskTime({ task, now, onOpen }: Props) {
   if (isOverdue(task, now)) return <TaskDueTag task={task} now={now} onOpen={onOpen} />
   return task.dueTime && !isWaiting(task) ? <span className="row-time">{timeLabel(task.dueTime)}</span> : null
 }
 
+/** "2 days late", read out with the full due date and time. */
+export function LateText({ task, now }: { task: Task; now: Date }) {
+  return (
+    <>
+      {lateLabel(task, now)}
+      <span className="sr-only">, {lateDue(task, now)}</span>
+    </>
+  )
+}
+
 /** Shared due-date pill. Agent notes never replace the date inside it. */
 export function TaskDueTag({ task, now, onOpen }: Props) {
+  const late = isOverdue(task, now)
   return (
-    <span className="tag task-row-due" data-overdue={isOverdue(task, now)} onClick={onOpen}>
-      {taskMeta({ ...task, note: undefined }, now)}
+    <span className="tag task-row-due" data-overdue={late} onClick={onOpen}>
+      {late ? <LateText task={task} now={now} /> : taskMeta({ ...task, note: undefined }, now)}
     </span>
   )
 }
