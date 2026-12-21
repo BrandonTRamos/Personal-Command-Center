@@ -107,7 +107,7 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
   const chips = useMemo(() => noteFilterChips(api.notes, api.followUps, filter), [api.notes, api.followUps, filter])
   const filterLabel = chips.find((c) => c.id === filter)?.label ?? ''
   const blocks = useMemo(() => layoutNotes(api.notes.filter((n) => matchesNoteFilter(n, filter))), [api.notes, filter])
-  const listRef = useNoteColumns(desktop, blocks)
+  const listRef = useNoteColumns(desktop)
   const summary = useMemo(
     () => (api.ready ? notesSummary(api.notes, api.followUps) : 'Loading…'),
     [api.ready, api.notes, api.followUps],

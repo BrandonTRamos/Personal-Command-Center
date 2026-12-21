@@ -520,17 +520,17 @@ const layoutOf = (page) =>
   )
 
 function checkColumns(cards, theme) {
-  const columns = [...new Set(cards.map((c) => Math.round(c.x)))]
-  assert.equal(columns.length, 2, 'two columns')
-  for (const card of cards) assert.ok(card.spare < 3, card.name + ' is stretched in ' + theme)
-  for (const x of columns) {
+  const lefts = [...new Set(cards.map((c) => Math.round(c.x)))]
+  assert.equal(lefts.length, 2, 'two columns')
+  for (const card of cards) assert.ok(box.spare < 3, box.name + ' is stretched in ' + theme)
+  for (const x of lefts) {
     const column = cards.filter((c) => Math.round(c.x) === x)
-    column.slice(1).forEach((card, i) => {
-      const gap = card.y - column[i].bottom
-      assert.ok(gap > 12 && gap < 16, 'even gap above ' + card.name + ', got ' + gap)
+    column.slice(1).forEach((box, i) => {
+      const gap = box.y - column[i].bottom
+      assert.ok(gap > 12 && gap < 16, 'even gap above ' + box.name + ', got ' + gap)
     })
   }
-  cards.slice(1).forEach((card, i) => assert.ok(card.y > cards[i].y - 25, card.name + ' keeps its place in the list'))
+  cards.slice(1).forEach((box, i) => assert.ok(box.y > cards[i].y - 25, box.name + ' keeps its place in the list'))
 }
 
 async function columns(open, width, theme) {
@@ -575,7 +575,7 @@ async function columns(open, width, theme) {
   await noOverflow(page)
   const phone = await layoutOf(page)
   assert.equal(new Set(phone.map((c) => c.x)).size, 1, 'one column on the phone')
-  phone.slice(1).forEach((card, i) => assert.ok(card.y >= phone[i].bottom, 'phone cards never overlap'))
+  phone.slice(1).forEach((box, i) => assert.ok(box.y >= phone[i].bottom, 'phone cards never overlap'))
   await page.setViewportSize({ width, height: 844 })
   await main(page)
     .getByRole('button', { name: /^Notes/ })
