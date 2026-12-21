@@ -19,6 +19,12 @@
   - Both layouts put the same green `TodayBrief` card and radar directly after Up next.
   - `BriefHead` shows open and done counts (`doneOnBriefDay` in `src/lib/briefDay.ts`, exposed as `doneCount` from `useSummaries`).
   - With no open items it collapses to All clear.
+  - The phone opens one item at a time (`oneOpen` on `TodayBrief`); desktop keeps every item open.
+    - The oldest item starts open. Every other item is a 52px row (`BriefRow`): agent icon, text on one line, and a question's deadline or the number of links (`foldedNote`).
+    - `foldBrief` in `src/lib/briefFold.ts` decides which is open. When the open item leaves (done, made a task, snoozed, answered, dismissed or expired) the next one below opens, or the oldest left if it was last.
+    - A refresh, an arrival or an Undo never changes which is open.
+    - Tapping a row opens it, closes the last one and any Snooze choices, and scrolls it into view if needed. The open item can't be folded by itself (`aria-expanded` with `aria-disabled`).
+    - A folded question has no answer controls, so it can't send anything. Its saving state and expiry carry on in `useDecisions.ts`, and feedback shows in the shared area.
   - Undo stays below the heading for eight seconds after the last action.
   - Questions (`BriefQuestion` in `BriefParts.tsx`) show the agent, question, local deadline, ordered answer buttons, separate reference links and a Dismiss button.
     - `briefForToday` in `briefDay.ts` mixes pending questions with visible summaries oldest first.

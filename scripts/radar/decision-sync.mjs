@@ -9,7 +9,7 @@ import { decisionHandler } from '../../amplify/functions/decision/handler.ts'
 import { require } from 'tsx/cjs/api'
 import { createKeyAuthenticator } from '../../amplify/functions/mcp/access.ts'
 import { newKey } from '../../amplify/functions/agent-keys/keys.ts'
-import { withDemo } from './demo.mjs'
+import { openInBrief, withDemo } from './demo.mjs'
 
 // Load the MCP handler with rrule’s CommonJS entry point.
 const { handleRequest } = require('../../amplify/functions/mcp/server.ts', import.meta.url)
@@ -237,7 +237,10 @@ async function signedIn(open, width) {
   })
   const brief = page.getByRole('region', { name: 'Your brief' })
   const question = (name) => brief.getByRole('article', { name })
-  const tap = (name, choice) => question(name).getByRole('button', { name: choice, exact: true }).click()
+  const tap = async (name, choice) => {
+    await openInBrief(question(name))
+    await question(name).getByRole('button', { name: choice, exact: true }).click()
+  }
   const refresh = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   return Object.assign(device, { page, brief, question, tap, refresh })
 }
@@ -355,7 +358,8 @@ await withDemo('current', async (open) => {
     .question(offline)
     .getByText(/Read-only/)
     .waitFor()
-  for (const button of await phone.question(offline).getByRole('button').all()) assert.ok(await button.isDisabled())
+  for (const button of await phone.question(offline).locator('button:not(.brief-row)').all())
+    assert.ok(await button.isDisabled())
   await desktop.tap(offline, 'Dismiss')
   await desktop.question(offline).waitFor({ state: 'detached' })
   await network(true)
@@ -380,7 +384,8 @@ await withDemo('current', async (open) => {
   phone.loseResponse = true
   await phone.tap(lost, 'Dismiss')
   await saving.promise
-  assert.ok(await phone.question(second).getByRole('button', { name: 'Morning' }).isEnabled())
+  await openInBrief(phone.question(second))
+  assert.ok(await phone.question(second).getByRole('button', { name: 'Morning', exact: true }).isEnabled())
   hold.resolve()
   delete phone.beforeWrite
   await phone.brief.getByRole('alert').filter({ hasText: 'Dismissal unconfirmed' }).waitFor()

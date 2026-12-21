@@ -38,7 +38,11 @@ node scripts/radar/decisions.mjs
 BROWSER=webkit node scripts/radar/decisions.mjs
 node scripts/radar/decision-expiry.mjs
 BROWSER=webkit node scripts/radar/decision-expiry.mjs
+node scripts/radar/brief-fold.mjs
+BROWSER=webkit node scripts/radar/brief-fold.mjs
 ```
+
+`brief-fold.mjs` checks the phone's one open brief item and writes screenshots to `.superpowers/brief-fold` or `RADAR_OUTPUT`.
 
 ### Two signed-in sessions
 

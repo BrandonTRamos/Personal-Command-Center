@@ -126,7 +126,7 @@ export function Today(props: TodayProps) {
 
       <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
 
-      <TodayBrief {...brief} />
+      <TodayBrief {...brief} oneOpen />
 
       <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
         <DayStepper model={dayStepperModel(now, offset)} onChoose={setOffset}>
