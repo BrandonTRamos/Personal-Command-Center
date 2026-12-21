@@ -674,16 +674,17 @@ const FEATURES = [
   // Notes
   {
     id: 'notes', area: 'Notes', name: 'Notes, from you and agents',
-    what: 'Notes appear newest first in one column on the phone and two on desktop. Short notes use compact cards. Research Dossiers show longer notes or findings, follow-ups, Ask and Make task. The header shows counts and research status. Jot a one-line note (or, with Research on, a research question) in the box under the header; + opens the full sheet. Status filters (All, Ready, Pending, Scratch, with counts; Ready marked while research is unopened) show one kind at a time. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: More > Notes; desktop: Notes in the sidebar.',
+    what: 'Notes appear newest first in one column on the phone and two on desktop, where each card keeps its own height. Short notes use compact cards. Research Dossiers show longer notes or findings, follow-ups, Ask and Make task. The header shows counts and research status. Jot a one-line note (or, with Research on, a research question) in the box under the header; + opens the full sheet. Status filters (All, Ready, Pending, Scratch, with counts; Ready marked while research is unopened) show one kind at a time. Write, edit and delete notes; Make it a task opens the add-task sheet filled in, and the note leaves Notes (Undo for 8 seconds). Agents add notes with add_note. Switch on Research and an agent posts its findings under the note (get_research_requests, post_research); then ask follow-up questions in the box under them, and an agent answers each one under the question. Phone: More > Notes; desktop: Notes in the sidebar.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_note (key needs the add_note permission); the endpoint checks it with checkNote and writes a Note row with source set to the agent.',
       'Research: the note sheet\'s switch sets research on the Note. get_research_requests lists those without findings (researchQueue); post_research checks the note still asks (researchRefusal) and writes findings, researchSource and researchedAt, shown under the note.',
       'Follow-ups: the Ask box under findings creates a NoteFollowUp row (noteId, question). get_research_requests also lists unanswered ones under followUps (followUpQueue), each with its note, the findings and earlier answers; post_research with follow_up_id checks it (followUpRefusal) and writes answer, answeredBy and answeredAt on that row, leaving the findings alone. Separate rows, so a new question and an agent\'s answer never overwrite each other.',
       'The Notes screen lists Note and NoteFollowUp rows over live queries, saved on the device for a quick start, with changes shown at once (useOptimisticList). Deleting a note, or removing its findings, deletes its follow-ups.',
+      'On desktop, placeInColumns puts each card in the column that\'s free first, and useNoteColumns measures the cards and positions them. Their order in the page stays the list\'s.',
       'Make it a task creates the Task first, then sets taskId on the Note so it leaves the screen; Undo deletes the task and clears taskId.',
     ],
-    files: ['src/screens/Notes.tsx', 'src/components/NoteSheet.tsx', 'src/components/NoteFollowUps.tsx', 'src/lib/notes.ts', 'src/lib/useNotes.ts', 'amplify/functions/mcp/server.ts'],
+    files: ['src/screens/Notes.tsx', 'src/components/NoteSheet.tsx', 'src/components/NoteFollowUps.tsx', 'src/lib/notes.ts', 'src/lib/noteColumns.ts', 'src/lib/useNoteColumns.ts', 'src/lib/useNotes.ts', 'amplify/functions/mcp/server.ts'],
   },
   // Search
   {
@@ -691,7 +692,7 @@ const FEATURES = [
     what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button in phone headers outside the full-screen AWS dialog, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'Search precedes Add task on Today and Tasks. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
+      'Search precedes Add task on Today and Tasks, and New note on Notes. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
       'prepareSearch needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next matching occurrence or latest matching past occurrence) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
@@ -700,16 +701,16 @@ const FEATURES = [
   // Orders
   {
     id: 'orders', area: 'Orders', name: 'Orders on the way',
-    what: 'Things bought and not yet delivered, colour-coded by status (ordered, shipped, out for delivery, delayed; then arrived, returned, cancelled), grouped by status with when each should arrive and late ones in red. Status tiles filter; Track opens the carrier page; Mark arrived (with Undo). Agents read, add and update orders with get_orders, add_order and update_order, and their changes are pushed (see Order updates). Phone: More > Orders; desktop: Orders in the sidebar.',
+    what: 'Things bought and not yet delivered, grouped by when they arrive: Late (past their date or marked delayed), Today, then Coming up. Each is one row with its status in words and its arrival on the right. Late and Today rows show Track (or View order) and Mark arrived (with Undo); any other order has them in its sheet. Agents read, add and update orders with get_orders, add_order and update_order, and their changes are pushed (see Order updates). Phone: More > Orders; desktop: Orders in the sidebar.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_order (key needs the add_order permission); the endpoint checks it with checkOrder, refuses one already tracked (duplicateOrder) and writes an Order row with source set to the agent.',
       'update_order reads the Order, merges only the fields given (empty clears), re-checks it and writes it back, stamping statusAt when the status changes. get_orders lists outstanding orders soonest first, flagging late ones.',
-      'On the phone, Done cards swipe left to reveal Delete and open the existing confirmation sheet; Cancel keeps the order. Outstanding and desktop cards have no swipe action.',
-      'The cards use local illustrations and open the existing edit sheet. Desktop shows delivery details for the focused order or the first visible one. deliveryProgress builds the stages from the current status, including delays, returns and cancellations. Both Mark arrived controls use the same action and Undo.',
+      'On the phone, Done rows swipe left to reveal Delete and open the existing confirmation sheet; Cancel keeps the order. Outstanding and desktop rows have no swipe action.',
+      'ordersByArrival (pure, tested) puts each outstanding order in the first group that fits, soonest first, and the header and More tile count from the same groups. Rows use local illustrations and open the existing edit sheet. Desktop shows delivery details for the focused order or the first visible one. deliveryProgress builds the stages from the current status, including delays, returns and cancellations. Every Mark arrived control uses the same action and Undo.',
       'The Orders screen lists Order rows over a live query, saved on the device for a quick start, with changes shown at once (useOptimisticList). Mark arrived stamps the arrival time and clears the agent attribution for the status.',
     ],
-    files: ['src/screens/Orders.tsx', 'src/screens/orders.css', 'src/screens/house-orders.css', 'src/components/OrderSheet.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],
+    files: ['src/screens/Orders.tsx', 'src/screens/orders.css', 'src/screens/house-orders.css', 'src/components/OrderSheet.tsx', 'src/components/OrderActions.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],
   },
   // Net worth
   {
@@ -821,7 +822,7 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to Today. Desktop has search, row controls, Quick add and source filters. The completed total waits for the full history.',
+    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to Today. Desktop has a one-line add, search, row controls and an Added by menu. The completed total waits for the full history.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',
@@ -829,9 +830,10 @@ const FEATURES = [
       'Move to Today (phone, Overdue heading on Upcoming): moves every overdue task showing under the chip to today except Booked House jobs (movableOverdueTasks), one ordinary Task update each, then Undo for 8 seconds writes their old due dates back.',
       'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).',
       'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
-      'Desktop Quick add: its Due date follows today (moving on at midnight while the tab stays open) until a date is picked (quickAddDue).',
+      'Desktop adds from one typed line: parseTaskLine picks out the date, time and #category, highlights them and shows the result before adding. Backspace after a part, or clicking it, turns it back into words. No date means today (moving on at midnight while the tab stays open). More options opens the full sheet filled in.',
+      'On desktop, N focuses the line on Tasks and opens the Add task sheet on other pages (useNewTaskShortcut).',
     ],
-    files: ['src/lib/tasks.ts', 'src/lib/quickAdd.ts', 'src/components/DueTimeFields.tsx', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx'],
+    files: ['src/lib/tasks.ts', 'src/lib/taskLine.ts', 'src/components/DueTimeFields.tsx', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx', 'src/desktop/AddLine.tsx', 'src/desktop/AddedByMenu.tsx', 'src/lib/useNewTaskShortcut.ts'],
   },
   {
     id: 'reorder', area: 'Tasks', name: 'Drag to reorder',

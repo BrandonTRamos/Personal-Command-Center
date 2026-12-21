@@ -13,6 +13,7 @@ import { BuildBanner } from './components/BuildBanner'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import type { SearchTarget } from './lib/search'
+import { useNewTaskShortcut } from './lib/useNewTaskShortcut'
 import { useSearchShortcut } from './lib/useSearchShortcut'
 import { deleteTaskMessage } from './lib/tasks'
 import { maintenanceGroups, clearableCompletedTasks } from './lib/maintenance'
@@ -117,6 +118,12 @@ export function AppLayout({ data, panels, desktop }: Props) {
     setSearching(true)
   }, [setSearching])
   useSearchShortcut(() => setSearching(true))
+  const addLineRef = useRef<HTMLInputElement>(null)
+  // Search may still be loading, with no sheet on the page yet.
+  useNewTaskShortcut(!!desktop && !searching, () => {
+    if (page === 'tasks') addLineRef.current?.focus()
+    else openAdd()
+  })
   const pickSearch = (target: SearchTarget) => {
     if (target.kind === 'page') {
       if (target.page === 'settings') setSettingsOpen(true)
@@ -210,7 +217,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
             ))}
           {page === 'tasks' &&
             (desktop ? (
-              <desktop.TasksDesktop {...taskList} onAdd={add} onDelete={setDeleteId} />
+              <desktop.TasksDesktop {...taskList} onAdd={add} addLineRef={addLineRef} onDelete={setDeleteId} />
             ) : (
               <Tasks {...taskList} onAdd={() => openAdd()} onReorder={reorder} />
             ))}

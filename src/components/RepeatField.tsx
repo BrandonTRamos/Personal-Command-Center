@@ -19,7 +19,6 @@ type Props = {
   onChange: (state: RepeatState) => void
   anchor: string
   check: ReturnType<typeof checkRepeat>
-  labelClassName?: string
 }
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -44,14 +43,7 @@ const shortDate = (iso: string) => {
 const toggled = (list: number[], value: number) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
 
-export const RepeatField = memo(function RepeatField({
-  id,
-  state,
-  onChange,
-  anchor,
-  check,
-  labelClassName = 'field-label',
-}: Props) {
+export const RepeatField = memo(function RepeatField({ id, state, onChange, anchor, check }: Props) {
   const set = (patch: Partial<RepeatState>) => onChange({ ...state, ...patch })
   const setCustom = (patch: Partial<CustomRule>) =>
     onChange({ ...state, custom: { ...state.custom, ...patch }, typed: '' })
@@ -59,7 +51,7 @@ export const RepeatField = memo(function RepeatField({
 
   return (
     <div className="repeat-field">
-      <div className={labelClassName}>
+      <div className="field-label">
         <label htmlFor={`${id}-repeat`}>Repeat</label>
         <select
           id={`${id}-repeat`}

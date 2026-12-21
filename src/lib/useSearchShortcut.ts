@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 
 /** True when typing into this element would be interrupted by a shortcut. */
-const isTyping = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+export const isTyping = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.isContentEditable || el.matches('input:not([type="checkbox"]), textarea, select'))
 
 /** Opens global search with ⌘K / Ctrl+K anywhere, or "/" when not typing in a field. */
 export function useSearchShortcut(onOpen: () => void) {
