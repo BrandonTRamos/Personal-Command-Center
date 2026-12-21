@@ -29,6 +29,7 @@
 - See `scripts/radar/README.md` for navigation.mjs, layout.mjs and capture.mjs, paired stills under `.superpowers/radar/`, the fixed day and WebKit.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
+- `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
 
 ## Vitest coverage
 
