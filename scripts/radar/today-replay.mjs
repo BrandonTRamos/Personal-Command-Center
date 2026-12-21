@@ -1,6 +1,6 @@
 // The same fictional day, controls and outcomes on both sides of the redesign.
 import assert from 'node:assert/strict'
-import { withDemo } from './demo.mjs'
+import { checkOffBrief, openInBrief, withDemo } from './demo.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
@@ -32,6 +32,7 @@ async function swipe(target, dx, dy = 0) {
 async function briefActions(page, phone, current) {
   const card = brief(page)
   const inline = phone || current
+  const rows = phone && current // One item open at a time.
   const actions = inline ? card : dialog(page, 'Brief item')
   const snooze = async () => {
     await button(card, inline ? 'Snooze' : /^More for:/)
@@ -39,20 +40,22 @@ async function briefActions(page, phone, current) {
       .click()
     await button(actions, 'For an hour').waitFor()
   }
-  assert.equal(await checks(page).count(), 4)
+  if (rows) assert.equal(await card.locator('.brief-row').count(), 5)
+  assert.equal(await checks(page).count(), rows ? 1 : 4)
   assert.doesNotMatch(await card.innerText(), /Evening Edition|Renew car registration/)
-  assert.equal(await card.getByRole('link').count(), current ? 4 : 2)
+  assert.equal(await card.getByRole('link').count(), rows ? 0 : current ? 4 : 2)
   await snooze()
   await button(actions, 'Until this evening (6 PM)').waitFor()
-  if (inline) {
+  if (inline && !rows) {
     await button(card, 'Snooze').first().click()
     assert.equal(await card.getByRole('group', { name: /^Snooze:/ }).count(), 1)
   }
   await button(actions, inline ? 'Cancel snooze' : 'Cancel').click()
   await button(page, 'Next day').click()
   if (!inline) await button(card, /^More for: 3 emails/).click()
-  await (inline ? button(card, 'Make task').nth(1) : button(actions, /^Make it a task/)).click()
-  assert.equal(await checks(page).count(), 3)
+  if (rows) await openInBrief(card.getByRole('listitem').filter({ hasText: '3 emails' }))
+  await (inline ? button(card, 'Make task').nth(rows ? 0 : 1) : button(actions, /^Make it a task/)).click()
+  if (!rows) assert.equal(await checks(page).count(), 3)
   assert.match(await card.innerText(), /1 done/i)
   assert.equal(await button(page, /^3 emails flagged/).count(), 0)
   await today(page, phone).click()
@@ -69,15 +72,16 @@ async function briefActions(page, phone, current) {
   await button(edit, 'Cancel').click()
   await undo(page).click()
   assert.equal(await made.count(), 0)
-  assert.equal(await checks(page).count(), 4)
+  if (!rows) assert.equal(await checks(page).count(), 4)
   for (let left = 3; left >= 0; left--) {
-    await checks(page).first().click()
-    assert.equal(await checks(page).count(), left)
+    await checkOffBrief(card, 1)
+    if (!rows) assert.equal(await checks(page).count(), left)
     assert.match(await card.innerText(), new RegExp(4 - left + ' done', 'i'))
   }
   if (current) assert.match(await card.textContent(), /1 (thing needs you|open)/)
   else assert.match(await card.innerText(), /all clear/i)
   await undo(page).click()
+  if (rows) await openInBrief(card.getByRole('listitem').filter({ hasNot: card.getByRole('article') }))
   assert.equal(await checks(page).count(), 1)
   await snooze()
   await button(actions, 'Until tomorrow morning (8 AM)').click()
@@ -278,7 +282,23 @@ async function summaryFeed(page) {
   )
 }
 
-async function arrival(page) {
+async function arrival(page, phone, current) {
+  const card = brief(page)
+  if (phone && current) {
+    const row = (text) => card.locator('.brief-row').and(button(page, text))
+    const isOpen = (text) => row(text).and(card.locator('[aria-expanded="true"]')).waitFor()
+    await isOpen(/Daycare pickup/)
+    await checks(page).click()
+    await row(/New delivery update/).waitFor()
+    await isOpen(/3 emails/)
+    assert.match(await card.innerText(), /1 done/i)
+    await undo(page).click()
+    await row(/Daycare pickup/).waitFor()
+    await page.waitForTimeout(350)
+    await isOpen(/3 emails/)
+    assert.equal(await card.locator('.brief-row').count(), 3)
+    return
+  }
   assert.equal(await checks(page).count(), 2)
   await checks(page).first().click()
   const incoming = brief(page).getByRole('link', { name: 'https://example.com/status' })
