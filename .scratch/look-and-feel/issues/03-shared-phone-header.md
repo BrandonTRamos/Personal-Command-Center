@@ -23,3 +23,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - Hide amounts sits level with "Total net worth", not with the figure: inside the card, the 44px total and a 44px button don't fit on one line at 375px. Ticket 07 removes the card, so it can move onto the figure's line as drawn. On desktop it stays in the header.
 - House has no summary today and none was added. Its Back and Search are centred on the title.
 - The Net worth, maintenance, `house-orders`, `07-accounts`, `08-states` and `more-updates` checks still stop where they did before this ticket, on expectations unrelated to the header. The Net worth check's header part was updated and passes.
+
+## Comments
+
+- 2026-12-22: Done in #145.
