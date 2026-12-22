@@ -57,6 +57,7 @@ export function Sheet({
     onClick: (event: MouseEvent) => event.stopPropagation(),
   }
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Tapping the backdrop is extra. Escape and the sheet's own buttons close it from the keyboard.
     <div
       ref={root}
       className={panel ? 'sheet-panel' : backdropClassName ? `sheet-backdrop ${backdropClassName}` : 'sheet-backdrop'}

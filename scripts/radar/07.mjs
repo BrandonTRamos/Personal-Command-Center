@@ -175,7 +175,8 @@ async function dashboard(page, width, version) {
   assert.ok(await app.isVisible())
   await project.waitFor()
   await match(page, /On track for .* by month end/)
-  const bars = page.getByRole('list', { name: 'Cost per day' }).getByRole('listitem')
+  // The baseline marks these buttons up as a list.
+  const bars = page.getByLabel('Cost per day', { exact: true }).locator('button')
   assert.equal(await bars.count(), 31)
   await bars.first().click()
   await match(page, /^Tue, Dec 1 · \$/)

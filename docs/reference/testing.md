@@ -200,6 +200,7 @@
 - The type checks (app, build scripts and backend) also refuse a function that returns a value on only some paths, a missing `override`, and unused locals and parameters.
   - Where a path has nothing to return, write `return undefined`; a parameter that must stay unused starts with `_`.
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
+  - Its accessibility rules (`jsx-a11y`) are on, except preferring a tag over a role and no autofocus. `.oxlintrc.json` gives each reason.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
   - Circular imports fail (`import/no-cycle`).
@@ -219,7 +220,7 @@
     Work not committed yet counts. The base is `origin/main`, or the local `main` when there is no `origin/main`.
     With no merge base the rule is skipped, and `npm run check` prints a line that says so.
 - `scripts/doc-limits.ts` holds the rules and `scripts/check-docs.ts` reads the files and git for them. `scripts/doc-limits.test.ts` tests the rules on made-up text and file lists.
-- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`) and `docs/mockups/` out of what agents read by default. Change them together.
+- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
 - `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.

@@ -66,9 +66,11 @@ export function NetWorthChart({ points, today, hidden = false, tone = 'flat' }: 
       <div className="nw-chart-readout" aria-live="polite">
         {pick ? pointLabel(pick, today, hidden) : ''}
       </div>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The arrow keys read each point aloud through the readout. No single control role fits a chart. */}
       <div
         className="nw-plot"
         role="group"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- It takes focus so the arrow keys can reach its points.
         tabIndex={0}
         aria-label={`Net worth chart, ${points.length} points from ${chartDay(first.date, today)} to today. Use the arrow keys to read each point.`}
         onPointerDown={follow}

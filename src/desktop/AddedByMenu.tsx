@@ -26,6 +26,7 @@ export function AddedByMenu({ sources, hidden, onToggle, onShowAll }: Props) {
   }, [open])
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Only catches Escape and focus leaving the button and checkboxes inside, which are the controls.
     <div
       ref={root}
       className="added-by"
