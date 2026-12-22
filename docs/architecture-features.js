@@ -443,7 +443,7 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, an Added by menu, quiet rows whose buttons show on hover or focus, and a task\'s details beside the list. The completed total waits for the full history.',
+    what: 'Each group\'s name and filtered count stand above its card, with Late in red. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, an Added by menu, quiet rows whose buttons show on hover or focus, and a task\'s details beside the list. The completed total waits for the full history.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',

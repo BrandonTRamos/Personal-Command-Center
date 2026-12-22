@@ -703,9 +703,6 @@ button.ad-pill:hover {
   min-width: 0;
   gap: 19px;
 }
-.dt-tasks .task-panel {
-  padding: 8px 21px 10px;
-}
 .dt-tasks .check-row {
   min-height: 44px;
 }
@@ -751,14 +748,16 @@ button.ad-pill:hover {
 }
 .dt-tasks .group-head-row {
   min-height: 44px;
-  margin-bottom: 0;
+  padding-inline: 4px;
+}
+.dt-tasks .overdue-rescue {
+  margin-top: 0;
+  padding-top: 0;
 }
 .tb .tb-row {
   grid-template-columns: 20px minmax(0, 1fr) 132px minmax(100px, auto);
   gap: 12px;
   min-height: 62px;
-  /* The highlight reaches the card's edges. */
-  margin-inline: -21px;
   padding-inline: 21px;
 }
 .tb .tb-row[data-beside='true'] {
