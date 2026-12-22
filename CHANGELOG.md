@@ -16,6 +16,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The second line of a task is now plain words on one line, in the same order on Today and Tasks: High, category, repeat, reminder, note, agent. How late it is stands at the right in red words, with no pill. Tags on House jobs and the status of an order lost their pills too.
 - Today on the phone now shows a task's repeat and reminder in words, its agent and the agent's short note. A small mark shows that a task has notes, and tapping the task opens them; the separate notes button is gone there.
 - Tasks on the computer now shows repeats and reminders in the list.
+- On Tasks, each group's name and count now stand above its card, on the phone and the computer, so more tasks fit on the phone's screen. Late's name is red and keeps Move to today.
 - On the phone's Waiting tab, the day to follow up is at the right, where other tasks have their date.
 - On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last. House gains a line under its title saying what it holds, like the other pages.
 - Net worth now opens with the total, its change and the chart straight on the page, with no card around them. The cents are smaller and quieter, and the chart is taller, so the shape of the year is easier to see.

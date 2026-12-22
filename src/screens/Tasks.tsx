@@ -149,9 +149,9 @@ export function Tasks({
 
       <div ref={motionRef} className="task-groups">
         {visible.map((g) => (
-          <section key={g.name} className="card task-panel">
+          <section key={g.name} className="task-panel">
             <div className="group-head-row">
-              <h2 aria-label={`${g.name} · ${g.items.length}`}>
+              <h2 aria-label={`${g.name} · ${g.items.length}`} data-late={g.name === 'Late'}>
                 {g.name} <span>{g.items.length}</span>
               </h2>
               {g.name === 'Late' && rescue.canMove && (
@@ -162,7 +162,7 @@ export function Tasks({
             </div>
             <ReorderList
               items={g.items}
-              className="task-list"
+              className="card task-list"
               enabled={filter === 'upcoming' && quickFilter === null}
               onReorder={onReorder}
               // oxlint-disable-next-line react/no-unstable-nested-components -- ReorderList calls row directly. SwipeRow is keyed by task ID across moves.
