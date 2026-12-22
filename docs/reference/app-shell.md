@@ -15,8 +15,9 @@
   Dots flag unread Briefings and, on More, unopened research or answers.
   - search is a round button in the phone tab and destination headers, except for the full-screen AWS dialog (`SearchButton`, see `search.md`);
   - content scrolls on underneath it (screens leave `--tabbar-clear` of room at the bottom; anything pinned above the bar uses it too).
-- See `src/screens/More.tsx` for `.more-link` tiles (2×2 `.more-grid`, 46px icons in `.more-tile`, wrapping summaries) and the full-width `.more-aws` card.
-- Under them, a utility card (`.more-util`, three 57px minimum `.more-util-row` rows):
+- More (`src/screens/More.tsx`) is one card with a row for each page (`.more-link`, 72px minimum), always in this order: Notes, House, Orders, Net worth, AWS.
+  - A row has the page's icon in the text colour, its name, a short description that wraps, and at the right what's waiting, in words.
+- Under it, a utility card (`.more-util`, three 57px minimum `.more-util-row` rows):
   - Notifications & Settings opens Settings (`onOpenSettings`).
     See `pushRowLabel` in `src/lib/moreHub.ts`.
     Blocked counts as off.
@@ -29,20 +30,20 @@
   - Calendar sync uses `syncRowLabel` in `src/lib/events.ts` beside `.sync-dot` (up to date within a minute, errors red).
     Tap runs `useSyncNow(sync)`.
 - App updates stay with `UpdateBanner` / `BuildBanner`.
-- See `src/lib/moreHub.ts` for tested summaries.
-  - `notesHubSummary` prioritizes new research over in-progress work.
-    `houseHubSummary` prioritizes overdue over booked and offers import before setup.
-    `ordersHubSummary` uses `ordersSummary` and status dots.
+- Every row's words come from `src/lib/moreHub.ts` (pure, tested), which returns one shape, `HubSummary`: a `description` and a `status` or null.
+  - A status has its words and a tone: `new` (green), `late` for late or failed (red), or `outOfDate` (amber). With nothing waiting there is none.
+  - Notes says "1 answer" or "2 new", House "1 overdue", Orders "1 late", Net worth "1 out of date", and AWS "1 failed", "1 unhealthy" or "2 problems".
+  - Notes, Orders and AWS can't disagree with the rail: both use `newResearch`, and `lateOrdersWords` and `awsWords` in `src/lib/railCounts.ts`.
+  - Anything else, such as being researched, booked, deploying or starting, goes in the description.
   - `netWorthHubSummary` must never read amounts or show a dollar figure.
-  - `awsHubSummary` signals danger when `awsProblems` (`src/lib/awsProblems.ts`, shared with the AWS page's problem card) lists anything, else busy during deploys or instance transitions.
 - Notes and House reuse `src/App.tsx` state.
   Orders, Net worth and AWS use the device's saved copies when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
   `src/lib/savedCopies.ts` holds what More and the rail share: reading those copies (`readSavedCopies`) and loading demo data (`useDemoCopies`).
   - Keep summaries only.
     Never query, subscribe or call `checkAws` from More (a Cost Explorer request costs $0.01).
   - More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved.
-  - Accounts saved without Balances count none as stale.
-  - A tile whose page hasn't been opened on this device yet describes the page instead.
+  - Accounts saved without Balances count none as Out of date.
+  - A row whose page hasn't been opened on this device yet describes the page instead.
 - Demo mode loads its made-up data (`src/data/mockMoreHub.ts`) with `import()`, so it stays out of the main bundle; Notes, House, Orders and Net worth keep More selected (`mobileTabOf` in `tabs.ts`, also when opened from a push, Today's research pill or Search) and have Back to More (`onBack`, phone only), while AWS opens full screen with Back returning to More; tapping the More tab also returns to it.
 - Desktop renders `TABS` from `src/components/tabs.ts` in a rail (`src/desktop/DesktopRail.tsx`, `rail.css`).
   - At 1200px and wider it is 196px wide, with page names, counts and the sync status in words.

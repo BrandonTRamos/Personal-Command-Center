@@ -108,9 +108,9 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 ### More and global search
 
 - `src/lib/railCounts.test.ts` checks the desktop rail's counts against the pages' own rules.
-- `src/lib/moreHub.test.ts` checks tile fallbacks and `pushRowLabel`.
+- `src/lib/moreHub.test.ts` checks what each row on More says, that Notes, Orders and AWS agree with the rail, and `pushRowLabel`.
   See `src/lib/events.test.ts` for `syncRowLabel`.
-  The Net worth tile hides amounts.
+  The Net worth row hides amounts.
 - `src/lib/search.test.ts` covers ranking and deduplication (one per event series or Job).
   Net worth appears only as a page.
 

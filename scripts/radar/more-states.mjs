@@ -98,6 +98,7 @@ export async function states(browser, root, version, options) {
     errors.push('unexpected request')
     return route.abort()
   })
+  const current = version === 'current'
   const button = (name) => page.getByRole('button', { name, exact: true })
   for (const permission of ['denied', 'granted']) {
     await page.goto('https://fixture.invalid/')
@@ -106,7 +107,7 @@ export async function states(browser, root, version, options) {
     }, permission)
     await page.addStyleTag({ content: result.outputFiles.find((f) => f.path.endsWith('.css')).text })
     await page.addScriptTag({ content: result.outputFiles.find((f) => f.path.endsWith('.js')).text })
-    await button(/AWS dashboard Instances, apps and costs/).waitFor()
+    await button(/^AWS (dashboard )?Instances, apps and costs/).waitFor()
     await button(/Net worth What you own and owe/).waitFor()
     await button(/Orders What’s on the way/).waitFor()
     await button(/^Notifications & Settings/).click()
@@ -148,7 +149,8 @@ export async function states(browser, root, version, options) {
     const arrived = button(/Mark “Demo parcel” arrived/)
     await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false }))
     for (const dismiss of [true, false]) {
-      await button(/^Demo parcel/).click()
+      // The old app had this button on the list itself.
+      if (current) await button(/^Demo parcel/).click()
       await arrived.click()
       const alert = page.getByRole('alert')
       await alert.getByText("You're offline. Your change was undone.").waitFor()
@@ -159,8 +161,9 @@ export async function states(browser, root, version, options) {
     }
     await button('Back to More').click()
     await button(/Orders 1 on the way/).waitFor()
-    await button(/AWS dashboard No EC2/).waitFor()
-    assert.doesNotMatch(await button(/Net worth 1 account/).innerText(), /\$/)
+    await button(current ? 'AWS No instances' : /AWS dashboard No EC2/).waitFor()
+    const netWorth = button(current ? 'Net worth Amounts hidden here' : /Net worth 1 account/)
+    assert.doesNotMatch(await netWorth.innerText(), /\$/)
     assert.equal(await page.evaluate(() => window.awsChecks), 0)
     await button(/^Notifications & Settings/).click()
     await button('Sign out').click()

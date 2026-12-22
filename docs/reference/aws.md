@@ -13,7 +13,7 @@
 - Apps, EC2 instances and Costs are separate Radar cards with independent native disclosures, open each time the dashboard opens; tap a heading to toggle it.
   - On the phone, Costs comes first and starts closed, as one row with the month so far (`asRow`); it opens to the full section.
   - Counts and summaries stay visible while closed.
-- On the phone it opens full screen from More > AWS dashboard (Back returns to More); on desktop AWS is the last destination in the rail, directly after Net worth (`TABS` in `src/components/tabs.ts`).
+- On the phone it opens full screen from More > AWS (Back returns to More); on desktop AWS is the last destination in the rail, directly after Net worth (`TABS` in `src/components/tabs.ts`).
   - Settings holds appearance, notifications, agent keys and sign-out.
 - EC2 covers every region of this account, running first.
   See `LiveStatus`, `Instances` and `InstanceCard` in `src/screens/Aws.tsx` for live status and row fields (Name tag falls back to ID).

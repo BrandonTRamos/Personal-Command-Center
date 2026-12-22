@@ -1,4 +1,4 @@
-// This device's saved copies (dataCache) behind the More tiles and the desktop rail's counts: never a query, a
+// This device's saved copies (dataCache) behind More's rows and the desktop rail's counts: never a query, a
 // subscription or checkAws (each cost fetch is a $0.01 Cost Explorer request). Demo mode uses the made-up data those
 // pages show.
 import { useEffect, useState } from 'react'

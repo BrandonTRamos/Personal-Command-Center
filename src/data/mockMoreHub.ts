@@ -1,4 +1,4 @@
-// Demo mode's More hub: the Orders, Net worth and AWS tiles from the same made-up data their screens show.
+// Demo mode's More: the Orders, Net worth and AWS rows from the same made-up data their screens show.
 // Loaded with import() only in demo mode, so the made-up data stays out of the signed-in app's main bundle.
 import { mockApps, mockCosts, mockInstances } from './mockAws'
 import { mockOrders } from './mock'
