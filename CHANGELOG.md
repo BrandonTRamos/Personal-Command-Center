@@ -19,7 +19,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On Tasks, each group's name and count now stand above its card, on the phone and the computer, so more tasks fit on the phone's screen. Late's name is red and keeps Move to today.
 - On the phone's Waiting tab, the day to follow up is at the right, where other tasks have their date.
 - On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last. House gains a line under its title saying what it holds, like the other pages.
-- On the phone, Hide amounts on Net worth moved from the header to beside the total.
+- Net worth now opens with the total, its change and the chart straight on the page, with no card around them. The cents are smaller and quieter, and the chart is taller, so the shape of the year is easier to see.
+- Hide amounts on Net worth moved from the header to beside the total.
+- On Net worth, Assets and Debts are now one bar over their two figures, so you can see the balance between them.
+- On Net worth, "History starts" is now a calendar button beside 3M, 1Y and All.
+- Net worth accounts now have a card for each kind, with its name and subtotal above it. The small icons and arrows on the rows are gone; tapping a row still opens the account.
 
 ### Fixed
 - The House page no longer slides a hair sideways on the phone.

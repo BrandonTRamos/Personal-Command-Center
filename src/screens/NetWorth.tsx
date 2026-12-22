@@ -11,15 +11,11 @@ import {
   ClockIcon,
   EyeIcon,
   EyeOffIcon,
-  HomeIcon,
-  NewspaperIcon,
   PlusIcon,
   RepeatIcon,
-  ServerIcon,
-  TrendIcon,
   UploadIcon,
 } from '../components/Icons'
-import { Money } from '../components/Money'
+import { Money, TotalMoney } from '../components/Money'
 import { PhoneHeader } from '../components/PhoneHeader'
 import { NetWorthChart } from '../components/NetWorthChart'
 import { NetWorthStartDateSheet } from '../components/NetWorthStartDateSheet'
@@ -90,6 +86,9 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   const change = heroChange(netWorthChange(points), today, hidden)
   const tone = hidden ? 'flat' : (change?.direction ?? 'flat')
   const debtRatio = debtRatioLabel(day.assets, day.debts)
+  // To two places, so the page's markup doesn't carry amounts while they're hidden.
+  const assetsShare = Number((day.assets / (day.assets + day.debts || 1)).toFixed(2))
+  const historyStarts = `History starts: ${startDateLabel(api.startDate, today)}`
   const count = api.accounts.length
   const closed = useMemo(() => closedAccounts(api.accounts, today), [api.accounts, today])
   const open = count - closed.length
@@ -201,7 +200,6 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             </div>
             <div className="nw-head-actions">
               {importButton}
-              {hideButton}
               {addButton}
             </div>
           </header>
@@ -232,35 +230,51 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
         {count > 0 && (
           <div className="nw-layout">
             <div className="nw-overview">
-              <section className="card nw-figure" aria-label="Net worth today">
-                <div className="nw-hero-header">
-                  <div className="nw-figure-label">
-                    <span className="nw-kicker">Total net worth</span>
-                    {!desktop && hideButton}
-                  </div>
-                  <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
-                    <Money amount={day.netWorth} hidden={hidden} />
+              <section className="nw-figure" aria-label="Net worth today">
+                <div className="nw-figure-line">
+                  <strong className="nw-figure-amount">
+                    <TotalMoney amount={day.netWorth} hidden={hidden} />
                   </strong>
-                  {change && (
-                    <span className="nw-change" data-dir={tone}>
-                      <span aria-hidden="true">{change.text}</span>
-                      <span className="sr-only">{change.ariaLabel}</span>
-                    </span>
-                  )}
+                  {hideButton}
                 </div>
+                {change && (
+                  <p className="nw-change" data-dir={tone}>
+                    <span aria-hidden="true">
+                      <strong>{change.text}</strong> {change.since}
+                    </span>
+                    <span className="sr-only">{change.ariaLabel}</span>
+                  </p>
+                )}
                 {points.length > 1 ? (
                   <NetWorthChart points={points} today={today} hidden={hidden} tone={tone} />
                 ) : (
                   <p className="nw-chart-empty">{chartEmptyMessage(api.startDate, today)}</p>
                 )}
-                {points.length > 1 && (
-                  <ViewSwitch
-                    label="Period"
-                    className="nw-periods"
-                    options={PERIODS.map((p) => ({ value: p.id, label: p.shortLabel, spoken: p.label }))}
-                    value={period}
-                    onChange={setPeriod}
-                  />
+                <div className="nw-chart-controls">
+                  {points.length > 1 && (
+                    <ViewSwitch
+                      label="Period"
+                      className="nw-periods"
+                      options={PERIODS.map((p) => ({ value: p.id, label: p.shortLabel, spoken: p.label }))}
+                      value={period}
+                      onChange={setPeriod}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="icon-btn outline nw-start-date-btn"
+                    aria-label={historyStarts}
+                    title={historyStarts}
+                    onClick={() => setEditingStartDate(true)}
+                  >
+                    <CalendarIcon size={20} />
+                  </button>
+                </div>
+                {day.assets + day.debts > 0 && (
+                  <div className="nw-balance" aria-hidden="true">
+                    {day.assets > 0 && <span style={{ flexGrow: assetsShare }} />}
+                    {day.debts > 0 && <span style={{ flexGrow: 1 - assetsShare }} data-debts />}
+                  </div>
                 )}
                 <div className="nw-totals">
                   <div className="nw-total">
@@ -270,28 +284,22 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                     </strong>
                   </div>
                   <div className="nw-total">
-                    <span>{debtRatio ? `Debts · ${debtRatio}` : 'Debts'}</span>
+                    <span>{debtRatio ? `Debts, ${debtRatio}` : 'Debts'}</span>
                     <strong>
                       <Money amount={day.debts} hidden={hidden} />
                     </strong>
                   </div>
                 </div>
-                <button type="button" className="nw-start-date-btn" onClick={() => setEditingStartDate(true)}>
-                  <CalendarIcon size={15} />
-                  <span>History starts</span>
-                  <span className="nw-start-date-value">{startDateLabel(api.startDate, today)}</span>
-                  <ChevronRightIcon size={16} />
-                </button>
               </section>
               {desktop && day.shares.length > 0 && <KindBar shares={day.shares} hidden={hidden} />}
               {stale && (
                 <button type="button" className="nw-needs-update" onClick={() => setEditing({ id: stale.accountId })}>
                   <span className="nw-needs-update-text">
-                    <ClockIcon size={15} strokeWidth={2.3} />
+                    <ClockIcon size={18} />
                     <span>{stale.label}</span>
                   </span>
                   <span className="nw-needs-update-cta" aria-hidden="true">
-                    Update →
+                    Update
                   </span>
                 </button>
               )}
@@ -305,20 +313,16 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
               )}
             </div>
 
-            <div className="card nw-groups">
-              <div className="nw-accounts-title">
-                <h2>Accounts</h2>
-                <span>{open}</span>
-              </div>
+            <div className="nw-groups">
               {day.groups.map((group) => (
                 <section key={group.kind} aria-label={kindLabel(group.kind)}>
-                  <h3 className="nw-group-head">
-                    <span className="nw-group-name">{kindLabel(group.kind)}</span>
+                  <div className="nw-group-head">
+                    <h2 className="nw-group-name">{kindLabel(group.kind)}</h2>
                     <span className="nw-subtotal">
                       <Money amount={group.total} hidden={hidden} />
                     </span>
-                  </h3>
-                  <div className="nw-list">
+                  </div>
+                  <div className="card nw-list">
                     {group.rows.map((row) => (
                       <AccountRowButton
                         key={row.account.id}
@@ -333,7 +337,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                 </section>
               ))}
               {closed.length > 0 && (
-                <details className="nw-closed">
+                <details className="card nw-closed">
                   <summary className="nw-closed-head">
                     <span>Closed</span>
                     <span className="nw-closed-count">{closed.length}</span>
@@ -341,6 +345,7 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   </summary>
                   <div className="nw-list">
                     {closed.map((account) => (
+                      // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- Its name and details are its label, a level deeper than the rule looks.
                       <button
                         key={account.id}
                         type="button"
@@ -354,7 +359,6 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                             {kindLabel(account.kind)} · {closedLine(account, today)}
                           </span>
                         </span>
-                        <ChevronRightIcon size={16} />
                       </button>
                     ))}
                   </div>
@@ -482,31 +486,6 @@ function ReminderOffer({ onAccept, onDecline }: { onAccept: () => void; onDeclin
   )
 }
 
-const RetirementIcon = () => (
-  <svg
-    width="18"
-    height="18"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <path d="M4 7h16M6.5 3.5h11" />
-    <rect x="2.5" y="10.5" width="19" height="10" rx="2" />
-    <path d="M9 14h6" />
-  </svg>
-)
-
-const kindIcons = {
-  retirement: RetirementIcon,
-  investments: TrendIcon,
-  cash: ServerIcon,
-  property: HomeIcon,
-  debt: NewspaperIcon,
-}
-
 function AccountRowButton({
   row,
   balances,
@@ -521,14 +500,10 @@ function AccountRowButton({
   onOpen: () => void
 }) {
   const { account, balance } = row
-  const KindIcon = kindIcons[account.kind]
   const status = accountStatus(account, balances, today)
   const delta = accountMonthlyDelta(account, balances, today)
   return (
     <button type="button" className="nw-row" onClick={onOpen}>
-      <span className="nw-symbol" data-kind={account.kind}>
-        <KindIcon />
-      </span>
       <span className="nw-row-text">
         <span className="nw-row-name">{account.name}</span>
         {status.needsUpdate ? (
@@ -564,7 +539,6 @@ function AccountRowButton({
           </span>
         )}
       </span>
-      <ChevronRightIcon size={16} />
     </button>
   )
 }
