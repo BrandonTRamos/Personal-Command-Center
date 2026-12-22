@@ -10,6 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The radar on Today and the logo on the desktop rail look and move the same, but Safari no longer redraws them from scratch many times a second. The app does much less work while Today is just sitting open.
 - The app no longer keeps a second copy of your lists in memory after the live ones load.
 - Briefing previews and late-task checks are worked out faster, with the same results.
+- The checks before a change ships now catch more slips: code that forgets to give back a result in some cases, and unused leftovers in the backend.
 
 ## 2026-12-21
 

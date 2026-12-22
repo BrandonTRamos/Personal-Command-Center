@@ -292,12 +292,12 @@ export const handler = async (event: unknown) => {
   if (trigger.kind === 'state-change') {
     console.log('State change', trigger)
     await refreshInstance(trigger.instanceId, trigger.region)
-    return
+    return undefined
   }
   if (trigger.kind === 'deploy-change') {
     console.log('Deploy change', trigger)
     await refreshApp(trigger.appId, trigger.region)
-    return
+    return undefined
   }
   if (trigger.kind === 'control') return control(trigger.args)
 
@@ -346,4 +346,5 @@ export const handler = async (event: unknown) => {
     }
   }
   await Promise.all([instances, apps, refreshCosts(true)])
+  return undefined
 }
