@@ -69,8 +69,8 @@ function useSubscription<Row, T>(
 export function liveList<Row, T extends Item>(...source: Source<Row, T>) {
   return function useLiveList(scope?: string) {
     const { saved, accept } = useSavedCopy<T>(source[0], scope)
-    const { items, write, receive } = useOptimisticList(() => saved ?? [])
-    const [ready, setReady] = useState(saved !== null)
+    const { items, write, receive } = useOptimisticList(() => saved.list ?? [])
+    const [ready, setReady] = useState(saved.list !== null)
     useSubscription(source, accept, receive, setReady, scope)
     return { items, ready, write }
   }
@@ -96,7 +96,7 @@ export function localList<T extends Item>(defaultSeed: () => T[]) {
 export function readList<Row, T>(...source: Source<Row, T>) {
   return function useReadList(restore?: (items: T[]) => T[]) {
     const { saved, accept } = useSavedCopy<T>(source[0])
-    const [items, receive] = useState(() => (saved && restore ? restore(saved) : saved))
+    const [items, receive] = useState(() => (saved.list && restore ? restore(saved.list) : saved.list))
     useSubscription(source, accept, receive)
     return items
   }

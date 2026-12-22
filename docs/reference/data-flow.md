@@ -20,6 +20,8 @@
   Show saved lists immediately on cold start while live queries load.
   The launch screen counts a saved part as loaded.
   - `src/lib/dataCache.ts` (session-bound like `briefingCache`: `resumeDataCache` on sign-in, `clearDataCache` on sign-out or auth loss, debounced writes flushed when the app is hidden) and `useSavedCopy` (`src/lib/useSavedCopy.ts`), which also ignores observeQuery's partial pages (`isSynced` false) once a complete list is showing, so resumes don't flicker.
+  - `useSavedCopy` empties `saved` once the complete live list arrives, so each list is in memory once. Read `saved.list` on the first render only.
+  - A closure that lives as long as its component (an effect with no deps, a `useCallback`) keeps everything its render captured, lists included. Put such effects in their own small hook, as `useTimers` in `src/components/DaySwipe.tsx`.
   - Bump `VERSION` in `dataCache.ts` when a saved shape changes.
 - Instant changes: tasks and brief items show the user's edits at once instead of waiting a few seconds for the live query to echo them.
   - `src/lib/useOptimistic.ts` keeps each pending change on top of the server list until the list catches up (matched by `updatedAt`), and drops it if the save fails, which puts the server's version back and shows a red message at the top ("Couldn't add “…” · You're offline. Your change was undone."; `src/components/SaveErrorToast.tsx`, `src/lib/saveErrors.ts`; `write` takes the action's wording).

@@ -246,7 +246,7 @@ function useLocalSource(vendors: () => Vendor[]): TaskSource {
 
 function useBackendSource(vendors: () => Vendor[]): TaskSource {
   const { saved, accept } = useSavedCopy<Task>('tasks', undefined, savedWindow)
-  const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved ?? [])
+  const { items: tasks, receive, write } = useOptimisticList<Task>(() => saved.list ?? [])
   const provider = useMemo<TaskPersistence>(() => {
     const gql = (query: string, variables: Record<string, unknown>) =>
       client!.graphql<GraphQLQuery<Record<string, Task | null>>>({ query, variables })

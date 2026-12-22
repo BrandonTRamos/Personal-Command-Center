@@ -149,7 +149,8 @@ function tagEnd(html: string, from: number): number {
 /** Entities decoded, spaces collapsed, and none left before closing punctuation or after "(" ("on <a>AWS</a>."). */
 const plainText = (text: string) =>
   decodeEntities(text)
-    .replace(/\s+/g, ' ')
+    // Skips the single spaces that are already right, which is nearly all of them.
+    .replace(/\s{2,}|[^\S ]/g, ' ')
     .replace(/ (?=[.,;:!?)])/g, '')
     .replace(/\( /g, '(')
     .trim()

@@ -4,6 +4,13 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-22
+
+### Behind the scenes
+- The radar on Today and the logo on the desktop rail look and move the same, but Safari no longer redraws them from scratch many times a second. The app does much less work while Today is just sitting open.
+- The app no longer keeps a second copy of your lists in memory after the live ones load.
+- Briefing previews and late-task checks are worked out faster, with the same results.
+
 ## 2026-12-21
 
 ### Added

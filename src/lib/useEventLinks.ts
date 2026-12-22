@@ -20,7 +20,7 @@ const subscribe = (l: () => void) => {
 
 function useServerRules(): EventLinkRule[] {
   const { saved, accept } = useSavedCopy<EventLinkRule>('eventLinks')
-  const [rules, setRules] = useState<EventLinkRule[]>(() => saved ?? [])
+  const [rules, setRules] = useState<EventLinkRule[]>(() => saved.list ?? [])
   const resumed = useResumeCount()
   useEffect(() => {
     if (!backendConfigured) return
