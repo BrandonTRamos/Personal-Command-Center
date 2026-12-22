@@ -7,7 +7,7 @@
   - Due and late don't overlap, and both come from `dayProgress`, so the late count matches Tasks.
   - With only late tasks left the line drops the due part; with neither it says "No tasks due" (`tasksDueLabel` in `src/lib/daySummary.ts`).
   - Always today, whatever day the cards below show. Settings isn't here: it's in More and Search.
-- At 390×844 with the demo data the first task fits above the tab bar (`scripts/radar/today.mjs` checks it), so anything added above the tasks has about 26px to spare.
+- At 390×844 with the demo data the first task fits above the tab bar (`scripts/radar/today.mjs` checks it), with about 80px to spare, or 26px with five open brief rows and no updates.
   - The phone's brief heading and radar are smaller than desktop's (74px and 64px) to leave this room.
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
   - One opens that note's sheet; several open Notes, where they carry a "New findings" or "New answer" pill.

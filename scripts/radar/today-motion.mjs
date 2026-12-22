@@ -76,7 +76,8 @@ await withDemo('current', async (open) => {
       }
       await openInBrief(card.getByRole('listitem').filter({ has: page.getByRole('article') }))
       await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
-      await checkOffBrief(card, 4)
+      // All clear needs only the two ordinary items done. The updates can stay.
+      await checkOffBrief(card, 2)
       await sample('clear', other, true)
       await card.getByRole('button', { name: 'Undo' }).click()
       await sample('undo', other)
