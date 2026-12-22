@@ -177,7 +177,7 @@ async function desktopTasks(page, radar) {
   if (radar) await click(page, /^Added by/)
   const inbox = page.getByRole('checkbox', { name: /^Inbox agent/ })
   await inbox.uncheck()
-  await visible(list.getByText(/No tasks match/))
+  await visible(list.getByText(radar ? /^Added by is hiding the 1 upcoming task that matches/ : /No tasks match/))
   await inbox.check()
   await search.press('Escape')
   assert.equal(await search.inputValue(), '')

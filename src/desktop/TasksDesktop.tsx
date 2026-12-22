@@ -25,6 +25,7 @@ import {
   rowNote,
   taskCategories,
 } from '../lib/tasks'
+import { emptyTasksText } from '../lib/taskEmpty'
 import { followUpOn, isWaiting } from '../lib/waiting'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import { useMoveToToday } from '../lib/useMoveToToday'
@@ -53,7 +54,7 @@ type Props = {
 const sourceOf = (t: Task) => t.source ?? 'You'
 
 /** The quiet second line: priority, who it's waiting on, category, one line of notes and the agent that added it. */
-function TaskLine({ task: t, now }: { task: Task; now: Date }) {
+function TaskRowMeta({ task: t, now }: { task: Task; now: Date }) {
   const note = rowNote(t)
   if (priorityOf(t) === 'normal' && !isWaiting(t) && !t.category && !note && !t.source) return null
   return (
@@ -97,7 +98,7 @@ export function TasksDesktop({
   const showDone = filter === 'done'
   const showWaiting = filter === 'waiting'
 
-  const { open, waiting, completed, late, followUps, groups } = useMemo(
+  const { open, waiting, completed, pool, late, followUps, groups } = useMemo(
     () => taskList(tasks, now, filter, (t) => !hidden.has(sourceOf(t)) && matchesSearch(t, query, now)),
     [tasks, now, filter, hidden, query],
   )
@@ -209,7 +210,7 @@ export function TasksDesktop({
                       <span className={t.done ? 'done-text' : undefined}>
                         <Linkify text={t.title} />
                       </span>
-                      <TaskLine task={t} now={now} />
+                      <TaskRowMeta task={t} now={now} />
                     </RowOpen>
                     <RowActions
                       title={t.title}
@@ -243,13 +244,8 @@ export function TasksDesktop({
             ))}
             {groups.length === 0 && (allCompleted || !showDone) && (
               <div className="empty tb-empty">
-                {query.trim()
-                  ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
-                  : showDone
-                    ? 'Nothing completed yet.'
-                    : showWaiting
-                      ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
-                      : 'All clear. Nothing coming up.'}
+                {/* Nothing is shown, so any task that matches the search is one Added by hides. */}
+                {emptyTasksText(filter, query, pool.filter((t) => matchesSearch(t, query, now)).length)}
               </div>
             )}
             {showDone && !allCompleted && (

@@ -2,10 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Mo
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { PlusIcon } from '../components/Icons'
 import type { NewTask } from '../data/types'
-import { fromISODate, headerDate } from '../lib/dates'
 import { useNow } from '../lib/now'
-import { keepPlain, parseTaskLine, type Span, type TaskLine } from '../lib/taskLine'
-import { timeLabel } from '../lib/taskTime'
+import { keepPlain, parseTaskLine, type Span } from '../lib/taskLine'
+import { taskLineLabel } from '../lib/taskLineLabel'
 
 type Props = {
   onAdd: (task: NewTask) => void
@@ -15,13 +14,6 @@ type Props = {
 }
 
 const EMPTY: { text: string; plain: Span[] } = { text: '', plain: [] }
-
-function resultLabel({ title, due, dueTime, category }: TaskLine, now: Date) {
-  if (!title) return 'Type what needs doing'
-  const day = fromISODate(due)
-  const date = headerDate(day) + (day.getFullYear() === now.getFullYear() ? '' : `, ${day.getFullYear()}`)
-  return [date, dueTime && timeLabel(dueTime), category].filter(Boolean).join(' · ')
-}
 
 /** Adds a task from one typed line. It owns what's typed so typing leaves the list alone. */
 export function AddLine({ onAdd, categories, inputRef }: Props) {
@@ -111,7 +103,7 @@ export function AddLine({ onAdd, categories, inputRef }: Props) {
           Dates, times and #category are recognised. Press Backspace right after one to keep it as words.
         </span>
         <span className="add-line-result" role="status">
-          {text.trim() && resultLabel(line, now)}
+          {text.trim() && taskLineLabel(line, now)}
         </span>
         <button type="button" className="add-line-more" onClick={() => setMoreOpen(true)}>
           More options

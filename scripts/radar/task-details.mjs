@@ -268,6 +268,51 @@ async function narrow(page, shot) {
   await gone(open(page, 'Renew both cars'))
 }
 
+// The demo's own saves can't fail, so this one shows the change, waits for `settleSave`, then undoes it.
+const failingSaves = (page) =>
+  page.route('**/src/lib/useTasks.ts', async (route) => {
+    const response = await route.fetch()
+    const served = await response.text()
+    const body = served.replace('commit((prev) => next === null', 'const before = taskRef.current; $&').replace(
+      'return Promise.resolve(true)',
+      `return new Promise((resolve) => {
+          window.settleSave = (ok) => {
+            if (!ok) commit(before)
+            resolve(ok)
+          }
+        })`,
+    )
+    assert.match(body, /const before = taskRef[\s\S]*settleSave/, 'the demo save was replaced')
+    await route.fulfill({ response, body })
+  })
+
+async function failedSave(start) {
+  const { page } = await start({ width: 1440, theme: 'light', before: failingSaves })
+  page.setDefaultTimeout(8000)
+  await tab(page, 'Tasks')
+  const details = panel(page)
+  await open(page, 'Renew car registration').click()
+  await field(details, 'Title').fill('Renew both cars')
+  await button(details, 'Save').click()
+  await visible(open(page, 'Renew both cars'))
+  await visible(button(details, 'Saving…'))
+  assert.equal(await button(details, 'Saved').count(), 0)
+  await page.evaluate(() => window.settleSave(false))
+  await visible(open(page, 'Renew car registration'))
+  await visible(button(details, 'Save'))
+  assert.equal(await field(details, 'Title').inputValue(), 'Renew both cars')
+  await page.screenshot({ path: `${out}/${engine}-failed-save.png` })
+
+  // The same edits can be sent again, and only then read as saved.
+  await button(details, 'Save').click()
+  await visible(button(details, 'Saving…'))
+  await page.evaluate(() => window.settleSave(true))
+  await visible(button(details, 'Saved'))
+  await visible(open(page, 'Renew both cars'))
+  await page.close()
+  console.log(engine, 'failed save OK')
+}
+
 await mkdir(out, { recursive: true })
 await withDemo('current', async (start) => {
   for (const width of [1000, 1440])
@@ -287,6 +332,7 @@ await withDemo('current', async (start) => {
       await page.close()
       console.log(engine, width, theme, 'task details OK')
     }
+  await failedSave(start)
   // A tablet has no hover, so the actions are always there.
   const { page } = await start({ width: 1200, theme: 'light', isMobile: true, hasTouch: true })
   assert.equal(await page.evaluate(() => matchMedia('(hover: none)').matches), true)

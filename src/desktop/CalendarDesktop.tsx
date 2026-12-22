@@ -3,7 +3,7 @@ import { EventSheet } from '../components/EventSheet'
 import { CheckSquareIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/Icons'
 import type { CalendarEvent, CalendarName, Task } from '../data/types'
 import { CALENDAR_COLORS, CALENDAR_NAMES, eventColors, mergedAttr } from '../lib/calendars'
-import { addDays, fullDate, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
+import { addDays, fromISODate, fullDate, startOfWeek, toISODate, weekRange, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import {
   blockStyle,
@@ -22,13 +22,15 @@ import { weekTasks } from '../lib/weekTasks'
 type Props = {
   events: CalendarEvent[]
   tasks: Task[]
+  /** Opens on the week holding this day (`YYYY-MM-DD`), this week when not given. */
+  initialDay?: string
   /** Opens Today on a day (`YYYY-MM-DD`). */
   onOpenDay: (day: string) => void
 }
 
-export function CalendarDesktop({ events, tasks, onOpenDay }: Props) {
+export function CalendarDesktop({ events, tasks, initialDay, onOpenDay }: Props) {
   const now = useNow()
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(now))
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(initialDay ? fromISODate(initialDay) : now))
   const [picked, setPicked] = useState<{ event: CalendarEvent; parts?: CalendarEvent[] } | null>(null)
   const openedFrom = useRef<HTMLElement>(null)
   const [hidden, setHidden] = useState<ReadonlySet<CalendarName>>(new Set())

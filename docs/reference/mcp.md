@@ -5,7 +5,7 @@
 - The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
 - Tools:
   - `add_summary` (brief item; optional `links`, up to 3 `{label, url}`; optional `kind: "update"` for an item that needs no action),
-    - `summaryKind` in `server.ts` refuses any other `kind`, and `update` together with `decision`. Null or "" counts as left out, as for other optional fields.
+    - `summaryKind` in `server.ts` refuses any other `kind`, null and "" included, and `update` together with `decision`. Only leaving `kind` out means the item needs Brandon.
     - `get_today` returns `kind` on `summaries` and `completedSummaries` when it is set.
   - `add_note` (a card on the Notes screen: `text` up to 5000 characters, optional `title` up to 200; rules in `checkNote`, `src/lib/notes.ts`),
   - `get_research_requests` (`notes`: notes Brandon switched Research on for that have no findings yet: id, title, text, addedBy, createdAt; `followUps`: his unanswered follow-up questions: id, noteId, question, askedAt, the note's title/text/findings/findingsBy and `earlier` answered questions)

@@ -5,7 +5,6 @@ import { AppSheet } from '../components/AppSheet'
 import { InstanceSheet, InstanceState, InstanceHealth } from '../components/InstanceSheet'
 import {
   appSummary,
-  appUrl,
   buildLabel,
   commitLine,
   deployInfo,
@@ -36,21 +35,19 @@ import {
   type Instance,
   type ProjectOption,
 } from '../lib/aws'
-import { awsProblems, problemText, type AwsProblem } from '../lib/awsProblems'
+import { awsProblems, problemActions, problemText, type AwsTarget } from '../lib/awsProblems'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import { ago } from '../lib/events'
 import { useNow } from '../lib/now'
 import { useAws, type AwsApi } from '../lib/useAws'
 import { useEscape } from '../lib/useEscape'
 
-type Opened = { kind: AwsProblem['kind']; id: string }
-
 export function AwsScreen({ desktop = false, onClose }: { desktop?: boolean; onClose?: () => void }) {
   const api = useAws()
-  const [opened, setOpened] = useState<Opened | null>(null)
+  const [opened, setOpened] = useState<AwsTarget | null>(null)
   const openApp = (id: string) => setOpened({ kind: 'deploy', id })
   const openInstance = (id: string) => setOpened({ kind: 'instance', id })
-  const problems = <Problems api={api} onOpenApp={openApp} onOpenInstance={openInstance} />
+  const problems = <Problems api={api} onOpen={setOpened} />
   // Here rather than in the card or section that opened it, so it stays open when a problem clears.
   const details = opened && <Details api={api} opened={opened} onClose={() => setOpened(null)} />
   if (desktop)
@@ -121,7 +118,7 @@ function RefreshButton({ api }: { api: AwsApi }) {
   )
 }
 
-function Details({ api, opened, onClose }: { api: AwsApi; opened: Opened; onClose: () => void }) {
+function Details({ api, opened, onClose }: { api: AwsApi; opened: AwsTarget; onClose: () => void }) {
   const now = useNow()
   if (opened.kind === 'deploy') {
     const app = api.apps?.find((a) => a.id === opened.id)
@@ -131,15 +128,7 @@ function Details({ api, opened, onClose }: { api: AwsApi; opened: Opened; onClos
   return rec ? <InstanceSheet rec={rec} now={now} control={api.control} onClose={onClose} /> : null
 }
 
-function Problems({
-  api,
-  onOpenApp,
-  onOpenInstance,
-}: {
-  api: AwsApi
-  onOpenApp: (id: string) => void
-  onOpenInstance: (id: string) => void
-}) {
+function Problems({ api, onOpen }: { api: AwsApi; onOpen: (target: AwsTarget) => void }) {
   const now = useNow()
   const { instances, apps, check } = api
   const problems = awsProblems(instances, apps)
@@ -154,13 +143,9 @@ function Problems({
       <ul>
         {problems.map((p) => {
           const { title, detail, next } = problemText(p, now, checkedAt)
-          const deploy = p.kind === 'deploy'
-          const id = deploy ? p.app.id : p.instance.id
-          const url = deploy ? appUrl(p.app) : null
-          const see = deploy ? 'See deploy' : 'See instance'
-          const name = deploy ? p.app.name : (p.instance.name ?? id)
+          const { name, see, target, url } = problemActions(p)
           return (
-            <li key={`${p.kind}:${id}`}>
+            <li key={`${target.kind}:${target.id}`}>
               <div className="aws-problem-text">
                 <h3>{title}</h3>
                 <p>{detail}</p>
@@ -176,7 +161,7 @@ function Problems({
                   type="button"
                   className="btn primary"
                   aria-label={`${see}: ${name}`}
-                  onClick={() => (deploy ? onOpenApp(id) : onOpenInstance(id))}
+                  onClick={() => onOpen(target)}
                 >
                   {see}
                 </button>

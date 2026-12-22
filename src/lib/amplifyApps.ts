@@ -12,7 +12,9 @@ import type { Tone } from './aws'
 export type { AppRecord as AmplifyApp, BranchInfo, DeployJob }
 export const toAmplifyApp = fromStoredApp
 
-type Kind = 'deploying' | 'queued' | 'cancelling' | 'deployed' | 'failed' | 'cancelled'
+/** A deploy that hasn't finished. */
+export type RunningKind = 'deploying' | 'queued' | 'cancelling'
+type Kind = RunningKind | 'deployed' | 'failed' | 'cancelled'
 const KINDS: Record<Kind, { label: string; tone: Tone }> = {
   deploying: { label: 'Deploying', tone: 'busy' },
   queued: { label: 'Queued', tone: 'busy' },
@@ -33,8 +35,11 @@ const kindOf = (status: string): Kind => STATUS_KIND[status] ?? 'queued'
 
 export const deployInfo = (job: Pick<DeployJob, 'status'> | null | undefined): { label: string; tone: Tone } =>
   job ? KINDS[kindOf(job.status)] : { label: 'No deploys', tone: 'idle' }
-export const isDeploying = (job: Pick<DeployJob, 'status'> | null | undefined) =>
-  !!job && deployInfo(job).tone === 'busy'
+export function runningKind(job: Pick<DeployJob, 'status'> | null | undefined): RunningKind | null {
+  const kind = job && kindOf(job.status)
+  return kind === 'deploying' || kind === 'queued' || kind === 'cancelling' ? kind : null
+}
+export const isDeploying = (job: Pick<DeployJob, 'status'> | null | undefined) => runningKind(job) !== null
 export const latestJob = (app: AppRecord): DeployJob | null => app.jobs[0] ?? null
 
 export function duration(job: Pick<DeployJob, 'startedAt' | 'endedAt'>): string | null {
@@ -50,8 +55,7 @@ export function duration(job: Pick<DeployJob, 'startedAt' | 'endedAt'>): string 
 export function deployTiming(job: DeployJob | null, now: Date): string | null {
   if (!job) return null
   const kind = kindOf(job.status)
-  const at =
-    kind === 'deploying' || kind === 'queued' || kind === 'cancelling' ? job.startedAt : (job.endedAt ?? job.startedAt)
+  const at = isDeploying(job) ? job.startedAt : (job.endedAt ?? job.startedAt)
   if (!at) return null
   const when = ago(new Date(at), now)
   if (kind === 'deploying' || kind === 'cancelling') return `Started ${when}`

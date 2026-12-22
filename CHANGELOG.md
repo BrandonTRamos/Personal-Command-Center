@@ -9,9 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Added
 - Agents can now mark a brief item as an update that needs nothing from you. Updates fold into one row at the bottom of Your brief, and the heading says how many items need you, such as “3 need you · 2 updates”. Tap Show to read them, check them off, snooze them or make one a task.
 - The AWS page now opens with anything broken in one card at the top: a failed deploy or an unhealthy instance, when it happened, and buttons to see the details or open the app. If a new deploy is already under way, it says so. When all is well, there's no card.
-- On desktop, add a task by typing one line, such as “Book dentist tomorrow 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
+- On desktop, add a task by typing one line, such as “Book dentist tomorrow at 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
 - On desktop, press N to start a new task from any page.
-- On desktop Tasks, select a task to read and edit it beside the list. It stays open after you save or mark it done, so you can undo a slip there. In a narrower window it opens over the page, as before.
+- On desktop Tasks, select a task to read and edit it beside the list. It stays open after you save or mark it done, so you can undo a slip there, and if a save fails your edits stay in it. In a narrower window it opens over the page, as before.
 - Move to today, with Undo, is now on desktop Tasks too.
 - The Calendar week on a computer now shows how many tasks are due each day, with today's late ones in red. Click a day's tasks to open Today on that day.
 
@@ -28,7 +28,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
 - Today on a computer now shows your whole day at once. In a wide window, Up next and Your brief are on the left, and Tasks and Schedule are on the right. In a narrower window the same cards stack in one column.
 - On a computer, Tasks and Schedule are both always visible, and the arrows on the Tasks card change the day for both. Click the day's name to return to today.
-- Schedule on a computer is now a short list with all-day events on top and the free time between events. Click an event to see its details. The full timeline is still in Calendar.
+- Schedule on a computer is now a short list with all-day events on top and the free time between events. Click an event to see its details. The full timeline is still in Calendar, which opens on the week of the day you were looking at.
 - The line under the greeting on a computer now gives the date, events, tasks due and how many are late. Click the late count to open Tasks.
 - Task rows on Today on a computer are shorter, so more fit on the screen. Use a row's notes button to read its notes.
 - On the phone, Today now fits your day on one screen, with your first task in view. One line under the title gives the date, tasks due and how many are late; tap the late count to open Tasks. The greeting, the three buttons under it and the gear are gone. Settings is in More and Search.
@@ -40,7 +40,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.
 - The one-line add replaces the Quick add form on desktop Tasks. More options opens the full form with what you typed filled in.
 - Desktop task rows are quieter: the title, priority, category, one line of notes and when it's due, plus the agent's name if one added it. The buttons to move, wait on or delete a task show when you point at a row or reach it with the keyboard, and always on a touch screen. Repeats, reminders and when a task was added are in its details, which now also say who added it.
-- On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks.
+- On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks. If it hides everything in a tab, the list says so.
 - On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
 - Trips and overnight events in the week are now single bars across the top, with their start and end times.
 - The Calendar week on a computer now uses the full width of the page. The calendar switches are at the top, and clicking an event opens its details in a window instead of a side panel.
@@ -52,6 +52,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Behind the scenes
 
+- Agents that send a brief item with an empty kind now get a clear error instead of having it guessed at.
 - Coding assistants can now keep a separate map of the code for each working copy.
 
 ## 2026-12-20

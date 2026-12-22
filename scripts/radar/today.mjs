@@ -251,6 +251,15 @@ async function desktopLayout(open, width, theme) {
   await button(region(page, 'Events today'), 'Calendar').click()
   await page.getByRole('group', { name: 'Friday, December 11' }).waitFor()
   await button(page.getByRole('navigation', { name: 'Main' }), 'Today').click()
+
+  // It's Tuesday now. From Monday, Calendar opens on next week. The rail's own link goes back to this one.
+  for (let i = 0; i < 6; i++) await arrow.click()
+  await button(region(page, /^Events /), 'Calendar').click()
+  await page.getByRole('group', { name: 'Monday, December 14' }).waitFor()
+  await button(page.getByRole('navigation', { name: 'Main' }), 'Today').click()
+  await button(page.getByRole('navigation', { name: 'Main' }), 'Calendar').click()
+  await page.getByRole('group', { name: 'Friday, December 11' }).waitFor()
+  await button(page.getByRole('navigation', { name: 'Main' }), 'Today').click()
   await button(queue, 'All tasks').click()
   await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   await page.close()
