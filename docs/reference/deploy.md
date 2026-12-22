@@ -24,7 +24,7 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
   - A copy of another function's file works as a stand-in.
 - Pull request checks (`.github/workflows/ci.yml`, job `Checks`, Linux, Node.js 22 as Amplify's build).
   It installs the packages, fails if that changed the lockfile, then runs `npm run check`.
-  - See `testing.md` for that command, and for formatting, lint and documentation limits.
+  - See `testing.md` for that command, and for formatting, lint (import rules included) and documentation limits.
   - No secrets, no AWS access and no path filter.
   - The ruleset "main only through pull requests" requires `Checks` to pass, so a pull request can't merge red; renaming the job means changing the ruleset's required check too.
   - It runs on notes-only pull requests as well: a required check that never ran would block the merge.

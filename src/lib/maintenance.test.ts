@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
 import {
-  maintenanceSeed,
   maintenanceGroups,
   regularTasks,
   maintenanceSchedule,
@@ -14,6 +13,7 @@ import {
   maintenanceStatusLabel,
   maintenanceOpenTarget,
 } from './maintenance'
+import { maintenanceSeed } from './maintenanceSeed'
 import { tasksOn } from './dayView'
 import { isOverdue } from './tasks'
 import { waitingGroups, waitingLabel } from './waiting'

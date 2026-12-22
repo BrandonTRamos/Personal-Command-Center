@@ -18,7 +18,7 @@ import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton } from '../components/TaskNotes'
-import { useToday, type TodayProps } from '../lib/useToday'
+import { useToday, type TodayProps } from '../components/useToday'
 import { TodayTaskTime } from '../components/TaskDueTag'
 import { gapLabel, listTime } from '../lib/timeline'
 

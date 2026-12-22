@@ -202,6 +202,11 @@
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
+  - Circular imports fail (`import/no-cycle`).
+  - `src/lib` can't import screens, components or the desktop layout.
+    It may import `src/native`, as push and the badge do.
+  - Nothing in `amplify/` can import screens, components, the desktop layout or native code.
+    Both directions are `no-restricted-imports` entries in `.oxlintrc.json`, with the fix in the message.
 - `npx tsx scripts/check-docs.ts` checks documentation limits before merging.
   - `AGENTS.md` must fit within 12,000 UTF-8 bytes, including line endings.
   - The check reports the first line that exceeds the file budget.

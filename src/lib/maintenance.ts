@@ -4,7 +4,6 @@ import { dayNumber, houseDate, isISODate } from './dates'
 import { firstOnOrAfter, nextOccurrence, pinRule, type RepeatFrom } from './repeat'
 import { nextOf, occurrenceAfter } from './tasks'
 import { isWaiting, NOT_WAITING } from './waiting'
-export { maintenanceSeed, missingJobs } from './maintenanceSeed'
 
 export type MaintenanceGroup = {
   id: string

@@ -4,10 +4,10 @@ import {
   jobsUsingVendor,
   maintenanceGroups,
   maintenanceSections,
-  maintenanceSeed,
   maintenanceSuccessor,
   regularTasks,
 } from './maintenance'
+import { maintenanceSeed } from './maintenanceSeed'
 import { tasksOn } from './dayView'
 import {
   importMaintenance,
