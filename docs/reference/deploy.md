@@ -39,7 +39,7 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
 - The repo went public on 2026-12-05; its final settings are recorded in the comments of `.scratch/iphone-app/issues/02-make-the-repo-public.md`.
 - Cost tracking: every backend resource is tagged `project: command-center` (`Tags.of(backend.stack)` in `amplify/backend.ts`); the Amplify Hosting app gets the same tag by hand; the Amplify console has no tags screen, so use CloudShell: `aws amplify tag-resource --region us-east-1 --resource-arn arn:aws:amplify:us-east-1:481556163450:apps/d2bie18ezxg8tg --tags project=command-center` (or Tag Editor).
   - Activate `project` under Billing > Cost allocation tags, then group or filter by it in Cost Explorer.
-- New function checklist: `defineFunction` with no `runtime` (the Node.js version comes from `amplify/runtime/runtime.ts`) and `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend`, run the functions' runtimes check so its env file exists for the type check (above), and update `docs/architecture.svg`.
+- New function checklist: `defineFunction` with no `runtime` (the Node.js version comes from `amplify/runtime/runtime.ts`) and `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend`, run the functions' runtimes check so its env file exists for the type check (above), and update `docs/architecture-parts.js` and `docs/architecture.svg`.
   - Add the schema's `allow.resource(...)` for functions that call the data API.
   - The decision Lambda is an exception.
   - It resolves two authenticated operations directly against the Decision table with only GetItem and UpdateItem in `amplify/backend.ts`.
