@@ -7,7 +7,8 @@
   background: var(--bg);
 }
 .dt-app .title {
-  font-size: 36px;
+  font-size: var(--size-desktop-title);
+  letter-spacing: var(--tracking-tight);
 }
 
 /* ---------- Page frame ---------- */
@@ -46,8 +47,9 @@
   gap: 8px;
 }
 .dt-card-head h2 {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
 }
 
 .pill {
@@ -58,11 +60,11 @@
   gap: 8px;
   padding: 0 18px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--card);
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .pill:hover,
 .icon-btn.outline:hover {
@@ -71,8 +73,8 @@
 .pill.solid {
   box-shadow: var(--action-shadow);
   padding-inline: 17px;
-  border-radius: 12px;
-  font-weight: 740;
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-strong);
   border-color: var(--ink);
   background: var(--ink);
   color: var(--on-ink);
@@ -120,8 +122,8 @@
   left: -52px;
   top: -7px;
   width: 44px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   line-height: 14px;
   color: var(--text-2);
 }
@@ -163,8 +165,8 @@ button.ev:hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
 .ev-title {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   overflow-wrap: break-word;
   hyphens: auto;
@@ -179,8 +181,8 @@ button.ev:hover {
   text-overflow: ellipsis;
 }
 .ev-meta {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-text);
   line-height: 1.25;
   color: var(--text-2);
 }
@@ -196,9 +198,6 @@ button.ev:hover {
   flex-wrap: wrap;
   gap: 12px 24px;
 }
-.dt-calendar .title {
-  font-size: 38px;
-}
 .wk-calendars {
   display: flex;
   flex-wrap: wrap;
@@ -208,8 +207,8 @@ button.ev:hover {
 .wk-calendars .check-row {
   gap: 7px;
   min-height: 44px;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .wk {
   /* The same in both themes. */
@@ -261,8 +260,8 @@ button.ev:hover {
   border-left: 1px solid var(--divider);
 }
 .wk-dow {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .wk-num {
@@ -271,8 +270,8 @@ button.ev:hover {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 16px;
-  font-weight: 780;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .wk-dayhead[data-today='true'] .wk-num {
   background: var(--ink);
@@ -308,26 +307,25 @@ button.ev:hover {
 .wk-allday-col[data-today='true'],
 .wk-tasks-col[data-today='true'],
 .wk-col[data-today='true'] {
-  background: color-mix(in srgb, var(--tab-pill) 40%, transparent);
+  background: color-mix(in srgb, var(--new-soft) 40%, transparent);
 }
 .wk .ev {
   /* On the events, not scroll-padding: that would also scroll when a pinned bar takes focus. */
   scroll-margin-top: var(--wk-top);
   border-radius: 5px;
   padding: 5px 4px;
-  letter-spacing: -0.015em;
   background-color: color-mix(in srgb, var(--c) 18%, var(--card));
   color: color-mix(in srgb, var(--c) 35%, var(--text));
 }
 .wk .ev-meta {
-  font-size: 10.5px;
+  font-size: var(--size-label);
   color: inherit;
 }
 .wk .ev[data-narrow='true'] {
   padding-inline: 2px;
 }
 .wk .ev[data-narrow='true'] .ev-title {
-  font-size: 10.5px;
+  font-size: var(--size-label);
 }
 .wk .ev[data-calendar='Work'] {
   background-color: var(--event-work-bg);
@@ -357,8 +355,8 @@ button.ev:hover {
   align-items: center;
   gap: 12px;
   min-height: 40px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--size-row);
+  font-weight: var(--weight-text);
 }
 .check-row input,
 .tb-row input[type='checkbox'] {
@@ -376,8 +374,8 @@ button.ev:hover {
   column-gap: 14px;
   min-height: 48px;
   border-bottom: 1px solid var(--divider);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--size-row);
+  font-weight: var(--weight-text);
 }
 .tb-row:hover {
   background: var(--bg);
@@ -394,14 +392,14 @@ button.ev:hover {
   text-overflow: ellipsis;
 }
 .tb-row .row-open > span:first-child {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .tb-row .row-open:hover > span:first-child {
   text-decoration: underline;
 }
 .row-sub {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .tb-row .check {
@@ -423,15 +421,15 @@ button.ev:hover {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .tb-due[data-overdue='true'] {
   color: var(--danger);
 }
 .tb-due[data-follow-up='true'] {
-  color: var(--link);
+  color: var(--text);
 }
 .tb-empty {
   margin: 16px 0;
@@ -466,8 +464,8 @@ button.ev:hover {
   border-radius: 6px;
   background: color-mix(in srgb, var(--c) var(--tint), var(--card));
   color: var(--text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -486,8 +484,8 @@ button.ad-pill:hover {
 .wk-row-label {
   grid-area: 1 / 1;
   align-self: center;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .wk-allday-col {
@@ -512,8 +510,8 @@ button.ad-pill:hover {
   border: none;
   background: none;
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   text-align: left;
 }
 .wk-tasks button:hover {
@@ -542,8 +540,8 @@ button.ad-pill:hover {
   text-overflow: ellipsis;
 }
 .wk-bar-time {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-text);
   line-height: 1.35;
   white-space: normal;
 }
@@ -591,13 +589,13 @@ button.ad-pill:hover {
 .added-by-button {
   gap: 6px;
   padding-inline: 14px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   color: var(--text-2);
 }
 .added-by-button[data-filtered='true'] {
-  border-color: var(--accent);
-  background: var(--tab-pill);
-  color: var(--accent);
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 .added-by-list {
   position: absolute;
@@ -610,8 +608,8 @@ button.ad-pill:hover {
 }
 .added-by-list .count {
   margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .added-by-all,
@@ -620,8 +618,8 @@ button.ad-pill:hover {
   border: none;
   background: none;
   color: var(--link);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .add-line {
   flex: none;
@@ -633,7 +631,7 @@ button.ad-pill:hover {
 }
 .add-line:focus-within {
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--tab-pill);
+  box-shadow: 0 0 0 3px var(--selected-soft);
 }
 .add-line > svg {
   flex: none;
@@ -650,11 +648,10 @@ button.ad-pill:hover {
   height: 58px;
   padding: 0 4px;
   font: inherit;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-kerning: none;
   font-variant-ligatures: none;
-  letter-spacing: normal;
   line-height: 58px;
 }
 .add-line-field input {
@@ -669,7 +666,7 @@ button.ad-pill:hover {
 .add-line-field input::placeholder {
   color: var(--text-muted);
   -webkit-text-fill-color: var(--text-muted);
-  font-weight: 500;
+  font-weight: var(--weight-text);
 }
 .add-line-field input::selection {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -685,9 +682,9 @@ button.ad-pill:hover {
 .add-line-words mark {
   padding: 4px 0;
   border-radius: 6px;
-  background: var(--tab-pill);
-  box-shadow: 0 0 0 1px var(--tab-pill);
-  color: var(--accent);
+  background: var(--selected-soft);
+  box-shadow: 0 0 0 1px var(--selected-soft);
+  color: var(--text);
 }
 .add-line .pill:disabled {
   opacity: 0.4;
@@ -697,29 +694,23 @@ button.ad-pill:hover {
   max-width: 240px;
   overflow-wrap: anywhere;
   color: var(--text-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
 }
 .add-line-more {
   flex: none;
   padding: 0 8px;
   color: var(--text-2);
 }
-.dt-tasks .title {
-  font-size: 38px;
-}
 .dt-tasks .task-groups {
   min-width: 0;
   gap: 19px;
 }
 .dt-tasks .task-tabs button {
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .dt-tasks .task-panel {
   padding: 8px 21px 10px;
-}
-.dt-tasks .task-panel h2 {
-  font-size: 20px;
 }
 .dt-tasks .check-row {
   min-height: 44px;
@@ -777,7 +768,7 @@ button.ad-pill:hover {
   padding-inline: 21px;
 }
 .tb .tb-row[data-beside='true'] {
-  background: var(--tab-pill);
+  background: var(--selected-soft);
 }
 /* Quiet until the mouse or keyboard is on the row. Unclickable too, so a stray touch can't hit one unseen. */
 @media (hover: hover) {
@@ -802,13 +793,12 @@ button.ad-pill:hover {
 .tb .row-open > span:first-child {
   white-space: normal;
   overflow-wrap: anywhere;
-  letter-spacing: -0.02em;
 }
 .tb .tb-line {
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .tb-line > .tag,
@@ -840,8 +830,8 @@ button.ad-pill:hover {
   margin-inline: 5px;
 }
 .tb .tb-due {
-  font-size: 12px;
-  font-weight: 680;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   max-width: 145px;
   white-space: normal;
 }
@@ -863,11 +853,8 @@ button.ad-pill:hover {
   flex-wrap: wrap;
   gap: 6px 18px;
 }
-.bf-intro .title {
-  font-size: 38px;
-}
 .bf-intro .muted-13 {
-  font-weight: 500;
+  font-weight: var(--weight-text);
 }
 .dt-briefings {
   flex: 1;
@@ -901,12 +888,12 @@ button.ad-pill:hover {
 .bf-filter select {
   min-height: 44px;
   font: inherit;
-  font-weight: 780;
+  font-weight: var(--weight-strong);
   color: var(--text);
   background: var(--card);
   padding: 0 6px;
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 .bf-headlines {
@@ -929,11 +916,10 @@ button.ad-pill:hover {
   overflow-wrap: anywhere;
   border: none;
   background: none;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
 }
 .bf-headline .bf-title {
-  font-weight: 720;
-  letter-spacing: -0.3px;
+  font-weight: var(--weight-strong);
 }
 .bf-headline .bf-dot {
   margin: 0 7px 0 0;
@@ -943,8 +929,7 @@ button.ad-pill:hover {
   background: var(--bg);
 }
 .bf-headline[aria-current='true'] {
-  background: var(--tab-pill);
-  color: var(--accent);
+  background: var(--selected-soft);
 }
 .bf-headline:focus-visible {
   outline-offset: -2px;
@@ -965,8 +950,8 @@ button.ad-pill:hover {
   height: 34px;
 }
 .bf-view .reader-meta {
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
 }
 .bf-view .icon-ghost {
   margin-left: auto;

@@ -38,9 +38,6 @@
 .net-worth {
   --nw-good: var(--accent);
 }
-.net-worth.screen .title {
-  font-size: 31px;
-}
 .net-worth :is(.dt-head, .screen-head) {
   align-items: center;
   flex-wrap: wrap;
@@ -50,7 +47,7 @@
   gap: 20px;
 }
 .net-worth-desktop .dt-head .muted-13 {
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .nw-layout {
   display: flex;
@@ -70,7 +67,6 @@
   display: flex;
   flex-direction: column;
   padding: 17px 18px 2px;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 56%, var(--card)), var(--card) 48%);
 }
 .net-worth-desktop .nw-figure {
   padding: 18px 21px 4px;
@@ -81,43 +77,37 @@
   gap: 6px;
 }
 .nw-kicker {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  color: var(--text-2);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .nw-figure-amount {
-  font-size: 34px;
-  font-weight: 785;
-  letter-spacing: -1.8px;
+  font-size: var(--size-total);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-}
-.net-worth-desktop .nw-figure-amount {
-  font-size: 40px;
 }
 .nw-periods-mini {
   display: flex;
   gap: 4px;
   padding: 3px;
   margin-top: 10px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--bg);
+  border-radius: var(--radius-control);
+  background: var(--selected-soft);
 }
 .nw-periods-mini button {
   position: relative;
   flex: 1;
   min-height: 30px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--text-2);
   font: inherit;
-  font-size: 12px;
-  font-weight: 720;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .nw-periods-mini button::after {
@@ -126,8 +116,8 @@
   inset: -7px 0;
 }
 .nw-periods-mini button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 .nw-totals {
   display: grid;
@@ -147,19 +137,16 @@
   border-left: 1px solid var(--border);
 }
 .nw-total > span {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .nw-total strong {
-  font-size: 18px;
-  font-weight: 740;
-  letter-spacing: -0.5px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-}
-.net-worth-desktop .nw-total strong {
-  font-size: 20px;
 }
 .net-worth-desktop .nw-total + .nw-total {
   padding-left: 24px;
@@ -175,15 +162,15 @@
   padding: 16px 21px;
 }
 .nw-layout h2 {
-  font-size: 20px;
-  font-weight: 770;
-  letter-spacing: -0.6px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
 }
 .nw-bar {
   display: flex;
   gap: 3px;
   height: 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-round);
   margin: 16px 0 10px;
   overflow: hidden;
 }
@@ -205,14 +192,14 @@
   align-items: center;
   gap: 9px;
   min-height: 36px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
 }
 .net-worth-desktop .nw-key li {
   min-height: 32px;
 }
 .nw-key-share {
-  font-size: 12px;
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .nw-key strong {
@@ -229,15 +216,15 @@
 .nw-accounts-title > span {
   background: var(--chip);
   color: var(--text-2);
-  border-radius: 9px;
+  border-radius: var(--radius-inner);
   padding: 2px 8px;
-  font-size: 13px;
-  font-weight: 750;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .nw-group-head {
   padding: 7px 0 2px;
-  font-size: 13px;
-  font-weight: 730;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
@@ -251,7 +238,7 @@
   flex: none;
   width: 35px;
   height: 35px;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   color: var(--kind-color);
   background: color-mix(in srgb, var(--kind-color) 14%, var(--card));
 }
@@ -262,7 +249,7 @@
 .nw-row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-  border-radius: 8px;
+  border-radius: var(--radius-inner);
 }
 .nw-row {
   display: flex;
@@ -295,13 +282,13 @@
   gap: 2px;
 }
 .nw-row-name {
-  font-size: 14px;
-  font-weight: 735;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .nw-row-meta {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
@@ -314,9 +301,8 @@
   font-variant-numeric: tabular-nums;
 }
 .nw-row-amount {
-  font-size: 13.5px;
-  letter-spacing: -0.25px;
-  font-weight: 735;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .nw-row-amount[data-empty='true'] {
@@ -325,8 +311,8 @@
 /* The 1-month change under the Balance: green when it's good news (an Asset up, a Debt paid down), red when bad, muted
    when flat or hidden. */
 .nw-row-delta {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -349,9 +335,9 @@
   margin-top: -4px;
 }
 .account-current-amount {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: var(--size-phone-title);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .account-kind-picker {
@@ -366,32 +352,30 @@
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--card);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .account-kind-option[aria-checked='true'] {
-  border-color: var(--kind-color);
-  background: color-mix(in srgb, var(--kind-color) 12%, var(--card));
-  box-shadow: inset 0 0 0 1px var(--kind-color);
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 .account-warning {
   margin-top: -4px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--chip);
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-text);
   line-height: 1.4;
 }
 .account-error {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* Desktop: the figure and the bar on the left, the Accounts on the right. */
@@ -405,7 +389,7 @@
   gap: 11px;
 }
 .net-worth-desktop :is(.nw-row-name, .nw-row-amount) {
-  font-size: 14.5px;
+  font-size: var(--size-row);
 }
 .net-worth-desktop .nw-row:hover {
   background: var(--press);
@@ -413,9 +397,9 @@
 
 /* Net worth over time: the change line, the chart and the period switch, inside the figure card. */
 .nw-change {
-  font-size: 13px;
+  font-size: var(--size-detail);
   line-height: 18px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -445,8 +429,8 @@
   right: 0;
   bottom: 100%;
   height: 22px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   line-height: 22px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -519,8 +503,8 @@
   left: calc(100% + 8px);
   top: -8px;
   line-height: 16px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -554,13 +538,13 @@
 .nw-chart-dates {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-text);
   color: var(--text-muted);
 }
 .nw-chart-empty {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--size-detail);
   line-height: 1.4;
   color: var(--text-2);
 }
@@ -577,8 +561,8 @@
   background: none;
   color: var(--text-2);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -592,12 +576,12 @@
 .nw-start-date-value {
   margin-left: auto;
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .nw-start-date-clear {
   align-self: flex-start;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 @media (hover: hover) {
   .nw-start-date-btn:hover {
@@ -622,7 +606,7 @@
 .balance-history-more {
   align-self: flex-start;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .balance-history-list {
   display: flex;
@@ -631,7 +615,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .balance-history-list > li + li {
@@ -660,19 +644,19 @@
   flex-direction: column;
 }
 .balance-entry-date {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-text);
 }
 .balance-entry-by {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .balance-entry-amount {
   flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .balance-editor {
@@ -707,8 +691,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: var(--danger);
-  font-weight: 700;
+  color: var(--high);
+  font-weight: var(--weight-strong);
 }
 .nw-stale svg {
   flex-shrink: 0;
@@ -726,13 +710,13 @@
   min-height: 44px;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--danger-bg);
-  border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
-  color: var(--danger);
+  border-radius: var(--radius-control);
+  background: var(--high-bg);
+  border: 1px solid color-mix(in srgb, var(--high) 24%, transparent);
+  color: var(--high);
   font: inherit;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -760,7 +744,7 @@
 }
 @media (hover: hover) {
   .nw-needs-update:hover {
-    background: color-mix(in srgb, var(--danger) 8%, var(--danger-bg));
+    background: color-mix(in srgb, var(--high) 8%, var(--high-bg));
   }
 }
 
@@ -783,8 +767,8 @@
 }
 .nw-reminder-text p {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   line-height: 1.4;
 }
 .nw-reminder-actions {
@@ -793,13 +777,13 @@
 }
 .nw-reminder-actions .btn {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .nw-reminder-added {
   margin: 0;
   padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   line-height: 1.4;
 }
@@ -821,10 +805,8 @@
   padding: 0 4px;
   cursor: pointer;
   list-style: none;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .nw-closed-head::-webkit-details-marker {
@@ -864,7 +846,7 @@
 }
 .account-lifecycle-actions .link-btn {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 /* The Account's Fidelity link (Import from Fidelity), above Close and Delete. */
 .account-fidelity-link {
@@ -881,7 +863,7 @@
   min-width: 0;
 }
 .account-fidelity-name {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 /* Keep the whole Back and Search row above the nearby title, including its text hit area. */
@@ -909,9 +891,9 @@
   gap: 7px;
   width: auto;
   padding: 0 17px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 740;
+  border-radius: var(--radius-control);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   box-shadow: var(--action-shadow);
 }
 .nw-head-actions .icon-btn {
@@ -927,8 +909,8 @@
 .nw-import-note {
   margin: 0;
   padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   line-height: 1.4;
 }
@@ -937,8 +919,8 @@
 }
 .fr-day {
   margin: -4px 0 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .fr-rows {
@@ -948,7 +930,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .fr-row {
@@ -980,19 +962,19 @@
   gap: 2px;
 }
 .fr-row-name {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .fr-row-meta {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .fr-row-amount {
   flex-shrink: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .fr-row[data-checked='false'] .fr-row-amount {
@@ -1000,8 +982,8 @@
 }
 .fr-goes {
   margin: 0 0 0 30px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .fr-goes strong {
@@ -1022,18 +1004,18 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 0 30px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .fr-flag {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--chip);
   color: var(--text);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
 }
 .fr-holdings {
   margin-left: 30px;
@@ -1045,8 +1027,8 @@
   min-height: 44px;
   cursor: pointer;
   list-style: none;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--link);
 }
 .fr-holdings summary::-webkit-details-marker {
@@ -1078,14 +1060,14 @@
   flex-direction: column;
 }
 .fr-holding-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .fr-holding-value {
   flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .fr-section {
@@ -1095,10 +1077,8 @@
 }
 .fr-section-head {
   margin: 0;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .fr-section .field-hint {
@@ -1135,7 +1115,7 @@
   width: auto;
   min-height: 44px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .fr-new {
   display: grid;
@@ -1173,7 +1153,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--card);
 }
@@ -1194,22 +1174,21 @@
   gap: 2px;
 }
 .holding-name {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .holding-meta {
   display: flex;
   flex-wrap: wrap;
   column-gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .holding-symbol {
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-strong);
 }
 .holding-gain[data-loss] {
   color: var(--danger);
@@ -1223,11 +1202,11 @@
   font-variant-numeric: tabular-nums;
 }
 .holding-value {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .holding-share {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }

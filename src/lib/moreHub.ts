@@ -9,7 +9,7 @@ import { newResearch, researchQueue, shownNotes } from './notes'
 import { ordersSummary, outstandingGroups } from './orders'
 import type { PushState } from './pushRegistration'
 
-export type HubBadgeTone = 'danger' | 'ok' | 'busy' | 'neutral'
+export type HubBadgeTone = 'danger' | 'new' | 'outOfDate' | 'ok' | 'busy'
 export type HubBadge = { label: string; tone: HubBadgeTone }
 export type NotesHubSummary = { subtitle: string; badge: HubBadge | null }
 export type HouseHubSummary = { subtitle: string; badge: HubBadge | null }
@@ -25,8 +25,7 @@ export function notesHubSummary(notes: Note[], followUps: NoteFollowUp[]): Notes
   const unseen = newResearch(shown, followUps).length,
     researching = researchQueue(shown).length,
     base = count(shown.length, 'note')
-  if (unseen)
-    return { subtitle: `${base} · ${unseen} research ready`, badge: { label: `${unseen} new`, tone: 'danger' } }
+  if (unseen) return { subtitle: `${base} · ${unseen} research ready`, badge: { label: `${unseen} new`, tone: 'new' } }
   if (researching)
     return {
       subtitle: `${base} · ${researching} waiting on research`,
@@ -88,7 +87,7 @@ export function netWorthHubSummary(
   const stale = balances ? (staleBanner(accounts, balances, today)?.count ?? 0) : 0
   return {
     subtitle: `${count(open, 'account')} · ${AMOUNTS_HIDDEN}`,
-    badge: stale ? { label: `${stale} stale`, tone: 'neutral' } : null,
+    badge: stale ? { label: `${stale} stale`, tone: 'outOfDate' } : null,
   }
 }
 

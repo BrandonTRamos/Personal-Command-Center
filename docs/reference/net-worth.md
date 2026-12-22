@@ -10,7 +10,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Phone: Back to More and Search share a slim row (`.nw-top-bar`) above the title, so the title row has room for its three 44px buttons (6px apart) without "Net worth" wrapping at 375px.
 - See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for card contents and responsive order.
   Import stays available even without Accounts.
-  Keep the 34px phone / 40px desktop figure and at least 44px period targets (`PERIODS[].shortLabel`, announced by `label`).
+  The total is 44px on both layouts (`--size-total`). Keep at least 44px period targets (`PERIODS[].shortLabel`, announced by `label`).
 - Keep Asset mix percentages and the Debt ratio visible when masked (`debtRatioLabel` in `src/lib/netWorth.ts`, only when both totals are positive).
   With no Accounts, put `importNote` under the empty state.
 - With the reminder declined, Retirement and its first Account must fit above the tab bar at 390×844.
@@ -55,7 +55,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Touching and dragging sideways (up-and-down still scrolls, `touch-action: pan-y`) or hovering reads the nearest point in place of the change line just above the chart ("Tue, Nov 24 · $812,400", `nearestPoint`/`pointLabel`; it covers that line rather than taking a row of its own), with a crosshair; arrow keys step through the points.
 - With nothing before today (or a start date on/after today) it degrades to a single point and shows `chartEmptyMessage` instead.
 - Change line (`netWorthChange` / `heroChange`): see `data-dir` in `src/networth.css`.
-  Deepen Light green towards text colour for contrast at 13px.
+  Deepen Light green towards text colour for contrast at 14px.
   Keep the arrows `aria-hidden` and give screen readers `changeLine` words via `sr-only`, including hidden status instead of dots.
   - no percentage when the starting figure is zero or negative; the year when the start isn't this year.
 - History start date (`src/lib/netWorthSettings.ts`, pure, tested; `src/components/NetWorthStartDateSheet.tsx`): stored in the single shared `NetWorthSettings` row (`id = "default"`), defaulting to `DEFAULT_NET_WORTH_START_DATE` (`2026-11-27`) when no row exists yet so history begins once all accounts were entered;
@@ -74,6 +74,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Its row shows a clock marker with "Out of date · Updated Sep 1" on a line of its own under where it's held, so it's never cut off on the phone (only a long agent name after it is shortened) (`accountStatus`; an Account with no Balance yet gets the marker with "No balance yet");
 - `staleBanner` in `netWorth.ts` names one Account with age or missing Balance, otherwise gives a count.
   `staleAge` switches from days to months at 45 days and years at one year.
+  It is amber (`--high`), like the mark on an Out of date row.
   Keep `.nw-needs-update` full width, at least 44px, with text and clock alongside colour.
   Wrap long names without breaking the clock or Update action.
   Dim on press.

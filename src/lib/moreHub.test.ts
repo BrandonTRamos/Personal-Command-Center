@@ -56,7 +56,7 @@ describe('notesHubSummary', () => {
     ]
     expect(notesHubSummary(notes, followUps)).toEqual({
       subtitle: '3 notes · 2 research ready',
-      badge: { label: '2 new', tone: 'danger' },
+      badge: { label: '2 new', tone: 'new' },
     })
   })
 })
@@ -199,7 +199,7 @@ describe('netWorthHubSummary', () => {
     const summary = netWorthHubSummary(accounts, balances, today)
     expect(summary).toEqual({
       subtitle: '3 accounts · Amounts hidden here',
-      badge: { label: '1 stale', tone: 'neutral' },
+      badge: { label: '1 stale', tone: 'outOfDate' },
     })
     expect(netWorthHubSummary(accounts.slice(0, 1), balances, today)).toEqual({
       subtitle: '1 account · Amounts hidden here',

@@ -161,7 +161,7 @@ export function BriefingsDesktop({ api, selectedId, onSelect, deleting, onDelete
               <button
                 ref={trash}
                 type="button"
-                className="icon-ghost"
+                className="icon-ghost delete"
                 aria-label="Delete briefing"
                 title="Delete briefing"
                 onClick={() => onDelete(selected.id)}

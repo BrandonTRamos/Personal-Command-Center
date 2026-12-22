@@ -4,16 +4,12 @@
 .today .day-swipe {
   gap: 8px;
 }
-.screen.today .title {
-  font-size: 29px;
-  letter-spacing: -1.2px;
-}
 .today-line {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  font-size: 13px;
-  font-weight: 640;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .today-line > span {
@@ -35,6 +31,7 @@
   background: none;
   color: var(--danger);
   font: inherit;
+  font-weight: var(--weight-strong);
 }
 .today .screen-top-actions {
   gap: 4px;
@@ -47,7 +44,7 @@
 }
 .today .stat-chip {
   min-height: 44px;
-  font-size: 12px;
+  font-size: var(--size-detail);
   padding-inline: 10px;
 }
 .today > .stat-chip {
@@ -80,8 +77,8 @@
 /* Wide enough for "Wed, Dec 23", so the arrows stay put while stepping. */
 .day-step .day-step-name {
   min-width: 82px;
-  font-size: 13px;
-  font-weight: 730;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 .day-step .day-step-name[data-away] {
@@ -90,28 +87,27 @@
 .today-switch {
   display: flex;
   padding: 4px;
-  border-radius: 13px;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-control);
+  background: var(--selected-soft);
 }
 .today-switch button {
   border: 0;
   background: none;
   flex: 1;
   min-height: 44px;
-  font-size: 13px;
-  font-weight: 730;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
-  border-radius: 9px;
+  border-radius: var(--radius-inner);
 }
 .today-switch [aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--tab-pill);
+  color: var(--on-selected);
+  background: var(--selected);
 }
 .today .home-list .row {
   min-height: 68px;
-  font-weight: 650;
-  font-size: 15px;
+  font-weight: var(--weight-strong);
+  font-size: var(--size-row);
 }
 .today .home-card-head .link {
   min-height: 44px;
@@ -152,7 +148,7 @@
   border-left-color: var(--c);
 }
 .upnext.card .upnext-label {
-  font-size: 10.5px;
+  font-size: var(--size-detail);
   color: var(--meeting-label);
 }
 .upnext.card .upnext-dot {
@@ -160,12 +156,12 @@
   box-shadow: 0 0 0 3px var(--meeting-ring);
 }
 .upnext.card .upnext-title {
-  font-size: 18px;
-  letter-spacing: -0.5px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
 }
 .upnext.card .upnext-meta {
   color: var(--meeting-meta);
-  font-size: 12px;
+  font-size: var(--size-detail);
 }
 .upnext.card[data-has-join] :is(.upnext-label, .upnext-title, .upnext-meta) {
   padding-right: 138px;
@@ -173,7 +169,7 @@
 .upnext-wrap .upnext-join {
   height: 38px;
   gap: 7px;
-  border-radius: 10px;
+  border-radius: var(--radius-inner);
   padding-inline: 13px;
   inset-block: 0;
   margin-block: auto;
@@ -223,7 +219,7 @@
 }
 .today-desktop .today-line {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .today-desktop .stat-chip {
   white-space: nowrap;
@@ -232,7 +228,6 @@
 }
 .today-desktop .pill kbd {
   font: inherit;
-  opacity: 0.75;
 }
 .today-desktop :is(.dt-card, .today-edition) {
   padding: 16px 16px 9px;
@@ -245,21 +240,22 @@
   gap: 6px;
 }
 .today-desktop .dt-card-head h2 {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.6px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   line-height: 1.2;
 }
 .today-count {
+  letter-spacing: normal;
   vertical-align: middle;
   background: var(--bg);
   padding: 3px 8px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--radius-inner);
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .today-desktop .dt-card-head .link {
-  font-size: 13px;
+  font-size: var(--size-detail);
   min-height: 44px;
   margin-block: -9px;
 }
@@ -269,7 +265,7 @@
 .today-queue .tb-row.compact {
   min-height: 66px;
   padding-block: 4px;
-  font-size: 15px;
+  font-size: var(--size-row);
   grid-template-columns: 21px minmax(0, 1fr) auto auto;
   column-gap: 12px;
 }
@@ -308,14 +304,14 @@
   min-height: 44px;
   margin-bottom: 6px;
   padding-inline: 12px;
-  font-size: 13px;
+  font-size: var(--size-detail);
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .today-schedule .ad-pill span {
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .today-schedule .sched-row {
   width: 100%;
@@ -329,10 +325,10 @@
   margin: 2px 0 2px 64px;
   padding: 7px 12px;
   border: 1px dashed var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-inner);
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .today-queue .dt-card-foot {
   display: flex;
@@ -344,7 +340,7 @@
 }
 .today-queue .dt-card-foot .link {
   min-height: 54px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 
 .today-readout {
@@ -352,11 +348,10 @@
   align-items: center;
   gap: 8px;
   color: var(--text-2);
-  font-weight: 640;
-  font-size: 13px;
+  font-weight: var(--weight-strong);
+  font-size: var(--size-detail);
 }
 .progress-marks {
-  --mark-open: #bddfd4;
   display: flex;
   width: 90px;
   column-gap: 2px;
@@ -365,14 +360,11 @@
 .progress-marks i {
   flex: 1;
   height: 7px;
-  background: var(--mark-open);
+  background: var(--border);
   border-radius: 3px;
 }
-[data-theme='dark'] .progress-marks {
-  --mark-open: #364645;
-}
 .today-readout .progress-marks [data-done='true'] {
-  background: var(--ink);
+  background: var(--text);
 }
 
 .today-dial {
@@ -520,7 +512,7 @@
   --brief-task-bg: #c8eddf;
   box-shadow: var(--surface-shadow);
   border: 1px solid var(--brief-edge);
-  border-radius: var(--radius);
+  border-radius: var(--radius-brief);
   overflow-wrap: anywhere;
   flex: none;
   position: relative;
@@ -579,16 +571,19 @@
   align-items: center;
 }
 .brief-heading h2 {
-  font-size: 26px;
-  letter-spacing: -1.05px;
-  font-weight: 800;
+  font-size: var(--size-phone-title);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   line-height: 1.18;
+}
+.today-desktop .brief-heading h2 {
+  font-size: var(--size-desktop-title);
 }
 .brief-count {
   margin-top: 4px;
   color: var(--accent);
-  font-size: 13px;
-  font-weight: 655;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .brief-count span {
   color: var(--brief-label);
@@ -606,17 +601,14 @@
 }
 .brief-list .brief-body {
   gap: 4px;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.24px;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   line-height: 1.36;
 }
 .brief-source {
   color: var(--brief-label);
-  font-size: 11px;
-  font-weight: 755;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 /* Phone: one item is open and the rest are single rows. */
 .brief-row {
@@ -629,7 +621,6 @@
   background: none;
   color: inherit;
   font: inherit;
-  letter-spacing: inherit;
   text-align: left;
 }
 .brief-row[aria-disabled] {
@@ -660,7 +651,7 @@
 .brief-row-note {
   flex: none;
   color: var(--brief-label);
-  font-size: 12.5px;
+  font-size: var(--size-detail);
 }
 /* The updates' one row. Its line matches the ones between items. */
 .brief-updates {
@@ -675,13 +666,13 @@
   border-top: 1px solid var(--brief-rule);
   background: none;
   color: var(--brief-label);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   text-align: left;
 }
 .brief-updates span {
   color: var(--brief-action);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .brief-updates:focus-visible {
   outline: 2px solid var(--accent);
@@ -699,7 +690,7 @@
   align-items: center;
   gap: 5px;
   color: var(--brief-label);
-  font-size: 12.5px;
+  font-size: var(--size-detail);
 }
 .question-snooze {
   display: contents;
@@ -717,11 +708,11 @@
   min-height: 44px;
   padding: 10px 13px;
   border: 1px solid var(--brief-rule);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   color: var(--brief-action);
   background: color-mix(in srgb, var(--card) 75%, transparent);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   line-height: 1.35;
   text-align: left;
   overflow-wrap: anywhere;
@@ -778,8 +769,8 @@
   color: var(--accent);
   border-top: 1px solid var(--border);
   text-align: center;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   padding: 12px 18px;
 }
 .brief-feedback [role='alert'] .brief-notice {
@@ -848,7 +839,7 @@
 }
 .brief .brief-pill {
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--size-detail);
   color: var(--brief-pill);
   background: var(--brief-pill-bg);
 }
@@ -871,12 +862,7 @@
   display: flex;
   gap: 4px 10px;
 }
-.brief[data-clear] .brief-heading h2 {
-  font-size: 18px;
-  letter-spacing: -0.6px;
-}
 .brief[data-clear] .brief-count {
-  font-size: 12px;
   margin: 0;
   gap: 4px;
 }
@@ -886,8 +872,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 570;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .today-task-meta:empty {
@@ -916,9 +902,9 @@
   padding: 18px 21px 10px;
 }
 .today-edition h2 {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.7px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
 }
 .today-edition .bf-latest {
   border: 0;
@@ -928,7 +914,7 @@
   overflow-wrap: anywhere;
 }
 .today-edition .bf-latest-label {
-  color: var(--accent);
+  color: var(--text-2);
 }
 .today-edition :is(.bf-latest-icon, .bf-cover) {
   width: 51px;
@@ -936,7 +922,4 @@
 }
 .today .today-edition {
   padding: 15px 16px 8px;
-}
-.today .today-edition h2 {
-  font-size: 18px;
 }

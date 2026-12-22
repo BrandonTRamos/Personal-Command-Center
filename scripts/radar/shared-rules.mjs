@@ -1,0 +1,80 @@
+// The look every page shares, on all ten phone pages and nine desktop pages, in Light and Dark: text sizes, weights and
+// contrast, one fill for what's chosen, and nothing scrolling sideways. The rules are in page-rules.mjs.
+import assert from 'node:assert/strict'
+import { withDemo } from './demo.mjs'
+import { chosen, contrastProblems, sidewaysProblems, textProblems, withLargerText } from './page-rules.mjs'
+
+const UNDER_MORE = ['Notes', 'House', 'Orders', 'Net worth', 'AWS']
+const PAGES = ['Today', 'Calendar', 'Tasks', 'Briefings', 'More', ...UNDER_MORE]
+const problems = new Set()
+const fills = { light: new Map(), dark: new Map() }
+
+async function openPage(page, name, phone) {
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  if (phone && UNDER_MORE.includes(name)) {
+    await nav.getByRole('button', { name: /^More/ }).click()
+    await page
+      .getByRole('navigation', { name: 'More' })
+      .getByRole('button', { name: new RegExp(name) })
+      .click()
+  } else if (name !== 'Today') await nav.getByRole('button', { name: new RegExp('^' + name) }).click()
+  // Desktop Today's title is a greeting, and the desktop week's also names its dates.
+  const words = name === 'Today' && !phone ? 'Good morning' : name
+  await page.getByRole('heading', { level: 1, name: new RegExp(`^${words}\\b`) }).waitFor()
+  if (name === 'House') {
+    const start = page.getByRole('button', { name: 'Import 27 maintenance items' })
+    if (await start.isVisible()) await start.click()
+  }
+}
+
+async function setTheme(page, theme) {
+  await page.emulateMedia({ colorScheme: theme })
+  await page.waitForFunction((want) => getComputedStyle(document.body).colorScheme === want, theme)
+}
+
+async function checkPages(open, phone, names) {
+  const [width, narrow] = phone ? [390, 375] : [1440, 900]
+  const { page } = await open({ width, theme: 'light' })
+  page.setDefaultTimeout(10_000)
+  for (const name of names) {
+    if (name === 'More' && !phone) continue
+    const add = (where, found) => found.forEach((text) => problems.add(`${name}, ${where}: ${text}`))
+    await openPage(page, name, phone)
+    add(`${width}px`, await textProblems(page))
+    for (const theme of ['light', 'dark']) {
+      await setTheme(page, theme)
+      add(`${width}px ${theme}`, await contrastProblems(page))
+      for (const { name: what, fill } of await chosen(page)) {
+        fills[theme].set(fill, [...(fills[theme].get(fill) ?? []), `${name} ${what}`])
+      }
+    }
+    await setTheme(page, 'light')
+    for (const size of [width, narrow]) {
+      await page.setViewportSize({ width: size, height: 844 })
+      add(`${size}px`, await sidewaysProblems(page))
+      add(`${size}px with larger text`, await withLargerText(page, () => sidewaysProblems(page)))
+    }
+    await page.setViewportSize({ width, height: 844 })
+  }
+  await page.close()
+}
+
+// Four tabs at once, so the check takes well under a minute.
+const halves = [PAGES.slice(0, 5), PAGES.slice(5)]
+await withDemo('current', (open) =>
+  Promise.all([true, false].flatMap((phone) => halves.map((names) => checkPages(open, phone, names)))),
+)
+
+for (const [theme, found] of Object.entries(fills)) {
+  assert.ok(found.size, 'Found no chosen view, chip or day in ' + theme)
+  if (found.size > 1) {
+    problems.add(`${theme} has ${found.size} fills for what's chosen: ${JSON.stringify([...found])}`)
+  }
+  for (const fill of found.keys()) {
+    const [r, g, b] = fill.split(',').map(Number)
+    if (g > r + 24 && g > b + 24) problems.add(`${theme}: what's chosen is green, ${fill}`)
+  }
+}
+for (const problem of problems) console.error(problem)
+assert.equal(problems.size, 0, problems.size + ' problems with the shared look, listed above')
+console.log('Shared rules passed on ten phone pages and nine desktop pages')
