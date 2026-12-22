@@ -140,7 +140,6 @@ await withDemo('current', async (open) => {
     else {
       await question.getByRole('link').last().focus()
       await page.keyboard.press('Tab')
-      const snooze = question.getByRole('button', { name: 'Snooze question' })
       assert.ok(await snooze.evaluate((el) => el === document.activeElement), 'Snooze follows the links')
       await page.keyboard.press('Tab')
       assert.ok(
