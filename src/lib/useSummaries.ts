@@ -14,6 +14,7 @@ import { useResponses } from './useDecisions'
 
 export type Brief = {
   brief: (Summary | Decision)[]
+  updates: Summary[]
   responses: ReturnType<typeof useResponses>['responses']
   doneCount: number
   cleared: Cleared | null
@@ -39,6 +40,7 @@ const useSummaryList = backendConfigured
           date: s.date,
           source: s.source,
           text: s.text,
+          kind: s.kind ?? undefined,
           completedAt: s.completedAt ?? undefined,
           createdAt: s.createdAt,
           updatedAt: s.updatedAt,

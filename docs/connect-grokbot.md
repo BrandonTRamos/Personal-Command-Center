@@ -45,6 +45,10 @@ Fewer tools are expected if the key has fewer permissions. Connected status and 
 
 During troubleshooting, a separate direct production test with a temporary read-only key passed initialization, tool discovery, and `get_today` (HTTP 200 in approximately 1.4 seconds). That temporary key was deleted. The conversation did not record a successful Grok Bot `get_today` call after the manual setup; run the check above to confirm it.
 
+## Brief items that need no action
+
+Tell each agent that adds to the brief when to use `kind: "update"` in `add_summary`: only for information that needs nothing from the user, such as "Spending is on pace for the week." Updates fold into one row under the items that need attention. Leave `kind` out when there is anything to do, decide or check, or when unsure. Agents that never send it keep working as before. If the agent doesn't offer `kind`, reconnect or refresh its tool list. Suggested wording is in [connect-grokbot.txt](connect-grokbot.txt) under "Suggested instructions".
+
 ## What went wrong during rotation and reset
 
 The original connection used a local `stdio` process. After key rotation, `get_today` returned `MCP error -32001: Request timed out`. No HTTP response or original process configuration was captured, so the cause of that timeout was **not established**.

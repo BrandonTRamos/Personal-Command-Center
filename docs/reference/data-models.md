@@ -10,6 +10,7 @@
     - booking on its open occurrence (`bookingState` to_book/booked, `booker` brandon/agent, `bookingVendorId`, `bookingBy` the agent that last changed it (unset = Brandon in the app), `bookingAt`; see Booking in `house.md`) and Service details on completed ones (`serviceBy`, `serviceVendorId`, `serviceCost`, `serviceNotes`; see `house.md`).
     - House uses the same Task IDs as Today and Tasks; its completions are retained permanently.
 - `Summary`: agent-written items in Your brief (fields in the schema above).
+  - `kind` is empty (the item needs Brandon) or `update` (it needs nothing from him; see `today.md`).
 - `Decision`: an agent question in Your brief.
   - The signed-in app can only read the model.
   - It stores the authenticated source, text, links, ordered choices (id and label), requestKey, optional requestDate (the explicit date for retry comparison), expiresAt and AppSync timestamps.

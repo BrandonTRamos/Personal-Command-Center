@@ -230,3 +230,22 @@ export function mergeCandidates(e: CalendarEvent, dayEvents: CalendarEvent[]): C
     )
     .sort((a, b) => Math.abs(a.start - e.start) - Math.abs(b.start - e.start))
 }
+
+/**
+ * What "Same as…" offers for an event shown as one across several days (`parts`, one per day): events on any of those
+ * days that it runs through, once per series. An event on one day keeps that day's candidates.
+ */
+export function mergeChoices(parts: CalendarEvent[], events: CalendarEvent[]): CalendarEvent[] {
+  if (parts.length === 1) return mergeCandidates(parts[0], events)
+  const found = new Map<string, CalendarEvent>()
+  for (const part of parts)
+    for (const other of mergeCandidates(part, events)) {
+      const key = seriesKey(other)
+      if (overlap(part, other) && !found.has(key)) found.set(key, other)
+    }
+  return [...found.values()]
+}
+
+/** A "Same as…" choice for every day: the copy that leads a merged event can differ from one day to the next. */
+export const sameRules = (parts: CalendarEvent[], other: CalendarEvent): EventLinkRule[] =>
+  [...new Set(parts.map(seriesKey))].map((a) => ({ a, b: seriesKey(other), same: true }))

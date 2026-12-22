@@ -5,7 +5,8 @@
 - `node scripts/radar/decisions.mjs` and `BROWSER=webkit node scripts/radar/decisions.mjs` check both Today layouts in demo mode, including a saved question after a reload without the feed.
 - `node scripts/radar/decision-expiry.mjs` (also with `BROWSER=webkit`) checks exact expiry, resume and All clear.
 - `node scripts/radar/brief-fold.mjs` (also with `BROWSER=webkit`) checks the phone's one open brief item: rows, keyboard, what opens next, Undo and widths, with every item open on desktop.
-- `openInBrief` and `checkOffBrief` in `scripts/radar/demo.mjs` open a folded phone item before a check uses it.
+  It also checks the folded updates row on both layouts: counts, opening, each action, All clear with updates left, and folding again when Today reopens.
+- `openInBrief`, `openUpdates` and `checkOffBrief` in `scripts/radar/demo.mjs` open a folded phone item or the updates row before a check uses it.
 - MCP request tests use an in-memory store and a controlled clock.
 - `node scripts/radar/decision-snooze.mjs` (also with `BROWSER=webkit`) checks overnight snoozing, the exact wake time and the last available option.
 - Persisted answer, dismissal and snooze tests require disposable DynamoDB Local on loopback only, a fresh disk directory and shared DB.
@@ -21,7 +22,7 @@
 - House and Net worth checks default to Chromium and use WebKit with `BROWSER=webkit`.
 - `scripts/radar/README.md` lists demo commands.
 - `scripts/radar/review.mjs` checks both engines for phone Calendar, desktop event targets and Briefings.
-- `scripts/radar/week-daytime.mjs` checks both engines for the desktop week: opening hours, bars, when it scrolls, late-arriving events and a crowded all-day row.
+- `scripts/radar/week-daytime.mjs` checks both engines for the desktop week: opening hours, bars, when it scrolls, late-arriving events, a crowded all-day row, tasks due each day, calendar switches, event details and merging a trip.
 - For Radar 08 (PR #109), see `.scratch/radar-redesign/evidence/08/README.md` for original, integrated and offline prototype comparisons, replay and device limits.
 - `phone-targets.mjs` (Today's header and day row, Tasks, Briefings and Back to More) and `07-cost-days.mjs` run alongside access and readability in both engines.
   See `scripts/radar/README.md` for commands, including `scripts/radar/08-*.mjs`.

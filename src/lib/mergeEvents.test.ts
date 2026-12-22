@@ -4,8 +4,10 @@ import { upNext } from './daySummary'
 import { toCalendarEvents } from './events'
 import {
   mergeCandidates,
+  mergeChoices,
   mergeEvents,
   pairKey,
+  sameRules,
   sameTitle,
   separateRules,
   seriesKey,
@@ -315,5 +317,55 @@ describe('events that run past midnight', () => {
     expect(mergeEvents(parts, [])).toHaveLength(4)
     const merged = mergeEvents(parts, [{ a: 'outlook:LATE', b: 'fam:other', same: true }])
     expect(merged.map((e) => e.date)).toEqual(['2026-11-14', '2026-11-15'])
+  })
+
+  describe('offer "Same as…" for every day at once', () => {
+    // Saturday 2 PM to Monday 11 AM.
+    const trip = { ...rec('me@gmail.com:trip', 'Personal', 'Camping'), startsAt: at(14, 14), endsAt: at(16, 11) }
+    const one = (id: string, calendar: string, title: string, day: number, hour: number) => ({
+      ...rec(id, calendar, title),
+      startsAt: at(day, hour),
+      endsAt: at(day, hour + 1),
+    })
+    const partsOf = (list: CalendarEvent[]) => list.filter((e) => seriesKey(e) === 'me@gmail.com:trip')
+
+    it('finds events on later days, once per series, that the event runs through', () => {
+      const list = toCalendarEvents([
+        trip,
+        one('outlook:early', 'Work', 'Before it starts', 14, 9),
+        one('outlook:hike:20261115T100000', 'Work', 'Hike', 15, 10),
+        one('outlook:hike:20261116T100000', 'Work', 'Hike', 16, 10),
+        one('me@gmail.com:gym', 'Personal', 'Same calendar', 15, 12),
+        one('fam:pack', 'Family', 'Pack up', 16, 9),
+      ])
+      expect(mergeChoices(partsOf(list), list).map((e) => [e.date, e.title])).toEqual([
+        ['2026-11-15', 'Hike'],
+        ['2026-11-16', 'Pack up'],
+      ])
+    })
+
+    it('leaves a one-day event’s choices as they were', () => {
+      expect(mergeChoices([work], [work, trash, family])).toEqual([family, trash])
+    })
+
+    it('saves a choice that holds on every day, whichever copy leads that day', () => {
+      const records = [
+        trip,
+        // Leads the merged event on its first day only.
+        { ...one('outlook:off', 'Work', 'Camping', 14, 14) },
+        { ...rec('fam:woods', 'Family', 'Woods'), startsAt: at(14, 15), endsAt: at(16, 10) },
+      ]
+      const list = mergeEvents(toCalendarEvents(records), [])
+      const parts = list.filter((e) => (e.copies ?? [e]).some((c) => c.id.startsWith('me@gmail.com:trip')))
+      expect(parts.map((e) => e.calendar)).toEqual(['Work', 'Personal', 'Personal'])
+      const [woods] = mergeChoices(parts, list)
+      expect(woods.title).toBe('Woods')
+      const merged = mergeEvents(toCalendarEvents(records), sameRules(parts, woods))
+      expect(merged.map((e) => [e.date, e.copies?.length])).toEqual([
+        ['2026-11-14', 3],
+        ['2026-11-15', 2],
+        ['2026-11-16', 2],
+      ])
+    })
   })
 })

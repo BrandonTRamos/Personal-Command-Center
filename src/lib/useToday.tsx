@@ -15,8 +15,10 @@ import { isWaiting } from './waiting'
 export type TodayProps = {
   tasks: Task[]
   events: CalendarEvent[]
+  /** The day (`YYYY-MM-DD`) to open on, today when not given. */
+  initialDay?: string
   onToggle: (id: string) => void
-  /** For Calendar, `day` (`YYYY-MM-DD`) is the day to open on. */
+  /** For Calendar and Today, `day` (`YYYY-MM-DD`) is the day to open on. */
   onNavigate: (tab: Tab, day?: string) => void
   /** `due` (`YYYY-MM-DD`) is the day being shown, when it isn't today. */
   onAdd: (due?: string) => void
@@ -38,6 +40,7 @@ export type TodayProps = {
 export function useToday({
   tasks,
   events,
+  initialDay,
   onOpen,
   onAdd,
   onToggle,
@@ -46,7 +49,7 @@ export function useToday({
   onOpenEvent,
 }: TodayProps) {
   const now = useNow()
-  const [offset, setOffset] = useDayOffset()
+  const [offset, setOffset] = useDayOffset(initialDay)
   const day = useMemo(() => shownDay(now, offset), [now, offset])
   const dayKey = toISODate(day)
   const isToday = offset === 0

@@ -435,20 +435,21 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. The radar tracks open brief items and shrinks when all are clear.',
+    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. Updates that need nothing from Brandon fold into one row on both. The radar tracks the items that need him and shrinks when none are left.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
-      'An agent calls add_summary on the MCP endpoint with its key.',
+      'An agent calls add_summary on the MCP endpoint with its key, adding kind "update" when the item needs no action.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
       'The open app gets it over its live subscription and shows it on the brief. The dial sweeps every 5.2 seconds unless Reduce Motion is on.',
       'On the phone the oldest item starts open. Finishing it opens the next, and tapping a row opens that one instead. A refresh or new item never changes which is open (foldBrief in briefFold.ts).',
-      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
+      'The heading counts what needs Brandon and the updates separately (briefForToday in briefDay.ts). The updates row starts folded each time Today opens. An item without a kind, and every question, needs him.',
+      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When nothing is left that needs Brandon, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
     ],
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts', 'src/lib/briefFold.ts'],
   },
   {
     id: 'decisions', area: 'Today', name: 'Agent questions',
-    what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Choose an answer, snooze the question or dismiss it without answering. Only the issuing key can retrieve the outcome through MCP.',
+    what: 'Your brief mixes pending questions with the other items that need Brandon, oldest first. Each question shows who asked, its choices, links and local deadline. Choose an answer, snooze the question or dismiss it without answering. Only the issuing key can retrieve the outcome through MCP.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync', 'cognito>appsync', 'appsync>decision', 'decision>dynamodb', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
@@ -537,7 +538,7 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week from 7 AM to 7 PM, opened near now, with trips and overnight events as bars on top, and the selected event and calendar filters in a separate panel. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
+    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week from 7 AM to 7 PM, opened near now, with trips and overnight events as bars on top and the tasks due each day under them. Calendar switches are in the header, a click on an event opens its details, and a click on a day\'s tasks opens Today on that day. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal, plus every subscribed holiday calendar as Holidays and contacts\' birthdays (birthday events on the primary calendar, or the older Birthdays calendar) as Birthdays.',
@@ -552,7 +553,7 @@ const FEATURES = [
       'Copy in the event details copies the displayed notes to the browser clipboard as plain text, including line breaks.',
       'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/lib/weekLayout.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/lib/weekLayout.ts', 'src/lib/weekTasks.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
   },
   {
     id: 'merge-events', area: 'Calendar', name: 'Same event, several calendars',
@@ -560,6 +561,7 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'In the app: mergeEvents joins events on the same day from different calendars that start together with similar titles, or that an EventLink row says are the same. Title from Work, then Personal, then Family.',
+      'For a trip or other bar on the desktop week, "Same as…" offers events from any of its days and applies the choice to all of them (mergeChoices and sameRules).',
       'The two buttons save an EventLink row (per pair of series, so repeats follow; each holiday and contacts\' birthday is its own series, kept from year to year; holidays are keyed by calendar and title) through AppSync; the stored events are never changed.',
     ],
     files: ['src/lib/mergeEvents.ts', 'src/lib/useEventLinks.ts', 'src/components/EventMerge.tsx', 'src/lib/calendars.ts'],

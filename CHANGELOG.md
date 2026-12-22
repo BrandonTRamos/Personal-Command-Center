@@ -7,9 +7,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-21
 
 ### Added
+- Agents can now mark a brief item as an update that needs nothing from you. Updates fold into one row at the bottom of Your brief, and the heading says how many items need you, such as “3 need you · 2 updates”. Tap Show to read them, check them off, snooze them or make one a task.
 - The AWS page now opens with anything broken in one card at the top: a failed deploy or an unhealthy instance, when it happened, and buttons to see the details or open the app. If a new deploy is already under way, it says so. When all is well, there's no card.
 - On desktop, add a task by typing one line, such as “Book dentist tomorrow 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
 - On desktop, press N to start a new task from any page.
+- The Calendar week on a computer now shows how many tasks are due each day, with today's late ones in red. Click a day's tasks to open Today on that day.
 
 ### Changed
 - Late now means the same thing everywhere. A task is late when its day has passed, or when it's due today and its time has passed. Today and Tasks show the same late count.
@@ -22,6 +24,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On the phone, Today now fits your day on one screen, with your first task in view. One line under the title gives the date, tasks due and how many are late; tap the late count to open Tasks. The greeting, the three buttons under it and the gear are gone. Settings is in More and Search.
 - Up next on the phone is a shorter card that names what comes after, such as “Then Architecture review, 3 PM”. The strip of hours is gone on the phone and desktop.
 - On the phone, the day switch now sits beside Tasks and Schedule. Use the arrows or swipe to change the day, and tap the day's name to return to today. To add a task for the day you're looking at, use + at the top.
+- Your brief says All clear once nothing needs you, even if some updates are left to read. Anything an agent doesn't mark as an update still counts as needing you, and so does every question.
 - Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
 - Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
 - Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.
@@ -29,9 +32,10 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks.
 - On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
 - Trips and overnight events in the week are now single bars across the top, with their start and end times.
+- The Calendar week on a computer now uses the full width of the page. The calendar switches are at the top, and clicking an event opens its details in a window instead of a side panel.
+- For a trip or other event over several days, "Same as…" in the Calendar week on a computer now offers events from any of its days, not just one.
 
 ### Fixed
-- A selected event in the week stays readable while the mouse is over it.
 - Search now comes before + on Notes, as it does on the other phone screens.
 - On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
 

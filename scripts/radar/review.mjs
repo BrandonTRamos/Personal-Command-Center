@@ -134,7 +134,7 @@ async function week(open) {
     const { page } = await open({ width, theme: width === 900 ? 'dark' : 'light', hasTouch: true })
     await visit(page, 'Calendar')
     const grid = page.getByRole('region', { name: 'Week' })
-    const details = page.getByRole('region', { name: 'Event details' })
+    const details = page.getByRole('dialog')
     const market = button(grid, /^Farmers market/)
     const trip = button(grid, /^Camping trip.*Fri 3\sPM – Sun 11\sAM/) // one bar over three days
     assert.equal(await button(grid, /^Camping trip/).count(), 1)
@@ -163,8 +163,8 @@ async function week(open) {
       )
       await page.touchscreen.tap(rect.x + rect.width / 2 + 20, rect.y + rect.height / 2 - 20)
       await details.getByText(title, { exact: true }).waitFor()
-      assert.equal(await event.getAttribute('aria-pressed'), 'true')
-      assert.equal(await (event === market ? trip : market).getAttribute('aria-pressed'), 'false')
+      await button(details, 'Close').click()
+      assert.equal(await details.count(), 0)
     }
     await capture(page, 'week-' + width)
     await page.close()

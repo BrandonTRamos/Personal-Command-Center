@@ -52,6 +52,8 @@ export type Summary = Timestamps & {
   date: string
   source: string
   text: string
+  /** Needs nothing from Brandon. Without it, the item needs him. */
+  kind?: 'update'
   completedAt?: string
   links?: BriefLink[]
   snoozedUntil?: string
