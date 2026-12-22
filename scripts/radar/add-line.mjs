@@ -28,13 +28,16 @@ async function adds(page) {
   await input.press('Enter')
   assert.equal(await input.inputValue(), '')
   assert.ok(await focused(input))
-  await button(list, 'Edit Book dentist').click()
-  const sheet = page.getByRole('dialog')
-  assert.equal(await field(sheet, 'Due').inputValue(), '2026-12-12')
-  assert.equal(await field(sheet, 'Time').inputValue(), '15:00')
-  assert.equal(await field(sheet, 'Category').inputValue(), 'Health')
+  await button(list, /^Book dentist/).click()
+  // Beside the list when it fits, otherwise the sheet.
+  const wide = page.viewportSize().width >= 1200
+  const details = page.getByRole(wide ? 'region' : 'dialog', { name: 'Task details' })
+  assert.equal(await field(details, 'Due').inputValue(), '2026-12-12')
+  assert.equal(await field(details, 'Time').inputValue(), '15:00')
+  assert.equal(await field(details, 'Category').inputValue(), 'Health')
   await page.keyboard.press('Escape')
-  await sheet.waitFor({ state: 'hidden' })
+  await details.waitFor({ state: 'hidden' })
+  const sheet = page.getByRole('dialog')
 
   // Only recognised parts: nothing to add.
   await input.fill('tomorrow 3pm')
@@ -51,7 +54,7 @@ async function adds(page) {
   await input.pressSequentially(' Night Lights')
   assert.deepEqual(await marks(page), [])
   await input.press('Enter')
-  await visible(button(list, 'Edit Read Friday Night Lights'))
+  await visible(button(list, /^Read Friday Night Lights/))
   await input.pressSequentially('Read Friday')
   await input.press('Backspace')
   await input.press('Backspace')
@@ -77,7 +80,7 @@ async function adds(page) {
   await button(form, 'More options').click()
   await field(sheet, 'Title').fill('Book dentist again')
   await button(sheet, 'Add task').click()
-  await visible(button(list, 'Edit Book dentist again'))
+  await visible(button(list, /^Book dentist again/))
   assert.equal(await input.inputValue(), '')
 }
 
@@ -111,13 +114,13 @@ async function addedBy(page) {
   const inbox = page.getByRole('checkbox', { name: /^Inbox agent/ })
   await inbox.uncheck()
   await visible(button(page, /^Added by: \d of \d$/))
-  assert.equal(await button(list, 'Edit Reply to inbox flags').count(), 0)
+  assert.equal(await button(list, /^Reply to inbox flags/).count(), 0)
   await page.screenshot({ path: `${output}/${engine}-added-by-${page.viewportSize().width}.png` })
   await page.keyboard.press('Escape')
   await inbox.waitFor({ state: 'hidden' })
   await button(page, /^Added by: /).click()
   await button(page, 'Show all').click()
-  await visible(button(list, 'Edit Reply to inbox flags'))
+  await visible(button(list, /^Reply to inbox flags/))
   await page.locator('h1').click()
   await inbox.waitFor({ state: 'hidden' })
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 // Open sheets, newest last. Escape closes only the top one (e.g. the delete prompt over a task sheet).
 const open: (() => void)[] = []
@@ -15,7 +15,8 @@ export function useEscape(onClose: () => void) {
   useEffect(() => {
     latest.current = onClose
   })
-  useEffect(() => {
+  // Listening by the time the sheet can be seen, so an early Escape isn't lost.
+  useLayoutEffect(() => {
     const close = () => latest.current()
     if (!open.length) document.addEventListener('keydown', onKeyDown)
     open.push(close)

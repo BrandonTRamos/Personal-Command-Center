@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode, SubmitEventHandler } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type SubmitEventHandler } from 'react'
 import { useSheet } from '../lib/useSheet'
 
 type Props = {
@@ -10,6 +10,28 @@ type Props = {
   role?: 'dialog' | 'alertdialog'
   onSubmit?: SubmitEventHandler<HTMLFormElement>
   noValidate?: boolean
+  /** Sits in the page beside its list instead of over it. Switching keeps what's typed. */
+  panel?: boolean
+}
+
+/** Moves focus into a panel that opens beside a list, and back to where it came from when the panel closes. */
+function usePanelFocus(panel: boolean) {
+  const root = useRef<HTMLDivElement>(null)
+  // Fixed when it opens, so resizing the window never moves focus.
+  const [opensBeside] = useState(panel)
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!opensBeside || !el) return
+    const from = document.activeElement
+    el.querySelector<HTMLElement>('.sheet')?.focus({ preventScroll: true })
+    return () => {
+      if (!el.contains(document.activeElement)) return
+      // A row that moved to another group is a new element with the same id.
+      const back = from?.isConnected ? from : from?.id ? document.getElementById(from.id) : null
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true })
+    }
+  }, [opensBeside])
+  return root
 }
 
 /** Keep the same dialog, backdrop and swipe behavior for sheets with and without a form. */
@@ -22,17 +44,24 @@ export function Sheet({
   role = 'dialog',
   onSubmit,
   noValidate,
+  panel = false,
 }: Props) {
+  const root = usePanelFocus(panel)
   const dialog = {
     ref: useSheet(onClose),
     className: className ? `sheet ${className}` : 'sheet',
-    role,
-    'aria-modal': true,
+    role: panel ? 'region' : role,
+    'aria-modal': panel ? undefined : true,
+    tabIndex: panel ? -1 : undefined,
     'aria-label': label,
     onClick: (event: MouseEvent) => event.stopPropagation(),
   }
   return (
-    <div className={backdropClassName ? `sheet-backdrop ${backdropClassName}` : 'sheet-backdrop'} onClick={onClose}>
+    <div
+      ref={root}
+      className={panel ? 'sheet-panel' : backdropClassName ? `sheet-backdrop ${backdropClassName}` : 'sheet-backdrop'}
+      onClick={panel ? undefined : onClose}
+    >
       {onSubmit ? (
         <form {...dialog} onSubmit={onSubmit} noValidate={noValidate}>
           {children}

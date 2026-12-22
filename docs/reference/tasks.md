@@ -12,6 +12,9 @@
   Low has a quiet outlined label; Normal shows nothing.
 - The one-line add on desktop (`src/desktop/AddLine.tsx`) owns its input state so typing leaves the list alone.
 - The Add task sheet (`src/components/AddTaskSheet.tsx`) and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
+- Desktop rows show the title, then one line: High or Low, who it's waiting on, category, the first line of the notes (`rowNote`, or an agent's short note without any) and "from" the agent that added it. The due date is on the right.
+  Repeat, reminder and when it was added are only in the details.
+- Desktop row buttons (later, waiting, delete) show on hover and keyboard focus, and always on screens without hover.
 - See `src/screens/Tasks.tsx` and `src/desktop/TasksDesktop.tsx` for headers and tabs.
   The phone’s floating `+` appears only when the header `+` scrolls away (`.fab` sticky inside the scroll area, `useInView` in `src/lib/useInView.ts`).
 - Desktop `src/components/TaskSearch.tsx` filters live.
@@ -26,6 +29,17 @@
   Phone hides zeroes.
   Hide completed counts until all history loads.
   See `src/screens/tasks.css` and `src/desktop/desktop.css` for styling.
+
+### Details beside the list
+
+- Selecting a task on desktop Tasks opens `TaskDetailSheet` beside the list at 1200px and wider (`useFitsPanel` in `src/lib/useIsDesktop.ts`). Narrower windows and other pages get the usual sheet, and House Jobs always open their own.
+- It's one component either way: `panel` on `Sheet` changes only the frame, so resizing the window keeps what's typed.
+- Cancel, the X, Escape or selecting another task drops unsaved edits without asking, as in the sheet.
+- The sheet closes after Save, Mark done or Skip. The panel stays on its task: Save reads "Saved", and Mark not done takes a completion back. It closes when the task is deleted or Tasks is left.
+- When the task changes from the list, `followTask` in `src/lib/taskDraft.ts` gives untouched fields the new values and keeps edited ones, so a later Save can't put an old date back.
+- The panel doesn't depend on the tab, search or Added by, so it stays open when its row is filtered out.
+- Opening moves focus into the panel, and closing returns it to the row.
+- Its height allows for the page header, one line or two below 1340px (`.sheet-panel .sheet` in `src/desktop/desktop.css`), so Save is in view when it opens. `task-details.mjs` checks this.
 
 ### Filters and completed tasks
 
@@ -61,7 +75,7 @@
 - See `groupOf` in `src/lib/tasks.ts`.
   On Sunday the weekend ahead is the next one.
   Card counts reflect filtering.
-- Phone Upcoming’s Move to today (`.overdue-rescue`) uses swipe’s `onReschedule` (`moveTask`) for visible tasks due before today only.
+- Move to today (`.overdue-rescue`, on the Late heading in Upcoming, phone and desktop) uses `onReschedule` (`moveTask`) for visible tasks due before today only. Both share `useMoveToToday` and `MovedToTodayUndo`.
   Tasks already due today (past their time) stay in Late.
   Exclude Booked Jobs to preserve appointments and avoid the clearing prompt.
   Hide if none qualify (`movableOverdueTasks` in `src/lib/tasks.ts`).
@@ -91,8 +105,8 @@
 - Notes: one "Notes" field per task (add sheet, task sheet), stored in `Task.description`.
 - `Task.notes` is a House Job's own notes (its instructions are `description`); `taskNotes` (`src/lib/tasks.ts`) shows a Job's row with both, instructions first.
 - Not to be confused with `note`, the short agent-set line under a title ("3 emails")
-- Only rows with notes get `src/components/TaskNotes.tsx` on Today and desktop Tasks.
-  Phone Tasks shows a mark instead and opens notes with the task.
+- Only rows with notes get `src/components/TaskNotes.tsx` on Today.
+  Phone Tasks shows a mark and desktop Tasks the first line. Both open notes with the task.
 
 ### Rows and reordering
 
@@ -105,7 +119,6 @@
   Desktop uses checkboxes.
 - Swipe left uses `oneDayLater` in `src/lib/tasks.ts` (tomorrow at earliest, otherwise due date + 1).
 - Desktop has no swipe, so open rows on Today and Tasks get a calendar-arrow button that does the same (`src/components/LaterButton.tsx`; on Today it follows the day shown and moves a waiting task's follow-up, as the swipe does).
-- `src/desktop/TasksDesktop.tsx` puts metadata under titles to leave room for actions.
 - Drag to reorder (phone, Today's task card and the Tasks tab's Upcoming groups): touch and hold a row (400 ms, without moving) and it lifts; drag it up or down and the others slide out of the way; let go to drop.
 - Only within its list (Late, Today, Tomorrow, …), not while a filter chip other than All is on, not on Waiting or Completed.
 - The new order is saved as `Task.sortOrder` (0, 1, 2, … top to bottom; only changed rows are written, via `reorder` in `useTasks`) and `sortTasks` puts arranged tasks first in that order, then the rest (new ones, ones moved from another day) in the usual order, so Today, Tasks and desktop all show the same order.

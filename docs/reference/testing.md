@@ -37,6 +37,7 @@
 - `node scripts/radar/rail.mjs` (and with `BROWSER=webkit`) checks the desktop rail from 900 to 1440px in Light and Dark: names, counts and dots, their contrast, a short window, and every page fitting beside it.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
 - `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
+- `node scripts/radar/task-details.mjs` (and with `BROWSER=webkit`) checks desktop Tasks' rows, row buttons, Move to today and the details beside the list or as a sheet, by mouse and keyboard, at 1000 and 1440px in Light and Dark, plus a 1200px screen without hover.
 
 ## Vitest coverage
 
