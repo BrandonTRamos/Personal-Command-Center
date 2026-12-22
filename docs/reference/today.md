@@ -15,14 +15,14 @@
   - At 1440×900 with the demo data the first task is in view without scrolling (`scripts/radar/today.mjs` checks it).
 - At 390×844 with three things that need Brandon, the first two tasks fit above the tab bar (`scripts/radar/today.mjs` checks it), with about 64px to spare.
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
-  - One opens that note's sheet; several open Notes, where they carry a "New findings" or "New answer" pill.
+  - One opens that note's sheet; several open Notes, where they say "New findings" or "New answer" in green words.
   - Opening a note's sheet writes `researchSeenAt` = that latest time (`markSeen` in `useNotes`, only that field; once per note and time, so an offline failure isn't retried in a loop), so the pill goes on every device; newer research brings it back.
   - `useNotes` runs once in `App.tsx` and is passed to Today, Notes and the desktop layout
 - Up next is one line with no card on both layouts (`src/components/UpNext.tsx`), at least 44px tall: a dot in the calendar's colour (split between the first two calendars for a merged event), the event on now ("Standup ends in 4 min") or next today ("Sprint planning in 10 min"), and at the right what follows ("Camping trip at 3 PM"; `startsAfter` in `src/lib/daySummary.ts`). Tap for its details.
   - With nothing after it, the right side is the event's own time, calendar and place (`upNextMeta`).
   - Its accessible name also says "Now" or "Up next" and the start time.
   - Long names are cut with an ellipsis, the following event's first. The countdown and the following time are never cut.
-  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its right and opens the call directly (`linkAttrs`). What follows then takes a second line (`data-has-join`).
+  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its right and opens the call directly (`linkAttrs`). It's drawn 38px tall with a 44px target. What follows then takes a second line (`data-has-join`).
     It is the line's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`).
   - With nothing left: "Nothing else today" and tomorrow's first event, "Standup tomorrow, 9:30 AM" (`upNext`, `countdown` in `src/lib/daySummary.ts`). Enlarged text can move tomorrow's event to a second line.
 - Your brief (`src/components/BriefParts.tsx`) is the one bold panel: radar green in Light and Dark, using only the `--radar-…` tokens, also for focus rings, Undo, Snooze choices and saving messages. The fixed feedback bar below the page keeps the page's colours.
@@ -41,7 +41,7 @@
     - Tapping a row opens it, closes the last one and any Snooze choices, and scrolls it into view if needed. The open item can't be folded by itself (`aria-expanded` with `aria-disabled`).
     - A folded question has no answer controls, so it can't send anything. Its saving state and expiry carry on in `useDecisions.ts`, and feedback shows in the shared area.
   - Undo stays at the bottom of the panel for eight seconds after the last action.
-  - Questions (`BriefQuestion` in `BriefParts.tsx`) show the agent and local deadline on one line, the question, and its answers in full and in order, all looking the same. Reference links, Dismiss and Snooze follow as text buttons.
+  - Questions (`BriefQuestion` in `BriefParts.tsx`) show the agent and local deadline on one line, the question, and its answers in full and in order, all looking the same. Reference links, Snooze and Dismiss follow as text buttons, in that order.
     - `briefForToday` mixes pending questions with the summaries that need Brandon, oldest first.
     - A question counts once as open, with no check-off or Make task.
     - The inline Snooze picker on both layouts offers only the ordinary times strictly before expiry (`snoozeOptions` in `briefActions.ts`).

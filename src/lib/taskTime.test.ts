@@ -5,6 +5,7 @@ import {
   pastDueTime,
   reminderFields,
   reminderLabel,
+  reminderParts,
   reminderMoment,
   reminderOf,
   timeFields,
@@ -47,6 +48,12 @@ describe('reminders', () => {
     expect(reminderFields({ kind: 'before', minutes: 30 }, false)).toEqual({ remindBefore: null, remindAt: null })
     expect(reminderLabel({ remindAt: '16:30' })).toBe('At 4:30 PM')
     expect(reminderLabel({})).toBe('')
+  })
+
+  it('splits a reminder into what only a screen reader hears and what a row shows', () => {
+    expect(reminderParts({ remindAt: '16:30' })).toEqual({ heard: 'At', shown: '4:30 PM' })
+    expect(reminderParts({ remindBefore: 15 })).toEqual({ heard: '', shown: '15 min before' })
+    expect(reminderParts({})).toBeNull()
   })
 
   it('works out when the reminder is due, crossing into the day before', () => {

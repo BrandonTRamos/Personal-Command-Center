@@ -80,6 +80,10 @@
   opacity: 0.6;
 }
 
+.note-filters {
+  width: 100%;
+  max-width: 520px;
+}
 .note-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

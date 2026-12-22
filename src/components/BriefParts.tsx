@@ -295,14 +295,14 @@ function BriefQuestion({
             </div>
             <div className="brief-quiet">
               <BriefLinks links={question.links} />
-              <button type="button" disabled={disabled} onClick={() => respond(question, { action: 'dismiss' })}>
-                Dismiss
-              </button>
               <QuestionSnooze
                 deadline={deadline}
                 disabled={disabled}
                 onSnooze={(snoozedUntil) => respond(question, { action: 'snooze', snoozedUntil })}
               />
+              <button type="button" disabled={disabled} onClick={() => respond(question, { action: 'dismiss' })}>
+                Dismiss
+              </button>
             </div>
             {readOnly && (
               <span className="brief-status" role="status">
@@ -318,6 +318,47 @@ function BriefQuestion({
         )}
       </article>
     </li>
+  )
+}
+
+/** When to snooze an item until, with Cancel last. */
+function SnoozeChoices({
+  label,
+  options,
+  disabled,
+  onSnooze,
+  onCancel,
+}: {
+  label: string
+  options: ReturnType<typeof snoozeOptions>
+  disabled?: boolean
+  onSnooze: (until: string) => void
+  onCancel: () => void
+}) {
+  return (
+    <div className="brief-choices" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.label}
+          type="button"
+          className="brief-pill"
+          disabled={disabled}
+          aria-label={o.label}
+          onClick={() => onSnooze(o.until.toISOString())}
+        >
+          {o.shortLabel}
+        </button>
+      ))}
+      <button
+        type="button"
+        className="brief-pill brief-pill-close"
+        aria-label="Cancel snooze"
+        disabled={disabled}
+        onClick={onCancel}
+      >
+        <CloseIcon size={16} />
+      </button>
+    </div>
   )
 }
 
@@ -361,30 +402,13 @@ function QuestionSnooze({
         Snooze
       </button>
       {open && (
-        <div className="brief-choices" role="group" aria-label="Snooze until">
-          {options.map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              className="brief-pill"
-              data-choice="snooze"
-              disabled={disabled}
-              aria-label={o.label}
-              onClick={() => onSnooze(o.until.toISOString())}
-            >
-              {o.shortLabel}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="brief-pill brief-pill-close"
-            aria-label="Cancel snooze"
-            disabled={disabled}
-            onClick={close}
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
+        <SnoozeChoices
+          label="Snooze until"
+          options={options}
+          disabled={disabled}
+          onSnooze={onSnooze}
+          onCancel={close}
+        />
       )}
     </div>
   )
@@ -434,27 +458,12 @@ function BriefInlineActions({
   return (
     <div className="brief-actions">
       {snoozing ? (
-        <div className="brief-choices" role="group" aria-label={`Snooze: ${item.text}`}>
-          {snoozeOptions(now).map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              className="brief-pill"
-              aria-label={o.label}
-              onClick={() => onSnooze(o.until.toISOString())}
-            >
-              {o.shortLabel}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="brief-pill brief-pill-close"
-            aria-label="Cancel snooze"
-            onClick={() => onSnoozing(false)}
-          >
-            <CloseIcon size={16} />
-          </button>
-        </div>
+        <SnoozeChoices
+          label={`Snooze: ${item.text}`}
+          options={snoozeOptions(now)}
+          onSnooze={onSnooze}
+          onCancel={() => onSnoozing(false)}
+        />
       ) : (
         <>
           <BriefLinks links={item.links} />

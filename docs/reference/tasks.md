@@ -50,7 +50,7 @@
 
 ### Filters and completed tasks
 
-- Phone `.task-filters` is single-select.
+- The phone's filter chips (`src/components/FilterChips.tsx`) are single-select.
   Offer High only for High tasks, plus sorted categories in that tab.
   Hide when no choices remain.
   See `taskFilterChips`, `matchesTaskFilter`, `sameTaskFilter`, `TaskQuickFilter` in `src/lib/tasks.ts`.
@@ -121,8 +121,8 @@
 
 - What's at the right of a phone row: `TaskDueTag` in `src/components/TaskDueTag.tsx`.
   - a late task always says how late it is, in red words;
-  - an open task that isn't late shows when it's due (`rowDue` in `src/lib/tasks.ts`): only the time under Today and Tomorrow, where the day is read out but not drawn, and the day and time further ahead. An agent's note stands for the day, so then only the time shows;
-  - a waiting task shows when to follow up (`FollowUpDate` in `src/components/TaskDueTag.tsx`).
+  - an open task that isn't late shows when it's due (`rowDue` in `src/lib/tasks.ts`): only the time under Today and Tomorrow, where the day is read out but not drawn, and the day and time further ahead. An agent's note stands for the day, so then only the time shows, and a note that says no more than that ("Tonight" on a task due today at 6 PM) leaves the details and is read out with the time (`detailNote`);
+  - a waiting task shows nothing there. Its details end with the day to follow up ("Follow up Mon, Oct 26"), which is never shortened.
 - Phone rows have no buttons.
   Tap opens the task sheet, which must support completion without swiping.
   Swipe right completes.

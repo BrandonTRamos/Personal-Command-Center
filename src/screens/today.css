@@ -207,6 +207,12 @@ button.upnext:hover .upnext-title {
     transform 120ms ease,
     filter 120ms ease;
 }
+/* 38px drawn, 44px to press. */
+.upnext-join::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
 /* Phone order in one column, or two side by side where both fit. */
 .today-columns,
 .today-column {
@@ -731,7 +737,7 @@ button.upnext:hover .upnext-title {
 .brief-pill-close {
   padding-inline: 0;
 }
-/* A question's links, Dismiss and Snooze: words only, their first one in line with the text above. */
+/* A question's links, Snooze and Dismiss: words only, their first one in line with the text above. */
 .brief-quiet {
   display: flex;
   flex-wrap: wrap;
@@ -763,6 +769,7 @@ button.upnext:hover .upnext-title {
 }
 .question-snooze .brief-choices {
   display: flex;
+  order: 1; /* Under the row, so opening them doesn't move Dismiss. */
   flex: 1 0 100%;
   flex-wrap: wrap;
   gap: 8px;

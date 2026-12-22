@@ -103,7 +103,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     - list rows show "Until 2 AM" or "All day" instead of "12 AM" (`listTime` in `timeline.ts`),
     - automatic merging compares later days' parts by the minute they really started,
     - a merged event spans the earliest start to the latest end of its copies (each day's part and label from that whole span, `spanPart`; title, place and notes still by calendar priority),
-    - desktop Today's Schedule lists each day's part (a whole day in the middle is a bar at the top), and the desktop week draws one bar,
+    - desktop Today's Schedule lists each day's part (a whole day in the middle is named beside the Schedule heading), and the desktop week draws one bar,
     - and the rest of an earlier day's event (`carriedOver`) doesn't pull the phone timeline's opening spot back to midnight.
   - Push reminders use the stored rows, so they go out once.
 - Work Outlook calendar: read from its published .ics link in the Amplify secret `OUTLOOK_ICS_URL` (setup: `docs/connect-outlook-calendar.txt`).

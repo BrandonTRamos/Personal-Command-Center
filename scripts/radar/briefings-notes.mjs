@@ -126,7 +126,7 @@ async function board(open, records, width, theme) {
   const cards = page.getByRole('article')
   const filters = page.getByRole('group', { name: 'Filter notes' })
   const strip = await filters.boundingBox()
-  if (width < 900) assert.deepEqual([strip.x, strip.width], [0, width], 'the phone strip scrolls edge to edge')
+  assert.equal(strip.width, width >= 900 ? 520 : width - 36, 'one switch, not a strip that scrolls')
   assert.ok(
     await filters.evaluate((el) => {
       const last = el.lastElementChild.getBoundingClientRect()

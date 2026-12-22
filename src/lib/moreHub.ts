@@ -11,7 +11,7 @@ import type { PushState } from './pushRegistration'
 import { awsWords, lateOrdersWords } from './railCounts'
 
 /** What a status means: something new, something late or failed, or Out of date. */
-export type HubTone = 'new' | 'late' | 'outOfDate'
+type HubTone = 'new' | 'late' | 'outOfDate'
 /** One row on More. `status` is what's waiting, in words. Anything else worth saying is in `description`. */
 export type HubSummary = { description: string; status: { words: string; tone: HubTone } | null }
 

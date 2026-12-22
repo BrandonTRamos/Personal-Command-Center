@@ -132,10 +132,9 @@ async function phoneTasks(page, radar) {
   const first = button(page, /^Reply to inbox/)
   const groceries = button(page, /^Order groceries/)
   if (radar) {
-    // A due time stands at the right of its row, with the agent's note in the details.
-    assert.match(await groceries.innerText(), /Tonight/)
-    assert.doesNotMatch(await groceries.innerText(), /6 PM/)
-    const at = await page.getByText('6 PM', { exact: true }).boundingBox()
+    // A due time stands at the right of its row. "Tonight" says no more, so it's only read out.
+    assert.doesNotMatch(await groceries.innerText(), /Tonight|6 PM/)
+    const at = await page.getByText('Tonight · 6 PM').boundingBox()
     assert.ok(at.x + at.width > 340, '6 PM is at the right')
   }
   await swipe(groceries, 0, -200)
@@ -150,6 +149,10 @@ async function phoneTasks(page, radar) {
   await click(page, 'All tasks')
   await click(page, /^Waiting/)
   const fence = button(page, /^Get quote for fence/)
+  if (radar) {
+    const followUp = fence.getByText('Follow up tomorrow', { exact: true })
+    assert.ok(await followUp.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the follow-up day shows in full')
+  }
   await fence.click()
   assert.equal(await field(dialog(page), 'Follow up').inputValue(), '2026-12-12')
   assert.equal(await field(dialog(page), 'Due').inputValue(), '')

@@ -8,12 +8,11 @@ import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat } from '../lib/repeat'
 import { draftOf, editForm, followForm, openForm, savedForm, savingForm, type TaskDraft } from '../lib/taskDraft'
-import { addedByLabel, skipNext } from '../lib/tasks'
+import { addedByLabel, PRIORITIES, skipNext } from '../lib/tasks'
 import { Sheet, SaveActions } from './Sheet'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
 import { CloseIcon } from './Icons'
-import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 import { WaitingFields } from './WaitingSheet'
 
@@ -166,7 +165,12 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       )}
       <div className="field-label">
         Priority
-        <PriorityPicker value={priority} onChange={(value) => edit({ priority: value })} />
+        <ViewSwitch
+          label="Priority"
+          options={PRIORITIES}
+          value={priority}
+          onChange={(value) => edit({ priority: value })}
+        />
       </div>
       <CategoryField
         id="task"

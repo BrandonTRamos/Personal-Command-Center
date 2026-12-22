@@ -4,11 +4,12 @@ import { toISODate } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { checkRepeat, stateFor } from '../lib/repeat'
 import { Sheet } from './Sheet'
+import { PRIORITIES } from '../lib/tasks'
 import { type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
-import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
+import { ViewSwitch } from './ViewSwitch'
 
 type Props = {
   onAdd: (task: NewTask) => void
@@ -93,7 +94,7 @@ export function AddTaskSheet({ onAdd, onClose, categories, due: startDue, dateFi
       <RepeatField id="add-task" state={repeat} onChange={setRepeat} anchor={anchor} check={repeatCheck} />
       <div className="field-label">
         Priority
-        <PriorityPicker value={priority} onChange={setPriority} />
+        <ViewSwitch label="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
       </div>
       <CategoryField id="add-task" value={category} onChange={setCategory} suggestions={categories} />
       <div className="sheet-actions">

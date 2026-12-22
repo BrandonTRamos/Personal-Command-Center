@@ -10,7 +10,7 @@ type Props = {
   /** Draws the Back arrow beside the title. */
   onBack?: () => void
   backLabel?: string
-  /** Up to three 44px buttons: the page's own, then Search, then the page's own with + last. */
+  /** Up to three 44px buttons (four on Calendar away from today): the page's own, Search, then the page's own with + last. */
   children?: ReactNode
   /** The header stays put while the page scrolls, so it needs no slim title bar. */
   pinned?: boolean

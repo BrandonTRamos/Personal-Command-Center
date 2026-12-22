@@ -25,6 +25,13 @@ async function meetingPill(page) {
   assert.equal((await join.innerText()).trim(), 'Join Zoom')
   const size = await box(join)
   assert.ok(size.width >= 106 && size.width <= 120 && size.height === 38, `Join is ${size.width}x${size.height}`)
+  const missed = await join.evaluate((el) => {
+    el.scrollIntoView({ block: 'center' })
+    const { x, y, width, height } = el.getBoundingClientRect()
+    const hits = (dy) => el.contains(document.elementFromPoint(x + width / 2, y + height / 2 + dy))
+    return [-21.5, 0, 21.5].filter((dy) => !hits(dy))
+  })
+  assert.deepEqual(missed, [], 'Join takes a tap anywhere in 44px')
 }
 
 async function phoneLayout(open) {

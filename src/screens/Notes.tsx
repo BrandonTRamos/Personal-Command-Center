@@ -1,4 +1,3 @@
-import { FilterChips } from '../components/FilterChips'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import './notes.css'
 import { flushSync } from 'react-dom'
@@ -37,6 +36,7 @@ import { useNow } from '../lib/now'
 import { useNoteColumns } from '../lib/useNoteColumns'
 import type { NoteFields, NotesApi } from '../lib/useNotes'
 import { SearchButton } from '../components/SearchButton'
+import { ViewSwitch } from '../components/ViewSwitch'
 
 type Props = {
   api: NotesApi
@@ -185,18 +185,16 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         </form>
 
         {chips.length > 0 && (
-          <FilterChips
+          <ViewSwitch
             label="Filter notes"
-            onPick={(id) => setFilter(id === filter ? 'all' : id)}
-            chips={chips.map((chip) => ({
-              id: chip.id,
-              label: (
-                <>
-                  {chip.highlight && filter !== chip.id && <span className="new-dot" aria-hidden="true" />}
-                  {chip.label} {chip.count}
-                </>
-              ),
-              on: filter === chip.id,
+            className="note-filters"
+            value={filter}
+            onChange={(id) => setFilter(id === filter ? 'all' : id)}
+            options={chips.map((chip) => ({
+              value: chip.id,
+              label: chip.label,
+              count: chip.count,
+              extra: chip.highlight && filter !== chip.id && <span className="new-dot" aria-hidden="true" />,
             }))}
           />
         )}

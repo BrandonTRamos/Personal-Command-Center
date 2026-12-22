@@ -354,8 +354,7 @@ button.ev:hover {
   padding: 6px 0;
   gap: 1px;
 }
-.tb-row .row-open > span,
-.tb-row .row-open .row-sub {
+.tb-row .row-open > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -365,11 +364,6 @@ button.ev:hover {
 }
 .tb-row .row-open:hover > span:first-child {
   text-decoration: underline;
-}
-.row-sub {
-  font-size: var(--size-detail);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
 }
 .tb-row .check {
   width: 20px;
