@@ -198,6 +198,10 @@
   - Each Markdown line under `docs/reference/` must fit within 1,000 Unicode code points, excluding line endings.
   - The check reports every oversized reference line.
 - `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
+- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`) and `docs/mockups/` out of what agents read by default. Change them together.
+  - `.rgignore` is for `rg` searches and also skips the lockfile.
+  - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
+- `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
 - See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Demo setup appears in `.scratch/radar-redesign/evidence/05/README.md`.
