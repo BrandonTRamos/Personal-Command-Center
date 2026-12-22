@@ -7,7 +7,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 ## Overview and amounts
 
 - What Brandon owns minus what's owed.
-- Phone: Back to More and Search share a slim row (`.nw-top-bar`) above the title, so the title row has room for its three 44px buttons (6px apart) without "Net worth" wrapping at 375px.
+- Phone header: Search, Import from Fidelity and +. Hide amounts is in the figure's card, level with its label, so the 44px total fits on one line at 375px.
 - See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for card contents and responsive order.
   Import stays available even without Accounts.
   The total is 44px on both layouts (`--size-total`). The period switch shows `PERIODS[].shortLabel` and announces `label`.
@@ -21,7 +21,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
   Omit the delta for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan).
 - Amounts show cents only when there are some (`formatMoney`), and totals keep theirs, so the figure, tiles and subtotals always add up exactly.
 - Dollar amounts appear only on this page: not on Today, in search results or in notifications
-- Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button beside `+` swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("▲ •••• (+1.5%) · since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
+- Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button (beside the total on the phone, beside `+` in the desktop header) swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("▲ •••• (+1.5%) · since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
   - the Assets and Debts tiles, subtotals, row Balances and their 1-month changes ("•••• (1M)" in muted ink, read out as "1-month change hidden"),
   - the chart's gridline labels (`chartGeometry(…, { hidden })`) and readout (`pointLabel(…, hidden)`), and in the Account sheet the current Balance, the "This replaces…" hints and the Balance history.
 - The line, the Kind bar and its percentages, names, dates and Out of date marks stay, and a hidden figure isn't red when negative.

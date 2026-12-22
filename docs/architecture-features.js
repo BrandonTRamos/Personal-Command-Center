@@ -313,7 +313,7 @@ const FEATURES = [
     what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button in phone headers outside the full-screen AWS dialog, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'Search precedes Add task on Today and Tasks, and New note on Notes. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
+      'Search precedes Add task on Today and Tasks, and New note on Notes. It precedes New order on Orders and Import from Fidelity on Net worth. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
       'prepareSearch needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next matching occurrence or latest matching past occurrence) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
@@ -336,7 +336,7 @@ const FEATURES = [
   // Net worth
   {
     id: 'net-worth', area: 'Net worth', name: 'Accounts and today\'s Net worth',
-    what: 'The Radar card shows what you own minus what you owe, its change, a chart with 3M / 1Y / All below it, Assets, Debts and the debt ratio. Asset mix shows the share and subtotal of each Asset Kind, after Accounts on the phone and under the figure on desktop. Hide amounts masks these subtotals too. Accounts are grouped by Kind. Each row shows its balance with the last month\'s change under it ("+$2,180 (1M)", green when good news: an asset up or a debt paid down; none for out-of-date or closed accounts; dots under Hide amounts). The header has Import from Fidelity, Hide amounts and + side by side (on the phone, Back to More and Search sit on a slim row above). + adds an Account (name, Kind, where it\'s held, an optional first Balance); tapping one opens its sheet to record a Balance or rename it, change its Kind (it says first that the whole history moves) or where it\'s held. Dollar amounts show only on this page. Phone: More > Net worth; desktop: Net worth in the sidebar.',
+    what: 'The Radar card shows what you own minus what you owe, its change, a chart with 3M / 1Y / All below it, Assets, Debts and the debt ratio. Asset mix shows the share and subtotal of each Asset Kind, after Accounts on the phone and under the figure on desktop. Hide amounts masks these subtotals too. Accounts are grouped by Kind. Each row shows its balance with the last month\'s change under it ("+$2,180 (1M)", green when good news: an asset up or a debt paid down; none for out-of-date or closed accounts; dots under Hide amounts). The header has Import from Fidelity, Hide amounts and + side by side on desktop. On the phone it has Back, Search, Import from Fidelity and +, and Hide amounts sits beside the total. + adds an Account (name, Kind, where it\'s held, an optional first Balance); tapping one opens its sheet to record a Balance or rename it, change its Kind (it says first that the whole history moves) or where it\'s held. Dollar amounts show only on this page. Phone: More > Net worth; desktop: Net worth in the sidebar.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'The page keeps live lists of NetWorthAccount and NetWorthBalance rows (useNetWorth, started with the lazy-loaded page), saved on the device for a quick start and cleared at sign-out. netWorthRows.ts (pure, shared with the MCP function) reads the rows and saves a Balance (create or update, then the other if another device changed that day\'s row); a new Account\'s first Balance is saved once the Account has.',
@@ -431,7 +431,7 @@ const FEATURES = [
   },
   {
     id: 'net-worth-hide', area: 'Net worth', name: 'Hide amounts',
-    what: 'An eye button beside + in the page\'s header swaps every dollar figure for dots, so the page can be opened on a shared screen: the figure, the change line\'s amount, Assets and Debts, every subtotal and Balance, the chart\'s scale and readout, and an Account\'s current Balance and history. The line, the bar and its percentages, names, dates and Out of date marks stay. The choice is kept on that device; the page opens showing amounts unless they were last hidden.',
+    what: 'An eye button (beside the total on the phone, beside + in the desktop header) swaps every dollar figure for dots, so the page can be opened on a shared screen: the figure, the change line\'s amount, Assets and Debts, every subtotal and Balance, the chart\'s scale and readout, and an Account\'s current Balance and history. The line, the bar and its percentages, names, dates and Out of date marks stay. The choice is kept on that device; the page opens showing amounts unless they were last hidden.',
     edges: [],
     extra: ['pwa'],
     flow: [
@@ -773,10 +773,10 @@ const FEATURES = [
   },
   {
     id: 'look', area: 'Platform', name: 'Look & feel',
-    what: 'Radar launch screen while data loads; System / Light / Dark theme per device (Settings > Appearance); native-style phone chrome (floating frosted tab bar, compact title on scroll, sheets that slide up and close with a swipe down).',
+    what: 'Radar launch screen while data loads; System / Light / Dark theme per device (Settings > Appearance); native-style phone chrome (floating frosted tab bar, one title position on every page, compact title on scroll, sheets that slide up and close with a swipe down).',
     edges: [], extra: ['pwa', 'hosting'],
     flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.', 'The launch screen goes once tasks, brief and events are showing: at least 0.6 s, no pause when all came from the saved copy, at most 5 s (splashTiming.ts).', 'Sheet handles Escape, backdrop clicks and swiping down on the phone through useSheet and sheetDrag.ts.'],
-    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/components/Sheet.tsx', 'src/lib/useSheet.ts', 'src/AppLayout.tsx', 'src/index.css'],
+    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/PhoneHeader.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/components/Sheet.tsx', 'src/lib/useSheet.ts', 'src/AppLayout.tsx', 'src/index.css'],
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',

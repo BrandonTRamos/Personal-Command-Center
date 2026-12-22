@@ -1,7 +1,7 @@
 import { ViewSwitch } from '../components/ViewSwitch'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import '../aws.css'
-import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
+import { ArrowUpRightIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
 import { AppSheet } from '../components/AppSheet'
 import { InstanceSheet, InstanceState, InstanceHealth } from '../components/InstanceSheet'
 import {
@@ -37,6 +37,7 @@ import {
   type ProjectOption,
 } from '../lib/aws'
 import { awsProblems, problemActions, problemText, type AwsTarget } from '../lib/awsProblems'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import { ago } from '../lib/events'
 import { useNow } from '../lib/now'
@@ -75,17 +76,10 @@ export function AwsScreen({ desktop = false, onClose }: { desktop?: boolean; onC
   return (
     <div className="reader aws" role="dialog" aria-modal="true" aria-label="AWS">
       {onClose && <EscapeCloses onClose={onClose} />}
-      <header className="aws-toolbar">
-        <button type="button" className="link-btn" aria-label="Back" onClick={onClose}>
-          <ChevronLeftIcon size={18} /> Back
-        </button>
+      <PhoneHeader title="AWS" summary="Every region" onBack={onClose} backLabel="Back" pinned>
         <RefreshButton api={api} />
-      </header>
+      </PhoneHeader>
       <div className="aws-scroll">
-        <div className="stack-6">
-          <h1 className="title">AWS</h1>
-          <div className="muted-13">Every region</div>
-        </div>
         {problems}
         <Costs api={api} asRow />
         <Apps api={api} onOpen={openApp} />

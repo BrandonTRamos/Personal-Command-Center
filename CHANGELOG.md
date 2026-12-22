@@ -17,6 +17,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Today on the phone now shows a task's repeat and reminder in words, its agent and the agent's short note. A small mark shows that a task has notes, and tapping the task opens them; the separate notes button is gone there.
 - Tasks on the computer now shows repeats and reminders in the list.
 - On the phone's Waiting tab, the day to follow up is at the right, where other tasks have their date.
+- On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last.
+- On the phone, Hide amounts on Net worth moved from the header to beside the total.
 
 ### Fixed
 - The House page no longer slides a hair sideways on the phone.

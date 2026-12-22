@@ -102,7 +102,8 @@ function inspect({ kind, sizes, weights, root }) {
         visible(el) && !/\bdays?\b(?! view)|month/i.test(words) && el.querySelector(':scope > button[aria-pressed]')
       )
     })
-    return rows.map((el) => {
+    const scrolled = [...document.querySelectorAll('*')].map((el) => [el, el.scrollTop, el.scrollLeft])
+    const found = rows.map((el) => {
       const buttons = [...el.querySelectorAll(':scope > button[aria-pressed]')]
       const track = rgba(getComputedStyle(el).backgroundColor)
       const look = (button) => {
@@ -137,6 +138,12 @@ function inspect({ kind, sizes, weights, root }) {
         small,
       }
     })
+    // Pressing scrolled things into view. Leave the page as it was for the next rule.
+    for (const [el, top, left] of scrolled) {
+      if (el.scrollTop !== top) el.scrollTop = top
+      if (el.scrollLeft !== left) el.scrollLeft = left
+    }
+    return found
   }
 
   if (kind === 'details') {
@@ -201,6 +208,48 @@ export const contrastProblems = (page, root) => read(page, 'contrast', root)
 
 /** Anything that makes the page scroll sideways or runs past its edge. */
 export const sidewaysProblems = (page, root) => read(page, 'sideways', root)
+
+/** What's wrong with a phone page's header: where its title starts, the title's lines, and its buttons. */
+export const headerProblems = (page, top) =>
+  page.evaluate((expected) => {
+    const title = document.querySelector('[aria-modal="true"] h1') ?? document.querySelector('.app h1')
+    const header = title.closest('header')
+    if (!header) return ['The title is not in a header']
+    const problems = []
+    const start = title.getBoundingClientRect().top
+    if (Math.abs(start - expected) > 0.5) problems.push(`the title starts at ${start}px, not ${expected}px`)
+    const lines = (node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return [...range.getClientRects()].filter((r) => r.width > 1)
+    }
+    if (new Set(lines(title).map((r) => Math.round(r.top))).size > 1) problems.push('the title wraps')
+    // Links inside the summary, such as Today's late count, sit with the words.
+    const words = title.parentElement
+    const buttons = [...header.querySelectorAll('button')]
+    const name = (el) => el.getAttribute('aria-label') ?? el.innerText.trim()
+    for (const button of buttons) {
+      const box = button.getBoundingClientRect()
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      // The target may reach past the drawn shape, so press its middle and each side.
+      const missed = [
+        [0, 0],
+        [-21, 0],
+        [21, 0],
+        [0, -21],
+        [0, 21],
+      ].some(([dx, dy]) => !button.contains(document.elementFromPoint(x + dx, y + dy)))
+      if (missed && !button.disabled) problems.push(`${name(button)} is smaller than 44px`)
+      if (words.contains(button)) continue
+      if (
+        lines(words).some((r) => r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom)
+      )
+        problems.push(`the title or summary runs beneath ${name(button)}`)
+    }
+    const add = buttons.findIndex((b) => /^(Add|New) /.test(name(b)))
+    if (add !== -1 && add !== buttons.length - 1) problems.push('+ is not last')
+    return problems
+  }, top)
 
 /** The chosen view, chips and days on the page, each with its fill. */
 export const chosen = (page, root) => read(page, 'selected', root)

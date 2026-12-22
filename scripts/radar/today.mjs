@@ -282,7 +282,8 @@ async function responsive(open) {
     if (phone) {
       const views = page.getByRole('group', { name: 'Day view' })
       const schedule = button(views, /^Schedule/)
-      assert.equal(await schedule.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px')
+      // A clear border only: the switch's track shows through it, never the browser's own button edge.
+      assert.equal(await schedule.evaluate((el) => getComputedStyle(el).borderTopColor), 'rgba(0, 0, 0, 0)')
       await schedule.focus()
       await page.keyboard.press('Enter')
       assert.equal(await schedule.getAttribute('aria-pressed'), 'true')

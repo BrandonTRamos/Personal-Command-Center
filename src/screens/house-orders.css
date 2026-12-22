@@ -1,20 +1,11 @@
 /* Radar destination headers, shared only by House and Orders. */
-.destination-back,
 .destination-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
 }
-.destination-back {
-  margin: -12px 0 9px;
-}
-.destination-back .more-back {
-  padding: 0;
-  margin: 0 0 0 -4px;
-  font-size: var(--size-detail);
-}
-.destination-header {
+.screen:is(.house, .orders) .phone-head {
   margin-bottom: 17px;
 }
 .destination-header h1 {
@@ -29,12 +20,6 @@
   color: var(--text-2);
   margin-top: 4px;
   font-weight: var(--weight-text);
-}
-.destination-header .icon-btn {
-  border: 0;
-  background: var(--ink);
-  color: var(--on-ink);
-  box-shadow: var(--action-shadow);
 }
 @media (min-width: 900px) {
   .destination-header {

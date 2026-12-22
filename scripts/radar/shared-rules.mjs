@@ -1,5 +1,7 @@
 // The look every page shares, on all ten phone pages and nine desktop pages, in Light and Dark: text sizes, weights and
-// contrast, one switch, one filter chip, one fill for what's chosen, plain row details, and nothing scrolling sideways. The rules are in page-rules.mjs.
+// contrast, one switch, one filter chip, one fill for what's chosen, plain row details, and nothing scrolling sideways.
+// On the phone it also checks where every title starts, with and without a safe area, and the header's buttons.
+// Settings and a task's details are checked too. The rules are in page-rules.mjs.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 import {
@@ -7,6 +9,7 @@ import {
   contrastProblems,
   controls,
   detailProblems,
+  headerProblems,
   sidewaysProblems,
   textProblems,
   withLargerText,
@@ -48,7 +51,7 @@ async function checkControls(page, where, add, root) {
   }
 }
 
-/** The sheets with the most switches: Settings, and a new and an open task with their waiting and repeat fields. */
+/** The sheets with the most switches: Settings, and a task with its waiting, repeat and priority fields. */
 async function checkSheets(open, width) {
   const { page } = await open({ width, theme: 'light' })
   page.setDefaultTimeout(10_000)
@@ -82,6 +85,21 @@ async function checkSheets(open, width) {
   await page.close()
 }
 
+/** The title starts 28px down, or 8px below the safe area when that's lower. Only Chromium can pretend to have one. */
+async function checkHeader(page, add) {
+  add('header', await headerProblems(page, 28))
+  if (process.env.BROWSER === 'webkit') return
+  const cdp = await page.context().newCDPSession(page)
+  for (const [inset, top] of [
+    [59, 67],
+    [0, 28],
+  ]) {
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset } })
+    add(`header with a ${inset}px safe area`, await headerProblems(page, top))
+  }
+  await cdp.detach()
+}
+
 async function checkPages(open, phone, names) {
   const [width, narrow] = phone ? [390, 375] : [1440, 900]
   const { page } = await open({ width, theme: 'light' })
@@ -105,6 +123,7 @@ async function checkPages(open, phone, names) {
     for (const size of [width, narrow]) {
       await page.setViewportSize({ width: size, height: 844 })
       add(`${size}px`, await sidewaysProblems(page))
+      if (phone) await checkHeader(page, (where, found) => add(`${size}px ${where}`, found))
       add(`${size}px with larger text`, await withLargerText(page, () => sidewaysProblems(page)))
     }
     await page.setViewportSize({ width, height: 844 })

@@ -7,7 +7,6 @@ import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
 import { FidelityReviewSheet } from '../components/FidelityReviewSheet'
 import {
   CalendarIcon,
-  ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
   EyeIcon,
@@ -21,7 +20,7 @@ import {
   UploadIcon,
 } from '../components/Icons'
 import { Money } from '../components/Money'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { NetWorthChart } from '../components/NetWorthChart'
 import { NetWorthStartDateSheet } from '../components/NetWorthStartDateSheet'
 import type { Account, Balance, NewTask, Task } from '../data/types'
@@ -52,7 +51,6 @@ import {
 import { DEFAULT_PERIOD, heroChange, netWorthChange, netWorthChart, PERIODS, type Period } from '../lib/netWorthChart'
 import { chartEmptyMessage, startDateLabel } from '../lib/netWorthSettings'
 import { useNow } from '../lib/now'
-import { useInView } from '../lib/useInView'
 import { useNetWorth } from '../lib/useNetWorth'
 import { accountLink } from '../lib/fidelityLinks'
 import { SearchButton } from '../components/SearchButton'
@@ -69,7 +67,6 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
   const api = useNetWorth()
   const today = toISODate(useNow())
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [editing, setEditing] = useState<{ id: string | null } | null>(null)
   const editAccount = editing?.id ? api.accounts.find((a) => a.id === editing.id) : undefined
   const [deleting, setDeleting] = useState<Account | null>(null)
@@ -151,80 +148,73 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
     })
   }
 
+  const importButton = (api.ready || count > 0) && (
+    <>
+      <button
+        type="button"
+        className="icon-btn outline"
+        aria-label="Import from Fidelity"
+        title="Import from Fidelity"
+        onClick={() => fileInput.current?.click()}
+      >
+        <UploadIcon size={18} />
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".csv,text/csv"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        data-testid="fidelity-file"
+        onChange={(e) => void pickFile(e)}
+      />
+    </>
+  )
+  const hideButton = count > 0 && (
+    <button
+      type="button"
+      className="icon-btn outline"
+      data-active={hidden || undefined}
+      aria-label={toggleLabel(hidden)}
+      title={toggleLabel(hidden)}
+      onClick={toggleHidden}
+    >
+      {hidden ? <EyeIcon /> : <EyeOffIcon />}
+    </button>
+  )
+  const addButton = (
+    <button type="button" className="icon-btn solid" aria-label="New account" onClick={() => setEditing({ id: null })}>
+      <PlusIcon />
+      {desktop && 'New account'}
+    </button>
+  )
+
   return (
     <>
-      {!desktop && <NavTitle title="Net worth" shown={!titleInView} />}
       <div className={desktop ? 'dt-content net-worth net-worth-desktop' : 'screen stack-18 net-worth'}>
-        {!desktop && (
-          <div className="nw-top-bar">
-            {onBack ? (
-              <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-                <ChevronLeftIcon size={20} />
-                More
-              </button>
-            ) : (
-              <span />
-            )}
+        {desktop ? (
+          <header className="dt-head">
+            <div className="stack-6">
+              <h1 className="title">Net worth</h1>
+              <div className="muted-13">{summary}</div>
+            </div>
+            <div className="nw-head-actions">
+              {importButton}
+              {hideButton}
+              {addButton}
+            </div>
+          </header>
+        ) : (
+          <PhoneHeader title="Net worth" summary={summary} onBack={onBack}>
             <SearchButton />
-          </div>
+            {importButton}
+            {addButton}
+          </PhoneHeader>
         )}
-        <header className={desktop ? 'dt-head' : 'screen-head'}>
-          <div className="stack-6">
-            <h1 ref={titleRef} className="title">
-              Net worth
-            </h1>
-            <div className="muted-13">{summary}</div>
-          </div>
-          <div className="nw-head-actions">
-            {(api.ready || count > 0) && (
-              <>
-                <button
-                  type="button"
-                  className="icon-btn outline"
-                  aria-label="Import from Fidelity"
-                  title="Import from Fidelity"
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <UploadIcon size={18} />
-                </button>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept=".csv,text/csv"
-                  className="sr-only"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  data-testid="fidelity-file"
-                  onChange={(e) => void pickFile(e)}
-                />
-              </>
-            )}
-            {count > 0 && (
-              <button
-                type="button"
-                className="icon-btn outline"
-                data-active={hidden || undefined}
-                aria-label={toggleLabel(hidden)}
-                title={toggleLabel(hidden)}
-                onClick={toggleHidden}
-              >
-                {hidden ? <EyeIcon /> : <EyeOffIcon />}
-              </button>
-            )}
-            <button
-              type="button"
-              className="icon-btn solid"
-              aria-label="New account"
-              onClick={() => setEditing({ id: null })}
-            >
-              <PlusIcon />
-              {desktop && 'New account'}
-            </button>
-          </div>
-          <span className="sr-only" role="status">
-            {announced}
-          </span>
-        </header>
+        <span className="sr-only" role="status">
+          {announced}
+        </span>
 
         {api.ready && count === 0 && (
           <div className="empty nw-empty">
@@ -244,7 +234,10 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
             <div className="nw-overview">
               <section className="card nw-figure" aria-label="Net worth today">
                 <div className="nw-hero-header">
-                  <span className="nw-kicker">Total net worth</span>
+                  <div className="nw-figure-label">
+                    <span className="nw-kicker">Total net worth</span>
+                    {!desktop && hideButton}
+                  </div>
                   <strong className="nw-figure-amount" data-negative={!hidden && day.netWorth < 0}>
                     <Money amount={day.netWorth} hidden={hidden} />
                   </strong>

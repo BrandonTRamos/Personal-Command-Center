@@ -537,15 +537,6 @@ button.more-util-row:focus-visible {
 .more-sync-status[data-tone='error'] {
   color: var(--danger);
 }
-.screen:has(.more-back) {
-  padding-top: max(28px, calc(env(safe-area-inset-top) + 14px));
-}
-.more-back {
-  align-self: flex-start;
-  gap: 2px;
-  min-height: 44px;
-  margin: -12px 0 8px -6px;
-}
 
 /* Order status tokens (shared by More's order dots and Orders). */
 [data-order-status] {
@@ -638,10 +629,57 @@ button.more-util-row:focus-visible {
 .stack-22 {
   gap: 22px;
 }
-.screen-head {
+/* The title row on every phone page (components/PhoneHeader.tsx). The screen's padding puts the title 28px down. */
+.phone-head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: flex-start;
+  flex: none;
+  gap: 8px;
+}
+/* At least its longest word, so enlarged text sends the buttons to a row of their own. */
+.phone-head-words {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+.phone-head .title {
+  line-height: 1.2;
+}
+.phone-head-summary {
+  color: var(--text-2);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
+  line-height: 1.43;
+  text-wrap: balance;
+}
+/* Centred on the title and a one-line summary, and staying there when the summary wraps. */
+.phone-head-back,
+.phone-head-actions {
+  margin-top: 6px;
+}
+.phone-head:not(:has(.phone-head-summary)) :is(.phone-head-back, .phone-head-actions) {
+  margin-top: -4px;
+}
+.phone-head-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: -16px -6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--link);
+}
+/* Inside the target, which reaches almost to the screen's edge. */
+.phone-head-back:focus-visible {
+  outline-offset: -5px;
+}
+.phone-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .pair {
   display: flex;
@@ -1458,12 +1496,6 @@ textarea.field {
   border-color: var(--danger);
   color: var(--danger);
 }
-.screen-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 .clear-done {
   flex: none;
 }
@@ -1713,11 +1745,6 @@ textarea.field {
   justify-content: flex-end;
   background: var(--swipe-later);
 }
-.screen-top-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 /* ---------- Links inside text ---------- */
 
@@ -1821,16 +1848,6 @@ textarea.field {
 }
 .bf-library {
   gap: 9px;
-  padding-top: max(18px, calc(env(safe-area-inset-top) + 8px));
-}
-.bf-library .screen-head {
-  flex-wrap: wrap;
-  align-items: center;
-}
-.bf-library .muted-13 {
-  order: 1;
-  width: 100%;
-  font-weight: var(--weight-text);
 }
 .bf-feed {
   display: grid;
@@ -2560,33 +2577,24 @@ textarea.field {
   overflow-y: auto;
   margin-inline: -8px;
   padding-inline: 8px;
-  border-top: max(20px, calc(env(safe-area-inset-top) + 8px)) solid var(--bg);
+  border-top: max(28px, calc(env(safe-area-inset-top) + 8px)) solid var(--bg);
   display: flex;
   flex-direction: column;
   gap: 6px;
   background: var(--bg);
 }
-.cal-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin-bottom: 7px;
-}
-.cal-month {
-  margin-top: 3px;
-  font-size: var(--size-detail);
-  color: var(--text-2);
-  font-weight: var(--weight-strong);
-}
-.cal-actions {
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-}
-.cal-actions .icon-ghost:hover {
+.cal-head .phone-head .icon-ghost:hover {
   background: var(--chip);
   color: var(--link);
+}
+.cal-head .phone-head {
+  margin-bottom: 7px;
+}
+.cal-head .phone-head-actions {
+  gap: 0;
+}
+.cal-head .phone-head .icon-ghost {
+  flex: none;
 }
 .cal-today {
   min-height: 44px;

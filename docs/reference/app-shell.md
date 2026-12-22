@@ -56,7 +56,14 @@
   - A page not opened on this device yet has no count.
 - The wide rail takes 112px more than the icon rail, so breakpoints for desktop page layouts must allow for it.
 - The decorative brand sweeps every 5.2 seconds unless Reduce Motion is on.
-- Each screen's large title gives way to a slim frosted bar with the screen's name once it scrolls away (`src/components/NavTitle.tsx` + `useInView`; it sits in `.main`, outside the scroll area).
+- One header draws the title row on every phone page (`src/components/PhoneHeader.tsx`, `.phone-head`): Back on pages under More, the title, one summary line, then up to three 44px buttons.
+  - Buttons go in this order: the page's own, Search, then the page's own with + last.
+  - The title starts 28px down, or 8px below the safe area when that's lower. `.screen` sets it; Calendar's pinned header and the full-screen AWS page repeat the same value.
+  - Back is an arrow beside the title, named "Back to More" ("Back" on AWS). There is no separate Back row.
+  - The title stays on one line at 375px. The summary wraps under it, never beneath the buttons. When enlarged text leaves too little room, the buttons move to a row of their own.
+  - `pinned` is for a header that never scrolls away (Calendar and AWS), so it has no slim bar.
+  - Desktop pages keep their own headers.
+- Each phone screen's large title gives way to a slim frosted bar with the screen's name once it scrolls away (`src/components/NavTitle.tsx` + `useInView`; `PhoneHeader` renders it, positioned against `.main` so it doesn't scroll).
 - Radar sheets share a blurred backdrop, a 90dvh height limit, 20px titles and scroll clearance for sticky actions.
 - On the phone they slide up with a grabber and close with a swipe down.
 - Desktop centres them at 450px (560px for wide forms).

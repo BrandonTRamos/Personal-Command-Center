@@ -4,11 +4,10 @@ import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { ChevronRightIcon, PlusIcon } from '../components/Icons'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { headerDate } from '../lib/dates'
 import { dayPhrase, dayProgress, eventsOn, tasksOn } from '../lib/dayView'
-import { useInView } from '../lib/useInView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
 import { ReorderList } from '../components/ReorderList'
@@ -44,7 +43,6 @@ export function Today(props: TodayProps) {
     undoDone,
     later,
   } = useToday(props)
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const dayEvents = useMemo(() => eventsOn(allEvents, day, now), [allEvents, day, now])
   const list = useMemo(() => sortTasks(tasksOn(tasks, day, now)), [tasks, day, now])
   const [section, setSection] = useState<'Tasks' | 'Schedule'>('Tasks')
@@ -55,12 +53,9 @@ export function Today(props: TodayProps) {
 
   return (
     <div className="screen stack-22 today">
-      <NavTitle title="Today" shown={!titleInView} />
-      <header className="screen-top">
-        <div>
-          <h1 ref={titleRef} className="title">
-            Today
-          </h1>
+      <PhoneHeader
+        title="Today"
+        summary={
           <div className="today-line">
             <span>{headerDate(now)}</span>
             {due && <span>{due}</span>}
@@ -72,14 +67,13 @@ export function Today(props: TodayProps) {
               </span>
             )}
           </div>
-        </div>
-        <div className="screen-top-actions">
-          <SearchButton />
-          <button type="button" className="icon-btn today-add" aria-label={addLabel} onClick={addTask}>
-            <PlusIcon size={19} />
-          </button>
-        </div>
-      </header>
+        }
+      >
+        <SearchButton />
+        <button type="button" className="icon-btn solid" aria-label={addLabel} onClick={addTask}>
+          <PlusIcon />
+        </button>
+      </PhoneHeader>
 
       <UpNext events={allEvents} now={now} onOpen={setOpenEvent} compact />
 
