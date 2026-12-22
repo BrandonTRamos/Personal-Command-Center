@@ -1,6 +1,6 @@
 // The same fictional day, controls and outcomes on both sides of the redesign.
 import assert from 'node:assert/strict'
-import { checkOffBrief, openInBrief, withDemo } from './demo.mjs'
+import { checkOffBrief, openInBrief, openUpdates, withDemo } from './demo.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
@@ -40,7 +40,8 @@ async function briefActions(page, phone, current) {
       .click()
     await button(actions, 'For an hour').waitFor()
   }
-  if (rows) assert.equal(await card.locator('.brief-row').count(), 5)
+  if (rows) assert.equal(await card.locator('.brief-row').count(), 3)
+  else await openUpdates(card)
   assert.equal(await checks(page).count(), rows ? 1 : 4)
   assert.doesNotMatch(await card.innerText(), /Evening Edition|Renew car registration/)
   assert.equal(await card.getByRole('link').count(), rows ? 0 : current ? 4 : 2)
@@ -78,10 +79,9 @@ async function briefActions(page, phone, current) {
     if (!rows) assert.equal(await checks(page).count(), left)
     assert.match(await card.innerText(), new RegExp(4 - left + ' done', 'i'))
   }
-  if (current) assert.match(await card.textContent(), /1 (thing needs you|open)/)
+  if (current) assert.match(await card.textContent(), /1 needs you/)
   else assert.match(await card.innerText(), /all clear/i)
   await undo(page).click()
-  if (rows) await openInBrief(card.getByRole('listitem').filter({ hasNot: card.getByRole('article') }))
   assert.equal(await checks(page).count(), 1)
   await snooze()
   await button(actions, 'Until tomorrow morning (8 AM)').click()

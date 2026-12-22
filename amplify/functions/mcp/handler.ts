@@ -193,7 +193,7 @@ const store: Store = {
           filter: briefDayFilter(date),
           limit: PAGE_SIZE,
           nextToken,
-          selectionSet: ['id', 'date', 'source', 'text', 'completedAt', 'snoozedUntil', 'taskId'],
+          selectionSet: ['id', 'date', 'source', 'text', 'kind', 'completedAt', 'snoozedUntil', 'taskId'],
         }),
       ),
       list((nextToken) =>
@@ -247,6 +247,7 @@ const store: Store = {
           id: s.id,
           text: s.text,
           source: s.source,
+          ...(s.kind && { kind: s.kind }),
           ...(s.snoozedUntil && s.snoozedUntil > now ? { snoozedUntil: s.snoozedUntil } : {}),
         })),
       completedSummaries: summaries
@@ -255,6 +256,7 @@ const store: Store = {
           id: s.id,
           text: s.text,
           source: s.source,
+          ...(s.kind && { kind: s.kind }),
           completedAt: s.completedAt!,
           ...(s.taskId ? { movedToTask: true } : {}),
         })),
