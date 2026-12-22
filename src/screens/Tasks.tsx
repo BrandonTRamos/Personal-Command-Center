@@ -9,7 +9,7 @@ import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
 import { TaskCounts } from '../components/TaskCounts'
@@ -108,7 +108,6 @@ export function Tasks({
     setQuickFilter(null)
   }
   const [addRef, addInView] = useInView<HTMLButtonElement>()
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const now = useNow(),
     showDone = filter === 'done',
     today = toISODate(now)
@@ -140,23 +139,12 @@ export function Tasks({
 
   return (
     <div className="screen tasks-screen">
-      <NavTitle title="Tasks" shown={!titleInView} />
-      <header className="screen-head">
-        <div className="stack-6">
-          <h1 ref={titleRef} className="title">
-            Tasks
-          </h1>
-          <div className="muted-13">
-            <TaskCounts open={open.length} late={late} waiting={waiting.length} />
-          </div>
-        </div>
-        <div className="screen-top-actions">
-          <SearchButton />
-          <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
-            <PlusIcon />
-          </button>
-        </div>
-      </header>
+      <PhoneHeader title="Tasks" summary={<TaskCounts open={open.length} late={late} waiting={waiting.length} />}>
+        <SearchButton />
+        <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
+          <PlusIcon />
+        </button>
+      </PhoneHeader>
 
       <div onClickCapture={onClickCapture} className="segmented three task-tabs" role="group" aria-label="Filter">
         <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>

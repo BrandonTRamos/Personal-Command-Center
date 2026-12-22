@@ -5,12 +5,8 @@
   flex-direction: column;
   gap: 13px;
 }
-.tasks-screen .screen-head {
-  align-items: center;
+.tasks-screen .phone-head {
   margin-bottom: 5px;
-}
-.tasks-screen .screen-top-actions {
-  gap: 4px;
 }
 .tasks-screen .task-filters {
   margin-inline: 0;

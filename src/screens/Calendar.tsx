@@ -39,6 +39,7 @@ import {
   nowPercent,
   scrollTarget,
 } from '../lib/timeline'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { SearchButton } from '../components/SearchButton'
 
 type Props = {
@@ -76,7 +77,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
   }
   const syncControl = useSyncNow(sync)
   const screenRef = useRef<HTMLDivElement>(null),
-    headRef = useRef<HTMLElement>(null),
+    headRef = useRef<HTMLDivElement>(null),
     gridRef = useRef<HTMLDivElement>(null),
     nowRef = useRef<HTMLDivElement>(null)
   const [nowDir, setNowDir] = useState<'up' | 'down' | null>(null)
@@ -192,39 +193,31 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
 
   return (
     <div ref={screenRef} className="screen cal-screen">
-      <header ref={headRef} className="cal-head">
-        <div className="cal-top">
-          <div>
-            <h1 className="title">Calendar</h1>
-            <div className="cal-month">
-              {monthLong(selected)} {selected.getFullYear()}
-            </div>
-          </div>
-          <div className="cal-actions">
-            {!isToday && (
-              <button type="button" className="cal-today" onClick={() => select(now)}>
-                Today
-              </button>
-            )}
-            <button
-              type="button"
-              className="icon-ghost"
-              aria-label="Previous week"
-              onClick={() => select(addDays(selected, -7))}
-            >
-              <ChevronLeftIcon size={18} />
+      <div ref={headRef} className="cal-head">
+        <PhoneHeader title="Calendar" summary={`${monthLong(selected)} ${selected.getFullYear()}`} pinned>
+          {!isToday && (
+            <button type="button" className="cal-today" onClick={() => select(now)}>
+              Today
             </button>
-            <button
-              type="button"
-              className="icon-ghost"
-              aria-label="Next week"
-              onClick={() => select(addDays(selected, 7))}
-            >
-              <ChevronRightIcon size={18} />
-            </button>
-            <SearchButton />
-          </div>
-        </div>
+          )}
+          <button
+            type="button"
+            className="icon-ghost"
+            aria-label="Previous week"
+            onClick={() => select(addDays(selected, -7))}
+          >
+            <ChevronLeftIcon size={18} />
+          </button>
+          <button
+            type="button"
+            className="icon-ghost"
+            aria-label="Next week"
+            onClick={() => select(addDays(selected, 7))}
+          >
+            <ChevronRightIcon size={18} />
+          </button>
+          <SearchButton />
+        </PhoneHeader>
 
         <div className="cal-panel">
           <div className="cal-day">
@@ -335,7 +328,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
             </div>
           )}
         </div>
-      </header>
+      </div>
 
       <DaySwipe onStep={(dir) => select(addDays(selected, dir))}>
         <div ref={gridRef} className="cal-grid" style={{ height: HOURS.length * HOUR }}>

@@ -1,8 +1,16 @@
 // The look every page shares, on all ten phone pages and nine desktop pages, in Light and Dark: text sizes, weights and
-// contrast, one fill for what's chosen, and nothing scrolling sideways. The rules are in page-rules.mjs.
+// contrast, one fill for what's chosen, and nothing scrolling sideways. On the phone it also checks where every title
+// starts, with and without a safe area, and the header's buttons. The rules are in page-rules.mjs.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
-import { chosen, contrastProblems, sidewaysProblems, textProblems, withLargerText } from './page-rules.mjs'
+import {
+  chosen,
+  contrastProblems,
+  headerProblems,
+  sidewaysProblems,
+  textProblems,
+  withLargerText,
+} from './page-rules.mjs'
 
 const UNDER_MORE = ['Notes', 'House', 'Orders', 'Net worth', 'AWS']
 const PAGES = ['Today', 'Calendar', 'Tasks', 'Briefings', 'More', ...UNDER_MORE]
@@ -32,6 +40,21 @@ async function setTheme(page, theme) {
   await page.waitForFunction((want) => getComputedStyle(document.body).colorScheme === want, theme)
 }
 
+/** The title starts 28px down, or 8px below the safe area when that's lower. Only Chromium can pretend to have one. */
+async function checkHeader(page, add) {
+  add('header', await headerProblems(page, 28))
+  if (process.env.BROWSER === 'webkit') return
+  const cdp = await page.context().newCDPSession(page)
+  for (const [inset, top] of [
+    [59, 67],
+    [0, 28],
+  ]) {
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset } })
+    add(`header with a ${inset}px safe area`, await headerProblems(page, top))
+  }
+  await cdp.detach()
+}
+
 async function checkPages(open, phone, names) {
   const [width, narrow] = phone ? [390, 375] : [1440, 900]
   const { page } = await open({ width, theme: 'light' })
@@ -52,6 +75,7 @@ async function checkPages(open, phone, names) {
     for (const size of [width, narrow]) {
       await page.setViewportSize({ width: size, height: 844 })
       add(`${size}px`, await sidewaysProblems(page))
+      if (phone) await checkHeader(page, (where, found) => add(`${size}px ${where}`, found))
       add(`${size}px with larger text`, await withLargerText(page, () => sidewaysProblems(page)))
     }
     await page.setViewportSize({ width, height: 844 })

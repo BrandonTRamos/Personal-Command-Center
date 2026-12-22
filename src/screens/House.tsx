@@ -21,11 +21,10 @@ import {
 } from '../lib/maintenance'
 import { missingJobs } from '../lib/maintenanceSeed'
 import { futureAgenda, maintenanceFilterChips, historyMonths, type MaintenanceFilter } from '../lib/houseView'
-import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
-import { NavTitle } from '../components/NavTitle'
-import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { PhoneHeader } from '../components/PhoneHeader'
+import { ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
 import { MaintenanceAgenda } from '../components/MaintenanceAgenda'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
@@ -78,7 +77,6 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState(false)
   const { value: justDone, remember: setJustDone, forget: forgetJustDone } = useUndoWindow<Task>()
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The Home view's fact sheet: 'new' to add one, else the fact being edited; and the fact waiting on Remove's confirmation.
   const [editingFact, setEditingFact] = useState<HomeFact | 'new' | null>(null)
   const [removingFact, setRemovingFact] = useState<HomeFact | null>(null)
@@ -139,20 +137,16 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
 
   return (
     <>
-      {!desktop && <NavTitle title="House" shown={!titleInView} />}
       <div className={desktop ? 'house house-desktop' : 'screen house'}>
-        {!desktop && onBack && (
-          <div className="destination-back">
-            <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-              <ChevronLeftIcon size={20} />
-              More
-            </button>
+        {desktop ? (
+          <header className="house-header destination-header">
+            <h1>House</h1>
+          </header>
+        ) : (
+          <PhoneHeader title="House" onBack={onBack}>
             <SearchButton />
-          </div>
+          </PhoneHeader>
         )}
-        <header className="house-header destination-header">
-          <h1 ref={titleRef}>House</h1>
-        </header>
         <div className="house-feed">
           {!groups.length ? (
             <section className="house-import">

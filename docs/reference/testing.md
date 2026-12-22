@@ -52,6 +52,7 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
 - `node scripts/radar/shared-rules.mjs` (and with `BROWSER=webkit`) checks the look every page shares, on all ten phone pages and nine desktop pages, in about 10 seconds.
+  On the phone that includes where each title starts, with and without a safe area (Chromium only), one-line titles, and 44px header buttons and Back.
   - It checks text sizes, weights, letter spacing and capitals, 4.5:1 contrast in Light and Dark, and one fill that isn't green for chosen views, chips and days.
   - Nothing may scroll sideways at 375, 390, 900 and 1440px, also with text 25% larger.
   - The rules are in `scripts/radar/page-rules.mjs` and work on any page or open sheet. It isn't required on pull requests yet.

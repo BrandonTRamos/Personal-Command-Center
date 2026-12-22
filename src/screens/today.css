@@ -33,15 +33,6 @@
   font: inherit;
   font-weight: var(--weight-strong);
 }
-.today .screen-top-actions {
-  gap: 4px;
-}
-.today .today-add {
-  border: 0;
-  background: var(--ink);
-  color: var(--on-ink);
-  box-shadow: var(--action-shadow);
-}
 .today .stat-chip {
   min-height: 44px;
   font-size: var(--size-detail);

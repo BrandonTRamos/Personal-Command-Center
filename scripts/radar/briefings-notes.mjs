@@ -499,7 +499,7 @@ async function headerOrder(open, theme) {
   ]) {
     if (name !== 'Today') await visit(page, name)
     const search = await button(page, 'Search').first().boundingBox()
-    const plus = await page.locator('.screen-top-actions').getByRole('button', { name: add }).boundingBox()
+    const plus = await page.locator('header').getByRole('button', { name: add }).boundingBox()
     assert.ok(search.x + search.width <= plus.x, name + ': Search comes before +')
     for (const box of [search, plus]) assert.ok(box.width >= 44 && box.height >= 44, name + ': 44px targets')
   }

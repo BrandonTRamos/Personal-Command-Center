@@ -11,7 +11,7 @@ import {
   TrendIcon,
   WrenchIcon,
 } from '../components/Icons'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { SearchButton } from '../components/SearchButton'
 import { toISODate } from '../lib/dates'
 import { syncRowLabel, type SyncState } from '../lib/events'
@@ -19,7 +19,6 @@ import { houseHubSummary, notesHubSummary, pushRowLabel, type AwsHubSummary, typ
 import { followPushState, pushAvailable, type PushState } from '../lib/push'
 import { setThemePref, useThemePref, type ThemePref } from '../lib/theme'
 import { useSyncNow } from '../lib/useEvents'
-import { useInView } from '../lib/useInView'
 import { useMoreCache } from '../lib/useMoreCache'
 
 type Destination = 'notes' | 'house' | 'orders' | 'netWorth' | 'aws'
@@ -145,7 +144,6 @@ function UtilityCard({ active, onOpenSettings, sync, now }: Pick<Props, 'active'
 }
 
 export function More({ active, onNavigate, notes, followUps, allTasks, onOpenSettings, sync, now }: Props) {
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const today = toISODate(now)
   const notesHub = useMemo(() => notesHubSummary(notes, followUps), [notes, followUps])
   const house = useMemo(() => houseHubSummary(allTasks, today), [allTasks, today])
@@ -153,17 +151,10 @@ export function More({ active, onNavigate, notes, followUps, allTasks, onOpenSet
 
   return (
     <>
-      <NavTitle title="More" shown={!titleInView} />
       <div className="screen stack-20">
-        <header className="screen-head">
-          <div className="stack-4">
-            <h1 ref={titleRef} className="title">
-              More
-            </h1>
-            <p className="muted-13">Everything else at a glance</p>
-          </div>
+        <PhoneHeader title="More" summary="Everything else at a glance">
           <SearchButton />
-        </header>
+        </PhoneHeader>
         <div className="more-body">
           <nav className="more-hub" aria-label="More">
             <div className="more-grid">

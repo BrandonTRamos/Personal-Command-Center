@@ -12,6 +12,8 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Every page and sheet now uses the same seven text sizes and three weights, and nothing is smaller than 12px. The names in the tab bar are a little larger.
 - Small text is no longer squeezed, so words don't run together, and labels that were in capitals now read as normal words.
 - The Net worth total is larger, and page titles are the same size on every page.
+- On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last.
+- On the phone, Hide amounts on Net worth moved from the header to beside the total.
 
 ### Fixed
 - The House page no longer slides a hair sideways on the phone.
