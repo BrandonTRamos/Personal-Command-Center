@@ -3,20 +3,16 @@ import { TrashIcon } from './Icons'
 
 type Props = {
   title: string
-  onEdit: () => void
   onDelete: () => void
-  /** Shown before Edit, e.g. the description button. */
+  /** Shown before the trash button. */
   before?: ReactNode
 }
 
-/** Edit and a trash button at the end of a task row. */
-export function RowActions({ title, onEdit, onDelete, before }: Props) {
+/** The buttons at the end of a task row, with a trash button last. */
+export function RowActions({ title, onDelete, before }: Props) {
   return (
     <span className="row-actions">
       {before}
-      <button type="button" className="link-btn" aria-label={`Edit ${title}`} onClick={onEdit}>
-        Edit
-      </button>
       <button type="button" className="icon-ghost" aria-label={`Delete ${title}`} onClick={onDelete}>
         <TrashIcon size={18} />
       </button>

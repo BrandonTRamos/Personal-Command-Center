@@ -4,7 +4,9 @@
 - A Lambda (`amplify/functions/mcp`) behind a Function URL, stateless Streamable HTTP with JSON responses only (POST; GET returns 405).
 - The URL is in `amplify_outputs.json` as `custom.mcpUrl`.
 - Tools:
-  - `add_summary` (brief item; optional `links`, up to 3 `{label, url}`),
+  - `add_summary` (brief item; optional `links`, up to 3 `{label, url}`; optional `kind: "update"` for an item that needs no action),
+    - `summaryKind` in `server.ts` refuses any other `kind`, null and "" included, and `update` together with `decision`. Only leaving `kind` out means the item needs Brandon.
+    - `get_today` returns `kind` on `summaries` and `completedSummaries` when it is set.
   - `add_note` (a card on the Notes screen: `text` up to 5000 characters, optional `title` up to 200; rules in `checkNote`, `src/lib/notes.ts`),
   - `get_research_requests` (`notes`: notes Brandon switched Research on for that have no findings yet: id, title, text, addedBy, createdAt; `followUps`: his unanswered follow-up questions: id, noteId, question, askedAt, the note's title/text/findings/findingsBy and `earlier` answered questions)
   - and `post_research` (`note_id`, `findings` plain text up to 20000 characters; shown under the note; with `follow_up_id`, `findings` is the answer to that question instead and the findings stay. No new tool, so existing keys with `post_research` can answer),

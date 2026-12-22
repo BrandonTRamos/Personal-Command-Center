@@ -1,6 +1,6 @@
 // The same fictional day, controls and outcomes on both sides of the redesign.
 import assert from 'node:assert/strict'
-import { withDemo } from './demo.mjs'
+import { checkOffBrief, openInBrief, openUpdates, withDemo } from './demo.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: typeof name === 'string' })
 const dialog = (page, name) => page.getByRole('dialog', { name, exact: true })
@@ -9,8 +9,8 @@ const brief = (page) => region(page, 'Your brief')
 const checks = (page) => brief(page).getByRole('checkbox')
 const undo = (page) => button(brief(page), 'Undo')
 const view = (page, name) => button(page.getByRole('group', { name: 'Day view' }), name)
-const today = (page, phone) =>
-  phone ? button(page.getByRole('group', { name: 'Choose day' }), 'Today') : button(page, 'Back to today')
+const today = (page, phone, current) =>
+  phone && !current ? button(page.getByRole('group', { name: 'Choose day' }), 'Today') : button(page, /back to today/i)
 
 async function at(page, local) {
   await page.clock.setFixedTime(new Date('2026-12-' + local + ':00-05:00'))
@@ -32,6 +32,7 @@ async function swipe(target, dx, dy = 0) {
 async function briefActions(page, phone, current) {
   const card = brief(page)
   const inline = phone || current
+  const rows = phone && current // One item open at a time.
   const actions = inline ? card : dialog(page, 'Brief item')
   const snooze = async () => {
     await button(card, inline ? 'Snooze' : /^More for:/)
@@ -39,23 +40,26 @@ async function briefActions(page, phone, current) {
       .click()
     await button(actions, 'For an hour').waitFor()
   }
-  assert.equal(await checks(page).count(), 4)
+  if (rows) assert.equal(await card.locator('.brief-row').count(), 3)
+  else await openUpdates(card)
+  assert.equal(await checks(page).count(), rows ? 1 : 4)
   assert.doesNotMatch(await card.innerText(), /Evening Edition|Renew car registration/)
-  assert.equal(await card.getByRole('link').count(), current ? 4 : 2)
+  assert.equal(await card.getByRole('link').count(), rows ? 0 : current ? 4 : 2)
   await snooze()
   await button(actions, 'Until this evening (6 PM)').waitFor()
-  if (inline) {
+  if (inline && !rows) {
     await button(card, 'Snooze').first().click()
     assert.equal(await card.getByRole('group', { name: /^Snooze:/ }).count(), 1)
   }
   await button(actions, inline ? 'Cancel snooze' : 'Cancel').click()
   await button(page, 'Next day').click()
   if (!inline) await button(card, /^More for: 3 emails/).click()
-  await (inline ? button(card, 'Make task').nth(1) : button(actions, /^Make it a task/)).click()
-  assert.equal(await checks(page).count(), 3)
+  if (rows) await openInBrief(card.getByRole('listitem').filter({ hasText: '3 emails' }))
+  await (inline ? button(card, 'Make task').nth(rows ? 0 : 1) : button(actions, /^Make it a task/)).click()
+  if (!rows) assert.equal(await checks(page).count(), 3)
   assert.match(await card.innerText(), /1 done/i)
   assert.equal(await button(page, /^3 emails flagged/).count(), 0)
-  await today(page, phone).click()
+  await today(page, phone, current).click()
   const made = button(page, /^3 emails flagged/)
   assert.equal(await made.count(), 1)
   await made.click()
@@ -69,13 +73,13 @@ async function briefActions(page, phone, current) {
   await button(edit, 'Cancel').click()
   await undo(page).click()
   assert.equal(await made.count(), 0)
-  assert.equal(await checks(page).count(), 4)
+  if (!rows) assert.equal(await checks(page).count(), 4)
   for (let left = 3; left >= 0; left--) {
-    await checks(page).first().click()
-    assert.equal(await checks(page).count(), left)
+    await checkOffBrief(card, 1)
+    if (!rows) assert.equal(await checks(page).count(), left)
     assert.match(await card.innerText(), new RegExp(4 - left + ' done', 'i'))
   }
-  if (current) assert.match(await card.textContent(), /1 (thing needs you|open)/)
+  if (current) assert.match(await card.textContent(), /1 needs you/)
   else assert.match(await card.innerText(), /all clear/i)
   await undo(page).click()
   assert.equal(await checks(page).count(), 1)
@@ -131,9 +135,13 @@ async function day(page, phone, current) {
   const tomorrow = region(page, phone ? 'Tasks tomorrow' : 'Tasks')
   assert.ok(await button(tomorrow, /^Get quote for fence repair/).isVisible())
   assert.ok(await button(tomorrow, /^Order groceries/).isVisible())
-  if (current) await view(page, /^Schedule/).click()
+  if (phone && current) await view(page, /^Schedule/).click()
   const schedule = region(page, 'Events tomorrow')
   assert.match(await schedule.innerText(), /Farmers market/)
+  if (!phone && current) {
+    await button(schedule, /Farmers market/).click()
+    await button(dialog(page, 'Farmers market'), 'Close').click()
+  }
   await button(page, /^Add task/)
     .first()
     .click()
@@ -152,20 +160,23 @@ async function day(page, phone, current) {
     await button(schedule, 'Calendar').click()
     assert.equal(await button(page, /^Sunday 13/).getAttribute('aria-pressed'), 'true')
   } else {
-    assert.equal(
-      await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'),
-      'https://calendar.google.com',
-    )
+    if (current) {
+      await button(schedule, 'Calendar').waitFor()
+    } else {
+      assert.equal(
+        await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'),
+        'https://calendar.google.com',
+      )
+    }
     await today(page, false).click()
-    if (current) await view(page, /^Tasks/).click()
     await button(tasks, 'All tasks').click()
     await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   }
 }
 
-async function meetings(page) {
+async function meetings(page, phone, current) {
   const now = button(page, /Now .*ends in 4 min.*Standup/i)
-  assert.match(await now.innerText(), /Work · Zoom/)
+  assert.match(await now.innerText(), phone && current ? /Then Camping trip\s*, 3 PM/ : /Work · Zoom/)
   assert.equal(await page.getByRole('link', { name: /^Join/ }).count(), 0)
   await now.click()
   await button(dialog(page, 'Standup'), 'Close').click()
@@ -225,10 +236,10 @@ async function extraRecords(page) {
 }
 
 async function multiple(page, phone, current) {
-  if (current) await view(page, /^Schedule/).click()
+  if (phone && current) await view(page, /^Schedule/).click()
   assert.doesNotMatch(await page.locator('body').innerText(), /Work PTO/)
   assert.match(await region(page, 'Events today').innerText(), /Jake.s birthday/i)
-  if (phone) await button(page, '3 events').waitFor()
+  if (phone && !current) await button(page, '3 events').waitFor()
   await button(page, '2 research updates').click()
   await page.getByRole('heading', { name: 'Notes', exact: true }).first().waitFor()
   assert.equal(await dialog(page, 'Edit note').count(), 0)
@@ -278,7 +289,23 @@ async function summaryFeed(page) {
   )
 }
 
-async function arrival(page) {
+async function arrival(page, phone, current) {
+  const card = brief(page)
+  if (phone && current) {
+    const row = (text) => card.locator('.brief-row').and(button(page, text))
+    const isOpen = (text) => row(text).and(card.locator('[aria-expanded="true"]')).waitFor()
+    await isOpen(/Daycare pickup/)
+    await checks(page).click()
+    await row(/New delivery update/).waitFor()
+    await isOpen(/3 emails/)
+    assert.match(await card.innerText(), /1 done/i)
+    await undo(page).click()
+    await row(/Daycare pickup/).waitFor()
+    await page.waitForTimeout(350)
+    await isOpen(/3 emails/)
+    assert.equal(await card.locator('.brief-row').count(), 3)
+    return
+  }
   assert.equal(await checks(page).count(), 2)
   await checks(page).first().click()
   const incoming = brief(page).getByRole('link', { name: 'https://example.com/status' })

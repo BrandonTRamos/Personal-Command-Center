@@ -11,6 +11,29 @@ import { createServer } from 'vite'
 export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
 export const clock = '2026-12-11T09:41:00-05:00'
 
+/** The phone keeps one brief item open, so open the wanted one first. Desktop has no rows to open. */
+export async function openInBrief(item) {
+  const row = item.locator('.brief-row[aria-expanded="false"]')
+  if (await row.count()) await row.first().click()
+}
+
+/** Updates start as one folded row on both layouts. */
+export async function openUpdates(brief) {
+  const row = brief.locator('.brief-updates[aria-expanded="false"]')
+  if (await row.count()) await row.click()
+}
+
+/** Check off ordinary items and then updates, opening the next one when a question is in the way. */
+export async function checkOffBrief(brief, count) {
+  for (let i = 0; i < count; i++) {
+    if (!(await brief.getByRole('checkbox').count())) {
+      await openInBrief(brief.getByRole('listitem').filter({ hasNot: brief.getByRole('article') }))
+    }
+    if (!(await brief.getByRole('checkbox').count())) await openUpdates(brief)
+    await brief.getByRole('checkbox').first().click()
+  }
+}
+
 // Only app inputs, never production outputs or a shared build. The caller owns the temporary root.
 export async function extractDemo(root, version) {
   const paths = [
@@ -60,13 +83,23 @@ export async function withDemo(version, run) {
         ? await webkit.launch()
         : await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
     const errors = []
-    async function open({ width, theme, path = '', prototype, before, motion = false, hasTouch = width < 900 }) {
+    async function open({
+      width,
+      theme,
+      path = '',
+      prototype,
+      before,
+      motion = false,
+      hasTouch = width < 900,
+      isMobile = false,
+    }) {
       const phone = width < 900
       const page = await browser.newPage({
         viewport: prototype ? { width: 1500, height: 1100 } : { width, height: 844 },
         timezoneId: 'America/New_York',
         locale: 'en-US',
         hasTouch,
+        isMobile,
         colorScheme: theme,
         reducedMotion: motion ? 'no-preference' : 'reduce',
         serviceWorkers: 'block',

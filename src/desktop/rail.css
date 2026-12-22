@@ -48,8 +48,7 @@
   }
 }
 
-.dt-side button,
-.rail-theme {
+.dt-side button {
   position: relative;
   display: grid;
   place-items: center;
@@ -67,12 +66,10 @@
 .rail-tools {
   display: grid;
 }
-.rail-tools button,
-.rail-theme {
+.rail-tools button {
   height: 44px;
 }
-.dt-side button:hover,
-.rail-theme:hover {
+.dt-side button:hover {
   background: var(--bg);
 }
 .dt-side button[aria-current] {
@@ -80,7 +77,6 @@
   color: var(--ink);
 }
 
-.rail-dot,
 .dt-side .sync-dot {
   position: absolute;
   top: 9px;
@@ -88,10 +84,9 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  pointer-events: none;
 }
-.rail-dot {
-  background: var(--badge);
+.rail-count {
+  pointer-events: none;
 }
 .dt-side .sync-row {
   position: relative;
@@ -101,21 +96,6 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-}
-.dt-side .sync-now-pill {
-  background: none;
-  border: none;
-}
-.rail-theme select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.rail-theme:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 
 .rail-label {
@@ -135,9 +115,9 @@
   pointer-events: none;
   opacity: 0;
 }
-.dt-side :is(button, .rail-theme, .sync-row):hover .rail-label,
+.dt-side :is(button, .sync-row):hover .rail-label,
 .dt-side button:focus-visible .rail-label,
-.dt-side :is(.rail-theme, .sync-row):has(:focus-visible) .rail-label {
+.dt-side .sync-row:has(:focus-visible) .rail-label {
   opacity: 1;
 }
 
@@ -158,7 +138,7 @@
 }
 
 /* Keep every action reachable on short windows, with labels outside the scrolling rail. */
-@media (max-height: 841px) {
+@media (max-height: 799px) {
   .dt-side {
     overflow-y: auto;
     scrollbar-width: none;
@@ -168,6 +148,106 @@
     position: fixed;
     left: 88px;
     top: 50%;
+  }
+}
+
+/* 900px to 1199px: icons only, and a count is a dot. */
+@media not all and (min-width: 1200px) {
+  .rail-wide {
+    display: none;
+  }
+  .rail-count {
+    position: absolute;
+    top: 9px;
+    right: 8px;
+    width: 7px;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--badge);
+    color: transparent;
+  }
+  .rail-count[data-tone='danger'] {
+    background: var(--danger);
+  }
+}
+
+/* 1200px and wider: names, and what's waiting. */
+@media (min-width: 1200px) {
+  .dt-side {
+    flex-basis: 196px;
+    align-items: stretch;
+    padding-inline: 12px;
+  }
+  .dt-side nav {
+    align-items: stretch;
+  }
+  .dt-side button {
+    grid-template-columns: 21px 1fr auto;
+    justify-items: start;
+    gap: 13px;
+    width: 100%;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 650;
+    text-align: left;
+  }
+  .dt-side nav button:nth-child(5)::before {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .dt-side button > svg {
+    justify-self: center;
+  }
+  .rail-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 6px;
+    font-size: 16px;
+    font-weight: 750;
+  }
+  .dt-side .rail-search {
+    border: 1px solid var(--border);
+  }
+  .rail-search kbd {
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--chip);
+    font: inherit;
+    font-size: 12px;
+  }
+  .rail-narrow,
+  .rail-profile {
+    display: none;
+  }
+  .dt-side button > .rail-label {
+    position: static;
+    transform: none;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    opacity: 1;
+  }
+  .rail-count {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .rail-count[data-tone='danger'],
+  .sync-now [data-tone='error'] {
+    color: var(--danger);
+  }
+  /* The status is in words here, with the full one beside the rail on hover or focus. */
+  .dt-side .sync-dot {
+    display: none;
+  }
+  .dt-side .sync .rail-label {
+    left: 192px;
   }
 }
 

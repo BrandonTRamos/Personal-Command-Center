@@ -4,6 +4,9 @@
 
 - `node scripts/radar/decisions.mjs` and `BROWSER=webkit node scripts/radar/decisions.mjs` check both Today layouts in demo mode, including a saved question after a reload without the feed.
 - `node scripts/radar/decision-expiry.mjs` (also with `BROWSER=webkit`) checks exact expiry, resume and All clear.
+- `node scripts/radar/brief-fold.mjs` (also with `BROWSER=webkit`) checks the phone's one open brief item: rows, keyboard, what opens next, Undo and widths, with every item open on desktop.
+  It also checks the folded updates row on both layouts: counts, opening, each action, All clear with updates left, and folding again when Today reopens.
+- `openInBrief`, `openUpdates` and `checkOffBrief` in `scripts/radar/demo.mjs` open a folded phone item or the updates row before a check uses it.
 - MCP request tests use an in-memory store and a controlled clock.
 - `node scripts/radar/decision-snooze.mjs` (also with `BROWSER=webkit`) checks overnight snoozing, the exact wake time and the last available option.
 - Persisted answer, dismissal and snooze tests require disposable DynamoDB Local on loopback only, a fresh disk directory and shared DB.
@@ -19,15 +22,23 @@
 - House and Net worth checks default to Chromium and use WebKit with `BROWSER=webkit`.
 - `scripts/radar/README.md` lists demo commands.
 - `scripts/radar/review.mjs` checks both engines for phone Calendar, desktop event targets and Briefings.
+- `scripts/radar/week-daytime.mjs` checks both engines for the desktop week: opening hours, bars, when it scrolls, late-arriving events, a crowded all-day row, tasks due each day, calendar switches, event details and merging a trip.
 - For Radar 08 (PR #109), see `.scratch/radar-redesign/evidence/08/README.md` for original, integrated and offline prototype comparisons, replay and device limits.
-- `phone-targets.mjs` and `07-cost-days.mjs` run alongside access and readability in both engines.
+- `phone-targets.mjs` (Today's header and day row, Tasks, Briefings and Back to More) and `07-cost-days.mjs` run alongside access and readability in both engines.
   See `scripts/radar/README.md` for commands, including `scripts/radar/08-*.mjs`.
 - Radar 07 checks privacy, navigation and simulated AWS operations (`scripts/radar/07.mjs`).
   The fixed-day demo replays Accounts and Fidelity (`scripts/radar/07-accounts.mjs`).
   See `.scratch/radar-redesign/evidence/07/README.md` for versions and capture.
 - See `scripts/radar/README.md` for navigation.mjs, layout.mjs and capture.mjs, paired stills under `.superpowers/radar/`, the fixed day and WebKit.
+- `node scripts/radar/today.mjs` (and with `BROWSER=webkit`) checks both Today layouts, including that the phone's first task clears the tab bar in Light and Dark, its header line, day switch, swipe, + and Up next.
+  Desktop Today is checked at 1000, 1200 and 1440px in Light and Dark: columns, the first task in view, header, Schedule's list, event details, one day switch for both cards, 44px targets and overflow.
+- `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
+- `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
+- `node scripts/radar/rail.mjs` (and with `BROWSER=webkit`) checks the desktop rail from 900 to 1440px in Light and Dark: names, counts and dots, their contrast, a short window, and every page fitting beside it.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
+- `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
+- `node scripts/radar/task-details.mjs` (and with `BROWSER=webkit`) checks desktop Tasks' rows, row buttons, Move to today and the details beside the list or as a sheet, by mouse and keyboard, at 1000 and 1440px in Light and Dark, plus a 1200px screen without hover.
 
 ## Vitest coverage
 
@@ -73,6 +84,7 @@
 
 ### More and global search
 
+- `src/lib/railCounts.test.ts` checks the desktop rail's counts against the pages' own rules.
 - `src/lib/moreHub.test.ts` checks tile fallbacks and `pushRowLabel`.
   See `src/lib/events.test.ts` for `syncRowLabel`.
   The Net worth tile hides amounts.
@@ -115,6 +127,8 @@
   Follow-up cases cover validation, queue, refusals and labels.
   View tests cover `notesSummary`, `noteBucket`, `noteFilterChips`, `matchesNoteFilter` and `filterForNewNote`.
   Card tests cover `isDossierNote`, `layoutNotes`, `shortNoteDay` and `followUpCount`.
+  `src/lib/noteColumns.test.ts` covers where desktop cards go.
+  `node scripts/radar/briefings-notes.mjs --columns` checks the columns, Tab order and the phone headers' Search and + in a browser.
 - Order tests cover validation, status words, grouping, arrival wording, lateness, tracking links and duplicates.
 - Home facts tests cover validation, area spelling, duplicates, grouping and Job facts.
 - Vendor tests cover phone and email validation, duplicate names, order, contact links and removal wording.
@@ -166,7 +180,7 @@
   The hero appears in categories but is excluded from unread counts and All.
 - See `briefingPreview.test.ts` for `briefingPreview` including 350 KB of unclosed tags and `briefingSync.test.ts` for offline reads and deletes.
 - Tests cover event mapping and link detection.
-- See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
+- See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display, `src/lib/awsProblems.test.ts` for the problem list, its wording and its agreement with More, and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
 
 ## Checks and test configuration
 

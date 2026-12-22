@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { countdown, dayHeadline, firstToStart, isOutOfOffice, partOfDay, upNext, upNextMeta } from './daySummary'
+import {
+  countdown,
+  eventsLabel,
+  firstToStart,
+  isOutOfOffice,
+  startsAfter,
+  tasksDueLabel,
+  upNext,
+  upNextMeta,
+} from './daySummary'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -24,15 +33,20 @@ describe('day summary', () => {
     expect(upNext(events, '2026-11-10', afternoon)?.event.id).toBe('second')
   })
 
-  it('names the part of the day', () => {
-    expect([9, 13, 19].map((h) => partOfDay(new Date(2026, 10, 10, h)))).toEqual(['morning', 'afternoon', 'evening'])
+  it('counts the tasks due beside the late ones', () => {
+    expect(tasksDueLabel(3, 2)).toBe('3 tasks due')
+    expect(tasksDueLabel(1, 0)).toBe('1 task due')
+    expect(tasksDueLabel(0, 0)).toBe('No tasks due')
+    // "No tasks due" beside "2 late" would contradict itself.
+    expect(tasksDueLabel(0, 2)).toBeNull()
   })
 
-  it('reads the day as clear, light or busy', () => {
-    expect(dayHeadline({ events: 0, due: 0, overdue: 0 }, afternoon)).toBe('A clear afternoon.')
-    expect(dayHeadline({ events: 1, due: 2, overdue: 0 }, afternoon)).toBe('A light afternoon.')
-    expect(dayHeadline({ events: 3, due: 0, overdue: 0 }, afternoon)).toBe('A busy afternoon.')
-    expect(dayHeadline({ events: 1, due: 3, overdue: 2 }, afternoon)).toBe('A busy afternoon.')
+  it("counts the day's timed events, and says nothing with none", () => {
+    const day = '2026-11-10'
+    const birthday = event({ allDay: true })
+    expect(eventsLabel([event({}), event({}), birthday, event({ date: '2026-11-11' })], day)).toBe('2 events')
+    expect(eventsLabel([event({})], day)).toBe('1 event')
+    expect(eventsLabel([birthday], day)).toBeNull()
   })
 
   it('counts down in minutes, then hours and minutes', () => {
@@ -51,6 +65,23 @@ describe('day summary', () => {
     const later = new Date(2026, 10, 10, 14, 30)
     expect(upNext(events, '2026-11-10', later)).toMatchObject({ event: { id: 'next' }, now: false, minutes: 30 })
     expect(upNext(events, '2026-11-10', new Date(2026, 10, 10, 17))).toBeNull()
+  })
+
+  it('names what starts after the event on now or next', () => {
+    const now = event({ id: 'now', start: 13 * 60, end: 14 * 60 })
+    const next = event({ id: 'next', start: 15 * 60, end: 16 * 60 })
+    const tied = event({ id: 'tied', start: 15 * 60, end: 17 * 60 })
+    const others = [
+      event({ id: 'allday', allDay: true }),
+      event({ id: 'done', start: 9 * 60, end: 10 * 60 }),
+      event({ id: 'overlapping', start: 12 * 60, end: 18 * 60 }),
+      event({ id: 'tomorrow', date: '2026-11-11', start: 14 * 60, end: 15 * 60 }),
+    ]
+    const today = '2026-11-10'
+    expect(startsAfter([tied, next, now, ...others], now, today, afternoon)?.id).toBe('tied')
+    expect(startsAfter([next, now, ...others], now, today, afternoon)?.id).toBe('next')
+    expect(startsAfter([next, tied, ...others], next, today, afternoon)?.id).toBe('tied')
+    expect(startsAfter([now, ...others], now, today, afternoon)).toBeUndefined()
   })
 
   it('treats the after-midnight part of a late event as on now, counting down to its real end', () => {

@@ -6,6 +6,7 @@ const button = (root, name) => root.getByRole('button', { name, exact: typeof na
 const click = (root, name) => button(root, name).click()
 const tab = (page, name) => click(page.getByRole('navigation', { name: 'Main' }), new RegExp('^' + name + '\\b'))
 const heading = (page, name) => page.getByRole('heading', { name, exact: typeof name === 'string' })
+const moveToToday = /^Move to today$/i
 const visible = (locator) => locator.waitFor({ state: 'visible' })
 
 async function phoneCalendar(page, radar) {
@@ -51,13 +52,36 @@ async function desktopCalendar(page, radar) {
   const week = page.getByRole('region', { name: 'Week' })
   await visible(week)
   if (radar) {
-    await visible(heading(week, /Dec 7 – 13/))
+    await visible(heading(page, /Dec 7 – 13/))
     const fri = await week.getByText('Fri', { exact: true }).boundingBox()
     const date = await week.getByText('11', { exact: true }).boundingBox()
     assert.ok(fri.x < date.x && Math.abs(fri.y - date.y) < 10, 'paired weekday and date')
   }
-  const eventRegion = page.getByRole('region', { name: 'Event details' })
   const planning = button(week, /^Sprint planning/)
+  if (radar) {
+    await planning.press('Enter')
+    const opened = dialog(page)
+    await visible(opened.getByText('Sprint planning'))
+    await follow(opened.getByRole('link', { name: 'Join meeting' }), 'https://zoom.us/j/5551234567')
+    await page.keyboard.press('Escape')
+    await visible(planning)
+    assert.equal(await opened.count(), 0)
+    const work = page.getByRole('checkbox', { name: 'Work' })
+    await work.uncheck()
+    assert.equal(await planning.count(), 0)
+    await work.check()
+    await click(week, /^Veterans Day/)
+    await visible(opened.getByText('Public holiday'))
+    await click(opened, 'Close')
+    await click(page, 'Next week')
+    await visible(heading(page, /Dec 14 – 20/))
+    await click(page, 'Previous week')
+    await visible(planning)
+    await click(page, 'Next week')
+    await click(page.getByRole('main'), 'Today')
+    return visible(planning)
+  }
+  const eventRegion = page.getByRole('region', { name: 'Event details' })
   await visible(eventRegion.getByText('Camping trip'))
   await planning.press('Enter')
   await visible(eventRegion.getByText('Sprint planning'))
@@ -79,8 +103,9 @@ async function desktopCalendar(page, radar) {
 }
 
 async function phoneTasks(page, radar) {
+  const late = radar ? /Late · 1/ : /Overdue.*1/
   await tab(page, 'Tasks')
-  await visible(heading(page, /Overdue.*1/))
+  await visible(heading(page, radar ? /Late · 2/ : late))
   if (radar) {
     assert.equal(await button(page, /^Done 2$/).count(), 1)
     const first = await button(page, /^Renew car registration/).boundingBox()
@@ -90,12 +115,12 @@ async function phoneTasks(page, radar) {
   await click(filters, 'High')
   await visible(heading(page, /Today.*1/))
   await click(filters, 'Home')
-  assert.equal(await button(page, 'Move to Today').count(), 0)
+  assert.equal(await button(page, moveToToday).count(), 0)
   await click(filters, 'Errands')
-  await click(page, 'Move to Today')
+  await click(page, moveToToday)
   await visible(heading(page, /Today.*1/))
   await click(page, 'Undo')
-  await visible(heading(page, /Overdue.*1/))
+  await visible(heading(page, late))
   await click(filters, 'All')
   const first = button(page, /^Reply to inbox/)
   const groceries = button(page, /^Order groceries/)
@@ -141,45 +166,60 @@ async function phoneTasks(page, radar) {
 async function desktopTasks(page, radar) {
   await tab(page, 'Tasks')
   const list = page.getByRole('region', { name: 'Task list' })
-  const form = page.getByRole('form', { name: 'Quick add' })
-  await visible(heading(list, /Today.*3/))
+  await visible(heading(list, radar ? /Today.*2/ : /Today.*3/))
   if (radar) {
-    assert.equal(await button(list, 'Upcoming 11').count(), 1)
-    assert.ok((await form.boundingBox()).x > (await list.boundingBox()).x)
+    assert.equal(await button(page, 'Upcoming 11').count(), 1)
+    assert.equal(await page.getByRole('form', { name: 'Quick add' }).count(), 0)
   }
   const search = field(page, 'Search tasks')
   await search.fill('inbox high')
   await visible(button(list, /^Reply to inbox/))
+  if (radar) await click(page, /^Added by/)
   const inbox = page.getByRole('checkbox', { name: /^Inbox agent/ })
   await inbox.uncheck()
-  await visible(list.getByText(/No tasks match/))
+  await visible(list.getByText(radar ? /^Added by is hiding the 1 upcoming task that matches/ : /No tasks match/))
   await inbox.check()
   await search.press('Escape')
   assert.equal(await search.inputValue(), '')
-  await click(list, 'Notes: Order groceries')
-  await visible(dialog(page).getByText(/Milk, eggs/))
-  await click(dialog(page), 'Edit task')
-  assert.equal(await field(dialog(page), 'Time').inputValue(), '18:00')
-  assert.equal(await field(dialog(page), 'Reminder').inputValue(), 'before:30')
+  // Details open beside the list now. The original opens notes and the sheet from their own buttons.
+  const groceries = button(list, /^Order groceries/)
+  const editor = radar ? page.getByRole('region', { name: 'Task details' }) : dialog(page)
+  if (radar) await groceries.click()
+  else {
+    await click(list, 'Notes: Order groceries')
+    await visible(dialog(page).getByText(/Milk, eggs/))
+    await click(dialog(page), 'Edit task')
+  }
+  assert.match(await field(editor, 'Notes').inputValue(), /Milk, eggs/)
+  assert.equal(await field(editor, 'Time').inputValue(), '18:00')
+  assert.equal(await field(editor, 'Reminder').inputValue(), 'before:30')
   await page.keyboard.press('Escape')
+  if (radar) await groceries.hover()
   await click(list, 'Move to tomorrow: Order groceries')
-  await click(list, 'Edit Order groceries')
-  assert.equal(await field(dialog(page), 'Due').inputValue(), '2026-12-12')
-  await click(dialog(page), 'Cancel')
+  if (radar) await groceries.click()
+  else await click(list, 'Edit Order groceries')
+  assert.equal(await field(editor, 'Due').inputValue(), '2026-12-12')
+  await click(editor, 'Cancel')
+  await groceries.hover()
   await click(list, 'Move to Waiting: Order groceries')
   await field(dialog(page), 'Waiting on').fill('Demo market')
   await field(dialog(page), 'Follow up').fill('2026-12-13')
   await click(dialog(page), 'Move to Waiting')
   await click(page, /^Waiting/)
+  await groceries.hover()
   await click(list, 'Waiting details: Order groceries')
   assert.equal(await field(dialog(page), 'Follow up').inputValue(), '2026-12-13')
   await click(dialog(page), 'Back to open')
   await click(page, /^Upcoming/)
-  await field(form, 'Task').fill('Practice')
-  await field(form, 'Notes').fill('Keyboard entry')
-  await field(form, 'Category').fill('Home')
-  await click(form, 'High')
-  await field(form, 'Task').press('Enter')
+  if (radar) {
+    await field(page, 'New task').fill('Practice #home')
+    await field(page, 'New task').press('Enter')
+  } else {
+    const form = page.getByRole('form', { name: 'Quick add' })
+    await field(form, 'Task').fill('Practice')
+    await field(form, 'Category').fill('Home')
+    await field(form, 'Task').press('Enter')
+  }
   const complete = page.getByRole('checkbox', { name: 'Complete Practice' })
   await complete.click()
   await complete.waitFor({ state: 'hidden' })
@@ -187,8 +227,10 @@ async function desktopTasks(page, radar) {
   assert.ok(await complete.isChecked())
   await complete.click()
   await click(page, /^Upcoming/)
+  await button(list, /^Practice/).hover()
   await click(list, 'Delete Practice')
   await click(page.getByRole('alertdialog'), 'Cancel')
+  await button(list, /^Practice/).hover()
   await click(list, 'Delete Practice')
   await click(page.getByRole('alertdialog'), 'Delete')
   await complete.waitFor({ state: 'hidden' })
@@ -321,7 +363,7 @@ async function changeDay(page, day) {
 
 async function phoneMidnight(page, current) {
   await click(page, 'Next day')
-  if (current) await click(page.getByRole('group', { name: 'Day view' }), 'Schedule')
+  if (current) await click(page.getByRole('group', { name: 'Day view' }), /^Schedule/)
   await click(page.getByRole('main'), 'Calendar')
   await visible(heading(page, 'Saturday, Dec 12'))
   await tab(page, 'Today')
@@ -347,38 +389,43 @@ async function phoneMidnight(page, current) {
   assert.equal(await due.inputValue(), '2026-12-12')
 }
 
-async function desktopMidnight(page) {
+async function desktopMidnight(page, radar) {
   await tab(page, 'Tasks')
+  if (radar) {
+    const line = page.getByRole('form', { name: 'Add a task' })
+    const input = field(line, 'New task')
+    await input.fill('Call mom')
+    await visible(line.getByText('Fri, Dec 11', { exact: true }))
+    await changeDay(page, 12)
+    await visible(line.getByText('Sat, Dec 12', { exact: true }))
+    await input.fill('Call mom Dec 14')
+    await changeDay(page, 13)
+    await visible(line.getByText('Mon, Dec 14', { exact: true }))
+    return
+  }
   const form = page.getByRole('form', { name: 'Quick add' })
   const due = field(form, 'Due')
   assert.equal(await due.inputValue(), '2026-12-11')
   await changeDay(page, 12)
   assert.equal(await due.inputValue(), '2026-12-12')
-  await due.fill('2026-12-14')
-  await due.fill('2026-12-12')
-  await changeDay(page, 13)
-  assert.equal(await due.inputValue(), '2026-12-12')
-  await click(form, 'No date')
-  await changeDay(page, 14)
-  assert.equal(await due.inputValue(), '')
 }
 
-async function phoneBooked(page) {
+async function phoneBooked(page, radar) {
   await tab(page, 'More')
   await click(page, /^House/)
   await click(page, 'Import 27 maintenance items')
-  await visible(page.getByText(/17 jobs need a first date/).first())
+  await visible(radar ? button(page, 'Needs dates 17').first() : page.getByText(/17 jobs need a first date/).first())
   await tab(page, 'Tasks')
   const chimney = button(page, /^Chimney check/)
   await changeDay(page, 15)
-  await click(page, 'Move to Today')
-  await visible(heading(page, /Overdue · 1/))
+  await click(page, moveToToday)
+  await visible(heading(page, radar ? /Late · 1/ : /Overdue · 1/))
   await swipe(chimney, -105)
   const confirm = page.getByRole('alertdialog', { name: 'Clear the booking?' })
   await click(confirm, 'Cancel')
   await swipe(chimney, -105)
   await click(confirm, 'Move it')
-  await heading(page, /^Overdue/).waitFor({ state: 'hidden' })
+  await heading(page, radar ? /^Late ·/ : /^Overdue/).waitFor({ state: 'hidden' })
 }
 
 // Observe the real click and destination, cancelling before the browser leaves the demo.
@@ -438,8 +485,9 @@ async function desktopAppearance(page) {
   const work = button(page, /^Sprint planning/)
   assert.equal(await work.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(220, 233, 252)')
   await tab(page, 'Tasks')
-  const submit = await button(page.getByRole('form', { name: 'Quick add' }), 'Add task').boundingBox()
-  assert.ok(submit.y + submit.height <= 844, 'Quick add fits before scrolling at desktop reference size')
+  const form = await page.getByRole('form', { name: 'Add a task' }).boundingBox()
+  const list = await page.getByRole('region', { name: 'Task list' }).boundingBox()
+  assert.ok(form.y + form.height <= list.y && form.width === list.width, 'the add line sits above the full-width list')
 }
 
 async function responsive(open) {
@@ -451,7 +499,7 @@ async function responsive(open) {
     await visible(button(nav, phone ? /^More/ : 'House'))
     for (const destination of ['Calendar', 'Tasks']) {
       await tab(page, destination)
-      await visible(heading(page, destination))
+      await visible(heading(page, phone ? destination : new RegExp('^' + destination)))
       const main = page.getByRole('main')
       assert.ok(
         await main.evaluate(
@@ -528,7 +576,8 @@ async function details(open, version) {
   await tab(page, 'Calendar')
   const week = page.getByRole('region', { name: 'Week' })
   await click(week, /^Sprint planning/)
-  await visible(page.getByRole('region', { name: 'Event details' }).getByText('Sprint planning'))
+  const event = version === 'baseline' ? page.getByRole('region', { name: 'Event details' }) : dialog(page)
+  await visible(event.getByText('Sprint planning'))
   await shot('week-1216-dark')
   await page.close()
 }

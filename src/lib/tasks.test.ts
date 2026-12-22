@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
 import {
+  addedByLabel,
   addedLabel,
   afterDelete,
   deleteTaskMessage,
@@ -9,6 +10,8 @@ import {
   dueLabel,
   groupOf,
   isOverdue,
+  lateLabel,
+  lateDue,
   oneDayLater,
   matchCategory,
   matchesSearch,
@@ -19,6 +22,7 @@ import {
   taskFilterChips,
   nextOf,
   occurrenceAfter,
+  rowNote,
   skipNext,
   sortCompleted,
   sortTasks,
@@ -42,18 +46,40 @@ describe('taskList', () => {
   ]
   it('counts all tasks before filtering and groups only the visible rows', () => {
     const list = taskList(tasks, now, 'upcoming', (t) => t.id !== 'today')
-    expect(list.summary).toBe('3 open · 2 overdue · 1 waiting')
+    expect(list.late).toBe(2)
     expect(list.followUps).toBe(1)
     expect(list.pool).toHaveLength(3)
-    expect(list.groups.map((g) => g.name)).toEqual(['Overdue', 'Tomorrow'])
+    expect(list.groups.map((g) => g.name)).toEqual(['Late', 'Tomorrow'])
     expect(taskList(tasks, now, 'waiting', () => true).groups).toEqual([{ name: 'Follow up', items: [tasks[3]] }])
     expect(taskList(tasks, now, 'done', () => true).groups).toEqual([{ name: 'Done', items: [tasks[1]] }])
+  })
+
+  it('puts every late task in Late, in the arranged order, and leaves the rest of today in Today', () => {
+    const list = taskList(
+      [
+        task({ id: 'past', due: '2026-10-21', sortOrder: 1 }),
+        task({ id: 'missed', due: '2026-10-22', dueTime: '09:00', sortOrder: 0 }),
+        task({ id: 'at the time', due: '2026-10-22', dueTime: '10:00' }),
+        task({ id: 'tonight', due: '2026-10-22', dueTime: '18:00' }),
+        task({ id: 'any time', due: '2026-10-22' }),
+        task({ id: 'waiting', due: '2026-10-21', waitingSince: '2026-10-01' }),
+        task({ id: 'done', due: '2026-10-21', done: true }),
+      ],
+      now,
+      'upcoming',
+      () => true,
+    )
+    expect(list.groups.map((g) => [g.name, g.items.map((t) => t.id)])).toEqual([
+      ['Late', ['missed', 'past']],
+      ['Today', ['at the time', 'tonight', 'any time']],
+    ])
+    expect(list.late).toBe(2)
   })
 })
 
 describe('groupOf', () => {
   it.each([
-    ['2026-10-20', 'Overdue'],
+    ['2026-10-20', 'Late'],
     ['2026-10-22', 'Today'],
     ['2026-10-23', 'Tomorrow'],
     ['2026-10-24', 'This weekend'],
@@ -143,6 +169,15 @@ describe('labels', () => {
       'Dec 30, 2025, 4:40 PM',
     )
     expect(addedLabel(task({}), now)).toBe('')
+  })
+
+  it('says who added it, and when if known', () => {
+    const createdAt = new Date(2026, 9, 21, 9, 3).toISOString()
+    expect(addedByLabel(task({ createdAt }), now)).toBe('Added Yesterday, 9:03 AM by you')
+    expect(addedByLabel(task({ createdAt, source: 'Inbox agent' }), now)).toBe(
+      'Added Yesterday, 9:03 AM by Inbox agent',
+    )
+    expect(addedByLabel(task({ source: 'Inbox agent' }), now)).toBe('Added by Inbox agent')
   })
 })
 
@@ -343,6 +378,8 @@ describe('due times', () => {
   it('counts a task due earlier today as overdue once its time passes', () => {
     // now is 10:00 on Oct 22
     expect(isOverdue(task({ due: '2026-10-22', dueTime: '09:30' }), now)).toBe(true)
+    expect(isOverdue(task({ due: '2026-10-22', dueTime: '10:00' }), now)).toBe(false)
+    expect(isOverdue(task({ due: '2026-10-22', dueTime: '10:00' }), new Date(2026, 9, 22, 10, 1))).toBe(true)
     expect(isOverdue(task({ due: '2026-10-22', dueTime: '11:00' }), now)).toBe(false)
     expect(isOverdue(task({ due: '2026-10-22' }), now)).toBe(false)
     expect(isOverdue(task({ due: '2026-10-22', dueTime: '09:30', done: true }), now)).toBe(false)
@@ -361,6 +398,32 @@ describe('due times', () => {
       dueTime: '08:00',
       remindBefore: 10,
     })
+  })
+})
+
+describe('late wording', () => {
+  it.each([
+    ['2026-10-21', undefined, '1 day late', 'due Wednesday, October 21'],
+    ['2026-10-20', '17:30', '2 days late', 'due Tuesday, October 20 at 5:30 PM'],
+    ['2025-12-31', undefined, '295 days late', 'due Wednesday, December 31, 2025'],
+    ['2026-10-22', '08:00', 'since 8 AM', 'due Thursday, October 22 at 8 AM'],
+  ])('a task due %s at %s is %s', (due, dueTime, label, full) => {
+    expect(lateLabel(task({ due, dueTime }), now)).toBe(label)
+    expect(lateDue(task({ due, dueTime }), now)).toBe(full)
+  })
+
+  it('says nothing for a task that is not late', () => {
+    expect(lateLabel(task({ due: '2026-10-22' }), now)).toBe('')
+    expect(lateLabel(task({}), now)).toBe('')
+    expect(lateLabel(task({ due: '2026-10-20', done: true }), now)).toBe('')
+    expect(lateLabel(task({ due: '2026-10-20', waitingSince: '2026-10-19' }), now)).toBe('')
+  })
+
+  it('finds late tasks by late, overdue or how late they are', () => {
+    const late = task({ title: 'Renew', due: '2026-10-20' })
+    for (const query of ['late', 'overdue', 'renew 2 days late']) expect(matchesSearch(late, query, now)).toBe(true)
+    expect(matchesSearch(task({ title: 'Renew', due: '2026-10-23' }), 'late', now)).toBe(false)
+    expect(matchesSearch({ ...late, done: true }, 'overdue', now)).toBe(false)
   })
 })
 
@@ -506,7 +569,7 @@ describe('quick filter chips', () => {
     ])
     expect(chips).toEqual([
       { id: 'all', label: 'All', filter: null },
-      { id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'danger' },
+      { id: 'priority:high', label: 'High', filter: { kind: 'priority', value: 'high' }, tone: 'high' },
       { id: 'cat:errands', label: 'Errands', filter: { kind: 'category', value: 'Errands' } },
       { id: 'cat:home', label: 'home', filter: { kind: 'category', value: 'home' } },
     ])
@@ -581,21 +644,27 @@ describe('sameTaskFilter', () => {
 
 describe('movableOverdueTasks', () => {
   const late = '2026-10-19'
+  const today = '2026-10-22'
+  it('skips tasks already due today, even past their time', () => {
+    const missed = task({ id: 'm', due: today, dueTime: '08:00' })
+    expect(movableOverdueTasks([missed, task({ id: 'a', due: late })], today).map((t) => t.id)).toEqual(['a'])
+    expect(movableOverdueTasks([missed], today)).toEqual([])
+  })
   it('keeps ordinary overdue tasks and House jobs that are not booked', () => {
     const plain = task({ id: 'a', due: late })
     const toBook = task({ id: 'b', due: late, maintenanceId: 'b', bookingState: 'to_book' })
     const job = task({ id: 'c', due: late, maintenanceId: 'c' })
-    expect(movableOverdueTasks([plain, toBook, job]).map((t) => t.id)).toEqual(['a', 'b', 'c'])
+    expect(movableOverdueTasks([plain, toBook, job], today).map((t) => t.id)).toEqual(['a', 'b', 'c'])
   })
   it('leaves out Booked House jobs, so a bulk move never clears an appointment', () => {
     const booked = task({ id: 'b', due: late, dueTime: '09:00', maintenanceId: 'b', bookingState: 'booked' })
-    expect(movableOverdueTasks([task({ id: 'a', due: late }), booked]).map((t) => t.id)).toEqual(['a'])
+    expect(movableOverdueTasks([task({ id: 'a', due: late }), booked], today).map((t) => t.id)).toEqual(['a'])
   })
   it('leaves out waiting, completed and undated tasks', () => {
     const waiting = task({ id: 'w', due: late, waitingSince: '2026-10-15T12:00:00.000Z' })
     const done = task({ id: 'd', due: late, done: true })
     const undated = task({ id: 'u', due: null })
-    expect(movableOverdueTasks([waiting, done, undated])).toEqual([])
+    expect(movableOverdueTasks([waiting, done, undated], today)).toEqual([])
   })
 })
 
@@ -639,7 +708,7 @@ describe('taskList and Sunday weekend boundaries', () => {
     ]
     const list = taskList(items, sunday, 'upcoming', () => true)
     expect(list.groups.map((g) => [g.name, g.items.map((t) => t.id)])).toEqual([
-      ['Overdue', ['ov']],
+      ['Late', ['ov']],
       ['Today', ['td']],
       ['Tomorrow', ['tm']],
       ['This week', ['tw']],
@@ -647,6 +716,17 @@ describe('taskList and Sunday weekend boundaries', () => {
       ['Next week', ['nw']],
       ['Later', ['lt']],
     ])
-    expect(list.summary).toBe('8 open · 1 overdue')
+    expect([list.open.length, list.late]).toEqual([8, 1])
+  })
+})
+
+describe('rowNote', () => {
+  it('shows the first line of the notes that says something', () => {
+    expect(rowNote(task({ description: '\n  Renew online.  \n\nFee is $120.', note: 'Soon' }))).toBe('Renew online.')
+  })
+
+  it('falls back to the agent’s short note, then nothing', () => {
+    expect(rowNote(task({ note: '3 emails', description: '  ' }))).toBe('3 emails')
+    expect(rowNote(task({}))).toBe('')
   })
 })

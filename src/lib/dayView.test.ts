@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { dayPhrase, dayProgress, dayStepperModel, dayTitle, eventsOn, shownDay, tasksOn } from './dayView'
+import { dayPhrase, dayProgress, dayTitle, eventsOn, shownDay, tasksOn } from './dayView'
+import { taskList } from './tasks'
 
 // Saturday, Oct 24, 2026, 2 PM.
 const now = new Date(2026, 9, 24, 14, 0)
@@ -61,6 +62,22 @@ describe('day view', () => {
     expect(dayProgress(tasks, shownDay(now, 1), now)).toEqual({ shown: [tomorrow], overdue: 0, done: 0, total: 1 })
   })
 
+  it('gives Today the same late count as Tasks, apart from the tasks still due', () => {
+    const at940 = new Date(2026, 9, 24, 9, 40)
+    const tasks = [
+      task({ id: 'days', due: '2026-10-22' }),
+      task({ id: 'missed', due: '2026-10-24', dueTime: '08:00' }),
+      task({ id: 'any time', due: '2026-10-24' }),
+      task({ id: 'tonight', due: '2026-10-24', dueTime: '18:00' }),
+      task({ id: 'follow up', due: '2026-10-20', waitingSince: '2026-10-20T12:00:00Z', followUp: '2026-10-24' }),
+      task({ id: 'done', due: '2026-10-22', done: true, doneAt: '2026-10-24' }),
+    ]
+    const { shown, overdue } = dayProgress(tasks, at940, at940)
+    expect(overdue).toBe(2)
+    expect(shown.length - overdue).toBe(3)
+    expect(taskList(tasks, at940, 'upcoming', () => true).late).toBe(2)
+  })
+
   it('lists open tasks due on the day', () => {
     const tasks = [
       task({ id: 'today', due: '2026-10-24' }),
@@ -99,70 +116,5 @@ describe('day view', () => {
     expect(tasksOn(tasks, shownDay(now, 0), now).map((t) => t.id)).toEqual(['late', 'today'])
     expect(tasksOn(tasks, shownDay(now, 1), now).map((t) => t.id)).toEqual(['tomorrow'])
     expect(tasksOn(tasks, shownDay(now, -2), now).map((t) => t.id)).toEqual(['late'])
-  })
-})
-
-describe('day stepper', () => {
-  it('on today, offers Today (chosen) and Tomorrow, with a next-day step', () => {
-    expect(dayStepperModel(now, 0)).toEqual({
-      prevOffset: null,
-      nextOffset: 1,
-      pills: [
-        { label: 'Today', offset: 0, active: true },
-        { label: 'Tomorrow · Sun', offset: 1, active: false },
-      ],
-    })
-  })
-
-  it('on tomorrow, keeps both pills with Tomorrow chosen', () => {
-    expect(dayStepperModel(now, 1)).toEqual({
-      prevOffset: null,
-      nextOffset: 2,
-      pills: [
-        { label: 'Today', offset: 0, active: false },
-        { label: 'Tomorrow · Sun', offset: 1, active: true },
-      ],
-    })
-  })
-
-  it('past tomorrow, shows Today, a step back, and the chosen day by date', () => {
-    expect(dayStepperModel(now, 2)).toEqual({
-      prevOffset: 1,
-      nextOffset: 3,
-      pills: [
-        { label: 'Today', offset: 0, active: false },
-        { label: 'Mon · Oct 26', offset: 2, active: true },
-      ],
-    })
-    expect(dayStepperModel(now, 7)).toEqual({
-      prevOffset: 6,
-      nextOffset: 8,
-      pills: [
-        { label: 'Today', offset: 0, active: false },
-        { label: 'Sat · Oct 31', offset: 7, active: true },
-      ],
-    })
-  })
-
-  it('on yesterday, puts it before Today with a step further back and none forward', () => {
-    expect(dayStepperModel(now, -1)).toEqual({
-      prevOffset: -2,
-      nextOffset: null,
-      pills: [
-        { label: 'Yesterday · Fri', offset: -1, active: true },
-        { label: 'Today', offset: 0, active: false },
-      ],
-    })
-  })
-
-  it('before yesterday, names the day by date with steps both ways', () => {
-    expect(dayStepperModel(now, -3)).toEqual({
-      prevOffset: -4,
-      nextOffset: -2,
-      pills: [
-        { label: 'Wed · Oct 21', offset: -3, active: true },
-        { label: 'Today', offset: 0, active: false },
-      ],
-    })
   })
 })

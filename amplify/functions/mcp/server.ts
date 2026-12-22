@@ -117,8 +117,15 @@ type TaskView = {
 
 export type TodaySnapshot = {
   date: string
-  summaries: { id: string; text: string; source: string; snoozedUntil?: string }[]
-  completedSummaries: { id: string; text: string; source: string; completedAt: string; movedToTask?: boolean }[]
+  summaries: { id: string; text: string; source: string; kind?: 'update'; snoozedUntil?: string }[]
+  completedSummaries: {
+    id: string
+    text: string
+    source: string
+    kind?: 'update'
+    completedAt: string
+    movedToTask?: boolean
+  }[]
   overdue: TaskView[]
   today: TaskView[]
   waiting: (TaskView & { waitingOn: string | null; waitingSince: string; followUp: string | null })[]
@@ -133,7 +140,13 @@ export type Store = {
   netWorth: NetWorthStore
   authenticate(token: string): Promise<Agent | null>
   today(): string
-  addSummary(input: { date: string; source: string; text: string; links?: BriefLink[] }): Promise<{ id: string }>
+  addSummary(input: {
+    date: string
+    source: string
+    text: string
+    kind?: 'update'
+    links?: BriefLink[]
+  }): Promise<{ id: string }>
   addTask(input: TaskInput & { source: string }): Promise<{ id: string }>
   addNote(input: { title?: string; text: string; source: string }): Promise<{ id: string }>
   researchNotes(): Promise<Note[]>
@@ -280,9 +293,13 @@ const SERVICE_PROPERTIES = {
 const TOOLS = [
   tool(
     'add_summary',
-    "Add one item to the user's daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries. For a time-limited question, include decision. This needs both add_summary and get_today on this key. Only the issuing key can read the question and its outcome. Only the user can answer, dismiss or snooze. Retry the same payload with the same request_key to recover its ID, even after expiry while retained. Use a fresh request_key for a different question.",
+    'Add one item to the user\'s daily brief on the Today screen. Keep it to a single short sentence that says what needs attention. If it needs no action at all, pass kind "update": updates fold into one row below what needs the user. The user checks items off when they no longer need them, so call get_today first and do not re-add anything listed under summaries or completedSummaries. For a time-limited question, include decision. This needs both add_summary and get_today on this key. Only the issuing key can read the question and its outcome. Only the user can answer, dismiss or snooze. Retry the same payload with the same request_key to recover its ID, even after expiry while retained. Use a fresh request_key for a different question.',
     {
       text: str('The brief item or question, one short sentence.', { maxLength: 500 }),
+      kind: str(
+        'Optional. "update" marks information that needs no action from the user, e.g. "Spending is on pace for the week." Use it only then. Leave it out if the user has to do, decide or check anything, or if you are unsure. Not with decision: a question always needs the user.',
+        { enum: ['update'] },
+      ),
       decision: obj(
         {
           request_key: str(undefined, { pattern: DECISION_IDENTIFIER.source }),
@@ -530,7 +547,7 @@ const TOOLS = [
   ),
   tool(
     'get_today',
-    "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything. The separate decisions list covers this key only, newest activity first, regardless of date. It includes pending or snoozed questions and the last seven days of answered, dismissed or expired results. Each has id, requestKey, text, choices, expiresAt and status. Only snoozed has snoozedUntil. Wait until then for the same question to return to pending with its original deadline. Only answered has choiceId, choiceLabel and answeredAt. Reads repeat. A choice records a preference only. An explicit Skip is an answer. Neither dismissal nor silence gives permission to act. Track processed IDs and recheck availability and deadlines before acting.",
+    "Get today's brief, the user's open tasks that are overdue or due today, and tasks waiting on someone else (`waiting`, with who and since when; e.g. tell the user when a reply they're waiting for arrives). `summaries` are brief items still on screen. `completedSummaries` are items the user already checked off because they no longer need them (or turned into a task, marked `movedToTask`), so never add those again. A summary with `kind` \"update\" needs no action from the user. A summary with `snoozedUntil` is hidden until then but still on the brief; don't re-add it. Use this to avoid duplicating anything. The separate decisions list covers this key only, newest activity first, regardless of date. It includes pending or snoozed questions and the last seven days of answered, dismissed or expired results. Each has id, requestKey, text, choices, expiresAt and status. Only snoozed has snoozedUntil. Wait until then for the same question to return to pending with its original deadline. Only answered has choiceId, choiceLabel and answeredAt. Reads repeat. A choice records a preference only. An explicit Skip is an answer. Neither dismissal nor silence gives permission to act. Track processed IDs and recheck availability and deadlines before acting.",
     { date: str('YYYY-MM-DD. Defaults to today.') },
   ),
   tool(
@@ -613,6 +630,14 @@ function isDate(value: unknown): value is string {
 }
 
 class ToolError extends Error {}
+
+/** Only a missing kind means the item needs the user, so an empty one is refused rather than guessed at. */
+function summaryKind(value: unknown): 'update' | undefined {
+  if (value === undefined) return undefined
+  if (value !== 'update')
+    throw new ToolError('kind must be "update", for an item that needs no action. Leave it out otherwise')
+  return value
+}
 
 function priority(value: unknown): Priority | undefined {
   if (value === undefined || value === null || value === '') return undefined
@@ -779,7 +804,9 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
     case 'add_summary': {
       const summaryText = text(args.text, 'text', 500, true)!
       const requestDate = date(args.date, 'date')
+      const kind = summaryKind(args.kind)
       if (args.decision !== undefined) {
+        if (kind) throw new ToolError('kind "update" can\'t be used with decision: a question always needs the user')
         if (!agent.scopes.includes('get_today'))
           throw new ToolError('A decision requires both add_summary and get_today')
         if (Object.keys(args).some((key) => !['text', 'links', 'date', 'decision'].includes(key))) {
@@ -800,6 +827,7 @@ async function callTool(store: Store, agent: Caller, name: string, args: Record<
         date: day,
         source: agent.name,
         text: summaryText,
+        ...(kind && { kind }),
         links: links(args.links),
       })
       return { id, date: day, source: agent.name }

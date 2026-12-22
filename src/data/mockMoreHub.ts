@@ -5,7 +5,15 @@ import { mockOrders } from './mock'
 import { mockNetWorth } from './mockNetWorth'
 import { awsHubSummary, netWorthHubSummary, ordersHubSummary } from '../lib/moreHub'
 import { toISODate } from '../lib/dates'
+import type { SavedCopies } from '../lib/railCounts'
 import type { MoreCache } from '../lib/useMoreCache'
+
+/** The desktop rail's Orders and AWS counts in demo mode. */
+export const mockSavedCopies = (now: Date): SavedCopies => ({
+  orders: mockOrders(now),
+  instances: mockInstances(now),
+  apps: mockApps(now),
+})
 
 export function mockMoreCache(now: Date): MoreCache {
   const today = toISODate(now)

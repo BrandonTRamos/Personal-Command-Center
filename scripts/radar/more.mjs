@@ -2,6 +2,7 @@
 // approved phone hub and drawer. Permission, cache and service failures use isolated fixtures.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
+import { section } from './07-visit.mjs'
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const nav = (page) => page.getByRole('navigation', { name: 'Main' })
@@ -134,7 +135,7 @@ async function destinations(page, phone, current) {
       await button(page, current ? 'Maintenance' : 'Checklist').click()
       await page.getByRole('group', { name: current ? 'Maintenance filter' : 'Checklist filter' }).waitFor()
     } else if (name === 'Orders') {
-      await button(page, /Running shoes.*Shipped/).click()
+      await button(page, /Running shoes.*Shipped/i).click()
       const edit = dialog(page, 'Edit order')
       const tracking = edit.getByLabel('Tracking link')
       await tracking.fill('invalid')
@@ -152,7 +153,7 @@ async function destinations(page, phone, current) {
       await confirm.waitFor()
       assert.ok(await focused(button(confirm, 'Cancel')))
       await button(confirm, 'Cancel').click()
-      await button(page, /Running shoes.*Shipped/).waitFor()
+      await button(page, /Running shoes.*Shipped/i).waitFor()
     } else if (name === 'Net worth') {
       await button(page, 'Hide amounts').click()
       await button(page, 'Show amounts').waitFor()
@@ -160,7 +161,7 @@ async function destinations(page, phone, current) {
       await pressed(button(page, '3 months'))
     } else {
       if (phone) await dialog(page, 'AWS').waitFor()
-      await page.getByRole('heading', { name: 'EC2 instances' }).click()
+      await section(page, 'EC2 instances')
       await button(page, /^home-server/).click()
       const instance = dialog(page, 'home-server')
       await button(instance, 'Stop').click()

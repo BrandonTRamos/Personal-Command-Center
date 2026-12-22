@@ -7,7 +7,7 @@ await mkdir(output, { recursive: true })
 const screens = process.argv.slice(2)
 if (!screens.length) screens.push('Today', 'Search', 'Empty')
 
-async function navigate(page, screen, phone) {
+async function navigate(page, screen, phone, version) {
   const main = page.getByRole('navigation', { name: 'Main' })
   const select = (name) => main.getByRole('button', { name: new RegExp('^' + name + '\\b') }).click()
   if (screen === 'Today') return
@@ -17,7 +17,10 @@ async function navigate(page, screen, phone) {
       await page.getByRole('button', { name: /^Calendar sync/ }).waitFor()
     } else await page.getByRole('button', { name: 'Sync calendars now' }).hover()
   } else if (screen === 'Settings') {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    if (phone && version !== 'baseline') {
+      await select('More')
+      await page.getByRole('button', { name: /^Notifications & Settings/ }).click()
+    } else await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor()
   } else if (phone && ['Notes', 'Orders', 'House', 'AWS', 'Net worth'].includes(screen)) {
     await select('More')
@@ -46,7 +49,7 @@ for (const version of ['baseline', 'current']) {
           for (const source of version === 'current' ? ['prototype', 'current'] : [version]) {
             const reference = source === 'prototype'
             const { page, surface } = await open({ width, theme, prototype: reference ? screen : undefined })
-            if (!reference) await navigate(page, screen, phone)
+            if (!reference) await navigate(page, screen, phone, version)
             if (search) {
               await surface
                 .getByRole('button', { name: /^Search\b/ })

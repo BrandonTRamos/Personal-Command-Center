@@ -84,7 +84,9 @@ await withDemo('current', async (open) => {
         await button(page.getByRole('navigation', { name: 'More' }), new RegExp(name)).tap()
       } else if (name !== 'Today') await button(nav, new RegExp('^' + name)).click()
       if (name === 'House') await button(page, 'Import 27 maintenance items').click()
-      const title = page.getByRole('heading', { level: 1, name, exact: true })
+      // The desktop week's heading also names its dates, and desktop Today's is a greeting.
+      const words = name === 'Today' && !phone ? 'Good morning' : name
+      const title = page.getByRole('heading', { level: 1, name: new RegExp(`^${words}\\b`) })
       await title.waitFor()
       await page.evaluate(() => document.fonts.ready.then(() => true))
       if (insets) {
@@ -107,14 +109,14 @@ await withDemo('current', async (open) => {
           )
           const samples = [
             title,
-            page.getByText('Friday, December 11', { exact: true }).first(),
-            button(page, '1 overdue'),
+            page.getByText('Fri, Dec 11', { exact: true }).first(),
+            button(page, '2 late'),
             button(nav, 'Today'),
           ]
           const ratios = await Promise.all(samples.map(contrast))
           console.log(
             theme,
-            'title, date, overdue, selected tab',
+            'title, date, late, selected tab',
             ratios.map((n) => n.toFixed(2)),
           )
           if (ratios.some((n) => n < 4.5)) issues.add(theme + ' contrast below 4.5')

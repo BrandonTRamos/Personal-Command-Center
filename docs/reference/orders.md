@@ -5,23 +5,31 @@
 - Things bought and not yet delivered.
   - Header: "5 on the way · 1 arriving today · 1 late" (`ordersSummary`) and a + button (Add order on desktop).
   - On the way / Done switch with counts
-- Radar cards use local artwork with a generic package fallback (`illustrations` and `ParcelArt` in `src/screens/Orders.tsx`).
-  - Tile and pill colours follow `data-order-status` in `src/screens/orders.css`.
-  - More and the sheet keep their status dots (`src/index.css`).
-  - The desktop Delivery details panel shows the focused or opened order, falling back to the first visible one.
+- On the way: Late, Today, then Coming up, one card per group (`ordersByArrival` in `src/lib/orders.ts`).
+  - Late: past the date or the window's end, and every Delayed order, whatever its date.
+  - Today: out for delivery, due today, or inside a delivery window.
+  - Coming up: the rest, undated last.
+  - An order is in the first group that fits. Groups are soonest first (by the last day of a window) and empty ones are hidden.
+  - `ordersSummary` counts from the same groups, so the header, the More tile and the Late group agree.
+  - `outstandingGroups` (by status) remains for the More tile's dots and `get_orders`. The tool's `late` flag covers only missed dates (`isLate`).
+- Done: arrived, returned and cancelled, most recent first (`doneOrders`)
+- Each order is one row (`OrderRow` in `src/screens/Orders.tsx`).
+  - Second line: store, carrier when it isn't the store, and the status in words (`orderRowText`). Done orders add when.
+  - Right: the short arrival (`arrivalLabel`): "2 days late", "Today", "Wed 23", "Fri 25 – 27", "No date".
+  - Local artwork with a generic package fallback (`illustrations` and `ParcelArt`).
+- Track, View order and Mark arrived (`src/components/OrderActions.tsx`)
+  - Shown under each Late and Today row, and at the top of every saved order's sheet. Done orders only get the link.
+  - Track is the tracking link, else one built for UPS, USPS, FedEx and DHL from the tracking number (`trackingHref`). Without either, View order opens the order link (`orderLink`).
+  - Mark arrived offers Undo for 8 seconds, which puts back the old status and its time.
+  - In the sheet, Mark arrived is disabled while there are unsaved edits, since it saves only the status.
+- The desktop Delivery details panel shows the focused or opened order, falling back to the first visible one.
   - The stages come from `deliveryProgress` in `src/lib/orders.ts`, without any tracking requests.
   - Delayed replaces Shipped.
   - Returned and Cancelled follow Ordered directly.
-  - The panel and the card share Mark arrived.
-  - Opening a card still goes straight to the edit sheet.
-- On the way: four tiles (Out for delivery, Delayed, Shipped, Ordered, with counts) that filter to one status when tapped; then a group per status in that order, each soonest first, undated last (`outstandingGroups`).
-  - Done: arrived, returned and cancelled, most recent first (`doneOrders`)
-- See `src/screens/Orders.tsx` for card fields and `orderTiming` in `src/lib/orders.ts` for arrival wording.
-  Out for delivery means arriving today.
-  A missed date or window end turns the timing red.
-  - Footer: Track (the tracking link, else one built for UPS, USPS, FedEx and DHL from the tracking number, `trackingHref`; else View order with the order link) and Mark arrived (outstanding only; Undo for 8 seconds puts back the old status and its time)
+  - Its full arrival wording comes from `orderTiming`, red when late. Out for delivery means arriving today.
+  - Its status pill's colours follow `data-order-status` in `src/screens/orders.css`. More and the sheet keep their status dots (`src/index.css`).
 - On the phone, swipe left on an order in Done (arrived, returned or cancelled) to reveal Delete and open the existing confirmation sheet; Cancel keeps it.
-  - Outstanding orders and desktop cards have no swipe action.
+  - Outstanding orders and desktop rows have no swipe action.
   - Uses `SwipeRow` in `src/screens/Orders.tsx`.
 - Tap to edit in `src/components/OrderSheet.tsx` (`OrderSheet`).
   Latest requires Arrives.

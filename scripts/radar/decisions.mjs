@@ -1,6 +1,6 @@
 // Fictional data only. Run with BROWSER=webkit or the default Chromium.
 import assert from 'node:assert/strict'
-import { withDemo } from './demo.mjs'
+import { checkOffBrief, openInBrief, withDemo } from './demo.mjs'
 
 await withDemo('current', async (open) => {
   for (const failure of ['full', 'blocked', 'ignored']) {
@@ -44,6 +44,8 @@ await withDemo('current', async (open) => {
     const brief = page.getByRole('region', { name: 'Your brief' })
     const question = brief.getByRole('article', { name: 'Which inspection visit should I request?' })
     await question.waitFor({ timeout: 5000 })
+    if (width < 900) assert.match(await question.innerText(), /by 3:41 PM/)
+    await openInBrief(question)
     assert.match(await question.innerText(), /House agent/i)
     assert.match(await question.innerText(), /Dec 11.*3:41 PM/i)
     assert.equal(await question.getByRole('checkbox').count(), 0)
@@ -97,12 +99,15 @@ await withDemo('current', async (open) => {
       .evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()))
     await question.getByRole('link').first().click()
     assert.equal(await buttons.count(), 3)
-    assert.match(await brief.innerText(), /Daycare pickup.*Which inspection.*Spending is/s)
+    assert.match(
+      await brief.innerText(),
+      /3 need you · 2 updates.*Daycare pickup.*Which inspection.*2 updates, nothing/s,
+    )
     const checks = brief.getByRole('checkbox')
-    assert.equal(await checks.count(), 4)
-    for (let i = 0; i < 4; i++) await checks.first().click()
+    assert.equal(await checks.count(), width < 900 ? 0 : 2)
+    await checkOffBrief(brief, 4)
     assert.doesNotMatch(await brief.innerText(), /All clear/i)
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.match(await brief.textContent(), /1 needs you.*4 done/s)
     const friday = question.getByRole('button', { name: labels[1] })
     if (width < 900) await friday.tap()
     else {
@@ -120,19 +125,20 @@ await withDemo('current', async (open) => {
     assert.equal(await question.count(), 0)
     assert.match(await brief.textContent(), /All clear.*5 done/s)
     await brief.getByRole('button', { name: 'Undo' }).click()
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.match(await brief.textContent(), /All clear.*4 done.*1 update, nothing/s)
     assert.equal(await question.count(), 0)
     assert.equal(await checks.count(), 1)
     await page.reload()
     await page.locator('#splash').waitFor({ state: 'detached' })
     await question.waitFor()
+    await openInBrief(question)
     assert.deepEqual(await buttons.allTextContents(), labels)
     await question.screenshot({ path: `.superpowers/decisions/${width}.png` })
     const dismiss = question.getByRole('button', { name: 'Dismiss', exact: true })
     assert.equal(await dismiss.count(), 1)
     const bounds = await dismiss.boundingBox()
     assert.ok(bounds.width >= 44 && bounds.height >= 44)
-    for (let i = 0; i < 4; i++) await checks.first().click()
+    await checkOffBrief(brief, 4)
     if (width < 900) await dismiss.tap()
     else {
       await question.getByRole('link').last().focus()
@@ -148,9 +154,11 @@ await withDemo('current', async (open) => {
     await brief.getByRole('button', { name: 'Undo' }).click()
     assert.equal(await checks.count(), 1)
     assert.equal(await question.count(), 0)
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.match(await brief.textContent(), /All clear.*4 done.*1 update, nothing/s)
     await page.reload()
     await page.locator('#splash').waitFor({ state: 'detached' })
+    await question.waitFor()
+    await openInBrief(question)
     const skip = question.getByRole('button', { name: 'Skip this visit' })
     await skip.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const scroll = () => brief.evaluate((el) => el.closest('.screen, .dt-main').scrollTop)
@@ -191,7 +199,7 @@ await withDemo('current', async (open) => {
     await porch.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await porch.click()
     await question.getByRole('status').filter({ hasText: 'Saving answer' }).waitFor()
-    for (const choice of await question.getByRole('button').all()) assert.ok(await choice.isDisabled())
+    for (const choice of await question.locator('button:not(.brief-row)').all()) assert.ok(await choice.isDisabled())
     await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
     await visibleFeedback(brief.getByRole('alert').filter({ hasText: 'Answer unconfirmed' }))
     assert.ok(await porch.isDisabled())
@@ -240,7 +248,7 @@ await withDemo('current', async (open) => {
     })
     await dismiss.click()
     await question.getByRole('status').filter({ hasText: 'Dismissing' }).waitFor()
-    for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
+    for (const button of await question.locator('button:not(.brief-row)').all()) assert.ok(await button.isDisabled())
     assert.doesNotMatch(await brief.textContent(), /All clear|done/i)
     await page.evaluate(() => window.finishAnswer({ errors: [{ message: 'Disconnected' }] }))
     await brief.getByRole('alert').filter({ hasText: 'Try again' }).waitFor({ timeout: 2000 })
@@ -282,7 +290,7 @@ await withDemo('current', async (open) => {
     await question.getByRole('button', { name: 'Snooze question' }).click()
     await question.getByRole('button', { name: 'For an hour' }).click()
     await question.getByRole('status').filter({ hasText: 'Snoozing' }).waitFor()
-    for (const button of await question.getByRole('button').all()) assert.ok(await button.isDisabled())
+    for (const button of await question.locator('button:not(.brief-row)').all()) assert.ok(await button.isDisabled())
     await page.evaluate(() =>
       window.finishAnswer({
         data: {
@@ -303,7 +311,7 @@ await withDemo('current', async (open) => {
     await page.clock.setFixedTime(new Date('2026-12-11T15:41:00.000Z'))
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await question.waitFor({ timeout: 3000 })
-    assert.match(await brief.textContent(), /1 (thing needs you|open)/)
+    assert.match(await brief.textContent(), /1 needs you/)
     console.log(width, 'saved snooze survived disconnected reload and woke on resume')
     await page.close()
   }
@@ -313,14 +321,16 @@ await withDemo('current', async (open) => {
     const tab = (name) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true })
     await tab('House').click()
     await page.getByRole('button', { name: 'Import 27 maintenance items' }).click()
-    const bookings = page.getByRole('button').filter({ hasText: /Booked ·|House agent booking/ })
+    const bookings = page.getByRole('row').filter({ hasText: /Booked ·|House agent booking/ })
     await bookings
       .filter({ hasText: /Booked ·.*9 AM/ })
       .first()
       .waitFor()
+    await page.getByRole('button', { name: /^Later/ }).click()
+    await bookings.filter({ hasText: 'House agent booking' }).first().waitFor()
     const original = await bookings.allInnerTexts()
     assert.ok(original.some((text) => text.includes('House agent booking')))
-    await bookings.filter({ hasText: 'House agent booking' }).first().click()
+    await bookings.filter({ hasText: 'House agent booking' }).first().getByRole('button').first().click()
     await page.getByText('Booking & waiting', { exact: true }).click()
     const vendor = page.getByRole('region', { name: 'Booking', exact: true })
     assert.match(await vendor.innerText(), /Pine State/)
@@ -336,8 +346,10 @@ await withDemo('current', async (open) => {
       .filter({ hasText: /Booked ·.*9 AM/ })
       .first()
       .waitFor()
+    await page.getByRole('button', { name: /^Later/ }).click()
+    await bookings.filter({ hasText: 'House agent booking' }).first().waitFor()
     assert.deepEqual(await bookings.allInnerTexts(), original)
-    await bookings.filter({ hasText: 'House agent booking' }).first().click()
+    await bookings.filter({ hasText: 'House agent booking' }).first().getByRole('button').first().click()
     await page.getByText('Booking & waiting', { exact: true }).click()
     assert.match(await vendor.innerText(), /Pine State/)
     console.log('Answer left both House bookings unchanged')
@@ -352,7 +364,7 @@ await withDemo('current', async (open) => {
   await page.reload()
   await question.waitFor({ timeout: 5000 })
   assert.match(await question.innerText(), /Courier.*Front porch.*Front desk/is)
-  for (const control of await question.getByRole('button').all()) assert.ok(await control.isDisabled())
+  for (const control of await question.locator('button:not(.brief-row)').all()) assert.ok(await control.isDisabled())
   assert.match(await question.innerText(), /read.only/i)
   console.log('Saved question survived reload without a second feed')
   await page.close()

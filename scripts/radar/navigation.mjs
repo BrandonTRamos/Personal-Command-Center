@@ -21,13 +21,14 @@ async function appearance(open) {
     },
   })
   assert.equal(await page.evaluate(() => window.firstBar), '#101419')
-  const theme = page.getByRole('combobox', { name: 'Theme' })
+  await button(page, 'Settings').click()
+  const theme = dialog(page, 'Settings').getByRole('group', { name: 'Appearance' })
   for (const [choice, color] of [
-    ['dark', 'rgb(16, 20, 25)'],
-    ['light', 'rgb(243, 246, 248)'],
-    ['system', 'rgb(16, 20, 25)'],
+    ['Dark', 'rgb(16, 20, 25)'],
+    ['Light', 'rgb(243, 246, 248)'],
+    ['System', 'rgb(16, 20, 25)'],
   ]) {
-    await theme.selectOption(choice)
+    await button(theme, choice).click()
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), color)
   }
   await page.close()
@@ -44,7 +45,7 @@ async function phoneTabs(open) {
 }
 
 async function rail(open) {
-  const { page } = await open({ width: 1216, theme: 'dark' })
+  const { page } = await open({ width: 1000, theme: 'dark' })
   assert.equal((await page.getByRole('complementary').first().boundingBox()).width, 84)
   const house = tab(page, 'House')
   await house.hover()
@@ -89,7 +90,7 @@ async function replay(open, width, version) {
   const result = (name) => page.getByRole('option', { name })
   await bar(page, light)
   await selected(page, 'Today')
-  await button(nav(page), /Briefings.*new/).waitFor()
+  await button(nav(page), phone || version === 'baseline' ? /Briefings.*new/ : 'Briefings, 2 unread').waitFor()
   if (phone) await button(nav(page), /More.*new/).waitFor()
   if (phone) await search.tap()
   else await search.click()
@@ -169,7 +170,12 @@ async function replay(open, width, version) {
     await sync.click()
     assert.ok(await sync.isDisabled())
     await page.getByRole('status').filter({ hasText: 'Syncing calendars' }).waitFor()
-    await theme.selectOption('dark')
+    if (version === 'baseline') await theme.selectOption('dark')
+    else {
+      await button(page, 'Settings').click()
+      await button(dialog(page, 'Settings'), 'Dark').click()
+      await close()
+    }
     await tab(page, 'Today').click()
   }
   await bar(page, dark)
@@ -177,14 +183,18 @@ async function replay(open, width, version) {
   await page.reload()
   await nav(page).waitFor()
   await bar(page, dark)
-  await button(page, 'Settings').click()
+  if (phone && version === 'current') {
+    await tab(page, 'More').click()
+    await button(page, /^Notifications & Settings/).click()
+  } else await button(page, 'Settings').click()
   const prefs = dialog(page, 'Settings').getByRole('group', { name: 'Appearance' })
   assert.equal(await button(prefs, 'Dark').getAttribute('aria-pressed'), 'true')
   await button(prefs, 'Light').click()
   await bar(page, light)
   await button(prefs, 'System').click()
   await close()
-  if (!phone) assert.equal(await theme.inputValue(), 'system')
+  if (!phone && version === 'baseline') assert.equal(await theme.inputValue(), 'system')
+  if (phone && version === 'current') await tab(page, 'Today').click()
   await button(page, 'Next day').click()
   await button(page, /^Add task/)
     .first()

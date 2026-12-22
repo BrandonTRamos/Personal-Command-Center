@@ -25,10 +25,26 @@ await withDemo('current', async (open) => {
   for (const width of [375, 390, 430, 899]) {
     const { page } = await open({ width, theme: 'light' })
     const nav = page.getByRole('navigation', { name: 'Main' })
+    const days = page.getByRole('group', { name: 'Choose day' })
+    // The round buttons have no corners to hit.
+    for (const name of ['Search', 'Add task']) {
+      const { width: w, height: h } = await button(page, name).boundingBox()
+      assert.ok(w >= 44 && h >= 44, 'Today ' + name)
+    }
+    const today = [
+      ['Late count', button(page, '2 late')],
+      ['Tasks view', button(page, 'Tasks 5')],
+      ['Schedule view', button(page, 'Schedule 4')],
+      ['Previous day', button(days, 'Previous day')],
+      ['Day name', button(days, 'Today')],
+      ['Next day', button(days, 'Next day')],
+    ]
+    for (const [name, control] of today) await hitSquare(control, 'Today ' + name)
+
     await button(nav, 'Tasks').tap()
-    await hitSquare(button(page, 'Move to Today'), 'Move to Today')
+    await hitSquare(button(page, 'Move to today'), 'Move to today')
     const first = button(page, /^Renew car registration/)
-    await hitSquare(first, 'First overdue task')
+    await hitSquare(first, 'First late task')
     await first.tap({ position: { x: 20, y: 1 } })
     await page.getByRole('dialog', { name: 'Task details' }).waitFor()
     await page.keyboard.press('Escape')

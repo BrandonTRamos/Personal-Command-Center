@@ -6,8 +6,53 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-21
 
+### Added
+- Agents can now mark a brief item as an update that needs nothing from you. Updates fold into one row at the bottom of Your brief, and the heading says how many items need you, such as “3 need you · 2 updates”. Tap Show to read them, check them off, snooze them or make one a task.
+- The AWS page now opens with anything broken in one card at the top: a failed deploy or an unhealthy instance, when it happened, and buttons to see the details or open the app. If a new deploy is already under way, it says so. When all is well, there's no card.
+- On desktop, add a task by typing one line, such as “Book dentist tomorrow at 3pm #Health”. Dates, times and categories light up as you type, and you see what will be saved before you add it. Press Backspace right after a highlighted part, or click it, to keep it as plain words.
+- On desktop, press N to start a new task from any page.
+- On desktop Tasks, select a task to read and edit it beside the list. It stays open after you save or mark it done, so you can undo a slip there, and if a save fails your edits stay in it. In a narrower window it opens over the page, as before.
+- Move to today, with Undo, is now on desktop Tasks too.
+- The Calendar week on a computer now shows how many tasks are due each day, with today's late ones in red. Click a day's tasks to open Today on that day.
+
+### Changed
+- On a wide desktop window, the side rail now names each page and shows what's waiting there: late tasks, unread briefings, notes with new research or answers, late orders ("1 late") and AWS problems ("1 failed"). Late and failed are red. In a narrower window it stays a slim strip of icons, with dots for the counts.
+- Orders and AWS counts in the rail come from the last time you opened those pages on that device, and never show money.
+- The rail now says when your calendars last synced. The Light / Dark / System choice is in Settings only.
+- Late now means the same thing everywhere. A task is late when its day has passed, or when it's due today and its time has passed. Today and Tasks show the same late count.
+- All late tasks sit in one Late group, and each says how late it is, such as "2 days late" or "since 8 AM". Search finds them by "late" or "overdue".
+- Move to today only moves tasks from earlier days, and hides when there are none.
+- High priority is now an amber "High" label instead of a red one with a red bar, so red only means late or failed. Rows no longer say "Normal".
+- Apps, EC2 and Costs on the AWS page start open, with Apps first. On the phone, Costs is one row with the month so far; tap it for the rest.
+- The AWS tile on More uses the same list of problems as the AWS page, so the two always agree. A failed deploy stays flagged until one succeeds.
+- On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
+- Today on a computer now shows your whole day at once. In a wide window, Up next and Your brief are on the left, and Tasks and Schedule are on the right. In a narrower window the same cards stack in one column.
+- On a computer, Tasks and Schedule are both always visible, and the arrows on the Tasks card change the day for both. Click the day's name to return to today.
+- Schedule on a computer is now a short list with all-day events on top and the free time between events. Click an event to see its details. The full timeline is still in Calendar, which opens on the week of the day you were looking at.
+- The line under the greeting on a computer now gives the date, events, tasks due and how many are late. Click the late count to open Tasks.
+- Task rows on Today on a computer are shorter, so more fit on the screen. Use a row's notes button to read its notes.
+- On the phone, Today now fits your day on one screen, with your first task in view. One line under the title gives the date, tasks due and how many are late; tap the late count to open Tasks. The greeting, the three buttons under it and the gear are gone. Settings is in More and Search.
+- Up next on the phone is a shorter card that names what comes after, such as “Then Architecture review, 3 PM”. The strip of hours is gone on the phone and desktop.
+- On the phone, the day switch now sits beside Tasks and Schedule. Use the arrows or swipe to change the day, and tap the day's name to return to today. To add a task for the day you're looking at, use + at the top.
+- Your brief says All clear once nothing needs you, even if some updates are left to read. Anything an agent doesn't mark as an update still counts as needing you, and so does every question.
+- Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
+- Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
+- Orders marked Delayed now count as late in the Orders heading and on the More page, even if their new date is still ahead.
+- The one-line add replaces the Quick add form on desktop Tasks. More options opens the full form with what you typed filled in.
+- Desktop task rows are quieter: the title, priority, category, one line of notes and when it's due, plus the agent's name if one added it. The buttons to move, wait on or delete a task show when you point at a row or reach it with the keyboard, and always on a touch screen. Repeats, reminders and when a task was added are in its details, which now also say who added it.
+- On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks. If it hides everything in a tab, the list says so.
+- On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
+- Trips and overnight events in the week are now single bars across the top, with their start and end times.
+- The Calendar week on a computer now uses the full width of the page. The calendar switches are at the top, and clicking an event opens its details in a window instead of a side panel.
+- For a trip or other event over several days, "Same as…" in the Calendar week on a computer now offers events from any of its days, not just one.
+
+### Fixed
+- Search now comes before + on Notes, as it does on the other phone screens.
+- On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
+
 ### Behind the scenes
 
+- Agents that send a brief item with an empty kind now get a clear error instead of having it guessed at.
 - Coding assistants can now keep a separate map of the code for each working copy.
 
 ## 2026-12-20

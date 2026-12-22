@@ -1,19 +1,11 @@
 import { useTabMotion } from '../lib/useTabMotion'
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
-import {
-  CalendarIcon,
-  CheckSquareIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ClockIcon,
-  PlusIcon,
-  SettingsIcon,
-} from '../components/Icons'
+import { ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
-import { eventColors, isBackground, mergedAttr } from '../lib/calendars'
-import { greeting, fullDate, toISODate } from '../lib/dates'
-import { dayPhrase, dayStepperModel, eventsOn, tasksOn, type DayStepperModel } from '../lib/dayView'
+import { eventColors, mergedAttr } from '../lib/calendars'
+import { headerDate } from '../lib/dates'
+import { dayPhrase, dayProgress, eventsOn, tasksOn } from '../lib/dayView'
 import { useInView } from '../lib/useInView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
@@ -22,15 +14,15 @@ import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
+import { DayStep } from '../components/DayStep'
 import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton } from '../components/TaskNotes'
 import { ResearchChip } from '../components/ResearchChip'
-import { dayHeadline } from '../lib/daySummary'
+import { tasksDueLabel } from '../lib/daySummary'
 import { UpNext } from '../components/UpNext'
 import { listTime } from '../lib/timeline'
-import { isWaiting } from '../lib/waiting'
 import { sortTasks } from '../lib/tasks'
 import { useToday, type TodayProps } from '../lib/useToday'
 import { TodayTaskTime } from '../components/TaskDueTag'
@@ -38,18 +30,7 @@ import { SearchButton } from '../components/SearchButton'
 import './today.css'
 
 export function Today(props: TodayProps) {
-  const {
-    tasks,
-    onNavigate,
-    onOpen,
-    briefings,
-    onOpenBriefing,
-    brief,
-    research,
-    onOpenResearch,
-    onReorder,
-    onOpenSettings,
-  } = props
+  const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief, research, onOpenResearch, onReorder } = props
   const {
     now,
     allEvents,
@@ -74,78 +55,53 @@ export function Today(props: TodayProps) {
   const [section, setSection] = useState<'Tasks' | 'Schedule'>('Tasks')
   const { content: motionRef, onClickCapture } = useTabMotion(section)
   const addLabel = isToday ? 'Add task' : `Add task for ${title}`
-  const todayKey = toISODate(now)
-  const todayEvents = isToday ? dayEvents : eventsOn(allEvents, now, now)
-  const todayTasks = isToday ? list : tasksOn(tasks, now, now)
-  const overdue = tasks.filter((t) => !t.done && !isWaiting(t) && t.due && t.due < todayKey).length
-  const stats = {
-    events: todayEvents.filter((e) => !isBackground(e)).length,
-    due: todayTasks.length - overdue,
-    overdue,
-  }
+  const { shown: todayTasks, overdue: late } = useMemo(() => dayProgress(tasks, now, now), [tasks, now])
+  const due = tasksDueLabel(todayTasks.length - late, late)
 
   return (
     <div className="screen stack-22 today">
       <NavTitle title="Today" shown={!titleInView} />
-      <header className="stack-4">
-        <div className="screen-top">
-          <div>
-            <h1 ref={titleRef} className="title">
-              Today
-            </h1>
-            <div className="today-date">{fullDate(now)}</div>
-          </div>
-          <div className="screen-top-actions">
-            <button type="button" className="icon-btn outline" aria-label="Settings" onClick={onOpenSettings}>
-              <SettingsIcon size={18} />
-            </button>
-            <SearchButton />
-            <button type="button" className="icon-btn today-add" aria-label={addLabel} onClick={addTask}>
-              <PlusIcon size={19} />
-            </button>
+      <header className="screen-top">
+        <div>
+          <h1 ref={titleRef} className="title">
+            Today
+          </h1>
+          <div className="today-line">
+            <span>{headerDate(now)}</span>
+            {due && <span>{due}</span>}
+            {late > 0 && (
+              <span>
+                <button type="button" className="today-late" onClick={() => onNavigate('tasks')}>
+                  {late} late
+                </button>
+              </span>
+            )}
           </div>
         </div>
-        <div className="today-summary">
-          {greeting(now)} · {dayHeadline(stats, now)}
-        </div>
-        <div className="stat-chips">
-          <button type="button" className="stat-chip" onClick={() => onNavigate('calendar', todayKey)}>
-            <CalendarIcon size={15} />
-            {stats.events === 0 ? 'No events' : stats.events === 1 ? '1 event' : `${stats.events} events`}
+        <div className="screen-top-actions">
+          <SearchButton />
+          <button type="button" className="icon-btn today-add" aria-label={addLabel} onClick={addTask}>
+            <PlusIcon size={19} />
           </button>
-          <button type="button" className="stat-chip" onClick={() => onNavigate('tasks')}>
-            <CheckSquareIcon size={15} />
-            {stats.due === 0 ? 'No tasks' : stats.due === 1 ? '1 task' : `${stats.due} tasks`}
-          </button>
-          {overdue > 0 && (
-            <button type="button" className="stat-chip" data-tone="danger" onClick={() => onNavigate('tasks')}>
-              <ClockIcon size={15} />
-              {overdue} overdue
-            </button>
-          )}
         </div>
       </header>
 
-      <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
+      <UpNext events={allEvents} now={now} onOpen={setOpenEvent} compact />
 
-      <TodayBrief {...brief} />
+      <TodayBrief {...brief} oneOpen />
 
       <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
-        <DayStepper model={dayStepperModel(now, offset)} onChoose={setOffset}>
-          <button type="button" className="day-step-add" aria-label={addLabel} onClick={addTask}>
-            <PlusIcon size={15} strokeWidth={2.5} />
-            Add task
-          </button>
-        </DayStepper>
-
-        <div onClickCapture={onClickCapture} className="today-switch" role="group" aria-label="Day view">
-          {(['Tasks', 'Schedule'] as const).map((name) => (
-            <button key={name} type="button" aria-pressed={section === name} onClick={() => setSection(name)}>
-              {name}
-              {name === 'Tasks' && ` ${list.length}`}
-            </button>
-          ))}
+        <div className="today-day-row">
+          <div onClickCapture={onClickCapture} className="today-switch" role="group" aria-label="Day view">
+            {(['Tasks', 'Schedule'] as const).map((name) => (
+              <button key={name} type="button" aria-pressed={section === name} onClick={() => setSection(name)}>
+                {name} {name === 'Tasks' ? list.length : dayEvents.length}
+              </button>
+            ))}
+          </div>
+          <DayStep title={title} offset={offset} onChange={setOffset} />
         </div>
+
         {section === 'Tasks' ? (
           <section ref={motionRef} className="card home-card home-tasks" aria-label={`Tasks ${dayPhrase(day, now)}`}>
             {list.length ? (
@@ -158,7 +114,7 @@ export function Today(props: TodayProps) {
                 row={(t, reorder) => (
                   <SwipeRow
                     key={t.id}
-                    className={`row row-compact${t.priority === 'high' ? ' task-row-high' : ''}`}
+                    className="row row-compact"
                     right={{ label: 'Done', onSwipe: () => completeTask(t) }}
                     left={{ label: isToday ? 'Tomorrow' : 'Next day', onSwipe: () => later(t) }}
                     reorder={reorder}
@@ -168,11 +124,11 @@ export function Today(props: TodayProps) {
                         <Linkify text={t.title} />
                       </span>
                       <span className="today-task-meta">
+                        <PriorityTag task={t} />
                         {t.category}
                         <FollowUpTag task={t} now={now} compact />
                         <ReminderTag task={t} compact />
                         <RepeatTag task={t} compact />
-                        <PriorityTag task={t} />
                       </span>
                     </RowOpen>
                     <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
@@ -230,46 +186,6 @@ export function Today(props: TodayProps) {
       <ResearchChip items={research} onOpen={onOpenResearch} />
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
       {notesSheet}
-    </div>
-  )
-}
-
-function DayStepper({
-  model: { prevOffset, nextOffset, pills },
-  onChoose,
-  children,
-}: {
-  model: DayStepperModel
-  onChoose: (offset: number) => void
-  children: ReactNode
-}) {
-  return (
-    <div className="day-stepper">
-      <div className="day-step-days" role="group" aria-label="Choose day">
-        {pills.map((p) => (
-          <span key={p.offset} className="day-step-slot">
-            {p.active && prevOffset !== null && (
-              <button
-                type="button"
-                className="day-step-arrow"
-                aria-label="Previous day"
-                onClick={() => onChoose(prevOffset)}
-              >
-                <ChevronLeftIcon size={14} strokeWidth={2.5} />
-              </button>
-            )}
-            <button type="button" className="day-step-pill" aria-pressed={p.active} onClick={() => onChoose(p.offset)}>
-              {p.label}
-            </button>
-          </span>
-        ))}
-        {nextOffset !== null && (
-          <button type="button" className="day-step-arrow" aria-label="Next day" onClick={() => onChoose(nextOffset)}>
-            <ChevronRightIcon size={14} strokeWidth={2.5} />
-          </button>
-        )}
-      </div>
-      {children}
     </div>
   )
 }

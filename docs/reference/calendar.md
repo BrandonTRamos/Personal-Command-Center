@@ -23,15 +23,38 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
   - Today’s time sits in the gutter behind event blocks.
     When outside the band between `.cal-head` and `--tabbar-clear`, offer directional Back to now above the tab bar with smooth scrolling.
     Tap events for details.
-- See `src/desktop/CalendarDesktop.tsx` for week controls and selection styling.
-  - The range still expands for early, late and multi-day events.
+- See `src/desktop/CalendarDesktop.tsx` for the week, which fills the page width.
+  - It opens on this week, or on the week of the day Today was showing when its Calendar link was used (`initialDay`).
+  - The header holds the week's dates, Today and arrows, and the calendar checkboxes.
+    The checkboxes are independent and never change the tasks row.
+  - `layoutWeek` in `src/lib/weekLayout.ts` splits the week.
+    All-day events and timed events covering more than one day are bars above the hours, all others are blocks.
+    An event ending at exactly midnight covers one day.
+  - A bar joins neighbouring days that share a stored event in any merged copy, and is cut at the edges of the week.
+    Separate events that repeat daily stay separate.
+    Timed bars show their real start and end, with dates instead of weekdays once they run a week or more.
+    Clicking one shows the day merged from the most calendars, else its first day in the week.
+  - Hours run 7 AM to 7 PM and grow only for early or late blocks, whatever the calendar switches show.
+  - The hours scroll inside the card (`.wk-scroll`) under the pinned days and bars (`.wk-top`).
+    More than three rows of bars scroll on their own.
+  - It opens near now in this week, else near the week's earliest event (`weekScrollTarget`, on the shared `scrollTarget`).
+    It moves again only when the week changes or its events first arrive.
+    Earlier hours added by a later sync keep the same time in view.
+    Use `scroll-margin-top` on events, not `scroll-padding`, which makes a click on a pinned bar scroll the hours.
   - `weekColumns` in `src/lib/timeline.ts` allows 48px per timed event plus gutters, accounting for short blocks in overlap checks.
-  - The headings and both event grids share the same widths.
+  - The headings, bars and hours share the same widths.
   - An exceptionally crowded week can scroll sideways inside its card.
-  - Event details and independent calendar checkboxes stay beside the week, or below it on narrow desktops.
-- Opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive.
+  - A Tasks row under the bars stays in view and shows each day's count, empty with none (`weekTasks` in `src/lib/weekTasks.ts`).
+    It uses Today's own rule (`tasksOn`), so a day's follow-ups count.
+    Today splits off every late task in red ("3 due · 2 late"), and they don't overlap.
+    A past day counts what is still open from it as due.
+    Clicking a day opens Today on it (`initialDay` in `useToday`).
+  - Clicking an event opens the same `EventSheet` as the phone, as a dialog.
+    Closing it returns focus to the event.
+- The phone day view opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive.
   - Swipe the timeline left/right for the next/previous day (`DaySwipe`)
-- Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card
+- Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today's Schedule.
+  Bars and blocks for the desktop week are in `src/lib/weekLayout.ts`.
 - Merging is display-only across both layouts.
   `useEvents` applies `mergeEvents` in `src/lib/mergeEvents.ts`.
   Automatic matches require different calendars, the same day, the same start minute or two all-day events, and equal titles or a meaningful shared word.
@@ -39,11 +62,13 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
   - `CALENDAR_PRIORITY` in `src/lib/calendars.ts` chooses title, place and notes so personal copies outrank Google birthdays and holidays.
     Span earliest start to latest end, keep meeting and Google links and retain all `copies`.
   - Its colour edge splits between the first two calendars (`eventColors`/`mergedAttr` in `src/lib/calendars.ts`; CSS under "Merged events").
-  - The event sheet (and desktop details panel) lists each calendar with that copy's title/time where different, and `EventMerge` (`src/components/EventMerge.tsx`) offers "Same as…" (pick an event on another calendar that day to merge with) and "Not the same event" (split a merge).
+  - The event sheet lists each calendar with that copy's title/time where different, and `EventMerge` (`src/components/EventMerge.tsx`) offers "Same as…" (pick an event on another calendar that day to merge with) and "Not the same event" (split a merge).
   - Both are saved as `EventLink` rows for the whole series (`seriesKey`: the per-day `#<date>` suffix at the very end of a display id is dropped, never more, since holiday and contacts calendar ids contain `#` themselves;
     - Google repeats drop their `_<start>` suffix, so a contacts' birthday is one series across years, Outlook's their `:<start>`;
     - Google makes each year's holiday a separate event with a date-prefixed id, so events on a holiday calendar are keyed by calendar and title instead (`<calendar>:holiday:<title>`, case, spacing and apostrophe style ignored), each holiday its own series that carries over to next year; it takes the event, `seriesKey({ id, title })`), so they apply to every occurrence;
     - a "same" choice merges occurrences that overlap on a day.
+  - From a desktop bar over several days, "Same as…" offers events it runs through on any of its days in the week, once per series and with the weekday (`mergeChoices`).
+    The choice is saved for whichever copy leads on each day (`sameRules`), so it holds across the whole bar.
   - Choices show at once and are undone with the red message if saving fails (`src/lib/useEventLinks.ts`).
   - Desktop and phone calendar filters show a merged event while any of its calendars matches (`matchesCalendarFilter`).
   - Push reminders (notify) still see each calendar's copy
@@ -57,7 +82,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
 - Read-only.
 - A scheduled Lambda (`amplify/functions/calendar-sync`, every 10 min) copies events from all of one Google account's calendars (owned or editable, plus its holiday calendars and contacts' birthdays), and from Brandon's work Outlook calendar, into the `Event` model; the app reads `Event` and never talks to Google or Outlook.
 - `CalendarSync` has one row per source (`google`, and `outlook` while the feed is set) with the last sync time or error; `toSyncState` in `src/lib/events.ts` combines them for the status line (an error from either wins; otherwise the older sync time).
-- Sync now: the compact sync pill in the phone Calendar header and the refresh icon with a status dot and full status on hover or focus in the desktop rail (`src/components/SyncStatus.tsx`) call the `syncCalendars` mutation, which invokes calendar-sync asynchronously (`a.handler.function(calendarSync).async()`, so it returns at once).
+- Sync now: the compact sync pill in the phone Calendar header and the refresh button in the desktop rail (`src/components/SyncStatus.tsx`: a short status in the wide rail, a dot in the icon rail, the full status on hover or focus in both) call the `syncCalendars` mutation, which invokes calendar-sync asynchronously (`a.handler.function(calendarSync).async()`, so it returns at once).
   - The button says Syncing until the CalendarSync rows record a newer run (`lastRun` = the oldest row's `syncedAt`; `useSyncNow` in `src/lib/useEvents.ts`), at most 90 s; demo mode just pretends.
   - calendar-sync has reserved concurrency 1 (`amplify/backend.ts`) so the timer and the button never run it twice at once; a run that has to wait is retried by Lambda.
 - Credentials: Amplify secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`.
@@ -78,7 +103,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     - list rows show "Until 2 AM" or "All day" instead of "12 AM" (`listTime` in `timeline.ts`),
     - automatic merging compares later days' parts by the minute they really started,
     - a merged event spans the earliest start to the latest end of its copies (each day's part and label from that whole span, `spanPart`; title, place and notes still by calendar priority),
-    - the desktop grids show each part from midnight (widening to fit it, like any event),
+    - desktop Today's Schedule lists each day's part (a whole day in the middle is a bar at the top), and the desktop week draws one bar,
     - and the rest of an earlier day's event (`carriedOver`) doesn't pull the phone timeline's opening spot back to midnight.
   - Push reminders use the stored rows, so they go out once.
 - Work Outlook calendar: read from its published .ics link in the Amplify secret `OUTLOOK_ICS_URL` (setup: `docs/connect-outlook-calendar.txt`).

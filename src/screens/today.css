@@ -1,17 +1,40 @@
-.screen.today,
+.screen.today {
+  gap: 10px;
+}
 .today .day-swipe {
-  gap: 13px;
+  gap: 8px;
 }
 .screen.today .title {
   font-size: 29px;
   letter-spacing: -1.2px;
 }
-.today-date,
-.today-summary {
+.today-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   font-size: 13px;
   font-weight: 640;
   color: var(--text-2);
-  margin-top: 4px;
+}
+.today-line > span {
+  white-space: nowrap;
+}
+.today-line > span + span::before {
+  content: '·';
+  margin-inline: 5px;
+}
+/* A 44px target over the title and the gap below. The negative margins keep it from making the line taller. */
+.today-late {
+  display: inline-flex;
+  align-items: flex-end;
+  min-width: 44px;
+  height: 44px;
+  margin: -18px 0 -9px -7px;
+  padding: 0 7px 9px;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
 }
 .today .screen-top-actions {
   gap: 4px;
@@ -29,6 +52,40 @@
 }
 .today > .stat-chip {
   justify-content: center;
+}
+.today-day-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+.today-day-row .today-switch {
+  flex: 1 1 164px;
+}
+.day-step {
+  display: flex;
+  flex: none;
+  margin: 0 -12px 0 auto;
+}
+.day-step button {
+  min-width: 46px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+/* Wide enough for "Wed, Dec 23", so the arrows stay put while stepping. */
+.day-step .day-step-name {
+  min-width: 82px;
+  font-size: 13px;
+  font-weight: 730;
+  white-space: nowrap;
+}
+.day-step .day-step-name[data-away] {
+  color: var(--link);
 }
 .today-switch {
   display: flex;
@@ -55,9 +112,6 @@
   min-height: 68px;
   font-weight: 650;
   font-size: 15px;
-}
-.today .day-stepper {
-  flex-wrap: wrap;
 }
 .today .home-card-head .link {
   min-height: 44px;
@@ -111,76 +165,64 @@
   gap: 7px;
   border-radius: 10px;
   padding-inline: 13px;
-  top: 24px;
+  inset-block: 0;
+  margin-block: auto;
   right: 17px;
 }
-.upnext .mini-day {
-  margin-top: 10px;
+.upnext[data-compact] {
+  padding-block: 10px;
+  gap: 1px;
 }
-.upnext .mini-hours span {
-  color: var(--meeting-meta);
+.upnext[data-compact] .upnext-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.upnext .mini-hours span:last-child {
-  transform: translateX(-100%);
+/* A long name gives way to the time after it. */
+.upnext-then {
+  display: flex;
+  white-space: pre;
 }
-.upnext .mini-track {
-  background: repeating-linear-gradient(90deg, #6b738539 0 1px, transparent 1px 2.5%);
-  border-radius: 0;
-  border-bottom: 1px solid #6b738555;
-  height: 14px;
+.upnext-then > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.upnext .mini-ev {
-  top: 2px;
-  bottom: 2px;
-  border-radius: 3px;
+.today .brief-head {
+  min-height: 74px;
 }
-.upnext .mini-now {
-  width: 2px;
-  top: -2px;
-  bottom: 0;
+.today .today-dial {
+  height: 64px;
 }
-.upnext .mini-now::before {
-  content: '';
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  left: -2px;
-  top: -2px;
-  border-radius: 50%;
-  background: var(--ink);
-}
-.today-desktop.dt-content {
-  max-width: 770px;
+/* Phone order in one column, or two side by side where both fit. */
+.today-columns,
+.today-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
+}
+@media (min-width: 1200px) {
+  .today-columns {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 20px;
+  }
 }
 .today-desktop .dt-head {
   align-items: center;
 }
-.today-intro {
-  display: grid;
-  gap: 4px;
-}
-.today-intro span {
+.today-desktop .today-line {
+  margin-top: 4px;
   font-size: 14px;
-  color: var(--text-2);
-  font-weight: 640;
 }
 .today-desktop .stat-chip {
   white-space: nowrap;
   background: none;
   min-height: 44px;
 }
-.today-controls {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.today-controls .today-switch {
-  flex: 1 1 290px;
-}
-.today-controls .today-switch button {
-  font-size: 14px;
+.today-desktop .pill kbd {
+  font: inherit;
+  opacity: 0.75;
 }
 .today-desktop :is(.dt-card, .today-edition) {
   padding: 16px 16px 9px;
@@ -214,67 +256,22 @@
 .today-desktop .dt-card-foot .link {
   min-height: 44px;
 }
-.today-desktop .tl-now {
-  z-index: 1;
-}
-.today-desktop .ev.plain {
-  padding: 4px 5px;
-  container-type: size;
-}
-.today-desktop :is(.ev-title, .ev-meta) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-/* Use extra lines only where the time block has room for them. */
-@container (min-height: 48px) {
-  .today-desktop .ev-title {
-    -webkit-line-clamp: 2;
-  }
-}
-@container (min-height: 64px) {
-  .today-desktop .ev-meta {
-    -webkit-line-clamp: 2;
-  }
-}
-@container (min-height: 100px) {
-  .today-desktop :is(.ev-title, .ev-meta) {
-    -webkit-line-clamp: 3;
-  }
-}
-.today-desktop .ad-pill {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .today-queue .tb-row.compact {
-  min-height: 76px;
-  padding-block: 8px;
+  min-height: 66px;
+  padding-block: 4px;
   font-size: 15px;
-  grid-template-columns: 21px minmax(0, 1fr) auto;
+  grid-template-columns: 21px minmax(0, 1fr) auto auto;
   column-gap: 12px;
-}
-.today-queue .tb-row .row-sub {
-  font-size: 12px;
-}
-.today-queue .tb-tags {
-  grid-column: 2;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-.today-queue .tb-tags:empty {
-  display: none;
 }
 .today-tools {
   display: flex;
-  grid-column: 3;
-  grid-row: 1 / span 2;
+  grid-column: 4;
   margin-inline: -10px -8px;
 }
+.today-queue .tb-row .task-row-due {
+  max-width: none;
+}
 .today-queue .tb-row .check {
-  grid-row: 1 / span 2;
   align-self: center;
   width: 44px;
   height: 44px;
@@ -291,7 +288,45 @@
 .today-queue .check input:hover {
   border-color: var(--accent);
 }
+.today-desktop .day-step {
+  margin-block: -9px;
+}
+.today-schedule .ad-pill {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 6px;
+  padding-inline: 12px;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.today-schedule .ad-pill span {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.today-schedule .sched-row {
+  width: 100%;
+  border-bottom: 0;
+}
+.today-schedule .sched-row:hover .sched-title {
+  text-decoration: underline;
+}
+/* In line with the events' colour bars: the time column and its gap. */
+.sched-free {
+  margin: 2px 0 2px 64px;
+  padding: 7px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
 .today-queue .dt-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: 0;
   padding-top: 0;
 }
@@ -300,35 +335,18 @@
   font-size: 14px;
 }
 
-.today-desktop .dt-day {
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.today-desktop .dt-day h2 {
-  font-size: 16px;
-  text-align: center;
-}
-.today-desktop .day-sub {
-  display: block;
-  margin: 0;
-}
 .today-readout {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
   color: var(--text-2);
   font-weight: 640;
   font-size: 13px;
 }
-.today-readout strong {
-  color: var(--danger);
-  font-weight: 660;
-}
 .progress-marks {
   display: flex;
-  flex: 1;
-  max-width: 210px;
+  width: 90px;
+  column-gap: 2px;
   overflow: hidden;
 }
 .progress-marks i {
@@ -554,6 +572,76 @@
   letter-spacing: 0.6px;
   text-transform: uppercase;
 }
+/* Phone: one item is open and the rest are single rows. */
+.brief-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.brief-row[aria-disabled] {
+  cursor: default;
+}
+.brief-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.brief-list > li[data-folded] {
+  padding-block: 0;
+}
+[data-folded] .brief-row {
+  min-height: 52px;
+}
+.brief-row > svg {
+  flex: none;
+  color: var(--brief-action);
+}
+.brief-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brief-row-note {
+  flex: none;
+  color: var(--brief-label);
+  font-size: 12.5px;
+}
+/* The updates' one row. Its line matches the ones between items. */
+.brief-updates {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--brief-rule);
+  background: none;
+  color: var(--brief-label);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.brief-updates span {
+  color: var(--brief-action);
+  font-weight: 700;
+}
+.brief-updates:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
 .brief-link {
   max-width: 100%;
 }
@@ -625,6 +713,12 @@
 .today-desktop .brief-feedback {
   left: 84px;
   max-width: none;
+}
+/* The wide rail. */
+@media (min-width: 1200px) {
+  .today-desktop .brief-feedback {
+    left: 196px;
+  }
 }
 .dt-main:has(.brief-notice:not(:empty)) {
   margin-bottom: var(--feedback-height);
@@ -767,16 +861,12 @@
   gap: 8px;
   padding-block: 6px;
 }
-.today-queue .tb-tags .tag {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
 .today-queue .today-tools .icon-ghost {
   width: 44px;
   height: 44px;
   margin: 0;
 }
-.today-queue .tb-row .row-open > span:not(.task-preview) {
+.today-queue .tb-row .row-open > span {
   white-space: normal;
   overflow-wrap: anywhere;
 }

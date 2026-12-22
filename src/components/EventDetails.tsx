@@ -11,40 +11,30 @@ import { Linkify } from './Linkify'
 export function EventDetails({
   event,
   events,
+  parts,
   onClose,
 }: {
   event: CalendarEvent
   events: CalendarEvent[]
-  onClose?: () => void
+  parts?: CalendarEvent[]
+  onClose: () => void
 }) {
-  const title = (
-    <div className="detail-title" {...mergedAttr(event)} style={eventColors(event) as CSSProperties}>
-      <span className="detail-bar" />
-      <span>
-        <Linkify text={event.title} />
-      </span>
-    </div>
-  )
   const link = (event.link || !fromOutlook(event)) && (
-    <a
-      className={onClose ? 'link sheet-link' : 'link'}
-      href={event.link ?? 'https://calendar.google.com'}
-      target="_blank"
-      rel="noreferrer"
-    >
+    <a className="link sheet-link" href={event.link ?? 'https://calendar.google.com'} target="_blank" rel="noreferrer">
       Open in Google Calendar
     </a>
   )
   return (
     <>
-      {onClose ? (
-        <div className="sheet-head">
-          {title}
-          <span className="tag">{(event.copies ?? [event]).map((c) => c.calendar).join(' + ')}</span>
+      <div className="sheet-head">
+        <div className="detail-title" {...mergedAttr(event)} style={eventColors(event) as CSSProperties}>
+          <span className="detail-bar" />
+          <span>
+            <Linkify text={event.title} />
+          </span>
         </div>
-      ) : (
-        title
-      )}
+        <span className="tag">{(event.copies ?? [event]).map((c) => c.calendar).join(' + ')}</span>
+      </div>
       <div className="detail-row">
         <ClockIcon size={16} />
         {event.span ? spanLabel(event.span) : `${longDayTitle(fromISODate(event.date))} · ${event.time}`}
@@ -80,8 +70,8 @@ export function EventDetails({
         </a>
       )}
       {event.description?.trim() && <EventNotes key={event.id} text={event.description} />}
-      <EventMerge event={event} events={events} onDone={onClose} />
-      {onClose ? link : link && <div className="side-foot">{link}</div>}
+      <EventMerge event={event} events={events} parts={parts} onDone={onClose} />
+      {link}
     </>
   )
 }

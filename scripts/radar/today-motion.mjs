@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { PNG } from 'pngjs'
-import { withDemo } from './demo.mjs'
+import { checkOffBrief, openInBrief, withDemo } from './demo.mjs'
 
 // Locate the leading edge in a screenshot by looking for a long bright (dark theme)
 // or dark (light theme) radius. Short bright spots on a single ring do not win.
@@ -44,7 +44,7 @@ await withDemo('current', async (open) => {
         const dial = card.locator('.today-dial')
         await dial.scrollIntoViewIfNeeded()
         const { x, y, width: dialWidth, height } = await dial.boundingBox()
-        assert.equal(height, clear ? 45 : 78)
+        assert.equal(height, clear ? 45 : phone ? 64 : 78)
         const clip = { x: Math.round(x), y: Math.round(y), width: Math.round(dialWidth), height }
         const shot = await page.screenshot({ clip })
         if (name) await writeFile(`${output}/dial-${dialWidth}-${theme}-${name}.png`, shot)
@@ -74,8 +74,10 @@ await withDemo('current', async (open) => {
         await page.getByRole('button', { name: 'Next day', exact: true }).click()
         await sample('tomorrow', other)
       }
+      await openInBrief(card.getByRole('listitem').filter({ has: page.getByRole('article') }))
       await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
-      for (let i = 0; i < 4; i++) await card.getByRole('checkbox').first().click()
+      // All clear needs only the two ordinary items done. The updates can stay.
+      await checkOffBrief(card, 2)
       await sample('clear', other, true)
       await card.getByRole('button', { name: 'Undo' }).click()
       await sample('undo', other)

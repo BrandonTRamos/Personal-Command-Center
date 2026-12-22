@@ -1,6 +1,6 @@
 # What needs you first: Today, Tasks, Calendar, Orders, AWS and the rail
 
-Status: ready-for-agent
+Status: done
 
 ## Visual reference
 

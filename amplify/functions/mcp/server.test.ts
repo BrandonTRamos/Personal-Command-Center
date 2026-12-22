@@ -3,7 +3,7 @@ import { GetItemCommand } from '@aws-sdk/client-dynamodb'
 import { hashKey } from '../agent-keys/keys'
 import { createKeyAuthenticator } from './access'
 import type { DecisionRecord } from './decisions'
-import { handleRequest, htmlTitle, type Store } from './server'
+import { handleRequest, htmlTitle, type Store, type TodaySnapshot } from './server'
 import { DEFAULT_SCOPES, RateLimitError, TOOL_SCOPES } from '../agent-keys/policy'
 import type {
   Account,
@@ -23,7 +23,7 @@ import { memoryMaintenanceStore } from '../../../src/test/memoryMaintenanceStore
 
 let calls: [string, Record<string, unknown>][] = []
 const decisions = new Map<string, DecisionRecord>()
-let summaries: { id: string; text: string; source: string }[] = []
+let summaries: TodaySnapshot['summaries'] = []
 let notes: Note[] = []
 let followUps: NoteFollowUp[] = []
 let orders: Order[] = []
@@ -105,7 +105,7 @@ const store: Store = {
     },
   },
   async addSummary(input) {
-    summaries.push({ id: 's1', text: input.text, source: input.source })
+    summaries.push({ id: 's1', text: input.text, source: input.source, ...(input.kind && { kind: input.kind }) })
     calls.push(['summary', input])
     return { id: 's1' }
   },
@@ -491,6 +491,11 @@ describe('decisions in Your brief', () => {
     expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
   })
 
+  it('refuses a question marked as an update, since a question always needs an answer', async () => {
+    expect((await tool('add_summary', { ...question, kind: 'update' })).error).toMatch(/kind.*decision/)
+    expect((await tool('get_today', {})).result).toMatchObject({ decisions: [], summaries: [] })
+  })
+
   it('refuses to dismiss through MCP and keeps the original question pending', async () => {
     const {
       result: { id },
@@ -838,6 +843,22 @@ describe('decisions in Your brief', () => {
 })
 
 describe('add_summary', () => {
+  it('marks an item as an update only when the agent says so, and get_today returns it', async () => {
+    expect((await tool('add_summary', { text: 'Mail arrived' })).stored).not.toHaveProperty('kind')
+    expect((await tool('add_summary', { text: 'No unusual charges.', kind: 'update' })).stored?.kind).toBe('update')
+    const [plain, update] = (await tool('get_today', {})).result.summaries
+    expect(plain).not.toHaveProperty('kind')
+    expect(update).toMatchObject({ text: 'No unusual charges.', kind: 'update' })
+  })
+
+  it.each(['', null, 'updates', 'question', true, { kind: 'update' }])(
+    'refuses the kind %j without adding it',
+    async (kind) => {
+      expect((await tool('add_summary', { text: 'x', kind })).error).toMatch(/kind must be "update"/)
+      expect((await tool('get_today', {})).result.summaries).toEqual([])
+    },
+  )
+
   it('tags the agent, trims, and defaults the date', async () => {
     const { stored } = await tool('add_summary', { text: '  Pay rent  ' })
     expect(stored).toEqual({ date: '2026-10-20', source: 'Grokbot', text: 'Pay rent', links: undefined })
@@ -2631,7 +2652,7 @@ describe('get_net_worth', () => {
     expect(
       tools.map((t) => [t.name, t.inputSchema.required ?? [], Object.keys(t.inputSchema.properties ?? {})]),
     ).toEqual([
-      ['add_summary', ['text'], ['text', 'decision', 'date', 'links']],
+      ['add_summary', ['text'], ['text', 'kind', 'decision', 'date', 'links']],
       [
         'add_task',
         ['title'],

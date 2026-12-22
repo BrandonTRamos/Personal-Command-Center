@@ -3,6 +3,7 @@ import type { Order, OrderStatus } from '../data/types'
 import {
   APP_ORDER_NAMES,
   checkOrder,
+  isOpenStatus,
   ORDER_CARRIER_MAX,
   ORDER_ITEM_MAX,
   ORDER_NOTES_MAX,
@@ -16,9 +17,16 @@ import {
   type OrderFields,
 } from '../lib/orders'
 import { useNow } from '../lib/now'
+import { OrderActions } from './OrderActions'
 import { Sheet, SaveActions } from './Sheet'
 
-type Props = { order?: Order; onSave: (fields: OrderFields) => void; onClose: () => void; onDelete?: () => void }
+type Props = {
+  order?: Order
+  onSave: (fields: OrderFields) => void
+  onArrived?: () => void
+  onClose: () => void
+  onDelete?: () => void
+}
 type Draft = Record<Exclude<keyof OrderFields, 'status'>, string>
 
 const draftOf = (order?: Order): Draft => ({
@@ -34,10 +42,14 @@ const draftOf = (order?: Order): Draft => ({
   notes: order?.notes ?? '',
 })
 
-export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
+export function OrderSheet({ order, onSave, onArrived, onClose, onDelete }: Props) {
   const now = useNow()
-  const [draft, setDraft] = useState<Draft>(() => draftOf(order))
-  const [status, setStatus] = useState<OrderStatus>(order?.status ?? 'ordered')
+  const [initial] = useState(() => ({ draft: draftOf(order), status: order?.status ?? 'ordered' }))
+  const [draft, setDraft] = useState<Draft>(initial.draft)
+  const [status, setStatus] = useState<OrderStatus>(initial.status)
+  const edited =
+    status !== initial.status ||
+    (Object.keys(draft) as (keyof Draft)[]).some((key) => draft[key] !== initial.draft[key])
   const check = checkOrder({ ...draft, status }, APP_ORDER_NAMES)
   const set = (key: keyof Draft) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }))
@@ -66,6 +78,15 @@ export function OrderSheet({ order, onSave, onClose, onDelete }: Props) {
   return (
     <Sheet label={order ? 'Edit order' : 'New order'} onClose={onClose} onSubmit={submit}>
       <h2>{order ? 'Order' : 'New order'}</h2>
+      {order && onArrived && (
+        <>
+          {/* Mark arrived saves only the status, so it waits rather than dropping unsaved edits. */}
+          <OrderActions order={order} onArrived={onArrived} arrivedDisabled={edited} />
+          {edited && isOpenStatus(order.status) && (
+            <p className="field-hint order-hint">Save your changes before marking this arrived.</p>
+          )}
+        </>
+      )}
       <input
         className="field"
         type="text"

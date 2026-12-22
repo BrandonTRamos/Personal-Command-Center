@@ -1,6 +1,6 @@
 // States absent from the static gallery. Delay a demo article and leave out questions so checking off four summaries clears the brief.
 import assert from 'node:assert/strict'
-import { withDemo } from './demo.mjs'
+import { checkOffBrief, withDemo } from './demo.mjs'
 
 const output = process.env.RADAR_OUTPUT || '.superpowers/radar/08'
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
@@ -37,7 +37,7 @@ for (const version of ['baseline', 'current']) {
       }
       const nav = page.getByRole('navigation', { name: 'Main' })
       const brief = page.getByRole('region', { name: 'Your brief' })
-      for (let n = 0; n < 4; n++) await brief.getByRole('checkbox').first().click()
+      await checkOffBrief(brief, 4)
       await brief
         .getByText(/All clear/i)
         .first()
@@ -68,7 +68,7 @@ for (const version of ['baseline', 'current']) {
         await button(nav, /^More/).click()
         await button(page.getByRole('navigation', { name: 'More' }), /Orders/).click()
       } else await button(nav, 'Orders').click()
-      await button(page, /Running shoes.*Shipped/).click()
+      await button(page, /Running shoes.*Shipped/i).click()
       const edit = page.getByRole('dialog', { name: 'Edit order' })
       await edit.getByLabel('Tracking link').fill('invalid')
       const error = edit.getByRole('alert').filter({ hasText: /must start with/ })

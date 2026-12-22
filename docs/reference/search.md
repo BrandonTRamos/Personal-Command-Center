@@ -2,7 +2,7 @@
 
 `src/components/SearchSheet.tsx`, lazy-loaded; logic in `src/lib/search.ts`, tested
 
-- Opened from the round search button in phone headers outside the full-screen AWS dialog (`src/components/SearchButton.tsx`: between Settings and Add task on Today, before Add task on Tasks, after the week arrows on Calendar, after New note on Notes and in the Back to More row on House, Net worth and Orders (above New order); it reads `SearchContext` (`src/lib/searchContext.ts`), which only the phone layout in `AppLayout.tsx` provides, so shared screens show no button on desktop), or from any screen with Search in the desktop rail (with its shortcut);
+- Opened from the round search button in phone headers outside the full-screen AWS dialog (`src/components/SearchButton.tsx`: before Add task on Today and Tasks, after the week arrows on Calendar, before New note on Notes and in the Back to More row on House, Net worth and Orders (above New order); it reads `SearchContext` (`src/lib/searchContext.ts`), which only the phone layout in `AppLayout.tsx` provides, so shared screens show no button on desktop), or from any screen with Search in the desktop rail (with its shortcut);
   - ⌘K / Ctrl+K anywhere and / outside a text field (`useSearchShortcut`).
   - Search opens as a bottom sheet on the phone and a centred 450px dialog on desktop.
   - The box stays pinned while results scroll.
@@ -20,7 +20,7 @@
   - See `sections` in `src/lib/search.ts` for groups and indexed fields.
     Groups with a title match come first.
     Show 5 each with Show all (`SECTION_LIMIT`).
-  - Tasks: ordinary tasks (`searchText` in `tasks.ts`, as the Tasks search), open by due date then completed; meta = category + `taskMeta`, red when overdue.
+  - Tasks: ordinary tasks (`searchText` in `tasks.ts`, as the Tasks search), open by due date then completed; meta = category + `lateLabel` + `taskMeta`, red when late; "late" and "overdue" both find late tasks.
   - Events: one per series (`seriesKey`; each holiday is its own, one across years), its next occurrence else its latest; "Today · 2:00 – 2:45 PM · Work".
   - Notes fall back to the first line for untitled notes.
     Findings are searchable.

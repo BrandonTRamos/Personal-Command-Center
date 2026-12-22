@@ -1,12 +1,14 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { useTabMotion } from '../lib/useTabMotion'
 import { UpNext } from '../components/UpNext'
 import { ResearchChip } from '../components/ResearchChip'
 import { LaterButton } from '../components/LaterButton'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
+import { DayStep } from '../components/DayStep'
+import { ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { eventColors, mergedAttr } from '../lib/calendars'
-import { dayDiff, fullDate, greeting, headerDate } from '../lib/dates'
+import { fullDate, greeting, toISODate } from '../lib/dates'
+import { daySchedule, scheduleNote } from '../lib/daySchedule'
+import { eventsLabel, tasksDueLabel } from '../lib/daySummary'
 import { dayPhrase, dayProgress } from '../lib/dayView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
@@ -16,12 +18,9 @@ import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton } from '../components/TaskNotes'
-import { taskNotes } from '../lib/tasks'
 import { useToday, type TodayProps } from '../lib/useToday'
 import { TodayTaskTime } from '../components/TaskDueTag'
-import { blockStyle, hourLabel, hourRange, hoursBetween, layoutDay, nowPercent } from '../lib/timeline'
-
-const ROW = 44
+import { gapLabel, listTime } from '../lib/timeline'
 
 export function TodayDesktop(props: TodayProps) {
   const { tasks, onNavigate, onOpen, briefings, onOpenBriefing, brief, research, onOpenResearch } = props
@@ -43,99 +42,61 @@ export function TodayDesktop(props: TodayProps) {
     later,
     notesSheet,
   } = useToday(props)
-  const [section, setSection] = useState<'Tasks' | 'Schedule'>('Tasks')
-  const { content: motionRef, onClickCapture } = useTabMotion(section)
   const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const goTo = (next: number) => {
     setSlide(next > offset ? 'next' : 'prev')
     setOffset(next)
   }
 
-  const dayEvents = useMemo(
-    () => allEvents.filter((e) => e.date === dayKey).sort((a, b) => a.start - b.start),
-    [allEvents, dayKey],
-  )
-  const allDay = dayEvents.filter((e) => e.allDay)
-  const events = dayEvents.filter((e) => !e.allDay)
-  const [first, last] = hourRange(events, 9, 18)
-  const hours = hoursBetween(first, last)
-  const nowAt = isToday ? nowPercent(now, first, last) : null
-  // Reserve one hour in the overlap calculation: short blocks occupy a full row.
-  const slots = layoutDay(events, 60)
-  const { shown, done, total, overdue } = useMemo(() => dayProgress(tasks, day, now), [tasks, day, now])
+  const { allDay, rows } = useMemo(() => daySchedule(allEvents.filter((e) => e.date === dayKey)), [allEvents, dayKey])
+  const { shown, done, total } = useMemo(() => dayProgress(tasks, day, now), [tasks, day, now])
+  // The header stays on today, whatever day the cards show.
+  const { shown: dueToday, overdue: late } = useMemo(() => dayProgress(tasks, now, now), [tasks, now])
+  const due = tasksDueLabel(dueToday.length - late, late)
+  const eventCount = eventsLabel(allEvents, toISODate(now))
 
   return (
     <div className="dt-content today-desktop">
       <header className="dt-head">
-        <div className="today-intro">
-          <h1 className="title">Today</h1>
-          <span>
-            {fullDate(now)} · {greeting(now)}, Brandon
-          </span>
+        <div>
+          <h1 className="title">{greeting(now)}, Brandon</h1>
+          <div className="today-line">
+            <span>{fullDate(now)}</span>
+            {eventCount && <span>{eventCount}</span>}
+            {due && <span>{due}</span>}
+            {late > 0 && (
+              <span>
+                <button type="button" className="today-late" onClick={() => onNavigate('tasks')}>
+                  {late} late
+                </button>
+              </span>
+            )}
+          </div>
         </div>
         <div className="dt-actions">
           <ResearchChip items={research} onOpen={onOpenResearch} />
           <button type="button" className="pill solid" onClick={addTask}>
             <PlusIcon size={16} /> Add task
+            {/* N always adds for today. */}
+            {isToday && <kbd aria-hidden="true">N</kbd>}
           </button>
         </div>
       </header>
 
-      <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
-      <TodayBrief {...brief} />
-
-      <div className="today-controls">
-        <div className="dt-day">
-          <button type="button" className="icon-btn outline" aria-label="Previous day" onClick={() => goTo(offset - 1)}>
-            <ChevronLeftIcon size={16} />
-          </button>
-          <h2>
-            {title}
-            {Math.abs(dayDiff(now, day)) === 1 && <span className="day-sub">{headerDate(day)}</span>}
-          </h2>
-          <button type="button" className="icon-btn outline" aria-label="Next day" onClick={() => goTo(offset + 1)}>
-            <ChevronRightIcon size={16} />
-          </button>
-          {!isToday && (
-            <button type="button" className="link" onClick={() => goTo(0)}>
-              Back to today
-            </button>
-          )}
+      <div className="today-columns">
+        <div className="today-column">
+          <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
+          <TodayBrief {...brief} />
         </div>
-        <div className="today-switch" role="group" aria-label="Day view" onClickCapture={onClickCapture}>
-          {(['Tasks', 'Schedule'] as const).map((name) => (
-            <button key={name} type="button" aria-pressed={section === name} onClick={() => setSection(name)}>
-              {name} · {name === 'Tasks' ? shown.length : dayEvents.length}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="day-slide" key={dayKey} data-slide={slide ?? undefined}>
-        {section === 'Tasks' ? (
-          <section ref={motionRef} className="card dt-card today-queue" aria-label="Tasks">
+        <div className="today-column">
+          <section className="card dt-card today-queue" aria-label="Tasks">
             <div className="dt-card-head">
               <h2>
-                Task queue <span className="today-count">{shown.length}</span>
+                Tasks <span className="today-count">{shown.length}</span>
               </h2>
-              <button type="button" className="link" onClick={() => onNavigate('tasks')}>
-                All tasks <ChevronRightIcon size={15} />
-              </button>
+              <DayStep title={title} offset={offset} onChange={goTo} />
             </div>
-            <div className="today-readout">
-              {done} of {total} done
-              {overdue > 0 && <strong> · {overdue} overdue</strong>}
-              <div
-                className="progress-marks"
-                aria-hidden="true"
-                style={{ columnGap: `min(5px, ${35 / Math.max(1, total)}%)` }}
-              >
-                {Array.from({ length: total }, (_, i) => (
-                  <i key={i} data-done={i < done} />
-                ))}
-              </div>
-            </div>
-            <div className="dt-card-body">
+            <div className="dt-card-body day-slide" key={dayKey} data-slide={slide ?? undefined}>
               {shown.map((t) => (
                 <div key={t.id} className="tb-row compact">
                   <label className="check">
@@ -150,21 +111,16 @@ export function TodayDesktop(props: TodayProps) {
                     <span>
                       <Linkify text={t.title} />
                     </span>
-                    {t.category && <span className="row-sub">{t.category}</span>}
-                    {taskNotes(t) && (
-                      <span className="row-sub task-preview">
-                        <Linkify text={taskNotes(t)} />
-                      </span>
-                    )}
+                    <span className="today-task-meta">
+                      <PriorityTag task={t} />
+                      {t.category}
+                      <FollowUpTag task={t} now={now} compact />
+                      <ReminderTag task={t} compact />
+                      <RepeatTag task={t} compact />
+                      {t.source && <span className="tag">{t.source}</span>}
+                    </span>
                   </RowOpen>
-                  <span className="tb-tags">
-                    <FollowUpTag task={t} now={now} compact />
-                    <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
-                    <ReminderTag task={t} compact />
-                    <RepeatTag task={t} compact />
-                    <PriorityTag task={t} />
-                    {t.source && <span className="tag">{t.source}</span>}
-                  </span>
+                  <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
                   <span className="today-tools">
                     <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
                     <LaterButton title={t.title} label={isToday ? 'Tomorrow' : 'Next day'} onLater={() => later(t)} />
@@ -177,74 +133,74 @@ export function TodayDesktop(props: TodayProps) {
               <TaskDoneUndo task={justDone} onUndo={undoDone} />
             </div>
             <div className="dt-card-foot">
-              <button type="button" className="link" onClick={addTask}>
-                <PlusIcon size={17} /> Add task
+              <button type="button" className="link" onClick={() => onNavigate('tasks')}>
+                All tasks <ChevronRightIcon size={15} />
               </button>
-            </div>
-          </section>
-        ) : (
-          <section ref={motionRef} className="card dt-card" aria-label={`Events ${dayPhrase(day, now)}`}>
-            <div className="dt-card-head">
-              <h2>
-                Schedule <span className="today-count">{dayEvents.length}</span>
-              </h2>
-              <span className="muted-13">{title}</span>
-            </div>
-            <div className="dt-card-body fill">
-              {allDay.length > 0 && (
-                <div className="ad-row">
-                  {allDay.map((e) => (
-                    <span key={e.id} className="ad-pill" {...mergedAttr(e)} style={eventColors(e) as CSSProperties}>
-                      {e.title}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {events.length === 0 ? (
-                <div className="empty">No timed events.</div>
-              ) : (
-                <div className="tl" style={{ minHeight: hours.length * ROW }}>
-                  {hours.map((h) => (
-                    <div key={h} className="tl-row">
-                      <span className="tl-label">{hourLabel(h)}</span>
-                    </div>
-                  ))}
-                  <div className="tl-events">
-                    {events.map((e) => (
-                      <div
-                        key={e.id}
-                        className="ev plain"
-                        {...mergedAttr(e)}
-                        title={[e.title, e.time, e.where].filter(Boolean).join(' · ')}
-                        style={
-                          {
-                            ...blockStyle(e, first, last, slots.get(e.id), 6, 0, ROW),
-                            ...eventColors(e),
-                          } as CSSProperties
-                        }
-                      >
-                        <span className="ev-title">
-                          <Linkify text={e.title} />
-                        </span>
-                        <span className="ev-meta">
-                          <Linkify text={[e.time, e.where].filter(Boolean).join(' · ')} />
-                        </span>
-                      </div>
+              {total > 0 && (
+                <div className="today-readout">
+                  <div className="progress-marks" aria-hidden="true">
+                    {Array.from({ length: total }, (_, i) => (
+                      <i key={i} data-done={i < done} />
                     ))}
                   </div>
-                  {nowAt !== null && <div className="tl-now" style={{ top: `${nowAt}%` }} />}
+                  {done} of {total} done
                 </div>
               )}
             </div>
-            <div className="dt-card-foot">
-              <a className="link" href="https://calendar.google.com" target="_blank" rel="noreferrer">
-                Open in Google Calendar
-              </a>
+          </section>
+
+          <section className="card dt-card today-schedule" aria-label={`Events ${dayPhrase(day, now)}`}>
+            <div className="dt-card-head">
+              <h2>Schedule {!isToday && <span className="muted-13">{title}</span>}</h2>
+              <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
+                Calendar <ChevronRightIcon size={15} />
+              </button>
+            </div>
+            <div className="dt-card-body day-slide" key={dayKey} data-slide={slide ?? undefined}>
+              {allDay.map((e) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className="ad-pill"
+                  {...mergedAttr(e)}
+                  style={eventColors(e) as CSSProperties}
+                  onClick={() => setOpenEvent(e)}
+                >
+                  {e.title}
+                  {!e.allDay && <span> · {e.time}</span>}
+                </button>
+              ))}
+              {rows.map((row) =>
+                'gap' in row ? (
+                  <div key={`free-${row.gap.start}`} className="sched-free">
+                    {gapLabel(row.gap.minutes)}
+                  </div>
+                ) : (
+                  <button
+                    key={row.event.id}
+                    type="button"
+                    className="sched-row"
+                    {...mergedAttr(row.event)}
+                    style={eventColors(row.event) as CSSProperties}
+                    onClick={() => setOpenEvent(row.event)}
+                  >
+                    <span className="sched-time">{listTime(row.event)}</span>
+                    <span className="sched-bar" aria-hidden="true" />
+                    <span className="sched-text">
+                      <span className="sched-title">{row.event.title}</span>
+                      <span className="sched-where">{scheduleNote(row.event)}</span>
+                    </span>
+                  </button>
+                ),
+              )}
+              {allDay.length + rows.length === 0 && (
+                <div className="empty">Nothing scheduled {dayPhrase(day, now)}.</div>
+              )}
             </div>
           </section>
-        )}
+          <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
+        </div>
       </div>
-      <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
       {notesSheet}
     </div>
   )

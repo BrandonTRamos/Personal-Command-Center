@@ -45,28 +45,9 @@
   align-items: center;
   gap: 8px;
 }
-.dt-day {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.dt-day h2,
 .dt-card-head h2 {
   font-size: 18px;
   font-weight: 700;
-}
-.dt-day .link {
-  margin-left: auto;
-}
-.dt-split {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 24px;
-  align-items: stretch;
-}
-.dt-split > aside {
-  align-self: start;
 }
 
 .pill {
@@ -123,10 +104,6 @@
   flex: 1;
   padding-top: 8px;
 }
-.dt-card-body.fill {
-  display: flex;
-  flex-direction: column;
-}
 .dt-card-foot {
   margin-top: 20px;
   padding-top: 8px;
@@ -136,21 +113,8 @@
   min-height: 40px;
 }
 
-/* ---------- Timeline (Today card) ---------- */
+/* ---------- Hours and event blocks in the week grid ---------- */
 
-.tl {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-}
-.tl-row {
-  position: relative;
-  flex: 1;
-  margin-left: 52px;
-  border-top: 1px solid var(--divider);
-}
 .tl-label {
   position: absolute;
   left: -52px;
@@ -160,10 +124,6 @@
   font-weight: 600;
   line-height: 14px;
   color: var(--text-2);
-}
-.tl-events {
-  position: absolute;
-  inset: 0 0 0 52px;
 }
 .tl-now {
   position: absolute;
@@ -184,7 +144,6 @@
   background: var(--accent);
 }
 
-/* Event block, shared by the Today card and the week grid. */
 .ev {
   position: absolute;
   z-index: 2;
@@ -203,10 +162,6 @@
 button.ev:hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
-.ev.plain {
-  padding: 5px 10px;
-  background: var(--bg);
-}
 .ev-title {
   font-size: 12px;
   font-weight: 700;
@@ -223,58 +178,64 @@ button.ev:hover {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ev.plain .ev-title {
-  font-size: 13px;
-}
 .ev-meta {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-2);
 }
-.ev[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.ev[aria-pressed='true'] .ev-meta {
-  color: var(--on-ink-2);
-}
 
 /* ---------- Week grid ---------- */
 
+.dt-calendar {
+  min-height: 0;
+}
 .dt-calendar .dt-head {
   justify-content: start;
-  align-items: baseline;
-  gap: 19px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
 .dt-calendar .title {
   font-size: 38px;
 }
-.dt-calendar .side-label,
-.wk h2 {
-  color: var(--text);
-  font-size: 20px;
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  text-transform: none;
+.wk-calendars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-left: auto;
 }
-.wk h2 {
-  margin-right: auto;
-}
-.wk .dt-toolbar {
-  margin-bottom: 10px;
-}
-.wk .pill {
-  border: none;
-  color: var(--link);
-  padding: 0 8px;
+.wk-calendars .check-row {
+  gap: 7px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
 }
 .wk {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* The hours scroll in here, not the page. */
+  flex: 1;
+  min-height: 480px;
   padding: 15px 20px 10px;
-  overflow-x: auto;
+}
+.wk-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overflow-anchor: none;
+}
+/* Days and bars stay in view while the hours scroll. */
+.wk-top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex: none;
+  min-width: min-content;
+  background: var(--card);
 }
 .wk-grid {
   display: grid;
@@ -312,8 +273,7 @@ button.ev:hover {
 }
 .wk-body {
   position: relative;
-  flex: 1;
-  margin-top: 8px;
+  flex: 1 0 auto;
 }
 .wk-lines {
   position: absolute;
@@ -338,13 +298,19 @@ button.ev:hover {
   border-left: 1px solid var(--divider);
 }
 .wk-dayhead[data-today='true'],
+.wk-allday-col[data-today='true'],
+.wk-tasks-col[data-today='true'],
 .wk-col[data-today='true'] {
   background: color-mix(in srgb, var(--tab-pill) 40%, transparent);
 }
 .wk .ev {
+  /* On the events, not scroll-padding: that would also scroll when a pinned bar takes focus. */
+  scroll-margin-top: var(--wk-top);
   border-radius: 5px;
   padding: 5px 4px;
   letter-spacing: -0.015em;
+  background-color: color-mix(in srgb, var(--c) 18%, var(--card));
+  color: color-mix(in srgb, var(--c) 35%, var(--text));
 }
 .wk .ev-meta {
   font-size: 10.5px;
@@ -356,27 +322,22 @@ button.ev:hover {
 .wk .ev[data-narrow='true'] .ev-title {
   font-size: 10.5px;
 }
-.wk .ev[aria-pressed='false'] {
-  background-color: color-mix(in srgb, var(--c) 18%, var(--card));
-  color: color-mix(in srgb, var(--c) 35%, var(--text));
-}
-.wk .ev[data-calendar='Work'][aria-pressed='false'] {
+.wk .ev[data-calendar='Work'] {
   background-color: #dce9fc;
   color: #284a88;
 }
-.wk .ev[data-calendar='Family'][aria-pressed='false'] {
+.wk .ev[data-calendar='Family'] {
   background-color: #ccebdd;
   color: #125940;
 }
-.wk .ev[data-calendar='Personal'][aria-pressed='false'] {
+.wk .ev[data-calendar='Personal'] {
   background-color: #ebe4fb;
   color: #534087;
 }
 .wk .ev:hover {
   box-shadow: inset 0 0 0 1px var(--c);
 }
-.wk .ad-pill,
-.dt-calendar .check-row {
+.wk .ad-pill {
   min-height: 44px;
 }
 .wk-col .tl-now {
@@ -384,25 +345,6 @@ button.ev:hover {
   z-index: 1;
 }
 
-/* ---------- Side panels ---------- */
-
-.side-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-}
-.side-label {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-.side-foot {
-  padding-top: 14px;
-  border-top: 1px solid var(--divider);
-}
 .check-row {
   display: flex;
   align-items: center;
@@ -417,25 +359,6 @@ button.ev:hover {
   height: 18px;
   margin: 0;
   accent-color: var(--ink);
-}
-.check-row .count {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.qa-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.qa-label .field {
-  font-weight: 400;
-}
-.qa-label textarea.field {
-  min-height: 0;
 }
 
 /* ---------- Task table ---------- */
@@ -525,13 +448,7 @@ button.ev:hover {
   max-width: 560px;
 }
 
-/* All-day events: a strip above the Today timeline and a row under the week's day headers. */
-.ad-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
+/* All-day events: above Today's Schedule list and in a row under the week's day headers. */
 .ad-pill {
   display: block;
   max-width: 100%;
@@ -551,35 +468,83 @@ button.ev:hover {
 button.ad-pill:hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
-.ad-pill[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-}
 .wk-allday {
-  padding: 8px 0;
+  /* Three rows and part of a fourth, so a crowded week shows there is more and leaves room for the hours. */
+  max-height: 176px;
+  row-gap: 3px;
+  overflow-y: auto;
+  padding: 6px 0;
   border-bottom: 1px solid var(--divider);
 }
-.wk-allday-label {
+.wk-row-label {
+  grid-area: 1 / 1;
   align-self: center;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-2);
 }
 .wk-allday-col {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  margin-block: -6px;
+  border-left: 1px solid var(--divider);
+}
+.wk-tasks {
+  border-bottom: 1px solid var(--divider);
+}
+.wk-tasks-col {
   min-width: 0;
-  padding: 0 4px;
+  min-height: 44px;
+  border-left: 1px solid var(--divider);
+}
+.wk-tasks button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+.wk-tasks button:hover {
+  background: var(--chip);
+}
+.wk-tasks svg {
+  flex: none;
+}
+.wk-tasks strong {
+  color: var(--danger);
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.wk .ad-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  column-gap: 8px;
+  max-width: none;
+  min-width: 0;
+  margin: 0 4px;
+}
+.wk-bar-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wk-bar-time {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
 }
 
 .tb-tags {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-}
-.tb-row .link-btn {
-  min-height: 36px;
 }
 .tb-row .icon-ghost {
   width: 36px;
@@ -591,7 +556,147 @@ button.ad-pill:hover {
 .dt-tasks .dt-head {
   align-items: baseline;
   justify-content: start;
-  gap: 19px;
+  flex-wrap: wrap;
+  gap: 12px 19px;
+}
+.dt-task-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.dt-task-tools .task-search {
+  flex: 1 1 160px;
+  min-width: 0;
+  width: 220px;
+  max-width: 220px;
+}
+.dt-task-tools .task-tabs button {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.added-by {
+  position: relative;
+}
+.added-by-button {
+  gap: 6px;
+  padding-inline: 14px 10px;
+  border-radius: 12px;
+  color: var(--text-2);
+}
+.added-by-button[data-filtered='true'] {
+  border-color: var(--accent);
+  background: var(--tab-pill);
+  color: var(--accent);
+}
+.added-by-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 260px;
+  padding: 8px 18px;
+  box-shadow: var(--sheet-shadow);
+}
+.added-by-list .count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.added-by-all,
+.add-line-more {
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 700;
+}
+.add-line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 0 8px 0 20px;
+}
+.add-line:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--tab-pill);
+}
+.add-line > svg {
+  flex: none;
+  color: var(--accent);
+}
+.add-line-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+/* The words are drawn over the input, whose own text is see-through, so both must measure the same. */
+.add-line-field input,
+.add-line-words {
+  height: 58px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  line-height: 58px;
+}
+.add-line-field input {
+  display: block;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: none;
+  caret-color: var(--text);
+  -webkit-text-fill-color: transparent;
+}
+.add-line-field input::placeholder {
+  color: var(--text-muted);
+  -webkit-text-fill-color: var(--text-muted);
+  font-weight: 500;
+}
+.add-line-field input::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.add-line-words {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  color: var(--text);
+  pointer-events: none;
+}
+.add-line-words mark {
+  padding: 4px 0;
+  border-radius: 6px;
+  background: var(--tab-pill);
+  box-shadow: 0 0 0 1px var(--tab-pill);
+  color: var(--accent);
+}
+.add-line .pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.add-line-result {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.add-line-more {
+  flex: none;
+  padding: 0 8px;
+  color: var(--text-2);
 }
 .dt-tasks .title {
   font-size: 38px;
@@ -604,33 +709,10 @@ button.ad-pill:hover {
   font-size: 14px;
 }
 .dt-tasks .task-panel {
-  padding: 17px 21px 10px;
+  padding: 8px 21px 10px;
 }
 .dt-tasks .task-panel h2 {
-  margin-bottom: 5px;
   font-size: 20px;
-}
-.dt-tasks .side-label {
-  font-size: 20px;
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  text-transform: none;
-  color: var(--text);
-}
-.dt-tasks form.side-card {
-  gap: 10px;
-  padding-block: 19px;
-}
-.dt-tasks .qa-label {
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 690;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.dt-tasks .qa-label .field {
-  font-size: 15px;
-  font-weight: 550;
 }
 .dt-tasks .check-row {
   min-height: 44px;
@@ -638,15 +720,71 @@ button.ad-pill:hover {
 .dt-tasks .pill.danger {
   align-self: flex-end;
 }
+.task-split[data-beside='true'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px);
+  gap: 24px;
+  align-items: start;
+}
+/* The task sheet as a card beside the list. It stays in view while the list scrolls. */
+.sheet-panel {
+  position: sticky;
+  top: 0;
+}
+.dt-app .sheet-panel .sheet {
+  --sheet-x: 21px;
+  --sheet-bottom: 18px;
+  max-width: none;
+  /* Below the header and the add line with nothing scrolled, so Save is in view as soon as it opens. */
+  max-height: max(360px, calc(100dvh - 226px));
+  padding: 14px var(--sheet-x) var(--sheet-bottom);
+  border-radius: 20px;
+  box-shadow: var(--surface-shadow);
+}
+/* The tabs drop to a second header row here. */
+@media (max-width: 1340px) {
+  .dt-app .sheet-panel .sheet {
+    max-height: max(360px, calc(100dvh - 286px));
+  }
+}
+.sheet-panel .sheet:focus {
+  outline: none;
+}
+.sheet-panel .panel-close {
+  margin: 0 -12px 0 -4px;
+}
+.sheet-panel .panel-close:hover {
+  background: var(--chip);
+  color: var(--text);
+}
+.dt-tasks .group-head-row {
+  min-height: 44px;
+  margin-bottom: 0;
+}
 .tb .tb-row {
-  grid-template-columns: 20px minmax(0, 1fr) 106px 228px;
+  grid-template-columns: 20px minmax(0, 1fr) 132px minmax(100px, auto);
   gap: 12px;
-  min-height: 67px;
+  min-height: 62px;
+  /* The highlight reaches the card's edges. */
+  margin-inline: -21px;
+  padding-inline: 21px;
+}
+.tb .tb-row[data-beside='true'] {
+  background: var(--tab-pill);
+}
+/* Quiet until the mouse or keyboard is on the row. Unclickable too, so a stray touch can't hit one unseen. */
+@media (hover: hover) {
+  .tb .tb-row:not(:hover, :has(:focus-visible)) .row-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .tb .row-actions {
   justify-content: flex-end;
+  gap: 0;
 }
 .tb .row-actions button {
+  margin: 0;
   min-width: 44px;
   min-height: 44px;
 }
@@ -659,15 +797,40 @@ button.ad-pill:hover {
   overflow-wrap: anywhere;
   letter-spacing: -0.02em;
 }
-.tb .row-open .tb-tagline {
+.tb .tb-line {
   display: flex;
-  flex-wrap: wrap;
-  white-space: normal;
-  overflow-wrap: anywhere;
   align-items: center;
-  gap: 3px 8px;
-  font-size: 12px;
+  min-width: 0;
+  font-size: 12.5px;
   color: var(--text-2);
+}
+.tb-line > .tag,
+.tb-line > .waiting-tag {
+  flex: none;
+  margin-right: 8px;
+}
+.tb-line > .waiting-tag {
+  max-width: 50%;
+  white-space: nowrap;
+}
+.tb-part {
+  flex: none;
+  max-width: 50%;
+}
+.tb-part,
+.tb-line > .waiting-tag > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Only the note gives way when the line is full. */
+.tb-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+.tb-part + .tb-part::before {
+  content: '·';
+  margin-inline: 5px;
 }
 .tb .tb-due {
   font-size: 12px;
@@ -676,27 +839,10 @@ button.ad-pill:hover {
   white-space: normal;
 }
 .tb .tb-due[data-overdue='true'] {
+  justify-self: end;
   padding: 4px 8px;
   border-radius: 7px;
   background: var(--danger-bg);
-}
-@media (min-width: 1201px) {
-  .dt-tasks .dt-split {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-}
-@media (max-width: 1440px) {
-  .dt-split {
-    grid-template-columns: minmax(0, 1fr) 300px;
-  }
-}
-@media (max-width: 1200px) {
-  .dt-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dt-split > aside {
-    align-self: stretch;
-  }
 }
 
 /* ---------- Briefings ---------- */

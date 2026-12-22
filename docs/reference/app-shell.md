@@ -34,19 +34,27 @@
     `houseHubSummary` prioritizes overdue over booked and offers import before setup.
     `ordersHubSummary` uses `ordersSummary` and status dots.
   - `netWorthHubSummary` must never read amounts or show a dollar figure.
-  - `awsHubSummary` signals danger for failed production deploys or failing status checks, busy during deploys or instance transitions.
+  - `awsHubSummary` signals danger when `awsProblems` (`src/lib/awsProblems.ts`, shared with the AWS page's problem card) lists anything, else busy during deploys or instance transitions.
 - Notes and House reuse `src/App.tsx` state.
-  Orders, Net worth and AWS use `readCached` when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
+  Orders, Net worth and AWS use the device's saved copies when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
+  `src/lib/savedCopies.ts` holds what More and the rail share: reading those copies (`readSavedCopies`) and loading demo data (`useDemoCopies`).
   - Keep summaries only.
     Never query, subscribe or call `checkAws` from More (a Cost Explorer request costs $0.01).
   - More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved.
   - Accounts saved without Balances count none as stale.
   - A tile whose page hasn't been opened on this device yet describes the page instead.
 - Demo mode loads its made-up data (`src/data/mockMoreHub.ts`) with `import()`, so it stays out of the main bundle; Notes, House, Orders and Net worth keep More selected (`mobileTabOf` in `tabs.ts`, also when opened from a push, Today's research pill or Search) and have Back to More (`onBack`, phone only), while AWS opens full screen with Back returning to More; tapping the More tab also returns to it.
-- Desktop renders `TABS` from `src/components/tabs.ts` in an 84px rail at 900px and wider.
-  See `src/desktop/DesktopRail.tsx` and `rail.css` for controls.
-- Labels appear on hover and keyboard focus.
-- Briefings and Notes carry dots for unread editions and new research.
+- Desktop renders `TABS` from `src/components/tabs.ts` in a rail (`src/desktop/DesktopRail.tsx`, `rail.css`).
+  - At 1200px and wider it is 196px wide, with page names, counts and the sync status in words.
+  - From 900px to 1199px it is an 84px icon rail: names appear on hover and keyboard focus, and counts become dots.
+  - Appearance is in Settings only, not in the rail.
+- Rail counts are `railCounts` in `src/lib/railCounts.ts` (pure, tested), which uses each page's own rule:
+  - Tasks: `isOverdue`. Briefings: `briefingSummary`. Notes: `newResearch`. Orders: the Late group of `ordersByArrival`. AWS: `awsProblems`.
+  - Red means late or failed; the others use the accent colour. Zero shows nothing. Each button's accessible name includes its count.
+  - Orders and AWS count this device's saved copies (`src/desktop/useSavedCopies.ts`), read again when `onDataSaved` (`src/lib/dataCache.ts`) says a page saved a newer one.
+  - Never query, subscribe or call `checkAws` for the rail, and never show money in it.
+  - A page not opened on this device yet has no count.
+- The wide rail takes 112px more than the icon rail, so breakpoints for desktop page layouts must allow for it.
 - The decorative brand sweeps every 5.2 seconds unless Reduce Motion is on.
 - Each screen's large title gives way to a slim frosted bar with the screen's name once it scrolls away (`src/components/NavTitle.tsx` + `useInView`; it sits in `.main`, outside the scroll area).
 - Radar sheets share a blurred backdrop, a 90dvh height limit, 23px titles and scroll clearance for sticky actions.
@@ -55,7 +63,7 @@
 - Pressing a row highlights it and buttons dim (CSS under "Native feel" in `src/index.css`).
 
 - Direct choices on the main bar and rail slide and fade in only the incoming page (26% of its width in 240 ms, from the right for later buttons and the left for earlier ones).
-- The Today, Tasks, House and Orders view switches on both layouts use 14% in 220 ms.
+- The Tasks, House and Orders view switches on both layouts, and the phone's Today switch, use 14% in 220 ms.
 - `useTabMotion` in `src/lib/useTabMotion.ts` matches the clicked button to the committed selection in rendered order, glides a measured highlight for 240 ms and waits for the actual page rather than animating a loading placeholder.
 - Reduced motion, initial display, resize, programmatic navigation, filters and repeat selections add no motion.
 - Direction and eligibility: `src/lib/tabMotion.ts`.
@@ -65,7 +73,7 @@
 - Radar uses local Manrope with tabular figures, 18px phone insets, 32px top and 41px side insets on desktop, and touch targets of at least 44px.
 - Use shared tokens from `:root` and `:root[data-theme='dark']` in `src/index.css` for page, text, accents, actions and cards.
   Cards use 18px corners and a 1px border.
-- A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop), as a dropdown in the desktop rail (`ThemeSelect`), both using `THEME_OPTIONS`, and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
+- A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop, using `THEME_OPTIONS`) and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 
 ## Launch, updates and bundle
 
@@ -81,7 +89,7 @@
     - the iPhone build records its commit and whether it was built from `main` (`scripts/iphone/buildInfo.ts`, injected in `vite.config.ts` in `iphone` mode only; checks `GITHUB_REF === 'refs/heads/main'` for CI's detached HEAD, else `git rev-parse --abbrev-ref HEAD`), compares it against production's `deployed-commit.txt` through the native bridge (`src/native/buildUpdate.ts`, pure, tested) on opening, on return and every 30 min while open, and shows "A newer version is ready · Open TestFlight" when they differ.
   - Branch builds, failed checks and malformed markers show nothing; tapping opens TestFlight through `UpdatesPlugin.swift`.
 - In a configured production build `vite.config.ts` sets `import.meta.env.CONFIGURED_BUILD` so both clients drop demo records and local hooks.
-  - Keep the literal check in `useMoreCache.ts` so the mock import disappears too.
+  - Keep the literal check in `useDemoCopies` (`src/lib/savedCopies.ts`), which `src/lib/useMoreCache.ts` and `src/desktop/useSavedCopies.ts` both use, so the mock import disappears too.
   - Rolldown keeps React separate and groups app modules shared by at least three entries.
   - Recheck the initial files and sign-in exclusions when changing these groups.
   - Missing outputs, a version-only stub and local dev still use the runtime check.
@@ -95,10 +103,11 @@
 
 ## Settings and sheets
 
-- Settings sheet (`src/components/SettingsSheet.tsx`): gear in the mobile Today header, Notifications & Settings in More's utility card (phone), the gear in the desktop rail, or Settings in global search.
+- Settings sheet (`src/components/SettingsSheet.tsx`): Notifications & Settings in More's utility card (phone), the gear in the desktop rail, or Settings in global search.
   - For section order and switch placement see `src/components/SettingsSheet.tsx`.
     Appearance comes first and takes effect immediately on this device.
 - Sheets (bottom sheets on mobile, centred dialogs on desktop): every sheet uses `src/components/Sheet.tsx`, which calls `useSheet(onClose)` (`src/lib/useSheet.ts`) and puts the returned ref on its `.sheet` element: Escape closes the top one (`useEscape`), and on the phone (inside `.app`) a swipe down closes it, from the top of the sheet (grabber and title) at any time, or from anywhere while its content is scrolled to the top; it follows the finger and closes past 140px (or 30% of a short sheet) or on a quick flick, else springs back.
+  - `panel` turns a sheet into a card in the page (desktop Tasks): a labelled region instead of a dialog, with no backdrop. Focus moves in when it opens and back when it closes.
   - Text areas, selects and sliders don't start it (`data-no-sheet-drag` opts an element out).
   - Rules in `src/lib/sheetDrag.ts`, and a sheet's last `.sheet-actions` row stays pinned to the bottom while a long sheet scrolls.
   - Swipe rows (`src/components/SwipeRow.tsx`) move the row directly during a drag rather than re-rendering per touch.

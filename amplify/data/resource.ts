@@ -58,6 +58,7 @@ const schema = a
         date: a.date().required(),
         source: a.string().required(),
         text: a.string().required(),
+        kind: a.enum(['update']),
         completedAt: a.datetime(),
         links: a.ref('BriefLink').array(),
         snoozedUntil: a.datetime(),

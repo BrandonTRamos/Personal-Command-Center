@@ -38,7 +38,8 @@ export type TaskApi = {
   maintenance: MaintenanceActions
   toggle: (id: string) => void
   add: (task: NewTask) => { id: string; saved: Promise<boolean> }
-  update: (id: string, patch: TaskPatch) => void
+  /** Resolves to whether it saved. */
+  update: (id: string, patch: TaskPatch) => Promise<boolean>
   remove: (id: string) => void
   removeMany: (ids: string[]) => void
   reschedule: (id: string, due: string) => void
@@ -410,9 +411,9 @@ export function useTasks(vendorList: Vendor[] = []): TaskApi {
   const update = useCallback(
     (id: string, patch: TaskPatch) => {
       const task = tasks.find((t) => t.id === id)
-      if (!task) return
+      if (!task) return Promise.resolve(false)
       const shown = patched(task, patch, tasks)
-      void write(id, shown, `save “${patch.title}”`, () =>
+      return write(id, shown, `save “${patch.title}”`, () =>
         client!.models.Task.update({
           ...formFields(shown),
           sortOrder: shown.sortOrder ?? null,
