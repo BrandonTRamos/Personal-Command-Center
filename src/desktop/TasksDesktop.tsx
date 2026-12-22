@@ -1,5 +1,5 @@
 import { useTabMotion } from '../lib/useTabMotion'
-import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
 import { PriorityTag } from '../components/PriorityTag'
@@ -110,8 +110,8 @@ export function TasksDesktop({
   const lateGroup = filter === 'upcoming' ? groups.find((g) => g.name === 'Late') : undefined
   const rescue = useMoveToToday(tasks, lateGroup?.items ?? [], today, onReschedule)
 
-  // Leaving Tasks closes the details, or they'd open over the next page.
-  useEffect(() => () => onOpen(null), [onOpen])
+  // Leaving Tasks closes the details before the next page paints, or they'd open over it.
+  useLayoutEffect(() => () => onOpen(null), [onOpen])
 
   const dateColumn = (t: Task) => {
     if (t.done) return doneLabel(t, now)

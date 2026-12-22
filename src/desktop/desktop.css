@@ -774,6 +774,12 @@ button.ad-pill:hover {
   border-radius: 20px;
   box-shadow: var(--surface-shadow);
 }
+/* The tabs drop to a second header row here. */
+@media (max-width: 1340px) {
+  .dt-app .sheet-panel .sheet {
+    max-height: max(360px, calc(100dvh - 286px));
+  }
+}
 .sheet-panel .sheet:focus {
   outline: none;
 }
@@ -842,7 +848,7 @@ button.ad-pill:hover {
 }
 .tb-part {
   flex: none;
-  max-width: 40%;
+  max-width: 50%;
 }
 .tb-part,
 .tb-line > .waiting-tag > span {

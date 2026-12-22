@@ -39,7 +39,7 @@
 - When the task changes from the list, `followTask` in `src/lib/taskDraft.ts` gives untouched fields the new values and keeps edited ones, so a later Save can't put an old date back.
 - The panel doesn't depend on the tab, search or Added by, so it stays open when its row is filtered out.
 - Opening moves focus into the panel, and closing returns it to the row.
-- Its height assumes a one-line page header (`.sheet-panel .sheet` in `src/desktop/desktop.css`), so Save is in view when it opens. `task-details.mjs` checks this.
+- Its height allows for the page header, one line or two below 1340px (`.sheet-panel .sheet` in `src/desktop/desktop.css`), so Save is in view when it opens. `task-details.mjs` checks this.
 
 ### Filters and completed tasks
 
