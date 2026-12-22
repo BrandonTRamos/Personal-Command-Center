@@ -24,6 +24,7 @@
   Phone uses global search only.
 - Desktop search, the Added by menu (`src/desktop/AddedByMenu.tsx`) and the tabs sit in the page header, and the list uses the full width.
   Added by hides tasks by who added them. Its button is highlighted and counts what's shown ("Added by: 3 of 4") while a filter is on.
+  When it hides everything in a tab, the list says so instead of "All clear" (`emptyTasksText` in `src/lib/taskEmpty.ts`).
 - Tab totals ignore filters and search.
   Waiting marks due follow-ups with a dot.
   Phone hides zeroes.
@@ -35,8 +36,9 @@
 - Selecting a task on desktop Tasks opens `TaskDetailSheet` beside the list at 1200px and wider (`useFitsPanel` in `src/lib/useIsDesktop.ts`). Narrower windows and other pages get the usual sheet, and House Jobs always open their own.
 - It's one component either way: `panel` on `Sheet` changes only the frame, so resizing the window keeps what's typed.
 - Cancel, the X, Escape or selecting another task drops unsaved edits without asking, as in the sheet.
-- The sheet closes after Save, Mark done or Skip. The panel stays on its task: Save reads "Saved", and Mark not done takes a completion back. It closes when the task is deleted or Tasks is left.
+- The sheet closes after Save, Mark done or Skip. The panel stays on its task: Save reads "Saving…", then "Saved" once the save has gone through, and Mark not done takes a completion back. It closes when the task is deleted or Tasks is left.
 - When the task changes from the list, `followTask` in `src/lib/taskDraft.ts` gives untouched fields the new values and keeps edited ones, so a later Save can't put an old date back.
+- A failed save keeps every edit in the panel, unsaved, and the button goes back to Save. The form ignores the task while a save is under way, because the list shows the edits before they're saved and may undo them (`TaskForm` in `src/lib/taskDraft.ts`).
 - The panel doesn't depend on the tab, search or Added by, so it stays open when its row is filtered out.
 - Opening moves focus into the panel, and closing returns it to the row.
 - Its height allows for the page header, one line or two below 1340px (`.sheet-panel .sheet` in `src/desktop/desktop.css`), so Save is in view when it opens. `task-details.mjs` checks this.
@@ -90,11 +92,13 @@
 
 - Desktop adds from one typed line above the list, such as "Book dentist tomorrow 3pm #Health". `parseTaskLine` in `src/lib/taskLine.ts` reads it.
   - Dates: today, tomorrow, a weekday's full name (the next one, never today), "next" plus a weekday (in the Monday-to-Sunday week after this one), and a month and day ("Dec 25", "12/25"; next year once past). One followed by a year is left as words.
-  - Times: "3pm", "3:30 pm" and "15:30". A time without am or pm is on the 24-hour clock, so "3:30" is 3:30 AM. Bare numbers are never times.
+  - Times: "3pm", "3:30 pm" and "15:30". A time without am or pm is on the 24-hour clock, so "3:30" is 3:30 AM. Bare numbers are never times. In "April 2 pm" the number is a time, not a day.
+  - "on" right before a date and "at" right before a time belong to that part: highlighted, left out of the title, and given back when it's turned into words.
   - `#category` is one word with at least one letter. It takes an existing category's spelling (`matchCategory`), or makes a new one.
   - The last date, time and category win. Earlier ones stay in the title.
   - No date means today, with or without a time. It's worked out from the current time, so a line left open moves on at midnight.
   - Backspace right after a recognised part, or clicking it, turns it back into words until those words are edited (`keepPlain`).
+  - `taskLineLabel` in `src/lib/taskLineLabel.ts` words what will be saved, shown beside the line.
   - A line with only recognised parts has no title and can't be added.
   - The highlights are a copy of the words drawn over the input, whose own text is transparent. Both must keep the same font, padding and scroll position.
   - More options opens the Add task sheet with everything recognised filled in. Cancel keeps the line; adding clears it.

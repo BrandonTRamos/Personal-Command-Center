@@ -8,6 +8,7 @@
   - `awsProblems` in `src/lib/awsProblems.ts` is the only rule for what counts, shared with `awsHubSummary` on More, so the two agree. Change it there, never in a screen.
   - A cancelled deploy fixes nothing, so a failure before it stays listed. A failure also stays while a newer deploy is queued or running, with a line saying so (`next`).
   - `problemText` always gives a time: when the deploy failed; for an instance, the last check, or its row's `updatedAt` ("Last updated") until a check has reached every region.
+  - `problemActions` in the same file gives each problem's button wording, whose details it opens and the app's address.
   - See deploy and See instance open the usual sheets, which `AwsScreen` renders (`Details`) so they stay open if the problem clears. Open app shows only when `appUrl` gives an address.
 - Apps, EC2 instances and Costs are separate Radar cards with independent native disclosures, open each time the dashboard opens; tap a heading to toggle it.
   - On the phone, Costs comes first and starts closed, as one row with the month so far (`asRow`); it opens to the full section.

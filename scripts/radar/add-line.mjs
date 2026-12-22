@@ -68,6 +68,13 @@ async function adds(page) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   assert.deepEqual(await marks(page), ['Friday', '3pm'])
 
+  // The small word before a part goes with it, and comes back with it.
+  await input.fill('')
+  await input.pressSequentially('Call mom on Sunday at 3pm')
+  assert.deepEqual(await marks(page), ['on Sunday', 'at 3pm'])
+  await input.press('Backspace')
+  assert.deepEqual(await marks(page), ['on Sunday'])
+
   // More options carries everything over. Cancel keeps the line and adding clears it.
   await input.fill('Book dentist Dec 25 3pm #Health')
   await button(form, 'More options').click()
@@ -115,9 +122,28 @@ async function addedBy(page) {
   await inbox.uncheck()
   await visible(button(page, /^Added by: \d of \d$/))
   assert.equal(await button(list, /^Reply to inbox flags/).count(), 0)
+  // The counts line up on the right, quieter than the names.
+  const counts = await page.locator('.added-by-list .count').evaluateAll((els) =>
+    els.map((el) => {
+      const probe = el.appendChild(document.createElement('i'))
+      probe.style.color = 'var(--text-2)'
+      const quiet = getComputedStyle(probe).color === getComputedStyle(el).color
+      probe.remove()
+      return [quiet, Math.round(el.parentElement.getBoundingClientRect().right - el.getBoundingClientRect().right)]
+    }),
+  )
+  assert.ok(counts.length > 1)
+  for (const count of counts) assert.deepEqual(count, [true, 0])
   await page.screenshot({ path: `${output}/${engine}-added-by-${page.viewportSize().width}.png` })
+  // Hiding everyone says so in each tab, rather than that there's nothing to do.
+  for (const box of await page.locator('.added-by-list').getByRole('checkbox').all()) await box.uncheck()
   await page.keyboard.press('Escape')
   await inbox.waitFor({ state: 'hidden' })
+  for (const name of ['Completed', 'Waiting', 'Upcoming']) {
+    await button(page, new RegExp(`^${name}`)).click()
+    await visible(list.getByText(new RegExp(`^Added by is hiding (all \\d+|the 1) ${name.toLowerCase()} tasks?\\.$`)))
+  }
+  await page.screenshot({ path: `${output}/${engine}-all-hidden-${page.viewportSize().width}.png` })
   await button(page, /^Added by: /).click()
   await button(page, 'Show all').click()
   await visible(button(list, /^Reply to inbox flags/))

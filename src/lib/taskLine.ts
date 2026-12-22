@@ -20,13 +20,16 @@ const MONTH_NAMES =
   'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?'
 
 // A part is whole words: a space or the line's start before it, then a space, closing punctuation or the line's end.
-const words = (pattern: string) => new RegExp(`(^|\\s)(?:${pattern})(?=[.,;:!?]*(?:\\s|$))`, 'giu')
-// A month and day with a year after it is left alone, since the year would be lost.
+// `lead` is a small word that belongs to the part when it comes right before it.
+const words = (pattern: string, lead: string) =>
+  new RegExp(`(^|\\s)(?:${lead}\\s+)?(?:${pattern})(?=[.,;:!?]*(?:\\s|$))`, 'giu')
+// A month and day with a year after it is left alone, since the year would be lost. With am or pm it's a time.
 const DATE = words(
-  `(today|tomorrow)|(next\\s+)?(${WEEKDAYS.join('|')})|(${MONTH_NAMES})\\s+(\\d{1,2})(?!,?\\s+(?:19|20)\\d\\d\\b)|(\\d{1,2})/(\\d{1,2})`,
+  `(today|tomorrow)|(next\\s+)?(${WEEKDAYS.join('|')})|(${MONTH_NAMES})\\s+(\\d{1,2})(?!,?\\s+(?:19|20)\\d\\d\\b|\\s?[ap]m\\b)|(\\d{1,2})/(\\d{1,2})`,
+  'on',
 )
-const TIME = words('(\\d{1,2})(?::([0-5]\\d))?\\s?(am|pm)|(\\d{1,2}):([0-5]\\d)')
-const CATEGORY = words("#([\\p{L}\\p{N}_][\\p{L}\\p{N}_&/'’-]*)")
+const TIME = words('(\\d{1,2})(?::([0-5]\\d))?\\s?(am|pm)|(\\d{1,2}):([0-5]\\d)', 'at')
+const CATEGORY = /(^|\s)#([\p{L}\p{N}_][\p{L}\p{N}_&/'’-]*)(?=[.,;:!?]*(?:\s|$))/giu
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 

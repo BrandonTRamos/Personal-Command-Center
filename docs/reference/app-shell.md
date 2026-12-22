@@ -36,7 +36,8 @@
   - `netWorthHubSummary` must never read amounts or show a dollar figure.
   - `awsHubSummary` signals danger when `awsProblems` (`src/lib/awsProblems.ts`, shared with the AWS page's problem card) lists anything, else busy during deploys or instance transitions.
 - Notes and House reuse `src/App.tsx` state.
-  Orders, Net worth and AWS use `readCached` when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
+  Orders, Net worth and AWS use the device's saved copies when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
+  `src/lib/savedCopies.ts` holds what More and the rail share: reading those copies (`readSavedCopies`) and loading demo data (`useDemoCopies`).
   - Keep summaries only.
     Never query, subscribe or call `checkAws` from More (a Cost Explorer request costs $0.01).
   - More stays mounted under the full-screen AWS page with `active` false, so Back from AWS shows what that page just saved.
@@ -88,7 +89,7 @@
     - the iPhone build records its commit and whether it was built from `main` (`scripts/iphone/buildInfo.ts`, injected in `vite.config.ts` in `iphone` mode only; checks `GITHUB_REF === 'refs/heads/main'` for CI's detached HEAD, else `git rev-parse --abbrev-ref HEAD`), compares it against production's `deployed-commit.txt` through the native bridge (`src/native/buildUpdate.ts`, pure, tested) on opening, on return and every 30 min while open, and shows "A newer version is ready · Open TestFlight" when they differ.
   - Branch builds, failed checks and malformed markers show nothing; tapping opens TestFlight through `UpdatesPlugin.swift`.
 - In a configured production build `vite.config.ts` sets `import.meta.env.CONFIGURED_BUILD` so both clients drop demo records and local hooks.
-  - Keep the literal check in `useMoreCache.ts` so the mock import disappears too.
+  - Keep the literal check in `useDemoCopies` (`src/lib/savedCopies.ts`), which `src/lib/useMoreCache.ts` and `src/desktop/useSavedCopies.ts` both use, so the mock import disappears too.
   - Rolldown keeps React separate and groups app modules shared by at least three entries.
   - Recheck the initial files and sign-in exclusions when changing these groups.
   - Missing outputs, a version-only stub and local dev still use the runtime check.

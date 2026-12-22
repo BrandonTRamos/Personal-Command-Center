@@ -24,6 +24,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     When outside the band between `.cal-head` and `--tabbar-clear`, offer directional Back to now above the tab bar with smooth scrolling.
     Tap events for details.
 - See `src/desktop/CalendarDesktop.tsx` for the week, which fills the page width.
+  - It opens on this week, or on the week of the day Today was showing when its Calendar link was used (`initialDay`).
   - The header holds the week's dates, Today and arrows, and the calendar checkboxes.
     The checkboxes are independent and never change the tasks row.
   - `layoutWeek` in `src/lib/weekLayout.ts` splits the week.

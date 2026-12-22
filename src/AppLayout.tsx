@@ -235,7 +235,12 @@ export function AppLayout({ data, panels, desktop }: Props) {
           )}
           {page === 'calendar' &&
             (desktop ? (
-              <desktop.CalendarDesktop events={events} tasks={tasks} onOpenDay={(day) => goTo('today', day)} />
+              <desktop.CalendarDesktop
+                events={events}
+                tasks={tasks}
+                initialDay={calendarDay}
+                onOpenDay={(day) => goTo('today', day)}
+              />
             ) : (
               <Calendar events={events} sync={sync} initialDay={calendarDay} onOpenEvent={setOpenEvent} />
             ))}

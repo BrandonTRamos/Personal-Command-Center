@@ -561,13 +561,18 @@ button.ad-pill:hover {
 }
 .dt-task-tools {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   align-self: center;
   gap: 10px;
   margin-left: auto;
 }
 .dt-task-tools .task-search {
+  flex: 1 1 160px;
+  min-width: 0;
   width: 220px;
+  max-width: 220px;
 }
 .dt-task-tools .task-tabs button {
   min-height: 44px;
@@ -595,6 +600,12 @@ button.ad-pill:hover {
   min-width: 260px;
   padding: 8px 18px;
   box-shadow: var(--sheet-shadow);
+}
+.added-by-list .count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
 }
 .added-by-all,
 .add-line-more {

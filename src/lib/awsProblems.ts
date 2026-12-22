@@ -1,4 +1,14 @@
-import { buildLabel, commitTitle, deployInfo, isDeploying, type AmplifyApp, type DeployJob } from './amplifyApps'
+import {
+  appUrl,
+  buildLabel,
+  commitTitle,
+  deployInfo,
+  isDeploying,
+  runningKind,
+  type AmplifyApp,
+  type DeployJob,
+  type RunningKind,
+} from './amplifyApps'
 import { healthInfo, type Instance } from './aws'
 import { ago } from './events'
 
@@ -31,15 +41,18 @@ export function awsProblems(instances: Instance[] | null, apps: AmplifyApp[] | n
   return [...deploys, ...unhealthy]
 }
 
-const NEXT: Record<string, string> = {
-  Deploying: 'New deploy running, started',
-  Queued: 'New deploy queued',
-  Cancelling: 'New deploy being cancelled, started',
+/** What the newer deploy is doing, and the word that leads into its time. */
+const NEXT: Record<RunningKind, { doing: string; since: string }> = {
+  deploying: { doing: 'New deploy running', since: ', started' },
+  queued: { doing: 'New deploy queued', since: '' },
+  cancelling: { doing: 'New deploy being cancelled', since: ', started' },
 }
 
-function nextText(next: DeployJob, now: Date): string {
-  const text = NEXT[deployInfo(next).label]
-  return next.startedAt ? `${text} ${ago(new Date(next.startedAt), now)}` : text.replace(', started', '')
+function nextText(next: DeployJob, now: Date): string | null {
+  const kind = runningKind(next)
+  if (!kind) return null
+  const { doing, since } = NEXT[kind]
+  return next.startedAt ? `${doing}${since} ${ago(new Date(next.startedAt), now)}` : doing
 }
 
 /**
@@ -67,4 +80,22 @@ export function problemText(
       ? `Last updated ${ago(new Date(instance.updatedAt), now)}`
       : 'Time unknown'
   return { title: `${instance.name ?? instance.id} is unhealthy`, detail: `${health} · ${when}`, next: null }
+}
+
+/** Whose details to open. */
+export type AwsTarget = { kind: AwsProblem['kind']; id: string }
+
+/** What the card's buttons are called and open. `url` is the app itself, when it has an address. */
+export function problemActions(problem: AwsProblem): {
+  name: string
+  see: string
+  target: AwsTarget
+  url: string | null
+} {
+  if (problem.kind === 'deploy') {
+    const { app } = problem
+    return { name: app.name, see: 'See deploy', target: { kind: 'deploy', id: app.id }, url: appUrl(app) }
+  }
+  const { id, name } = problem.instance
+  return { name: name ?? id, see: 'See instance', target: { kind: 'instance', id }, url: null }
 }

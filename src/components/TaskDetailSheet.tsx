@@ -5,7 +5,7 @@ import { useNow } from '../lib/now'
 import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat } from '../lib/repeat'
-import { draftOf, followTask, type TaskDraft } from '../lib/taskDraft'
+import { draftOf, editForm, followForm, openForm, savedForm, savingForm, type TaskDraft } from '../lib/taskDraft'
 import { addedByLabel, skipNext } from '../lib/tasks'
 import { Sheet, SaveActions } from './Sheet'
 import { CategoryField } from './CategoryField'
@@ -17,7 +17,8 @@ import { WaitingFields } from './WaitingSheet'
 
 type Props = {
   task: Task
-  onSave: (id: string, patch: TaskPatch) => void
+  /** Resolves to whether it saved. */
+  onSave: (id: string, patch: TaskPatch) => Promise<boolean>
   onClose: () => void
   onDelete: () => void
   onSkip: (id: string) => void
@@ -31,14 +32,11 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
   const now = useNow()
   const today = toISODate(now)
   const latest = useMemo(() => draftOf(task, today), [task, today])
-  const [form, setForm] = useState({ saved: latest, draft: latest })
+  const [form, setForm] = useState(() => openForm(latest))
   // The list beside the panel can change the task while it's open.
-  if (latest !== form.saved) setForm({ saved: latest, draft: followTask(form.draft, form.saved, latest) })
-  const [justSaved, setJustSaved] = useState(false)
-  const edit = (change: Partial<TaskDraft>) => {
-    setForm(({ saved, draft }) => ({ saved, draft: { ...draft, ...change } }))
-    setJustSaved(false)
-  }
+  const followed = followForm(form, latest)
+  if (followed !== form) setForm(followed)
+  const edit = (change: Partial<TaskDraft>) => setForm((current) => editForm(current, change))
   const { title, notes, due, time, reminder, priority, category, waiting, waitingOn, followUp, repeat } = form.draft
   const anchor = due || today
   const repeatCheck = useMemo(() => checkRepeat(repeat, anchor), [repeat, anchor])
@@ -49,11 +47,12 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
     if (!panel) onClose()
   }
 
-  const submit = (e: SubmitEvent<HTMLFormElement>) => {
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     const trimmed = title.trim()
-    if (!trimmed || !repeatCheck.ok) return
-    onSave(task.id, {
+    if (!trimmed || !repeatCheck.ok || form.sent) return
+    setForm(savingForm)
+    const saving = onSave(task.id, {
       title: trimmed,
       due: due || null,
       dueTime: time || null,
@@ -66,14 +65,19 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       repeatFrom: repeatCheck.value?.from ?? 'due',
       waiting: waiting ? { on: waitingOn, followUp: followUp || null } : null,
     })
-    // Nothing is unsaved any more, so every field takes the task as it was saved.
-    setForm(({ draft }) => ({ saved: draft, draft }))
-    setJustSaved(true)
     finish()
+    const ok = await saving
+    setForm((current) => savedForm(current, ok))
   }
 
   return (
-    <Sheet label="Task details" onClose={onClose} className="wide task-sheet" onSubmit={submit} panel={panel}>
+    <Sheet
+      label="Task details"
+      onClose={onClose}
+      className="wide task-sheet"
+      onSubmit={(e) => void submit(e)}
+      panel={panel}
+    >
       <div className="sheet-head">
         <h2>Task</h2>
         <button
@@ -183,7 +187,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
         </div>
       )}
       <SaveActions onClose={onClose} onDelete={onDelete} disabled={!title.trim() || !repeatCheck.ok}>
-        {justSaved ? 'Saved' : 'Save'}
+        {{ editing: 'Save', saving: 'Saving…', saved: 'Saved' }[form.status]}
       </SaveActions>
     </Sheet>
   )

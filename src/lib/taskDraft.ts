@@ -43,3 +43,33 @@ export function followTask(draft: TaskDraft, before: TaskDraft, after: TaskDraft
   const taken = keys.filter((key) => same(draft[key], before[key]) && !same(draft[key], after[key]))
   return taken.length ? { ...draft, ...Object.fromEntries(taken.map((key) => [key, after[key]])) } : draft
 }
+
+/** The editor's state. The task counts as saved only once the save has gone through. */
+export type TaskForm = {
+  /** The task the draft was last matched to, so fields that differ from it are unsaved edits. */
+  base: TaskDraft
+  draft: TaskDraft
+  /** What was sent, while the save is under way. */
+  sent: TaskDraft | null
+  status: 'editing' | 'saving' | 'saved'
+}
+
+export const openForm = (task: TaskDraft): TaskForm => ({ base: task, draft: task, sent: null, status: 'editing' })
+
+export const editForm = (form: TaskForm, change: Partial<TaskDraft>): TaskForm => ({
+  ...form,
+  draft: { ...form.draft, ...change },
+  status: form.sent ? 'saving' : 'editing',
+})
+
+export const savingForm = (form: TaskForm): TaskForm => ({ ...form, sent: form.draft, status: 'saving' })
+
+/** After the save. A failed one leaves every edit unsaved, ready to send again. */
+export function savedForm(form: TaskForm, ok: boolean): TaskForm {
+  if (!ok || !form.sent) return { ...form, sent: null, status: 'editing' }
+  return { ...form, base: form.sent, sent: null, status: form.draft === form.sent ? 'saved' : 'editing' }
+}
+
+/** Follows the task (see `followTask`), but not during a save: the list already shows the edits, and may undo them. */
+export const followForm = (form: TaskForm, task: TaskDraft): TaskForm =>
+  form.sent || form.base === task ? form : { ...form, base: task, draft: followTask(form.draft, form.base, task) }

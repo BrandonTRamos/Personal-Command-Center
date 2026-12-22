@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AmplifyApp, DeployJob } from './amplifyApps'
 import type { Instance } from './aws'
-import { awsProblems, problemText } from './awsProblems'
+import { awsProblems, problemActions, problemText } from './awsProblems'
 import { awsHubSummary } from './moreHub'
 
 const now = new Date('2026-12-21T10:00:00-05:00')
@@ -147,6 +147,26 @@ describe('problemText', () => {
     expect(text([[instance('web', { ...bad, updatedAt: undefined })], []], null).detail).toBe(
       '1 of 2 checks failed · Time unknown',
     )
+  })
+})
+
+describe('problemActions', () => {
+  it('opens the app’s details, and the app itself when it has an address', () => {
+    const site = app('site', [job('FAILED')], { id: 'd1' })
+    expect(problemActions(awsProblems([], [site])[0])).toEqual({
+      name: 'site',
+      see: 'See deploy',
+      target: { kind: 'deploy', id: 'd1' },
+      url: 'https://main.site.amplifyapp.com',
+    })
+    expect(problemActions(awsProblems([], [{ ...site, productionBranch: null }])[0]).url).toBeNull()
+  })
+
+  it('opens the instance’s details, by its ID when it has no name', () => {
+    const web = instance('web', { systemStatus: 'impaired' })
+    const target = { kind: 'instance', id: 'i-web' }
+    expect(problemActions(awsProblems([web], [])[0])).toEqual({ name: 'web', see: 'See instance', target, url: null })
+    expect(problemActions(awsProblems([{ ...web, name: null }], [])[0]).name).toBe('i-web')
   })
 })
 

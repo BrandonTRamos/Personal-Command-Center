@@ -631,8 +631,9 @@ function isDate(value: unknown): value is string {
 
 class ToolError extends Error {}
 
+/** Only a missing kind means the item needs the user, so an empty one is refused rather than guessed at. */
 function summaryKind(value: unknown): 'update' | undefined {
-  if (value === undefined || value === null || value === '') return undefined
+  if (value === undefined) return undefined
   if (value !== 'update')
     throw new ToolError('kind must be "update", for an item that needs no action. Leave it out otherwise')
   return value

@@ -851,10 +851,13 @@ describe('add_summary', () => {
     expect(update).toMatchObject({ text: 'No unusual charges.', kind: 'update' })
   })
 
-  it.each(['updates', 'question', true, { kind: 'update' }])('refuses the kind %j without adding it', async (kind) => {
-    expect((await tool('add_summary', { text: 'x', kind })).error).toMatch(/kind must be "update"/)
-    expect((await tool('get_today', {})).result.summaries).toEqual([])
-  })
+  it.each(['', null, 'updates', 'question', true, { kind: 'update' }])(
+    'refuses the kind %j without adding it',
+    async (kind) => {
+      expect((await tool('add_summary', { text: 'x', kind })).error).toMatch(/kind must be "update"/)
+      expect((await tool('get_today', {})).result.summaries).toEqual([])
+    },
+  )
 
   it('tags the agent, trims, and defaults the date', async () => {
     const { stored } = await tool('add_summary', { text: '  Pay rent  ' })

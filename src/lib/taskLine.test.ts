@@ -83,6 +83,43 @@ describe('parseTaskLine', () => {
   })
 
   it.each([
+    ['Call April 2 pm', 'Call April', '14:00'],
+    ['Meet June 10 am', 'Meet June', '10:00'],
+    ['Meet June 10am', 'Meet June', '10:00'],
+  ])('reads the number in “%s” as a time, not a day', (text, title, dueTime) => {
+    expect(parse(text)).toMatchObject({ title, due: '2026-12-21', dueTime })
+  })
+
+  it('reads a day and a time after the same month', () => {
+    expect(parse('Meet June 10 3pm')).toMatchObject({ title: 'Meet', due: '2027-06-10', dueTime: '15:00' })
+  })
+
+  it('takes “at” before a time and “on” before a date into the part', () => {
+    expect(parse('Call mom on Friday at 3pm')).toEqual({
+      title: 'Call mom',
+      due: '2026-12-25',
+      dueTime: '15:00',
+      parts: [
+        { kind: 'date', start: 9, end: 18 },
+        { kind: 'time', start: 19, end: 25 },
+      ],
+    })
+    expect(parse('On Dec 25, call mom').title).toBe('call mom')
+    expect(parse('at 3pm').title).toBe('')
+  })
+
+  it('leaves “at” and “on” anywhere else', () => {
+    expect(parse('Put lights on tree at home tomorrow 3pm').title).toBe('Put lights on tree at home')
+    expect(parse('Carry on at Friday').title).toBe('Carry on at')
+  })
+
+  it('gives “at” and “on” back with the part turned into words', () => {
+    const text = 'Call mom on Friday at 3pm'
+    expect(parseTaskLine(text, now, [], [{ start: 19, end: 25 }]).title).toBe('Call mom at 3pm')
+    expect(parseTaskLine(text, now, [], [{ start: 9, end: 18 }]).title).toBe('Call mom on Friday')
+  })
+
+  it.each([
     'Read Fridays by the sea',
     'Buy 3 lamps',
     'Meet at 3',
