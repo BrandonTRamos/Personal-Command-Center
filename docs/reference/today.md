@@ -69,7 +69,7 @@
 - Both layouts show brief progress with `src/components/TodayDial.tsx` and `src/screens/today.css`.
   - The decorative SVG uses the document clock for a 5.2 second clockwise sweep, fixed progress ticks and up to ten pulsing contacts.
   - Reduce Motion leaves a still dial.
-  - The dial shrinks from 78px to 45px when clear.
+  - The dial shrinks from 78px (64px on the phone) to 45px when clear.
 - Day switcher for tasks and events: on the phone, arrows around the day's name (`.day-step` in `src/screens/Today.tsx`) share a row with the Tasks and Schedule switch, which shows both counts.
   - A swipe left/right (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row) sets the same day offset, so they always agree.
   - The name is `dayTitle` in `src/lib/dayView.ts` ("Today", "Tomorrow", "Yesterday", else "Wed, Dec 23"). Tapping it returns to today; on another day it's in the link colour and reads "…, back to today".
