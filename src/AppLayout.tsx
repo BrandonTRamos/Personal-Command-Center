@@ -199,6 +199,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
             <TodayView
               {...taskActions}
               events={events}
+              initialDay={calendarDay}
               onNavigate={goTo}
               onAdd={openAdd}
               onReorder={reorder}
@@ -213,7 +214,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
           )}
           {page === 'calendar' &&
             (desktop ? (
-              <desktop.CalendarDesktop events={events} />
+              <desktop.CalendarDesktop events={events} tasks={tasks} onOpenDay={(day) => goTo('today', day)} />
             ) : (
               <Calendar events={events} sync={sync} initialDay={calendarDay} onOpenEvent={setOpenEvent} />
             ))}

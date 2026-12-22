@@ -6,14 +6,16 @@ type Props = {
   event: CalendarEvent
   /** All events, for "Same as…" (merging it with a copy on another calendar). */
   events: CalendarEvent[]
+  /** The event on each day, when it's shown as one bar across several. */
+  parts?: CalendarEvent[]
   onClose: () => void
 }
 
-/** Bottom sheet with an event's details, opened by tapping an event on mobile. */
-export function EventSheet({ event, events, onClose }: Props) {
+/** Sheet with an event's details, opened by choosing an event on either layout. */
+export function EventSheet({ event, events, parts, onClose }: Props) {
   return (
     <Sheet label={event.title} onClose={onClose}>
-      <EventDetails event={event} events={events} onClose={onClose} />
+      <EventDetails event={event} events={events} parts={parts} onClose={onClose} />
       <CloseAction onClose={onClose} />
     </Sheet>
   )
