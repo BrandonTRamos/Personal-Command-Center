@@ -16,7 +16,14 @@ export type RailInput = SavedCopies & { tasks: Task[]; briefings: Briefing[]; re
 export type RailCount = { text: string; spoken: string; tone: 'danger' | 'accent' }
 export type RailCounts = Partial<Record<'tasks' | 'briefings' | 'notes' | 'orders' | 'aws', RailCount>>
 
-function awsWords(problems: AwsProblem[]): string {
+/** "2 late", from the Late group on Orders, or null. The rail and More both say it. */
+export function lateOrdersWords(orders: Order[] | null, today: string): string | null {
+  const late = ordersByArrival(orders ?? [], today).find((g) => g.id === 'late')?.orders.length
+  return late ? `${late} late` : null
+}
+
+/** What's wrong on AWS, in the words the rail and More both use. */
+export function awsWords(problems: AwsProblem[]): string {
   const failed = problems.filter((p) => p.kind === 'deploy').length
   if (failed === problems.length) return `${failed} failed`
   return failed ? `${problems.length} problems` : `${problems.length} unhealthy`
@@ -27,7 +34,7 @@ export function railCounts(input: RailInput, now: Date): RailCounts {
   const { tasks, briefings, research, orders, instances, apps } = input
   const late = tasks.filter((t) => isOverdue(t, now)).length
   const { unread } = briefingSummary(briefings)
-  const lateOrders = ordersByArrival(orders ?? [], toISODate(now)).find((g) => g.id === 'late')?.orders.length
+  const lateOrders = lateOrdersWords(orders, toISODate(now))
   const counts: RailCounts = {}
   if (late) counts.tasks = { text: `${late}`, spoken: `${late} late`, tone: 'danger' }
   if (unread) counts.briefings = { text: `${unread}`, spoken: `${unread} unread`, tone: 'accent' }
@@ -37,7 +44,7 @@ export function railCounts(input: RailInput, now: Date): RailCounts {
       spoken: `${research.length} with new research or answers`,
       tone: 'accent',
     }
-  if (lateOrders) counts.orders = { text: `${lateOrders} late`, spoken: `${lateOrders} late`, tone: 'danger' }
+  if (lateOrders) counts.orders = { text: lateOrders, spoken: lateOrders, tone: 'danger' }
   const problems = awsProblems(instances, apps)
   if (problems.length) {
     const words = awsWords(problems)

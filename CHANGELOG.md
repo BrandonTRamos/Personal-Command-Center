@@ -19,6 +19,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On the phone's Waiting tab, the day to follow up is at the right, where other tasks have their date.
 - On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last. House gains a line under its title saying what it holds, like the other pages.
 - On the phone, Hide amounts on Net worth moved from the header to beside the total.
+- More on the phone is now one list, always in the same order, in place of the tiles. Each row says what's waiting in words, such as "1 answer", "1 late" or "1 failed", instead of colored dots, and Notes, Orders and AWS match the counts on the computer.
 
 ### Fixed
 - The House page no longer slides a hair sideways on the phone.
