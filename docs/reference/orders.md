@@ -10,8 +10,8 @@
   - Today: out for delivery, due today, or inside a delivery window.
   - Coming up: the rest, undated last.
   - An order is in the first group that fits. Groups are soonest first (by the last day of a window) and empty ones are hidden.
-  - `ordersSummary` counts from the same groups, so the header, the More tile and the Late group agree.
-  - `outstandingGroups` (by status) remains for the More tile's dots and `get_orders`. The tool's `late` flag covers only missed dates (`isLate`).
+  - `ordersSummary` counts from the same groups, so the header and the Late group agree. More and the desktop rail count the same Late group (`lateOrdersWords` in `src/lib/railCounts.ts`).
+  - `outstandingGroups` (by status) remains for `get_orders`. The tool's `late` flag covers only missed dates (`isLate`).
 - Done: arrived, returned and cancelled, most recent first (`doneOrders`)
 - Each order is one row (`OrderRow` in `src/screens/Orders.tsx`).
   - Second line: store, carrier when it isn't the store, and the status in words (`orderRowText`). Done orders add when.
@@ -27,7 +27,7 @@
   - Delayed replaces Shipped.
   - Returned and Cancelled follow Ordered directly.
   - Its full arrival wording comes from `orderTiming`, red when late. Out for delivery means arriving today.
-  - Its status words' colours follow `data-order-status` in `src/screens/orders.css`. More and the sheet keep their status dots (`src/index.css`).
+  - Its status words' colours follow `data-order-status` in `src/screens/orders.css`. The sheet keeps its status dots (`src/index.css`).
 - On the phone, swipe left on an order in Done (arrived, returned or cancelled) to reveal Delete and open the existing confirmation sheet; Cancel keeps it.
   - Outstanding orders and desktop rows have no swipe action.
   - Uses `SwipeRow` in `src/screens/Orders.tsx`.

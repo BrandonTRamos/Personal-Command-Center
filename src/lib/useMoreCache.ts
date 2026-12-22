@@ -1,4 +1,4 @@
-// The More hub's Orders, Net worth and AWS tiles, from this device's saved copies (dataCache) only: no live query,
+// More's Orders, Net worth and AWS rows, from this device's saved copies (dataCache) only: no live query,
 // no subscription and never checkAws (each cost fetch is a $0.01 Cost Explorer request). Only the summaries are kept,
 // so no Net worth Balance stays in memory here. Demo mode uses the made-up data its screens show.
 import { useState } from 'react'
@@ -6,21 +6,14 @@ import type { Account, Balance } from '../data/types'
 import { fromSavedCost, type CostSnapshot } from './aws'
 import { backendConfigured } from './backend'
 import { readCached } from './dataCache'
-import {
-  awsHubSummary,
-  netWorthHubSummary,
-  ordersHubSummary,
-  type AwsHubSummary,
-  type NetWorthHubSummary,
-  type OrdersHubSummary,
-} from './moreHub'
+import { awsHubSummary, netWorthHubSummary, ordersHubSummary, type HubSummary } from './moreHub'
 import { readSavedCopies, useDemoCopies, type PickDemo } from './savedCopies'
 
-export type MoreCache = { orders: OrdersHubSummary; netWorth: NetWorthHubSummary; aws: AwsHubSummary }
+export type MoreCache = { orders: HubSummary; netWorth: HubSummary; aws: HubSummary }
 
 const pickDemo: PickDemo<MoreCache> = (data, now) => data.mockMoreCache(now)
 
-/** What the tiles say from the saved copies (each null when its screen hasn't been opened on this device yet). */
+/** What the rows say from the saved copies (each null when its screen hasn't been opened on this device yet). */
 function fromSavedCopies(today: string): MoreCache {
   const { orders, instances, apps } = readSavedCopies()
   const cost = readCached<CostSnapshot>('awsCost')?.[0]

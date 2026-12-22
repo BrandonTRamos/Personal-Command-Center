@@ -1,5 +1,5 @@
 // Ticket 05. Replay demo actions on both apps. Check the new geometry against the
-// approved phone hub and drawer. Permission, cache and service failures use isolated fixtures.
+// spec for More and the approved drawer. Permission, cache and service failures use isolated fixtures.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 import { section } from './07-visit.mjs'
@@ -8,15 +8,52 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const nav = (page) => page.getByRole('navigation', { name: 'Main' })
 const hub = (page) => page.getByRole('navigation', { name: 'More' })
 const tab = (page, name) => button(nav(page), new RegExp('^' + name + '\\b'))
-const tile = (page, name) => button(hub(page), new RegExp(name))
+const row = (page, name) => button(hub(page), new RegExp(name))
+const PAGES = ['Notes', 'House', 'Orders', 'Net worth', 'AWS']
+
+// Every row says its words in full, at each width and with larger text, and nothing overlaps or scrolls sideways.
+async function rowsFit(open) {
+  for (const theme of ['light', 'dark']) {
+    const { page } = await open({ width: 375, theme })
+    await tab(page, 'More').click()
+    await row(page, 'Orders 5 on the way').waitFor()
+    for (const width of [375, 390, 899]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const size of ['100%', '125%']) {
+        const problems = await hub(page).evaluate((list, zoom) => {
+          document.documentElement.style.zoom = zoom
+          const found = []
+          for (const el of list.querySelectorAll('button')) {
+            const parts = [...el.children].map((part) => part.getBoundingClientRect())
+            const name = el.innerText.replaceAll('\n', ' ')
+            if (parts.some((part, i) => i && part.left < parts[i - 1].right)) found.push(name + ' overlaps')
+            if ([...el.querySelectorAll('span, strong')].some((part) => part.scrollWidth > part.clientWidth + 1))
+              found.push(name + ' is cut off')
+          }
+          const root = document.scrollingElement
+          if (root.scrollWidth > root.clientWidth) found.push('scrolls sideways')
+          document.documentElement.style.zoom = ''
+          return found
+        }, size)
+        assert.deepEqual(problems, [], `${theme} ${width}px at ${size}`)
+      }
+    }
+    await page.close()
+  }
+}
 
 async function geometry(open) {
   const { page } = await open({ width: 390, theme: 'light' })
   await tab(page, 'More').click()
-  const notes = await tile(page, 'Notes').boundingBox()
-  const house = await tile(page, 'House').boundingBox()
-  assert.deepEqual([notes.x, notes.width, house.x - notes.x - notes.width], [18, 171, 12])
-  assert.ok((await tile(page, 'AWS').boundingBox()).height >= 82)
+  await row(page, 'Orders 5 on the way').waitFor()
+  const rows = await hub(page).getByRole('button').all()
+  assert.deepEqual(await Promise.all(rows.map((el) => el.locator('strong').innerText())), PAGES, 'five rows in order')
+  const boxes = await Promise.all(rows.map((el) => el.boundingBox()))
+  for (const [i, box] of boxes.entries()) {
+    assert.deepEqual([box.x, box.width], [boxes[0].x, boxes[0].width], 'rows line up')
+    assert.ok(box.height >= 72, 'row height')
+    if (i) assert.ok(Math.abs(box.y - boxes[i - 1].y - boxes[i - 1].height) < 1, 'one card, no gaps')
+  }
   assert.equal((await button(page, /Calendar sync/).boundingBox()).height, 57)
   await button(page, /^Notifications & Settings/).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
@@ -115,14 +152,26 @@ async function settingsWorkflow(page, phone) {
 
 async function destinations(page, phone, current) {
   if (phone) {
-    await tile(page, '1 new Notes 5 notes · 1 research ready').waitFor()
-    await tile(page, 'House Import 27 maintenance jobs').waitFor()
-    await tile(page, 'Orders 5 on the way · 1 arriving today · 1 late').waitFor()
-    assert.doesNotMatch(await tile(page, '1 stale Net worth 9 accounts · Amounts hidden here').innerText(), /\$/)
-    await tile(page, 'AWS dashboard 2/3 EC2 up · 1 deploy failed').waitFor()
+    for (const words of current
+      ? [
+          '^Notes 5 notes, 1 being researched 1 answer$',
+          '^House 27 maintenance jobs to import$',
+          '^Orders 5 on the way, 1 today 1 late$',
+          '^Net worth Amounts hidden here 1 out of date$',
+          '^AWS 2 of 3 up, 1 deploying, \\$14\\.58 so far 1 failed$',
+        ]
+      : [
+          '1 new Notes 5 notes · 1 research ready',
+          'House Import 27 maintenance jobs',
+          'Orders 5 on the way · 1 arriving today · 1 late',
+          '1 stale Net worth 9 accounts · Amounts hidden here',
+          'AWS dashboard 2/3 EC2 up · 1 deploy failed',
+        ])
+      await row(page, words).waitFor()
+    assert.doesNotMatch(await row(page, 'Net worth').innerText(), /\$/)
   }
-  for (const name of ['Notes', 'House', 'Orders', 'Net worth', 'AWS']) {
-    const link = phone ? tile(page, name) : tab(page, name)
+  for (const name of PAGES) {
+    const link = phone ? row(page, name) : tab(page, name)
     if (phone) await link.tap()
     else await link.click()
     assert.equal(await tab(page, phone ? 'More' : name).getAttribute('aria-current'), 'page')
@@ -177,8 +226,9 @@ async function destinations(page, phone, current) {
     if (phone) {
       if (name === 'House') await tab(page, 'More').tap()
       else await button(page, name === 'AWS' ? 'Back' : 'Back to More').click()
-      await tile(page, '1 researching Notes').waitFor()
-      if (name === 'House') await tile(page, 'House.*need dates').waitFor()
+      // Opening the answer cleared it.
+      await row(page, current ? '^Notes 5 notes, 1 being researched$' : '1 researching Notes').waitFor()
+      if (name === 'House') await row(page, 'House.*need dates').waitFor()
     }
   }
 }
@@ -210,7 +260,7 @@ async function responsive(open) {
     await page.setViewportSize({ width, height: 844 })
     if (width < 900) {
       await tab(page, 'More').click()
-      await tile(page, 'Orders 5 on the way').waitFor()
+      await row(page, 'Orders 5 on the way').waitFor()
       await button(page, /^Notifications & Settings/).click()
     } else await button(page, 'Settings').click()
     await sheet.waitFor()
@@ -259,7 +309,7 @@ async function capture(open, version) {
         if (!reference) {
           if (phone) {
             await tab(page, 'More').click()
-            await tile(page, 'Orders 5 on the way').waitFor()
+            await row(page, 'Orders 5 on the way').waitFor()
           }
           if (state === 'Settings') {
             await button(page, phone ? /^Notifications & Settings/ : 'Settings').click()
@@ -297,10 +347,12 @@ if (process.env.RADAR_OUTPUT) {
   process.exit(0)
 }
 
-for (const version of ['baseline', 'current']) {
-  await withDemo(version, async (open) => {
+// Both apps at the same time, each with its own server and browser.
+const replay = (version) =>
+  withDemo(version, async (open) => {
     if (version === 'current') {
       await geometry(open)
+      await rowsFit(open)
       await responsive(open)
     }
     for (const width of [390, 1216]) {
@@ -322,4 +374,4 @@ for (const version of ['baseline', 'current']) {
       await page.close()
     }
   })
-}
+await Promise.all(['baseline', 'current'].map(replay))

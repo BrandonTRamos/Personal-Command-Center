@@ -24,6 +24,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On Net worth, Assets and Debts are now one bar over their two figures, so you can see the balance between them.
 - On Net worth, "History starts" is now a calendar button beside 3M, 1Y and All.
 - Net worth accounts now have a card for each kind, with its name and subtotal above it. The small icons and arrows on the rows are gone; tapping a row still opens the account.
+- More on the phone is now one list, always in the same order, in place of the tiles. Each row says what's waiting in words, such as "1 answer", "1 late" or "1 failed", instead of colored dots, and Notes, Orders and AWS match the counts on the computer.
 
 ### Fixed
 - The House page no longer slides a hair sideways on the phone.
