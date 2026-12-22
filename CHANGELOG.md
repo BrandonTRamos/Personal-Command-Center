@@ -11,6 +11,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The app no longer keeps a second copy of your lists in memory after the live ones load.
 - Briefing previews and late-task checks are worked out faster, with the same results.
 - One command now runs every check a change must pass, several at a time, and shows only what failed. Pull requests run the same command, so a pass on the computer means a pass there too.
+- On trial: when a command prints more than 12,000 characters, Claude's coding sessions on this app now see a short preview and where to find the rest. The limit was 30,000. It stays only if a measurement after a week shows that sessions read less.
 - The checks before a change ships now catch more slips: code that forgets to give back a result in some cases, and unused leftovers in the backend.
 - Coding agents' searches and code map now skip old specs, mockups and the package lockfile, so they read less to find the code. Those files can still be searched on request.
 
