@@ -10,6 +10,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The radar on Today and the logo on the desktop rail look and move the same, but Safari no longer redraws them from scratch many times a second. The app does much less work while Today is just sitting open.
 - The app no longer keeps a second copy of your lists in memory after the live ones load.
 - Briefing previews and late-task checks are worked out faster, with the same results.
+- On trial: when a command prints more than 12,000 characters, Claude's coding sessions on this app now see a short preview and where to find the rest. The limit was 30,000. It stays only if a measurement after a week shows that sessions read less.
 
 ## 2026-12-21
 
