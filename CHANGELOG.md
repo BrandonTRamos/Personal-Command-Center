@@ -16,6 +16,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - A change is now refused when files import each other in a circle, or when shared rules or the code on AWS reach into the app's screens. The message says how to fix it.
 - The checks before a change ships now catch more slips: code that forgets to give back a result in some cases, and unused leftovers in the backend.
 - Coding agents' searches and code map now skip old specs, mockups and the package lockfile, so they read less to find the code. Those files can still be searched on request.
+- A change to the app can no longer ship without a line in this changelog, and the coding agents' guides can no longer point to a file that is gone. The message says how to fix it.
 - This list now keeps the current month and the one before. October moved, word for word, to its own page, linked at the bottom. The architecture diagram looks and works the same, but its content sits in two files of its own. Coding agents read less to update either one.
 
 ## 2026-12-21

@@ -30,6 +30,12 @@ describe('runChecks', () => {
     expect(output).toMatch(/^✓ lint \(\d+s\)$/)
   })
 
+  it('still says what a passing check skipped', async () => {
+    const { passed, output } = await run([{ name: 'docs', run: 'echo all fine; echo "Skipped: one rule"' }])
+    expect(passed).toBe(true)
+    expect(output).toMatch(/^✓ docs \(\d+s\)\nSkipped: one rule$/)
+  })
+
   it('runs every check and reports each failure with its output and log', async () => {
     const { passed, output } = await run(
       [
