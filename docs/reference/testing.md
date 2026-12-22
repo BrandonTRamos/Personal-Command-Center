@@ -187,6 +187,8 @@
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
+- The type checks (app, build scripts and backend) also refuse a function that returns a value on only some paths, a missing `override`, and unused locals and parameters.
+  - Where a path has nothing to return, write `return undefined`; a parameter that must stay unused starts with `_`.
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.

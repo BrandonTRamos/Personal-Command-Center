@@ -11,6 +11,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The app no longer keeps a second copy of your lists in memory after the live ones load.
 - Briefing previews and late-task checks are worked out faster, with the same results.
 - A change is now refused when files import each other in a circle, or when shared rules or the code on AWS reach into the app's screens. The message says how to fix it.
+- The checks before a change ships now catch more slips: code that forgets to give back a result in some cases, and unused leftovers in the backend.
 
 ## 2026-12-21
 
