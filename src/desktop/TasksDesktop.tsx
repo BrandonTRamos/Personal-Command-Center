@@ -1,17 +1,14 @@
 import { useTabMotion } from '../lib/useTabMotion'
-import { useMemo, useState, type RefObject } from 'react'
-import { CategoryTag } from '../components/CategoryField'
+import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
+import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
 import { PriorityTag } from '../components/PriorityTag'
-import { ReminderTag } from '../components/ReminderTag'
-import { RepeatTag } from '../components/RepeatTag'
 import { LaterButton } from '../components/LaterButton'
 import { RowActions } from '../components/RowActions'
-import { NotesButton, NotesSheet } from '../components/TaskNotes'
 import { LateText } from '../components/TaskDueTag'
 import { TaskCounts } from '../components/TaskCounts'
 import { TaskSearch } from '../components/TaskSearch'
-import { FollowUpTag, WaitingTag } from '../components/WaitingTag'
+import { WaitingTag } from '../components/WaitingTag'
 import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import type { NewTask, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
@@ -19,17 +16,18 @@ import { useNow } from '../lib/now'
 import {
   taskList,
   type TaskTab,
-  addedLabel,
   doneLabel,
   dueLabel,
   isOverdue,
   matchesSearch,
   oneDayLater,
+  priorityOf,
+  rowNote,
   taskCategories,
-  taskNotes,
 } from '../lib/tasks'
 import { followUpOn, isWaiting } from '../lib/waiting'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
+import { useMoveToToday } from '../lib/useMoveToToday'
 import '../screens/tasks.css'
 import { AddedByMenu } from './AddedByMenu'
 import { AddLine } from './AddLine'
@@ -39,7 +37,11 @@ type Props = {
   onToggle: (id: string) => void
   onAdd: (task: NewTask) => void
   addLineRef: RefObject<HTMLInputElement | null>
-  onOpen: (id: string) => void
+  onOpen: (id: string | null) => void
+  /** The open task's details, beside the list when they fit and over the page when they don't. */
+  details: ReactNode
+  /** The task whose details are beside the list. */
+  besideId: string | undefined
   onDelete: (id: string) => void
   onClearCompleted: () => void
   onReschedule: (id: string, due: string) => void
@@ -50,12 +52,33 @@ type Props = {
 
 const sourceOf = (t: Task) => t.source ?? 'You'
 
+/** The quiet second line: priority, who it's waiting on, category, one line of notes and the agent that added it. */
+function TaskLine({ task: t, now }: { task: Task; now: Date }) {
+  const note = rowNote(t)
+  if (priorityOf(t) === 'normal' && !isWaiting(t) && !t.category && !note && !t.source) return null
+  return (
+    <span className="tb-line">
+      <PriorityTag task={t} />
+      <WaitingTag task={t} now={now} />
+      {t.category && <span className="tb-part">{t.category}</span>}
+      {note && (
+        <span className="tb-part tb-note">
+          <Linkify text={note} />
+        </span>
+      )}
+      {t.source && <span className="tb-part">from {t.source}</span>}
+    </span>
+  )
+}
+
 export function TasksDesktop({
   tasks,
   onToggle,
   onAdd,
   addLineRef,
   onOpen,
+  details,
+  besideId,
   onDelete,
   onClearCompleted,
   onReschedule,
@@ -68,9 +91,7 @@ export function TasksDesktop({
   const { content: motionRef, onClickCapture } = useTabMotion(filter)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [query, setQuery] = useState('')
-  const [notesFor, setNotesFor] = useState<string | null>(null)
   const [waitingFor, setWaitingFor] = useState<string | null>(null)
-  const withNotes = tasks.find((t) => t.id === notesFor)
   const waitingTask = tasks.find((t) => t.id === waitingFor)
   const today = toISODate(now)
   const showDone = filter === 'done'
@@ -85,6 +106,12 @@ export function TasksDesktop({
     [tasks],
   )
   const categories = useMemo(() => taskCategories(tasks), [tasks])
+
+  const lateGroup = filter === 'upcoming' ? groups.find((g) => g.name === 'Late') : undefined
+  const rescue = useMoveToToday(tasks, lateGroup?.items ?? [], today, onReschedule)
+
+  // Leaving Tasks closes the details, or they'd open over the next page.
+  useEffect(() => () => onOpen(null), [onOpen])
 
   const dateColumn = (t: Task) => {
     if (t.done) return doneLabel(t, now)
@@ -146,110 +173,95 @@ export function TasksDesktop({
 
       <AddLine onAdd={onAdd} categories={categories} inputRef={addLineRef} />
 
-      <section className="tb task-groups" aria-label="Task list">
-        <div ref={motionRef} className="task-groups">
-          {/* Only once every completed task is loaded, so "all" means all. */}
-          {showDone && allCompleted && completed.length > 0 && (
-            <button type="button" className="pill danger" onClick={onClearCompleted}>
-              Delete all completed
-            </button>
-          )}
-          {groups.map((g) => (
-            <div key={g.name} className="card task-panel">
-              <h2 aria-label={`${g.name} · ${g.items.length}`}>
-                {g.name} <span>{g.items.length}</span>
-              </h2>
-              {g.items.map((t) => (
-                <div key={t.id} className="tb-row">
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      aria-label={`Complete ${t.title}`}
-                      checked={t.done}
-                      onChange={() => onToggle(t.id)}
-                    />
-                  </label>
-                  <RowOpen onOpen={() => onOpen(t.id)}>
-                    <span className={t.done ? 'done-text' : undefined}>
-                      <Linkify text={t.title} />
-                    </span>
-                    <span className="tb-tagline">
-                      <PriorityTag task={t} />
-                      <WaitingTag task={t} now={now} />
-                      {!showWaiting && <FollowUpTag task={t} now={now} />}
-                      <RepeatTag task={t} />
-                      <ReminderTag task={t} />
-                      <CategoryTag task={t} />
-                      <span>{sourceOf(t)}</span>
-                      {t.createdAt && <span>Added {addedLabel(t, now)}</span>}
-                    </span>
-                    {taskNotes(t) && (
-                      <span className="row-sub">
-                        <Linkify text={taskNotes(t)} />
-                      </span>
-                    )}
-                  </RowOpen>
-                  <span
-                    className="tb-due"
-                    data-overdue={isOverdue(t, now)}
-                    data-follow-up={showWaiting && followUpOn(t, today, true)}
-                  >
-                    {!isOverdue(t, now) && (
-                      <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
-                    )}
-                    {isOverdue(t, now) ? <LateText task={t} now={now} /> : dateColumn(t)}
-                  </span>
-                  <RowActions
-                    title={t.title}
-                    before={
-                      <>
-                        {!t.done && !isWaiting(t) && (
-                          <LaterButton
-                            title={t.title}
-                            label={oneDayLater(t, now).label}
-                            onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
-                          />
-                        )}
-                        <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
-                        <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
-                      </>
-                    }
-                    onEdit={() => onOpen(t.id)}
-                    onDelete={() => onDelete(t.id)}
-                  />
+      <div className="task-split" data-beside={besideId !== undefined}>
+        <section className="tb task-groups" aria-label="Task list">
+          <MovedToTodayUndo titles={rescue.titles} onUndo={rescue.undo} />
+          <div ref={motionRef} className="task-groups">
+            {/* Only once every completed task is loaded, so "all" means all. */}
+            {showDone && allCompleted && completed.length > 0 && (
+              <button type="button" className="pill danger" onClick={onClearCompleted}>
+                Delete all completed
+              </button>
+            )}
+            {groups.map((g) => (
+              <div key={g.name} className="card task-panel">
+                <div className="group-head-row">
+                  <h2 aria-label={`${g.name} · ${g.items.length}`}>
+                    {g.name} <span>{g.items.length}</span>
+                  </h2>
+                  {g.name === 'Late' && rescue.canMove && (
+                    <button type="button" className="overdue-rescue" onClick={rescue.move}>
+                      Move to today
+                    </button>
+                  )}
                 </div>
-              ))}
-            </div>
-          ))}
-          {groups.length === 0 && (allCompleted || !showDone) && (
-            <div className="empty tb-empty">
-              {query.trim()
-                ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
-                : showDone
-                  ? 'Nothing completed yet.'
-                  : showWaiting
-                    ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
-                    : 'All clear. Nothing coming up.'}
-            </div>
-          )}
-          {showDone && !allCompleted && (
-            <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
-          )}
-        </div>
-      </section>
+                {g.items.map((t) => (
+                  <div key={t.id} className="tb-row" data-beside={t.id === besideId}>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        aria-label={`Complete ${t.title}`}
+                        checked={t.done}
+                        onChange={() => onToggle(t.id)}
+                      />
+                    </label>
+                    <RowOpen id={`task-${t.id}`} current={t.id === besideId} onOpen={() => onOpen(t.id)}>
+                      <span className={t.done ? 'done-text' : undefined}>
+                        <Linkify text={t.title} />
+                      </span>
+                      <TaskLine task={t} now={now} />
+                    </RowOpen>
+                    <RowActions
+                      title={t.title}
+                      before={
+                        <>
+                          {!t.done && !isWaiting(t) && (
+                            <LaterButton
+                              title={t.title}
+                              label={oneDayLater(t, now).label}
+                              onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
+                            />
+                          )}
+                          <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
+                        </>
+                      }
+                      onDelete={() => onDelete(t.id)}
+                    />
+                    <span
+                      className="tb-due"
+                      data-overdue={isOverdue(t, now)}
+                      data-follow-up={showWaiting && followUpOn(t, today, true)}
+                    >
+                      {!isOverdue(t, now) && (
+                        <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
+                      )}
+                      {isOverdue(t, now) ? <LateText task={t} now={now} /> : dateColumn(t)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ))}
+            {groups.length === 0 && (allCompleted || !showDone) && (
+              <div className="empty tb-empty">
+                {query.trim()
+                  ? `No ${showDone ? 'completed ' : showWaiting ? 'waiting ' : ''}tasks match “${query.trim()}”.`
+                  : showDone
+                    ? 'Nothing completed yet.'
+                    : showWaiting
+                      ? 'Nothing waiting on anyone. To move a task here, open it and set its status to Waiting.'
+                      : 'All clear. Nothing coming up.'}
+              </div>
+            )}
+            {showDone && !allCompleted && (
+              <p className="muted-13 older-done">Loading tasks completed more than {RECENT_DONE_DAYS} days ago…</p>
+            )}
+          </div>
+        </section>
+        {details}
+      </div>
 
       {waitingTask && (
         <WaitingSheet task={waitingTask} now={now} onSave={onSetWaiting} onClose={() => setWaitingFor(null)} />
-      )}
-      {withNotes && (
-        <NotesSheet
-          task={withNotes}
-          onClose={() => setNotesFor(null)}
-          onEdit={() => {
-            setNotesFor(null)
-            onOpen(withNotes.id)
-          }}
-        />
       )}
     </div>
   )

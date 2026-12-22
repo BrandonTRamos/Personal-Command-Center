@@ -33,6 +33,7 @@
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
 - `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
+- `node scripts/radar/task-details.mjs` (and with `BROWSER=webkit`) checks desktop Tasks' rows, row buttons, Move to today and the details beside the list or as a sheet, by mouse and keyboard, at 1000 and 1440px in Light and Dark, plus a 1200px screen without hover.
 
 ## Vitest coverage
 

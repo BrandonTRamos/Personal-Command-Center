@@ -1,15 +1,16 @@
 import { useMemo, useState, type SubmitEvent } from 'react'
-import type { Priority, Task, TaskPatch } from '../data/types'
+import type { Task, TaskPatch } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
 import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
-import { checkRepeat, stateFor } from '../lib/repeat'
-import { addedLabel, priorityOf, skipNext } from '../lib/tasks'
+import { checkRepeat } from '../lib/repeat'
+import { draftOf, followTask, type TaskDraft } from '../lib/taskDraft'
+import { addedByLabel, skipNext } from '../lib/tasks'
 import { Sheet, SaveActions } from './Sheet'
-import { reminderOf, type Reminder } from '../lib/taskTime'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
+import { CloseIcon } from './Icons'
 import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 import { WaitingFields } from './WaitingSheet'
@@ -22,27 +23,34 @@ type Props = {
   onSkip: (id: string) => void
   onToggle: (id: string) => void
   categories: string[]
+  /** Beside the list rather than over the page. */
+  panel?: boolean
 }
 
-export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories }: Props) {
-  const [title, setTitle] = useState(task.title)
-  const [notes, setNotes] = useState(task.description ?? '')
-  const [due, setDue] = useState(task.due ?? '')
-  const [time, setTime] = useState(task.dueTime ?? '')
-  const [reminder, setReminder] = useState<Reminder>(() => reminderOf(task))
-  const [priority, setPriority] = useState<Priority>(priorityOf(task))
-  const [category, setCategory] = useState(task.category ?? '')
-  const [waiting, setWaiting] = useState(!!task.waitingSince)
-  const [waitingOn, setWaitingOn] = useState(task.waitingOn ?? '')
-  const [followUp, setFollowUp] = useState(task.followUp ?? '')
+export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories, panel }: Props) {
   const now = useNow()
   const today = toISODate(now)
-  const [repeat, setRepeat] = useState(() => stateFor(task.repeat, task.repeatFrom, task.due ?? today))
+  const [form, setForm] = useState(() => {
+    const saved = draftOf(task, today)
+    return { saved, draft: saved }
+  })
+  // The list beside the panel can change the task while it's open.
+  const latest = useMemo(() => draftOf(task, today), [task, today])
+  if (latest !== form.saved) setForm({ saved: latest, draft: followTask(form.draft, form.saved, latest) })
+  const [justSaved, setJustSaved] = useState(false)
+  const edit = (change: Partial<TaskDraft>) => {
+    setForm(({ saved, draft }) => ({ saved, draft: { ...draft, ...change } }))
+    setJustSaved(false)
+  }
+  const { title, notes, due, time, reminder, priority, category, waiting, waitingOn, followUp, repeat } = form.draft
   const anchor = due || today
   const repeatCheck = useMemo(() => checkRepeat(repeat, anchor), [repeat, anchor])
   const skipTo = useMemo(() => !task.done && skipNext(task, today), [task, today])
-  const added = addedLabel(task, now)
   const links = findLinks(title, notes, task.note)
+  // The panel stays on its task, so what just happened shows in place. A sheet is done with.
+  const finish = () => {
+    if (!panel) onClose()
+  }
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -61,39 +69,46 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       repeatFrom: repeatCheck.value?.from ?? 'due',
       waiting: waiting ? { on: waitingOn, followUp: followUp || null } : null,
     })
-    onClose()
+    // Nothing is unsaved any more, so every field takes the task as it was saved.
+    setForm(({ draft }) => ({ saved: draft, draft }))
+    setJustSaved(true)
+    finish()
   }
 
   return (
-    <Sheet label="Task details" onClose={onClose} className="wide task-sheet" onSubmit={submit}>
+    <Sheet label="Task details" onClose={onClose} className="wide task-sheet" onSubmit={submit} panel={panel}>
       <div className="sheet-head">
         <h2>Task</h2>
-        {task.source && <span className="tag">{task.source}</span>}
         <button
           type="button"
           className="btn task-done-btn"
           aria-pressed={task.done}
           onClick={() => {
             onToggle(task.id)
-            onClose()
+            finish()
           }}
         >
           {task.done ? 'Mark not done' : 'Mark done'}
         </button>
+        {panel && (
+          <button type="button" className="icon-ghost panel-close" aria-label="Close task details" onClick={onClose}>
+            <CloseIcon size={18} />
+          </button>
+        )}
       </div>
-      {added && <div className="muted-13">Added {added}</div>}
+      <div className="muted-13">{addedByLabel(task, now)}</div>
       <label className="field-label">
         Title
-        <input className="field" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="field" type="text" value={title} onChange={(e) => edit({ title: e.target.value })} />
       </label>
       {!task.done && (
         <div className="field-label">
           Status
           <div className="segmented" role="group" aria-label="Status">
-            <button type="button" aria-pressed={!waiting} onClick={() => setWaiting(false)}>
+            <button type="button" aria-pressed={!waiting} onClick={() => edit({ waiting: false })}>
               Open
             </button>
-            <button type="button" aria-pressed={waiting} onClick={() => setWaiting(true)}>
+            <button type="button" aria-pressed={waiting} onClick={() => edit({ waiting: true })}>
               Waiting on someone
             </button>
           </div>
@@ -105,9 +120,9 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
           task={task}
           now={now}
           on={waitingOn}
-          onOn={setWaitingOn}
+          onOn={(value) => edit({ waitingOn: value })}
           followUp={followUp}
-          onFollowUp={setFollowUp}
+          onFollowUp={(value) => edit({ followUp: value })}
         />
       )}
       <label className="field-label">
@@ -117,26 +132,32 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
           rows={4}
           placeholder="Details, links, anything worth remembering"
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => edit({ notes: e.target.value })}
         />
       </label>
       <DueTimeFields
         id="task"
         due={due}
-        onDue={setDue}
+        onDue={(value) => edit({ due: value })}
         time={time}
-        onTime={setTime}
+        onTime={(value) => edit({ time: value })}
         reminder={reminder}
-        onReminder={setReminder}
+        onReminder={(value) => edit({ reminder: value })}
       />
-      <RepeatField id="task" state={repeat} onChange={setRepeat} anchor={anchor} check={repeatCheck} />
+      <RepeatField
+        id="task"
+        state={repeat}
+        onChange={(value) => edit({ repeat: value })}
+        anchor={anchor}
+        check={repeatCheck}
+      />
       {skipTo && (
         <button
           type="button"
           className="link-btn repeat-skip"
           onClick={() => {
             onSkip(task.id)
-            onClose()
+            finish()
           }}
         >
           Skip this one · next is {weekdayShort(fromISODate(skipTo.due))}, {monthDay(fromISODate(skipTo.due))}
@@ -144,9 +165,14 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       )}
       <div className="field-label">
         Priority
-        <PriorityPicker value={priority} onChange={setPriority} />
+        <PriorityPicker value={priority} onChange={(value) => edit({ priority: value })} />
       </div>
-      <CategoryField id="task" value={category} onChange={setCategory} suggestions={categories} />
+      <CategoryField
+        id="task"
+        value={category}
+        onChange={(value) => edit({ category: value })}
+        suggestions={categories}
+      />
       {links.length > 0 && (
         <div className="field-label">
           Links
@@ -160,7 +186,7 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
         </div>
       )}
       <SaveActions onClose={onClose} onDelete={onDelete} disabled={!title.trim() || !repeatCheck.ok}>
-        Save
+        {justSaved ? 'Saved' : 'Save'}
       </SaveActions>
     </Sheet>
   )

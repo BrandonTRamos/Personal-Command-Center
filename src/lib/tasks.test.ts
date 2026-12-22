@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '../data/types'
 import {
+  addedByLabel,
   addedLabel,
   afterDelete,
   deleteTaskMessage,
@@ -21,6 +22,7 @@ import {
   taskFilterChips,
   nextOf,
   occurrenceAfter,
+  rowNote,
   skipNext,
   sortCompleted,
   sortTasks,
@@ -167,6 +169,15 @@ describe('labels', () => {
       'Dec 30, 2025, 4:40 PM',
     )
     expect(addedLabel(task({}), now)).toBe('')
+  })
+
+  it('says who added it, and when if known', () => {
+    const createdAt = new Date(2026, 9, 21, 9, 3).toISOString()
+    expect(addedByLabel(task({ createdAt }), now)).toBe('Added Yesterday, 9:03 AM by you')
+    expect(addedByLabel(task({ createdAt, source: 'Inbox agent' }), now)).toBe(
+      'Added Yesterday, 9:03 AM by Inbox agent',
+    )
+    expect(addedByLabel(task({ source: 'Inbox agent' }), now)).toBe('Added by Inbox agent')
   })
 })
 
@@ -706,5 +717,16 @@ describe('taskList and Sunday weekend boundaries', () => {
       ['Later', ['lt']],
     ])
     expect([list.open.length, list.late]).toEqual([8, 1])
+  })
+})
+
+describe('rowNote', () => {
+  it('shows the first line of the notes that says something', () => {
+    expect(rowNote(task({ description: '\n  Renew online.  \n\nFee is $120.', note: 'Soon' }))).toBe('Renew online.')
+  })
+
+  it('falls back to the agent’s short note, then nothing', () => {
+    expect(rowNote(task({ note: '3 emails', description: '  ' }))).toBe('3 emails')
+    expect(rowNote(task({}))).toBe('')
   })
 })

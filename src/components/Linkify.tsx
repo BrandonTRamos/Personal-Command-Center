@@ -34,14 +34,33 @@ export function Linkify({ text }: { text: string }) {
  * The tappable middle of a task row. A div rather than a button, so the links inside it are valid and clickable;
  * Enter and Space still open the task.
  */
-export function RowOpen({ onOpen, children }: { onOpen: () => void; children: ReactNode }) {
+export function RowOpen({
+  id,
+  current,
+  onOpen,
+  children,
+}: {
+  id?: string
+  /** Its details are open beside the list. */
+  current?: boolean
+  onOpen: () => void
+  children: ReactNode
+}) {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
     e.preventDefault()
     onOpen()
   }
   return (
-    <div role="button" tabIndex={0} className="row-open" onClick={onOpen} onKeyDown={onKeyDown}>
+    <div
+      id={id}
+      role="button"
+      tabIndex={0}
+      aria-current={current || undefined}
+      className="row-open"
+      onClick={onOpen}
+      onKeyDown={onKeyDown}
+    >
       {children}
     </div>
   )

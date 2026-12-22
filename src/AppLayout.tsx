@@ -13,6 +13,7 @@ import { BuildBanner } from './components/BuildBanner'
 import { SaveErrorToast } from './components/SaveErrorToast'
 import { UpdateBanner } from './components/UpdateBanner'
 import type { SearchTarget } from './lib/search'
+import { useFitsPanel } from './lib/useIsDesktop'
 import { useNewTaskShortcut } from './lib/useNewTaskShortcut'
 import { useSearchShortcut } from './lib/useSearchShortcut'
 import { deleteTaskMessage } from './lib/tasks'
@@ -161,6 +162,27 @@ export function AppLayout({ data, panels, desktop }: Props) {
       onClose={() => setDeleteBriefingId(null)}
     />
   )
+  const onTasksDesktop = !!desktop && page === 'tasks'
+  const fitsPanel = useFitsPanel()
+  const beside = onTasksDesktop && fitsPanel
+  const taskDetails = openTask && !openMaintenance && (
+    <Suspense fallback={null}>
+      <TaskDetailSheet
+        key={openTask.id}
+        task={openTask}
+        panel={beside}
+        onSave={update}
+        onSkip={skip}
+        onToggle={toggle}
+        categories={categories}
+        onClose={() => setOpenId(null)}
+        onDelete={() => {
+          if (!beside) setOpenId(null)
+          setDeleteId(openTask.id)
+        }}
+      />
+    </Suspense>
+  )
   const back = () => goTo('more')
   const destination = desktop ? { desktop: true } : { onBack: back }
   const loading = (name: string) => (
@@ -217,7 +239,14 @@ export function AppLayout({ data, panels, desktop }: Props) {
             ))}
           {page === 'tasks' &&
             (desktop ? (
-              <desktop.TasksDesktop {...taskList} onAdd={add} addLineRef={addLineRef} onDelete={setDeleteId} />
+              <desktop.TasksDesktop
+                {...taskList}
+                onAdd={add}
+                addLineRef={addLineRef}
+                onDelete={setDeleteId}
+                details={taskDetails}
+                besideId={beside && taskDetails ? openTask?.id : undefined}
+              />
             ) : (
               <Tasks {...taskList} onAdd={() => openAdd()} onReorder={reorder} />
             ))}
@@ -360,23 +389,7 @@ export function AppLayout({ data, panels, desktop }: Props) {
             />
           </Suspense>
         )}
-        {openTask && !openMaintenance && (
-          <Suspense fallback={null}>
-            <TaskDetailSheet
-              key={openTask.id}
-              task={openTask}
-              onSave={update}
-              onSkip={skip}
-              onToggle={toggle}
-              categories={categories}
-              onClose={() => setOpenId(null)}
-              onDelete={() => {
-                setOpenId(null)
-                setDeleteId(openTask.id)
-              }}
-            />
-          </Suspense>
-        )}
+        {!onTasksDesktop && taskDetails}
         {deleteTask && (
           <ConfirmDeleteSheet
             title={archive ? 'Archive this maintenance item?' : 'Delete this task?'}
@@ -389,6 +402,8 @@ export function AppLayout({ data, panels, desktop }: Props) {
             onConfirm={() => {
               remove(deleteTask.id)
               setDeleteId(null)
+              // A repeating task moves on instead of going, so close its details here.
+              if (openId === deleteTask.id) setOpenId(null)
             }}
             onClose={() => setDeleteId(null)}
           />
