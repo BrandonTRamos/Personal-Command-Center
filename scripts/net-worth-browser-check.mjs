@@ -279,17 +279,19 @@ for (const scheme of ['light', 'dark']) {
     assert.equal(await page.locator('.nw-figure .nw-bar').count(), baseline ? 1 : 0)
     if (!baseline) assert.equal(add((await mix.locator('strong').allInnerTexts()).map(money)), assets)
     assert.equal(await page.locator('.nw-figure > :last-child').getAttribute('class'), 'nw-start-date-btn')
-    // The header: Import from Fidelity, Hide amounts and + (and, on the phone, Search beside Back to More above them),
-    // each at least 44px square, with the title on one line.
-    const actions = page.locator('.nw-head-actions .icon-btn')
-    assert.deepEqual(await actions.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))), [
-      'Import from Fidelity',
-      'Hide amounts',
-      'New account',
-    ])
+    // The header: Import from Fidelity, Hide amounts and + on desktop. On the phone, Back, Search, Import and +, with
+    // Hide amounts beside the total. Each is at least 44px square, with the title on one line.
+    const actions = page.locator('.net-worth header').getByRole('button')
+    assert.deepEqual(
+      await actions.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
+      desktop
+        ? ['Import from Fidelity', 'Hide amounts', 'New account']
+        : ['Back to More', 'Search', 'Import from Fidelity', 'New account'],
+    )
+    const total = page.getByRole('region', { name: 'Net worth today' })
     for (const b of [
       ...(await actions.all()),
-      ...(desktop ? [] : [page.locator('.nw-top-bar').getByRole('button', { name: 'Search' })]),
+      ...(desktop ? [] : [total.getByRole('button', { name: 'Hide amounts' })]),
     ]) {
       const size = await b.boundingBox()
       assert.ok(size.width >= 44 && size.height >= 44, 'a full touch target')

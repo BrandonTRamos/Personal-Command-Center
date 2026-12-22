@@ -38,7 +38,7 @@
 .net-worth {
   --nw-good: var(--accent);
 }
-.net-worth :is(.dt-head, .screen-head) {
+.net-worth .dt-head {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
@@ -80,6 +80,15 @@
   color: var(--text-2);
   font-size: var(--size-detail);
   font-weight: var(--weight-strong);
+}
+/* Hide amounts sits level with the label, so the total keeps the card's whole width at 375px. */
+.nw-figure-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nw-figure-label .icon-btn {
+  margin: -9px -6px -13px 0;
 }
 .nw-figure-amount {
   font-size: var(--size-total);
@@ -866,26 +875,12 @@
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
-/* Keep the whole Back and Search row above the nearby title, including its text hit area. */
-.nw-top-bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -14px 0 -14px;
-}
-.nw-top-bar .more-back {
-  margin: 0 0 0 -6px;
-}
-/* The header's Import from Fidelity, Hide amounts and + buttons; 6px apart on the phone so the title never wraps. */
+/* The desktop header's Import from Fidelity, Hide amounts and + buttons. */
 .nw-head-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.net-worth-desktop .nw-head-actions {
   gap: 10px;
+  flex-shrink: 0;
 }
 .net-worth-desktop .nw-head-actions .solid {
   gap: 7px;
@@ -896,10 +891,10 @@
   font-weight: var(--weight-strong);
   box-shadow: var(--action-shadow);
 }
-.nw-head-actions .icon-btn {
+.net-worth .icon-btn {
   cursor: pointer;
 }
-.nw-head-actions .icon-btn[data-active='true'] {
+.net-worth .icon-btn[data-active='true'] {
   border-color: color-mix(in srgb, var(--ink) 55%, var(--border));
   background: color-mix(in srgb, var(--ink) 12%, var(--card));
   color: var(--ink);

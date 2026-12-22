@@ -2,7 +2,7 @@
 
 - Both layouts use `src/components/useToday.tsx` for the selected day, task actions, undo, and the event and task notes sheets.
   - Each keeps its own event display rules.
-- The phone header lives in `src/screens/Today.tsx`: the title and one line, such as "Fri, Dec 11 · 3 tasks due · 2 late", with Search and + on the right.
+- The phone header is the shared `PhoneHeader` (see `app-shell.md`): the title and one line, such as "Fri, Dec 11 · 3 tasks due · 2 late", with Search and + on the right.
   - The late count is a button to Tasks (44px target, `.today-late`) and hides at zero.
   - Due and late don't overlap, and both come from `dayProgress`, so the late count matches Tasks.
   - With only late tasks left the line drops the due part; with neither it says "No tasks due" (`tasksDueLabel` in `src/lib/daySummary.ts`).

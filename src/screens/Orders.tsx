@@ -2,9 +2,9 @@ import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import type { Order, OrderStatus } from '../data/types'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckIcon, ChevronLeftIcon, PackageIcon, PlusIcon } from '../components/Icons'
+import { CheckIcon, PackageIcon, PlusIcon } from '../components/Icons'
 import { RowOpen } from '../components/Linkify'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { OrderActions } from '../components/OrderActions'
 import { OrderSheet } from '../components/OrderSheet'
 import { SwipeRow } from '../components/SwipeRow'
@@ -24,7 +24,6 @@ import {
   statusLabel,
   type ArrivalGroup,
 } from '../lib/orders'
-import { useInView } from '../lib/useInView'
 import { useOrders } from '../lib/useOrders'
 import { SearchButton } from '../components/SearchButton'
 import './house-orders.css'
@@ -47,7 +46,6 @@ export function Orders({
   const api = useOrders()
   const now = useNow()
   const today = toISODate(now)
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [view, setView] = useState<'open' | 'done'>('open')
   const { content: motionRef, onClickCapture } = useTabMotion(view)
   const [focusedId, setFocusedId] = useState<string | null>(null)
@@ -103,32 +101,36 @@ export function Orders({
 
   return (
     <>
-      {!desktop && <NavTitle title="Orders" shown={!titleInView} />}
       <div className={desktop ? 'orders orders-desktop' : 'screen orders'}>
-        {!desktop && onBack && (
-          <div className="destination-back">
-            <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-              <ChevronLeftIcon size={17} />
-              More
+        {desktop ? (
+          <header className="destination-header">
+            <div>
+              <h1>Orders</h1>
+              <p>{summary}</p>
+            </div>
+            <button
+              type="button"
+              className="btn primary"
+              aria-label="New order"
+              onClick={() => setEditing({ id: null })}
+            >
+              <PlusIcon />
+              Add order
             </button>
+          </header>
+        ) : (
+          <PhoneHeader title="Orders" summary={summary} onBack={onBack}>
             <SearchButton />
-          </div>
+            <button
+              type="button"
+              className="icon-btn solid"
+              aria-label="New order"
+              onClick={() => setEditing({ id: null })}
+            >
+              <PlusIcon />
+            </button>
+          </PhoneHeader>
         )}
-        <header className="destination-header">
-          <div>
-            <h1 ref={titleRef}>Orders</h1>
-            <p>{summary}</p>
-          </div>
-          <button
-            type="button"
-            className={desktop ? 'btn primary' : 'icon-btn solid'}
-            aria-label="New order"
-            onClick={() => setEditing({ id: null })}
-          >
-            <PlusIcon />
-            {desktop && 'Add order'}
-          </button>
-        </header>
 
         <div className="orders-layout">
           <div className="orders-feed">
