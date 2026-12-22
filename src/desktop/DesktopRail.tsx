@@ -10,21 +10,26 @@ import { railCounts, type RailCounts } from '../lib/railCounts'
 import { useSavedCopies } from './useSavedCopies'
 import './rail.css'
 
+// The beam is its own <svg>, so the browser turns a finished picture instead of redrawing the mark every frame.
 function RadarMark() {
   return (
-    <svg className="rail-mark" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="12" fill="#103e33" />
-      <g stroke="#84e7b9" fill="none" strokeWidth="1.4">
-        <circle cx="20" cy="20" r="13" />
-        <circle cx="20" cy="20" r="8" opacity=".65" />
-        <circle cx="15" cy="26" r="1.8" fill="currentColor" />
-      </g>
-      <g className="rail-beam">
+    <span className="rail-mark" aria-hidden="true">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <rect width="40" height="40" rx="12" fill="#103e33" />
+        <g stroke="#84e7b9" fill="none" strokeWidth="1.4">
+          <circle cx="20" cy="20" r="13" />
+          <circle cx="20" cy="20" r="8" opacity=".65" />
+          <circle cx="15" cy="26" r="1.8" fill="currentColor" />
+        </g>
+      </svg>
+      <svg className="rail-beam" width="40" height="40" viewBox="0 0 40 40">
         <path d="M20 20L29 10.5" stroke="#84e7b9" strokeWidth="1.4" />
         <path d="M20 20L29 10.5A13 13 0 0 0 17 7Z" fill="#fff" opacity=".28" />
-      </g>
-      <circle cx="20" cy="20" r="2" fill="#fff" />
-    </svg>
+      </svg>
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="2" fill="#fff" />
+      </svg>
+    </span>
   )
 }
 

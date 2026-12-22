@@ -31,11 +31,17 @@
 }
 
 .rail-mark {
+  position: relative;
+  width: 40px;
+  height: 40px;
   pointer-events: none;
+}
+.rail-mark > svg {
+  position: absolute;
+  inset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .rail-beam {
-    transform-origin: 20px 20px;
     animation: rail-sweep 5.2s linear infinite;
   }
 }

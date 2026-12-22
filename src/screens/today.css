@@ -363,8 +363,11 @@
 }
 
 .today-dial {
+  position: relative;
   height: 78px;
+  aspect-ratio: 276 / 240;
   flex: none;
+  overflow: hidden;
   pointer-events: none;
   --halo: #25d099;
   --beam: #00b47a;
@@ -376,6 +379,18 @@
 }
 .brief[data-clear] .today-dial {
   height: 45px;
+}
+.today-dial > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dial-hand {
+  transform: rotate(-32deg);
+}
+.dial-echo {
+  opacity: 0;
 }
 .dial-grid {
   stroke: #08785c;
@@ -394,11 +409,11 @@
 .brief .dial-hand path:last-child {
   stroke-width: 2.8;
 }
-.brief :is(.dial-echo, .dial-ring) {
+.brief :is(.dial-echo circle, .dial-ring) {
   r: 9px;
   stroke-width: 2.3;
 }
-.brief :is(.dial-hub, .dial-contact) {
+.brief :is(.dial-hub, .dial-contact circle) {
   r: 5.6px;
 }
 [data-theme='dark'] .today-dial {
@@ -428,12 +443,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .today-dial {
     --turn: 5.2s;
-  }
-  .dial-hand,
-  .dial-contact,
-  .dial-echo {
-    transform-box: view-box;
-    transform-origin: 0 0;
   }
   .dial-hand {
     animation: today-scan var(--turn) linear infinite;

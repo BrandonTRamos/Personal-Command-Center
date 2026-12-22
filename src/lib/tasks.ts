@@ -76,8 +76,15 @@ export function oneDayLater(task: Task, now: Date): { label: 'Tomorrow' | 'Next 
     : { label: 'Tomorrow', due: toISODate(addDays(today, 1)) }
 }
 
+/** Whether `groupOf` is Late, without working out the week: rows, counts and badges ask this of every task. */
+function isLate({ due, dueTime }: Task, now: Date): boolean {
+  if (!due) return false
+  const today = toISODate(now)
+  return due < today || (due === today && pastDueTime(dueTime, now.getHours() * 60 + now.getMinutes()))
+}
+
 export function isOverdue(task: Task, now: Date): boolean {
-  return !task.done && !isWaiting(task) && groupOf(task, now) === 'Late'
+  return !task.done && !isWaiting(task) && isLate(task, now)
 }
 
 /** How late a task is: "1 day late", "2 days late", or "since 8 AM" once past its time today. '' when it isn't. */
@@ -133,7 +140,7 @@ export function taskMeta(task: Task, now: Date): string {
   if (!task.due) return 'No due date'
   const due = fromISODate(task.due)
   const label = `${weekdayShort(due)}, ${monthDay(due)}${atTime(task)}`
-  return groupOf(task, now) === 'Late' ? `Due ${label}` : label
+  return isLate(task, now) ? `Due ${label}` : label
 }
 
 export const PRIORITIES: { value: Priority; label: string }[] = [

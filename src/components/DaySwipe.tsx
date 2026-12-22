@@ -13,6 +13,16 @@ const OUT_MS = 140
 const IN_MS = 200
 
 /**
+ * Runs a function later, unless the component has gone. On its own because the cleanup lives as long as the component:
+ * inside DaySwipe it would keep the first render's lists in memory too.
+ */
+function useTimers() {
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  return (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
+}
+
+/**
  * Swipe sideways to step through days. The content follows the finger, slides out and the next day slides in from the
  * other side. Swipes that start on a task row are left to the row (Done / Tomorrow), and only a clearly sideways drag
  * counts, so scrolling and taps work as normal. The drag moves the element directly, without re-rendering.
@@ -20,8 +30,7 @@ const IN_MS = 200
 export function DaySwipe({ onStep, children, className = '' }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const gesture = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; dx: number } | null>(null)
-  const timers = useRef<number[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const later = useTimers()
 
   const place = (dx: number, ms: number) => {
     const el = ref.current
@@ -30,8 +39,6 @@ export function DaySwipe({ onStep, children, className = '' }: Props) {
     el.style.transform = dx ? `translateX(${dx}px)` : ''
     el.style.opacity = dx ? String(Math.max(0, 1 - Math.abs(dx) / (el.offsetWidth || 1))) : ''
   }
-
-  const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms))
 
   const step = (dir: 1 | -1) => {
     const el = ref.current

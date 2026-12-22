@@ -78,6 +78,7 @@
     - Logic for the menu is in `src/lib/briefActions.ts`
 - Both layouts show brief progress with `src/components/TodayDial.tsx` and `src/screens/today.css`.
   - The decorative SVG uses the document clock for a 5.2 second clockwise sweep, fixed progress ticks and up to ten pulsing contacts.
+  - Each moving part (beam, echoes, contacts) is its own `<svg>` over the still ones, all the dial's full size, so the browser moves finished pictures. Never animate something inside an SVG that runs all the time: Safari redraws the whole SVG every frame.
   - Reduce Motion leaves a still dial.
   - The dial shrinks from 78px (64px on the phone) to 45px when clear.
 - Day switcher for tasks and events: arrows around the day's name (`src/components/DayStep.tsx`, both layouts).
