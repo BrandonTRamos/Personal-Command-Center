@@ -120,34 +120,44 @@
 /* Up next. Keep each calendar's own edge and blocks, including split colours. */
 :is(.today, .today-desktop) .upnext {
   --meeting-meta: #505d7d;
-  background-color: #ebeeff;
+  --meeting-text: #1c2442;
+  --meeting-label: #454fa9;
+  --meeting-edge: #cfd6f5;
+  --meeting-bg: #ebeeff;
+  --meeting-from: #f0f1ff;
+  --meeting-to: #e5eaff;
+  --meeting-ring: #6470d62b;
+  background-color: var(--meeting-bg);
   border-radius: var(--radius);
-  border-color: #cfd6f5;
-  background-image: linear-gradient(113deg, #f0f1ff, #e5eaff);
-  color: #1c2442;
+  border-color: var(--meeting-edge);
+  background-image: linear-gradient(113deg, var(--meeting-from), var(--meeting-to));
+  color: var(--meeting-text);
   padding: 14px 17px;
   gap: 2px;
   overflow-wrap: anywhere;
 }
 [data-theme='dark'] .upnext.card {
   --meeting-meta: #b3bfd4;
-  background: #1f2634 linear-gradient(110deg, #1e2331, #202835);
-  border-color: #30394b;
-  color: var(--text);
+  --meeting-text: var(--text);
+  --meeting-label: #b4bcff;
+  --meeting-edge: #30394b;
+  --meeting-bg: #1f2634;
+  --meeting-from: #1e2331;
+  --meeting-to: #202835;
+  background: var(--meeting-bg) linear-gradient(110deg, var(--meeting-from), var(--meeting-to));
+  border-color: var(--meeting-edge);
+  color: var(--meeting-text);
 }
 :is(.today, .today-desktop) .upnext:not(.upnext-free) {
   border-left-color: var(--c);
 }
 .upnext.card .upnext-label {
   font-size: 10.5px;
-  color: #454fa9;
-}
-[data-theme='dark'] .upnext.card .upnext-label {
-  color: #b4bcff;
+  color: var(--meeting-label);
 }
 .upnext.card .upnext-dot {
   flex: none;
-  box-shadow: 0 0 0 3px #6470d62b;
+  box-shadow: 0 0 0 3px var(--meeting-ring);
 }
 .upnext.card .upnext-title {
   font-size: 18px;
@@ -281,7 +291,7 @@
   appearance: none;
   width: 21px;
   height: 21px;
-  border: 1.4px solid #81929f;
+  border: 1.4px solid var(--queue-check);
   border-radius: 50%;
   cursor: pointer;
 }
@@ -344,6 +354,7 @@
   font-size: 13px;
 }
 .progress-marks {
+  --mark-open: #bddfd4;
   display: flex;
   width: 90px;
   column-gap: 2px;
@@ -352,11 +363,11 @@
 .progress-marks i {
   flex: 1;
   height: 7px;
-  background: #bddfd4;
+  background: var(--mark-open);
   border-radius: 3px;
 }
-[data-theme='dark'] .progress-marks i {
-  background: #364645;
+[data-theme='dark'] .progress-marks {
+  --mark-open: #364645;
 }
 .today-readout .progress-marks [data-done='true'] {
   background: var(--ink);
@@ -376,6 +387,10 @@
   --sweep: #008968;
   --glow: #00ba7d;
   --core: #006e53;
+  --grid: #08785c;
+  --ring: #eafffa;
+  --ring-edge: #00a571;
+  --echo: #008160;
 }
 .brief[data-clear] .today-dial {
   height: 45px;
@@ -393,18 +408,18 @@
   opacity: 0;
 }
 .dial-grid {
-  stroke: #08785c;
+  stroke: var(--grid);
   stroke-opacity: 0.38;
   stroke-width: 1.65;
 }
 .dial-ring {
-  fill: #eafffa;
+  fill: var(--ring);
   fill-opacity: 0.74;
-  stroke: #00a571;
+  stroke: var(--ring-edge);
   stroke-opacity: 0.5;
 }
 .dial-echo {
-  stroke: #008160;
+  stroke: var(--echo);
 }
 .brief .dial-hand path:last-child {
   stroke-width: 2.8;
@@ -425,19 +440,17 @@
   --sweep: #88ffce;
   --glow: #53ffb9;
   --core: #a3ffce;
+  --grid: #65edbf;
+  --ring: #60ffb8;
+  --ring-edge: #64fac2;
+  --echo: #8bffce;
 }
 [data-theme='dark'] .dial-grid {
-  stroke: #65edbf;
   stroke-opacity: 0.25;
 }
 [data-theme='dark'] .dial-ring {
-  fill: #60ffb8;
   fill-opacity: 0.1;
-  stroke: #64fac2;
   stroke-opacity: 0.4;
-}
-[data-theme='dark'] .dial-echo {
-  stroke: #8bffce;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -492,24 +505,46 @@
   --brief-action: #006047;
   --brief-rule: #0c6c522b;
   --brief-text: var(--text);
+  --brief-ink: #102e2a;
+  --brief-edge: #b0dbcf;
+  --brief-glow: #b4eedc;
+  --brief-from: #e4f7ef;
+  --brief-to: #eaf8f5;
+  --brief-dots: #09795a2e;
+  --brief-check: #639184;
+  --brief-count-ring: #00966f1a;
+  --brief-pill: #345b52;
+  --brief-pill-bg: #ffffffb3;
+  --brief-task-bg: #c8eddf;
   box-shadow: var(--surface-shadow);
-  border: 1px solid #b0dbcf;
+  border: 1px solid var(--brief-edge);
   border-radius: var(--radius);
   overflow-wrap: anywhere;
   flex: none;
   position: relative;
   isolation: isolate;
   padding: 0 17px 6px;
-  background: radial-gradient(ellipse at 96% 0, #b4eedc, transparent 48%), linear-gradient(128deg, #e4f7ef, #eaf8f5);
-  color: #102e2a;
+  background:
+    radial-gradient(ellipse at 96% 0, var(--brief-glow), transparent 48%),
+    linear-gradient(128deg, var(--brief-from), var(--brief-to));
+  color: var(--brief-ink);
 }
 [data-theme='dark'] .brief {
   --brief-label: #9ed2c3;
   --brief-action: #80efc4;
   --brief-rule: #a5f5d52b;
-  background: radial-gradient(ellipse at 95% 0, #1d4c40, transparent 48%), linear-gradient(122deg, #182b2a, #112023);
-  border-color: #2b5146;
-  color: var(--text);
+  --brief-ink: var(--text);
+  --brief-edge: #2b5146;
+  --brief-glow: #1d4c40;
+  --brief-from: #182b2a;
+  --brief-to: #112023;
+  --brief-dots: #b1f5e620;
+  --brief-pill: #b8d3cc;
+  --brief-pill-bg: #bed9d111;
+  --brief-task-bg: #62eeb316;
+  background:
+    radial-gradient(ellipse at 95% 0, var(--brief-glow), transparent 48%),
+    linear-gradient(122deg, var(--brief-from), var(--brief-to));
 }
 .brief::before {
   content: '';
@@ -518,12 +553,12 @@
   max-height: 105px;
   border-radius: inherit;
   opacity: 0.88;
-  background: radial-gradient(#09795a2e 0.85px, transparent 1px) 0 0 / 12px 12px;
+  background: radial-gradient(var(--brief-dots) 0.85px, transparent 1px) 0 0 / 12px 12px;
   mask-image: linear-gradient(to left, black, transparent);
   z-index: -1;
 }
 [data-theme='dark'] .brief::before {
-  background-image: radial-gradient(#b1f5e620 0.9px, transparent 1px);
+  background-image: radial-gradient(var(--brief-dots) 0.9px, transparent 1px);
 }
 .brief-head,
 .brief-count,
@@ -782,7 +817,7 @@
   appearance: none;
   width: 28px;
   height: 28px;
-  border: 1.3px solid #639184;
+  border: 1.3px solid var(--brief-check);
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
@@ -802,7 +837,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px #00966f1a;
+  box-shadow: 0 0 0 3px var(--brief-count-ring);
   margin-left: 2px;
 }
 .brief .brief-actions {
@@ -812,21 +847,17 @@
 .brief .brief-pill {
   gap: 5px;
   font-size: 12px;
-  color: #345b52;
-  background: #ffffffb3;
+  color: var(--brief-pill);
+  background: var(--brief-pill-bg);
 }
 .brief .brief-pill.make-task {
   color: var(--brief-action);
-  background: #c8eddf;
+  background: var(--brief-task-bg);
   border-color: transparent;
 }
 [data-theme='dark'] .brief .brief-pill {
-  color: #b8d3cc;
-  background: #bed9d111;
+  color: var(--brief-pill);
   border-color: transparent;
-}
-[data-theme='dark'] .brief .brief-pill.make-task {
-  background: #62eeb316;
 }
 .brief[data-clear] {
   padding-block: 0;

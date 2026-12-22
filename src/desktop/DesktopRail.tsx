@@ -15,19 +15,19 @@ function RadarMark() {
   return (
     <span className="rail-mark" aria-hidden="true">
       <svg width="40" height="40" viewBox="0 0 40 40">
-        <rect width="40" height="40" rx="12" fill="#103e33" />
-        <g stroke="#84e7b9" fill="none" strokeWidth="1.4">
+        <rect width="40" height="40" rx="12" fill="var(--mark-tile)" />
+        <g stroke="var(--mark-line)" fill="none" strokeWidth="1.4">
           <circle cx="20" cy="20" r="13" />
           <circle cx="20" cy="20" r="8" opacity=".65" />
           <circle cx="15" cy="26" r="1.8" fill="currentColor" />
         </g>
       </svg>
       <svg className="rail-beam" width="40" height="40" viewBox="0 0 40 40">
-        <path d="M20 20L29 10.5" stroke="#84e7b9" strokeWidth="1.4" />
-        <path d="M20 20L29 10.5A13 13 0 0 0 17 7Z" fill="#fff" opacity=".28" />
+        <path d="M20 20L29 10.5" stroke="var(--mark-line)" strokeWidth="1.4" />
+        <path d="M20 20L29 10.5A13 13 0 0 0 17 7Z" fill="var(--mark-beam)" opacity=".28" />
       </svg>
       <svg width="40" height="40" viewBox="0 0 40 40">
-        <circle cx="20" cy="20" r="2" fill="#fff" />
+        <circle cx="20" cy="20" r="2" fill="var(--mark-beam)" />
       </svg>
     </span>
   )

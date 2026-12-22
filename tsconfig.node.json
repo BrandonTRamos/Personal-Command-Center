@@ -30,6 +30,9 @@
     "scripts/check-runner.test.ts",
     "scripts/check-docs.ts",
     "scripts/doc-limits.ts",
-    "scripts/doc-limits.test.ts"
+    "scripts/doc-limits.test.ts",
+    "scripts/check-colors.ts",
+    "scripts/color-tokens.ts",
+    "scripts/color-tokens.test.ts"
   ]
 }

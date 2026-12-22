@@ -58,7 +58,7 @@
   inset: -5px 0;
 }
 .destination-tabs button[aria-pressed='true'] {
-  box-shadow: 0 1px 4px #0c242812;
+  box-shadow: var(--segment-shadow);
 }
 @media (min-width: 900px) {
   .destination-header {
