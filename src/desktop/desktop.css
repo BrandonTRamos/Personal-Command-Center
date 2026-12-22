@@ -46,12 +46,6 @@
   align-items: center;
   gap: 8px;
 }
-.dt-card-head h2 {
-  font-size: var(--size-section);
-  letter-spacing: var(--tracking-tight);
-  font-weight: var(--weight-bold);
-}
-
 .pill {
   height: 44px;
   white-space: nowrap;
@@ -88,31 +82,6 @@
 }
 .pill.danger:hover {
   background: var(--danger-bg);
-}
-
-/* ---------- Cards ---------- */
-
-.dt-card {
-  display: flex;
-  flex-direction: column;
-  padding: 24px;
-}
-.dt-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.dt-card-body {
-  flex: 1;
-  padding-top: 8px;
-}
-.dt-card-foot {
-  margin-top: 20px;
-  padding-top: 8px;
-  border-top: 1px solid var(--divider);
-}
-.dt-card-foot .link {
-  min-height: 40px;
 }
 
 /* ---------- Hours and event blocks in the week grid ---------- */

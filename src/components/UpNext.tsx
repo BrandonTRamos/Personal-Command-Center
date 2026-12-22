@@ -12,51 +12,59 @@ type Props = {
   events: CalendarEvent[]
   now: Date
   onOpen: (event: CalendarEvent) => void
-  /** On the phone, the line under the title names what follows. With nothing after it, the event's own details. */
-  compact?: boolean
 }
 
-export const UpNext = memo(function UpNext({ events, now, onOpen, compact }: Props) {
+/** One line: the event on now or next, its countdown, and what follows. With nothing after it, its own details. */
+export const UpNext = memo(function UpNext({ events, now, onOpen }: Props) {
   const today = toISODate(now)
   const next = upNext(events, today, now)
-  const following = compact && next ? startsAfter(events, next.event, today, now) : undefined
-  const joinUrl = next?.event.meetingUrl
-  const joinLabel = joinUrl ? meetingJoinLabel(joinUrl) : ''
-  const tomorrowFirst = next ? null : firstToStart(eventsOn(events, addDays(now, 1), now))
 
-  return next ? (
-    // The Join link is the card's sibling, not inside it: a link can't sit in a button.
+  if (!next) {
+    const first = firstToStart(eventsOn(events, addDays(now, 1), now))
+    return (
+      <div className="upnext upnext-free">
+        <span className="upnext-title">Nothing else today</span>
+        {first && <Following name={first.title} when={`tomorrow, ${clockLabel(first.start)}`} />}
+      </div>
+    )
+  }
+
+  const { event } = next
+  const following = startsAfter(events, event, today, now)
+  const joinUrl = event.meetingUrl
+  const joinLabel = joinUrl ? meetingJoinLabel(joinUrl) : ''
+  const left = countdown(next.minutes)
+  const details = upNextMeta(event)
+  return (
+    // The Join link is the line's sibling, not inside it: a link can't sit in a button.
     <div className="upnext-wrap">
       <button
         type="button"
-        className="card upnext"
-        data-compact={compact || undefined}
+        className="upnext"
         data-has-join={joinUrl ? true : undefined}
-        {...mergedAttr(next.event)}
-        style={eventColors(next.event) as CSSProperties}
-        onClick={() => onOpen(next.event)}
+        {...mergedAttr(event)}
+        style={eventColors(event) as CSSProperties}
+        // The line alone doesn't say whether the event is on now, or when it starts.
+        aria-label={[
+          next.now ? `Now · ends ${left}` : `Up next · ${clockLabel(event.start)}, ${left}`,
+          event.title,
+          following ? `Then ${following.title}, ${clockLabel(following.start)}` : details,
+        ].join('. ')}
+        onClick={() => onOpen(event)}
       >
-        <span className="upnext-label">
-          <span className="upnext-dot" aria-hidden="true" />
-          {next.now
-            ? `Now · ends ${countdown(next.minutes)}`
-            : `Up next · ${compact ? `${clockLabel(next.event.start)}, ` : ''}${countdown(next.minutes)}`}
+        <span className="upnext-dot" />
+        <span className="upnext-event">
+          <span className="upnext-title">{event.title}</span>
+          <span className="upnext-left">{next.now ? `ends ${left}` : left}</span>
         </span>
-        <span className="upnext-title">{next.event.title}</span>
         {following ? (
-          <span className="upnext-meta upnext-then">
-            <span>Then {following.title}</span>, {clockLabel(following.start)}
-          </span>
+          <Following name={following.title} when={`at ${clockLabel(following.start)}`} />
         ) : (
-          <span className="upnext-meta">{upNextMeta(next.event)}</span>
+          <Following name={details} />
         )}
       </button>
       {joinUrl && (
-        <a
-          className="upnext-join"
-          {...linkAttrs(joinUrl, isAppleMobile())}
-          aria-label={`${joinLabel}: ${next.event.title}`}
-        >
+        <a className="upnext-join" {...linkAttrs(joinUrl, isAppleMobile())} aria-label={`${joinLabel}: ${event.title}`}>
           <svg
             aria-hidden="true"
             width="17"
@@ -74,15 +82,15 @@ export const UpNext = memo(function UpNext({ events, now, onOpen, compact }: Pro
         </a>
       )}
     </div>
-  ) : (
-    <div className="card upnext upnext-free">
-      <span className="upnext-label">Up next</span>
-      <span className="upnext-title">Nothing else on your calendar today</span>
-      {tomorrowFirst && (
-        <span className="upnext-meta">
-          Tomorrow starts with {tomorrowFirst.title} at {clockLabel(tomorrowFirst.start)}
-        </span>
-      )}
-    </div>
   )
 })
+
+/** A long name is cut before its time. */
+function Following({ name, when }: { name: string; when?: string }) {
+  return (
+    <span className="upnext-then">
+      <span className="upnext-then-name">{name}</span>
+      {when && <span>&nbsp;{when}</span>}
+    </span>
+  )
+}

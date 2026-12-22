@@ -1,18 +1,19 @@
 import { Fragment, memo, useId, useLayoutEffect, useRef, type CSSProperties } from 'react'
 
-// The centre is permanent. The other ten positions hint at the count shown beside the dial.
+// The panel's corner hides the dial's top and right, so every contact sits at the lower left, in the part that shows.
+// The centre is permanent. The other ten positions hint at the count in the heading.
 const positions = [
   [0, 0, 4],
-  [55, -40, 5],
-  [-34, -53, 3],
-  [-49, 26, 4],
-  [23, 54, 3],
-  [26, -78, 4],
-  [8, 79, 3],
-  [77, 22, 4],
-  [-79, -12, 4],
-  [-21, -21, 4],
-  [41, 15, 4],
+  [-49, 26, 5],
+  [32, 44, 4],
+  [-66, -20, 4],
+  [-12, 66, 4],
+  [48, 4, 4],
+  [-45, 72, 3],
+  [-32, -12, 4],
+  [37, 78, 3],
+  [-86, 12, 4],
+  [4, 32, 4],
 ].map(([x, y, radius]) => ({
   x,
   y,
@@ -20,6 +21,18 @@ const positions = [
   // Fraction of a turn from the beam's starting angle of -32 degrees.
   hit: (((Math.atan2(y, x) * 180) / Math.PI + 32 + 360) % 360) / 360,
 }))
+
+// The ticks that show, clockwise from the panel's right edge round to its top edge, in 3 degree steps from the top.
+const TICKS = 120
+const FIRST = 48
+const SHOWN = 47
+
+/** Progress fills the ticks that show. The hidden ones light only with the last, for All clear, which shows them all. */
+function litTick(tick: number, open: number, done: number) {
+  const place = tick - FIRST
+  const share = done / Math.max(1, open + done)
+  return place >= 0 && place < SHOWN ? place < Math.round(share * SHOWN) : share === 1
+}
 
 /** The dial's 276 by 240 box, with 0,0 at its centre. */
 const BOX = '-138 -120 276 240'
@@ -60,12 +73,12 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
           ))}
           <path d="M-120 0H120M0 120V-120M-73 -73L73 73M73 -73L-73 73" strokeDasharray="3 4" />
         </g>
-        {Array.from({ length: 120 }, (_, i) => (
+        {Array.from({ length: TICKS }, (_, i) => (
           <path
             key={i}
             d={`M0 -110V-${i % 5 ? 113 : 118}`}
             transform={`rotate(${i * 3})`}
-            stroke={i < (120 * done) / Math.max(1, open + done) ? 'var(--lit)' : 'var(--unlit)'}
+            stroke={litTick(i, open, done) ? 'var(--lit)' : 'var(--unlit)'}
             strokeWidth={i % 5 ? 1.7 : 2.4}
           />
         ))}
@@ -81,15 +94,9 @@ export const TodayDial = memo(function TodayDial({ open, done }: { open: number;
         <path d="M0 0H104" stroke="var(--sweep)" strokeWidth="1.8" />
       </svg>
       <svg viewBox={BOX}>
-        <defs>
-          <filter id={id + 'glow'} x="-2" y="-2" width="5" height="5">
-            <feGaussianBlur stdDeviation="4" />
-          </filter>
-        </defs>
         {contacts.map(({ x, y, radius }, i) => (
           // oxlint-disable-next-line react/no-array-index-key -- Contacts occupy fixed slots. Changing the count only adds or drops trailing slots.
           <g key={i} transform={`translate(${x} ${y})`}>
-            <circle r={radius * 2.8} fill="var(--glow)" opacity=".3" filter={`url(#${id}glow)`} />
             <circle className="dial-ring" r={radius * 2} />
             {i === 0 && <circle className="dial-hub" r={radius} fill="var(--core)" />}
           </g>

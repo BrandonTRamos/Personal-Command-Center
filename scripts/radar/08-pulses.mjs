@@ -1,14 +1,13 @@
 // Measure painted SVG geometry, independent of animation names, keyframes and React state.
-// Coordinates and sweep timing come from the frozen Radar prototype's scope() and the spec.
+// Coordinates are the first contacts of the dial, all in the part that shows past the panel's corner.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
 const points = [
   [0, 0],
-  [55, -40],
-  [-34, -53],
   [-49, 26],
-  [23, 54],
+  [32, 44],
+  [-66, -20],
 ]
 
 await withDemo('current', async (open) => {
@@ -18,7 +17,7 @@ await withDemo('current', async (open) => {
       const card = page.getByRole('region', { name: 'Your brief' })
       const frames = await card.evaluate(async (el, contacts) => {
         const box = (node) => node.getBoundingClientRect()
-        const [disc] = [...el.querySelectorAll('svg')].sort((a, b) => box(b).height - box(a).height)
+        const disc = el.querySelector('.today-dial')
         const dial = box(disc)
         const circles = [...disc.querySelectorAll('circle')]
         // Find the straight radius from the centre to the outer ring. WebKit can

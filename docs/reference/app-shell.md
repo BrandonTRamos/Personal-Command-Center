@@ -86,7 +86,7 @@
   - Soft grey (`--selected-soft`): the open page in the tab bar and rail, the open item in a list (with normal text), and a switch's track.
   - Red (`--danger`): late or failed. Outside lists and counts, also errors, delete buttons and money going the wrong way.
   - Amber (`--high`, `--high-bg`): High priority, or Out of date.
-  - Radar green (`--radar`, `--radar-…`): the panel of Your brief and nothing else. Defined, but the brief doesn't use them yet.
+  - Radar green (`--radar`, `--radar-…`): the panel of Your brief and nothing else, with its own text, buttons, lines and focus rings.
   - A state that is none of these, such as synced, running or deploying, is grey with its words.
   - Today's date in Calendar keeps its green mark. The chosen day is dark, also when it is today.
   - Calendar colours, order pictures and statuses, briefing covers and the Asset mix keep their own.

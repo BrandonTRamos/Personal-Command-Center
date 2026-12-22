@@ -22,7 +22,7 @@
 ### On every pull request
 
 - `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
-  - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first task in Light and Dark, and the desktop layout at 1440px in Light.
+  - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first two tasks in Light and Dark, and the desktop layout at 1440px in Light.
   - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px, including that Late, Today and Tomorrow clear the phone's tab bar. `CURRENT=1` skips the comparison with the old app.
   - `briefing-security`: `npm run test:browser`.
 - `npm run check:browser tasks` runs only that one. It needs Chromium once: `npx playwright install chromium`.
@@ -46,8 +46,9 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
   The fixed-day demo replays Accounts and Fidelity (`scripts/radar/07-accounts.mjs`).
   See `.scratch/radar-redesign/evidence/07/README.md` for versions and capture.
 - See `scripts/radar/README.md` for navigation.mjs, layout.mjs and capture.mjs, paired stills under `.superpowers/radar/`, the fixed day and WebKit.
-- `node scripts/radar/today.mjs` (and with `BROWSER=webkit`) checks both Today layouts, including that the phone's first task clears the tab bar in Light and Dark, its header line, day switch, swipe, + and Up next.
+- `node scripts/radar/today.mjs` (and with `BROWSER=webkit`) checks both Today layouts, including that the phone's first two tasks clear the tab bar in Light and Dark, its header line, day switch, swipe, + and Up next.
   Desktop Today is checked at 1000, 1200 and 1440px in Light and Dark: columns, the first task in view, header, Schedule's list, event details, one day switch for both cards, 44px targets and overflow.
+- `node scripts/radar/brief-look.mjs` (and with `BROWSER=webkit`) checks the look of Your brief and Up next in under a minute: the radar clear of the words from 320 to 1440px and with larger text, contacts and progress in the part that shows, one filled action, equal answers, 44px buttons, contrast and focus rings in Light and Dark, and names too long for Up next, with and without Join.
 - `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, group names above their cards with only Late in red, Move to today and the contrast of High and Late, on phone and desktop in Light and Dark.

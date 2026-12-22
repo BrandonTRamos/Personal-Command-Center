@@ -45,15 +45,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 6px;
+  gap: 0 4px;
 }
 .today-day-row .view-switch {
-  flex: 1 1 164px;
+  flex: 1 0 auto;
 }
 .day-step {
   display: flex;
   flex: none;
-  margin: 0 -12px 0 auto;
+  margin: 0 -16px 0 auto;
 }
 .day-step button {
   min-width: 46px;
@@ -84,92 +84,128 @@
   min-height: 44px;
 }
 
-/* Up next. Keep each calendar's own edge and blocks, including split colours. */
-:is(.today, .today-desktop) .upnext {
-  --meeting-meta: #505d7d;
-  --meeting-text: #1c2442;
-  --meeting-label: #454fa9;
-  --meeting-edge: #cfd6f5;
-  --meeting-bg: #ebeeff;
-  --meeting-from: #f0f1ff;
-  --meeting-to: #e5eaff;
-  --meeting-ring: #6470d62b;
-  background-color: var(--meeting-bg);
-  border-radius: var(--radius);
-  border-color: var(--meeting-edge);
-  background-image: linear-gradient(113deg, var(--meeting-from), var(--meeting-to));
-  color: var(--meeting-text);
-  padding: 14px 17px;
-  gap: 2px;
-  overflow-wrap: anywhere;
+/* Up next: one line. The following event gives way first, then the event's own name. Times never do. */
+.upnext-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-[data-theme='dark'] .upnext.card {
-  --meeting-meta: #b3bfd4;
-  --meeting-text: var(--text);
-  --meeting-label: #b4bcff;
-  --meeting-edge: #30394b;
-  --meeting-bg: #1f2634;
-  --meeting-from: #1e2331;
-  --meeting-to: #202835;
-  background: var(--meeting-bg) linear-gradient(110deg, var(--meeting-from), var(--meeting-to));
-  border-color: var(--meeting-edge);
-  color: var(--meeting-text);
-}
-:is(.today, .today-desktop) .upnext:not(.upnext-free) {
-  border-left-color: var(--c);
-}
-.upnext.card .upnext-label {
+.upnext {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-content: center;
+  gap: 0 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
   font-size: var(--size-detail);
-  color: var(--meeting-label);
+  font-weight: var(--weight-text);
+  text-align: left;
+  white-space: nowrap;
 }
-.upnext.card .upnext-dot {
+/* The brief starts right under it, as on desktop. */
+.today > :is(.upnext-wrap, .upnext) {
+  margin-bottom: -10px;
+}
+.today .upnext {
+  padding-inline: 2px;
+}
+.upnext-dot {
   flex: none;
-  box-shadow: 0 0 0 3px var(--meeting-ring);
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--c);
 }
-.upnext.card .upnext-title {
-  font-size: var(--size-section);
-  letter-spacing: var(--tracking-tight);
+.upnext[data-merged] .upnext-dot {
+  background: linear-gradient(to right, var(--c) 50%, var(--c2) 50%);
 }
-.upnext.card .upnext-meta {
-  color: var(--meeting-meta);
-  font-size: var(--size-detail);
-}
-.upnext.card[data-has-join] :is(.upnext-label, .upnext-title, .upnext-meta) {
-  padding-right: 138px;
-}
-.upnext-wrap .upnext-join {
-  height: 38px;
-  gap: 7px;
-  border-radius: var(--radius-inner);
-  padding-inline: 13px;
-  inset-block: 0;
-  margin-block: auto;
-  right: 17px;
-}
-.upnext[data-compact] {
-  padding-block: 10px;
-  gap: 1px;
-}
-.upnext[data-compact] .upnext-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.upnext-title {
+  min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
+  line-height: 22px;
 }
-/* A long name gives way to the time after it. */
+button.upnext:hover .upnext-title {
+  text-decoration: underline;
+}
+.upnext-event {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.upnext-left {
+  flex: none;
+}
 .upnext-then {
   display: flex;
-  white-space: pre;
+  flex: 0 1000 auto;
+  min-width: 8em;
+  margin-left: auto;
+  padding-left: 8px;
+  justify-content: flex-end;
 }
 .upnext-then > span {
+  flex: none;
+}
+.upnext-then > .upnext-then-name {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.today .brief-head {
-  min-height: 74px;
+/* Beside Join, what follows takes a second line, in line with the event's name. */
+.upnext[data-has-join] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-block: 2px 8px;
 }
-.today .today-dial {
-  height: 64px;
+.upnext[data-has-join] .upnext-then {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  justify-content: flex-start;
+}
+/* Wraps only when enlarged text leaves tomorrow's event no room. */
+.upnext-free {
+  flex: none;
+  flex-wrap: wrap;
+}
+.upnext-free .upnext-then {
+  flex: 1 1 11em;
+  min-width: 0;
+  padding: 0;
+}
+.upnext-join {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding-inline: 12px;
+  border-radius: var(--radius-round);
+  background: var(--join-bg);
+  color: var(--join-text);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 120ms ease,
+    filter 120ms ease;
 }
 /* Phone order in one column, or two side by side where both fit. */
 .today-columns,
@@ -177,12 +213,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 16px;
+  gap: 20px;
+}
+/* The brief starts right under Up next. */
+.today-column:first-child {
+  gap: 0;
 }
 @media (min-width: 1200px) {
   .today-columns {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
   }
 }
 .today-desktop .dt-head {
@@ -200,42 +240,66 @@
 .today-desktop .pill kbd {
   font: inherit;
 }
-.today-desktop :is(.dt-card, .today-edition) {
-  padding: 16px 16px 9px;
+.today-desktop .today-edition {
+  padding: 16px 20px 9px;
   min-width: 0;
 }
-.today-desktop .dt-card-head {
-  align-items: center;
-  min-height: 26px;
+/* A heading outside its card, on the page. */
+.today-section-head {
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 44px;
+  padding: 0 4px;
 }
-.today-desktop .dt-card-head h2 {
+.today-section-head h2 {
   font-size: var(--size-section);
   letter-spacing: var(--tracking-tight);
   font-weight: var(--weight-bold);
   line-height: 1.2;
 }
-.today-count {
-  letter-spacing: normal;
-  vertical-align: middle;
-  background: var(--bg);
-  padding: 3px 8px;
-  border-radius: var(--radius-inner);
-  font-size: var(--size-detail);
+.today-done,
+.today-allday {
   color: var(--text-2);
-}
-.today-desktop .dt-card-head .link {
   font-size: var(--size-detail);
-  min-height: 44px;
-  margin-block: -9px;
+  font-weight: var(--weight-strong);
 }
-.today-desktop .dt-card-foot .link {
+.today-allday {
+  min-width: 44px;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.today-allday:hover {
+  text-decoration: underline;
+}
+.today-section-head .link {
+  min-height: 44px;
+  margin-left: auto;
+  font-size: var(--size-detail);
+}
+.today-desktop .day-slide {
+  overflow: hidden;
+}
+.today-desktop .day-slide > .empty {
+  padding: 16px 20px;
+  border: 0;
+}
+.today-queue .task-undo {
+  padding: 4px 20px;
+}
+.today-all {
+  min-height: 48px;
+  margin-inline: 20px;
+  font-size: var(--size-detail);
 }
 .today-queue .tb-row.compact {
-  min-height: 66px;
-  padding-block: 4px;
+  min-height: 58px;
+  padding: 0 20px;
   font-size: var(--size-row);
   grid-template-columns: 21px minmax(0, 1fr) auto auto;
   column-gap: 12px;
@@ -265,96 +329,106 @@
   border-color: var(--accent);
 }
 .today-desktop .day-step {
-  margin-block: -9px;
+  margin-right: -4px;
 }
-.today-schedule .ad-pill {
+.today-schedule .sched-row,
+.sched-free {
+  grid-template-columns: 74px 10px minmax(0, 1fr);
+  column-gap: 14px;
   width: 100%;
-  min-height: 44px;
-  margin-bottom: 6px;
-  padding-inline: 12px;
-  font-size: var(--size-detail);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.today-schedule .ad-pill span {
-  color: var(--text-2);
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-}
-.today-schedule .sched-row {
-  width: 100%;
-  border-bottom: 0;
+  min-height: 46px;
+  padding: 6px 20px;
 }
 .today-schedule .sched-row:hover .sched-title {
   text-decoration: underline;
 }
-/* In line with the events' colour bars: the time column and its gap. */
-.sched-free {
-  margin: 2px 0 2px 64px;
-  padding: 7px 12px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-inner);
-  color: var(--text-2);
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
+.today-schedule .sched-time {
+  font-weight: var(--weight-text);
 }
-.today-queue .dt-card-foot {
-  display: flex;
-  align-items: center;
+.today-schedule .sched-bar {
+  align-self: center;
+  height: 10px;
+  border-radius: 50%;
+}
+/* Where it is and when it ends sit at the right, or under the title when both don't fit. */
+.today-schedule .sched-text {
+  flex-flow: row wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 0;
-  padding-top: 0;
+  gap: 0 14px;
 }
-.today-queue .dt-card-foot .link {
-  min-height: 54px;
-  font-size: var(--size-detail);
+.today-schedule .sched-title {
+  max-width: 100%;
 }
-
-.today-readout {
+/* The event on now, in its calendar's colour. */
+.today-schedule .sched-row[data-now] {
+  background: color-mix(in srgb, var(--c) 12%, var(--card));
+}
+.sched-row[data-now] .sched-where {
+  color: color-mix(in srgb, var(--c) 55%, var(--text));
+  font-weight: var(--weight-strong);
+}
+.sched-free {
   display: flex;
   align-items: center;
-  gap: 8px;
+  min-height: 34px;
+  padding-left: 132px;
+  border-bottom: 1px solid var(--divider);
   color: var(--text-2);
-  font-weight: var(--weight-strong);
   font-size: var(--size-detail);
-}
-.progress-marks {
-  display: flex;
-  width: 90px;
-  column-gap: 2px;
-  overflow: hidden;
-}
-.progress-marks i {
-  flex: 1;
-  height: 7px;
-  background: var(--border);
-  border-radius: 3px;
-}
-.today-readout .progress-marks [data-done='true'] {
-  background: var(--text);
 }
 
 .today-dial {
   position: relative;
-  height: 78px;
   aspect-ratio: 276 / 240;
   flex: none;
   overflow: hidden;
   pointer-events: none;
-  --halo: #25d099;
-  --beam: #00b47a;
-  --lit: #008261;
-  --unlit: #348d75;
-  --sweep: #008968;
-  --glow: #00ba7d;
-  --core: #006e53;
-  --grid: #08785c;
-  --ring: #eafffa;
-  --ring-edge: #00a571;
-  --echo: #008160;
+  /* The same in both themes, on the brief's green. */
+  --halo: #34c77b;
+  --beam: #34c77b;
+  --lit: #ddf8e9;
+  --unlit: #3f8a72;
+  --sweep: #77edbd;
+  --core: #ddf8e9;
+  --grid: #2f6f5c;
+  --ring: #77edbd;
+  --ring-edge: #77edbd;
+  --echo: #a9f5d6;
+}
+/* The room beside the heading, out to the panel's corner. The dial hangs past that corner, and shrinks with the room:
+   what shows of it is never wider or taller than this box, so it can't reach the words. */
+.brief-radar {
+  container-type: size;
+  position: relative;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border-top-right-radius: var(--radius-brief);
+}
+.brief-radar .today-dial {
+  position: absolute;
+  --dial: min(var(--dial-size), 125cqw, 154cqh);
+  top: calc(var(--dial) * -0.35);
+  right: calc(var(--dial) * -0.265);
+  height: var(--dial);
+}
+/* Too little of it left to read as a radar. */
+@container (max-width: 64px) {
+  .brief:not([data-clear]) .today-dial {
+    display: none;
+  }
+}
+.brief[data-clear] .brief-radar {
+  container-type: normal;
+  display: flex;
+  flex: none;
+  align-self: center;
 }
 .brief[data-clear] .today-dial {
+  position: relative;
+  inset: auto;
   height: 45px;
 }
 .today-dial > svg {
@@ -371,14 +445,13 @@
 }
 .dial-grid {
   stroke: var(--grid);
-  stroke-opacity: 0.38;
   stroke-width: 1.65;
 }
 .dial-ring {
   fill: var(--ring);
-  fill-opacity: 0.74;
+  fill-opacity: 0.1;
   stroke: var(--ring-edge);
-  stroke-opacity: 0.5;
+  stroke-opacity: 0.4;
 }
 .dial-echo {
   stroke: var(--echo);
@@ -393,28 +466,6 @@
 .brief :is(.dial-hub, .dial-contact circle) {
   r: 5.6px;
 }
-[data-theme='dark'] .today-dial {
-  --halo: #38e3a2;
-  --beam: #44eeb2;
-  --lit: #66fcc0;
-  filter: brightness(1.22) saturate(1.08);
-  --unlit: #569b83;
-  --sweep: #88ffce;
-  --glow: #53ffb9;
-  --core: #a3ffce;
-  --grid: #65edbf;
-  --ring: #60ffb8;
-  --ring-edge: #64fac2;
-  --echo: #8bffce;
-}
-[data-theme='dark'] .dial-grid {
-  stroke-opacity: 0.25;
-}
-[data-theme='dark'] .dial-ring {
-  fill-opacity: 0.1;
-  stroke-opacity: 0.4;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .today-dial {
     --turn: 5.2s;
@@ -461,122 +512,100 @@
   }
 }
 
-/* The same agent items and actions in both layouts. */
+/* The same panel in both layouts and both themes, but for its green. */
 .brief {
-  --brief-label: #33695d;
-  --brief-action: #006047;
-  --brief-rule: #0c6c522b;
-  --brief-text: var(--text);
-  --brief-ink: #102e2a;
-  --brief-edge: #b0dbcf;
-  --brief-glow: #b4eedc;
-  --brief-from: #e4f7ef;
-  --brief-to: #eaf8f5;
-  --brief-dots: #09795a2e;
-  --brief-check: #639184;
-  --brief-count-ring: #00966f1a;
-  --brief-pill: #345b52;
-  --brief-pill-bg: #ffffffb3;
-  --brief-task-bg: #c8eddf;
-  box-shadow: var(--surface-shadow);
-  border: 1px solid var(--brief-edge);
-  border-radius: var(--radius-brief);
-  overflow-wrap: anywhere;
-  flex: none;
   position: relative;
+  flex: none;
   isolation: isolate;
-  padding: 0 17px 6px;
-  background:
-    radial-gradient(ellipse at 96% 0, var(--brief-glow), transparent 48%),
-    linear-gradient(128deg, var(--brief-from), var(--brief-to));
-  color: var(--brief-ink);
+  padding: 0 18px 4px;
+  border-radius: var(--radius-brief);
+  background: var(--radar);
+  color: var(--radar-text);
+  overflow-wrap: anywhere;
 }
-[data-theme='dark'] .brief {
-  --brief-label: #9ed2c3;
-  --brief-action: #80efc4;
-  --brief-rule: #a5f5d52b;
-  --brief-ink: var(--text);
-  --brief-edge: #2b5146;
-  --brief-glow: #1d4c40;
-  --brief-from: #182b2a;
-  --brief-to: #112023;
-  --brief-dots: #b1f5e620;
-  --brief-pill: #b8d3cc;
-  --brief-pill-bg: #bed9d111;
-  --brief-task-bg: #62eeb316;
-  background:
-    radial-gradient(ellipse at 95% 0, var(--brief-glow), transparent 48%),
-    linear-gradient(122deg, var(--brief-from), var(--brief-to));
+.today-desktop .brief {
+  padding: 0 28px 6px;
 }
-.brief::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  max-height: 105px;
-  border-radius: inherit;
-  opacity: 0.88;
-  background: radial-gradient(var(--brief-dots) 0.85px, transparent 1px) 0 0 / 12px 12px;
-  mask-image: linear-gradient(to left, black, transparent);
-  z-index: -1;
-}
-[data-theme='dark'] .brief::before {
-  background-image: radial-gradient(var(--brief-dots) 0.9px, transparent 1px);
-}
-.brief-head,
-.brief-count,
-.brief-source {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+.brief :focus-visible {
+  outline: 2px solid var(--radar-action);
+  outline-offset: 2px;
 }
 .brief-head {
-  justify-content: space-between;
-  min-height: 87px;
+  display: flex;
+  gap: 8px;
+  margin-right: -18px;
+  --dial-size: 132px;
 }
-.brief-heading,
+.today-desktop .brief-head {
+  margin-right: -28px;
+  --dial-size: 230px;
+}
+.brief-heading {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-block: 18px 12px;
+}
+.today-desktop .brief-heading {
+  padding-block: 26px 58px;
+}
+.brief-label {
+  color: var(--radar-text-2);
+  font-size: var(--size-detail);
+  line-height: 1.43;
+}
+.today-desktop .brief-label {
+  font-size: var(--size-row);
+}
 .brief-count {
-  flex-wrap: wrap;
+  display: flex;
   align-items: center;
+  gap: 10px;
 }
-.brief-heading h2 {
+.brief-count h2 {
   font-size: var(--size-phone-title);
   letter-spacing: var(--tracking-tight);
   font-weight: var(--weight-bold);
-  line-height: 1.18;
+  line-height: 1.2;
 }
-.today-desktop .brief-heading h2 {
+.today-desktop .brief-count h2 {
   font-size: var(--size-desktop-title);
 }
-.brief-count {
-  margin-top: 4px;
-  color: var(--accent);
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-}
-.brief-count span {
-  color: var(--brief-label);
+.brief-count svg {
+  flex: none;
+  color: var(--radar-action);
 }
 .brief-list {
   list-style: none;
 }
 .brief-list > li {
-  padding-block: 13px 11px;
-  border-top: 1px solid var(--brief-rule);
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  position: relative;
+  padding-block: 14px;
+  border-top: 1px solid var(--radar-line);
 }
-.brief-list .brief-body {
-  gap: 4px;
-  font-size: var(--size-row);
-  font-weight: var(--weight-strong);
-  line-height: 1.36;
+/* On the phone the first open item follows the heading with no line between them. */
+.today .brief-head + .brief-feedback + .brief-list > li:first-child {
+  border-top-color: transparent;
+}
+.today .brief-head + .brief-feedback + .brief-list > li:first-child:not([data-folded]) {
+  padding-top: 0;
+}
+.today-desktop .brief-list > li {
+  padding-block: 18px 20px;
 }
 .brief-source {
-  color: var(--brief-label);
+  color: var(--radar-text-2);
   font-size: var(--size-detail);
+  font-weight: var(--weight-text);
+  line-height: 1.43;
+}
+.brief-text {
+  font-size: var(--size-row);
   font-weight: var(--weight-strong);
+  line-height: 1.5;
+}
+.today-desktop .brief-text {
+  margin-top: 2px;
+  font-size: var(--size-section);
+  line-height: 1.4;
 }
 /* Phone: one item is open and the rest are single rows. */
 .brief-row {
@@ -594,20 +623,18 @@
 .brief-row[aria-disabled] {
   cursor: default;
 }
-.brief-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.brief :is(.brief-row, .brief-updates, .brief-undo button):focus-visible {
   border-radius: 6px;
 }
 .brief-list > li[data-folded] {
   padding-block: 0;
 }
 [data-folded] .brief-row {
-  min-height: 52px;
+  min-height: 48px;
 }
 .brief-row > svg {
   flex: none;
-  color: var(--brief-action);
+  color: var(--radar-text-2);
 }
 .brief-row-text {
   flex: 1;
@@ -615,10 +642,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .brief-row-note {
   flex: none;
-  color: var(--brief-label);
+  color: var(--radar-text-2);
   font-size: var(--size-detail);
 }
 /* The updates' one row. Its line matches the ones between items. */
@@ -628,76 +657,125 @@
   justify-content: space-between;
   gap: 11px;
   width: 100%;
-  min-height: 52px;
+  min-height: 46px;
   padding: 0;
   border: 0;
-  border-top: 1px solid var(--brief-rule);
+  border-top: 1px solid var(--radar-line);
   background: none;
-  color: var(--brief-label);
+  color: var(--radar-text-2);
   font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
   text-align: left;
 }
+.today-desktop .brief-updates {
+  min-height: 54px;
+}
 .brief-updates span {
-  color: var(--brief-action);
+  flex: none;
+  color: var(--radar-action);
   font-weight: var(--weight-strong);
 }
-.brief-updates:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
+.brief .inline-link {
+  color: var(--radar-action);
 }
-.brief-link {
+.brief-undo {
+  padding-block: 2px;
+  border-top: 1px solid var(--radar-line);
+  color: var(--radar-text-2);
+}
+.brief-undo button {
+  min-width: 44px;
+  color: var(--radar-action);
+}
+/* Buttons. The first one on an ordinary item is the filled one. A question's answers all look the same. */
+.brief-actions,
+.brief-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+.brief-choices {
+  display: contents;
+}
+.brief-pill,
+.brief-answers button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-width: 100%;
-}
-.brief-question {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius-brief);
+  background: var(--radar-button);
+  color: var(--radar-text);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.brief-question time {
+.brief-pill:hover,
+.brief-answers button:hover:enabled,
+.brief-check:hover {
+  background: var(--radar-line);
+}
+.brief-actions > .brief-pill:first-child {
+  background: var(--radar-action);
+  color: var(--on-radar-action);
+  font-weight: var(--weight-bold);
+}
+.brief-pill-close {
+  padding-inline: 0;
+}
+/* A question's links, Dismiss and Snooze: words only, their first one in line with the text above. */
+.brief-quiet {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  color: var(--brief-label);
+  gap: 2px 6px;
+  margin: 6px -8px 0;
+}
+.brief-quiet > .brief-pill,
+.brief-quiet > button,
+.question-snooze > button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: none;
+  color: var(--radar-action);
   font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
+}
+.brief-quiet > :is(.brief-pill, button):hover,
+.question-snooze > button:hover {
+  background: none;
+  text-decoration: underline;
 }
 .question-snooze {
   display: contents;
 }
-.question-snooze .brief-actions {
-  flex-basis: 100%;
-}
-.brief-answers {
-  display: grid;
+.question-snooze .brief-choices {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-block: 6px;
-}
-.brief-answers button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 10px 13px;
-  border: 1px solid var(--brief-rule);
-  border-radius: var(--radius-control);
-  color: var(--brief-action);
-  background: color-mix(in srgb, var(--card) 75%, transparent);
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  line-height: 1.35;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.brief-answers button:hover {
-  border-color: var(--brief-action);
-}
-.brief-answers button:focus-visible {
-  outline: 2px solid var(--brief-action);
-  outline-offset: 2px;
-}
-.brief-question .brief-pill {
-  min-width: 44px;
-  min-height: 44px;
+  padding: 4px 8px;
 }
 .brief-question button:disabled {
   opacity: 0.65;
+}
+.brief-status {
+  display: block;
+  margin-top: 6px;
+  color: var(--radar-text-2);
+  font-size: var(--size-detail);
 }
 /* Keep the result in view without scrolling to the heading or floating over controls. */
 .brief-feedback {
@@ -744,95 +822,58 @@
 .brief-feedback [role='alert'] .brief-notice {
   color: inherit;
 }
-.brief-question .brief-links {
-  row-gap: 10px;
-  margin-block: 5px;
-}
-.brief-question .brief-link {
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-  max-width: 100%;
-  line-height: 1.25;
-  padding-block: 5px;
-}
-.brief-question .brief-link::after {
-  content: none;
-}
+/* Check-off: a ring at the end of the row on the phone, a Done button on desktop. The checkbox covers it. */
 .brief-check {
-  margin: 1px -8px 0 -4px;
+  position: relative;
   display: grid;
   place-items: center;
-  position: relative;
-  width: 44px;
-  height: 44px;
   flex: none;
-  cursor: pointer;
-  color: var(--brief-label);
+  min-width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border-radius: var(--radius-round);
+  box-shadow: inset 0 0 0 1.5px var(--radar-text-2);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
-.brief-check svg {
-  position: absolute;
-  pointer-events: none;
+.brief-check > span {
+  display: none;
 }
 .brief-check input {
   appearance: none;
-  width: 28px;
-  height: 28px;
-  border: 1.3px solid var(--brief-check);
-  border-radius: 50%;
-  background: transparent;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
   cursor: pointer;
 }
-.brief-check:hover input {
-  border-color: var(--accent);
+.today-desktop .brief-check {
+  margin: 0;
+  padding-inline: 16px;
+  background: var(--radar-button);
+  box-shadow: none;
 }
-.brief-check input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.today-desktop .brief-check:hover {
+  background: var(--radar-line);
 }
-.brief .brief-undo {
-  padding-top: 2px;
+.today-desktop .brief-check > svg {
+  display: none;
 }
-.brief .brief-count i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--brief-count-ring);
-  margin-left: 2px;
+.today-desktop .brief-check > span {
+  display: block;
 }
-.brief .brief-actions {
-  margin-top: 5px;
-  gap: 16px 11px;
-}
-.brief .brief-pill {
-  gap: 5px;
-  font-size: var(--size-detail);
-  color: var(--brief-pill);
-  background: var(--brief-pill-bg);
-}
-.brief .brief-pill.make-task {
-  color: var(--brief-action);
-  background: var(--brief-task-bg);
-  border-color: transparent;
-}
-[data-theme='dark'] .brief .brief-pill {
-  color: var(--brief-pill);
-  border-color: transparent;
-}
+/* All clear: a smaller panel with the whole radar, small, beside the heading. */
 .brief[data-clear] {
   padding-block: 0;
 }
 .brief[data-clear] .brief-head {
-  min-height: 61px;
+  justify-content: space-between;
+  margin-right: 0;
 }
 .brief[data-clear] .brief-heading {
-  display: flex;
-  gap: 4px 10px;
-}
-.brief[data-clear] .brief-count {
-  margin: 0;
-  gap: 4px;
+  padding-block: 14px;
 }
 
 .today .home-tasks {
