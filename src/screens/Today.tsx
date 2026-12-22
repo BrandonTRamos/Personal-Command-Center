@@ -1,7 +1,7 @@
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons'
+import { ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { NavTitle } from '../components/NavTitle'
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { headerDate } from '../lib/dates'
@@ -14,6 +14,7 @@ import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
+import { DayStep } from '../components/DayStep'
 import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
 import { FollowUpTag } from '../components/WaitingTag'
@@ -98,23 +99,7 @@ export function Today(props: TodayProps) {
               </button>
             ))}
           </div>
-          <div className="day-step" role="group" aria-label="Choose day">
-            <button type="button" aria-label="Previous day" onClick={() => setOffset(offset - 1)}>
-              <ChevronLeftIcon size={16} strokeWidth={2.5} />
-            </button>
-            <button
-              type="button"
-              className="day-step-name"
-              data-away={!isToday || undefined}
-              aria-label={isToday ? undefined : `${title}, back to today`}
-              onClick={() => setOffset(0)}
-            >
-              {title}
-            </button>
-            <button type="button" aria-label="Next day" onClick={() => setOffset(offset + 1)}>
-              <ChevronRightIcon size={16} strokeWidth={2.5} />
-            </button>
-          </div>
+          <DayStep title={title} offset={offset} onChange={setOffset} />
         </div>
 
         {section === 'Tasks' ? (

@@ -45,18 +45,9 @@
   align-items: center;
   gap: 8px;
 }
-.dt-day {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.dt-day h2,
 .dt-card-head h2 {
   font-size: 18px;
   font-weight: 700;
-}
-.dt-day .link {
-  margin-left: auto;
 }
 
 .pill {
@@ -113,10 +104,6 @@
   flex: 1;
   padding-top: 8px;
 }
-.dt-card-body.fill {
-  display: flex;
-  flex-direction: column;
-}
 .dt-card-foot {
   margin-top: 20px;
   padding-top: 8px;
@@ -126,21 +113,8 @@
   min-height: 40px;
 }
 
-/* ---------- Timeline (Today card) ---------- */
+/* ---------- Hours and event blocks in the week grid ---------- */
 
-.tl {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-}
-.tl-row {
-  position: relative;
-  flex: 1;
-  margin-left: 52px;
-  border-top: 1px solid var(--divider);
-}
 .tl-label {
   position: absolute;
   left: -52px;
@@ -150,10 +124,6 @@
   font-weight: 600;
   line-height: 14px;
   color: var(--text-2);
-}
-.tl-events {
-  position: absolute;
-  inset: 0 0 0 52px;
 }
 .tl-now {
   position: absolute;
@@ -174,7 +144,6 @@
   background: var(--accent);
 }
 
-/* Event block, shared by the Today card and the week grid. */
 .ev {
   position: absolute;
   z-index: 2;
@@ -193,10 +162,6 @@
 button.ev:hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
-.ev.plain {
-  padding: 5px 10px;
-  background: var(--bg);
-}
 .ev-title {
   font-size: 12px;
   font-weight: 700;
@@ -212,9 +177,6 @@ button.ev:hover {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.ev.plain .ev-title {
-  font-size: 13px;
 }
 .ev-meta {
   font-size: 11px;
@@ -486,13 +448,7 @@ button.ev:hover {
   max-width: 560px;
 }
 
-/* All-day events: a strip above the Today timeline and a row under the week's day headers. */
-.ad-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
+/* All-day events: above Today's Schedule list and in a row under the week's day headers. */
 .ad-pill {
   display: block;
   max-width: 100%;

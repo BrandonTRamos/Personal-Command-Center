@@ -190,11 +190,11 @@ async function tasksRow(open) {
       const saturday = button(week, /Show tasks for Saturday, December 12/)
       const due = parseInt(await saturday.textContent())
       await saturday.press('Enter')
-      await main.getByRole('heading', { name: /^Tomorrow/ }).waitFor()
+      await button(main, 'Tomorrow, back to today').waitFor()
       assert.equal(await main.getByRole('region', { name: 'Tasks' }).getByRole('checkbox').count(), due)
       await button(page.getByRole('navigation', { name: 'Main' }), 'Calendar').click()
       await friday.click()
-      await main.getByRole('heading', { name: 'Today', level: 2 }).waitFor()
+      await main.getByRole('region', { name: 'Events today' }).waitFor()
       await page.close()
       console.log(width, theme, 'tasks, switches and keyboard')
     }

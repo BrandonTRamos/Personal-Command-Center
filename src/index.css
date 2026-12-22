@@ -1524,12 +1524,6 @@ textarea.field {
   flex-direction: column;
   touch-action: pan-y;
 }
-.day-sub {
-  margin-left: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
 .qa-due {
   display: flex;
   gap: 8px;

@@ -135,9 +135,13 @@ async function day(page, phone, current) {
   const tomorrow = region(page, phone ? 'Tasks tomorrow' : 'Tasks')
   assert.ok(await button(tomorrow, /^Get quote for fence repair/).isVisible())
   assert.ok(await button(tomorrow, /^Order groceries/).isVisible())
-  if (current) await view(page, /^Schedule/).click()
+  if (phone && current) await view(page, /^Schedule/).click()
   const schedule = region(page, 'Events tomorrow')
   assert.match(await schedule.innerText(), /Farmers market/)
+  if (!phone && current) {
+    await button(schedule, /Farmers market/).click()
+    await button(dialog(page, 'Farmers market'), 'Close').click()
+  }
   await button(page, /^Add task/)
     .first()
     .click()
@@ -156,12 +160,15 @@ async function day(page, phone, current) {
     await button(schedule, 'Calendar').click()
     assert.equal(await button(page, /^Sunday 13/).getAttribute('aria-pressed'), 'true')
   } else {
-    assert.equal(
-      await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'),
-      'https://calendar.google.com',
-    )
+    if (current) {
+      await button(schedule, 'Calendar').waitFor()
+    } else {
+      assert.equal(
+        await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'),
+        'https://calendar.google.com',
+      )
+    }
     await today(page, false).click()
-    if (current) await view(page, /^Tasks/).click()
     await button(tasks, 'All tasks').click()
     await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   }
@@ -229,7 +236,7 @@ async function extraRecords(page) {
 }
 
 async function multiple(page, phone, current) {
-  if (current) await view(page, /^Schedule/).click()
+  if (phone && current) await view(page, /^Schedule/).click()
   assert.doesNotMatch(await page.locator('body').innerText(), /Work PTO/)
   assert.match(await region(page, 'Events today').innerText(), /Jake.s birthday/i)
   if (phone && !current) await button(page, '3 events').waitFor()

@@ -52,7 +52,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     Closing it returns focus to the event.
 - The phone day view opens near what matters: an hour before now on today (or just before an earlier event), else half an hour before the day's first event, else 8 AM (`scrollTarget`); it re-aims only when the day changes or its events arrive.
   - Swipe the timeline left/right for the next/previous day (`DaySwipe`)
-- Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today card.
+- Layout logic (hour labels, side-by-side columns, current-time position, where to open, focus gaps) is in `src/lib/timeline.ts`, shared with the desktop week grid and Today's Schedule.
   Bars and blocks for the desktop week are in `src/lib/weekLayout.ts`.
 - Merging is display-only across both layouts.
   `useEvents` applies `mergeEvents` in `src/lib/mergeEvents.ts`.
@@ -102,7 +102,7 @@ Radar day view in `src/screens/Calendar.tsx`, week grid in `src/desktop/Calendar
     - list rows show "Until 2 AM" or "All day" instead of "12 AM" (`listTime` in `timeline.ts`),
     - automatic merging compares later days' parts by the minute they really started,
     - a merged event spans the earliest start to the latest end of its copies (each day's part and label from that whole span, `spanPart`; title, place and notes still by calendar priority),
-    - Today's desktop schedule shows each part from midnight (widening to fit it, like any event), and the desktop week draws one bar,
+    - desktop Today's Schedule lists each day's part (a whole day in the middle is a bar at the top), and the desktop week draws one bar,
     - and the rest of an earlier day's event (`carriedOver`) doesn't pull the phone timeline's opening spot back to midnight.
   - Push reminders use the stored rows, so they go out once.
 - Work Outlook calendar: read from its published .ics link in the Amplify secret `OUTLOOK_ICS_URL` (setup: `docs/connect-outlook-calendar.txt`).
