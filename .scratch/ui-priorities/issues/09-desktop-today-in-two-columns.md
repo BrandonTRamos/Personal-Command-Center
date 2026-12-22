@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** 07 (Shorter phone Today)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] At 1200px and wider there are two columns, about 1.2 to 1. The right column is Tasks, Schedule, then the briefing card.
 - [x] From 900px to 1199px the same cards stack in one column.
@@ -18,3 +18,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] The desktop Today browser checks cover 1000px and 1440px.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** 01 (Late means one thing), 03 (Orders by arrival), 04 (AWS problems first)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] At 1200px and wider the rail is about 196px wide with names. From 900px to 1199px it stays an icon rail with labels on hover, and counts become dots.
 - [x] It counts late tasks, unread briefings, notes with new research or answers, late orders and AWS problems. Zero shows nothing.
@@ -18,3 +18,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] All pages, including desktop Today in two columns if it has shipped, fit beside the wide rail at 1200px.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

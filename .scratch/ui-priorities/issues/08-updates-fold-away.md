@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** 02 (Shorter brief on the phone)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Brief items have an optional `kind` whose only value is `update`. Items without it need Brandon, so existing items and agents behave as before.
 - [x] `add_summary` accepts `kind: "update"` and tells agents to use it only when no action is needed. Other values, and `kind` together with `decision`, are refused with a readable error. `get_today` returns it.
@@ -20,3 +20,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] The PR says that this adds one optional field, no new infrastructure and no running cost.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

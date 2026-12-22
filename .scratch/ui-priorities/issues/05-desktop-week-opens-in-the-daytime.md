@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] All-day events and timed events covering more than one day are bars. An event ending at exactly midnight covers one day.
 - [x] A bar joins neighbouring days, shows real start and end times when it has them, stacks without overlap, and is cut at the edges of the week.
@@ -18,3 +18,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] Unit tests cover crossing midnight, ending at midnight, starting before the week, stacking, merged events, and the hour range ignoring bars.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

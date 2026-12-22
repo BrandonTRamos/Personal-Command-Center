@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The oldest item starts open. Every other item is one row with its agent icon, its text on one line, and a question's deadline or the number of links.
 - [x] Tapping a row opens it and closes the last one. Rows report open or closed to screen readers and work from the keyboard.
@@ -18,3 +18,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] The questions browser checks pass in Chromium and WebKit, updated where they expect every item open.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

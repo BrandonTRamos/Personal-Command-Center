@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Phone Today, desktop Today and Tasks give the same late count for the same tasks. The demo shows 2 on each.
 - [x] On phone Today, tasks due and tasks late don't overlap. The demo shows 3 due and 2 late.
@@ -20,3 +20,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] Unit tests cover earlier days, the exact due time, past time today, waiting, done, the wording, and Move to today.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

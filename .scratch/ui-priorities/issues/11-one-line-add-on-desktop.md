@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The line recognises today, tomorrow, weekday names, next plus a weekday, month and day, times, and `#category`, following the rules in the spec. Bare numbers are never times.
 - [x] Recognised parts are highlighted as they're typed, and the result is shown before adding.
@@ -20,3 +20,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] The parser is a pure function with unit tests for every form, several dates, a past month and day, a weekday named on that weekday, category matching, parts turned back to text, and titles that only look like dates.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

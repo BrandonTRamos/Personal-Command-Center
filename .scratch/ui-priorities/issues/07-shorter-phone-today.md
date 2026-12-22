@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** 01 (Late means one thing), 02 (Shorter brief on the phone)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] At 390×844 with the demo data, the first task is fully visible above the tab bar without scrolling.
 - [x] The header is the title and one line with the date, tasks due and late count. The late count opens Tasks and is hidden at zero. The greeting, busy-day line, chips and gear are gone.
@@ -18,3 +18,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] The Today and phone touch-target browser checks pass in Chromium and WebKit, including a check for the first task's position.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.

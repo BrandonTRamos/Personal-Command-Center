@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** 01 (Late means one thing), 11 (One-line add on desktop)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A row shows the title, High label, category, one line of notes and when it's due, plus the agent's name when an agent added it.
 - [x] Row actions appear on hover and keyboard focus. On screens without hover they are always visible.
@@ -18,3 +18,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 - [x] A browser check covers selecting, editing, closing and keyboard use at 1000px and 1440px.
 - [x] The matching reference docs, `docs/architecture.html` and `CHANGELOG.md` are updated in the same PR.
 - [x] Light and Dark both work, touch targets are at least 44px, and nothing scrolls sideways at the widths this touches.
+
+## Comments
+
+- 2026-12-21: Done in #138.
