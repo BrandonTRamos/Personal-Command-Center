@@ -1,7 +1,7 @@
 # The checks a change must pass before it is done (AGENTS.md, Working preferences), on every pull
-# request: formatting, documentation limits, lint, the tests, both type checks and the functions' runtimes. The ruleset on main requires
-# the Checks job, so it has no path filter: a pull request that never ran it could not merge. Code from
-# anyone's fork runs here, so nothing here may name a secret or an environment. Nothing reaches AWS.
+# request: `npm run check`. The ruleset on main requires the Checks job, so it has no path filter: a pull
+# request that never ran it could not merge. Code from anyone's fork runs here, so nothing here may name
+# a secret or an environment. Nothing reaches AWS.
 name: CI
 
 on:
@@ -32,21 +32,6 @@ jobs:
       - run: npm ci
       - name: Lockfile unchanged by install
         run: git diff --exit-code package-lock.json
-      - name: Check formatting (fix with npm run format)
-        run: npm run format:check
-      - name: Documentation limits
-        run: npx tsx scripts/check-docs.ts
-      # Warnings fail too, so they can't pile up.
-      - name: Lint
-        run: npm run lint
-      - name: Tests
-        run: npm test
-      - name: Type check the app
-        run: npx tsc -b
-      # Builds the backend as production's, with no AWS access, and fails on a function on an older Node.js.
-      # It also writes .amplify/generated/env, which the backend type check needs.
-      - name: Functions' runtimes
-        run: npx tsx scripts/lambda-runtimes-check.ts
-      # The deploy type-checks the backend too, and stops on any error: this finds it before the merge.
-      - name: Type check the backend
-        run: npx tsc --noEmit -p amplify/tsconfig.json
+      # The same command as on a machine (scripts/check.ts lists the checks). Here it prints all their output.
+      - name: Checks
+        run: npm run check
