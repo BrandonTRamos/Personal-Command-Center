@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>The shared rules, proposed mockup</title>
+    <!-- A picture of the target, on demo records. Read spec.md first: its text wins. Not code to copy into the app. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;display=swap" />
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        width: 1440px;
+        height: 660px;
+        box-sizing: border-box;
+        padding: 56px;
+        background: #ffffff;
+        color: #13222d;
+        font-family: Manrope, system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+      "
+    >
+      <h1 style="margin: 0 0 40px; font-size: 40px; font-weight: 700; line-height: 46px; letter-spacing: -1.2px">
+        Four rules every page shares
+      </h1>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px">
+        <section style="min-width: 0">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -0.4px">One place for the title</h2>
+          <p style="margin: 6px 0 22px; font-size: 16px; line-height: 24px; color: #566878">
+            Phone titles start at seven heights today, so they jump as you change pages. All would start at 28.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 9px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">Calendar</span
+              ><span style="height: 14px; width: 20px; border-radius: 3px; background: #566878"></span
+              ><strong style="font-weight: 700">20</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">Briefings</span
+              ><span style="height: 14px; width: 23px; border-radius: 3px; background: #566878"></span
+              ><strong style="font-weight: 700">23</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">Today, Tasks, More</span
+              ><span style="height: 14px; width: 28px; border-radius: 3px; background: #00785e"></span
+              ><strong style="font-weight: 700">28</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">Net worth</span
+              ><span style="height: 14px; width: 62px; border-radius: 3px; background: #566878"></span
+              ><strong style="font-weight: 700">62</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">AWS</span
+              ><span style="height: 14px; width: 66px; border-radius: 3px; background: #566878"></span
+              ><strong style="font-weight: 700">66</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">House, Orders</span
+              ><span style="height: 14px; width: 69px; border-radius: 3px; background: #566878"></span
+              ><strong style="font-weight: 700">69</strong>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 132px; flex: none">Notes</span
+              ><span style="height: 14px; width: 86px; border-radius: 3px; background: #566878"></span
+              ><strong style="font-weight: 700">86</strong>
+            </div>
+          </div>
+        </section>
+        <section style="min-width: 0">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -0.4px">Each colour has one job</h2>
+          <p style="margin: 6px 0 22px; font-size: 16px; line-height: 24px; color: #566878">
+            Green now marks buttons, filters and the open page alike. Selected things turn dark, so green stands for what you can press or
+            what’s new.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div
+              style="
+                background: #00785e;
+                color: #ffffff;
+                border-radius: 14px;
+                padding: 14px 16px;
+                display: flex;
+                gap: 16px;
+                align-items: baseline;
+              "
+            >
+              <strong style="width: 62px; flex: none; font-size: 16px; font-weight: 700">Green</strong
+              ><span style="font-size: 14px">Press it, or it’s new</span>
+            </div>
+            <div
+              style="
+                background: #13222d;
+                color: #ffffff;
+                border-radius: 14px;
+                padding: 14px 16px;
+                display: flex;
+                gap: 16px;
+                align-items: baseline;
+              "
+            >
+              <strong style="width: 62px; flex: none; font-size: 16px; font-weight: 700">Dark</strong
+              ><span style="font-size: 14px">What’s selected</span>
+            </div>
+            <div
+              style="
+                background: #ffede9;
+                color: #b33325;
+                border-radius: 14px;
+                padding: 14px 16px;
+                display: flex;
+                gap: 16px;
+                align-items: baseline;
+              "
+            >
+              <strong style="width: 62px; flex: none; font-size: 16px; font-weight: 700">Red</strong
+              ><span style="font-size: 14px">Late or failed, only</span>
+            </div>
+            <div
+              style="
+                background: #ffebcc;
+                color: #8a4b00;
+                border-radius: 14px;
+                padding: 14px 16px;
+                display: flex;
+                gap: 16px;
+                align-items: baseline;
+              "
+            >
+              <strong style="width: 62px; flex: none; font-size: 16px; font-weight: 700">Amber</strong
+              ><span style="font-size: 14px">High priority, out of date</span>
+            </div>
+            <div
+              style="
+                background: #0b3b30;
+                color: #ffffff;
+                border-radius: 14px;
+                padding: 14px 16px;
+                display: flex;
+                gap: 16px;
+                align-items: baseline;
+              "
+            >
+              <strong style="width: 62px; flex: none; font-size: 16px; font-weight: 700">Radar</strong
+              ><span style="font-size: 14px">Your brief, nowhere else</span>
+            </div>
+          </div>
+        </section>
+        <section style="min-width: 0">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -0.4px">Seven text sizes</h2>
+          <p style="margin: 6px 0 22px; font-size: 16px; line-height: 24px; color: #566878">
+            The main screens use 25 sizes today, from 10 to 40. Small text also loses its squeezed letter spacing.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">36</span
+              ><span style="font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em">Desktop title</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">30</span
+              ><span style="font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em">Phone title</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">20</span
+              ><span style="font-size: 20px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em">Section</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">16</span
+              ><span style="font-size: 16px; font-weight: 600; line-height: 1.15">Row title</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">14</span
+              ><span style="font-size: 14px; font-weight: 500; line-height: 1.15">Details</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">12</span
+              ><span style="font-size: 12px; font-weight: 600; line-height: 1.15">Small label</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 16px">
+              <span style="width: 24px; flex: none; color: #566878">44</span
+              ><span style="font-size: 44px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em">$484K</span>
+            </div>
+          </div>
+        </section>
+        <section style="min-width: 0">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -0.4px">One switch, one row</h2>
+          <p style="margin: 6px 0 22px; font-size: 16px; line-height: 24px; color: #566878">
+            Three switch styles become one. Row details share one size and baseline, with no pill around each word.
+          </p>
+          <div style="display: flex; padding: 3px; border-radius: 13px; background: #e6ecef">
+            <button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                background: #13222d;
+                color: #ffffff;
+              "
+            >
+              Tasks 5</button
+            ><button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                color: #566878;
+              "
+            >
+              Schedule 4
+            </button>
+          </div>
+          <div style="height: 10px"></div>
+          <div style="display: flex; padding: 3px; border-radius: 13px; background: #e6ecef">
+            <button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                color: #566878;
+              "
+            >
+              3M</button
+            ><button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                background: #13222d;
+                color: #ffffff;
+              "
+            >
+              1Y</button
+            ><button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                color: #566878;
+              "
+            >
+              All
+            </button>
+          </div>
+          <div style="height: 18px"></div>
+          <div style="background: #ffffff; border-radius: 18px; box-shadow: inset 0 0 0 1px #dde5e9; overflow: hidden">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 9px 16px; box-shadow: inset 0 -1px 0 #dde5e9">
+              <div style="flex: 1; min-width: 0">
+                <div style="font-size: 16px; font-weight: 600; line-height: 22px">Renew car registration</div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    color: #566878;
+                    font-size: 14px;
+                    font-weight: 500;
+                    line-height: 20px;
+                    white-space: nowrap;
+                    min-height: 20px;
+                  "
+                >
+                  <span style="color: #8a4b00; font-weight: 700">High</span><span aria-hidden="true">·</span>Errands
+                </div>
+              </div>
+              <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #566878; white-space: nowrap">
+                <span style="color: #b33325; font-weight: 600">2 days late</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; padding: 9px 16px">
+              <div style="flex: 1; min-width: 0">
+                <div style="font-size: 16px; font-weight: 600; line-height: 22px">Take vitamins</div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    color: #566878;
+                    font-size: 14px;
+                    font-weight: 500;
+                    line-height: 20px;
+                    white-space: nowrap;
+                    min-height: 20px;
+                  "
+                >
+                  Health<span aria-hidden="true">·</span>Every day
+                </div>
+              </div>
+              <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #566878; white-space: nowrap">
+                <span style="color: #b33325; font-weight: 600">since 8 AM</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>
