@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Decision, Summary } from '../data/types'
 import { snoozedLabel, snoozeOptions, taskFromSummary, undoFields, undoneItem } from './briefActions'
 import {
   reconcileDecisions,
@@ -72,7 +73,35 @@ it('mixes questions with ordinary items by creation time and counts each visible
   const { brief, doneCount } = briefForToday(summaries, [question], now)
   expect(brief.map((row) => row.id)).toEqual(['old', 'visit', 'new'])
   expect(doneCount).toBe(1)
-  expect(briefForToday([summaries[1]], [question], now)).toEqual({ brief: [question], doneCount: 1 })
+  expect(briefForToday([summaries[1]], [question], now)).toEqual({ brief: [question], updates: [], doneCount: 1 })
+})
+
+it('splits updates from what needs Brandon, each oldest first', () => {
+  const now = new Date('2026-10-22T15:00:00Z')
+  const at = (hour: number) => `2026-10-22T${hour}:00:00.000Z`
+  const item = { date: '2026-10-22', source: 'Helper', text: 'Mail arrived' }
+  const update = { ...item, kind: 'update' as const }
+  const question = { id: 'visit', source: 'House agent', text: 'When?', choices: [], expiresAt: at(17) }
+  const ids = (summaries: Summary[], questions: Decision[] = []) => {
+    const { brief, updates, doneCount } = briefForToday(summaries, questions, now)
+    return [brief.map((b) => b.id), updates.map((u) => u.id), doneCount]
+  }
+  const summaries: Summary[] = [
+    { ...update, id: 'late update', createdAt: at(14) },
+    { ...item, id: 'mail', createdAt: at(13) },
+    { ...update, id: 'early update', createdAt: at(10) },
+    { ...update, id: 'asleep', createdAt: at(10), snoozedUntil: at(16) },
+    { ...update, id: 'woken', date: '2026-10-21', createdAt: '2026-10-21T12:00:00.000Z', snoozedUntil: at(12) },
+    { ...update, id: 'read', createdAt: at(10), completedAt: at(12) },
+    { ...item, id: 'done', createdAt: at(10), completedAt: at(12) },
+  ]
+  expect(ids(summaries, [{ ...question, createdAt: at(12) }])).toEqual([
+    ['visit', 'mail'],
+    ['woken', 'early update', 'late update'],
+    2,
+  ])
+  // All clear, with an update left.
+  expect(ids([summaries[0], summaries[6]])).toEqual([[], ['late update'], 1])
 })
 
 it('keeps questions overnight through the spring clock change and expires only unresolved ones', () => {
@@ -93,10 +122,10 @@ it('keeps questions overnight through the spring clock change and expires only u
     { ...question, id: 'dismiss', dismissedAt: '2026-03-08T00:00:00-05:00' },
   ]
   const at = (time: string) => briefForToday([], saved, new Date(time))
-  expect(at('2026-03-08T00:00:00-05:00')).toEqual({ brief: [question], doneCount: 1 })
-  expect(at('2026-03-08T01:59:59.999-05:00')).toEqual({ brief: [question], doneCount: 1 })
-  expect(at(question.expiresAt)).toEqual({ brief: [], doneCount: 1 })
-  expect(at('2026-03-09T00:00:00-04:00')).toEqual({ brief: [], doneCount: 0 })
+  expect(at('2026-03-08T00:00:00-05:00')).toEqual({ brief: [question], updates: [], doneCount: 1 })
+  expect(at('2026-03-08T01:59:59.999-05:00')).toEqual({ brief: [question], updates: [], doneCount: 1 })
+  expect(at(question.expiresAt)).toEqual({ brief: [], updates: [], doneCount: 1 })
+  expect(at('2026-03-09T00:00:00-04:00')).toEqual({ brief: [], updates: [], doneCount: 0 })
 })
 
 it('keeps decisions created exactly 90 days ago through the fall clock change', () => {
@@ -128,11 +157,11 @@ describe('snooze', () => {
       snoozedUntil: tomorrow.until.toISOString(),
     }
     const view = (iso: string) => briefForToday([], [question], new Date(iso))
-    const empty = { brief: [], doneCount: 0 }
+    const empty = { brief: [], updates: [], doneCount: 0 }
     expect(view('2026-11-01T04:00:00Z')).toEqual(empty)
     expect(view('2026-11-01T12:59:59.999Z')).toEqual(empty)
     expect(nextDecisionChange([question], now)).toBe(tomorrow.until.getTime())
-    expect(view(question.snoozedUntil)).toEqual({ brief: [question], doneCount: 0 })
+    expect(view(question.snoozedUntil)).toEqual({ brief: [question], updates: [], doneCount: 0 })
     const cutoff = new Date('2026-11-01T13:10:30.123Z')
     expect(nextDecisionChange([question], tomorrow.until)).toBe(cutoff.getTime())
     expect(nextDecisionChange([question], cutoff)).toBe(deadline.getTime())
@@ -260,10 +289,19 @@ it('counts an explicit Skip once on the local answer day, even past expiry, inde
   const now = new Date('2026-11-02T03:31:00Z')
   expect(briefForToday([{ ...item, completedAt: now.toISOString() }], [answered], now)).toEqual({
     brief: [],
+    updates: [],
     doneCount: 2,
   })
-  expect(briefForToday([item], [answered], new Date('2026-11-02T04:59:59Z'))).toEqual({ brief: [item], doneCount: 1 })
-  expect(briefForToday([], [answered], new Date('2026-11-02T05:00:00Z'))).toEqual({ brief: [], doneCount: 0 })
+  expect(briefForToday([item], [answered], new Date('2026-11-02T04:59:59Z'))).toEqual({
+    brief: [item],
+    updates: [],
+    doneCount: 1,
+  })
+  expect(briefForToday([], [answered], new Date('2026-11-02T05:00:00Z'))).toEqual({
+    brief: [],
+    updates: [],
+    doneCount: 0,
+  })
 })
 
 it('keeps the newest revision across delayed pages, missing rows and reuse after cleanup', () => {
@@ -281,11 +319,11 @@ it('keeps the newest revision across delayed pages, missing rows and reuse after
   const old = { ...done, createdAt: '2026-08-01T13:00:00Z', revision: 5 }
   const view = (previous: (typeof original)[], page: (typeof original)[]) =>
     briefForToday([], reconcileDecisions(previous, page), now)
-  expect(view([asleep], [original])).toEqual({ brief: [], doneCount: 0 })
-  expect(view([done], [asleep, original])).toEqual({ brief: [], doneCount: 1 })
-  expect(view([done], [])).toEqual({ brief: [], doneCount: 1 })
-  expect(view([old], [original])).toEqual({ brief: [original], doneCount: 0 })
-  expect(view([original], [old])).toEqual({ brief: [original], doneCount: 0 })
+  expect(view([asleep], [original])).toEqual({ brief: [], updates: [], doneCount: 0 })
+  expect(view([done], [asleep, original])).toEqual({ brief: [], updates: [], doneCount: 1 })
+  expect(view([done], [])).toEqual({ brief: [], updates: [], doneCount: 1 })
+  expect(view([old], [original])).toEqual({ brief: [original], updates: [], doneCount: 0 })
+  expect(view([original], [old])).toEqual({ brief: [original], updates: [], doneCount: 0 })
 })
 
 it('honors expiry reported by the server even if the device clock is behind or a late page says pending', () => {
@@ -300,7 +338,11 @@ it('honors expiry reported by the server even if the device clock is behind or a
     expiresAt: '2026-12-12T12:00:05Z',
   }
   const closed = reconcileDecisions([question], [{ ...question, expired: true }])
-  expect(briefForToday([], reconcileDecisions(closed, [question]), now)).toEqual({ brief: [], doneCount: 0 })
+  expect(briefForToday([], reconcileDecisions(closed, [question]), now)).toEqual({
+    brief: [],
+    updates: [],
+    doneCount: 0,
+  })
 })
 
 it('drops the done count at local midnight between minute ticks, including a 25-hour day', () => {

@@ -99,12 +99,15 @@ await withDemo('current', async (open) => {
       .evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()))
     await question.getByRole('link').first().click()
     assert.equal(await buttons.count(), 3)
-    assert.match(await brief.innerText(), /Daycare pickup.*Which inspection.*Spending is/s)
+    assert.match(
+      await brief.innerText(),
+      /3 need you · 2 updates.*Daycare pickup.*Which inspection.*2 updates, nothing/s,
+    )
     const checks = brief.getByRole('checkbox')
-    assert.equal(await checks.count(), width < 900 ? 0 : 4)
+    assert.equal(await checks.count(), width < 900 ? 0 : 2)
     await checkOffBrief(brief, 4)
     assert.doesNotMatch(await brief.innerText(), /All clear/i)
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.match(await brief.textContent(), /1 needs you.*4 done/s)
     const friday = question.getByRole('button', { name: labels[1] })
     if (width < 900) await friday.tap()
     else {
@@ -122,7 +125,7 @@ await withDemo('current', async (open) => {
     assert.equal(await question.count(), 0)
     assert.match(await brief.textContent(), /All clear.*5 done/s)
     await brief.getByRole('button', { name: 'Undo' }).click()
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.match(await brief.textContent(), /All clear.*4 done.*1 update, nothing/s)
     assert.equal(await question.count(), 0)
     assert.equal(await checks.count(), 1)
     await page.reload()
@@ -151,7 +154,7 @@ await withDemo('current', async (open) => {
     await brief.getByRole('button', { name: 'Undo' }).click()
     assert.equal(await checks.count(), 1)
     assert.equal(await question.count(), 0)
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*4 done/s)
+    assert.match(await brief.textContent(), /All clear.*4 done.*1 update, nothing/s)
     await page.reload()
     await page.locator('#splash').waitFor({ state: 'detached' })
     await question.waitFor()
@@ -308,7 +311,7 @@ await withDemo('current', async (open) => {
     await page.clock.setFixedTime(new Date('2026-12-11T15:41:00.000Z'))
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await question.waitFor({ timeout: 3000 })
-    assert.match(await brief.textContent(), /1 (thing needs you|open)/)
+    assert.match(await brief.textContent(), /1 needs you/)
     console.log(width, 'saved snooze survived disconnected reload and woke on resume')
     await page.close()
   }
