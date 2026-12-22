@@ -285,7 +285,8 @@ Mockups: [phone](./mockup-net-worth.html) and [phone in Dark](./mockup-net-worth
   4. Tasks headings.
   5. More.
   6. Net worth.
-- Steps 3 to 6 depend on 1 and 2, but not on each other.
+- The work is split into 12 tickets in `issues/`. Each names the tickets that block it, and those replace any looser order above.
+- Net worth takes its text sizes in its own ticket, so it isn't restyled twice. The last ticket turns the shared rules into a check on every pull request.
 - Nothing stored changes. There are no new tables, functions, schedules, agent tools, outside services or packages, and running cost doesn't change.
 - The web app and the iPhone app share all of it. Neither gets its own version.
 - Each pull request updates the matching reference docs, the architecture page where a feature's description changes, and the changelog. The tab label, Net worth figure size and Back row rules in the reference docs are replaced, not added to.
