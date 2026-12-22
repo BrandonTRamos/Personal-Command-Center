@@ -13,9 +13,9 @@ With that demo server running, `node scripts/maintenance-browser-check.mjs` chec
 
 Run `npm run format` to fix formatting with the pinned version of Prettier.
 
-The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. It limits `AGENTS.md` to 12 KB and each reference doc line to 1,000 characters. Run the same checks locally with `npm run check`. It runs them side by side and prints one line for each that passes, and the errors of each that fails with the path of its full log. Name checks to run only those: `npm run check lint tests`. The list is in `scripts/check.ts`.
+The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. It limits `AGENTS.md` to 12 KB and each reference doc line to 1,000 characters. A file named in those docs must exist, and a change to more than notes needs a line in `CHANGELOG.md`. Run the same checks locally with `npm run check`. It runs them side by side and prints one line for each that passes, and the errors of each that fails with the path of its full log. Name checks to run only those: `npm run check lint tests`. The list is in `scripts/check.ts`.
 
-Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
+Oxlint checks correctness (accessibility included), suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
 
 ## iPhone app
 

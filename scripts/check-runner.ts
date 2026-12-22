@@ -77,7 +77,9 @@ export async function runChecks(checks: Check[], { limit, full, logs, print }: O
       failed.add(name)
       print(`✗ ${name} failed (${problem}, ${seconds})\n${full ? output : shorten(output)}\nFull log: ${log}\n`)
     } else {
-      print(full ? `✓ ${name} (${seconds})\n${output}\n` : `✓ ${name} (${seconds})`)
+      // A rule that couldn't run must not look like one that passed.
+      const skipped = output.split('\n').filter((line) => line.startsWith('Skipped: '))
+      print(full ? `✓ ${name} (${seconds})\n${output}\n` : [`✓ ${name} (${seconds})`, ...skipped].join('\n'))
     }
     running.delete(name)
   }

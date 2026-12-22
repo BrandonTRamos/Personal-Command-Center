@@ -189,7 +189,7 @@
   - `npm run check lint tests` runs only those, plus any they need.
   - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
   - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
-  - A pass prints one line. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
+  - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
   - On GitHub it prints all the output of every check in the job's log.
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
   - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
@@ -200,6 +200,7 @@
 - The type checks (app, build scripts and backend) also refuse a function that returns a value on only some paths, a missing `override`, and unused locals and parameters.
   - Where a path has nothing to return, write `return undefined`; a parameter that must stay unused starts with `_`.
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
+  - Its accessibility rules (`jsx-a11y`) are on, except preferring a tag over a role and no autofocus. `.oxlintrc.json` gives each reason.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
   - Circular imports fail (`import/no-cycle`).
@@ -207,18 +208,24 @@
     It may import `src/native`, as push and the badge do.
   - Nothing in `amplify/` can import screens, components, the desktop layout or native code.
     Both directions are `no-restricted-imports` entries in `.oxlintrc.json`, with the fix in the message.
-- `npx tsx scripts/check-docs.ts` checks documentation limits before merging.
+- `npx tsx scripts/check-docs.ts` checks the documentation rules before merging. Each message says how to fix the problem.
   - `AGENTS.md` must fit within 12,000 UTF-8 bytes, including line endings.
   - The check reports the first line that exceeds the file budget.
   - Each Markdown line under `docs/reference/` must fit within 1,000 Unicode code points, excluding line endings.
   - The check reports every oversized reference line.
-- `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
+  - A file or folder named in backticks in `AGENTS.md` or a reference doc must be in the repo.
+    A path from a top folder must match whole. A shorter one, such as `notify/plan.ts`, must be the end of some file's path.
+    Paths with a wildcard or a placeholder are skipped. So are the generated files listed in `GENERATED` in `scripts/doc-limits.ts`.
+  - A branch that differs from its merge base with `main` by more than notes (Markdown, `docs/` and `.scratch/`) must also change `CHANGELOG.md`.
+    Work not committed yet counts. The base is `origin/main`, or the local `main` when there is no `origin/main`.
+    With no merge base the rule is skipped, and `npm run check` prints a line that says so.
+- `scripts/doc-limits.ts` holds the rules and `scripts/check-docs.ts` reads the files and git for them. `scripts/doc-limits.test.ts` tests the rules on made-up text and file lists.
 - `scripts/check-colors.ts` refuses a fixed hex color in a stylesheet or component under `src/`, unless it defines a color token (`--name: #…`).
   - Tokens for the whole app go in `src/index.css`; one component's tokens go on its own rule, with its Dark values on the matching `[data-theme='dark']` rule.
   - Icons, the web manifest and the launch screen (`index.html`) are exempt: only `.css` and `.tsx` files are read. Colors in `.ts` files aren't checked.
   - Keep an exception with a reason on the same line or the line above: `/* fixed color: reason */`.
   - The rule is `scripts/color-tokens.ts`, tested on made-up text in `scripts/color-tokens.test.ts`.
-- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`) and `docs/mockups/` out of what agents read by default. Change them together.
+- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
 - `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.

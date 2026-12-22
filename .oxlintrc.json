@@ -1,8 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc", "import"],
+  "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y"],
   "categories": { "suspicious": "warn", "perf": "warn" },
   "rules": {
+    // The app builds some controls from plain elements with a role, so this would ask for a rewrite of controls that work.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Sheets focus their first field on purpose, so typing can start right away.
+    "jsx-a11y/no-autofocus": "off",
     // The automatic JSX runtime needs no React import.
     "react/react-in-jsx-scope": "off",
     // Sequential operations such as dependent writes must finish in order.

@@ -10,13 +10,16 @@ import { isAppleMobile } from '../lib/platform'
 export function Linkify({ text }: { text: string }) {
   return (
     <>
-      {splitLinks(text).map((part, i) =>
-        part.href ? (
+      {splitLinks(text).map((part, i) => {
+        const link = part.href ? linkAttrs(part.href, isAppleMobile()) : null
+        return link ? (
           <a
             // oxlint-disable-next-line react/no-array-index-key -- URLs may repeat. The anchor displays one text segment and has no component state.
             key={i}
             className="inline-link"
-            {...linkAttrs(part.href, isAppleMobile())}
+            href={link.href}
+            target={link.target}
+            rel={link.rel}
             onClick={(e) => e.stopPropagation()}
           >
             {part.text}
@@ -24,8 +27,8 @@ export function Linkify({ text }: { text: string }) {
         ) : (
           // oxlint-disable-next-line react/no-array-index-key -- Identical text can recur between links. These fragments hold only plain text.
           <Fragment key={i}>{part.text}</Fragment>
-        ),
-      )}
+        )
+      })}
     </>
   )
 }
