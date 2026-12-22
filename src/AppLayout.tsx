@@ -185,8 +185,10 @@ export function AppLayout({ data, panels, desktop }: Props) {
             onClickCapture={onClickCapture}
             tab={desktopTab}
             go={goTo}
-            unreadBriefings={unreadBriefings}
-            newResearch={research.length > 0}
+            tasks={tasks}
+            briefings={briefings.briefings}
+            research={research}
+            now={now}
             sync={sync}
             onSearch={openSearch}
             onSettings={() => setSettingsOpen(true)}
