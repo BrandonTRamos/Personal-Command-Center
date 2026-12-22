@@ -184,6 +184,15 @@
 
 ## Checks and test configuration
 
+- `npm run check` runs every check a pull request must pass except the browser checks. The `Checks` job runs the same command.
+  - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
+  - `npm run check lint tests` runs only those, plus any they need.
+  - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
+  - A pass prints one line. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
+  - On GitHub it prints all the output of every check in the job's log.
+  - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
+  - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
+  - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
