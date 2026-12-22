@@ -1,5 +1,6 @@
-// Every check a pull request must pass, except the browser checks: `npm run check`, on a machine and in the
-// `Checks` job (.github/workflows/ci.yml). `npm run check lint tests` runs only those, plus any they need.
+// Every check a pull request must pass, except the browser checks (check-browser.ts): `npm run check`, on a
+// machine and in the `Checks` job (.github/workflows/ci.yml). `npm run check lint tests` runs only those, plus
+// any they need.
 // To add a check, add a line to CHECKS. How they run and what they print: check-runner.ts.
 // Node runs this file itself, with no packages, so it can say when they aren't installed.
 import { existsSync, readFileSync } from 'node:fs'

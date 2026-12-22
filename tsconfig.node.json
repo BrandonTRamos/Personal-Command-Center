@@ -26,6 +26,7 @@
     "vitest.config.ts",
     "scripts/iphone/**/*.ts",
     "scripts/check.ts",
+    "scripts/check-browser.ts",
     "scripts/check-runner.ts",
     "scripts/check-runner.test.ts",
     "scripts/check-docs.ts",
