@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On desktop, press N to start a new task from any page.
 
 ### Changed
+- On a wide desktop window, the side rail now names each page and shows what's waiting there: late tasks, unread briefings, notes with new research or answers, late orders ("1 late") and AWS problems ("1 failed"). Late and failed are red. In a narrower window it stays a slim strip of icons, with dots for the counts.
+- Orders and AWS counts in the rail come from the last time you opened those pages on that device, and never show money.
+- The rail now says when your calendars last synced. The Light / Dark / System choice is in Settings only.
 - Late now means the same thing everywhere. A task is late when its day has passed, or when it's due today and its time has passed. Today and Tasks show the same late count.
 - All late tasks sit in one Late group, and each says how late it is, such as "2 days late" or "since 8 AM". Search finds them by "late" or "overdue".
 - Move to today only moves tasks from earlier days, and hides when there are none.

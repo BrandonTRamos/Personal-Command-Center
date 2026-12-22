@@ -816,12 +816,13 @@ button.ad-pill:not([aria-pressed='true']):hover {
   border-radius: 7px;
   background: var(--danger-bg);
 }
-@media (max-width: 1440px) {
+/* 112px above the layouts' natural widths, which is what the wide rail takes from the page. */
+@media (max-width: 1552px) {
   .dt-split {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
 }
-@media (max-width: 1200px) {
+@media (max-width: 1312px) {
   .dt-split {
     grid-template-columns: minmax(0, 1fr);
   }

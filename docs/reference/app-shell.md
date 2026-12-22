@@ -43,10 +43,17 @@
   - Accounts saved without Balances count none as stale.
   - A tile whose page hasn't been opened on this device yet describes the page instead.
 - Demo mode loads its made-up data (`src/data/mockMoreHub.ts`) with `import()`, so it stays out of the main bundle; Notes, House, Orders and Net worth keep More selected (`mobileTabOf` in `tabs.ts`, also when opened from a push, Today's research pill or Search) and have Back to More (`onBack`, phone only), while AWS opens full screen with Back returning to More; tapping the More tab also returns to it.
-- Desktop renders `TABS` from `src/components/tabs.ts` in an 84px rail at 900px and wider.
-  See `src/desktop/DesktopRail.tsx` and `rail.css` for controls.
-- Labels appear on hover and keyboard focus.
-- Briefings and Notes carry dots for unread editions and new research.
+- Desktop renders `TABS` from `src/components/tabs.ts` in a rail (`src/desktop/DesktopRail.tsx`, `rail.css`).
+  - At 1200px and wider it is 196px wide, with page names, counts and the sync status in words.
+  - From 900px to 1199px it is an 84px icon rail: names appear on hover and keyboard focus, and counts become dots.
+  - Appearance is in Settings only, not in the rail.
+- Rail counts are `railCounts` in `src/lib/railCounts.ts` (pure, tested), which uses each page's own rule:
+  - Tasks: `isOverdue`. Briefings: `briefingSummary`. Notes: `newResearch`. Orders: the Late group of `ordersByArrival`. AWS: `awsProblems`.
+  - Red means late or failed; the others use the accent colour. Zero shows nothing. Each button's accessible name includes its count.
+  - Orders and AWS count this device's saved copies (`src/desktop/useSavedCopies.ts`), read again when `onDataSaved` (`src/lib/dataCache.ts`) says a page saved a newer one.
+  - Never query, subscribe or call `checkAws` for the rail, and never show money in it.
+  - A page not opened on this device yet has no count.
+- The wide rail takes 112px more than the icon rail, so breakpoints for desktop page layouts must allow for it.
 - The decorative brand sweeps every 5.2 seconds unless Reduce Motion is on.
 - Each screen's large title gives way to a slim frosted bar with the screen's name once it scrolls away (`src/components/NavTitle.tsx` + `useInView`; it sits in `.main`, outside the scroll area).
 - Radar sheets share a blurred backdrop, a 90dvh height limit, 23px titles and scroll clearance for sticky actions.
@@ -65,7 +72,7 @@
 - Radar uses local Manrope with tabular figures, 18px phone insets, 32px top and 41px side insets on desktop, and touch targets of at least 44px.
 - Use shared tokens from `:root` and `:root[data-theme='dark']` in `src/index.css` for page, text, accents, actions and cards.
   Cards use 18px corners and a 1px border.
-- A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop), as a dropdown in the desktop rail (`ThemeSelect`), both using `THEME_OPTIONS`, and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
+- A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop, using `THEME_OPTIONS`) and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 
 ## Launch, updates and bundle
 

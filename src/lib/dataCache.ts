@@ -32,6 +32,15 @@ let generation = 0,
   active = false,
   timer: ReturnType<typeof setTimeout> | undefined
 const queued = new Map<CachedPart, () => void>()
+const savedListeners = new Set<(part: CachedPart) => void>()
+
+/** Calls `listener` each time a list has been saved on this device. Returns how to stop. */
+export function onDataSaved(listener: (part: CachedPart) => void) {
+  savedListeners.add(listener)
+  return () => {
+    savedListeners.delete(listener)
+  }
+}
 
 export const dataSession = () => generation
 export const isDataSession = (session: number) => active && session === generation
@@ -117,7 +126,10 @@ export function writeCached<T>(part: CachedPart, items: T[], session: number, sc
     if (!isDataSession(session)) return
     try {
       localStorage.setItem(keyOf(part), JSON.stringify({ v: VERSION, scope, items } satisfies Saved<T>))
-    } catch {}
+    } catch {
+      return
+    }
+    savedListeners.forEach((listener) => listener(part))
   })
   clearTimeout(timer)
   timer = setTimeout(flushDataCache, SAVE_DELAY_MS)
