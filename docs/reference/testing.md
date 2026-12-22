@@ -213,7 +213,7 @@
   - Each Markdown line under `docs/reference/` must fit within 1,000 Unicode code points, excluding line endings.
   - The check reports every oversized reference line.
 - `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
-- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`) and `docs/mockups/` out of what agents read by default. Change them together.
+- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
 - `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
