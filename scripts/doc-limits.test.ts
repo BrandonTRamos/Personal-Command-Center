@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { docViolations } from './doc-limits.ts'
+import { changelogRule, docViolations, missingPaths } from './doc-limits.ts'
 
 test('the index may use 12 KB and reports the first line over budget in UTF-8 bytes', () => {
   const full = 'é'.repeat(5999) + '\nx'
@@ -28,4 +28,58 @@ test.each(['\n', '\r\n', '\r'])('reports the same line after %j in both kinds of
 
 test('a CRLF split by the byte limit still belongs to the preceding line', () => {
   expect(docViolations('x'.repeat(11999) + '\r\n', {})).toEqual([expect.stringMatching(/^AGENTS\.md:1 /)])
+})
+
+const files = ['AGENTS.md', 'amplify.yml', 'amplify/functions/notify/plan.ts', 'src/lib/tasks.ts', 'scripts/new-agent-key.sh']
+
+test('a doc may name files by full path, by the end of the path or in a command, and folders', () => {
+  const text = [
+    '`src/lib/tasks.ts` `src/lib/tasks.ts:12` `src/lib/` `amplify/functions/notify`',
+    '`notify/plan.ts` `tasks.ts` `amplify.yml`',
+    '`bash scripts/new-agent-key.sh`',
+  ].join('\n')
+  expect(missingPaths({ 'AGENTS.md': text }, files)).toEqual([])
+})
+
+test('a doc that names a missing file or folder is reported with its line and the fix', () => {
+  const text = 'Rules: `src/lib/gone.ts`\n`src/old/` and `notify/gone.ts`\r\n`npx tsx scripts/gone.sh now`, `lib/task.ts`'
+  expect(missingPaths({ 'one.md': text }, files)).toEqual([
+    expect.stringMatching(/^one\.md:1 .*src\/lib\/gone\.ts.*Correct the path/),
+    expect.stringMatching(/^one\.md:2 .*src\/old\//),
+    expect.stringMatching(/^one\.md:2 .*notify\/gone\.ts/),
+    expect.stringMatching(/^one\.md:3 .*scripts\/gone\.sh/),
+    expect.stringMatching(/^one\.md:3 .*lib\/task\.ts/),
+  ])
+})
+
+test('a path from a top folder is not excused by the same ending elsewhere', () => {
+  expect(missingPaths({ 'one.md': '`src/plan.ts`' }, [...files, 'amplify/src/plan.ts'])).toHaveLength(1)
+})
+
+test('skips wildcards, placeholders, generated files and code that is not a repo path', () => {
+  const text = [
+    '`src/data/mock*.ts` `amplify/functions/<function>.ts` `src/{a,b}.ts` `src/lib/….ts`',
+    '`dist/deployed-commit.txt` `amplify_outputs.json` `sw.js` `node_modules/.cache/checks/`',
+    '`origin/main` `import/no-cycle` `@capacitor/core` `~/.config/key.json` `/tmp/out.json` `https://example.com/a.html`',
+    'src/lib/gone.ts without backticks',
+  ].join('\n')
+  expect(missingPaths({ 'one.md': text }, files)).toEqual([])
+})
+
+test.each([
+  ['nothing', []],
+  ['only notes', ['AGENTS.md', 'src/README.md', 'docs/architecture.html', '.scratch/some-feature/measure.py']],
+  ['the app and the changelog', ['src/App.tsx', 'CHANGELOG.md']],
+])('a branch that changes %s passes the changelog rule', (_, changed) => {
+  expect(changelogRule(changed)).toEqual({ errors: [] })
+})
+
+test('a branch that changes the app without the changelog is told what to add', () => {
+  expect(changelogRule(['docs/reference/tasks.md', 'src/App.tsx', 'docs/changelog/CHANGELOG.md'])).toEqual({
+    errors: [expect.stringMatching(/^CHANGELOG\.md .*src\/App\.tsx.*Add a line/)],
+  })
+})
+
+test('with no base to compare with, the changelog rule says it was skipped', () => {
+  expect(changelogRule(undefined)).toEqual({ errors: [], skipped: expect.stringMatching(/^Skipped: .*git fetch/) })
 })
