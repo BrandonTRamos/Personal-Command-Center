@@ -48,7 +48,7 @@ See [Demo mode](house.md#demo-mode) for the browser check.
 - Deterministic root IDs make partial/concurrent retries safe.
   Import never resets saved work.
 - Only seasonal Jobs start with a date (see default Anchors below).
-  The rest start blank (`maintenanceSeed(today)`).
+  The rest start blank (`maintenanceSeed(today)` in `src/lib/maintenanceSeed.ts`).
 - Google Drive is not contacted at runtime.
 - `src/lib/maintenance.ts` groups Task occurrences by stable `maintenanceId`, derives the due list and history, validates dates/intervals, and filters ordinary Today/Tasks views.
 - Scheduled active occurrences appear there under their original task IDs.

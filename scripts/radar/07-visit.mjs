@@ -21,7 +21,7 @@ export async function visit(page, width, name) {
     await tile.waitFor()
     assert.doesNotMatch(await tile.innerText(), /\$/)
     await button(hub, new RegExp(name)).click()
-  } else await button(main, name).click()
+  } else await button(main, new RegExp(`^${name}(,|$)`)).click() // The rail adds a count, such as "AWS, 1 problem".
   if (name === 'Net worth') await chart(page).waitFor()
   else await heading(page, 'EC2 instances').waitFor()
 }

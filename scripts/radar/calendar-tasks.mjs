@@ -1,5 +1,6 @@
 // Ticket 03. Replay identical inputs on the pre-Radar app and current tree.
 import assert from 'node:assert/strict'
+import { saveFailure } from '../browser-failure.mjs'
 import { withDemo } from './demo.mjs'
 
 const button = (root, name) => root.getByRole('button', { name, exact: typeof name === 'string' })
@@ -607,8 +608,10 @@ for (const version of process.env.CURRENT ? ['current'] : ['baseline', 'current'
         await check(page, version === 'current')
         console.log(version, name, 'OK')
       } catch (error) {
-        console.error(await page.locator('body').ariaSnapshot())
         console.error(name, error)
+        await saveFailure(page)
+        const outline = page.locator('body').ariaSnapshot()
+        console.error(await outline.catch((problem) => `No page outline: ${problem.message}`))
         process.exitCode = 1
       } finally {
         await page.close()

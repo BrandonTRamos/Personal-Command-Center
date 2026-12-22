@@ -108,6 +108,7 @@ function NotificationSection() {
               <label className="switch-label">
                 <input
                   type="checkbox"
+                  // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- A native checkbox reports its own checked state, and aria-checked is not allowed on one.
                   role="switch"
                   className="switch"
                   checked={current[key]}

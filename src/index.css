@@ -329,6 +329,17 @@ h2 {
   margin-bottom: 15px;
 }
 .more-tile-ico {
+  /* The same in both themes. */
+  --hub-notes: #a1680b;
+  --hub-notes-bg: #fcf0d4;
+  --hub-house: #564cb7;
+  --hub-house-bg: #ebebfd;
+  --hub-orders: #bb5327;
+  --hub-orders-bg: #fcebe1;
+  --hub-net-worth: #16684c;
+  --hub-net-worth-bg: #d9efe6;
+  --hub-aws: #32589d;
+  --hub-aws-bg: #dfeafd;
   display: grid;
   place-items: center;
   flex: none;
@@ -337,24 +348,24 @@ h2 {
   border-radius: 14px;
 }
 .more-tile-ico[data-hub='notes'] {
-  background: #fcf0d4;
-  color: #a1680b;
+  background: var(--hub-notes-bg);
+  color: var(--hub-notes);
 }
 .more-tile-ico[data-hub='house'] {
-  background: #ebebfd;
-  color: #564cb7;
+  background: var(--hub-house-bg);
+  color: var(--hub-house);
 }
 .more-tile-ico[data-hub='orders'] {
-  background: #fcebe1;
-  color: #bb5327;
+  background: var(--hub-orders-bg);
+  color: var(--hub-orders);
 }
 .more-tile-ico[data-hub='netWorth'] {
-  background: #d9efe6;
-  color: #16684c;
+  background: var(--hub-net-worth-bg);
+  color: var(--hub-net-worth);
 }
 .more-tile-ico[data-hub='aws'] {
-  background: #dfeafd;
-  color: #32589d;
+  background: var(--hub-aws-bg);
+  color: var(--hub-aws);
 }
 .more-tile-top > svg {
   margin-top: 4px;
@@ -2046,6 +2057,21 @@ textarea.field {
   font-size: 14px;
   font-weight: 740;
   margin-top: 11px;
+}
+.bf-cover {
+  /* The same in both themes. */
+  --cover-news-bg: #d4e7fa;
+  --cover-news-globe: #3d6a9f;
+  --cover-news-dot: #ef775b;
+  --cover-film-bg: #ffc478;
+  --cover-film-reel: #313544;
+  --cover-film-hub: #ffce93;
+  --cover-personal-bg: #cde9db;
+  --cover-personal-line: #256b58;
+  --cover-social-bg: #e4dafa;
+  --cover-social-back: #9784cf;
+  --cover-social-front: #483774;
+  --cover-social-dots: #ece5ff;
 }
 .bf-latest {
   width: 100%;

@@ -11,6 +11,8 @@
     "format": "prettier --write \"{{src,amplify,scripts,public}/**/*,*.config}.{ts,tsx,css,js,mjs,cjs}\"",
     "format:check": "prettier --check \"{{src,amplify,scripts,public}/**/*,*.config}.{ts,tsx,css,js,mjs,cjs}\"",
     "lint": "oxlint --deny-warnings",
+    "check": "node scripts/check.ts",
+    "check:browser": "node scripts/check-browser.ts",
     "test": "vitest run",
     "test:browser": "node scripts/security-browser-check.mjs",
     "preview": "vite preview"

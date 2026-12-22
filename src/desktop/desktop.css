@@ -212,6 +212,13 @@ button.ev:hover {
   font-weight: 650;
 }
 .wk {
+  /* The same in both themes. */
+  --event-work: #284a88;
+  --event-work-bg: #dce9fc;
+  --event-family: #125940;
+  --event-family-bg: #ccebdd;
+  --event-personal: #534087;
+  --event-personal-bg: #ebe4fb;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -323,16 +330,16 @@ button.ev:hover {
   font-size: 10.5px;
 }
 .wk .ev[data-calendar='Work'] {
-  background-color: #dce9fc;
-  color: #284a88;
+  background-color: var(--event-work-bg);
+  color: var(--event-work);
 }
 .wk .ev[data-calendar='Family'] {
-  background-color: #ccebdd;
-  color: #125940;
+  background-color: var(--event-family-bg);
+  color: var(--event-family);
 }
 .wk .ev[data-calendar='Personal'] {
-  background-color: #ebe4fb;
-  color: #534087;
+  background-color: var(--event-personal-bg);
+  color: var(--event-personal);
 }
 .wk .ev:hover {
   box-shadow: inset 0 0 0 1px var(--c);

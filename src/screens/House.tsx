@@ -17,9 +17,9 @@ import {
   maintenanceOpenTarget,
   maintenanceOpenTask,
   sectionsForGroups,
-  missingJobs,
   type MaintenanceGroup,
 } from '../lib/maintenance'
+import { missingJobs } from '../lib/maintenanceSeed'
 import { futureAgenda, maintenanceFilterChips, historyMonths, type MaintenanceFilter } from '../lib/houseView'
 import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'

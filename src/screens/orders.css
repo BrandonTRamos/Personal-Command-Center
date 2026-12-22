@@ -193,13 +193,20 @@
   height: 6px;
 }
 .parcel-art {
+  /* The same in both themes. */
+  --parcel: #384f64;
+  --parcel-bg: #e5edf4;
+  --parcel-shelf-bg: #f3e7d9;
+  --parcel-shoe-bg: #e0efe3;
+  --parcel-coffee-bg: #f3e1cf;
+  --parcel-phone-bg: #e3e8ff;
   flex: none;
   display: grid;
   place-items: center;
   width: 52px;
   height: 52px;
-  background: #e5edf4;
-  color: #384f64;
+  background: var(--parcel-bg);
+  color: var(--parcel);
   border-radius: 13px;
 }
 .parcel-art svg {
@@ -210,16 +217,16 @@
   max-height: 88%;
 }
 .parcel-art[data-kind='shelf'] {
-  background: #f3e7d9;
+  background: var(--parcel-shelf-bg);
 }
 .parcel-art[data-kind='shoe'] {
-  background: #e0efe3;
+  background: var(--parcel-shoe-bg);
 }
 .parcel-art[data-kind='coffee'] {
-  background: #f3e1cf;
+  background: var(--parcel-coffee-bg);
 }
 .parcel-art[data-kind='phone'] {
-  background: #e3e8ff;
+  background: var(--parcel-phone-bg);
 }
 .delivery-focus .parcel-art {
   width: 92px;

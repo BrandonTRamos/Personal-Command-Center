@@ -19,6 +19,22 @@
 
 ## Browser checks
 
+### On every pull request
+
+- `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
+  - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first task in Light and Dark, and the desktop layout at 1440px in Light.
+  - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px. `CURRENT=1` skips the comparison with the old app.
+  - `briefing-security`: `npm run test:browser`.
+- `npm run check:browser tasks` runs only that one. It needs Chromium once: `npx playwright install chromium`.
+- `scripts/check-browser.ts` lists them, and they run and print as `npm run check` does (`scripts/check-runner.ts`).
+- A failure says what was expected and saves a screenshot of each open page in `.superpowers/browser-failures/` (`scripts/browser-failure.mjs`). On GitHub, download `browser-failures` from the run's page within 3 days.
+- There is no automatic retry. Before adding a check, make sure it passes 10 times in a row on GitHub's runner. Fix one that fails now and then, or take it out.
+- An error thrown inside a timer doesn't fail a demo check: Playwright's fixed clock catches it and only logs it.
+
+### Run by hand
+
+Everything below stays manual: the full Today and Calendar checks, WebKit, and every other script. Run the ones for the screens you change.
+
 - House and Net worth checks default to Chromium and use WebKit with `BROWSER=webkit`.
 - `scripts/radar/README.md` lists demo commands.
 - `scripts/radar/review.mjs` checks both engines for phone Calendar, desktop event targets and Briefings.
@@ -184,18 +200,53 @@
 
 ## Checks and test configuration
 
+- `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
+  - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
+  - `npm run check lint tests` runs only those, plus any they need.
+  - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
+  - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
+  - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
+  - On GitHub it prints all the output of every check in the job's log.
+  - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
+  - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
+  - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
+- The type checks (app, build scripts and backend) also refuse a function that returns a value on only some paths, a missing `override`, and unused locals and parameters.
+  - Where a path has nothing to return, write `return undefined`; a parameter that must stay unused starts with `_`.
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
+  - Its accessibility rules (`jsx-a11y`) are on, except preferring a tag over a role and no autofocus. `.oxlintrc.json` gives each reason.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
-- `npx tsx scripts/check-docs.ts` checks documentation limits before merging.
+  - Circular imports fail (`import/no-cycle`).
+  - `src/lib` can't import screens, components or the desktop layout.
+    It may import `src/native`, as push and the badge do.
+  - Nothing in `amplify/` can import screens, components, the desktop layout or native code.
+    Both directions are `no-restricted-imports` entries in `.oxlintrc.json`, with the fix in the message.
+- `npx tsx scripts/check-docs.ts` checks the documentation rules before merging. Each message says how to fix the problem.
   - `AGENTS.md` must fit within 12,000 UTF-8 bytes, including line endings.
   - The check reports the first line that exceeds the file budget.
   - Each Markdown line under `docs/reference/` must fit within 1,000 Unicode code points, excluding line endings.
   - The check reports every oversized reference line.
-- `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
+  - A file or folder named in backticks in `AGENTS.md` or a reference doc must be in the repo.
+    A path from a top folder must match whole. A shorter one, such as `notify/plan.ts`, must be the end of some file's path.
+    Quotes and brackets around a path are ignored, and so is a line, a range of lines or a heading after it (`:12`, `:10-20`, `#top`).
+    Paths with a wildcard or a placeholder are skipped. So are the generated files listed in `GENERATED` in `scripts/doc-limits.ts`.
+  - A branch that differs from its merge base with `main` by more than notes (Markdown, `docs/` and `.scratch/`) must also change `CHANGELOG.md`.
+    Work not committed yet counts. The base is `origin/main`, or the local `main` when there is no `origin/main`.
+    With no merge base the rule is skipped, and `npm run check` prints a line that says so.
+- `scripts/doc-limits.ts` holds the rules and `scripts/check-docs.ts` reads the files and git for them. `scripts/doc-limits.test.ts` tests the rules on made-up text and file lists.
+- `scripts/check-colors.ts` refuses a fixed hex color in a stylesheet or component under `src/`, unless it defines a color token (`--name: #…`).
+  - Tokens for the whole app go in `src/index.css`; one component's tokens go on its own rule, with its Dark values on the matching `[data-theme='dark']` rule.
+  - Icons, the web manifest and the launch screen (`index.html`) are exempt: only `.css` and `.tsx` files are read. Colors in `.ts` files aren't checked.
+  - Keep an exception with a reason on the same line or the line above: `/* fixed color: reason */`.
+  - TypeScript finds the comments in a component, so strings, patterns and page text that look like comments hide nothing.
+  - The rule is `scripts/color-tokens.ts`, tested on made-up text in `scripts/color-tokens.test.ts`.
+- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
+  - `.rgignore` is for `rg` searches and also skips the lockfile.
+  - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
+- `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
 - See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Demo setup appears in `.scratch/radar-redesign/evidence/05/README.md`.

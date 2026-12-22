@@ -20,12 +20,13 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
   - The sandbox has the Google ones only.
   - Function secrets are read at run time, so a new or changed value needs no deploy, and an unset one leaves Amplify's placeholder text in the variable (no deploy error).
 - Type-checking functions (`npx tsc --noEmit -p amplify/tsconfig.json`) needs `.amplify/generated/env/<function>.ts` (gitignored).
-  - `npx tsx scripts/lambda-runtimes-check.ts` writes them as a by-product, in a few seconds and with no AWS access, which is how CI gets them; `npx ampx sandbox` writes them too.
+  - `npx tsx scripts/lambda-runtimes-check.ts` writes them as a by-product, in a few seconds and with no AWS access, which is how `npm run check` gets them (it runs that check before `backend-types`); `npx ampx sandbox` writes them too.
   - A copy of another function's file works as a stand-in.
 - Pull request checks (`.github/workflows/ci.yml`, job `Checks`, Linux, Node.js 22 as Amplify's build).
-  See the workflow for commands and order.
-  Lockfile changes and lint warnings fail the job.
-  - See `testing.md` for formatting, lint and documentation limits, including local fixes and the guard command.
+  It installs the packages, fails if that changed the lockfile, then runs `npm run check` and, even when that fails, `npm run check:browser` in Chromium.
+  - A failed browser check uploads its screenshots, demo data only, as `browser-failures`, kept for 3 days. Nothing is retried.
+  - See `testing.md` for those commands, and for formatting, lint (import rules included), color tokens and the documentation and changelog rules.
+  - It checks out all history (`fetch-depth: 0`), because the changelog rule needs the merge base with `main`.
   - No secrets, no AWS access and no path filter.
   - The ruleset "main only through pull requests" requires `Checks` to pass, so a pull request can't merge red; renaming the job means changing the ruleset's required check too.
   - It runs on notes-only pull requests as well: a required check that never ran would block the merge.
@@ -40,7 +41,7 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
 - The repo went public on 2026-12-05; its final settings are recorded in the comments of `.scratch/iphone-app/issues/02-make-the-repo-public.md`.
 - Cost tracking: every backend resource is tagged `project: command-center` (`Tags.of(backend.stack)` in `amplify/backend.ts`); the Amplify Hosting app gets the same tag by hand; the Amplify console has no tags screen, so use CloudShell: `aws amplify tag-resource --region us-east-1 --resource-arn arn:aws:amplify:us-east-1:481556163450:apps/d2bie18ezxg8tg --tags project=command-center` (or Tag Editor).
   - Activate `project` under Billing > Cost allocation tags, then group or filter by it in Cost Explorer.
-- New function checklist: `defineFunction` with no `runtime` (the Node.js version comes from `amplify/runtime/runtime.ts`) and `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend`, run the functions' runtimes check so its env file exists for the type check (above), and update `docs/architecture.svg`.
+- New function checklist: `defineFunction` with no `runtime` (the Node.js version comes from `amplify/runtime/runtime.ts`) and `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend`, run the functions' runtimes check so its env file exists for the type check (above), and update `docs/architecture-parts.js` and `docs/architecture.svg`.
   - Add the schema's `allow.resource(...)` for functions that call the data API.
   - The decision Lambda is an exception.
   - It resolves two authenticated operations directly against the Decision table with only GetItem and UpdateItem in `amplify/backend.ts`.

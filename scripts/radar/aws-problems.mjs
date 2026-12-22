@@ -135,7 +135,7 @@ await withDemo('current', async (open) => {
       await button(page, 'Refresh').waitFor()
       for (const name of ['EC2 instances', 'Apps', 'Costs']) assert.equal(await isOpen(page, name), false)
       await section(page, 'Costs')
-      await page.getByRole('list', { name: 'Cost per day' }).waitFor()
+      await page.getByRole('group', { name: 'Cost per day' }).waitFor()
       await fits(page)
       if (phone) {
         await button(page, 'Back').click()

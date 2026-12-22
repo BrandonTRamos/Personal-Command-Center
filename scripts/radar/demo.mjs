@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
+import { saveFailure, saveFailures } from '../browser-failure.mjs'
 
 export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
 export const clock = '2026-12-11T09:41:00-05:00'
@@ -83,6 +84,7 @@ export async function withDemo(version, run) {
         ? await webkit.launch()
         : await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
     const errors = []
+    let pictured = 0
     async function open({
       width,
       theme,
@@ -105,6 +107,15 @@ export async function withDemo(version, run) {
         serviceWorkers: 'block',
       })
       page.setDefaultTimeout(30000)
+      // An error in the app fails the run only at its end, when this page is gone.
+      const close = page.close.bind(page)
+      page.close = async (options) => {
+        if (errors.length > pictured) {
+          pictured = errors.length
+          await saveFailure(page)
+        }
+        await close(options)
+      }
       page.on('pageerror', (error) => errors.push(error.message))
       await page.route(/^https?:/, (route) => {
         if (route.request().url().startsWith(origin)) return route.continue()
@@ -139,8 +150,14 @@ export async function withDemo(version, run) {
       )
       return { page, surface: page }
     }
-    await run(open)
-    assert.deepEqual(errors, [])
+    try {
+      await run(open)
+      assert.deepEqual(errors, [], 'The app must run without errors or outside requests')
+    } catch (error) {
+      if (errors.length) console.error('Errors in the app:', errors)
+      await saveFailures(browser)
+      throw error
+    }
   } finally {
     await browser?.close()
     await server?.close()

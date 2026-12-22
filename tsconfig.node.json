@@ -17,14 +17,23 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true
   },
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
     "scripts/iphone/**/*.ts",
+    "scripts/check.ts",
+    "scripts/check-browser.ts",
+    "scripts/check-runner.ts",
+    "scripts/check-runner.test.ts",
     "scripts/check-docs.ts",
     "scripts/doc-limits.ts",
-    "scripts/doc-limits.test.ts"
+    "scripts/doc-limits.test.ts",
+    "scripts/check-colors.ts",
+    "scripts/color-tokens.ts",
+    "scripts/color-tokens.test.ts"
   ]
 }

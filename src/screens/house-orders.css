@@ -37,6 +37,8 @@
   box-shadow: var(--action-shadow);
 }
 .destination-tabs.segmented {
+  /* The same in both themes. */
+  --segment-shadow: 0 1px 4px #0c242812;
   gap: 2px;
   padding: 4px;
   background: color-mix(in srgb, var(--border) 67%, var(--bg));
@@ -58,7 +60,7 @@
   inset: -5px 0;
 }
 .destination-tabs button[aria-pressed='true'] {
-  box-shadow: 0 1px 4px #0c242812;
+  box-shadow: var(--segment-shadow);
 }
 @media (min-width: 900px) {
   .destination-header {
