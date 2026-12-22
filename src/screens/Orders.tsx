@@ -320,6 +320,7 @@ function OrderRow({
   onArrived: () => void
 }) {
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Only notes that focus reached the row's own buttons, to show that order's details.
     <article className="order-row" onFocus={onFocus} data-selected={selected} aria-label={orderLabel(order)}>
       <RowOpen onOpen={onOpen}>
         <span className="order-line">

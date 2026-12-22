@@ -28,7 +28,7 @@ export function CategoryField({ id, value, onChange, suggestions }: FieldProps) 
       />
       <datalist id={`${id}-categories`}>
         {suggestions.map((c) => (
-          <option key={c} value={c} />
+          <option key={c}>{c}</option>
         ))}
       </datalist>
     </label>

@@ -188,6 +188,7 @@
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
 - Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests.
+  - Its accessibility rules (`jsx-a11y`) are on, except preferring a tag over a role and no autofocus. `.oxlintrc.json` gives each reason.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
 - `npx tsx scripts/check-docs.ts` checks documentation limits before merging.

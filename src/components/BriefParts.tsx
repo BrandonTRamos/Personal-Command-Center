@@ -342,6 +342,7 @@ function QuestionSnooze({
   }
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Only catches Escape from the buttons inside, which are the controls.
     <div
       className="question-snooze"
       onKeyDown={(e) => {

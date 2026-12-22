@@ -175,7 +175,7 @@ async function dashboard(page, width, version) {
   assert.ok(await app.isVisible())
   await project.waitFor()
   await match(page, /On track for .* by month end/)
-  const bars = page.getByRole('list', { name: 'Cost per day' }).getByRole('listitem')
+  const bars = page.getByRole('group', { name: 'Cost per day' }).getByRole('button')
   assert.equal(await bars.count(), 31)
   await bars.first().click()
   await match(page, /^Tue, Dec 1 · \$/)

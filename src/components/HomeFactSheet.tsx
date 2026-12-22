@@ -88,7 +88,7 @@ export function HomeFactSheet({ fact, facts, areas, onSave, onClose, onDelete }:
         />
         <datalist id={listId}>
           {suggestions.map((a) => (
-            <option key={a} value={a} />
+            <option key={a}>{a}</option>
           ))}
         </datalist>
       </label>

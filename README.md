@@ -15,7 +15,7 @@ Run `npm run format` to fix formatting with the pinned version of Prettier.
 
 The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. It limits `AGENTS.md` to 12 KB and each reference doc line to 1,000 characters. Run the same checks locally with `npm run format:check`, `npx tsx scripts/check-docs.ts`, `npm run lint`, `npm test`, `npx tsc -b`, `npx tsx scripts/lambda-runtimes-check.ts`, then `npx tsc --noEmit -p amplify/tsconfig.json`.
 
-Oxlint checks correctness, suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
+Oxlint checks correctness (accessibility included), suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
 
 ## iPhone app
 
