@@ -6,7 +6,7 @@ Spec: `.scratch/agent-efficiency/spec.md`
 
 **Blocked by:** 02 (Smaller searches and code graph)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The changelog keeps its introduction, the current month and the previous month. Older months are in one file each under the docs folder, linked from the bottom
 - [x] October 2026 is moved now. November moves when the first January entry is added, and the changelog rule in `AGENTS.md` says who moves a month and when
@@ -18,3 +18,7 @@ Spec: `.scratch/agent-efficiency/spec.md`
 - [x] The rule in `AGENTS.md` asks for a feature entry only when a feature is added, removed or uses different connections or main files. A changed function, table, schedule or outside service still updates the diagram and the static picture
 - [x] `AGENTS.md` stays within its size limit
 - [x] The changelog has a "Behind the scenes" line, and the testing and deploy reference docs match the change where they mention it
+
+## Comments
+
+- 2026-12-22: Done in PR #142.

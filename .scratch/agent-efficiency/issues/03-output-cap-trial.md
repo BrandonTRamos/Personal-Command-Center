@@ -43,3 +43,5 @@ The script's counting isn't the spec's (40 sessions, 75%, 479 calls, over three 
 2. Compare with the table. Keep the setting only if mean output per session fell. Check the median too, since a few long sessions can move the mean. A rise in repeat reads or trips back to saved outputs means the preview is costing extra calls.
 3. The other tickets in this spec also cut output, so a fall may not be the cap's doing. Say so with the decision.
 4. Write the new totals and the decision here. If total output didn't fall, remove `bashOutputMaxChars` from `.claude/settings.json` and add a changelog line. Then tick the last boxes and close the ticket.
+
+**2026-12-22:** the setting ships in PR #142. This ticket stays open until the measurement above is done, at least seven days after that merge.

@@ -6,7 +6,7 @@ Spec: `.scratch/agent-efficiency/spec.md`
 
 **Blocked by:** 01 (One check command)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The check refuses a fixed hex color in a stylesheet or component unless it defines a color token. Icons, the web manifest and the launch screen's inline styles are exempt
 - [x] The message names the file, line and fix
@@ -14,5 +14,9 @@ Spec: `.scratch/agent-efficiency/spec.md`
 - [x] The rule is a pure module with tests beside it, and runs as part of `npm run check`
 - [x] Every existing case (about 53 lines outside the main stylesheet on 2026-12-22, plus the main stylesheet and components) uses a token with the same value in both themes, gets a new named token, or carries a reason
 - [x] Computed colors on the screens touched are compared before and after, in Light and Dark, and match
-- [ ] A deliberate fixed color fails the check, is quoted in the pull request and is then removed
+- [x] A deliberate fixed color fails the check, is quoted in the pull request and is then removed
 - [x] The changelog has a "Behind the scenes" line, and the testing and deploy reference docs match the change where they mention it
+
+## Comments
+
+- 2026-12-22: Done in PR #142.
