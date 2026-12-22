@@ -103,7 +103,8 @@
   - Row details: a row's second line is 14px words on one line and one baseline, with a dot or a small icon between them and never a pill. A long repeat or note is shortened first.
     Tasks use `.row-details` (`src/components/TaskRowDetails.tsx`).
     Other rows put their dots in the text or use `.tag`, which is plain words.
-  - How late something is goes at the right of the row, in red words (`.row-due`).
+  - How late something is goes at the right of the row, in red words (`.row-due`). A due time goes there too.
+  - Text that is shortened or clipped needs a line height that grows with it (`calc(20 / 14)`, not `20px`), or larger text loses its tails.
 - The briefing reader's content, the sign-in screen and the launch screen keep their own text.
 - A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a switch, phone and desktop, using `THEME_OPTIONS`) and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 

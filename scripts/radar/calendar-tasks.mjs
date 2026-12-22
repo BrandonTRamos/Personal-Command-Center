@@ -131,6 +131,13 @@ async function phoneTasks(page, radar) {
   await click(filters, 'All')
   const first = button(page, /^Reply to inbox/)
   const groceries = button(page, /^Order groceries/)
+  if (radar) {
+    // A due time stands at the right of its row, with the agent's note in the details.
+    assert.match(await groceries.innerText(), /Tonight/)
+    assert.doesNotMatch(await groceries.innerText(), /6 PM/)
+    const at = await page.getByText('6 PM', { exact: true }).boundingBox()
+    assert.ok(at.x + at.width > 340, '6 PM is at the right')
+  }
   await swipe(groceries, 0, -200)
   const movedFirst = async () => assert.ok((await groceries.boundingBox()).y < (await first.boundingBox()).y)
   await movedFirst()

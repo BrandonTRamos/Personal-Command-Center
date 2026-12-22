@@ -30,6 +30,8 @@ function waitingText(task: Task, now: Date, waiting: Props['waiting']) {
 export function TaskRowDetails({ task: t, now, text, waiting, notesMark }: Props) {
   const priority = priorityOf(t)
   const reminder = t.dueTime ? reminderLabel(t) : ''
+  // The bell says "at", so only a screen reader hears it.
+  const at = /^At (?=\d)/.test(reminder) && reminder.slice(3)
   const wait = waitingText(t, now, waiting)
   return (
     <span className="row-details">
@@ -49,8 +51,8 @@ export function TaskRowDetails({ task: t, now, text, waiting, notesMark }: Props
       {reminder && (
         <span className="row-details-icon">
           <BellIcon size={14} />
-          <span className="sr-only">Reminder: </span>
-          {reminder}
+          <span className="sr-only">Reminder: {at && 'At '}</span>
+          {at || reminder}
         </span>
       )}
       {text && (

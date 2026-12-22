@@ -69,6 +69,37 @@ function inspect({ kind, sizes, weights, root }) {
     return problems
   }
 
+  if (kind === 'cut') {
+    // Letters taller than the box that clips them lose their tops or tails.
+    const pen = document.createElement('canvas').getContext('2d')
+    return texts.flatMap((el) => {
+      const words = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+      if (!words) return []
+      const range = document.createRange()
+      range.selectNodeContents(words)
+      const line = range.getClientRects()[0]
+      if (!line) return []
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(el)
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`
+      const ink = pen.measureText(words.textContent.trim())
+      const baseline = line.bottom - ink.fontBoundingBoxDescent
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        const { overflowY, display } = getComputedStyle(n)
+        // Scrolling shows what a scroller hides.
+        if (/auto|scroll/.test(overflowY)) return []
+        if (overflowY === 'visible' || display === 'inline') continue
+        const box = n.getBoundingClientRect()
+        // Not a line of text: words for screen readers only, or a count drawn as a dot.
+        if (box.height < line.height / 2) return []
+        const top = box.top - (baseline - ink.actualBoundingBoxAscent)
+        const cut = Math.max(top, baseline + ink.actualBoundingBoxDescent - box.bottom)
+        // A line that is hidden whole was left out on purpose, after an ellipsis.
+        if (cut > 0.5 && cut < line.height / 2) return [`${name(el)} is cut off by ${cut.toFixed(1)}px`]
+      }
+      return []
+    })
+  }
+
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1
   const brush = canvas.getContext('2d', { willReadFrequently: true })
@@ -208,6 +239,9 @@ export const contrastProblems = (page, root) => read(page, 'contrast', root)
 
 /** Anything that makes the page scroll sideways or runs past its edge. */
 export const sidewaysProblems = (page, root) => read(page, 'sideways', root)
+
+/** Text whose tops or tails are cut off by a box too short for it. */
+export const cutProblems = (page, root) => read(page, 'cut', root)
 
 /** What's wrong with a phone page's header: where its title starts, the title's lines, and its buttons. */
 export const headerProblems = (page, top) =>
