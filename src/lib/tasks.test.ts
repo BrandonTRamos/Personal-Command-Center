@@ -18,7 +18,6 @@ import {
   matchesTaskFilter,
   movableOverdueTasks,
   restorableRescued,
-  detailNote,
   rowDue,
   sameTaskFilter,
   taskFilterChips,
@@ -374,19 +373,6 @@ describe('due times', () => {
     expect(due({ due: '2026-10-23' })).toEqual({ heard: 'Fri, Oct 23', shown: '' })
     expect(due({ due: '2026-10-26', dueTime: '09:00' })).toEqual({ heard: '', shown: 'Mon, Oct 26 · 9 AM' })
     expect(due({ note: '3 emails', due: '2026-10-22', dueTime: '18:00' })).toEqual({ heard: '', shown: '6 PM' })
-  })
-
-  it('only reads out a note that says no more than the time beside it', () => {
-    const row = (o: Partial<Task>) => [rowDue(task(o), now), detailNote(task(o), now)]
-    const tonight = { note: 'Tonight', due: '2026-10-22' }
-    expect(row({ ...tonight, dueTime: '18:00' })).toEqual([{ heard: 'Tonight', shown: '6 PM' }, ''])
-    // Without a time, on another day or once late, nothing else says it.
-    expect(row(tonight)).toEqual([null, 'Tonight'])
-    expect(row({ ...tonight, due: '2026-10-23', dueTime: '18:00' })).toEqual([{ heard: '', shown: '6 PM' }, 'Tonight'])
-    expect(detailNote(task({ ...tonight, dueTime: '08:00' }), now)).toBe('Tonight')
-    expect(detailNote(task({ note: '3 emails tonight', due: '2026-10-22', dueTime: '18:00' }), now)).toBe(
-      '3 emails tonight',
-    )
   })
 
   it('puts nothing at the right without a due date, or when a note stands for the day', () => {

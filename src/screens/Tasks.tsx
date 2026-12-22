@@ -18,7 +18,6 @@ import { useInView } from '../lib/useInView'
 import { useMoveToToday } from '../lib/useMoveToToday'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
-  detailNote,
   taskList,
   type TaskTab,
   matchesTaskFilter,
@@ -181,7 +180,7 @@ export function Tasks({
                     <TaskRowDetails
                       task={t}
                       now={now}
-                      text={dueAtRight(t) ? detailNote(t, now) : taskMeta(t, now)}
+                      text={dueAtRight(t) ? t.note : taskMeta(t, now)}
                       waiting="when"
                       notesMark
                     />
