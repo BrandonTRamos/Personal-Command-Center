@@ -52,7 +52,9 @@ function inspect({ kind, sizes, weights, root }) {
       return false
     }
     for (let n = area.querySelector('h1, h2') ?? area; n; n = n.parentElement) {
-      if (n.clientWidth && n.scrollWidth > n.clientWidth + 1) {
+      // A button may reach into the padding around it. What matters is the area that would scroll or cut it off.
+      const clips = n === document.body || getComputedStyle(n).overflowX !== 'visible'
+      if (clips && n.clientWidth && n.scrollWidth > n.clientWidth + 1) {
         problems.push(`${n.tagName.toLowerCase()}.${n.className} is ${n.scrollWidth}px wide in ${n.clientWidth}px`)
       }
     }
@@ -90,6 +92,72 @@ function inspect({ kind, sizes, weights, root }) {
       (el) => visible(el) && el.parentElement.querySelectorAll('button[aria-pressed]').length > 1,
     )
     return chosen.map((el) => ({ name: name(el), fill: rgba(getComputedStyle(el).backgroundColor).join() }))
+  }
+
+  if (kind === 'controls') {
+    // Every row of buttons where one is chosen, except days and months, which are squares in a calendar.
+    const rows = [...area.querySelectorAll('[role="group"]')].filter((el) => {
+      const words = el.getAttribute('aria-label') ?? ''
+      return (
+        visible(el) && !/\bdays?\b(?! view)|month/i.test(words) && el.querySelector(':scope > button[aria-pressed]')
+      )
+    })
+    return rows.map((el) => {
+      const buttons = [...el.querySelectorAll(':scope > button[aria-pressed]')]
+      const track = rgba(getComputedStyle(el).backgroundColor)
+      const look = (button) => {
+        const style = getComputedStyle(button)
+        const { height } = button.getBoundingClientRect()
+        const { fontSize, fontWeight, borderRadius } = style
+        return [Math.round(height) + 'px tall', borderRadius, fontSize, fontWeight, rgba(style.backgroundColor)].join(
+          ' ',
+        )
+      }
+      const small = buttons.flatMap((button) => {
+        button.scrollIntoView({ block: 'center', inline: 'center' })
+        const box = button.getBoundingClientRect()
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+        const missed = [
+          [0, -21.5],
+          [0, 21.5],
+          [-21.5, 0],
+          [21.5, 0],
+        ].some(([dx, dy]) => !button.contains(document.elementFromPoint(x + dx, y + dy)))
+        return missed && !button.disabled ? [`${name(button)} can't be pressed across 44px`] : []
+      })
+      return {
+        name: el.getAttribute('aria-label') ?? 'Appearance',
+        type: track[3] ? 'switch' : 'chips',
+        looks: [
+          track.join(),
+          ...new Set(buttons.map((b) => (b.ariaPressed === 'true' ? 'chosen ' : 'other ') + look(b))),
+        ]
+          .sort()
+          .join('; '),
+        small,
+      }
+    })
+  }
+
+  if (kind === 'details') {
+    return [...area.querySelectorAll('.row-details')].filter(visible).flatMap((line) => {
+      const problems = []
+      const parts = [...line.querySelectorAll('*')].filter((el) => ownText(el).trim() && visible(el))
+      const baselines = new Set()
+      for (const el of parts) {
+        const style = getComputedStyle(el)
+        if (parseFloat(style.fontSize) !== 14) problems.push(`${name(el)} is ${style.fontSize}`)
+        if (rgba(style.backgroundColor)[3] || parseFloat(style.borderTopWidth)) problems.push(`${name(el)} is a pill`)
+        const range = document.createRange()
+        range.selectNode([...el.childNodes].findLast((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim()))
+        baselines.add(Math.round(range.getClientRects()[0].bottom))
+      }
+      if (Math.max(...baselines) - Math.min(...baselines) > 1) {
+        problems.push(`“${line.textContent.slice(0, 40)}” sits on ${baselines.size} baselines`)
+      }
+      if (line.scrollWidth > line.clientWidth + 1) problems.push(`“${line.textContent.slice(0, 40)}” is cut off`)
+      return problems
+    })
   }
 
   const luminance = (color) => {
@@ -136,6 +204,12 @@ export const sidewaysProblems = (page, root) => read(page, 'sideways', root)
 
 /** The chosen view, chips and days on the page, each with its fill. */
 export const chosen = (page, root) => read(page, 'selected', root)
+
+/** Every switch and row of filter chips: its look, and any button that's hard to press. Days are left out. */
+export const controls = (page, root) => read(page, 'controls', root)
+
+/** Row details that aren't one line of 14px words on one baseline, or that have a pill. */
+export const detailProblems = (page, root) => read(page, 'details', root)
 
 /** Run with every text 25% larger, but not its spacing, icons or the window. */
 export async function withLargerText(page, run) {

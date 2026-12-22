@@ -1,3 +1,4 @@
+import { FilterChips } from '../components/FilterChips'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import './notes.css'
 import { flushSync } from 'react-dom'
@@ -192,20 +193,20 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         </form>
 
         {chips.length > 0 && (
-          <div className="segmented note-filters" role="group" aria-label="Filter notes">
-            {chips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={filter === chip.id}
-                onClick={() => setFilter(chip.id === 'all' || chip.id === filter ? 'all' : chip.id)}
-              >
-                {chip.highlight && filter !== chip.id && <span className="note-filter-dot" aria-hidden="true" />}
-                {chip.label}
-                <span className="note-filter-count">{chip.count}</span>
-              </button>
-            ))}
-          </div>
+          <FilterChips
+            label="Filter notes"
+            onPick={(id) => setFilter(id === filter ? 'all' : id)}
+            chips={chips.map((chip) => ({
+              id: chip.id,
+              label: (
+                <>
+                  {chip.highlight && filter !== chip.id && <span className="new-dot" aria-hidden="true" />}
+                  {chip.label} {chip.count}
+                </>
+              ),
+              on: filter === chip.id,
+            }))}
+          />
         )}
 
         {moved && (

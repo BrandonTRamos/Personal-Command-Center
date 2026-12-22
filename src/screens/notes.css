@@ -80,37 +80,6 @@
   opacity: 0.6;
 }
 
-/* Let a wide count or enlarged text scroll without clipping the last filter. */
-.segmented.note-filters {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 4px;
-  max-width: 520px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.segmented.note-filters button {
-  flex: 1;
-  position: relative;
-  gap: 4px;
-  height: 36px;
-  min-width: max-content;
-  white-space: nowrap;
-  padding: 0 4px;
-  font-size: var(--size-detail);
-}
-.note-filters button::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-.note-filter-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--badge);
-}
 .note-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -288,11 +257,8 @@ textarea.note-field {
   color: var(--text-2);
 }
 .note-new {
-  padding: 1px 7px;
-  border-radius: var(--radius-round);
-  background: color-mix(in srgb, var(--link) 12%, var(--card));
   color: var(--link);
-  font-size: var(--size-label);
+  font-size: var(--size-detail);
   font-weight: var(--weight-strong);
 }
 .note-findings-text {

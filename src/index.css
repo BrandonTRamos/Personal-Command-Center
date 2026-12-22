@@ -517,28 +517,13 @@ button.more-util-row:focus-visible {
   font-size: var(--size-detail);
   font-weight: var(--weight-strong);
 }
-.segmented.more-theme-seg {
+/* Between a label and the card's edge, so its parts need their own room. */
+.more-theme {
   flex-shrink: 0;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-inner);
 }
-.segmented.more-theme-seg button {
-  position: relative;
-  height: 28px;
+.view-switch.more-theme button {
   min-width: 44px;
-  padding: 0 9px;
-  border-radius: 7px;
-  font-size: var(--size-detail);
-}
-.segmented.more-theme-seg button::after {
-  content: '';
-  position: absolute;
-  inset: -8px 0;
-}
-.more-theme-seg button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
+  padding-inline: 5px;
 }
 .more-sync-status {
   display: inline-flex;
@@ -712,33 +697,9 @@ button.more-util-row:focus-visible {
 }
 .tag {
   align-self: flex-start;
-  font-size: var(--size-label);
+  font-size: var(--size-detail);
   font-weight: var(--weight-strong);
   color: var(--text-2);
-  background: var(--chip);
-  border-radius: var(--radius-inner);
-  padding: 4px 8px;
-}
-.tag.priority {
-  align-self: center;
-}
-.tag.priority.high {
-  color: var(--high);
-  background: var(--high-bg);
-}
-.tag.priority.low {
-  color: var(--text-muted);
-  background: transparent;
-  border: 1px solid var(--border);
-  padding: 3px 7px;
-}
-.category-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.category-tag svg {
-  flex-shrink: 0;
 }
 
 .task-search {
@@ -957,49 +918,74 @@ button.more-util-row:focus-visible {
 .task-row > .row-open {
   gap: 3px;
 }
-.task-row-details {
+
+/* A row's second line: 14px words on one baseline, with a dot or an icon between them, never a pill. */
+.row-details {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 10px;
-}
-.task-row-details .tag {
-  align-self: center;
-  padding: 2px 6px;
-}
-.task-row-details .tag.priority.low {
-  padding: 1px 5px;
-}
-.task-row-notes {
-  display: inline-flex;
-  color: var(--text-muted);
-}
-.tag.task-row-due {
-  flex-shrink: 0;
-  align-self: center;
-  max-width: 45%;
-  font-size: var(--size-label);
+  align-items: baseline;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
+  line-height: 20px;
   white-space: nowrap;
+}
+.row-details:empty {
+  display: none;
+}
+.row-details > span {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
-.tag.task-row-due[data-overdue='true'] {
+/* A long repeat rule or note gives way before the short words around it. */
+.row-details > .row-details-long {
+  flex-shrink: 4;
+}
+.row-details > .row-category {
+  flex: none;
+  max-width: 45%;
+}
+.row-details > .row-priority,
+.row-details > :last-child.row-details-icon {
+  flex: none;
+}
+.row-details > span + span:not(.row-details-icon)::before {
+  content: '·';
+  margin-inline: 6px;
+  color: var(--text-2);
+  font-weight: var(--weight-text);
+}
+.row-details > span + .row-details-icon {
+  margin-left: 8px;
+}
+.row-details-icon svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.row-priority[data-priority='high'] {
+  color: var(--high);
+  font-weight: var(--weight-bold);
+}
+/* How late, or when, at the right of a row. */
+.row-due {
+  flex-shrink: 0;
+  color: var(--text-2);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.row-due[data-overdue='true'] {
   color: var(--danger);
-  background: var(--danger-bg);
+  font-weight: var(--weight-strong);
 }
-.row-compact .task-row-due {
-  max-width: none;
-}
-
 .row-title {
   font-size: var(--size-row);
   font-weight: var(--weight-strong);
-}
-.row-meta {
-  font-size: var(--size-detail);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
 }
 .late-count {
   color: var(--danger);
@@ -1031,50 +1017,43 @@ button.more-util-row:focus-visible {
   min-width: 0;
 }
 
-.segmented {
+/* The one switch between views, periods and options (ViewSwitch.tsx). */
+.view-switch {
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  background: var(--selected-soft);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 0 2px;
   border-radius: var(--radius-control);
+  background: var(--selected-soft);
 }
-.segmented.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.segmented button {
+/* 44px to press. The clear border shows the track around the 38px part that's filled, with 10px corners. */
+.view-switch button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 44px;
-  border: none;
-  border-radius: var(--radius-inner);
-  background: transparent;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: solid transparent;
+  border-width: 3px 1px;
+  border-radius: calc(var(--radius-inner) + 1px) / calc(var(--radius-inner) + 3px);
+  background: none padding-box;
   color: var(--text-2);
+  font: inherit;
   font-size: var(--size-detail);
   font-weight: var(--weight-strong);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
-.segmented button[aria-pressed='true'] {
-  background: var(--selected);
+.view-switch button[aria-pressed='true'] {
+  background-color: var(--selected);
   color: var(--on-selected);
 }
-.task-tabs button {
-  gap: 5px;
-  padding: 0 4px;
-  white-space: nowrap;
-}
-.seg-count {
-  font-size: var(--size-label);
-  font-weight: var(--weight-strong);
-  color: inherit;
-  font-variant-numeric: tabular-nums;
-}
 
-/* Horizontal filter chip strips shared by Tasks, Briefings, and House. */
-.task-filters,
-.bf-cats,
-.house-filters {
+/* The one strip of filter chips (FilterChips.tsx). It bleeds to the phone's edges. */
+.chips {
   flex: none;
   display: flex;
   align-items: center;
@@ -1082,56 +1061,54 @@ button.more-util-row:focus-visible {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  margin: -6px -20px;
-  padding: 6px 20px;
+  margin: -6px -18px;
+  padding: 6px 18px;
 }
-.task-filters::-webkit-scrollbar,
-.bf-cats::-webkit-scrollbar,
-.house-filters::-webkit-scrollbar,
-.cal-filters::-webkit-scrollbar {
+.chips::-webkit-scrollbar {
   display: none;
 }
-.task-filter,
-.bf-cat,
-.house-filter {
+.chip {
   position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 44px;
-  height: 32px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-round);
   background: var(--card);
-  color: var(--text-2);
+  color: var(--text);
+  font: inherit;
   font-size: var(--size-detail);
   font-weight: var(--weight-strong);
   line-height: 1;
   white-space: nowrap;
 }
-.task-filter::after,
-.bf-cat::after,
-.house-filter::after {
+.chip::after {
   content: '';
   position: absolute;
-  inset: -6px 0;
+  inset: -5px -1px;
 }
-.task-filter:active,
-.bf-cat:active,
-.house-filter:active {
+.chip:active {
   opacity: 0.6;
 }
 /* Unselected, High stays an amber word. Selected, it's like any other chip. */
-.task-filter[data-tone='high'] {
+.chip[data-tone='high'] {
   color: var(--high);
 }
-.task-filter[aria-pressed='true'],
-.bf-cat[aria-pressed='true'],
-.house-filter[aria-pressed='true'] {
+.chip[aria-pressed='true'] {
   border-color: transparent;
   background: var(--selected);
   color: var(--on-selected);
+}
+@media (min-width: 900px) {
+  .chips {
+    margin-inline: -4px 0;
+    padding-inline: 4px;
+  }
 }
 .task-filter-empty .link,
 .note-filter-empty .link {
@@ -1903,18 +1880,7 @@ textarea.field {
   font-size: var(--size-detail);
   color: var(--text-2);
 }
-.bf-cats {
-  margin: -7px -18px;
-  padding: 7px 18px;
-}
-.bf-cat::after {
-  inset: -8px -1px;
-}
-.bf-cat {
-  gap: 5px;
-  padding: 0 11px;
-}
-.bf-tab-dot,
+.new-dot,
 .bf-dot {
   display: inline-block;
   width: 7px;
@@ -2222,45 +2188,6 @@ textarea.field {
 .repeat-skip {
   align-self: flex-start;
   margin: -6px 0 0 -8px;
-}
-.repeat-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  font-size: var(--size-label);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
-}
-.repeat-tag svg,
-.repeat-mark svg {
-  flex-shrink: 0;
-}
-.follow-up-tag[data-due='true'] {
-  color: var(--text);
-}
-.row-compact .follow-up-tag {
-  flex-shrink: 0;
-}
-.waiting-tag {
-  align-items: flex-start;
-  white-space: normal;
-  text-align: left;
-}
-.waiting-tag svg {
-  margin-top: 2px;
-}
-.row-time {
-  flex-shrink: 0;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-.repeat-mark {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--text-2);
 }
 .repeat-field {
   display: flex;
@@ -2598,7 +2525,7 @@ textarea.field {
     transform: translateY(100%);
   }
 }
-.swipe-content:has(.row-open:active, .task-row-due:active) {
+.swipe-content:has(.row-open:active, .row-due:active) {
   background: color-mix(in srgb, var(--card), var(--text) 5%);
 }
 .bf-row:active,
@@ -2751,45 +2678,10 @@ textarea.field {
 }
 
 .cal-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
   margin: -2px 0 0;
   padding: 6px 12px;
 }
-.cal-filter {
-  min-width: 44px;
-  justify-content: center;
-  position: relative;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-round);
-  background: var(--card);
-  color: var(--text-2);
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  line-height: 1;
-  white-space: nowrap;
-}
-.cal-filter::after {
-  content: '';
-  position: absolute;
-  inset: -7px 0;
-}
-.cal-filter[aria-pressed='true'] {
-  background: var(--selected);
-  border-color: var(--selected);
-  color: var(--on-selected);
-}
-.cal-filter[aria-pressed='true'] .cal-filter-dot {
+.chip[aria-pressed='true'] .cal-filter-dot {
   outline: 1px solid var(--on-selected);
 }
 .cal-filter-dot {
@@ -3460,6 +3352,7 @@ textarea.field {
 }
 .moving-selection {
   position: absolute;
+  border: 0 solid transparent;
   top: 0;
   left: 0;
   pointer-events: none;

@@ -1,3 +1,4 @@
+import { FilterChips } from '../components/FilterChips'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { groupBy } from '../lib/lists'
 import { DaySwipe } from '../components/DaySwipe'
@@ -279,31 +280,35 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
             })}
           </div>
 
-          <div className="cal-filters" role="group" aria-label="Filter by calendar">
-            <button
-              type="button"
-              className="cal-filter"
-              aria-pressed={calendarFilter === null}
-              onClick={() => setCalendarFilter(null)}
-            >
-              {calendarFilter === null && total > 0 ? `All · ${total}` : 'All'}
-            </button>
-            {CALENDAR_NAMES.map((name) => {
-              const active = calendarFilter === name
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  className="cal-filter"
-                  aria-pressed={active}
-                  onClick={() => setCalendarFilter(active ? null : name)}
-                >
-                  <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
-                  <span>{active ? `${name} · ${dayEvents.length}` : name}</span>
-                </button>
-              )
-            })}
-          </div>
+          <FilterChips
+            label="Filter by calendar"
+            onPick={(id) => setCalendarFilter(id === 'all' || id === calendarFilter ? null : id)}
+            className="cal-filters"
+            chips={[
+              {
+                id: 'all',
+                label: calendarFilter === null && total > 0 ? `All · ${total}` : 'All',
+                on: calendarFilter === null,
+              },
+              ...CALENDAR_NAMES.map((name) => {
+                const on = calendarFilter === name
+                return {
+                  id: name,
+                  label: (
+                    <>
+                      <span
+                        className="cal-filter-dot"
+                        style={{ background: CALENDAR_COLORS[name] }}
+                        aria-hidden="true"
+                      />
+                      <span>{on ? `${name} · ${dayEvents.length}` : name}</span>
+                    </>
+                  ),
+                  on,
+                }
+              }),
+            ]}
+          />
 
           {hiddenByFilter && (
             <div className="cal-filter-empty" role="status">

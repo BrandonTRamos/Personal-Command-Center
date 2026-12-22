@@ -110,8 +110,9 @@
 - Task checklist (open tasks due that day, including late ones when viewing today, plus waiting tasks whose follow-up day it is, tagged "Follow up"; their left swipe moves the follow-up a day).
   - Phone and desktop share `tasksOn` in `src/lib/dayView.ts`; other days show only that day's tasks.
   - On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes.
-  - Desktop rows have the title, one line of labels, and how late or what time on the right, with buttons for notes and for moving the task a day.
+  - Rows have the title and the same line of details as Tasks (`src/components/TaskRowDetails.tsx`). On the phone it includes the agent's note and a mark for notes, which open with the task.
+  - Desktop rows also have how late or what time on the right, with buttons for notes and for moving the task a day.
   - A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
-- Late tasks on Today show how late they are in the same red pill as the phone's Tasks tab (`src/components/TaskDueTag.tsx`, shared on phone and desktop).
+- Late tasks on Today show how late they are in the same red words as the phone's Tasks tab (`src/components/TaskDueTag.tsx`, shared on phone and desktop).
   - It replaces the separate time label, shows even for agent tasks with a note, and reads out the full due date and time.
-  - Tapping the pill opens the task.
+  - Tapping the words opens the task.

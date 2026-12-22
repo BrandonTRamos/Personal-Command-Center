@@ -138,7 +138,7 @@ const FEATURES = [
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
       'Desktop task progress is in the Tasks card\'s last row. dayProgress pairs the sorted open queue and its late count with loaded completions dated on the shown day. No history request is needed.',
-      'Late means the same on Today and Tasks (isOverdue): due before today, or past its time today, and neither done nor waiting. Late tasks show a red pill such as "2 days late" or "since 8 AM" (lateLabel), read out with the full due date; tap it to open the task. High priority is an amber label.',
+      'Late means the same on Today and Tasks (isOverdue): due before today, or past its time today, and neither done nor waiting. Late tasks say "2 days late" or "since 8 AM" in red words at the right (lateLabel), read out with the full due date; tap them to open the task. High priority is an amber word.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
     ],
@@ -509,7 +509,7 @@ const FEATURES = [
   },
   {
     id: 'categories-notes', area: 'Tasks', name: 'Categories & notes',
-    what: 'One free-form category per task, and a Notes field with a pop-up notes button.',
+    what: 'One free-form category per task, and a Notes field. Desktop Today has a pop-up notes button. Phone rows mark tasks that have notes.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>appsync'],
     flow: ['Categories are matched to an existing spelling, the same way in the app and in add_task.'],
     files: ['src/components/CategoryField.tsx', 'src/components/TaskNotes.tsx', 'src/lib/tasks.ts'],

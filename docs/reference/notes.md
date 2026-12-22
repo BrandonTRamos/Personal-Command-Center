@@ -4,7 +4,7 @@
 
 - Notes newest first, in two card shapes (`layoutNotes` in `src/lib/notes.ts`, pure, tested; it keeps the order exactly, grouping each run of short notes between Dossiers into one compact row).
   - A **Research Dossier** (`.note-dossier`, tinted when it has findings) is a note with findings, or one over 220 characters or with 4 or more line breaks (`isDossierNote`):
-    - a head row with the bold title and, while unseen, a "New findings" / "New answer" pill (`newResearch`'s kind; beside the findings line on an untitled note),
+    - a head row with the bold title and, while unseen, "New findings" / "New answer" in green words (`newResearch`'s kind; beside the findings line on an untitled note),
     - the text with line breaks kept and links clickable (with findings: first 4 lines in secondary ink; else 8 lines in the main ink),
     - the findings box ("✦ agent · when · 1 follow-up", `findingsMeta` + `followUpCount`, findings cut to 5 lines),
     - the latest follow-up (question 2 lines, answer 3),
@@ -19,7 +19,7 @@
   - Header: "5 notes · 1 research ready" (`notesSummary` in `src/lib/notes.ts`: the unseen findings and answers from `newResearch`, "1 answer ready" when the one new thing is an answer, else "· 2 researching" for notes still waiting on research) and a + button. On the phone, Search sits before +
 - Quick capture (`.note-capture`, directly under the header on phone and desktop): a one-line "Jot a note or question…" box, a one-tap Research button (`aria-pressed`, check mark while on) and a + labelled Add that shows once something is typed.
   - Enter or Add checks it with `checkNote`, adds it through `api.add({ text, research })` with no title, clears the box, turns Research back off and keeps focus in the box for the next one, and goes back to All when the status chip that's on wouldn't show the new note (`filterForNewNote` in `src/lib/notes.ts`; a note added through +'s sheet does the same). + still opens the full sheet for a title or a longer note
-- Status filters (`.segmented.note-filters`) sit under quick capture on both layouts.
+- Status filters (the shared chips, `src/components/FilterChips.tsx`) sit under quick capture on both layouts.
   They show counts, allow one selection and scroll sideways.
   See `BUCKETS`, `noteBucket`, `noteFilterChips` and `matchesNoteFilter` in `src/lib/notes.ts` for labels and membership.
   - No strip while every note sits in one bucket.

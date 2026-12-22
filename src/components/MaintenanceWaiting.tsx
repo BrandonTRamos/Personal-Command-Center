@@ -1,3 +1,5 @@
+import { WAITING_OPTIONS } from './waitingOptions'
+import { ViewSwitch } from './ViewSwitch'
 import { useState } from 'react'
 import type { Task, Waiting } from '../data/types'
 import { isBooked } from '../lib/booking'
@@ -52,27 +54,16 @@ export function MaintenanceWaiting({ task, disabled, onWait }: Props) {
           )}
           <div className="field-label">
             Status
-            <div className="segmented" role="group" aria-label="Waiting status">
-              <button
-                type="button"
-                disabled={disabled}
-                aria-pressed={!waiting && !editing}
-                onClick={() => {
-                  if (waiting) void onWait(null)
-                  setEditing(false)
-                }}
-              >
-                Open
-              </button>
-              <button
-                type="button"
-                disabled={disabled}
-                aria-pressed={waiting || editing}
-                onClick={() => setEditing(true)}
-              >
-                Waiting on someone
-              </button>
-            </div>
+            <ViewSwitch
+              label="Waiting status"
+              disabled={disabled}
+              options={WAITING_OPTIONS}
+              value={waiting || editing ? 'waiting' : 'open'}
+              onChange={(next) => {
+                if (next === 'open' && waiting) void onWait(null)
+                setEditing(next === 'waiting')
+              }}
+            />
           </div>
           {editing && (
             <div className="maintenance-waiting-form">

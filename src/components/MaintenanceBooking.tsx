@@ -1,3 +1,4 @@
+import { ViewSwitch } from './ViewSwitch'
 import { useId, useState } from 'react'
 import type { Task, Vendor } from '../data/types'
 import {
@@ -188,13 +189,12 @@ export function MaintenanceBooking({ task, vendors, today, disabled, onBook }: P
           </label>
           <div className="field-label">
             Booker
-            <div className="segmented maintenance-who" role="group" aria-label="Booker">
-              {BOOKERS.map((b) => (
-                <button key={b} type="button" aria-pressed={booker === b} onClick={() => setBooker(b)}>
-                  {bookerLabel(b)}
-                </button>
-              ))}
-            </div>
+            <ViewSwitch
+              label="Booker"
+              options={BOOKERS.map((b) => ({ value: b, label: bookerLabel(b) }))}
+              value={booker}
+              onChange={setBooker}
+            />
           </div>
           {problem && (
             <p className="maintenance-validation" role="alert">

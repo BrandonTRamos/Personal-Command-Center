@@ -1,3 +1,4 @@
+import { ViewSwitch } from './ViewSwitch'
 import { useRef, useState, type SubmitEvent } from 'react'
 import './settings.css'
 import { REMINDER_OPTIONS, type NotifySettings } from '../../amplify/functions/notify/plan'
@@ -35,13 +36,7 @@ function AppearanceSection() {
   return (
     <section className="settings-section" aria-label="Appearance">
       <h3>Appearance</h3>
-      <div className="segmented three" role="group" aria-label="Appearance">
-        {THEME_OPTIONS.map((o) => (
-          <button key={o.value} type="button" aria-pressed={pref === o.value} onClick={() => setThemePref(o.value)}>
-            {o.label}
-          </button>
-        ))}
-      </div>
+      <ViewSwitch label="Appearance" options={THEME_OPTIONS} value={pref} onChange={setThemePref} />
     </section>
   )
 }

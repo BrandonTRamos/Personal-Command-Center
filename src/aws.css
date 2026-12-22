@@ -264,13 +264,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--size-label);
+  font-size: var(--size-detail);
   font-weight: var(--weight-strong);
-}
-.aws-state {
-  padding: 3px 8px;
-  border-radius: var(--radius-round);
-  background: var(--chip);
 }
 .aws-dot {
   width: 8px;
@@ -285,7 +280,6 @@
   background: var(--danger);
 }
 .aws-state[data-tone='bad'] {
-  background: var(--danger-bg);
   color: var(--danger);
 }
 .aws-health[data-tone='bad'],
@@ -321,10 +315,6 @@
   font-weight: var(--weight-text);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-.aws-instance .aws-state {
-  padding: 0;
-  background: transparent;
 }
 .aws-instance .aws-state .aws-dot,
 .aws-instance-open {
@@ -479,22 +469,6 @@
 
 /* ---------- Costs ---------- */
 
-.aws-section .segmented {
-  padding: 3px;
-}
-.aws-section .segmented button {
-  position: relative;
-  min-height: 30px;
-  height: auto;
-  padding: 4px;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-}
-.aws-section .segmented button::after {
-  content: '';
-  position: absolute;
-  inset: -7px 0;
-}
 .aws-total {
   padding: 10px 0;
 }

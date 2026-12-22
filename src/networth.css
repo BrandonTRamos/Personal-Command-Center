@@ -89,35 +89,8 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.nw-periods-mini {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
+.nw-periods {
   margin-top: 10px;
-  border-radius: var(--radius-control);
-  background: var(--selected-soft);
-}
-.nw-periods-mini button {
-  position: relative;
-  flex: 1;
-  min-height: 30px;
-  border: none;
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  cursor: pointer;
-}
-.nw-periods-mini button::after {
-  content: '';
-  position: absolute;
-  inset: -7px 0;
-}
-.nw-periods-mini button[aria-pressed='true'] {
-  background: var(--selected);
-  color: var(--on-selected);
 }
 .nw-totals {
   display: grid;

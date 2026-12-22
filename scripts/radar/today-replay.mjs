@@ -103,10 +103,16 @@ async function briefActions(page, phone, current) {
 
 async function day(page, phone, current) {
   const tasks = region(page, phone ? 'Tasks today' : 'Tasks')
-  await button(tasks, 'Notes: Order groceries').click()
-  const notes = dialog(page, 'Notes: Order groceries')
-  assert.equal(await notes.getByRole('link').getAttribute('href'), 'https://example.com/groceries')
-  await button(notes, 'Close').click()
+  if (phone && current) {
+    // The phone's row marks its notes, and they open with the task.
+    assert.match(await button(tasks, /^Order groceries/).innerText(), /Has notes/)
+    assert.equal(await button(tasks, /^Notes: /).count(), 0)
+  } else {
+    await button(tasks, 'Notes: Order groceries').click()
+    const notes = dialog(page, 'Notes: Order groceries')
+    assert.equal(await notes.getByRole('link').getAttribute('href'), 'https://example.com/groceries')
+    await button(notes, 'Close').click()
+  }
   const groceries = button(tasks, /^Order groceries/)
   const fence = button(tasks, /^Get quote for fence repair/)
   if (phone) {

@@ -1,20 +1,13 @@
 import type { Priority } from '../data/types'
 import { PRIORITIES } from '../lib/tasks'
+import { ViewSwitch } from './ViewSwitch'
 
 type Props = {
   value: Priority
   onChange: (value: Priority) => void
 }
 
-/** Low / Normal / High segmented control. */
+/** Low / Normal / High switch. */
 export function PriorityPicker({ value, onChange }: Props) {
-  return (
-    <div className="segmented three" role="group" aria-label="Priority">
-      {PRIORITIES.map((p) => (
-        <button key={p.value} type="button" aria-pressed={value === p.value} onClick={() => onChange(p.value)}>
-          {p.label}
-        </button>
-      ))}
-    </div>
-  )
+  return <ViewSwitch label="Priority" options={PRIORITIES} value={value} onChange={onChange} />
 }

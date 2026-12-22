@@ -1,4 +1,4 @@
-/* Radar destination headers and segments, shared only by House and Orders. */
+/* Radar destination headers, shared only by House and Orders. */
 .destination-back,
 .destination-header {
   display: flex;
@@ -36,25 +36,6 @@
   color: var(--on-ink);
   box-shadow: var(--action-shadow);
 }
-.destination-tabs.segmented {
-  gap: 2px;
-  padding: 4px;
-}
-.destination-tabs button {
-  position: relative;
-  min-width: 0;
-  padding: 0 2px;
-  min-height: 35px;
-  height: auto;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  overflow-wrap: anywhere;
-}
-.destination-tabs button::after {
-  content: '';
-  position: absolute;
-  inset: -5px 0;
-}
 @media (min-width: 900px) {
   .destination-header {
     margin-bottom: 20px;
@@ -66,8 +47,5 @@
   .destination-header p {
     font-size: var(--size-detail);
     margin-top: 6px;
-  }
-  .destination-tabs button {
-    font-size: var(--size-detail);
   }
 }

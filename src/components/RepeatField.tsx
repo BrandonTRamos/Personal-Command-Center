@@ -1,3 +1,4 @@
+import { ViewSwitch } from './ViewSwitch'
 import { memo } from 'react'
 import { fromISODate, monthDay, weekdayShort } from '../lib/dates'
 import {
@@ -252,14 +253,15 @@ export const RepeatField = memo(function RepeatField({ id, state, onChange, anch
 
       {state.choice !== 'never' && (
         <>
-          <div className="segmented" role="group" aria-label="Count from">
-            <button type="button" aria-pressed={state.from === 'due'} onClick={() => set({ from: 'due' })}>
-              On a schedule
-            </button>
-            <button type="button" aria-pressed={state.from === 'done'} onClick={() => set({ from: 'done' })}>
-              After completing
-            </button>
-          </div>
+          <ViewSwitch
+            label="Count from"
+            options={[
+              { value: 'due', label: 'On a schedule' },
+              { value: 'done', label: 'After completing' },
+            ]}
+            value={state.from}
+            onChange={(from) => set({ from })}
+          />
           {!check.ok ? (
             <p className="repeat-preview" data-error="true" role="alert">
               {check.error}

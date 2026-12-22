@@ -13,3 +13,14 @@ export function TaskCounts({ open, late, waiting }: { open: number; late: number
     </>
   )
 }
+
+/** The dot on Waiting when someone is due a follow-up, read out with how many. */
+export function FollowUpDot({ count }: { count: number }) {
+  if (!count) return null
+  return (
+    <>
+      <span className="new-dot" aria-hidden="true" />
+      <span className="sr-only">, {count} to follow up</span>
+    </>
+  )
+}
