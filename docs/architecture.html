@@ -537,7 +537,7 @@ const FEATURES = [
   // Calendar
   {
     id: 'calendar', area: 'Calendar', name: 'Calendar & sync status',
-    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week from 7 AM to 7 PM, opened near now, with trips and overnight events as bars on top, and the selected event and calendar filters in a separate panel. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
+    what: 'Radar pairs a 24-hour phone timeline with a pinned day strip, sync pill, calendar filters, Join links, merged events, free gaps and Back to now. Desktop shows the week from 7 AM to 7 PM, opened near now, with trips and overnight events as bars on top and the tasks due each day under them. Calendar switches are in the header, a click on an event opens its details, and a click on a day\'s tasks opens Today on that day. Events are coloured by calendar (work Outlook events as Work), with the "Synced with Google and Outlook" status and a Sync now button.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync', 'appsync>calendarSync'],
     flow: [
       'calendar-sync reads all owned or editable calendars with the refresh token and maps them to Work / Family / Personal, plus every subscribed holiday calendar as Holidays and contacts\' birthdays (birthday events on the primary calendar, or the older Birthdays calendar) as Birthdays.',
@@ -552,7 +552,7 @@ const FEATURES = [
       'Copy in the event details copies the displayed notes to the browser clipboard as plain text, including line breaks.',
       'Read-only: nothing is written back to Google or Outlook.',
     ],
-    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/lib/weekLayout.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
+    files: ['amplify/functions/calendar-sync/google.ts', 'amplify/functions/calendar-sync/outlook.ts', 'src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/calendars.ts', 'src/components/SyncStatus.tsx', 'src/screens/Calendar.tsx', 'src/lib/timeline.ts', 'src/lib/weekLayout.ts', 'src/lib/weekTasks.ts', 'src/desktop/CalendarDesktop.tsx', 'src/components/EventDetails.tsx'],
   },
   {
     id: 'merge-events', area: 'Calendar', name: 'Same event, several calendars',
@@ -560,6 +560,7 @@ const FEATURES = [
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'In the app: mergeEvents joins events on the same day from different calendars that start together with similar titles, or that an EventLink row says are the same. Title from Work, then Personal, then Family.',
+      'For a trip or other bar on the desktop week, "Same as…" offers events from any of its days and applies the choice to all of them (mergeChoices and sameRules).',
       'The two buttons save an EventLink row (per pair of series, so repeats follow; each holiday and contacts\' birthday is its own series, kept from year to year; holidays are keyed by calendar and title) through AppSync; the stored events are never changed.',
     ],
     files: ['src/lib/mergeEvents.ts', 'src/lib/useEventLinks.ts', 'src/components/EventMerge.tsx', 'src/lib/calendars.ts'],

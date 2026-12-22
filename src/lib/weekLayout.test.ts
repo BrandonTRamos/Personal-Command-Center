@@ -101,7 +101,7 @@ describe('layoutWeek', () => {
     expect(blocks).toEqual([])
     expect(shape(list)).toEqual([{ title: 'Harbor', from: 3, days: 3, lane: 0, time: 'Thu 10 PM – Sat 3 AM' }])
     expect(bars[0].event.copies?.map((c) => c.calendar)).toEqual(['Work', 'Family'])
-    expect(bars[0].ids).toHaveLength(3)
+    expect(bars[0].parts).toHaveLength(3)
 
     // The copy that shares a day may come after the first day.
     const later = events(

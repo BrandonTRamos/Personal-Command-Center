@@ -1,4 +1,4 @@
-// The desktop week opens in the daytime, with trips and overnight events as bars above the hours.
+// The desktop week: opening hours, bars, tasks due each day, calendar switches and event details.
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { withDemo } from './demo.mjs'
@@ -62,16 +62,19 @@ async function daytime(open) {
       // Only a new week moves the grid: not picking events, calendar switches or a passing minute.
       await scroller.evaluate((el) => (el.scrollTop = 40))
       await button(week, /^Camping trip/).click()
-      await page.getByRole('region', { name: 'Event details' }).getByText('Camping trip').waitFor()
-      const personal = page.getByRole('checkbox', { name: /^Personal/ })
+      const details = page.getByRole('dialog', { name: 'Camping trip' })
+      await details.getByText('Personal calendar').waitFor()
+      await page.screenshot({ path: `${output}/${engine}-${width}-${theme}-details.png` })
+      await button(details, 'Close').click()
+      const personal = page.getByRole('checkbox', { name: 'Personal' })
       await personal.uncheck()
       assert.equal(await button(week, /^Camping trip/).count(), 0)
       await personal.check()
       await page.clock.setFixedTime(new Date('2026-12-11T13:20:00-05:00'))
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
       assert.equal(await scrolled(scroller), 40)
-      await button(week, 'Next week').click()
-      await button(week, 'Previous week').click()
+      await button(page, 'Next week').click()
+      await button(page, 'Previous week').click()
       assert.notEqual(await scrolled(scroller), 40)
 
       // Keyboard focus never leaves an event under the pinned bars.
@@ -125,7 +128,8 @@ async function lateArrivals(open) {
   assert.ok((await visit.boundingBox()).x < head.x, 'a trip from last week starts at Monday')
   const last = button(week, /^Day event 4/)
   await last.click()
-  await page.getByRole('region', { name: 'Event details' }).getByText('Day event 4').waitFor()
+  await page.getByRole('dialog', { name: 'Day event 4' }).waitFor()
+  await page.keyboard.press('Escape')
   const pinned = await week.locator('.wk-top').boundingBox()
   assert.ok(pinned.height < (await scroller.boundingBox()).height / 2, 'crowded bars leave room for the hours')
   await page.screenshot({ path: `${output}/${engine}-crowded.png` })
@@ -133,7 +137,93 @@ async function lateArrivals(open) {
   console.log('late arrivals and a crowded week')
 }
 
+// Demo: 3 due and 2 late today (Friday), and an earlier task still open on its own day.
+async function tasksRow(open) {
+  for (const width of [1440, 1000]) {
+    for (const theme of ['light', 'dark']) {
+      const { page, week } = await openWeek(open, { width, theme })
+      const main = page.getByRole('main')
+      const row = button(week, /Show tasks for/)
+      const read = () => row.evaluateAll((els) => els.map((el) => el.textContent))
+      const counts = await read()
+      const friday = button(week, /^3 due · 2 late Show tasks for Friday, December 11$/)
+      assert.equal(await friday.count(), 1)
+      assert.equal(counts.filter((text) => /late/.test(text)).length, 1, 'only today counts late tasks')
+      const danger = await friday.locator('strong').evaluate((el) => {
+        const probe = el.appendChild(document.createElement('i'))
+        probe.style.color = 'var(--danger)'
+        const colors = [getComputedStyle(el).color, getComputedStyle(probe).color]
+        probe.remove()
+        return colors
+      })
+      assert.equal(danger[0], danger[1])
+
+      const targets = [
+        ...(await row.all()),
+        ...(await page.getByRole('group', { name: 'Calendars' }).locator('label').all()),
+        ...(await main.locator('.dt-toolbar button').all()),
+      ]
+      for (const target of targets) {
+        const box = await target.boundingBox()
+        assert.ok(box.width >= 44 && box.height >= 44, JSON.stringify(box))
+      }
+      const card = await week.boundingBox()
+      const frame = await main.evaluate((el) => el.clientWidth - 82)
+      assert.ok(Math.abs(card.width - frame) < 2, 'the week fills the page')
+
+      // Switches are independent of each other and of the tasks.
+      const boxes = page.getByRole('group', { name: 'Calendars' }).getByRole('checkbox')
+      assert.equal(await boxes.count(), 5)
+      for (const box of await boxes.all()) await box.uncheck()
+      assert.equal(await week.locator('.ad-pill, .ev').count(), 0)
+      assert.deepEqual(await read(), counts)
+      await page.getByRole('checkbox', { name: 'Work' }).check()
+      assert.ok((await button(week, /^Standup/).count()) === 5 && (await button(week, /^Camping/).count()) === 0)
+
+      // By keyboard: details open, close with Escape and give focus back. Then a day's tasks open on Today.
+      const standup = button(week, /^Standup/).nth(1)
+      await standup.press('Enter')
+      await page.getByRole('dialog', { name: 'Standup' }).waitFor()
+      await page.keyboard.press('Escape')
+      assert.ok(await standup.evaluate((el) => el === document.activeElement), 'focus returns to the event')
+      assert.equal(await week.getByRole('group', { name: 'Tuesday, December 8' }).count(), 1)
+      const saturday = button(week, /Show tasks for Saturday, December 12/)
+      const due = parseInt(await saturday.textContent())
+      await saturday.press('Enter')
+      await main.getByRole('heading', { name: /^Tomorrow/ }).waitFor()
+      assert.equal(await main.getByRole('region', { name: 'Tasks' }).getByRole('checkbox').count(), due)
+      await button(page.getByRole('navigation', { name: 'Main' }), 'Calendar').click()
+      await friday.click()
+      await main.getByRole('heading', { name: 'Today', level: 2 }).waitFor()
+      await page.close()
+      console.log(width, theme, 'tasks, switches and keyboard')
+    }
+  }
+}
+
+// "Same as…" on a trip offers events from any of its days, naming the day, and "Not the same event" undoes it.
+async function mergeTrip(open) {
+  const { page, week } = await openWeek(open, { width: 1440, theme: 'light' })
+  const trip = button(week, /^Camping trip/)
+  await trip.click()
+  const details = page.getByRole('dialog')
+  await button(details, 'Same as…').click()
+  await page.screenshot({ path: `${output}/${engine}-same-as.png` })
+  await button(details, /^Fri 4 PM\s*Early daycare pickup$/).click()
+  assert.equal(await details.count(), 0)
+  assert.equal(await button(week, /^Early daycare pickup/).count(), 0)
+  assert.equal(await trip.count(), 1)
+  await trip.click()
+  await details.getByText('Personal + Family').waitFor()
+  await button(details, 'Not the same event').click()
+  assert.equal(await button(week, /^Early daycare pickup/).count(), 1)
+  await page.close()
+  console.log('merging a trip')
+}
+
 await withDemo('current', async (open) => {
   await daytime(open)
+  await tasksRow(open)
+  await mergeTrip(open)
   await lateArrivals(open)
 })

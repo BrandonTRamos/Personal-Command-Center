@@ -58,16 +58,6 @@
 .dt-day .link {
   margin-left: auto;
 }
-.dt-split {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 24px;
-  align-items: stretch;
-}
-.dt-split > aside {
-  align-self: start;
-}
 
 .pill {
   height: 44px;
@@ -200,7 +190,7 @@
   color: var(--text);
   text-align: left;
 }
-button.ev:not([aria-pressed='true']):hover {
+button.ev:hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
 }
 .ev.plain {
@@ -232,49 +222,40 @@ button.ev:not([aria-pressed='true']):hover {
   line-height: 1.25;
   color: var(--text-2);
 }
-.ev[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.ev[aria-pressed='true'] .ev-meta {
-  color: var(--on-ink-2);
-}
 
 /* ---------- Week grid ---------- */
 
+.dt-calendar {
+  min-height: 0;
+}
 .dt-calendar .dt-head {
   justify-content: start;
-  align-items: baseline;
-  gap: 19px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
 .dt-calendar .title {
   font-size: 38px;
 }
-.dt-calendar .side-label,
-.wk h2 {
-  color: var(--text);
-  font-size: 20px;
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  text-transform: none;
+.wk-calendars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-left: auto;
 }
-.wk h2 {
-  margin-right: auto;
-}
-.wk .dt-toolbar {
-  margin-bottom: 10px;
-}
-.wk .pill {
-  border: none;
-  color: var(--link);
-  padding: 0 8px;
+.wk-calendars .check-row {
+  gap: 7px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
 }
 .wk {
   display: flex;
   flex-direction: column;
   min-width: 0;
   /* The hours scroll in here, not the page. */
-  max-height: max(480px, calc(100dvh - 140px));
+  flex: 1;
+  min-height: 480px;
   padding: 15px 20px 10px;
 }
 .wk-scroll {
@@ -356,6 +337,7 @@ button.ev:not([aria-pressed='true']):hover {
 }
 .wk-dayhead[data-today='true'],
 .wk-allday-col[data-today='true'],
+.wk-tasks-col[data-today='true'],
 .wk-col[data-today='true'] {
   background: color-mix(in srgb, var(--tab-pill) 40%, transparent);
 }
@@ -365,6 +347,8 @@ button.ev:not([aria-pressed='true']):hover {
   border-radius: 5px;
   padding: 5px 4px;
   letter-spacing: -0.015em;
+  background-color: color-mix(in srgb, var(--c) 18%, var(--card));
+  color: color-mix(in srgb, var(--c) 35%, var(--text));
 }
 .wk .ev-meta {
   font-size: 10.5px;
@@ -376,27 +360,22 @@ button.ev:not([aria-pressed='true']):hover {
 .wk .ev[data-narrow='true'] .ev-title {
   font-size: 10.5px;
 }
-.wk .ev[aria-pressed='false'] {
-  background-color: color-mix(in srgb, var(--c) 18%, var(--card));
-  color: color-mix(in srgb, var(--c) 35%, var(--text));
-}
-.wk .ev[data-calendar='Work'][aria-pressed='false'] {
+.wk .ev[data-calendar='Work'] {
   background-color: #dce9fc;
   color: #284a88;
 }
-.wk .ev[data-calendar='Family'][aria-pressed='false'] {
+.wk .ev[data-calendar='Family'] {
   background-color: #ccebdd;
   color: #125940;
 }
-.wk .ev[data-calendar='Personal'][aria-pressed='false'] {
+.wk .ev[data-calendar='Personal'] {
   background-color: #ebe4fb;
   color: #534087;
 }
 .wk .ev:hover {
   box-shadow: inset 0 0 0 1px var(--c);
 }
-.wk .ad-pill,
-.dt-calendar .check-row {
+.wk .ad-pill {
   min-height: 44px;
 }
 .wk-col .tl-now {
@@ -404,25 +383,6 @@ button.ev:not([aria-pressed='true']):hover {
   z-index: 1;
 }
 
-/* ---------- Side panels ---------- */
-
-.side-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-}
-.side-label {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-2);
-}
-.side-foot {
-  padding-top: 14px;
-  border-top: 1px solid var(--divider);
-}
 .check-row {
   display: flex;
   align-items: center;
@@ -438,12 +398,7 @@ button.ev:not([aria-pressed='true']):hover {
   margin: 0;
   accent-color: var(--ink);
 }
-.check-row .count {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
+
 /* ---------- Task table ---------- */
 
 .tb-row {
@@ -554,12 +509,8 @@ button.ev:not([aria-pressed='true']):hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-button.ad-pill:not([aria-pressed='true']):hover {
+button.ad-pill:hover {
   background: color-mix(in srgb, var(--c) var(--tint-hover), var(--card));
-}
-.ad-pill[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
 }
 .wk-allday {
   /* Three rows and part of a fourth, so a crowded week shows there is more and leaves room for the hours. */
@@ -569,7 +520,7 @@ button.ad-pill:not([aria-pressed='true']):hover {
   padding: 6px 0;
   border-bottom: 1px solid var(--divider);
 }
-.wk-allday-label {
+.wk-row-label {
   grid-area: 1 / 1;
   align-self: center;
   font-size: 11px;
@@ -579,6 +530,39 @@ button.ad-pill:not([aria-pressed='true']):hover {
 .wk-allday-col {
   margin-block: -6px;
   border-left: 1px solid var(--divider);
+}
+.wk-tasks {
+  border-bottom: 1px solid var(--divider);
+}
+.wk-tasks-col {
+  min-width: 0;
+  min-height: 44px;
+  border-left: 1px solid var(--divider);
+}
+.wk-tasks button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+.wk-tasks button:hover {
+  background: var(--chip);
+}
+.wk-tasks svg {
+  flex: none;
+}
+.wk-tasks strong {
+  color: var(--danger);
+  font-weight: inherit;
+  white-space: nowrap;
 }
 .wk .ad-pill {
   display: flex;
@@ -815,19 +799,6 @@ button.ad-pill:not([aria-pressed='true']):hover {
   padding: 4px 8px;
   border-radius: 7px;
   background: var(--danger-bg);
-}
-@media (max-width: 1440px) {
-  .dt-split {
-    grid-template-columns: minmax(0, 1fr) 300px;
-  }
-}
-@media (max-width: 1200px) {
-  .dt-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dt-split > aside {
-    align-self: stretch;
-  }
 }
 
 /* ---------- Briefings ---------- */
