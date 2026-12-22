@@ -29,10 +29,10 @@ await withDemo('current', async (open) => {
     const visit = brief.getByRole('article', { name: 'Which visit?' })
     await visit.waitFor({ timeout: 5000 })
     await page.clock.pauseAt(new Date('2026-12-11T14:41:30.122Z'))
-    assert.match(await brief.textContent(), /2 (things need you|open)/)
+    assert.match(await brief.textContent(), /2 need you/)
     await page.clock.runFor(1)
     await visit.waitFor({ state: 'detached', timeout: 2000 })
-    assert.match(await brief.textContent(), /1 (thing needs you|open).*Which delivery/s)
+    assert.match(await brief.textContent(), /1 needs you.*Which delivery/s)
     assert.doesNotMatch(await brief.textContent(), /done/i)
     // On the phone the question left takes the expired one's place.
     assert.ok(

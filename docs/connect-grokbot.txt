@@ -98,10 +98,16 @@ Responses to expect:
 THE TOOLS
 ---------
 add_summary   text (required, max 500 chars), date (YYYY-MM-DD, default today),
+              kind (optional; the only value is "update", see below),
               links (optional, up to 3 buttons: [{"label": "Open inbox", "url": "https://..."}];
                 labels max 30 characters, URLs https, http or mailto)
               One short sentence for the brief on the Today screen. Links show as buttons
               under it. Use them to point straight at the email, PR or page involved.
+              Use kind "update" only when the item needs no action from you, like
+              "Spending is on pace for the week." Updates fold into one row under the
+              items that need you. Leave kind out when there is anything to do, decide
+              or check, or when unsure: the item then counts as needing you. Any other
+              value is refused, and so is "update" together with decision.
               To ask a question, include decision with request_key, 2–4 choices
               (each with an id and label) and expires_at (a timestamp with a time
               zone in the next seven days). Labels must differ even when case
@@ -133,7 +139,8 @@ add_task      title (required, max 200), due (YYYY-MM-DD, optional),
               A repeating task is added once: completing it schedules the next one.
 
 get_today     date (YYYY-MM-DD, default today)
-              Returns today's brief items (summaries), the brief items you have already
+              Returns today's brief items (summaries, with kind "update" on the ones
+              that need nothing from you), the brief items you have already
               checked off in the app (completedSummaries), open tasks that are
               overdue or due today, tasks waiting on someone else (waiting, with
               waitingOn, waitingSince and followUp), and the task categories in use
@@ -169,7 +176,9 @@ SUGGESTED INSTRUCTIONS FOR GROKBOT
 ----------------------------------
   You have a Command Center connection. At the start of a run, call get_today.
   Use add_summary for things that need the user's attention today: one short
-  sentence each, no duplicates of what get_today already returned. Use add_task for
+  sentence each, no duplicates of what get_today already returned. If an item is only
+  information and needs no action at all, add it with kind "update". If the user has to
+  do, decide or check anything, or you are not sure, leave kind out. Use add_task for
   follow-ups with a clear owner and ideally a due date. Don't add a task and a brief
   item for the same thing. When a news briefing is ready, send the whole HTML file
   with publish_briefing, using a key like "news-<date>-<edition>" so a corrected

@@ -6,7 +6,7 @@ import { clockTime, monthDay } from '../lib/dates'
 import { linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { useNow } from '../lib/now'
-import { foldBrief, foldedNote, type BriefFold } from '../lib/briefFold'
+import { briefCount, foldBrief, foldedNote, updateCount, type BriefFold } from '../lib/briefFold'
 import { decisionKey } from '../lib/decisionFeedback'
 import { type Cleared, snoozedLabel, snoozeOptions } from '../lib/briefActions'
 import {
@@ -27,9 +27,10 @@ import { Linkify } from './Linkify'
 
 const itemKey = (item: Summary | Decision) => ('choices' in item ? decisionKey(item) : item.id)
 
-/** With `oneOpen` (the phone) every item but one is a single row. */
+/** With `oneOpen` (the phone) every item that needs Brandon but one is a single row. */
 export function TodayBrief({
   brief,
+  updates,
   doneCount,
   cleared,
   complete,
@@ -40,13 +41,42 @@ export function TodayBrief({
   oneOpen = false,
 }: Brief & { oneOpen?: boolean }) {
   const [snoozeId, setSnoozeId] = useState<string | null>(null)
+  const [showUpdates, setShowUpdates] = useState(false)
   const [last, setFold] = useState<BriefFold>({ keys: [] })
   const fold = foldBrief(last, brief.map(itemKey))
   if (fold !== last) setFold(fold)
   const now = useNow()
+  const summary = (b: Summary, top: ReactNode, open = true) => (
+    <li key={b.id} data-folded={!open || undefined}>
+      <div className="brief-body">
+        {top}
+        {open && (
+          <>
+            <span>
+              <Linkify text={b.text} />
+            </span>
+            <BriefInlineActions
+              item={b}
+              snoozing={snoozeId === b.id}
+              onSnoozing={(choosing) => setSnoozeId(choosing ? b.id : null)}
+              onTask={() => {
+                setSnoozeId(null)
+                makeTask(b.id)
+              }}
+              onSnooze={(until) => {
+                setSnoozeId(null)
+                snooze(b.id, until)
+              }}
+            />
+          </>
+        )}
+      </div>
+      {open && <BriefCheck text={b.text} onDone={() => complete(b.id)} />}
+    </li>
+  )
   return (
     <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
-      <BriefHead count={brief.length} doneCount={doneCount} notices={responses.notices} />
+      <BriefHead count={brief.length} updates={updates.length} doneCount={doneCount} notices={responses.notices} />
       {brief.length > 0 && (
         <ul className="brief-list">
           {brief.map((b) => {
@@ -68,35 +98,29 @@ export function TodayBrief({
             return 'choices' in b ? (
               <BriefQuestion key={key} question={b} responses={responses} top={top} open={open} />
             ) : (
-              <li key={key} data-folded={!open || undefined}>
-                <div className="brief-body">
-                  {top}
-                  {open && (
-                    <>
-                      <span>
-                        <Linkify text={b.text} />
-                      </span>
-                      <BriefInlineActions
-                        item={b}
-                        snoozing={snoozeId === b.id}
-                        onSnoozing={(choosing) => setSnoozeId(choosing ? b.id : null)}
-                        onTask={() => {
-                          setSnoozeId(null)
-                          makeTask(b.id)
-                        }}
-                        onSnooze={(until) => {
-                          setSnoozeId(null)
-                          snooze(b.id, until)
-                        }}
-                      />
-                    </>
-                  )}
-                </div>
-                {open && <BriefCheck text={b.text} onDone={() => complete(b.id)} />}
-              </li>
+              summary(b, top, open)
             )
           })}
         </ul>
+      )}
+      {updates.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="brief-updates"
+            aria-expanded={showUpdates}
+            onClick={() => {
+              setSnoozeId(null)
+              setShowUpdates(!showUpdates)
+            }}
+          >
+            {updateCount(updates.length)}, nothing to do
+            <span aria-hidden="true">{showUpdates ? 'Hide' : 'Show'}</span>
+          </button>
+          {showUpdates && (
+            <ul className="brief-list">{updates.map((u) => summary(u, <BriefSource source={u.source} />))}</ul>
+          )}
+        </>
       )}
       <BriefUndo cleared={cleared} onUndo={undo} />
     </section>
@@ -147,10 +171,12 @@ function BriefRow({
 
 function BriefHead({
   count,
+  updates,
   doneCount,
   notices,
 }: {
   count: number
+  updates: number
   doneCount: number
   notices: Brief['responses']['notices']
 }) {
@@ -178,16 +204,8 @@ function BriefHead({
         <div className="brief-heading">
           <h2>Your brief</h2>
           <div className="brief-count" aria-live="polite">
-            {count === 0 ? (
-              <>
-                <CheckIcon size={16} /> All clear
-              </>
-            ) : (
-              <>
-                <i />
-                {count} {count === 1 ? 'thing needs' : 'things need'} you
-              </>
-            )}
+            {count === 0 ? <CheckIcon size={16} /> : <i />}
+            {briefCount(count, updates)}
             {doneCount > 0 && <span>· {doneCount} done</span>}
           </div>
         </div>

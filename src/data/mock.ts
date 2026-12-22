@@ -201,8 +201,16 @@ export function mockSummaries(now: Date): Summary[] {
       date,
       source: 'Spending agent',
       text: 'Spending is on pace for the week. No unusual charges.',
+      kind: 'update',
     },
-    { id: 's4', createdAt: at(10), date, source: 'Tasks agent', text: 'Car registration is two days overdue.' },
+    {
+      id: 's4',
+      createdAt: at(10),
+      date,
+      source: 'Tasks agent',
+      text: 'Car registration is two days overdue.',
+      kind: 'update',
+    },
   ]
 }
 

@@ -42,7 +42,7 @@ node scripts/radar/brief-fold.mjs
 BROWSER=webkit node scripts/radar/brief-fold.mjs
 ```
 
-`brief-fold.mjs` checks the phone's one open brief item and writes screenshots to `.superpowers/brief-fold` or `RADAR_OUTPUT`.
+`brief-fold.mjs` checks the phone's one open brief item and the folded updates row on both layouts, and writes screenshots to `.superpowers/brief-fold` or `RADAR_OUTPUT`.
 
 ### Two signed-in sessions
 
@@ -71,6 +71,7 @@ done
 - `08-access` compares the original and current app, including the lower-edge Move to Today tap, News and the category strip. Original News reports 43 px for comparison.
 - `08-readability` samples contrast and checks each destination for overflow at default size, 115% CSS zoom and 125% text. Chromium also simulates 59 px top and 48 px bottom insets.
 - `task-reorder.mjs` (`node scripts/radar/task-reorder.mjs` and `BROWSER=webkit node scripts/radar/task-reorder.mjs`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
+- `aws-problems` (`node scripts/radar/aws-problems.mjs` and `BROWSER=webkit node scripts/radar/aws-problems.mjs`) checks the AWS problem card, how the sections start and close, and its targets, contrast and overflow in Light and Dark. Screenshots go to `.superpowers/aws-problems`.
 - `add-line.mjs` (`node scripts/radar/add-line.mjs` and `BROWSER=webkit node scripts/radar/add-line.mjs`) checks desktop Tasks' one-line add at 900, 1000 and 1440 px in Light and Dark: highlights and their alignment, turning parts back into words, More options, N, the Added by menu, target sizes and overflow.
 - `task-details.mjs` (`node scripts/radar/task-details.mjs` and `BROWSER=webkit node scripts/radar/task-details.mjs`) checks desktop Tasks' quiet rows, row buttons on hover, keyboard focus and screens without hover, Move to today, and selecting, editing, saving, completing, deleting and closing a task in the panel (1440 px) or sheet (1000 px).
 - `phone-targets` checks the whole 44 × 44 px square on Move to Today, the first overdue task, all five categories and Back to More. It taps the first task and Back near their top edge and scrolls enlarged categories to both ends.

@@ -21,3 +21,12 @@ export function foldedNote(item: Summary | Decision, now: Date): string {
   const links = item.links?.length ?? 0
   return links ? `${links} ${links === 1 ? 'link' : 'links'}` : ''
 }
+
+export const updateCount = (updates: number) => `${updates} ${updates === 1 ? 'update' : 'updates'}`
+
+/** The line under Your brief. With nothing left that needs Brandon, updates are only in their own row. */
+export function briefCount(needs: number, updates: number): string {
+  if (needs === 0) return 'All clear'
+  const need = `${needs} ${needs === 1 ? 'needs' : 'need'} you`
+  return updates ? `${need} · ${updateCount(updates)}` : need
+}

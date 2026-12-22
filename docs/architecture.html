@@ -435,20 +435,21 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. The radar tracks open brief items and shrinks when all are clear.',
+    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. Updates that need nothing from Brandon fold into one row on both. The radar tracks the items that need him and shrinks when none are left.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
-      'An agent calls add_summary on the MCP endpoint with its key.',
+      'An agent calls add_summary on the MCP endpoint with its key, adding kind "update" when the item needs no action.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
       'The open app gets it over its live subscription and shows it on the brief. The dial sweeps every 5.2 seconds unless Reduce Motion is on.',
       'On the phone the oldest item starts open. Finishing it opens the next, and tapping a row opens that one instead. A refresh or new item never changes which is open (foldBrief in briefFold.ts).',
-      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When none are left, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
+      'The heading counts what needs Brandon and the updates separately (briefForToday in briefDay.ts). The updates row starts folded each time Today opens. An item without a kind, and every question, needs him.',
+      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When nothing is left that needs Brandon, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
     ],
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts', 'src/lib/briefFold.ts'],
   },
   {
     id: 'decisions', area: 'Today', name: 'Agent questions',
-    what: 'Your brief mixes pending questions with ordinary updates, oldest first. Each question shows who asked, its choices, links and local deadline. Choose an answer, snooze the question or dismiss it without answering. Only the issuing key can retrieve the outcome through MCP.',
+    what: 'Your brief mixes pending questions with the other items that need Brandon, oldest first. Each question shows who asked, its choices, links and local deadline. Choose an answer, snooze the question or dismiss it without answering. Only the issuing key can retrieve the outcome through MCP.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync', 'iphone>appsync', 'cognito>appsync', 'appsync>decision', 'decision>dynamodb', 'scheduler>cleanup', 'cleanup>appsync'],
     flow: [
       'An agent sends a decision with add_summary. The endpoint checks both add_summary and get_today on that key and validates the whole request.',
@@ -1043,17 +1044,18 @@ const FEATURES = [
   // AWS
   {
     id: 'aws-page', area: 'AWS', name: 'AWS dashboard',
-    what: 'EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS after Net worth in the rail.',
+    what: 'Anything broken first (failed production deploys, instances failing a health check), then Amplify apps, EC2 instances in every region with live state and status checks, and the account\'s costs for yesterday, the last 7 days and the month so far (with forecast), by service. Phone: More > AWS dashboard; desktop: AWS after Net worth in the rail.',
     edges: ['pwa>appsync', 'appsync>awsMonitor', 'awsMonitor>appsync', 'awsMonitor>awsApis', 'awsApis>awsMonitor', 'appsync>dynamodb'],
     extra: ['scheduler'],
     flow: [
       'The app calls checkAws on open and every 30 seconds while visible, or every 5 seconds during a state change. EC2 and Amplify share the enabled region lookup. A failed region keeps its stored rows. Changes reach the page over its live subscriptions.',
-      'The EC2 instances, Apps and Costs cards start collapsed on phone and desktop. Tap a heading to expand it independently. Counts and summaries remain visible while closed. Status dots accompany the instance and deployment labels. The daily chart keeps partial days faded. Tap or hover over a bar to see the daily cost. When bars are too narrow to tap easily, a scrollable row of date buttons below the full chart selects the same days.',
+      'The problem card at the top comes from awsProblems (pure, tested), worked out from data already loaded, so it adds no request. The AWS tile on More uses the same function. Each problem shows its time and opens the app or instance details; with nothing wrong there is no card.',
+      'The Apps, EC2 instances and Costs cards start open, except that on the phone Costs starts as one row with the month so far. Tap a heading to open or close it. Counts and summaries remain visible while closed. Status dots accompany the instance and deployment labels. The daily chart keeps partial days faded. Tap or hover over a bar to see the daily cost. When bars are too narrow to tap easily, a scrollable row of date buttons below the full chart selects the same days.',
       'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
       'Once a day at 6 AM New York time (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service and the month\'s forecast from Cost Explorer into the AwsCost row.',
       'Instances and costs are saved on the device, so the page opens at once and offline.',
     ],
-    files: ['src/screens/Aws.tsx', 'src/aws.css', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/inventory.ts', 'amplify/functions/aws-monitor/handler.ts'],
+    files: ['src/screens/Aws.tsx', 'src/aws.css', 'src/lib/awsProblems.ts', 'src/lib/aws.ts', 'src/lib/useAws.ts', 'amplify/functions/aws-monitor/inventory.ts', 'amplify/functions/aws-monitor/handler.ts'],
   },
   {
     id: 'aws-cost-projects', area: 'AWS', name: 'Costs by project',

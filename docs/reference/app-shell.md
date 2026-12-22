@@ -34,7 +34,7 @@
     `houseHubSummary` prioritizes overdue over booked and offers import before setup.
     `ordersHubSummary` uses `ordersSummary` and status dots.
   - `netWorthHubSummary` must never read amounts or show a dollar figure.
-  - `awsHubSummary` signals danger for failed production deploys or failing status checks, busy during deploys or instance transitions.
+  - `awsHubSummary` signals danger when `awsProblems` (`src/lib/awsProblems.ts`, shared with the AWS page's problem card) lists anything, else busy during deploys or instance transitions.
 - Notes and House reuse `src/App.tsx` state.
   Orders, Net worth and AWS use `readCached` when More appears and the day changes (`useMoreCache(active, today)` in `src/lib/useMoreCache.ts`).
   - Keep summaries only.

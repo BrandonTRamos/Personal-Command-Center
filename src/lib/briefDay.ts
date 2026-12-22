@@ -52,19 +52,24 @@ export function nextDecisionChange(questions: Decision[], now: Date) {
   return next
 }
 
+/** What needs Brandon and the updates that don't, each oldest first. A question always needs him. */
 export function briefForToday(items: Summary[], questions: Decision[], now: Date) {
   const day = toISODate(now),
     at = now.toISOString(),
     localDate = (iso: string) => toISODate(new Date(iso))
+  const oldestFirst = (a: Summary | Decision, b: Summary | Decision) =>
+    (a.createdAt ?? '').localeCompare(b.createdAt ?? '')
+  const showing = items.filter((s) => onBriefDay(s, day, localDate) && showingNow(s, at))
   const brief = [
-    ...items.filter((s) => onBriefDay(s, day, localDate) && showingNow(s, at)),
+    ...showing.filter((s) => s.kind !== 'update'),
     ...questions.filter((q) => decisionState(q, now).status === 'pending'),
-  ].sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''))
+  ].sort(oldestFirst)
+  const updates = showing.filter((s) => s.kind === 'update').sort(oldestFirst)
   const resolvedToday = questions.filter((q) => {
     const r = q.answeredAt ?? q.dismissedAt
     return r && localDate(r) === day
   })
-  return { brief, doneCount: doneOnBriefDay(items, day, localDate) + resolvedToday.length }
+  return { brief, updates, doneCount: doneOnBriefDay(items, day, localDate) + resolvedToday.length }
 }
 
 export function reconcileDecisions(current: Decision[], incoming: Decision[]) {
