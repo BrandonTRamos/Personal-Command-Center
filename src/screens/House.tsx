@@ -145,7 +145,7 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
             <h1>House</h1>
           </header>
         ) : (
-          <PhoneHeader title="House" onBack={onBack}>
+          <PhoneHeader title="House" summary="Maintenance, home facts and vendors" onBack={onBack}>
             <SearchButton />
           </PhoneHeader>
         )}

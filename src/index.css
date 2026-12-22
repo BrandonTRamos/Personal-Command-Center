@@ -652,13 +652,10 @@ button.more-util-row:focus-visible {
   line-height: 1.43;
   text-wrap: balance;
 }
-/* Centred on the title and a one-line summary, and staying there when the summary wraps. */
+/* Centred on the title and a one-line summary, and staying there when the summary wraps or is missing. */
 .phone-head-back,
 .phone-head-actions {
   margin-top: 6px;
-}
-.phone-head:not(:has(.phone-head-summary)) :is(.phone-head-back, .phone-head-actions) {
-  margin-top: -4px;
 }
 .phone-head-back {
   display: grid;
@@ -667,7 +664,6 @@ button.more-util-row:focus-visible {
   height: 44px;
   margin-inline: -16px -6px;
   border: 0;
-  border-radius: 50%;
   background: none;
   color: var(--link);
 }
