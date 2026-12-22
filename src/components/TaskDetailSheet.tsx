@@ -30,12 +30,9 @@ type Props = {
 export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onToggle, categories, panel }: Props) {
   const now = useNow()
   const today = toISODate(now)
-  const [form, setForm] = useState(() => {
-    const saved = draftOf(task, today)
-    return { saved, draft: saved }
-  })
-  // The list beside the panel can change the task while it's open.
   const latest = useMemo(() => draftOf(task, today), [task, today])
+  const [form, setForm] = useState({ saved: latest, draft: latest })
+  // The list beside the panel can change the task while it's open.
   if (latest !== form.saved) setForm({ saved: latest, draft: followTask(form.draft, form.saved, latest) })
   const [justSaved, setJustSaved] = useState(false)
   const edit = (change: Partial<TaskDraft>) => {
