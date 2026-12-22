@@ -1,6 +1,7 @@
 import type { Account, Balance, Note, NoteFollowUp, Order, OrderStatus, Task } from '../data/types'
-import { deployInfo, isDeploying, latestJob, type AmplifyApp } from './amplifyApps'
-import { healthInfo, isChanging, money, periodDays, sumDays, type CostSnapshot, type Instance } from './aws'
+import { isDeploying, latestJob, type AmplifyApp } from './amplifyApps'
+import { isChanging, money, periodDays, sumDays, type CostSnapshot, type Instance } from './aws'
+import { awsProblems } from './awsProblems'
 import { isBooked } from './booking'
 import { MAINTENANCE_JOB_COUNT, maintenanceGroups, sectionsForGroups } from './maintenance'
 import { isClosed, staleBanner } from './netWorth'
@@ -99,24 +100,23 @@ export function awsHubSummary(
   cost: CostSnapshot | null,
 ): AwsHubSummary {
   const parts: string[] = []
-  let danger = false,
-    busy = false
+  const problems = awsProblems(instances, apps)
+  let busy = false
   if (instances) {
     const live = instances.filter((i) => i.state !== 'terminated')
     parts.push(live.length ? `${live.filter((i) => i.state === 'running').length}/${live.length} EC2 up` : 'No EC2')
-    danger ||= live.some((i) => healthInfo(i)?.tone === 'bad')
     busy ||= live.some((i) => isChanging(i.state))
   }
   if (apps?.length) {
-    const jobs = apps.map(latestJob)
-    const failed = jobs.filter((j) => j && deployInfo(j).tone === 'bad').length,
-      deploying = jobs.filter(isDeploying).length
+    const failed = problems.filter((p) => p.kind === 'deploy').length,
+      deploying = apps.map(latestJob).filter(isDeploying).length
     parts.push(failed ? `${failed} deploy failed` : deploying ? `${deploying} deploying` : 'Deploys OK')
-    danger ||= failed > 0
     busy ||= deploying > 0
   }
   if (cost?.asOf) parts.push(`${money(sumDays(periodDays(cost, 'month')), cost.currency)} MTD`)
-  return parts.length ? { subtitle: parts.join(' · '), tone: danger ? 'danger' : busy ? 'busy' : 'ok' } : AWS_FALLBACK
+  return parts.length
+    ? { subtitle: parts.join(' · '), tone: problems.length ? 'danger' : busy ? 'busy' : 'ok' }
+    : AWS_FALLBACK
 }
 
 export const pushRowLabel = (state: PushState | null) =>
