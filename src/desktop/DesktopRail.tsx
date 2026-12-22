@@ -1,9 +1,13 @@
+import { useMemo } from 'react'
 import { SearchIcon, SettingsIcon } from '../components/Icons'
 import { SyncStatus } from '../components/SyncStatus'
-import { ThemeSelect } from '../components/ThemeSelect'
 import { TABS, type Page } from '../components/tabs'
+import type { Briefing, Task } from '../data/types'
 import type { SyncState } from '../lib/events'
+import type { NewResearch } from '../lib/notes'
 import { isApple } from '../lib/platform'
+import { railCounts, type RailCounts } from '../lib/railCounts'
+import { useSavedCopies } from './useSavedCopies'
 import './rail.css'
 
 function RadarMark() {
@@ -28,8 +32,10 @@ type Props = {
   onClickCapture: React.MouseEventHandler<HTMLElement>
   tab: Page
   go: (page: Page) => void
-  unreadBriefings: boolean
-  newResearch: boolean
+  tasks: Task[]
+  briefings: Briefing[]
+  research: NewResearch[]
+  now: Date
   sync: SyncState
   onSearch: () => void
   onSettings: () => void
@@ -39,15 +45,27 @@ export function DesktopRail({
   onClickCapture,
   tab,
   go,
-  unreadBriefings,
-  newResearch,
+  tasks,
+  briefings,
+  research,
+  now,
   sync,
   onSearch,
   onSettings,
 }: Props) {
+  const saved = useSavedCopies(now)
+  const counts: Partial<Record<Page, RailCounts[keyof RailCounts]>> = useMemo(
+    () => railCounts({ tasks, briefings, research, ...saved }, now),
+    [tasks, briefings, research, saved, now],
+  )
   return (
     <aside className="dt-side" aria-label="Command Center">
-      <RadarMark />
+      <div className="rail-brand">
+        <RadarMark />
+        <span className="rail-wide" aria-hidden="true">
+          Command
+        </span>
+      </div>
       <button
         type="button"
         className="rail-search"
@@ -56,29 +74,35 @@ export function DesktopRail({
         aria-keyshortcuts="Meta+k Control+k /"
       >
         <SearchIcon size={18} strokeWidth={1.8} />
-        <span className="rail-label">Search · {isApple() ? '⌘K' : 'Ctrl K'}</span>
+        <span className="rail-label">
+          Search<span className="rail-narrow"> · {isApple() ? '⌘K' : 'Ctrl K'}</span>
+        </span>
+        <kbd className="rail-wide">/</kbd>
       </button>
       <nav onClickCapture={onClickCapture} aria-label="Main">
         {TABS.map(({ id, label, Icon }) => {
-          const dot = (id === 'briefings' && unreadBriefings) || (id === 'notes' && newResearch)
+          const count = counts[id]
           return (
             <button
               key={id}
               type="button"
-              aria-label={dot ? label + ', new' : label}
+              aria-label={count ? `${label}, ${count.spoken}` : label}
               aria-current={id === tab ? 'page' : undefined}
               onClick={() => go(id)}
             >
               <Icon size={21} strokeWidth={id === tab ? 2.2 : 1.75} />
               <span className="rail-label">{label}</span>
-              {dot && <span className="rail-dot" />}
+              {count && (
+                <span className="rail-count" data-tone={count.tone}>
+                  {count.text}
+                </span>
+              )}
             </button>
           )
         })}
       </nav>
       <div className="rail-tools">
-        <ThemeSelect />
-        <SyncStatus sync={sync} compact />
+        <SyncStatus sync={sync} />
         <button type="button" onClick={onSettings} aria-label="Settings">
           <SettingsIcon size={19} strokeWidth={1.8} />
           <span className="rail-label">Settings</span>

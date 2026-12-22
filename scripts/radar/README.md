@@ -31,6 +31,13 @@ node scripts/radar/late.mjs
 BROWSER=webkit node scripts/radar/late.mjs
 ```
 
+The rail check covers names and counts at 1200 and 1440px, icons and dots at 900, 1000 and 1199px, a short window, and every page fitting beside the rail, in Light and Dark. Screenshots go to `.superpowers/rail`.
+
+```sh
+node scripts/radar/rail.mjs
+BROWSER=webkit node scripts/radar/rail.mjs
+```
+
 The agent question check covers phone and desktop, including scrolled confirmations, short link targets and unavailable recovery storage. It also simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
 
 ```sh
