@@ -13,7 +13,7 @@
 - Desktop Today has two equal columns at 1200px and wider (`.today-columns` in `src/screens/today.css`): Up next and Your brief, then Tasks, Schedule and Briefings.
   - From 900px to 1199px the same cards stack in that order in one column.
   - At 1440×900 with the demo data the first task is in view without scrolling (`scripts/radar/today.mjs` checks it).
-- At 390×844 with three things that need Brandon, the first two tasks fit above the tab bar (`scripts/radar/today.mjs` checks it), with about 65px to spare.
+- At 390×844 with three things that need Brandon, the first two tasks fit above the tab bar (`scripts/radar/today.mjs` checks it), with about 64px to spare.
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
   - One opens that note's sheet; several open Notes, where they carry a "New findings" or "New answer" pill.
   - Opening a note's sheet writes `researchSeenAt` = that latest time (`markSeen` in `useNotes`, only that field; once per note and time, so an offline failure isn't retried in a loop), so the pill goes on every device; newer research brings it back.
