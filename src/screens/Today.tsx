@@ -1,3 +1,5 @@
+import { TaskRowDetails } from '../components/TaskRowDetails'
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
@@ -8,16 +10,11 @@ import { headerDate } from '../lib/dates'
 import { dayPhrase, dayProgress, eventsOn, tasksOn } from '../lib/dayView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
-import { PriorityTag } from '../components/PriorityTag'
-import { ReminderTag } from '../components/ReminderTag'
-import { RepeatTag } from '../components/RepeatTag'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
 import { DayStep } from '../components/DayStep'
 import { DaySwipe } from '../components/DaySwipe'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
-import { FollowUpTag } from '../components/WaitingTag'
-import { NotesButton } from '../components/TaskNotes'
 import { ResearchChip } from '../components/ResearchChip'
 import { tasksDueLabel } from '../lib/daySummary'
 import { UpNext } from '../components/UpNext'
@@ -34,7 +31,6 @@ export function Today(props: TodayProps) {
     now,
     allEvents,
     setOpenEvent,
-    setNotesFor,
     offset,
     setOffset,
     day,
@@ -46,7 +42,6 @@ export function Today(props: TodayProps) {
     justDone,
     undoDone,
     later,
-    notesSheet,
   } = useToday(props)
   const dayEvents = useMemo(() => eventsOn(allEvents, day, now), [allEvents, day, now])
   const list = useMemo(() => sortTasks(tasksOn(tasks, day, now)), [tasks, day, now])
@@ -86,13 +81,16 @@ export function Today(props: TodayProps) {
 
       <DaySwipe className="stack-16" onStep={(dir) => setOffset(offset + dir)}>
         <div className="today-day-row">
-          <div onClickCapture={onClickCapture} className="today-switch" role="group" aria-label="Day view">
-            {(['Tasks', 'Schedule'] as const).map((name) => (
-              <button key={name} type="button" aria-pressed={section === name} onClick={() => setSection(name)}>
-                {name} {name === 'Tasks' ? list.length : dayEvents.length}
-              </button>
-            ))}
-          </div>
+          <ViewSwitch
+            label="Day view"
+            onClickCapture={onClickCapture}
+            value={section}
+            onChange={setSection}
+            options={[
+              { value: 'Tasks', label: 'Tasks', count: list.length },
+              { value: 'Schedule', label: 'Schedule', count: dayEvents.length },
+            ]}
+          />
           <DayStep title={title} offset={offset} onChange={setOffset} />
         </div>
 
@@ -117,16 +115,9 @@ export function Today(props: TodayProps) {
                       <span>
                         <Linkify text={t.title} />
                       </span>
-                      <span className="today-task-meta">
-                        <PriorityTag task={t} />
-                        {t.category}
-                        <FollowUpTag task={t} now={now} compact />
-                        <ReminderTag task={t} compact />
-                        <RepeatTag task={t} compact />
-                      </span>
+                      <TaskRowDetails task={t} now={now} text={t.note} waiting="due" notesMark />
                     </RowOpen>
                     <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
-                    <NotesButton task={t} onOpen={() => setNotesFor(t.id)} />
                   </SwipeRow>
                 )}
               />
@@ -179,7 +170,6 @@ export function Today(props: TodayProps) {
       </DaySwipe>
       <ResearchChip items={research} onOpen={onOpenResearch} />
       <LatestBriefing briefings={briefings} onOpen={onOpenBriefing} />
-      {notesSheet}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { WAITING_OPTIONS } from './waitingOptions'
+import { ViewSwitch } from './ViewSwitch'
 import { useMemo, useState, type SubmitEvent } from 'react'
 import type { Task, TaskPatch } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
@@ -105,14 +107,12 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       {!task.done && (
         <div className="field-label">
           Status
-          <div className="segmented" role="group" aria-label="Status">
-            <button type="button" aria-pressed={!waiting} onClick={() => edit({ waiting: false })}>
-              Open
-            </button>
-            <button type="button" aria-pressed={waiting} onClick={() => edit({ waiting: true })}>
-              Waiting on someone
-            </button>
-          </div>
+          <ViewSwitch
+            label="Status"
+            options={WAITING_OPTIONS}
+            value={waiting ? 'waiting' : 'open'}
+            onChange={(next) => edit({ waiting: next === 'waiting' })}
+          />
         </div>
       )}
       {!task.done && waiting && (

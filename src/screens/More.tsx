@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import type { Note, NoteFollowUp, Task } from '../data/types'
 import {
@@ -109,19 +110,13 @@ function UtilityCard({ active, onOpenSettings, sync, now }: Pick<Props, 'active'
           <SparkIcon size={20} />
           Appearance
         </span>
-        <div className="segmented three more-theme-seg" role="group" aria-labelledby="more-appearance">
-          {THEMES.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              title={o.title}
-              aria-pressed={theme === o.value}
-              onClick={() => setThemePref(o.value)}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <ViewSwitch
+          labelledBy="more-appearance"
+          className="more-theme"
+          options={THEMES}
+          value={theme}
+          onChange={setThemePref}
+        />
       </div>
       <button
         type="button"

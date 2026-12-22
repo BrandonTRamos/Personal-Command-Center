@@ -8,7 +8,7 @@ const out = process.env.RADAR_OUTPUT || '.superpowers/late'
 const button = (root, name) => root.getByRole('button', { name, exact: typeof name === 'string' })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 
-// Text contrast against the element's own background, both resolved to sRGB by a canvas.
+// Text contrast against the nearest background behind it, both resolved to sRGB by a canvas.
 const contrast = (locator) =>
   locator.evaluate((el) => {
     const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')
@@ -21,7 +21,10 @@ const contrast = (locator) =>
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
-    const { color, backgroundColor } = getComputedStyle(el)
+    let behind = el
+    while (getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement
+    const { color } = getComputedStyle(el)
+    const { backgroundColor } = getComputedStyle(behind)
     const [low, high] = [luminance(color), luminance(backgroundColor)].sort((a, b) => a - b)
     return (high + 0.05) / (low + 0.05)
   })

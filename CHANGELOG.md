@@ -12,6 +12,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Every page and sheet now uses the same seven text sizes and three weights, and nothing is smaller than 12px. The names in the tab bar are a little larger.
 - Small text is no longer squeezed, so words don't run together, and labels that were in capitals now read as normal words.
 - The Net worth total is larger, and page titles are the same size on every page.
+- Every switch between views, periods or options now looks the same, on every page, in sheets and in Settings. Filter chips share one look too, and the filters on Notes are chips now.
+- The second line of a task is now plain words on one line, in the same order on Today and Tasks: High, category, repeat, reminder, note, agent. How late it is stands at the right in red words, with no pill. Tags on House jobs and the status of an order lost their pills too.
+- Today on the phone now shows a task's repeat and reminder in words, its agent and the agent's short note. A small mark shows that a task has notes, and tapping the task opens them; the separate notes button is gone there.
+- Tasks on the computer now shows repeats and reminders in the list.
+- On the phone's Waiting tab, the day to follow up is at the right, where other tasks have their date.
 - On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last.
 - On the phone, Hide amounts on Net worth moved from the header to beside the total.
 
@@ -21,7 +26,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Hints inside empty fields are now dark enough to read easily.
 
 ### Behind the scenes
-- A change is now refused when it adds a text size or weight of its own. A new browser check looks at every page, in Light and Dark, for text sizes, contrast, the color of what's chosen and anything sliding sideways.
+- A change is now refused when it adds a text size or weight of its own. A new browser check looks at every page, in Light and Dark, for text sizes, contrast, the color of what's chosen, matching switches and chips, plain row details and anything sliding sideways.
 - Every change now opens Today and Tasks in a real browser, at phone and desktop sizes with made-up data, and tries to break out of the briefing reader. If a screen breaks or a briefing isn't contained, the change can't ship, and a picture of the problem is kept for three days.
 - The radar on Today and the logo on the desktop rail look and move the same, but Safari no longer redraws them from scratch many times a second. The app does much less work while Today is just sitting open.
 - The app no longer keeps a second copy of your lists in memory after the live ones load.

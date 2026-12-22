@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import '../aws.css'
 import { ArrowUpRightIcon, ChevronRightIcon, RefreshIcon } from '../components/Icons'
@@ -334,13 +335,12 @@ function Costs({ api, asRow = false }: { api: AwsApi; asRow?: boolean }) {
         ) : (
           <p className="aws-project-note">Costs by project show after the next update.</p>
         ))}
-      <div className="segmented three" role="group" aria-label="Period">
-        {COST_PERIODS.map((p) => (
-          <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>
-            {p.label}
-          </button>
-        ))}
-      </div>
+      <ViewSwitch
+        label="Period"
+        options={COST_PERIODS.map((p) => ({ value: p.id, label: p.label }))}
+        value={period}
+        onChange={setPeriod}
+      />
       {!cost || !cost.asOf || !view ? (
         <div className="empty">
           {cost?.error ?? 'Costs show here after the first update (once a day, or tap Refresh).'}

@@ -27,7 +27,7 @@
   - Delayed replaces Shipped.
   - Returned and Cancelled follow Ordered directly.
   - Its full arrival wording comes from `orderTiming`, red when late. Out for delivery means arriving today.
-  - Its status pill's colours follow `data-order-status` in `src/screens/orders.css`. More and the sheet keep their status dots (`src/index.css`).
+  - Its status words' colours follow `data-order-status` in `src/screens/orders.css`. More and the sheet keep their status dots (`src/index.css`).
 - On the phone, swipe left on an order in Done (arrived, returned or cancelled) to reveal Delete and open the existing confirmation sheet; Cancel keeps it.
   - Outstanding orders and desktop rows have no swipe action.
   - Uses `SwipeRow` in `src/screens/Orders.tsx`.

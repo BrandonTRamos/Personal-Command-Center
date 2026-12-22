@@ -29,7 +29,7 @@ See [Demo mode](house.md#demo-mode) for the browser check.
 - The title button opens the row and the Call link has its own target.
 - Tags are separate from area and DIY/Pro.
 - In Schedule & job settings, `MaintenanceTags` offers free text, removal and reuse from saved maintenance occurrences.
-- Enter or Add tag adds a chip.
+- Enter or Add tag adds a button that removes it. Everywhere else tags are plain words with dots between them.
 - Save schedule and Mark done also include any unfinished tag.
 - `maintenanceTags` trims and collapses whitespace and keeps the first spelling of case-insensitive duplicates.
 - `saveMaintenance` writes tags only when supplied (an empty array clears them).
@@ -83,7 +83,7 @@ See [Demo mode](house.md#demo-mode) for the browser check.
 - `maintenanceStatus` in `maintenance.ts` uses only today and the open Occurrence's due date.
   It returns `overdue`, `due_today`, `due_soon` (1 to `DUE_SOON_DAYS` = 14 days ahead), `later` or `needs_scheduling` (undated), with `daysUntilDue` or `daysOverdue`.
   Status is null while the next Occurrence awaits retry (`pending`).
-- See `maintenanceStatusLabel` for details tag text.
+- See `maintenanceStatusLabel` for the status words in the details.
 - `maintenanceDueWithin(groups, today, days)` keeps non-archived Jobs that are overdue, due within `days`, need scheduling or are pending.
 - Postpone (job details on phone and desktop, `src/components/MaintenancePostpone.tsx`): 1 week, 2 weeks or Pick a date moves the open Occurrence's due date later without recording it as done.
 - Offer Postpone only on a non-archived Job with an open, dated Occurrence.

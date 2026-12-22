@@ -31,7 +31,7 @@ node scripts/radar/late.mjs
 BROWSER=webkit node scripts/radar/late.mjs
 ```
 
-The shared rules check covers the look of all ten phone pages and nine desktop pages in Light and Dark: text sizes, contrast, what's chosen, and sideways scrolling at 375, 390, 900 and 1440px, also with larger text. On the phone it also covers the header: where the title starts (with a 59px safe area too, in Chromium), the title on one line, and 44px buttons and Back. Its rules are in `page-rules.mjs`.
+The shared rules check covers the look of all ten phone pages and nine desktop pages in Light and Dark: text sizes, contrast, what's chosen, one switch, one filter chip, plain row details, and sideways scrolling at 375, 390, 900 and 1440px, also with larger text. On the phone it also covers the header: where the title starts (with a 59px safe area too, in Chromium), the title on one line, and 44px buttons and Back. Its rules are in `page-rules.mjs`.
 
 ```sh
 node scripts/radar/shared-rules.mjs

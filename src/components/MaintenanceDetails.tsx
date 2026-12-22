@@ -1,3 +1,4 @@
+import { ViewSwitch } from './ViewSwitch'
 import { useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { HomeFact, Task, Vendor, Waiting } from '../data/types'
@@ -265,13 +266,12 @@ export function MaintenanceDetails({
     <>
       <div className="field-label">
         Who usually does it
-        <div className="segmented maintenance-who" role="group" aria-label="DIY or Pro">
-          {MAINTENANCE_WHO.map((choice) => (
-            <button key={choice} type="button" aria-pressed={who === choice} onClick={() => setWho(choice)}>
-              {choice}
-            </button>
-          ))}
-        </div>
+        <ViewSwitch
+          label="DIY or Pro"
+          options={MAINTENANCE_WHO.map((choice) => ({ value: choice, label: choice }))}
+          value={who || null}
+          onChange={setWho}
+        />
       </div>
       {!who && task.maintenanceWho && (
         <p className="maintenance-help">Imported as “{task.maintenanceWho}”. Pick DIY or Pro to change it.</p>

@@ -10,7 +10,7 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Phone header: Search, Import from Fidelity and +. Hide amounts is in the figure's card, level with its label, so the 44px total fits on one line at 375px.
 - See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for card contents and responsive order.
   Import stays available even without Accounts.
-  The total is 44px on both layouts (`--size-total`). Keep at least 44px period targets (`PERIODS[].shortLabel`, announced by `label`).
+  The total is 44px on both layouts (`--size-total`). The period switch shows `PERIODS[].shortLabel` and announces `label`.
 - Keep Asset mix percentages and the Debt ratio visible when masked (`debtRatioLabel` in `src/lib/netWorth.ts`, only when both totals are positive).
   With no Accounts, put `importNote` under the empty state.
 - With the reminder declined, Retirement and its first Account must fit above the tab bar at 390×844.

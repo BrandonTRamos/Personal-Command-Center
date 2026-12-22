@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import type { Order, OrderStatus } from '../data/types'
@@ -134,14 +135,16 @@ export function Orders({
 
         <div className="orders-layout">
           <div className="orders-feed">
-            <div onClickCapture={onClickCapture} className="segmented destination-tabs" role="group" aria-label="Show">
-              <button type="button" aria-pressed={view === 'open'} onClick={() => setView('open')}>
-                On the way{openCount ? ` · ${openCount}` : ''}
-              </button>
-              <button type="button" aria-pressed={view === 'done'} onClick={() => setView('done')}>
-                Done{done.length ? ` · ${done.length}` : ''}
-              </button>
-            </div>
+            <ViewSwitch
+              label="Show"
+              onClickCapture={onClickCapture}
+              options={[
+                { value: 'open', label: `On the way${openCount ? ` · ${openCount}` : ''}` },
+                { value: 'done', label: `Done${done.length ? ` · ${done.length}` : ''}` },
+              ]}
+              value={view}
+              onChange={setView}
+            />
 
             {arrived && (
               <div className="task-undo" role="status">
@@ -254,8 +257,8 @@ function ParcelArt({ item }: { item: string }) {
   )
 }
 
-const OrderPill = ({ status }: { status: OrderStatus }) => (
-  <span className="order-pill">
+const OrderState = ({ status }: { status: OrderStatus }) => (
+  <span className="order-state">
     <span className="order-dot" />
     {statusLabel(status)}
   </span>
@@ -273,7 +276,7 @@ function DeliveryDetails({ order, now, onArrived }: { order: Order; now: Date; o
       <div className="delivery-focus">
         <ParcelArt item={order.item} />
         <div>
-          <OrderPill status={order.status} />
+          <OrderState status={order.status} />
           <h3>{order.item}</h3>
           <small>{storeLine(order)}</small>
         </div>

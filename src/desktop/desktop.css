@@ -413,9 +413,6 @@ button.ev:hover {
 .tb-row:last-child {
   border-bottom: none;
 }
-.tb-row .tag {
-  align-self: center;
-}
 .tb-due {
   overflow: hidden;
   text-align: right;
@@ -579,9 +576,9 @@ button.ad-pill:hover {
   width: 220px;
   max-width: 220px;
 }
-.dt-task-tools .task-tabs button {
-  min-height: 44px;
+.dt-task-tools .view-switch button {
   padding-inline: 12px;
+  white-space: nowrap;
 }
 .added-by {
   position: relative;
@@ -706,9 +703,6 @@ button.ad-pill:hover {
   min-width: 0;
   gap: 19px;
 }
-.dt-tasks .task-tabs button {
-  font-size: var(--size-detail);
-}
 .dt-tasks .task-panel {
   padding: 8px 21px 10px;
 }
@@ -794,41 +788,6 @@ button.ad-pill:hover {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.tb .tb-line {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  font-size: var(--size-detail);
-  color: var(--text-2);
-}
-.tb-line > .tag,
-.tb-line > .waiting-tag {
-  flex: none;
-  margin-right: 8px;
-}
-.tb-line > .waiting-tag {
-  max-width: 50%;
-  white-space: nowrap;
-}
-.tb-part {
-  flex: none;
-  max-width: 50%;
-}
-.tb-part,
-.tb-line > .waiting-tag > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* Only the note gives way when the line is full. */
-.tb-note {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: none;
-}
-.tb-part + .tb-part::before {
-  content: '·';
-  margin-inline: 5px;
-}
 .tb .tb-due {
   font-size: var(--size-detail);
   font-weight: var(--weight-strong);
@@ -837,9 +796,6 @@ button.ad-pill:hover {
 }
 .tb .tb-due[data-overdue='true'] {
   justify-self: end;
-  padding: 4px 8px;
-  border-radius: 7px;
-  background: var(--danger-bg);
 }
 
 /* ---------- Briefings ---------- */

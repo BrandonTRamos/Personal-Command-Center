@@ -96,8 +96,15 @@
 - Labels are in sentence case, never all capitals.
 - Corners: `--radius-brief` 22px, `--radius` 18px for cards (with a 1px border), `--radius-control` 13px for switches and fields, `--radius-inner` 10px for what's inside them, and `--radius-round` for chips, round buttons and the tab bar.
   Sheets and small drawn shapes, such as calendar events and chart bars, keep their own.
+- One switch, one chip, one row:
+  - Switch: `src/components/ViewSwitch.tsx` for every choice between views, periods or options, in pages, sheets and Settings. A grey track, the chosen part filled dark. Each part is 44px to press and draws 38px (a clear border shows the track). On/off toggles and checkboxes are something else.
+  - Filter chips: `src/components/FilterChips.tsx` for every strip of filters (Tasks, Notes, Briefings, House, Calendar). 36px drawn, 44px to press. The strip scrolls sideways when they don't fit.
+  - Row details: a row's second line is 14px words on one line and one baseline, with a dot or a small icon between them and never a pill. A long repeat or note is shortened first.
+    Tasks use `.row-details` (`src/components/TaskRowDetails.tsx`).
+    Other rows put their dots in the text or use `.tag`, which is plain words.
+  - How late something is goes at the right of the row, in red words (`.row-due`).
 - The briefing reader's content, the sign-in screen and the launch screen keep their own text.
-- A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop, using `THEME_OPTIONS`) and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
+- A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a switch, phone and desktop, using `THEME_OPTIONS`) and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 
 ## Launch, updates and bundle
 

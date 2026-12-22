@@ -47,7 +47,7 @@
   align-items: center;
   gap: 0 6px;
 }
-.today-day-row .today-switch {
+.today-day-row .view-switch {
   flex: 1 1 164px;
 }
 .day-step {
@@ -75,28 +75,8 @@
 .day-step .day-step-name[data-away] {
   color: var(--link);
 }
-.today-switch {
-  display: flex;
-  padding: 4px;
-  border-radius: var(--radius-control);
-  background: var(--selected-soft);
-}
-.today-switch button {
-  border: 0;
-  background: none;
-  flex: 1;
-  min-height: 44px;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  color: var(--text-2);
-  border-radius: var(--radius-inner);
-}
-.today-switch [aria-pressed='true'] {
-  color: var(--on-selected);
-  background: var(--selected);
-}
 .today .home-list .row {
-  min-height: 68px;
+  min-height: 60px;
   font-weight: var(--weight-strong);
   font-size: var(--size-row);
 }
@@ -264,9 +244,6 @@
   display: flex;
   grid-column: 4;
   margin-inline: -10px -8px;
-}
-.today-queue .tb-row .task-row-due {
-  max-width: none;
 }
 .today-queue .tb-row .check {
   align-self: center;
@@ -858,18 +835,6 @@
   gap: 4px;
 }
 
-.today-task-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
-}
-.today-task-meta:empty {
-  display: none;
-}
 .today .home-tasks {
   padding-top: 0;
 }
@@ -885,7 +850,7 @@
   height: 44px;
   margin: 0;
 }
-.today-queue .tb-row .row-open > span {
+.today-queue .tb-row .row-open > span:first-child {
   white-space: normal;
   overflow-wrap: anywhere;
 }

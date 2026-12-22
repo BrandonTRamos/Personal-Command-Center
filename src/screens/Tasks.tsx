@@ -1,20 +1,18 @@
+import { FilterChips } from '../components/FilterChips'
+import { TaskRowDetails } from '../components/TaskRowDetails'
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
-import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { ChevronRightIcon, NotesIcon, PlusIcon } from '../components/Icons'
+import { PlusIcon } from '../components/Icons'
 import type { Task, Waiting } from '../data/types'
 import { useNow } from '../lib/now'
-import { PriorityTag } from '../components/PriorityTag'
-import { ReminderTag } from '../components/ReminderTag'
-import { RepeatTag } from '../components/RepeatTag'
 import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
 import { PhoneHeader } from '../components/PhoneHeader'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
-import { TaskCounts } from '../components/TaskCounts'
-import { TaskDueTag } from '../components/TaskDueTag'
-import { FollowUpTag } from '../components/WaitingTag'
+import { FollowUpDot, TaskCounts } from '../components/TaskCounts'
+import { FollowUpDate, TaskDueTag } from '../components/TaskDueTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
 import { useMoveToToday } from '../lib/useMoveToToday'
@@ -28,7 +26,6 @@ import {
   sameTaskFilter,
   taskFilterChips,
   taskMeta,
-  taskNotes,
   type TaskQuickFilter,
 } from '../lib/tasks'
 import { isWaiting } from '../lib/waiting'
@@ -36,44 +33,7 @@ import { SearchButton } from '../components/SearchButton'
 import './tasks.css'
 
 /** A late task always shows how late it is. Otherwise an agent's note takes the date's place. */
-const dueChip = (t: Task, now: Date) => !t.done && !isWaiting(t) && !!t.due && (!t.note || isOverdue(t, now))
-
-function TaskRowDetails({ task: t, now }: { task: Task; now: Date }) {
-  const meta = dueChip(t, now) ? t.note : taskMeta(t, now),
-    hasNotes = !!taskNotes(t)
-  const tags = !!(
-    t.source ||
-    t.category ||
-    t.repeat ||
-    t.remindBefore !== undefined ||
-    t.remindAt ||
-    t.priority === 'high' ||
-    t.priority === 'low' ||
-    (isWaiting(t) && t.followUp)
-  )
-  if (!meta && !tags && !hasNotes) return null
-  return (
-    <span className="task-row-details">
-      <PriorityTag task={t} />
-      {meta && (
-        <span className="row-meta">
-          <Linkify text={meta} />
-        </span>
-      )}
-      <FollowUpTag task={t} now={now} />
-      <RepeatTag task={t} />
-      <ReminderTag task={t} />
-      <CategoryTag task={t} />
-      {t.source && <span className="tag">{t.source}</span>}
-      {hasNotes && (
-        <span className="task-row-notes" title="Has notes">
-          <NotesIcon size={13} />
-          <span className="sr-only">Has notes</span>
-        </span>
-      )}
-    </span>
-  )
-}
+const showsDue = (t: Task, now: Date) => !t.done && !isWaiting(t) && !!t.due && (!t.note || isOverdue(t, now))
 
 type Props = {
   tasks: Task[]
@@ -146,46 +106,37 @@ export function Tasks({
         </button>
       </PhoneHeader>
 
-      <div onClickCapture={onClickCapture} className="segmented three task-tabs" role="group" aria-label="Filter">
-        <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
-          Upcoming{open.length > 0 && <span className="seg-count">{open.length}</span>}
-        </button>
-        <button type="button" aria-pressed={filter === 'waiting'} onClick={() => setFilter('waiting')}>
-          Waiting{waiting.length > 0 && <span className="seg-count">{waiting.length}</span>}
-          {followUps > 0 && (
-            <>
-              <span className="bf-tab-dot" aria-hidden="true" />
-              <span className="sr-only">, {followUps} to follow up</span>
-            </>
-          )}
-        </button>
-        <button
-          type="button"
-          aria-pressed={showDone}
-          onClick={() => {
-            setFilter('done')
-            onLoadCompleted()
-          }}
-        >
-          Done{allCompleted && <span className="seg-count">{completed.length}</span>}
-        </button>
-      </div>
+      <ViewSwitch
+        label="Filter"
+        onClickCapture={onClickCapture}
+        value={filter}
+        onChange={(next) => {
+          setFilter(next)
+          if (next === 'done') onLoadCompleted()
+        }}
+        options={[
+          { value: 'upcoming', label: 'Upcoming', count: open.length > 0 && open.length },
+          {
+            value: 'waiting',
+            label: 'Waiting',
+            count: waiting.length > 0 && waiting.length,
+            extra: <FollowUpDot count={followUps} />,
+          },
+          { value: 'done', label: 'Done', count: allCompleted && completed.length },
+        ]}
+      />
 
       {chips.length > 0 && (
-        <div className="task-filters" role="group" aria-label="Filter tasks">
-          {chips.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="task-filter"
-              data-tone={c.tone}
-              aria-pressed={sameTaskFilter(c.filter, quickFilter)}
-              onClick={() => pickChip(c.filter)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label="Filter tasks"
+          onPick={(id) => pickChip(chips.find((c) => c.id === id)!.filter)}
+          chips={chips.map((c) => ({
+            id: c.id,
+            label: c.label,
+            tone: c.tone,
+            on: sameTaskFilter(c.filter, quickFilter),
+          }))}
+        />
       )}
 
       {showDone && allCompleted && completed.length > 0 && (
@@ -227,10 +178,10 @@ export function Tasks({
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
                     </span>
-                    <TaskRowDetails task={t} now={now} />
-                    <ChevronRightIcon className="task-arrow" size={14} />
+                    <TaskRowDetails task={t} now={now} text={showsDue(t, now) ? t.note : taskMeta(t, now)} notesMark />
                   </RowOpen>
-                  {dueChip(t, now) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
+                  {showsDue(t, now) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
+                  {!t.done && <FollowUpDate task={t} now={now} onOpen={() => onOpen(t.id)} />}
                 </SwipeRow>
               )}
             />

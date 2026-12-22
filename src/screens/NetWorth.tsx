@@ -1,3 +1,4 @@
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import '../networth.css'
 import { AccountSheet } from '../components/AccountSheet'
@@ -253,19 +254,13 @@ export function NetWorth({ tasks, onAddTask, desktop = false, onBack }: Props) {
                   <p className="nw-chart-empty">{chartEmptyMessage(api.startDate, today)}</p>
                 )}
                 {points.length > 1 && (
-                  <div className="nw-periods-mini" role="group" aria-label="Period">
-                    {PERIODS.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        aria-label={p.label}
-                        aria-pressed={period === p.id}
-                        onClick={() => setPeriod(p.id)}
-                      >
-                        {p.shortLabel}
-                      </button>
-                    ))}
-                  </div>
+                  <ViewSwitch
+                    label="Period"
+                    className="nw-periods"
+                    options={PERIODS.map((p) => ({ value: p.id, label: p.shortLabel, spoken: p.label }))}
+                    value={period}
+                    onChange={setPeriod}
+                  />
                 )}
                 <div className="nw-totals">
                   <div className="nw-total">

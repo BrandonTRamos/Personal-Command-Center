@@ -8,12 +8,14 @@
   The Late group holds exactly those tasks, so its count matches `late` in the header (`TaskCounts`) and the count on Today.
 - `lateLabel` words it ("1 day late", "2 days late", "since 8 AM") and `lateDue` gives the full due date and time read out after it (`LateText` in `src/components/TaskDueTag.tsx`).
 - Red is only for late or failed.
-  High priority is an amber "High" label (`PriorityTag`, tokens `--high`, `--high-bg`) at the start of a row's second line. The High chip's word is the same amber until it is chosen, then it looks like any other chosen chip.
-  Low has a quiet outlined label; Normal shows nothing.
+  High priority is the amber word "High" (`--high`) at the start of a row's second line. The High chip's word is the same amber until it is chosen, then it looks like any other chosen chip.
+  Low is a plain word; Normal shows nothing.
 - The one-line add on desktop (`src/desktop/AddLine.tsx`) owns its input state so typing leaves the list alone.
 - The Add task sheet (`src/components/AddTaskSheet.tsx`) and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
-- Desktop rows show the title, then one line: High or Low, who it's waiting on, category, the first line of the notes (`rowNote`, or an agent's short note without any) and "from" the agent that added it. The due date is on the right.
-  Repeat, reminder and when it was added are only in the details.
+- A row's second line is `src/components/TaskRowDetails.tsx` in all four lists (phone and desktop, Today and Tasks): High or Low, category, waiting, repeat, reminder, note, agent, notes mark. See "One switch, one chip, one row" in `app-shell.md` for its look.
+  Repeats, reminders and the agent are read out as "Repeats:", "Reminder:" and "from".
+- Desktop Tasks rows show who a task is waiting on, and the first line of the notes (`rowNote`, or an agent's short note without any). The due date is on the right.
+  When it was added is only in the details.
 - Desktop row buttons (later, waiting, delete) show on hover and keyboard focus, and always on screens without hover.
 - See `src/screens/Tasks.tsx` and `src/desktop/TasksDesktop.tsx` for headers and tabs.
   The phone’s floating `+` appears only when the header `+` scrolls away (`.fab` sticky inside the scroll area, `useInView` in `src/lib/useInView.ts`).
@@ -86,7 +88,7 @@
   Moves clear `sortOrder` permanently.
 - Due time and reminder: with a due date a task can have a time ("HH:MM", app timezone); with a time, a push reminder either some minutes/hours before (0 = at the time, up to the day before) or at a set time on the due date (`src/components/DueTimeFields.tsx`; rules and labels in `src/lib/taskTime.ts`, shared with the MCP tool and the notify function: no time without a date, no reminder without a time).
 - Timed tasks sort first on their day; one due today whose time has passed is late and moves to the Late group.
-- Rows show the time (Today: on the right) and a bell for a reminder (`src/components/ReminderTag.tsx`)
+- Rows show the time (Today: on the right) and a bell with the reminder's words
 
 ### Adding tasks and notes
 
@@ -109,14 +111,15 @@
 - Notes: one "Notes" field per task (add sheet, task sheet), stored in `Task.description`.
 - `Task.notes` is a House Job's own notes (its instructions are `description`); `taskNotes` (`src/lib/tasks.ts`) shows a Job's row with both, instructions first.
 - Not to be confused with `note`, the short agent-set line under a title ("3 emails")
-- Only rows with notes get `src/components/TaskNotes.tsx` on Today.
-  Phone Tasks shows a mark and desktop Tasks the first line. Both open notes with the task.
+- On desktop Today, rows with notes have a button that opens them (`src/components/TaskNotes.tsx`).
+  Phone rows show a mark and desktop Tasks the first line. Both open notes with the task.
 
 ### Rows and reordering
 
-- Phone row content and due chip rules live in `dueChip` and `TaskRowDetails` in `src/screens/Tasks.tsx` (`.task-row` in `src/index.css`).
-  - a late task always has the red chip saying how late it is;
-  - otherwise a task with an agent's note shows the note in the details instead of the chip.
+- What's at the right of a phone row: `showsDue` in `src/screens/Tasks.tsx`.
+  - a late task always says how late it is, in red words;
+  - otherwise a task with an agent's note shows the note in the details instead of its date;
+  - a waiting task shows when to follow up (`FollowUpDate` in `src/components/TaskDueTag.tsx`).
 - Phone rows have no buttons.
   Tap opens the task sheet, which must support completion without swiping.
   Swipe right completes.

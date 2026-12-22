@@ -164,14 +164,18 @@
 .job-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
   min-width: 0;
 }
 .job-tags .tag {
   max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
-  font-size: var(--size-label);
+  font-weight: var(--weight-text);
+}
+/* Words with dots between them, except where a tag is a button to add or remove. */
+:is(.job-tags, .maintenance-tags) > span:not(:last-child)::after {
+  content: '·';
+  margin-inline: 6px;
 }
 .maintenance-details > .job-tags {
   margin-bottom: 14px;
@@ -181,7 +185,13 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
+.job-tag-editor .job-tags {
+  gap: 5px;
+}
 .job-tag-editor .tag {
+  padding: 4px 8px;
+  border-radius: var(--radius-inner);
+  background: var(--chip);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -368,17 +378,10 @@
     padding-inline: 10px;
     gap: 5px;
   }
-  .house-filter {
-    padding-inline: 9px;
-    font-size: var(--size-detail);
-  }
   .house-row-body strong {
     font-size: var(--size-row);
   }
   .house-date {
-    font-size: var(--size-detail);
-  }
-  .house-tabs.destination-tabs button {
     font-size: var(--size-detail);
   }
 }
@@ -423,27 +426,11 @@
   border-radius: var(--radius-control);
   font-size: var(--size-detail);
 }
-/* Maintenance filters: the shared Tasks/Notes chip rules (index.css), with room under them and live counts.
-   On the phone the strip bleeds to the screen's edges; on desktop it stays inside the column. */
-.house-filters {
-  margin-block: 14px 10px;
-  margin-inline: -18px;
-  padding-inline: 18px;
-}
-.house-desktop .house-filters {
-  margin-inline: 0;
-  padding-inline: 0;
-}
 .house-filter {
   gap: 6px;
 }
-.house-filter-count {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.house-filter[aria-pressed='true'] .house-filter-count {
-  color: inherit;
-  opacity: 0.7;
+.house-filters {
+  margin-block: 14px 10px;
 }
 .house-empty {
   color: var(--text-2);
@@ -490,7 +477,6 @@
 .maintenance-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   margin-bottom: 20px;
 }
 .maintenance-tags .tag {
@@ -498,7 +484,6 @@
 }
 .maintenance-tags .maintenance-status[data-status='overdue'] {
   color: var(--danger);
-  background: var(--danger-bg);
 }
 .maintenance-facts {
   margin: 0;
@@ -910,21 +895,7 @@
   margin: 6px 0;
 }
 .house-drawer .maintenance-tags {
-  gap: 4px 8px;
   margin-bottom: 16px;
-}
-.house-drawer .maintenance-tags .tag + .tag:not(.maintenance-booking-tag, .maintenance-waiting-tag)::before {
-  content: '·';
-  margin-right: 8px;
-  color: var(--text-2);
-}
-.house-drawer .maintenance-tags :is(.maintenance-booking-tag, .maintenance-waiting-tag) {
-  flex-basis: 100%;
-}
-.house-drawer .maintenance-tags .tag {
-  background: none;
-  padding: 0;
-  font-size: var(--size-detail);
 }
 .house-drawer .maintenance-facts {
   background: var(--bg);

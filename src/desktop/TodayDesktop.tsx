@@ -1,3 +1,4 @@
+import { TaskRowDetails } from '../components/TaskRowDetails'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { UpNext } from '../components/UpNext'
 import { ResearchChip } from '../components/ResearchChip'
@@ -12,11 +13,7 @@ import { eventsLabel, tasksDueLabel } from '../lib/daySummary'
 import { dayPhrase, dayProgress } from '../lib/dayView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
-import { PriorityTag } from '../components/PriorityTag'
-import { ReminderTag } from '../components/ReminderTag'
-import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
-import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton } from '../components/TaskNotes'
 import { useToday, type TodayProps } from '../components/useToday'
 import { TodayTaskTime } from '../components/TaskDueTag'
@@ -111,14 +108,7 @@ export function TodayDesktop(props: TodayProps) {
                     <span>
                       <Linkify text={t.title} />
                     </span>
-                    <span className="today-task-meta">
-                      <PriorityTag task={t} />
-                      {t.category}
-                      <FollowUpTag task={t} now={now} compact />
-                      <ReminderTag task={t} compact />
-                      <RepeatTag task={t} compact />
-                      {t.source && <span className="tag">{t.source}</span>}
-                    </span>
+                    <TaskRowDetails task={t} now={now} waiting="due" />
                   </RowOpen>
                   <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
                   <span className="today-tools">

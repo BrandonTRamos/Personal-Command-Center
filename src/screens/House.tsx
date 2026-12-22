@@ -1,3 +1,5 @@
+import { ViewSwitch } from '../components/ViewSwitch'
+import { FilterChips } from '../components/FilterChips'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import type { HomeFact, Task, Vendor } from '../data/types'
@@ -163,18 +165,14 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
             </section>
           ) : (
             <>
-              <div
+              <ViewSwitch
+                label="Maintenance view"
+                className="house-tabs"
                 onClickCapture={onClickCapture}
-                className="segmented three house-tabs destination-tabs"
-                role="group"
-                aria-label="Maintenance view"
-              >
-                {VIEWS.map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+                options={VIEWS.map(([value, label]) => ({ value, label }))}
+                value={view}
+                onChange={setView}
+              />
               {missing > 0 && (
                 <div className="house-partial" role="status">
                   <span>
@@ -188,25 +186,16 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
               <div ref={motionRef}>
                 {view === 'maintenance' && (
                   <>
-                    <div className="house-filters" role="group" aria-label="Maintenance filter">
-                      {maintenanceFilterChips(groups, sections).map((chip) => (
-                        <button
-                          key={chip.id}
-                          type="button"
-                          className="house-filter"
-                          aria-pressed={filter === chip.id}
-                          onClick={() => setFilter(chip.id)}
-                        >
-                          {chip.label}
-                          {chip.count != null && (
-                            <>
-                              {' '}
-                              <span className="house-filter-count">{chip.count}</span>
-                            </>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    <FilterChips
+                      label="Maintenance filter"
+                      onPick={setFilter}
+                      className="house-filters"
+                      chips={maintenanceFilterChips(groups, sections).map((chip) => ({
+                        id: chip.id,
+                        label: chip.count == null ? chip.label : `${chip.label} ${chip.count}`,
+                        on: filter === chip.id,
+                      }))}
+                    />
                     {filter === 'active' && (
                       <>
                         {list('Needs attention', [...sections.overdue, ...sections.today])}
