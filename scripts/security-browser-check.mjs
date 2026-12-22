@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 import { parse } from 'yaml'
+import { saveFailure } from './browser-failure.mjs'
 
 const origin = 'https://command-center.test'
 const yaml = parse(await readFile(new URL('../customHttp.yml', import.meta.url), 'utf8'))
@@ -152,6 +153,9 @@ try {
     'Browser security checks passed: hostile markup, fetch isolation, parent isolation, scripts, CSS, images, anchors and AWS connections.',
   )
   await context.close()
+} catch (error) {
+  for (const context of browser.contexts()) for (const page of context.pages()) await saveFailure(page)
+  throw error
 } finally {
   await browser.close()
 }

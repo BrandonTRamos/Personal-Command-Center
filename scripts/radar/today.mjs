@@ -318,6 +318,13 @@ async function responsive(open) {
 }
 
 await withDemo('current', async (open) => {
+  // `short` is the part every pull request must pass (scripts/check-browser.ts): one phone and one desktop width.
+  if (process.argv[2] === 'short') {
+    await phoneLayout(open)
+    for (const theme of ['light', 'dark']) await firstTask(open, theme)
+    await desktopLayout(open, 1440, 'light')
+    return
+  }
   const load = (options) => open({ ...options, before: (page) => page.setDefaultTimeout(90000) })
   await responsive(load)
   await phoneLayout(load)
