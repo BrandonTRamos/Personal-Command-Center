@@ -25,8 +25,8 @@ async function checkTarget(target) {
 }
 
 async function checkPeriod(page, period, touch, zoom) {
-  const chart = page.getByRole('list', { name: 'Cost per day' })
-  const bars = chart.getByRole('listitem')
+  const chart = page.getByRole('group', { name: 'Cost per day' })
+  const bars = chart.getByRole('button')
   const row = page.getByRole('group', { name: 'Select a cost day' })
   const days = row.getByRole('button')
   const month = period === 'Month'
@@ -127,7 +127,7 @@ await withDemo('current', async (open) => {
       document.body.style.zoom = String(scale)
     }, zoom)
     await section(page, 'Costs')
-    await page.getByRole('list', { name: 'Cost per day' }).waitFor()
+    await page.getByRole('group', { name: 'Cost per day' }).waitFor()
     assert.equal(await page.getByText(/Dec \d+ · \$/).count(), 0)
     assert.equal(
       await page.getByRole('group', { name: 'Select a cost day' }).getByRole('button', { pressed: true }).count(),

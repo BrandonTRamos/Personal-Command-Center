@@ -25,6 +25,7 @@ export function LateText({ task, now }: { task: Task; now: Date }) {
 export function TaskDueTag({ task, now, onOpen }: Props) {
   const late = isOverdue(task, now)
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Extra tap area for the row. RowOpen beside it opens the same task from the keyboard.
     <span className="tag task-row-due" data-overdue={late} onClick={onOpen}>
       {late ? <LateText task={task} now={now} /> : taskMeta({ ...task, note: undefined }, now)}
     </span>

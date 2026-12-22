@@ -481,12 +481,11 @@ function DailyBars({ bars, currency }: { bars: Bar[]; currency: string }) {
           ? `${dayName(pick.date)} · ${money(pick.total, currency)}${pick.partial ? ' so far' : ''}`
           : ' '}
       </div>
-      <div className="aws-bars" role="list" aria-label="Cost per day">
+      <div className="aws-bars" role="group" aria-label="Cost per day">
         {bars.map((b, i) => (
           <button
             key={b.date}
             type="button"
-            role="listitem"
             className="aws-bar"
             data-on={b.highlight || undefined}
             data-partial={b.partial || undefined}

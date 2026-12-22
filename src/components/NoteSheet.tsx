@@ -68,9 +68,11 @@ export function NoteSheet({ note, onSave, onClose, onMakeTask, onDelete, followU
       />
       {note && <p className="muted-13">{noteMeta(note, now)}</p>}
 
+      {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Its text, "Research" and the line under it, is nested deeper than the rule looks. */}
       <label className="note-research-switch">
         <input
           type="checkbox"
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- A native checkbox reports its own checked state, and aria-checked is not allowed on one.
           role="switch"
           className="switch"
           checked={research}
