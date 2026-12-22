@@ -10,6 +10,9 @@
 - Red is only for late or failed.
   High priority is the amber word "High" (`--high`) at the start of a row's second line. The High chip's word is the same amber until it is chosen, then it looks like any other chosen chip.
   Low is a plain word; Normal shows nothing.
+- On both layouts a group's name and count stand on the page above its card (`.group-head-row` in `src/screens/tasks.css`). Late's name is red, its count isn't.
+  Rows reach the card's edges, and the card (`.task-list`) clips them at its corners.
+  On the phone, Late, Today and Tomorrow with two tasks each fit above the tab bar at 390×844 (`calendar-tasks.mjs` checks it).
 - The one-line add on desktop (`src/desktop/AddLine.tsx`) owns its input state so typing leaves the list alone.
 - The Add task sheet (`src/components/AddTaskSheet.tsx`) and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
 - A row's second line is `src/components/TaskRowDetails.tsx` in all four lists (phone and desktop, Today and Tasks): High or Low, category, waiting, repeat, reminder, note, agent, notes mark. See "One switch, one chip, one row" in `app-shell.md` for its look.
@@ -78,7 +81,7 @@
 - The next occurrence of a repeating task starts open
 - See `groupOf` in `src/lib/tasks.ts`.
   On Sunday the weekend ahead is the next one.
-  Card counts reflect filtering.
+  Counts beside group names reflect filtering.
 - Move to today (`.overdue-rescue`, on the Late heading in Upcoming, phone and desktop) uses `onReschedule` (`moveTask`) for visible tasks due before today only. Both share `useMoveToToday` and `MovedToTodayUndo`.
   Tasks already due today (past their time) stay in Late.
   Exclude Booked Jobs to preserve appointments and avoid the clearing prompt.

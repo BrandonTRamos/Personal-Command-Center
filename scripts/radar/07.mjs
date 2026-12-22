@@ -10,7 +10,6 @@ async function worthLayout(page) {
   const plot = await chart(page).boundingBox()
   const picker = await periods(page).boundingBox()
   assert.ok(picker.y > plot.y + plot.height, 'Period control follows the plot and dates')
-  assert.equal(await page.getByText('Total net worth', { exact: true }).count(), 1)
   assert.equal(await button(periods(page), '1 year').getAttribute('aria-pressed'), 'true')
 }
 
@@ -43,7 +42,7 @@ async function layout(open) {
     await visit(page, width, 'Net worth')
     await worthLayout(page)
     const mix = heading(page, 'Asset mix')
-    const accounts = heading(page, 'Accounts')
+    const accounts = heading(page, 'Retirement')
     assert.equal(await mix.count(), 1, 'Asset mix has its own heading')
     const list = await accounts.boundingBox()
     const allocation = await mix.boundingBox()

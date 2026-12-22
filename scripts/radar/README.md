@@ -21,7 +21,7 @@ The full House and Net worth checks also honor `BROWSER=webkit`. Without it they
 ```sh
 BROWSER=webkit VERSION=current MAINTENANCE=1 node scripts/radar/house-orders.mjs
 BROWSER=webkit VERSION=current ORDERS=1 node scripts/radar/house-orders.mjs
-BROWSER=webkit node scripts/radar/07-accounts.mjs current
+BROWSER=webkit node scripts/radar/07-accounts.mjs
 ```
 
 The late check compares the late counts on Today and Tasks, the late wording, Move to today and the High label's contrast at 390, 1000 and 1440px in Light and Dark.

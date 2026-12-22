@@ -19,8 +19,9 @@ export const isKind = (value: unknown): value is AccountKind =>
   typeof value === 'string' && (KINDS as readonly string[]).includes(value)
 export const isDebt = (kind: AccountKind) => kind === 'debt'
 
+/** The Debt ratio, Debts as a share of Assets: "39%". Null unless there are both. */
 export const debtRatioLabel = (assets: number, debts: number): string | null =>
-  assets > 0 && debts > 0 ? `${Math.round((debts / assets) * 100)}% ratio` : null
+  assets > 0 && debts > 0 ? `${Math.round((debts / assets) * 100)}%` : null
 
 export const RHYTHMS: readonly UpdateRhythm[] = [1, 3, 6, 12]
 const OUT_OF_DATE_AFTER_DAYS: Record<UpdateRhythm, number> = { 1: 35, 3: 100, 6: 190, 12: 380 }

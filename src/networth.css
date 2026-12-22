@@ -52,95 +52,100 @@
 .nw-layout {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 14px;
 }
 .nw-overview {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 16px;
 }
 .net-worth-desktop .nw-overview {
   gap: 19px;
 }
+/* The figure, change, chart and totals sit on the page, not in a card. */
 .nw-figure {
   display: flex;
   flex-direction: column;
-  padding: 17px 18px 2px;
 }
-.net-worth-desktop .nw-figure {
-  padding: 18px 21px 4px;
-}
-.nw-hero-header {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.nw-kicker {
-  color: var(--text-2);
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-}
-/* Hide amounts sits level with the label, so the total keeps the card's whole width at 375px. */
-.nw-figure-label {
+.nw-figure-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.nw-figure-label .icon-btn {
-  margin: -9px -6px -13px 0;
+  gap: 8px;
 }
 .nw-figure-amount {
+  min-width: 0;
   font-size: var(--size-total);
   letter-spacing: var(--tracking-tight);
   font-weight: var(--weight-bold);
-  line-height: 1.15;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.money-cents {
+  color: var(--text-2);
+  font-size: var(--size-section);
+}
+/* The period switch, and when history starts. */
+.nw-chart-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
 .nw-periods {
-  margin-top: 10px;
+  flex: 1;
+}
+/* Assets against Debts. */
+.nw-balance {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 20px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.nw-balance span {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.nw-balance span[data-debts] {
+  background: var(--text-2);
 }
 .nw-totals {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
 }
 .nw-total {
   display: flex;
   flex-direction: column;
-  gap: 3px;
   min-width: 0;
 }
 .nw-total + .nw-total {
-  padding-left: 16px;
-  border-left: 1px solid var(--border);
+  text-align: right;
 }
 .nw-total > span {
   font-size: var(--size-detail);
-  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .nw-total strong {
-  font-size: var(--size-section);
-  letter-spacing: var(--tracking-tight);
+  font-size: var(--size-row);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.net-worth-desktop .nw-total + .nw-total {
-  padding-left: 24px;
-}
 
 /* The mix follows Accounts on phones and sits under the chart on desktop. */
-.nw-kinds,
-.nw-groups {
+.nw-kinds {
   min-width: 0;
   padding: 12px 16px;
 }
-.net-worth-desktop :is(.nw-kinds, .nw-groups) {
+.net-worth-desktop .nw-kinds {
   padding: 16px 21px;
 }
 .nw-layout h2 {
@@ -188,57 +193,43 @@
   margin-left: auto;
   overflow-wrap: anywhere;
 }
-.nw-accounts-title,
+/* A card for each Kind, with its name and subtotal above it. */
+.nw-groups {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .nw-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 34px;
+  padding: 0 2px;
 }
-.nw-accounts-title > span {
-  background: var(--chip);
+.nw-subtotal {
   color: var(--text-2);
-  border-radius: var(--radius-inner);
-  padding: 2px 8px;
-  font-size: var(--size-detail);
+  font-size: var(--size-row);
   font-weight: var(--weight-strong);
-}
-.nw-group-head {
-  padding: 7px 0 2px;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  color: var(--text-2);
   font-variant-numeric: tabular-nums;
-}
-.nw-groups section + section,
-.nw-closed {
-  border-top: 1px solid var(--border);
-}
-.nw-symbol {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 35px;
-  height: 35px;
-  border-radius: var(--radius-control);
-  color: var(--kind-color);
-  background: color-mix(in srgb, var(--kind-color) 14%, var(--card));
 }
 .nw-list {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 .nw-row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-  border-radius: var(--radius-inner);
+  border-radius: var(--radius);
 }
 .nw-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 7px 0;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
   border: none;
   border-top: 1px solid var(--divider);
   background: none;
@@ -251,10 +242,6 @@
 }
 .nw-row:active {
   background: var(--press);
-}
-.nw-row > svg {
-  flex-shrink: 0;
-  color: var(--text-muted);
 }
 .nw-row-text {
   flex: 1;
@@ -269,6 +256,7 @@
   overflow-wrap: anywhere;
 }
 .nw-row-meta {
+  text-wrap: pretty;
   font-size: var(--size-detail);
   font-weight: var(--weight-text);
   color: var(--text-2);
@@ -367,51 +355,43 @@
   align-items: start;
   gap: 20px;
 }
-.net-worth-desktop .nw-row {
-  gap: 11px;
-}
-.net-worth-desktop :is(.nw-row-name, .nw-row-amount) {
-  font-size: var(--size-row);
-}
 .net-worth-desktop .nw-row:hover {
   background: var(--press);
 }
 
-/* Net worth over time: the change line, the chart and the period switch, inside the figure card. */
+/* Net worth over time: the change line and the chart. */
 .nw-change {
-  font-size: var(--size-detail);
-  line-height: 18px;
-  font-weight: var(--weight-strong);
+  margin-top: 8px;
   color: var(--text-2);
+  font-size: var(--size-row);
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.nw-change strong {
+  font-weight: var(--weight-strong);
 }
 /* Green and red only with amounts shown (hidden is always flat). */
-.nw-change[data-dir='up'] {
+.nw-change[data-dir='up'] strong {
   color: var(--nw-good);
 }
-.nw-change[data-dir='down'] {
+.nw-change[data-dir='down'] strong {
   color: var(--danger);
-}
-.nw-change[data-dir='flat'] {
-  color: var(--text-2);
 }
 .nw-chart {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+  margin-top: 14px;
 }
 /* While the chart is read, the readout covers the change line just above it, so it needs no row of its own. */
 .nw-chart-readout {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 100%;
+  bottom: calc(100% + 14px);
   height: 22px;
-  font-size: var(--size-detail);
+  font-size: var(--size-row);
   font-weight: var(--weight-strong);
   line-height: 22px;
   color: var(--text);
@@ -423,12 +403,11 @@
   visibility: hidden;
 }
 /* The gridlines' labels sit in a gutter on the right, clear of the line; a sideways drag reads the chart, an
-   up-and-down one still scrolls the page. The bottom gridline's label reaches 8px below the plot, so the start and end
-   dates sit clear of it. */
+   up-and-down one still scrolls the page. */
 .nw-plot {
   position: relative;
-  height: 100px;
-  margin: 12px 54px 5px 0;
+  height: 150px;
+  margin-right: 54px;
   touch-action: pan-y;
   cursor: crosshair;
   outline-offset: 6px;
@@ -442,47 +421,36 @@
   overflow: visible;
 }
 .net-worth-desktop .nw-plot {
-  height: 114px;
+  height: 200px;
 }
 .nw-line {
   fill: none;
-  stroke: var(--nw-fill);
+  stroke: var(--nw-line);
   stroke-width: 3px;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-/* The soft fill under the line, tinted by the change: green up, red down, the text colour when flat or hidden. */
+/* The line is green up, red down, and the text colour when flat or hidden. */
 .nw-plot svg {
-  --nw-fill: var(--text);
-  --nw-fill-top: 0.1;
+  --nw-line: var(--text);
 }
 .nw-plot svg[data-tone='up'] {
-  --nw-fill: var(--accent);
-  --nw-fill-top: 0.26;
+  --nw-line: var(--ink);
 }
 .nw-plot svg[data-tone='down'] {
-  --nw-fill: var(--danger);
-  --nw-fill-top: 0.26;
-}
-.nw-fill-top {
-  stop-color: var(--nw-fill);
-  stop-opacity: var(--nw-fill-top);
-}
-.nw-fill-bottom {
-  stop-color: var(--nw-fill);
-  stop-opacity: 0;
+  --nw-line: var(--danger);
 }
 .nw-grid {
   position: absolute;
   left: 0;
   right: 0;
   top: var(--y);
-  border-top: 1px dashed var(--divider);
+  border-top: 1px solid var(--divider);
   pointer-events: none;
 }
 .nw-grid-label {
   position: absolute;
-  left: calc(100% + 8px);
+  left: calc(100% + 10px);
   top: -8px;
   line-height: 16px;
   font-size: var(--size-label);
@@ -503,16 +471,16 @@
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 50%;
   background: var(--text);
-  box-shadow: 0 0 0 2px var(--card);
+  box-shadow: 0 0 0 3px var(--bg);
   pointer-events: none;
 }
 .nw-plot:has(svg[data-tone='up']) .nw-marker {
-  background: var(--accent);
+  background: var(--ink);
 }
 .nw-plot:has(svg[data-tone='down']) .nw-marker {
   background: var(--danger);
@@ -520,6 +488,7 @@
 .nw-chart-dates {
   display: flex;
   justify-content: space-between;
+  margin-right: 38px;
   font-size: var(--size-label);
   font-weight: var(--weight-text);
   color: var(--text-muted);
@@ -530,47 +499,11 @@
   line-height: 1.4;
   color: var(--text-2);
 }
-.nw-start-date-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 7px;
-  padding: 0 2px;
-  border: none;
-  border-top: 1px solid var(--divider);
-  background: none;
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  text-align: left;
-  cursor: pointer;
-}
-.nw-start-date-btn:active {
-  opacity: 0.65;
-}
-.nw-start-date-btn > svg {
-  flex-shrink: 0;
-  color: var(--text-muted);
-}
-.nw-start-date-value {
-  margin-left: auto;
-  color: var(--text);
-  font-weight: var(--weight-strong);
-}
 .nw-start-date-clear {
   align-self: flex-start;
   min-height: 44px;
   font-size: var(--size-detail);
 }
-@media (hover: hover) {
-  .nw-start-date-btn:hover {
-    color: var(--text);
-  }
-}
-
 /* The Account sheet: a Balance's amount and day side by side, and its history. */
 .account-balance-fields {
   display: grid;
@@ -682,19 +615,19 @@
 .nw-stale-text {
   min-width: 0;
 }
-/* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update →). */
+/* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update). */
 .nw-needs-update {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   margin: 0;
   padding: 10px 14px;
+  border: none;
   border-radius: var(--radius-control);
   background: var(--high-bg);
-  border: 1px solid color-mix(in srgb, var(--high) 24%, transparent);
   color: var(--high);
   font: inherit;
   font-size: var(--size-detail);
@@ -702,7 +635,7 @@
   text-align: left;
   cursor: pointer;
 }
-/* A long name wraps onto a second line rather than losing "out of date (2 mo)"; the clock and Update → stay on one. */
+/* A long name wraps onto a second line rather than losing "out of date (2 mo)"; the clock and Update stay on one. */
 .nw-needs-update-text {
   display: flex;
   align-items: center;
@@ -777,14 +710,14 @@
 
 /* Closed Accounts (issue 04): a collapsed list under the groups, and the sheet's Close / Reopen / Delete. */
 .nw-closed > .nw-list {
-  margin-top: 10px;
+  border-top: 1px solid var(--divider);
 }
 .nw-closed-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
+  min-height: 48px;
+  padding: 0 16px;
   cursor: pointer;
   list-style: none;
   font-size: var(--size-detail);
@@ -796,8 +729,8 @@
 }
 .nw-closed-head:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: -2px;
+  border-radius: var(--radius);
 }
 .nw-closed-count {
   margin-left: auto;
@@ -848,7 +781,7 @@
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
-/* The desktop header's Import from Fidelity, Hide amounts and + buttons. */
+/* The desktop header's Import from Fidelity and + buttons. */
 .nw-head-actions {
   display: flex;
   align-items: center;

@@ -23,7 +23,7 @@
 
 - `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
   - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first two tasks in Light and Dark, and the desktop layout at 1440px in Light.
-  - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px. `CURRENT=1` skips the comparison with the old app.
+  - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px, including that Late, Today and Tomorrow clear the phone's tab bar. `CURRENT=1` skips the comparison with the old app.
   - `briefing-security`: `npm run test:browser`.
 - `npm run check:browser tasks` runs only that one. It needs Chromium once: `npx playwright install chromium`.
 - `scripts/check-browser.ts` lists them, and they run and print as `npm run check` does (`scripts/check-runner.ts`).
@@ -51,7 +51,7 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - `node scripts/radar/brief-look.mjs` (and with `BROWSER=webkit`) checks the look of Your brief and Up next in under a minute: the radar clear of the words from 320 to 1440px and with larger text, contacts and progress in the part that shows, one filled action, equal answers, 44px buttons, contrast and focus rings in Light and Dark, and names too long for Up next, with and without Join.
 - `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
-- `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
+- `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, group names above their cards with only Late in red, Move to today and the contrast of High and Late, on phone and desktop in Light and Dark.
 - `node scripts/radar/shared-rules.mjs` (and with `BROWSER=webkit`) checks the look every page shares, on all ten phone pages and nine desktop pages, in about 30 seconds.
   On the phone that includes where each title starts, with and without a safe area (Chromium only), one-line titles, and 44px header buttons and Back.
   - It checks text sizes, weights, letter spacing and capitals, 4.5:1 contrast in Light and Dark, and one fill that isn't green for chosen views, chips and days.

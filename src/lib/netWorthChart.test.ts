@@ -287,35 +287,34 @@ describe('the period switch', () => {
 })
 
 describe('the hero’s change line', () => {
-  it('points up for a rise, with the amount, signed percent and the honest since day', () => {
+  it('says Up for a rise, with the amount, percent and the day it starts', () => {
     expect(heroChange({ amount: 12_400, percent: 0.025, since: '2026-10-26' }, today)).toEqual({
       direction: 'up',
-      text: '▲ $12,400 (+2.5%) · since Oct 26',
+      text: 'Up $12,400 (2.5%)',
+      since: 'since Oct 26',
       ariaLabel: 'Up $12,400 (2.5%) since Oct 26',
     })
   })
 
-  it('points down for a fall, and gives the year when the start isn’t this year', () => {
+  it('says Down for a fall, and gives the year when the start isn’t this year', () => {
     expect(heroChange({ amount: -4_000, percent: -0.01, since: '2025-11-26' }, today)).toEqual({
       direction: 'down',
-      text: '▼ $4,000 (-1%) · since Nov 26, 2025',
+      text: 'Down $4,000 (1%)',
+      since: 'since Nov 26, 2025',
       ariaLabel: 'Down $4,000 (1%) since Nov 26, 2025',
     })
   })
 
   it('leaves out the percentage when the starting figure is zero or negative', () => {
-    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe(
-      '▲ $5,000 · since Oct 26',
-    )
-    expect(heroChange({ amount: -5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe(
-      '▼ $5,000 · since Oct 26',
-    )
+    expect(heroChange({ amount: 5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe('Up $5,000')
+    expect(heroChange({ amount: -5_000, percent: null, since: '2026-10-26' }, today)?.text).toBe('Down $5,000')
   })
 
   it('says when nothing changed, and is nothing with only today to compare', () => {
     expect(heroChange({ amount: 0, percent: 0, since: '2026-10-26' }, today)).toEqual({
       direction: 'flat',
-      text: 'No change · since Oct 26',
+      text: 'No change',
+      since: 'since Oct 26',
       ariaLabel: 'No change since Oct 26',
     })
     expect(heroChange(null, today)).toBeNull()
@@ -325,7 +324,8 @@ describe('the hero’s change line', () => {
     const hidden = heroChange({ amount: 7_100, percent: 0.014, since: '2026-09-06' }, today, true)
     expect(hidden).toEqual({
       direction: 'up',
-      text: '▲ •••• (+1.4%) · since Sep 6',
+      text: 'Up •••• (1.4%)',
+      since: 'since Sep 6',
       ariaLabel: 'Up, amount hidden (1.4%) since Sep 6',
     })
     expect(hidden?.text).not.toContain('$')
@@ -352,18 +352,40 @@ describe('the chart’s geometry', () => {
     { date: '2026-01-21', netWorth: 200 },
   ]
 
-  it('places points by date across the width and by Net worth between round gridlines', () => {
+  it('places points by date across the width and by Net worth, with room above and below', () => {
     const g = chartGeometry(line, size)
     expect(g.points.map(({ x, y }) => [x, y])).toEqual([
-      [0, 100],
-      [100, 0],
+      [0, 87.5],
+      [100, 12.5],
       [200, 50],
     ])
     expect(g.ticks).toEqual([
-      { value: 100, y: 100, label: '$100' },
+      { value: 100, y: 87.5, label: '$100' },
       { value: 200, y: 50, label: '$200' },
-      { value: 300, y: 0, label: '$300' },
+      { value: 300, y: 12.5, label: '$300' },
     ])
+  })
+
+  it('draws only the round amounts beside the line, and always at least two', () => {
+    const g = chartGeometry(
+      [
+        { date: '2026-01-01', netWorth: 424_100 },
+        { date: '2026-12-11', netWorth: 484_378.73 },
+      ],
+      size,
+    )
+    expect(g.ticks.map((t) => t.label)).toEqual(['$425K', '$450K', '$475K'])
+    for (let high = 101; high < 400; high++) {
+      const { ticks } = chartGeometry(
+        [
+          { date: '2026-01-01', netWorth: 100 },
+          { date: '2026-01-02', netWorth: high },
+        ],
+        size,
+      )
+      expect(ticks.length, `100 to ${high}`).toBeGreaterThan(1)
+      expect(ticks.every((t) => t.y >= 0 && t.y <= size.height)).toBe(true)
+    }
   })
 
   it('spaces points by time, not by count, across a DST change', () => {
