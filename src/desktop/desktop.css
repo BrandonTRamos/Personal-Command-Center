@@ -212,6 +212,13 @@ button.ev:hover {
   font-weight: 650;
 }
 .wk {
+  /* The same in both themes. */
+  --event-work: #284a88;
+  --event-work-bg: #dce9fc;
+  --event-family: #125940;
+  --event-family-bg: #ccebdd;
+  --event-personal: #534087;
+  --event-personal-bg: #ebe4fb;
   display: flex;
   flex-direction: column;
   min-width: 0;

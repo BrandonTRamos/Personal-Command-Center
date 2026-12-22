@@ -29,6 +29,10 @@ export function docViolations(index: string, references: Record<string, string>)
 
 /** A file name an agent would go looking for, as against a rule, a branch or a package with a slash in it. */
 const FILE_NAME = /[\w-]\.(tsx?|mjs|js|json|md|ya?ml|css|html|svg|sh|py|swift|plist)$/
+/** What can stand around a path in a command or code. */
+const PATH_BREAK = /[\s"'(),;=]+/
+/** A line, a range of lines or a heading after a path: `:12`, `:10-20`, `#top`. */
+const PLACE_IN_FILE = /(#.*|(:\d+(-\d+)?)+)$/
 const WILDCARD_OR_PLACEHOLDER = /[*<>{}…]/
 /** Named in the docs but written by a build or a command, so not in the repo. */
 const GENERATED = new Set(['amplify_outputs.json', 'sw.js'])
@@ -61,8 +65,8 @@ export function missingPaths(documents: Record<string, string>, files: string[])
   for (const [document, text] of Object.entries(documents)) {
     text.split(LINE_ENDING).forEach((line, i) => {
       for (const [, code] of line.matchAll(/`([^`]+)`/g)) {
-        for (const word of code.split(/\s+/)) {
-          const path = word.replace(/^\.\//, '').replace(/:\d+$/, '')
+        for (const word of code.split(PATH_BREAK)) {
+          const path = word.replace(/^\.\//, '').replace(PLACE_IN_FILE, '')
           if (missing(path))
             errors.push(
               `${document}:${i + 1} names ${path}, which is not in the repo. Correct the path, or remove it if the file is gone.`,

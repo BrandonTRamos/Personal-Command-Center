@@ -231,6 +231,7 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
   - The check reports every oversized reference line.
   - A file or folder named in backticks in `AGENTS.md` or a reference doc must be in the repo.
     A path from a top folder must match whole. A shorter one, such as `notify/plan.ts`, must be the end of some file's path.
+    Quotes and brackets around a path are ignored, and so is a line, a range of lines or a heading after it (`:12`, `:10-20`, `#top`).
     Paths with a wildcard or a placeholder are skipped. So are the generated files listed in `GENERATED` in `scripts/doc-limits.ts`.
   - A branch that differs from its merge base with `main` by more than notes (Markdown, `docs/` and `.scratch/`) must also change `CHANGELOG.md`.
     Work not committed yet counts. The base is `origin/main`, or the local `main` when there is no `origin/main`.
@@ -240,6 +241,7 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
   - Tokens for the whole app go in `src/index.css`; one component's tokens go on its own rule, with its Dark values on the matching `[data-theme='dark']` rule.
   - Icons, the web manifest and the launch screen (`index.html`) are exempt: only `.css` and `.tsx` files are read. Colors in `.ts` files aren't checked.
   - Keep an exception with a reason on the same line or the line above: `/* fixed color: reason */`.
+  - TypeScript finds the comments in a component, so strings, patterns and page text that look like comments hide nothing.
   - The rule is `scripts/color-tokens.ts`, tested on made-up text in `scripts/color-tokens.test.ts`.
 - Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
