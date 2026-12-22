@@ -111,6 +111,12 @@ async function phoneTasks(page, radar) {
     assert.equal(await button(page, /^Done 2$/).count(), 1)
     const first = await button(page, /^Renew car registration/).boundingBox()
     assert.ok(first.height >= 44)
+    // Late, Today and Tomorrow, two tasks each, are in full view without scrolling.
+    for (const name of ['Late', 'Today', 'Tomorrow']) await visible(heading(page, `${name} · 2`))
+    const row = page.locator('.task-row').filter({ has: button(page, /^Submit daycare form/) })
+    const bottom = await row.evaluate((el) => el.getBoundingClientRect().bottom)
+    const bar = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
+    assert.ok(bottom <= bar.y, `Tomorrow ends at ${bottom}px, under the tab bar at ${bar.y}px`)
   }
   const filters = page.getByRole('group', { name: 'Filter tasks' })
   await click(filters, 'High')
