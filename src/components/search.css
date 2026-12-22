@@ -27,9 +27,9 @@
   margin-bottom: 18px;
 }
 .search-title h2 {
-  font-size: 23px;
-  font-weight: 790;
-  letter-spacing: -0.65px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
 }
 .search-box {
   min-height: 50px;
@@ -55,10 +55,8 @@
 }
 .search-section-title {
   padding: 0 4px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .search-list {
@@ -87,8 +85,8 @@
   color: var(--text-2);
 }
 .search-row[data-active='true'] {
-  background: var(--tab-pill);
-  border-radius: 10px;
+  background: var(--selected-soft);
+  border-radius: var(--radius-inner);
   margin-inline: -8px;
   padding-inline: 8px;
   width: calc(100% + 16px);
@@ -102,19 +100,18 @@
   overflow-wrap: anywhere;
 }
 .search-row-text strong {
-  font-size: 14px;
-  font-weight: 740;
-  letter-spacing: -0.28px;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .search-row-text span {
-  font-size: 13px;
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .search-row-text span[data-late] {
   color: var(--danger);
 }
 .search-row[data-done] strong {
-  font-weight: 600;
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .search-more {
@@ -124,7 +121,7 @@
 .search-empty,
 .search-hint {
   padding: 8px 12px 24px;
-  font-size: 14px;
+  font-size: var(--size-detail);
   color: var(--text-2);
   text-align: center;
 }

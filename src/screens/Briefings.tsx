@@ -1,10 +1,9 @@
 import { BriefingCategoryPills, BriefingHero, BriefingRow } from '../components/BriefingParts'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { ALL, briefingSummary, briefingCategoryTabs, featuredBriefing, groupBriefings } from '../lib/briefings'
 import { previewKey } from '../lib/briefingPreview'
 import { useBriefingTab } from '../lib/useBriefingTab'
 import { useNow } from '../lib/now'
-import { useInView } from '../lib/useInView'
 import type { BriefingsApi } from '../lib/useBriefings'
 import { SearchButton } from '../components/SearchButton'
 
@@ -16,7 +15,6 @@ type Props = {
 /** The briefing to read first on a card of its own, then the rest under All / category pills, by day. */
 export function Briefings({ api, onOpen }: Props) {
   const now = useNow()
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const { briefings, emptyText, previews } = api
   const { unread, text } = briefingSummary(briefings)
   const hero = featuredBriefing(briefings)
@@ -26,21 +24,14 @@ export function Briefings({ api, onOpen }: Props) {
 
   return (
     <div className="screen bf-library">
-      <NavTitle title="Briefings" shown={!titleInView} />
-      <header className="screen-head">
-        <h1 ref={titleRef} className="title">
-          Briefings
-        </h1>
-        <div className="muted-13">{text}</div>
-        <div className="screen-top-actions">
-          {unread > 0 && (
-            <button type="button" className="bf-mark-all" onClick={api.markAllRead}>
-              Mark all read
-            </button>
-          )}
-          <SearchButton />
-        </div>
-      </header>
+      <PhoneHeader title="Briefings" summary={text}>
+        {unread > 0 && (
+          <button type="button" className="bf-mark-all" onClick={api.markAllRead}>
+            Mark all read
+          </button>
+        )}
+        <SearchButton />
+      </PhoneHeader>
 
       {hero && <BriefingHero briefing={hero} preview={previews.get(previewKey(hero))} onOpen={() => onOpen(hero.id)} />}
 

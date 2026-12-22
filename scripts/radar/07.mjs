@@ -6,13 +6,10 @@ import { button, heading, chart, section, visit } from './07-visit.mjs'
 const periods = (page) => page.getByRole('group', { name: 'Period' })
 
 async function worthLayout(page) {
-  const hero = page.getByRole('region', { name: 'Net worth today' })
-  assert.match(await hero.evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/)
   if (page.viewportSize().width >= 900) assert.equal(await button(page, 'New account').innerText(), 'New account')
   const plot = await chart(page).boundingBox()
   const picker = await periods(page).boundingBox()
   assert.ok(picker.y > plot.y + plot.height, 'Period control follows the plot and dates')
-  assert.equal(await page.getByText('Total net worth', { exact: true }).count(), 1)
   assert.equal(await button(periods(page), '1 year').getAttribute('aria-pressed'), 'true')
 }
 
@@ -45,7 +42,7 @@ async function layout(open) {
     await visit(page, width, 'Net worth')
     await worthLayout(page)
     const mix = heading(page, 'Asset mix')
-    const accounts = heading(page, 'Accounts')
+    const accounts = heading(page, 'Retirement')
     assert.equal(await mix.count(), 1, 'Asset mix has its own heading')
     const list = await accounts.boundingBox()
     const allocation = await mix.boundingBox()
@@ -77,7 +74,7 @@ async function layout(open) {
     )
     await section(page, 'Costs')
     const active = button(periods(page), 'Month')
-    assert.equal(await active.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
+    assert.equal(await active.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(19, 34, 45)')
     await fits(page, width, [
       button(page, /^home-server/),
       button(page, /^Personal-Command-Center/),

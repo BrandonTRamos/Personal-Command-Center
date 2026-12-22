@@ -6,7 +6,7 @@ Net worth uses Balances alone for Account values (`netWorthOn` in `src/lib/netWo
 
 ## Import from Fidelity
 
-- Import from Fidelity (spec `.scratch/fidelity-positions-upload/spec.md`, issues 01 and 02; `docs/adr/0003-holdings-kept-with-each-fidelity-file.md`): the header's Import from Fidelity button (upload icon, beside Hide amounts and `+`) opens a file picker for Fidelity's positions file (Positions page > download).
+- Import from Fidelity (spec `.scratch/fidelity-positions-upload/spec.md`, issues 01 and 02; `docs/adr/0003-holdings-kept-with-each-fidelity-file.md`): the header's Import from Fidelity button (upload icon, before `+`) opens a file picker for Fidelity's positions file (Positions page > download).
 - The file is read in the browser (`file.text()`) and never uploaded, stored or logged.
 - In `src/lib/fidelityFile.ts`, see `COLUMNS` and `readFidelityFile` for required headers and `NOT_A_POSITIONS_FILE`.
   Use only the made-up `src/lib/fixtures/fidelity-positions-made-up.csv` in tests.

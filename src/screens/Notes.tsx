@@ -4,9 +4,9 @@ import { flushSync } from 'react-dom'
 import type { NewTask, Note, NoteFollowUp } from '../data/types'
 import { AddTaskSheet } from '../components/AddTaskSheet'
 import { ConfirmDeleteSheet } from '../components/ConfirmDeleteSheet'
-import { CheckSquareIcon, ChevronLeftIcon, ClockIcon, NotesIcon, PlusIcon, SparkIcon } from '../components/Icons'
+import { CheckSquareIcon, ClockIcon, NotesIcon, PlusIcon, SparkIcon } from '../components/Icons'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { AskFollowUp, FollowUpThread } from '../components/NoteFollowUps'
 import { NoteSheet } from '../components/NoteSheet'
 import { toISODate } from '../lib/dates'
@@ -33,10 +33,10 @@ import {
 } from '../lib/notes'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
-import { useInView } from '../lib/useInView'
 import { useNoteColumns } from '../lib/useNoteColumns'
 import type { NoteFields, NotesApi } from '../lib/useNotes'
 import { SearchButton } from '../components/SearchButton'
+import { ViewSwitch } from '../components/ViewSwitch'
 
 type Props = {
   api: NotesApi
@@ -50,7 +50,6 @@ type Props = {
 
 export function Notes({ api, tasks, categories, desktop = false, openNoteId, onOpened, onBack }: Props) {
   const now = useNow()
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const [chosen, setChosen] = useState<{ id: string | null } | null>(null)
   const notified = openNoteId && api.notes.some((n) => n.id === openNoteId) ? { id: openNoteId } : null
   const editing = chosen ?? notified
@@ -130,35 +129,29 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
     captureRef.current?.focus()
   }
 
+  const add = (
+    <button type="button" className="icon-btn solid" aria-label="New note" onClick={() => setEditing({ id: null })}>
+      <PlusIcon />
+    </button>
+  )
+
   return (
     <>
-      {!desktop && <NavTitle title="Notes" shown={!titleInView} />}
       <div className={desktop ? 'dt-content notes-desktop' : 'screen stack-18'}>
-        {!desktop && onBack && (
-          <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-            <ChevronLeftIcon size={20} />
-            More
-          </button>
-        )}
-        <header className={desktop ? 'dt-head' : 'screen-head'}>
-          <div className="stack-6">
-            <h1 ref={titleRef} className="title">
-              Notes
-            </h1>
-            <div className="muted-13">{summary}</div>
-          </div>
-          <div className="screen-top-actions">
+        {desktop ? (
+          <header className="dt-head">
+            <div className="stack-6">
+              <h1 className="title">Notes</h1>
+              <div className="muted-13">{summary}</div>
+            </div>
+            {add}
+          </header>
+        ) : (
+          <PhoneHeader title="Notes" summary={summary} onBack={onBack}>
             <SearchButton />
-            <button
-              type="button"
-              className="icon-btn solid"
-              aria-label="New note"
-              onClick={() => setEditing({ id: null })}
-            >
-              <PlusIcon />
-            </button>
-          </div>
-        </header>
+            {add}
+          </PhoneHeader>
+        )}
 
         <form className="note-capture" onSubmit={submitCapture}>
           {desktop && <NotesIcon size={20} />}
@@ -192,20 +185,18 @@ export function Notes({ api, tasks, categories, desktop = false, openNoteId, onO
         </form>
 
         {chips.length > 0 && (
-          <div className="segmented note-filters" role="group" aria-label="Filter notes">
-            {chips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={filter === chip.id}
-                onClick={() => setFilter(chip.id === 'all' || chip.id === filter ? 'all' : chip.id)}
-              >
-                {chip.highlight && filter !== chip.id && <span className="note-filter-dot" aria-hidden="true" />}
-                {chip.label}
-                <span className="note-filter-count">{chip.count}</span>
-              </button>
-            ))}
-          </div>
+          <ViewSwitch
+            label="Filter notes"
+            className="note-filters"
+            value={filter}
+            onChange={(id) => setFilter(id === filter ? 'all' : id)}
+            options={chips.map((chip) => ({
+              value: chip.id,
+              label: chip.label,
+              count: chip.count,
+              extra: chip.highlight && filter !== chip.id && <span className="new-dot" aria-hidden="true" />,
+            }))}
+          />
         )}
 
         {moved && (

@@ -143,6 +143,21 @@ export function taskMeta(task: Task, now: Date): string {
   return isLate(task, now) ? `Due ${label}` : label
 }
 
+/**
+ * What stands at the right of a phone row that isn't late: the due time, after the day when no heading or note says it.
+ * Under Today and Tomorrow the day is only read out.
+ */
+export function rowDue(task: Task, now: Date): { heard: string; shown: string } | null {
+  if (task.done || isWaiting(task) || !task.due) return null
+  const time = task.dueTime ? timeLabel(task.dueTime) : ''
+  // An agent's note takes the day's place.
+  if (task.note) return time ? { heard: '', shown: time } : null
+  const day = taskMeta({ ...task, dueTime: undefined }, now)
+  const ahead = dayDiff(now, fromISODate(task.due))
+  if (ahead === 0 || ahead === 1) return { heard: day, shown: time }
+  return { heard: '', shown: time ? `${day} · ${time}` : day }
+}
+
 export const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'low', label: 'Low' },
   { value: 'normal', label: 'Normal' },

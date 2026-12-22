@@ -1,14 +1,14 @@
+import { TaskRowDetails } from '../components/TaskRowDetails'
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useLayoutEffect, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import { Linkify, RowOpen } from '../components/Linkify'
 import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
-import { PriorityTag } from '../components/PriorityTag'
 import { LaterButton } from '../components/LaterButton'
 import { RowActions } from '../components/RowActions'
 import { LateText } from '../components/TaskDueTag'
-import { TaskCounts } from '../components/TaskCounts'
+import { FollowUpDot, TaskCounts } from '../components/TaskCounts'
 import { TaskSearch } from '../components/TaskSearch'
-import { WaitingTag } from '../components/WaitingTag'
 import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import type { NewTask, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
@@ -21,7 +21,6 @@ import {
   isOverdue,
   matchesSearch,
   oneDayLater,
-  priorityOf,
   rowNote,
   taskCategories,
 } from '../lib/tasks'
@@ -52,25 +51,6 @@ type Props = {
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
-
-/** The quiet second line: priority, who it's waiting on, category, one line of notes and the agent that added it. */
-function TaskRowMeta({ task: t, now }: { task: Task; now: Date }) {
-  const note = rowNote(t)
-  if (priorityOf(t) === 'normal' && !isWaiting(t) && !t.category && !note && !t.source) return null
-  return (
-    <span className="tb-line">
-      <PriorityTag task={t} />
-      <WaitingTag task={t} now={now} />
-      {t.category && <span className="tb-part">{t.category}</span>}
-      {note && (
-        <span className="tb-part tb-note">
-          <Linkify text={note} />
-        </span>
-      )}
-      {t.source && <span className="tb-part">from {t.source}</span>}
-    </span>
-  )
-}
 
 export function TasksDesktop({
   tasks,
@@ -145,30 +125,25 @@ export function TasksDesktop({
             onToggle={toggleSource}
             onShowAll={() => setHidden(new Set())}
           />
-          <div onClickCapture={onClickCapture} className="segmented three task-tabs" role="group" aria-label="Filter">
-            <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
-              Upcoming <span>{open.length}</span>
-            </button>
-            <button type="button" aria-pressed={showWaiting} onClick={() => setFilter('waiting')}>
-              Waiting <span>{waiting.length}</span>
-              {followUps > 0 && (
-                <>
-                  <span className="bf-tab-dot" aria-hidden="true" />
-                  <span className="sr-only">, {followUps} to follow up</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              aria-pressed={showDone}
-              onClick={() => {
-                setFilter('done')
-                onLoadCompleted()
-              }}
-            >
-              Completed {allCompleted && <span>{completed.length}</span>}
-            </button>
-          </div>
+          <ViewSwitch
+            label="Filter"
+            onClickCapture={onClickCapture}
+            value={filter}
+            onChange={(next) => {
+              setFilter(next)
+              if (next === 'done') onLoadCompleted()
+            }}
+            options={[
+              { value: 'upcoming', label: 'Upcoming', count: open.length },
+              {
+                value: 'waiting',
+                label: 'Waiting',
+                count: waiting.length,
+                extra: <FollowUpDot count={followUps} />,
+              },
+              { value: 'done', label: 'Completed', count: allCompleted && completed.length },
+            ]}
+          />
         </div>
       </header>
 
@@ -185,9 +160,9 @@ export function TasksDesktop({
               </button>
             )}
             {groups.map((g) => (
-              <div key={g.name} className="card task-panel">
+              <div key={g.name} className="task-panel">
                 <div className="group-head-row">
-                  <h2 aria-label={`${g.name} · ${g.items.length}`}>
+                  <h2 aria-label={`${g.name} · ${g.items.length}`} data-late={g.name === 'Late'}>
                     {g.name} <span>{g.items.length}</span>
                   </h2>
                   {g.name === 'Late' && rescue.canMove && (
@@ -196,50 +171,52 @@ export function TasksDesktop({
                     </button>
                   )}
                 </div>
-                {g.items.map((t) => (
-                  <div key={t.id} className="tb-row" data-beside={t.id === besideId}>
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        aria-label={`Complete ${t.title}`}
-                        checked={t.done}
-                        onChange={() => onToggle(t.id)}
+                <div className="card task-list">
+                  {g.items.map((t) => (
+                    <div key={t.id} className="tb-row" data-beside={t.id === besideId}>
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          aria-label={`Complete ${t.title}`}
+                          checked={t.done}
+                          onChange={() => onToggle(t.id)}
+                        />
+                      </label>
+                      <RowOpen id={`task-${t.id}`} current={t.id === besideId} onOpen={() => onOpen(t.id)}>
+                        <span className={t.done ? 'done-text' : undefined}>
+                          <Linkify text={t.title} />
+                        </span>
+                        <TaskRowDetails task={t} now={now} text={rowNote(t)} waiting="who" />
+                      </RowOpen>
+                      <RowActions
+                        title={t.title}
+                        before={
+                          <>
+                            {!t.done && !isWaiting(t) && (
+                              <LaterButton
+                                title={t.title}
+                                label={oneDayLater(t, now).label}
+                                onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
+                              />
+                            )}
+                            <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
+                          </>
+                        }
+                        onDelete={() => onDelete(t.id)}
                       />
-                    </label>
-                    <RowOpen id={`task-${t.id}`} current={t.id === besideId} onOpen={() => onOpen(t.id)}>
-                      <span className={t.done ? 'done-text' : undefined}>
-                        <Linkify text={t.title} />
+                      <span
+                        className="tb-due"
+                        data-overdue={isOverdue(t, now)}
+                        data-follow-up={showWaiting && followUpOn(t, today, true)}
+                      >
+                        {!isOverdue(t, now) && (
+                          <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
+                        )}
+                        {isOverdue(t, now) ? <LateText task={t} now={now} /> : dateColumn(t)}
                       </span>
-                      <TaskRowMeta task={t} now={now} />
-                    </RowOpen>
-                    <RowActions
-                      title={t.title}
-                      before={
-                        <>
-                          {!t.done && !isWaiting(t) && (
-                            <LaterButton
-                              title={t.title}
-                              label={oneDayLater(t, now).label}
-                              onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
-                            />
-                          )}
-                          <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
-                        </>
-                      }
-                      onDelete={() => onDelete(t.id)}
-                    />
-                    <span
-                      className="tb-due"
-                      data-overdue={isOverdue(t, now)}
-                      data-follow-up={showWaiting && followUpOn(t, today, true)}
-                    >
-                      {!isOverdue(t, now) && (
-                        <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
-                      )}
-                      {isOverdue(t, now) ? <LateText task={t} now={now} /> : dateColumn(t)}
-                    </span>
-                  </div>
-                ))}
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
             {groups.length === 0 && (allCompleted || !showDone) && (

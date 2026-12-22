@@ -24,9 +24,8 @@ export function foldedNote(item: Summary | Decision, now: Date): string {
 
 export const updateCount = (updates: number) => `${updates} ${updates === 1 ? 'update' : 'updates'}`
 
-/** The line under Your brief. With nothing left that needs Brandon, updates are only in their own row. */
-export function briefCount(needs: number, updates: number): string {
+/** The brief's heading. Updates are counted in their own row. */
+export function briefCount(needs: number): string {
   if (needs === 0) return 'All clear'
-  const need = `${needs} ${needs === 1 ? 'needs' : 'need'} you`
-  return updates ? `${need} · ${updateCount(updates)}` : need
+  return `${needs} ${needs === 1 ? 'needs' : 'need'} you`
 }

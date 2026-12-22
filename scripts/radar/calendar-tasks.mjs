@@ -16,7 +16,7 @@ async function phoneCalendar(page, radar) {
   assert.equal(await friday.getAttribute('aria-pressed'), 'true')
   if (radar) {
     assert.equal(await heading(page, 'Calendar').count(), 1)
-    assert.equal(await friday.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
+    assert.equal(await friday.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(19, 34, 45)')
   }
   const standup = button(page, /^Standup/)
   const initial = (await standup.boundingBox()).y
@@ -111,6 +111,12 @@ async function phoneTasks(page, radar) {
     assert.equal(await button(page, /^Done 2$/).count(), 1)
     const first = await button(page, /^Renew car registration/).boundingBox()
     assert.ok(first.height >= 44)
+    // Late, Today and Tomorrow, two tasks each, are in full view without scrolling.
+    for (const name of ['Late', 'Today', 'Tomorrow']) await visible(heading(page, `${name} · 2`))
+    const row = page.locator('.task-row').filter({ has: button(page, /^Submit daycare form/) })
+    const bottom = await row.evaluate((el) => el.getBoundingClientRect().bottom)
+    const bar = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
+    assert.ok(bottom <= bar.y, `Tomorrow ends at ${bottom}px, under the tab bar at ${bar.y}px`)
   }
   const filters = page.getByRole('group', { name: 'Filter tasks' })
   await click(filters, 'High')
@@ -125,6 +131,13 @@ async function phoneTasks(page, radar) {
   await click(filters, 'All')
   const first = button(page, /^Reply to inbox/)
   const groceries = button(page, /^Order groceries/)
+  if (radar) {
+    // A due time stands at the right of its row, with the agent's note in the details.
+    assert.match(await groceries.innerText(), /Tonight/)
+    assert.doesNotMatch(await groceries.innerText(), /6 PM/)
+    const at = await page.getByText('6 PM', { exact: true }).boundingBox()
+    assert.ok(at.x + at.width > 340, '6 PM is at the right')
+  }
   await swipe(groceries, 0, -200)
   const movedFirst = async () => assert.ok((await groceries.boundingBox()).y < (await first.boundingBox()).y)
   await movedFirst()
@@ -137,6 +150,10 @@ async function phoneTasks(page, radar) {
   await click(page, 'All tasks')
   await click(page, /^Waiting/)
   const fence = button(page, /^Get quote for fence/)
+  if (radar) {
+    const followUp = fence.getByText('Follow up tomorrow', { exact: true })
+    assert.ok(await followUp.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the follow-up day shows in full')
+  }
   await fence.click()
   assert.equal(await field(dialog(page), 'Follow up').inputValue(), '2026-12-12')
   assert.equal(await field(dialog(page), 'Due').inputValue(), '')
@@ -313,7 +330,7 @@ async function phoneEditor(page, radar) {
   const due = field(sheet, 'Due')
   assert.equal(await due.inputValue(), '2026-12-11')
   assert.ok(await due.evaluate((el) => el === document.activeElement))
-  if (radar) assert.equal(await heading(sheet, 'New task').evaluate((el) => getComputedStyle(el).fontSize), '23px')
+  if (radar) assert.equal(await heading(sheet, 'New task').evaluate((el) => getComputedStyle(el).fontSize), '20px')
   await field(sheet, 'Title').fill('   ')
   assert.ok(await button(sheet, 'Add task').isDisabled())
   await field(sheet, 'Title').fill('Check fan')

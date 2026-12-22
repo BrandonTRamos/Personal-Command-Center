@@ -1,3 +1,4 @@
+import { FilterChips } from './FilterChips'
 import type { MouseEventHandler } from 'react'
 import type { Briefing } from '../data/types'
 import { briefingMeta, briefingTime, categoryLabel, heroLabels, type BriefingTab } from '../lib/briefings'
@@ -76,7 +77,7 @@ function TabLabel({ tab, dot }: { tab: BriefingTab; dot: boolean }) {
       {tab.label}
       {dot && (
         <>
-          <span className="bf-tab-dot" aria-hidden="true" />
+          <span className="new-dot" aria-hidden="true" />
           <span className="sr-only">, {tab.unread} unread</span>
         </>
       )}
@@ -94,19 +95,15 @@ export function BriefingCategoryPills({
   onChange: (id: string) => void
 }) {
   return (
-    <div className="bf-cats" role="group" aria-label="Category">
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          className="bf-cat"
-          aria-pressed={t.id === active.id}
-          onClick={() => onChange(t.id)}
-        >
-          <TabLabel tab={t} dot={t.id !== active.id && t.unread > 0} />
-        </button>
-      ))}
-    </div>
+    <FilterChips
+      label="Category"
+      onPick={onChange}
+      chips={tabs.map((t) => ({
+        id: t.id,
+        label: <TabLabel tab={t} dot={t.id !== active.id && t.unread > 0} />,
+        on: t.id === active.id,
+      }))}
+    />
   )
 }
 

@@ -8,7 +8,7 @@ const out = process.env.RADAR_OUTPUT || '.superpowers/late'
 const button = (root, name) => root.getByRole('button', { name, exact: typeof name === 'string' })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 
-// Text contrast against the element's own background, both resolved to sRGB by a canvas.
+// Text contrast against the nearest background behind it, both resolved to sRGB by a canvas.
 const contrast = (locator) =>
   locator.evaluate((el) => {
     const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')
@@ -21,7 +21,10 @@ const contrast = (locator) =>
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
-    const { color, backgroundColor } = getComputedStyle(el)
+    let behind = el
+    while (getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement
+    const { color } = getComputedStyle(el)
+    const { backgroundColor } = getComputedStyle(behind)
     const [low, high] = [luminance(color), luminance(backgroundColor)].sort((a, b) => a - b)
     return (high + 0.05) / (low + 0.05)
   })
@@ -29,6 +32,43 @@ const contrast = (locator) =>
 async function readable(locator, label) {
   const ratio = await contrast(locator)
   assert.ok(ratio >= 4.5, `${label} contrast ${ratio.toFixed(2)}`)
+}
+
+// Every group's name and count stand on the page above the card, and only Late's name is red.
+async function headings(page) {
+  const found = await page.getByRole('heading', { level: 2, name: / · \d+$/ }).evaluateAll((all) => {
+    const behind = (el) => {
+      while (getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)') el = el.parentElement
+      return getComputedStyle(el).backgroundColor
+    }
+    const rows = [...document.querySelectorAll('.task-row, .tb-row')]
+    return all.map((h) => {
+      const words = document.createRange()
+      words.selectNodeContents(h)
+      const { bottom, width } = words.getBoundingClientRect()
+      const first = rows.find((row) => row.getBoundingClientRect().top > h.getBoundingClientRect().top)
+      return {
+        name: h.getAttribute('aria-label'),
+        onCard: behind(h) === behind(first),
+        gap: first.getBoundingClientRect().top - bottom,
+        width,
+        color: getComputedStyle(h).color,
+        countColor: getComputedStyle(h.querySelector('span')).color,
+      }
+    })
+  })
+  const [late, ...others] = found
+  assert.equal(late.name, 'Late · 2')
+  assert.ok(others.length >= 2, 'Today and Tomorrow have headings too')
+  for (const { name, onCard, gap, width } of found) {
+    assert.equal(onCard, false, `${name} is inside its card`)
+    assert.ok(gap >= 0, `${name} overlaps its first task by ${-gap}px`)
+    assert.ok(width < 200, `${name} has its count beside it`)
+  }
+  const [r, g, b] = late.color.match(/\d+/g).map(Number)
+  assert.ok(r > g + 60 && r > b + 60, `Late's name is red, not ${late.color}`)
+  for (const other of others) assert.notEqual(other.color, late.color, `${other.name} is not red`)
+  assert.notEqual(late.countColor, late.color, "Late's count is not red")
 }
 
 await mkdir(out, { recursive: true })
@@ -71,6 +111,9 @@ await withDemo('current', async (open) => {
       assert.equal(await main.getByText('Normal', { exact: true }).count(), 0, 'rows never say Normal')
       await lateRows()
       await readable(row('Renew car registration').getByText('High', { exact: true }), 'Tasks High label')
+      await headings(page)
+      await readable(heading(page, 'Late · 2'), 'Late heading')
+      await readable(heading(page, 'Late · 2').locator('span'), 'Late count')
       await fits('Tasks')
       await heading(page, 'Late · 2').scrollIntoViewIfNeeded()
       await shot('tasks')

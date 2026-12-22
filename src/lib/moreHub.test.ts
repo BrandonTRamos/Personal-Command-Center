@@ -1,4 +1,4 @@
-// The More hub's tiles: what each one says at a glance.
+// The rows on More: what each one says at a glance.
 import { describe, expect, it } from 'vitest'
 import type { Account, Balance, Note, NoteFollowUp, Order, Task } from '../data/types'
 import type { AmplifyApp, DeployJob } from './amplifyApps'
@@ -11,53 +11,75 @@ import {
   ordersHubSummary,
   pushRowLabel,
 } from './moreHub'
+import { newResearch } from './notes'
+import { railCounts, type RailInput } from './railCounts'
+
+const rail = (over: Partial<RailInput>) =>
+  railCounts(
+    { tasks: [], briefings: [], research: [], orders: null, instances: null, apps: null, ...over },
+    new Date('2026-12-06T09:41:00-05:00'),
+  )
 
 const note = (over: Partial<Note>): Note => ({ id: over.id ?? 'n', text: 'x', ...over })
 
 describe('notesHubSummary', () => {
-  it('invites capturing ideas when there are no notes', () => {
-    expect(notesHubSummary([], [])).toEqual({ subtitle: 'Capture ideas and research', badge: null })
+  it('describes the page when there are no notes', () => {
+    expect(notesHubSummary([], [])).toEqual({ description: 'Capture ideas and research', status: null })
   })
 
-  it('counts notes, with no badge when nothing is researching or new', () => {
-    expect(notesHubSummary([note({ id: 'a' })], [])).toEqual({ subtitle: '1 note', badge: null })
-    expect(notesHubSummary([note({ id: 'a' }), note({ id: 'b' })], [])).toEqual({ subtitle: '2 notes', badge: null })
+  it('counts notes, with no status when nothing is new', () => {
+    expect(notesHubSummary([note({ id: 'a' })], [])).toEqual({ description: '1 note', status: null })
+    expect(notesHubSummary([note({ id: 'a' }), note({ id: 'b' })], [])).toEqual({
+      description: '2 notes',
+      status: null,
+    })
   })
 
   it('leaves out notes made into tasks', () => {
     expect(notesHubSummary([note({ id: 'a' }), note({ id: 'b', taskId: 't', research: true })], [])).toEqual({
-      subtitle: '1 note',
-      badge: null,
+      description: '1 note',
+      status: null,
     })
   })
 
-  it('shows research still to come', () => {
+  it('says in the description that research is under way, since that is not something waiting', () => {
     const notes = [note({ id: 'a', research: true }), note({ id: 'b' })]
-    expect(notesHubSummary(notes, [])).toEqual({
-      subtitle: '2 notes · 1 waiting on research',
-      badge: { label: '1 researching', tone: 'busy' },
+    expect(notesHubSummary(notes, [])).toEqual({ description: '2 notes, 1 being researched', status: null })
+  })
+
+  const findings = note({ id: 'a', research: true, findings: 'f', researchedAt: '2026-12-05T10:00:00Z' })
+  const answered = note({
+    id: 'b',
+    research: true,
+    findings: 'f',
+    researchedAt: '2026-12-01T10:00:00Z',
+    researchSeenAt: '2026-12-02T10:00:00Z',
+  })
+  const answer: NoteFollowUp = {
+    id: 'q',
+    noteId: 'b',
+    question: 'Why?',
+    answer: 'Because',
+    answeredAt: '2026-12-04T10:00:00Z',
+  }
+
+  it('says what is new: one answer, one piece of research, or how many notes have either', () => {
+    expect(notesHubSummary([answered], [answer]).status).toEqual({ words: '1 answer', tone: 'new' })
+    expect(notesHubSummary([findings], []).status).toEqual({ words: '1 new', tone: 'new' })
+    expect(notesHubSummary([findings, answered, note({ id: 'c', research: true })], [answer])).toEqual({
+      description: '3 notes, 1 being researched',
+      status: { words: '2 new', tone: 'new' },
     })
   })
 
-  it('puts unseen findings and answers first', () => {
+  it('counts the same notes as the rail', () => {
     const notes = [
-      note({ id: 'a', research: true, findings: 'f', researchedAt: '2026-12-05T10:00:00Z' }),
-      note({
-        id: 'b',
-        research: true,
-        findings: 'f',
-        researchedAt: '2026-12-01T10:00:00Z',
-        researchSeenAt: '2026-12-02T10:00:00Z',
-      }),
-      note({ id: 'c', research: true }),
+      findings,
+      answered,
+      note({ id: 'c', taskId: 't', findings: 'f', researchedAt: '2026-12-05T10:00:00Z' }),
     ]
-    const followUps: NoteFollowUp[] = [
-      { id: 'q', noteId: 'b', question: 'Why?', answer: 'Because', answeredAt: '2026-12-04T10:00:00Z' },
-    ]
-    expect(notesHubSummary(notes, followUps)).toEqual({
-      subtitle: '3 notes · 2 research ready',
-      badge: { label: '2 new', tone: 'danger' },
-    })
+    expect(rail({ research: newResearch(notes, [answer]) }).notes?.text).toBe('2')
+    expect(notesHubSummary(notes, [answer]).status?.words).toBe('2 new')
   })
 })
 
@@ -75,8 +97,8 @@ const job = (id: string, over: Partial<Task> = {}): Task => ({
 describe('houseHubSummary', () => {
   it('offers the import before any Job exists', () => {
     expect(houseHubSummary([{ id: 't', title: 'Plain task', due: today, done: false }], today)).toEqual({
-      subtitle: 'Import 27 maintenance jobs',
-      badge: null,
+      description: '27 maintenance jobs to import',
+      status: null,
     })
   })
 
@@ -86,10 +108,10 @@ describe('houseHubSummary', () => {
       job('b', { due: '2027-04-01' }),
       job('c', { maintenanceArchived: true }),
     ]
-    expect(houseHubSummary(tasks, today)).toEqual({ subtitle: '2 active jobs · All scheduled', badge: null })
+    expect(houseHubSummary(tasks, today)).toEqual({ description: '2 active jobs, all scheduled', status: null })
   })
 
-  it('counts what is due today and what needs a date, with a booked badge', () => {
+  it('describes what is due today, what needs a date and what is booked, with no status', () => {
     const tasks = [
       job('a', { due: today }),
       job('b', { due: today, dueTime: '09:00', bookingState: 'booked' }),
@@ -98,12 +120,16 @@ describe('houseHubSummary', () => {
       job('e', { due: '2026-12-20' }),
     ]
     expect(houseHubSummary(tasks, today)).toEqual({
-      subtitle: '2 due today · 2 need dates',
-      badge: { label: '1 booked', tone: 'ok' },
+      description: '2 due today, 2 need dates, 1 booked',
+      status: null,
+    })
+    expect(houseHubSummary([job('b', { due: '2026-12-09', bookingState: 'booked' })], today)).toEqual({
+      description: '1 active job, 1 booked',
+      status: null,
     })
   })
 
-  it('puts overdue first, and then names the booked Jobs in the line', () => {
+  it('says how many are overdue, once, as the status', () => {
     const tasks = [
       job('a', { due: '2026-12-01' }),
       job('b', { due: today }),
@@ -111,12 +137,12 @@ describe('houseHubSummary', () => {
       job('d'),
     ]
     expect(houseHubSummary(tasks, today)).toEqual({
-      subtitle: '1 overdue · 1 due today · 1 needs date',
-      badge: { label: '1 overdue', tone: 'danger' },
+      description: '1 due today, 1 needs a date, 1 booked',
+      status: { words: '1 overdue', tone: 'late' },
     })
-    expect(houseHubSummary(tasks.slice(0, 3), today)).toEqual({
-      subtitle: '1 overdue · 1 due today · 1 booked',
-      badge: { label: '1 overdue', tone: 'danger' },
+    expect(houseHubSummary([job('a', { due: '2026-12-01' }), job('b', { due: '2026-11-01' })], today)).toEqual({
+      description: '2 active jobs',
+      status: { words: '2 overdue', tone: 'late' },
     })
   })
 
@@ -126,7 +152,7 @@ describe('houseHubSummary', () => {
       job('b', { due: '2026-12-20' }),
       { ...job('b'), id: 'b-old', due: '2026-11-01', done: true, doneAt: '2026-11-01' },
     ]
-    expect(houseHubSummary(tasks, today)).toEqual({ subtitle: '1 active job · All scheduled', badge: null })
+    expect(houseHubSummary(tasks, today)).toEqual({ description: '1 active job, all scheduled', status: null })
   })
 })
 
@@ -134,29 +160,43 @@ const order = (o: Partial<Order>): Order => ({ id: o.id ?? 'o', item: 'Desk lamp
 
 describe('ordersHubSummary', () => {
   it('describes the page before orders are saved on this device', () => {
-    expect(ordersHubSummary(null, today)).toEqual({ subtitle: 'What’s on the way and when it arrives', dots: [] })
-  })
-
-  it('says nothing is on the way with no outstanding orders', () => {
-    expect(ordersHubSummary([], today)).toEqual({ subtitle: 'Nothing on the way', dots: [] })
-    expect(ordersHubSummary([order({ status: 'arrived' })], today)).toEqual({
-      subtitle: 'Nothing on the way',
-      dots: [],
+    expect(ordersHubSummary(null, today)).toEqual({
+      description: 'What’s on the way and when it arrives',
+      status: null,
     })
   })
 
-  it('gives the summary line and one dot per status on the way, most urgent first', () => {
+  it('says nothing is on the way with no outstanding orders', () => {
+    const nothing = { description: 'Nothing on the way', status: null }
+    expect(ordersHubSummary([], today)).toEqual(nothing)
+    expect(ordersHubSummary([order({ status: 'arrived' })], today)).toEqual(nothing)
+  })
+
+  it('describes what is on the way and arriving today, with no status while nothing is late', () => {
+    expect(ordersHubSummary([order({ eta: '2026-12-10' })], today)).toEqual({
+      description: '1 on the way',
+      status: null,
+    })
+    expect(ordersHubSummary([order({ id: 'a' }), order({ id: 'b', status: 'out_for_delivery' })], today)).toEqual({
+      description: '2 on the way, 1 today',
+      status: null,
+    })
+  })
+
+  it('counts late and Delayed orders in the same words as the rail', () => {
     const orders = [
       order({ id: 'a', status: 'ordered', eta: '2026-12-10' }),
       order({ id: 'b', status: 'shipped', eta: '2026-12-01' }),
       order({ id: 'c', status: 'out_for_delivery' }),
-      order({ id: 'd', status: 'ordered' }),
+      order({ id: 'd', status: 'delayed', eta: '2026-12-20' }),
       order({ id: 'e', status: 'arrived' }),
     ]
     expect(ordersHubSummary(orders, today)).toEqual({
-      subtitle: '4 on the way · 1 arriving today · 1 late',
-      dots: ['out_for_delivery', 'shipped', 'ordered'],
+      description: '4 on the way, 1 today',
+      status: { words: '2 late', tone: 'late' },
     })
+    expect(ordersHubSummary(orders.slice(0, 2), today).status?.words).toBe('1 late')
+    expect(rail({ orders }).orders?.text).toBe('2 late')
   })
 })
 
@@ -171,19 +211,19 @@ const balance = (accountId: string, date: string, amount: number): Balance => ({
 describe('netWorthHubSummary', () => {
   it('describes the page before Accounts are saved on this device', () => {
     expect(netWorthHubSummary(null, null, today)).toEqual({
-      subtitle: 'What you own and owe · Amounts hidden here',
-      badge: null,
+      description: 'What you own and owe',
+      status: null,
     })
   })
 
   it('invites adding the first Account', () => {
     expect(netWorthHubSummary([], [], today)).toEqual({
-      subtitle: 'Add what you own and owe · Amounts hidden here',
-      badge: null,
+      description: 'Add what you own and owe',
+      status: null,
     })
   })
 
-  it('counts open Accounts and the ones that need updating, leaving Closed ones out of both', () => {
+  it('counts the Accounts that are Out of date, leaving Closed ones out', () => {
     const accounts = [
       account({ id: 'k', name: '401k' }),
       account({ id: 'c', name: 'Checking', kind: 'cash' }),
@@ -196,22 +236,22 @@ describe('netWorthHubSummary', () => {
       balance('sl', '2026-09-01', 9876.54),
       balance('old', '2026-03-01', 4321),
     ]
-    const summary = netWorthHubSummary(accounts, balances, today)
-    expect(summary).toEqual({
-      subtitle: '3 accounts · Amounts hidden here',
-      badge: { label: '1 stale', tone: 'neutral' },
+    expect(netWorthHubSummary(accounts, balances, today)).toEqual({
+      description: 'Amounts hidden here',
+      status: { words: '1 out of date', tone: 'outOfDate' },
     })
+    expect(netWorthHubSummary(accounts, balances.slice(1), today).status?.words).toBe('2 out of date')
     expect(netWorthHubSummary(accounts.slice(0, 1), balances, today)).toEqual({
-      subtitle: '1 account · Amounts hidden here',
-      badge: null,
+      description: 'Amounts hidden here',
+      status: null,
     })
   })
 
-  it('marks nothing stale while this device has Accounts saved but no Balances yet', () => {
+  it('marks nothing out of date while this device has Accounts saved but no Balances yet', () => {
     const accounts = [account({ id: 'k', name: '401k' }), account({ id: 'c', name: 'Checking', kind: 'cash' })]
     expect(netWorthHubSummary(accounts, null, today)).toEqual({
-      subtitle: '2 accounts · Amounts hidden here',
-      badge: null,
+      description: 'Amounts hidden here',
+      status: null,
     })
   })
 
@@ -280,58 +320,57 @@ const cost = (over: Partial<CostSnapshot> = {}): CostSnapshot => ({
 })
 
 describe('awsHubSummary', () => {
+  const impaired = inst({ id: 'bad', instanceStatus: 'impaired' })
+  const changing = (id: string, state: string) => inst({ id, state, systemStatus: null, instanceStatus: null })
+
   it('describes the page before anything is saved on this device', () => {
-    expect(awsHubSummary(null, null, null)).toEqual({ subtitle: 'Instances, apps and costs', tone: 'muted' })
+    const page = { description: 'Instances, apps and costs', status: null }
+    expect(awsHubSummary(null, null, null)).toEqual(page)
+    expect(awsHubSummary(null, [], cost({ asOf: null, days: [] }))).toEqual(page)
   })
 
   it('joins instances up, deploys and the month so far when all is well', () => {
-    const instances = [
-      inst({ id: 'a' }),
-      inst({ id: 'b' }),
-      inst({ id: 'c', state: 'stopped', systemStatus: null, instanceStatus: null }),
-    ]
+    const instances = [inst({ id: 'a' }), inst({ id: 'b' }), changing('c', 'stopped')]
     const apps = [app('site', [deploy('SUCCEED'), deploy('FAILED')]), app('new', [])]
     expect(awsHubSummary(instances, apps, cost())).toEqual({
-      subtitle: '2/3 EC2 up · Deploys OK · $24.80 MTD',
-      tone: 'ok',
+      description: '2 of 3 up, deploys OK, $24.80 so far',
+      status: null,
     })
   })
 
   it('leaves terminated instances out of the count', () => {
-    const instances = [
-      inst({ id: 'a' }),
-      inst({ id: 'b', state: 'terminated', systemStatus: null, instanceStatus: null }),
+    expect(awsHubSummary([inst({ id: 'a' }), changing('b', 'terminated')], null, null).description).toBe('1 of 1 up')
+    expect(awsHubSummary([], null, null)).toEqual({ description: 'No instances', status: null })
+  })
+
+  it('says in the description what is under way, since that is not a problem', () => {
+    const deploying = [app('a', [deploy('RUNNING')]), app('b', [deploy('PENDING')])]
+    expect(awsHubSummary(null, deploying, null)).toEqual({ description: '2 deploying', status: null })
+    expect(awsHubSummary([changing('a', 'pending'), changing('b', 'stopping')], null, null)).toEqual({
+      description: '0 of 2 up, 1 starting, 1 stopping',
+      status: null,
+    })
+  })
+
+  it('names a failed deploy, an unhealthy instance, or both together, in the same words as the rail', () => {
+    const failed = [app('a', [deploy('FAILED')]), app('b', [deploy('RUNNING')])]
+    const cases = [
+      { instances: null, apps: failed, words: '1 failed', description: '1 deploying' },
+      { instances: [impaired], apps: null, words: '1 unhealthy', description: '1 of 1 up' },
+      { instances: [impaired], apps: failed, words: '2 problems', description: '1 of 1 up, 1 deploying' },
     ]
-    expect(awsHubSummary(instances, null, null)).toEqual({ subtitle: '1/1 EC2 up', tone: 'ok' })
-    expect(awsHubSummary([], null, null)).toEqual({ subtitle: 'No EC2', tone: 'ok' })
-  })
-
-  it('is busy while a deploy runs or an instance is starting or stopping', () => {
-    expect(awsHubSummary(null, [app('a', [deploy('RUNNING')]), app('b', [deploy('PENDING')])], null)).toEqual({
-      subtitle: '2 deploying',
-      tone: 'busy',
-    })
-    expect(awsHubSummary([inst({ state: 'stopping', systemStatus: null, instanceStatus: null })], null, null)).toEqual({
-      subtitle: '0/1 EC2 up',
-      tone: 'busy',
-    })
-  })
-
-  it('flags a failed production deploy or a failing status check over anything busy', () => {
-    const apps = [app('a', [deploy('FAILED')]), app('b', [deploy('RUNNING')])]
-    expect(awsHubSummary(null, apps, null)).toEqual({ subtitle: '1 deploy failed', tone: 'danger' })
-    expect(awsHubSummary([inst({ instanceStatus: 'impaired' })], [app('b', [deploy('RUNNING')])], null)).toEqual({
-      subtitle: '1/1 EC2 up · 1 deploying',
-      tone: 'danger',
-    })
+    for (const { instances, apps, words, description } of cases) {
+      expect(awsHubSummary(instances, apps, null)).toEqual({ description, status: { words, tone: 'late' } })
+      expect(rail({ instances, apps }).aws?.text).toBe(words)
+    }
   })
 
   it('shows what is saved when only some of it is', () => {
-    expect(awsHubSummary([inst({})], null, null)).toEqual({ subtitle: '1/1 EC2 up', tone: 'ok' })
-    expect(awsHubSummary(null, null, cost())).toEqual({ subtitle: '$24.80 MTD', tone: 'ok' })
-    expect(awsHubSummary(null, [], cost({ asOf: null, days: [] }))).toEqual({
-      subtitle: 'Instances, apps and costs',
-      tone: 'muted',
+    expect(awsHubSummary(null, [app('a', [deploy('SUCCEED')])], null).description).toBe('Deploys OK')
+    expect(awsHubSummary(null, null, cost())).toEqual({ description: '$24.80 so far', status: null })
+    expect(awsHubSummary(null, [app('a', [deploy('FAILED')])], null)).toEqual({
+      description: 'Instances, apps and costs',
+      status: { words: '1 failed', tone: 'late' },
     })
   })
 })

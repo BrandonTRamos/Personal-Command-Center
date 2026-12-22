@@ -180,17 +180,20 @@ describe('the AWS summary on More', () => {
       [[instance('web', { systemStatus: 'impaired' })], []],
       [[instance('web', { systemStatus: 'impaired', state: 'stopped' })], []],
     ]
-    expect(cases.map(([i, a]) => [awsProblems(i, a).length, awsHubSummary(i, a, null).tone])).toEqual([
-      [0, 'ok'],
-      [0, 'busy'],
-      [1, 'danger'],
-      [1, 'danger'],
-      [1, 'danger'],
-      [0, 'ok'],
+    expect(cases.map(([i, a]) => [awsProblems(i, a).length, awsHubSummary(i, a, null).status?.words])).toEqual([
+      [0, undefined],
+      [0, undefined],
+      [1, '1 failed'],
+      [1, '1 failed'],
+      [1, '1 unhealthy'],
+      [0, undefined],
     ])
   })
 
   it('still says a deploy failed while the next one runs', () => {
-    expect(awsHubSummary(null, [app('site', [running, job('FAILED')])], null).subtitle).toBe('1 deploy failed')
+    expect(awsHubSummary(null, [app('site', [running, job('FAILED')])], null)).toEqual({
+      description: '1 deploying',
+      status: { words: '1 failed', tone: 'late' },
+    })
   })
 })

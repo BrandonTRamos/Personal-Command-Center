@@ -9,11 +9,11 @@
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--card);
   color: var(--text-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .notify-toggle[aria-pressed='true'] {
   border-color: var(--ink);
@@ -35,8 +35,8 @@
 }
 .notify-error {
   max-width: 220px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   line-height: 1.4;
   color: var(--danger);
   text-align: right;
@@ -58,10 +58,10 @@
   overflow-wrap: anywhere;
 }
 .settings-section h3 {
-  font-size: 18px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
   line-height: 1.16;
-  font-weight: 790;
-  letter-spacing: -0.035em;
+  font-weight: var(--weight-bold);
 }
 .settings-row {
   display: flex;
@@ -89,7 +89,7 @@
   grid-template-columns: subgrid;
   grid-area: 1 / 1 / 2 / -1;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .settings-row > .switch-label .switch {
   grid-area: 1 / 3;
@@ -109,13 +109,9 @@
 .settings-row > .notify-control {
   align-items: stretch;
 }
-.settings-section .segmented button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--tab-pill);
-}
 .settings-label {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .key-scopes {
   border: 0;
@@ -134,17 +130,17 @@
   accent-color: var(--ink);
 }
 .settings-hint {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   line-height: 1.45;
   color: var(--text-2);
 }
 .settings-hint code {
-  font-size: 11px;
+  font-size: var(--size-detail);
 }
 .settings-error {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--danger);
 }
 .settings-field:disabled {
@@ -165,8 +161,8 @@
   min-height: 44px;
   align-items: center;
   gap: 12px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
@@ -201,7 +197,7 @@
 .key-clear .btn {
   min-height: 44px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .key-row .btn {
   flex: none;
@@ -221,8 +217,8 @@
   gap: 6px;
 }
 .copy-label {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .copy-row {
@@ -233,7 +229,7 @@
   flex: 1;
   min-width: 0;
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 13px;
+  font-size: var(--size-detail);
   text-overflow: ellipsis;
 }
 .btn.key-add {
@@ -241,7 +237,7 @@
   align-self: flex-start;
   min-height: 44px;
   padding: 0 18px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .key-new {
   display: flex;

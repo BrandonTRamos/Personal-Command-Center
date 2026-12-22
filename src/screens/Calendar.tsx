@@ -1,3 +1,4 @@
+import { FilterChips } from '../components/FilterChips'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
 import { groupBy } from '../lib/lists'
 import { DaySwipe } from '../components/DaySwipe'
@@ -39,6 +40,7 @@ import {
   nowPercent,
   scrollTarget,
 } from '../lib/timeline'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { SearchButton } from '../components/SearchButton'
 
 type Props = {
@@ -76,7 +78,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
   }
   const syncControl = useSyncNow(sync)
   const screenRef = useRef<HTMLDivElement>(null),
-    headRef = useRef<HTMLElement>(null),
+    headRef = useRef<HTMLDivElement>(null),
     gridRef = useRef<HTMLDivElement>(null),
     nowRef = useRef<HTMLDivElement>(null)
   const [nowDir, setNowDir] = useState<'up' | 'down' | null>(null)
@@ -192,39 +194,31 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
 
   return (
     <div ref={screenRef} className="screen cal-screen">
-      <header ref={headRef} className="cal-head">
-        <div className="cal-top">
-          <div>
-            <h1 className="title">Calendar</h1>
-            <div className="cal-month">
-              {monthLong(selected)} {selected.getFullYear()}
-            </div>
-          </div>
-          <div className="cal-actions">
-            {!isToday && (
-              <button type="button" className="cal-today" onClick={() => select(now)}>
-                Today
-              </button>
-            )}
-            <button
-              type="button"
-              className="icon-ghost"
-              aria-label="Previous week"
-              onClick={() => select(addDays(selected, -7))}
-            >
-              <ChevronLeftIcon size={18} />
+      <div ref={headRef} className="cal-head">
+        <PhoneHeader title="Calendar" summary={`${monthLong(selected)} ${selected.getFullYear()}`} pinned>
+          {!isToday && (
+            <button type="button" className="cal-today" onClick={() => select(now)}>
+              Today
             </button>
-            <button
-              type="button"
-              className="icon-ghost"
-              aria-label="Next week"
-              onClick={() => select(addDays(selected, 7))}
-            >
-              <ChevronRightIcon size={18} />
-            </button>
-            <SearchButton />
-          </div>
-        </div>
+          )}
+          <button
+            type="button"
+            className="icon-ghost"
+            aria-label="Previous week"
+            onClick={() => select(addDays(selected, -7))}
+          >
+            <ChevronLeftIcon size={18} />
+          </button>
+          <button
+            type="button"
+            className="icon-ghost"
+            aria-label="Next week"
+            onClick={() => select(addDays(selected, 7))}
+          >
+            <ChevronRightIcon size={18} />
+          </button>
+          <SearchButton />
+        </PhoneHeader>
 
         <div className="cal-panel">
           <div className="cal-day">
@@ -279,31 +273,35 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
             })}
           </div>
 
-          <div className="cal-filters" role="group" aria-label="Filter by calendar">
-            <button
-              type="button"
-              className="cal-filter"
-              aria-pressed={calendarFilter === null}
-              onClick={() => setCalendarFilter(null)}
-            >
-              {calendarFilter === null && total > 0 ? `All · ${total}` : 'All'}
-            </button>
-            {CALENDAR_NAMES.map((name) => {
-              const active = calendarFilter === name
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  className="cal-filter"
-                  aria-pressed={active}
-                  onClick={() => setCalendarFilter(active ? null : name)}
-                >
-                  <span className="cal-filter-dot" style={{ background: CALENDAR_COLORS[name] }} aria-hidden="true" />
-                  <span>{active ? `${name} · ${dayEvents.length}` : name}</span>
-                </button>
-              )
-            })}
-          </div>
+          <FilterChips
+            label="Filter by calendar"
+            onPick={(id) => setCalendarFilter(id === 'all' || id === calendarFilter ? null : id)}
+            className="cal-filters"
+            chips={[
+              {
+                id: 'all',
+                label: calendarFilter === null && total > 0 ? `All · ${total}` : 'All',
+                on: calendarFilter === null,
+              },
+              ...CALENDAR_NAMES.map((name) => {
+                const on = calendarFilter === name
+                return {
+                  id: name,
+                  label: (
+                    <>
+                      <span
+                        className="cal-filter-dot"
+                        style={{ background: CALENDAR_COLORS[name] }}
+                        aria-hidden="true"
+                      />
+                      <span>{on ? `${name} · ${dayEvents.length}` : name}</span>
+                    </>
+                  ),
+                  on,
+                }
+              }),
+            ]}
+          />
 
           {hiddenByFilter && (
             <div className="cal-filter-empty" role="status">
@@ -335,7 +333,7 @@ export function Calendar({ events, sync, initialDay, onOpenEvent: setOpenEvent }
             </div>
           )}
         </div>
-      </header>
+      </div>
 
       <DaySwipe onStep={(dir) => select(addDays(selected, dir))}>
         <div ref={gridRef} className="cal-grid" style={{ height: HOURS.length * HOUR }}>

@@ -52,7 +52,8 @@ async function iphone(root, version) {
     outdir: 'out',
     jsx: 'automatic',
     loader: { '.woff2': 'dataurl' },
-    define: { IPHONE_BUILD_INFO: JSON.stringify(scheduled) },
+    // The old app reads it under its former name.
+    define: { [version === 'baseline' ? '__IPHONE_BUILD__' : 'IPHONE_BUILD_INFO']: JSON.stringify(scheduled) },
   })
   await page.setContent('<main class="app"></main>')
   await page.addStyleTag({ content: result.outputFiles.find((file) => file.path.endsWith('.css')).text })

@@ -41,12 +41,8 @@ async function house(page, current) {
   await button(page, 'Save schedule').click()
   if (current) await button(page, /^Active\b/).click()
   else await button(views, 'Upcoming').click()
-  await button(
-    page,
-    current
-      ? /Test smoke and carbon monoxide alarms.*1 day late/
-      : /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/,
-  ).waitFor()
+  if (current) await page.getByRole('row', { name: /^Test smoke and carbon monoxide alarms.*1 day late/ }).waitFor()
+  else await button(page, /Test smoke and carbon monoxide alarms.*Overdue · Dec 10/).waitFor()
   await button(views, 'Home').click()
   await button(page, 'Add fact').click()
   const fact = page.getByRole('dialog', { name: 'New home fact' })
@@ -81,8 +77,12 @@ async function orders(page, current) {
       assert.equal(await section.getByRole('link').count(), each)
     }
     await page.getByText('5 on the way · 1 arriving today · 1 late', { exact: true }).waitFor()
-    if (phone)
-      assert.ok((await button(page, 'Search').boundingBox()).y < (await button(page, 'New order').boundingBox()).y)
+    if (phone) {
+      const search = await button(page, 'Search').boundingBox()
+      const add = await button(page, 'New order').boundingBox()
+      assert.equal(search.y, add.y, "The header's buttons share the title's row")
+      assert.ok(search.x < add.x, '+ is last')
+    }
   }
   const cards = page.getByRole('article')
   const labels = () => cards.evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))
@@ -262,7 +262,8 @@ async function scheduleCoverage(open, current) {
   if (current) await button(page, /^Later\b/).click()
   else await page.getByText(/Fall upkeep · 0 of 5 done/).waitFor()
   // Four jobs keep their Fall anchor. The fifth already has a booked appointment.
-  const fall = button(page, /Oct 1, 2027|Chimney check/)
+  const due = /Oct 1, 2027|Chimney check/
+  const fall = current ? page.getByRole('row', { name: due }).getByRole('button') : button(page, due)
   for (let n = 5; n > 0; n--) {
     assert.equal(await fall.count(), n)
     await fall.first().click()

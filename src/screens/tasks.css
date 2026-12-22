@@ -5,150 +5,78 @@
   flex-direction: column;
   gap: 13px;
 }
-.tasks-screen .screen-head {
-  align-items: center;
+.tasks-screen .phone-head {
   margin-bottom: 5px;
 }
-.tasks-screen .screen-top-actions {
-  gap: 4px;
+/* Wide enough for Move to today's touch area to stay clear of the chips above. */
+.tasks-screen .task-groups {
+  gap: 16px;
+  padding-top: 3px;
 }
-.tasks-screen .muted-13 {
-  font-weight: 630;
-}
-.tasks-screen .task-filters {
-  margin-inline: 0;
-  padding-inline: 0;
-}
-.tasks-screen .task-filter {
-  height: 34px;
-  padding-inline: 13px;
-  font-weight: 680;
-}
-.task-tabs.segmented {
-  flex: none;
-  border-radius: 12px;
-  background: var(--border);
-  gap: 3px;
-}
-.task-tabs.segmented button {
-  position: relative;
-  height: auto;
-  min-height: 37px;
-  gap: 4px;
-  font-size: 12px;
-  letter-spacing: -0.02em;
-  border-radius: 9px;
-}
-.task-tabs button::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-.task-tabs.segmented button .seg-count {
-  color: inherit;
-  font-size: inherit;
-}
-.task-panel {
-  padding: 13px 16px 7px;
+/* A group: its name and count on the page, then its tasks in a card. */
+.task-panel .group-head-row {
+  flex-wrap: wrap;
+  min-height: 34px;
+  padding-inline: 2px;
 }
 .task-panel h2 {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 28px;
-  font-size: 19px;
-  line-height: 1.2;
-  font-weight: 760;
-  letter-spacing: -0.04em;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.3;
+  font-weight: var(--weight-bold);
+}
+.task-panel h2[data-late='true'] {
+  color: var(--danger);
 }
 .task-panel h2 span {
-  display: grid;
-  place-items: center;
-  min-width: 23px;
-  padding: 0 6px;
-  height: 23px;
-  border-radius: 8px;
-  background: var(--bg);
   color: var(--text-2);
-  font-size: 12px;
-  letter-spacing: 0;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
+  letter-spacing: normal;
 }
-.task-panel .group-head-row {
-  margin-bottom: 5px;
-  flex-wrap: wrap;
-}
-/* Give the action its own row within the same card height, clear of the first task. */
-.task-panel:has(.overdue-rescue) {
-  padding-block: 4px 3px;
-}
-.group-head-row:has(.overdue-rescue) {
-  margin-bottom: 0;
-}
+/* 44px to press. The extra height goes up into the gap, clear of the first task. */
 .overdue-rescue {
-  min-height: 46px;
-  padding: 0;
+  min-height: 44px;
+  margin-top: -10px;
+  padding: 10px 0 0;
   border: none;
   background: none;
   color: var(--link);
-  font-size: 13px;
-  font-weight: 730;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
+}
+/* Rows reach the card's edges, and its corners clip them. */
+.task-list {
+  overflow: hidden;
 }
 .task-panel .task-row {
   min-height: 60px;
-  gap: 6px;
-  padding-right: 18px;
+  padding-inline: 16px;
+  gap: 12px;
 }
-.task-arrow {
-  position: absolute;
-  right: 0;
-  top: calc(50% - 7px);
-  color: var(--text-muted);
+.task-panel .task-row > .row-open {
+  gap: 0;
 }
 .task-panel .row-title {
-  font-weight: 690;
-  letter-spacing: -0.022em;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
-}
-.task-panel .task-row-details {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.task-panel .category-tag {
-  padding: 0;
-  background: none;
-  color: var(--text-2);
-}
-.task-panel .category-tag svg {
-  display: none;
-}
-.task-panel .task-row-due {
-  padding: 4px 6px;
-  border-radius: 7px;
-}
-.task-panel .task-row-due[data-overdue='false'] {
-  color: var(--text-2);
-  background: none;
-  padding-inline: 0;
 }
 
 .sheet.task-sheet h2 {
-  font-size: 23px;
-  letter-spacing: -0.04em;
-  font-weight: 760;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   overflow-wrap: anywhere;
 }
 .task-sheet .sheet-head {
   flex-wrap: wrap;
 }
 .task-sheet .field-label {
-  font-size: 13px;
-  letter-spacing: normal;
-  text-transform: none;
-  font-weight: 690;
-}
-.task-sheet .segmented button {
-  height: auto;
-  min-height: 44px;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .task-sheet .field {
   padding-inline: 15px;

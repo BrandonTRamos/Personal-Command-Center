@@ -1,20 +1,18 @@
+import { FilterChips } from '../components/FilterChips'
+import { TaskRowDetails } from '../components/TaskRowDetails'
+import { ViewSwitch } from '../components/ViewSwitch'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
-import { CategoryTag } from '../components/CategoryField'
 import { Linkify, RowOpen } from '../components/Linkify'
-import { ChevronRightIcon, NotesIcon, PlusIcon } from '../components/Icons'
+import { PlusIcon } from '../components/Icons'
 import type { Task, Waiting } from '../data/types'
 import { useNow } from '../lib/now'
-import { PriorityTag } from '../components/PriorityTag'
-import { ReminderTag } from '../components/ReminderTag'
-import { RepeatTag } from '../components/RepeatTag'
 import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
-import { NavTitle } from '../components/NavTitle'
+import { PhoneHeader } from '../components/PhoneHeader'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
-import { TaskCounts } from '../components/TaskCounts'
+import { FollowUpDot, TaskCounts } from '../components/TaskCounts'
 import { TaskDueTag } from '../components/TaskDueTag'
-import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
 import { useMoveToToday } from '../lib/useMoveToToday'
@@ -22,58 +20,19 @@ import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
   taskList,
   type TaskTab,
-  isOverdue,
   matchesTaskFilter,
   oneDayLater,
   sameTaskFilter,
   taskFilterChips,
   taskMeta,
-  taskNotes,
   type TaskQuickFilter,
 } from '../lib/tasks'
 import { isWaiting } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 import './tasks.css'
 
-/** A late task always shows how late it is. Otherwise an agent's note takes the date's place. */
-const dueChip = (t: Task, now: Date) => !t.done && !isWaiting(t) && !!t.due && (!t.note || isOverdue(t, now))
-
-function TaskRowDetails({ task: t, now }: { task: Task; now: Date }) {
-  const meta = dueChip(t, now) ? t.note : taskMeta(t, now),
-    hasNotes = !!taskNotes(t)
-  const tags = !!(
-    t.source ||
-    t.category ||
-    t.repeat ||
-    t.remindBefore !== undefined ||
-    t.remindAt ||
-    t.priority === 'high' ||
-    t.priority === 'low' ||
-    (isWaiting(t) && t.followUp)
-  )
-  if (!meta && !tags && !hasNotes) return null
-  return (
-    <span className="task-row-details">
-      <PriorityTag task={t} />
-      {meta && (
-        <span className="row-meta">
-          <Linkify text={meta} />
-        </span>
-      )}
-      <FollowUpTag task={t} now={now} />
-      <RepeatTag task={t} />
-      <ReminderTag task={t} />
-      <CategoryTag task={t} />
-      {t.source && <span className="tag">{t.source}</span>}
-      {hasNotes && (
-        <span className="task-row-notes" title="Has notes">
-          <NotesIcon size={13} />
-          <span className="sr-only">Has notes</span>
-        </span>
-      )}
-    </span>
-  )
-}
+/** An open task's due date stands at the right of its row. The others say theirs, or that there is none, in the details. */
+const dueAtRight = (t: Task) => !t.done && !isWaiting(t) && !!t.due
 
 type Props = {
   tasks: Task[]
@@ -108,7 +67,6 @@ export function Tasks({
     setQuickFilter(null)
   }
   const [addRef, addInView] = useInView<HTMLButtonElement>()
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   const now = useNow(),
     showDone = filter === 'done',
     today = toISODate(now)
@@ -140,64 +98,44 @@ export function Tasks({
 
   return (
     <div className="screen tasks-screen">
-      <NavTitle title="Tasks" shown={!titleInView} />
-      <header className="screen-head">
-        <div className="stack-6">
-          <h1 ref={titleRef} className="title">
-            Tasks
-          </h1>
-          <div className="muted-13">
-            <TaskCounts open={open.length} late={late} waiting={waiting.length} />
-          </div>
-        </div>
-        <div className="screen-top-actions">
-          <SearchButton />
-          <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
-            <PlusIcon />
-          </button>
-        </div>
-      </header>
+      <PhoneHeader title="Tasks" summary={<TaskCounts open={open.length} late={late} waiting={waiting.length} />}>
+        <SearchButton />
+        <button ref={addRef} type="button" className="icon-btn solid" aria-label="Add task" onClick={onAdd}>
+          <PlusIcon />
+        </button>
+      </PhoneHeader>
 
-      <div onClickCapture={onClickCapture} className="segmented three task-tabs" role="group" aria-label="Filter">
-        <button type="button" aria-pressed={filter === 'upcoming'} onClick={() => setFilter('upcoming')}>
-          Upcoming{open.length > 0 && <span className="seg-count">{open.length}</span>}
-        </button>
-        <button type="button" aria-pressed={filter === 'waiting'} onClick={() => setFilter('waiting')}>
-          Waiting{waiting.length > 0 && <span className="seg-count">{waiting.length}</span>}
-          {followUps > 0 && (
-            <>
-              <span className="bf-tab-dot" aria-hidden="true" />
-              <span className="sr-only">, {followUps} to follow up</span>
-            </>
-          )}
-        </button>
-        <button
-          type="button"
-          aria-pressed={showDone}
-          onClick={() => {
-            setFilter('done')
-            onLoadCompleted()
-          }}
-        >
-          Done{allCompleted && <span className="seg-count">{completed.length}</span>}
-        </button>
-      </div>
+      <ViewSwitch
+        label="Filter"
+        onClickCapture={onClickCapture}
+        value={filter}
+        onChange={(next) => {
+          setFilter(next)
+          if (next === 'done') onLoadCompleted()
+        }}
+        options={[
+          { value: 'upcoming', label: 'Upcoming', count: open.length > 0 && open.length },
+          {
+            value: 'waiting',
+            label: 'Waiting',
+            count: waiting.length > 0 && waiting.length,
+            extra: <FollowUpDot count={followUps} />,
+          },
+          { value: 'done', label: 'Done', count: allCompleted && completed.length },
+        ]}
+      />
 
       {chips.length > 0 && (
-        <div className="task-filters" role="group" aria-label="Filter tasks">
-          {chips.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="task-filter"
-              data-tone={c.tone}
-              aria-pressed={sameTaskFilter(c.filter, quickFilter)}
-              onClick={() => pickChip(c.filter)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label="Filter tasks"
+          onPick={(id) => pickChip(chips.find((c) => c.id === id)!.filter)}
+          chips={chips.map((c) => ({
+            id: c.id,
+            label: c.label,
+            tone: c.tone,
+            on: sameTaskFilter(c.filter, quickFilter),
+          }))}
+        />
       )}
 
       {showDone && allCompleted && completed.length > 0 && (
@@ -210,9 +148,9 @@ export function Tasks({
 
       <div ref={motionRef} className="task-groups">
         {visible.map((g) => (
-          <section key={g.name} className="card task-panel">
+          <section key={g.name} className="task-panel">
             <div className="group-head-row">
-              <h2 aria-label={`${g.name} · ${g.items.length}`}>
+              <h2 aria-label={`${g.name} · ${g.items.length}`} data-late={g.name === 'Late'}>
                 {g.name} <span>{g.items.length}</span>
               </h2>
               {g.name === 'Late' && rescue.canMove && (
@@ -223,7 +161,7 @@ export function Tasks({
             </div>
             <ReorderList
               items={g.items}
-              className="task-list"
+              className="card task-list"
               enabled={filter === 'upcoming' && quickFilter === null}
               onReorder={onReorder}
               // oxlint-disable-next-line react/no-unstable-nested-components -- ReorderList calls row directly. SwipeRow is keyed by task ID across moves.
@@ -239,10 +177,15 @@ export function Tasks({
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
                     </span>
-                    <TaskRowDetails task={t} now={now} />
-                    <ChevronRightIcon className="task-arrow" size={14} />
+                    <TaskRowDetails
+                      task={t}
+                      now={now}
+                      text={dueAtRight(t) ? t.note : taskMeta(t, now)}
+                      waiting="when"
+                      notesMark
+                    />
                   </RowOpen>
-                  {dueChip(t, now) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
+                  {dueAtRight(t) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
                 </SwipeRow>
               )}
             />

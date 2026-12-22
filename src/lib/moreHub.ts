@@ -1,4 +1,4 @@
-import type { Account, Balance, Note, NoteFollowUp, Order, OrderStatus, Task } from '../data/types'
+import type { Account, Balance, Note, NoteFollowUp, Order, Task } from '../data/types'
 import { isDeploying, latestJob, type AmplifyApp } from './amplifyApps'
 import { isChanging, money, periodDays, sumDays, type CostSnapshot, type Instance } from './aws'
 import { awsProblems } from './awsProblems'
@@ -6,117 +6,101 @@ import { isBooked } from './booking'
 import { MAINTENANCE_JOB_COUNT, maintenanceGroups, sectionsForGroups } from './maintenance'
 import { isClosed, staleBanner } from './netWorth'
 import { newResearch, researchQueue, shownNotes } from './notes'
-import { ordersSummary, outstandingGroups } from './orders'
+import { ordersByArrival } from './orders'
 import type { PushState } from './pushRegistration'
+import { awsWords, lateOrdersWords } from './railCounts'
 
-export type HubBadgeTone = 'danger' | 'ok' | 'busy' | 'neutral'
-export type HubBadge = { label: string; tone: HubBadgeTone }
-export type NotesHubSummary = { subtitle: string; badge: HubBadge | null }
-export type HouseHubSummary = { subtitle: string; badge: HubBadge | null }
-export type OrdersHubSummary = { subtitle: string; dots: OrderStatus[] }
-export type NetWorthHubSummary = { subtitle: string; badge: HubBadge | null }
-export type AwsHubSummary = { subtitle: string; tone: 'ok' | 'busy' | 'danger' | 'muted' }
+/** What a status means: something new, something late or failed, or Out of date. */
+type HubTone = 'new' | 'late' | 'outOfDate'
+/** One row on More. `status` is what's waiting, in words. Anything else worth saying is in `description`. */
+export type HubSummary = { description: string; status: { words: string; tone: HubTone } | null }
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-export function notesHubSummary(notes: Note[], followUps: NoteFollowUp[]): NotesHubSummary {
+export function notesHubSummary(notes: Note[], followUps: NoteFollowUp[]): HubSummary {
   const shown = shownNotes(notes)
-  if (!shown.length) return { subtitle: 'Capture ideas and research', badge: null }
-  const unseen = newResearch(shown, followUps).length,
-    researching = researchQueue(shown).length,
-    base = count(shown.length, 'note')
-  if (unseen)
-    return { subtitle: `${base} · ${unseen} research ready`, badge: { label: `${unseen} new`, tone: 'danger' } }
-  if (researching)
-    return {
-      subtitle: `${base} · ${researching} waiting on research`,
-      badge: { label: `${researching} researching`, tone: 'busy' },
-    }
-  return { subtitle: base, badge: null }
+  if (!shown.length) return { description: 'Capture ideas and research', status: null }
+  const fresh = newResearch(shown, followUps)
+  const researching = researchQueue(shown).length
+  const words = fresh.length === 1 && fresh[0].kind === 'answer' ? '1 answer' : `${fresh.length} new`
+  return {
+    description: count(shown.length, 'note') + (researching ? `, ${researching} being researched` : ''),
+    status: fresh.length ? { words, tone: 'new' } : null,
+  }
 }
 
-const HOUSE_PARTS = 3
-
-export function houseHubSummary(allTasks: Task[], today: string): HouseHubSummary {
+export function houseHubSummary(allTasks: Task[], today: string): HubSummary {
   const groups = maintenanceGroups(allTasks)
-  if (!groups.length) return { subtitle: `Import ${MAINTENANCE_JOB_COUNT} maintenance jobs`, badge: null }
-  const active = groups.filter((g) => !g.archived),
-    sections = sectionsForGroups(groups, today)
-  const overdue = sections.overdue.length,
-    dueToday = sections.today.length,
-    needsDates = sections.needsScheduling.length
+  if (!groups.length) return { description: `${MAINTENANCE_JOB_COUNT} maintenance jobs to import`, status: null }
+  const active = groups.filter((g) => !g.archived)
+  const sections = sectionsForGroups(groups, today)
+  const overdue = sections.overdue.length
+  const dueToday = sections.today.length
+  const needDates = sections.needsScheduling.length
   const booked = active.filter((g) => g.current && isBooked(g.current)).length
   const parts = [
-    overdue && `${overdue} overdue`,
+    !dueToday && !needDates && count(active.length, 'active job'),
     dueToday && `${dueToday} due today`,
-    needsDates && `${needsDates} ${needsDates === 1 ? 'needs date' : 'need dates'}`,
-    overdue && booked && `${booked} booked`,
-  ].filter(Boolean) as string[]
-  const badge: HubBadge | null = overdue
-    ? { label: `${overdue} overdue`, tone: 'danger' }
-    : booked
-      ? { label: `${booked} booked`, tone: 'ok' }
-      : null
+    needDates && count(needDates, 'needs a date', 'need dates'),
+    booked && `${booked} booked`,
+    !overdue && !dueToday && !needDates && !booked && 'all scheduled',
+  ]
   return {
-    subtitle: parts.length
-      ? parts.slice(0, HOUSE_PARTS).join(' · ')
-      : `${count(active.length, 'active job')} · All scheduled`,
-    badge,
+    description: parts.filter(Boolean).join(', '),
+    status: overdue ? { words: `${overdue} overdue`, tone: 'late' } : null,
   }
 }
 
-export function ordersHubSummary(orders: Order[] | null, today: string): OrdersHubSummary {
-  if (!orders) return { subtitle: 'What’s on the way and when it arrives', dots: [] }
+export function ordersHubSummary(orders: Order[] | null, today: string): HubSummary {
+  if (!orders) return { description: 'What’s on the way and when it arrives', status: null }
+  const groups = ordersByArrival(orders, today)
+  const dueToday = groups.find((g) => g.id === 'today')?.orders.length
+  const open = groups.reduce((n, g) => n + g.orders.length, 0)
+  const words = lateOrdersWords(orders, today)
   return {
-    subtitle: ordersSummary(orders, today),
-    dots: outstandingGroups(orders)
-      .map((g) => g.status)
-      .slice(0, 4),
+    description: open ? `${open} on the way${dueToday ? `, ${dueToday} today` : ''}` : 'Nothing on the way',
+    status: words ? { words, tone: 'late' } : null,
   }
 }
 
-const AMOUNTS_HIDDEN = 'Amounts hidden here'
-
-export function netWorthHubSummary(
-  accounts: Account[] | null,
-  balances: Balance[] | null,
-  today: string,
-): NetWorthHubSummary {
-  if (!accounts) return { subtitle: `What you own and owe · ${AMOUNTS_HIDDEN}`, badge: null }
-  const open = accounts.filter((a) => !isClosed(a, today)).length
-  if (!open) return { subtitle: `Add what you own and owe · ${AMOUNTS_HIDDEN}`, badge: null }
-  const stale = balances ? (staleBanner(accounts, balances, today)?.count ?? 0) : 0
+/** Never reads an amount: More can be open with someone beside you. */
+export function netWorthHubSummary(accounts: Account[] | null, balances: Balance[] | null, today: string): HubSummary {
+  if (!accounts) return { description: 'What you own and owe', status: null }
+  if (accounts.every((a) => isClosed(a, today))) return { description: 'Add what you own and owe', status: null }
+  const outOfDate = balances ? staleBanner(accounts, balances, today)?.count : 0
   return {
-    subtitle: `${count(open, 'account')} · ${AMOUNTS_HIDDEN}`,
-    badge: stale ? { label: `${stale} stale`, tone: 'neutral' } : null,
+    description: 'Amounts hidden here',
+    status: outOfDate ? { words: `${outOfDate} out of date`, tone: 'outOfDate' } : null,
   }
 }
 
-const AWS_FALLBACK: AwsHubSummary = { subtitle: 'Instances, apps and costs', tone: 'muted' }
+function instanceParts(instances: Instance[]): string[] {
+  const live = instances.filter((i) => i.state !== 'terminated')
+  if (!live.length) return ['no instances']
+  const up = live.filter((i) => i.state === 'running').length
+  const starting = live.filter((i) => i.state === 'pending').length
+  const stopping = live.filter((i) => isChanging(i.state)).length - starting
+  return [`${up} of ${live.length} up`, starting && `${starting} starting`, stopping && `${stopping} stopping`].filter(
+    (part) => typeof part === 'string',
+  )
+}
 
 export function awsHubSummary(
   instances: Instance[] | null,
   apps: AmplifyApp[] | null,
   cost: CostSnapshot | null,
-): AwsHubSummary {
-  const parts: string[] = []
+): HubSummary {
   const problems = awsProblems(instances, apps)
-  let busy = false
-  if (instances) {
-    const live = instances.filter((i) => i.state !== 'terminated')
-    parts.push(live.length ? `${live.filter((i) => i.state === 'running').length}/${live.length} EC2 up` : 'No EC2')
-    busy ||= live.some((i) => isChanging(i.state))
+  const parts = instances ? instanceParts(instances) : []
+  const deploying = (apps ?? []).map(latestJob).filter(isDeploying).length
+  if (deploying) parts.push(`${deploying} deploying`)
+  else if (apps?.length && !problems.some((p) => p.kind === 'deploy')) parts.push('deploys OK')
+  if (cost?.asOf) parts.push(`${money(sumDays(periodDays(cost, 'month')), cost.currency)} so far`)
+  const text = parts.join(', ')
+  return {
+    description: text ? text[0].toUpperCase() + text.slice(1) : 'Instances, apps and costs',
+    status: problems.length ? { words: awsWords(problems), tone: 'late' } : null,
   }
-  if (apps?.length) {
-    const failed = problems.filter((p) => p.kind === 'deploy').length,
-      deploying = apps.map(latestJob).filter(isDeploying).length
-    parts.push(failed ? `${failed} deploy failed` : deploying ? `${deploying} deploying` : 'Deploys OK')
-    busy ||= deploying > 0
-  }
-  if (cost?.asOf) parts.push(`${money(sumDays(periodDays(cost, 'month')), cost.currency)} MTD`)
-  return parts.length
-    ? { subtitle: parts.join(' · '), tone: problems.length ? 'danger' : busy ? 'busy' : 'ok' }
-    : AWS_FALLBACK
 }
 
 export const pushRowLabel = (state: PushState | null) =>

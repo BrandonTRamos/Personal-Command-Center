@@ -1,3 +1,5 @@
+import { ViewSwitch } from '../components/ViewSwitch'
+import { FilterChips } from '../components/FilterChips'
 import { useTabMotion } from '../lib/useTabMotion'
 import { useMemo, useState } from 'react'
 import type { HomeFact, Task, Vendor } from '../data/types'
@@ -21,11 +23,10 @@ import {
 } from '../lib/maintenance'
 import { missingJobs } from '../lib/maintenanceSeed'
 import { futureAgenda, maintenanceFilterChips, historyMonths, type MaintenanceFilter } from '../lib/houseView'
-import { useInView } from '../lib/useInView'
 import { useUndoWindow } from '../lib/useJustDone'
 import { useNow } from '../lib/now'
-import { NavTitle } from '../components/NavTitle'
-import { ChevronLeftIcon, ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
+import { PhoneHeader } from '../components/PhoneHeader'
+import { ChevronRightIcon, MailIcon, PhoneIcon, PlusIcon } from '../components/Icons'
 import { MaintenanceAgenda } from '../components/MaintenanceAgenda'
 import { MaintenanceSheet } from '../components/MaintenanceSheet'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
@@ -78,7 +79,6 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
   const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState(false)
   const { value: justDone, remember: setJustDone, forget: forgetJustDone } = useUndoWindow<Task>()
-  const [titleRef, titleInView] = useInView<HTMLHeadingElement>()
   // The Home view's fact sheet: 'new' to add one, else the fact being edited; and the fact waiting on Remove's confirmation.
   const [editingFact, setEditingFact] = useState<HomeFact | 'new' | null>(null)
   const [removingFact, setRemovingFact] = useState<HomeFact | null>(null)
@@ -139,20 +139,16 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
 
   return (
     <>
-      {!desktop && <NavTitle title="House" shown={!titleInView} />}
       <div className={desktop ? 'house house-desktop' : 'screen house'}>
-        {!desktop && onBack && (
-          <div className="destination-back">
-            <button type="button" className="link-btn more-back" aria-label="Back to More" onClick={onBack}>
-              <ChevronLeftIcon size={20} />
-              More
-            </button>
+        {desktop ? (
+          <header className="house-header destination-header">
+            <h1>House</h1>
+          </header>
+        ) : (
+          <PhoneHeader title="House" summary="Maintenance, home facts and vendors" onBack={onBack}>
             <SearchButton />
-          </div>
+          </PhoneHeader>
         )}
-        <header className="house-header destination-header">
-          <h1 ref={titleRef}>House</h1>
-        </header>
         <div className="house-feed">
           {!groups.length ? (
             <section className="house-import">
@@ -169,18 +165,14 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
             </section>
           ) : (
             <>
-              <div
+              <ViewSwitch
+                label="Maintenance view"
+                className="house-tabs"
                 onClickCapture={onClickCapture}
-                className="segmented three house-tabs destination-tabs"
-                role="group"
-                aria-label="Maintenance view"
-              >
-                {VIEWS.map(([id, label]) => (
-                  <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+                options={VIEWS.map(([value, label]) => ({ value, label }))}
+                value={view}
+                onChange={setView}
+              />
               {missing > 0 && (
                 <div className="house-partial" role="status">
                   <span>
@@ -194,25 +186,16 @@ export function House({ api, homeFacts, vendors, desktop = false, openJobId, onO
               <div ref={motionRef}>
                 {view === 'maintenance' && (
                   <>
-                    <div className="house-filters" role="group" aria-label="Maintenance filter">
-                      {maintenanceFilterChips(groups, sections).map((chip) => (
-                        <button
-                          key={chip.id}
-                          type="button"
-                          className="house-filter"
-                          aria-pressed={filter === chip.id}
-                          onClick={() => setFilter(chip.id)}
-                        >
-                          {chip.label}
-                          {chip.count != null && (
-                            <>
-                              {' '}
-                              <span className="house-filter-count">{chip.count}</span>
-                            </>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                    <FilterChips
+                      label="Maintenance filter"
+                      onPick={setFilter}
+                      className="house-filters"
+                      chips={maintenanceFilterChips(groups, sections).map((chip) => ({
+                        id: chip.id,
+                        label: chip.count == null ? chip.label : `${chip.label} ${chip.count}`,
+                        on: filter === chip.id,
+                      }))}
+                    />
                     {filter === 'active' && (
                       <>
                         {list('Needs attention', [...sections.overdue, ...sections.today])}

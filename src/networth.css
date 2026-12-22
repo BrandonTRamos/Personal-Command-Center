@@ -38,10 +38,7 @@
 .net-worth {
   --nw-good: var(--accent);
 }
-.net-worth.screen .title {
-  font-size: 31px;
-}
-.net-worth :is(.dt-head, .screen-head) {
+.net-worth .dt-head {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
@@ -50,140 +47,117 @@
   gap: 20px;
 }
 .net-worth-desktop .dt-head .muted-13 {
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .nw-layout {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 14px;
 }
 .nw-overview {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 16px;
 }
 .net-worth-desktop .nw-overview {
   gap: 19px;
 }
+/* The figure, change, chart and totals sit on the page, not in a card. */
 .nw-figure {
   display: flex;
   flex-direction: column;
-  padding: 17px 18px 2px;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 56%, var(--card)), var(--card) 48%);
 }
-.net-worth-desktop .nw-figure {
-  padding: 18px 21px 4px;
-}
-.nw-hero-header {
+.nw-figure-line {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.nw-kicker {
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .nw-figure-amount {
-  font-size: 34px;
-  font-weight: 785;
-  letter-spacing: -1.8px;
-  line-height: 1.15;
+  min-width: 0;
+  font-size: var(--size-total);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.net-worth-desktop .nw-figure-amount {
-  font-size: 40px;
-}
-.nw-periods-mini {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  margin-top: 10px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--bg);
-}
-.nw-periods-mini button {
-  position: relative;
-  flex: 1;
-  min-height: 30px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
+.money-cents {
   color: var(--text-2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 720;
-  cursor: pointer;
+  font-size: var(--size-section);
 }
-.nw-periods-mini button::after {
-  content: '';
-  position: absolute;
-  inset: -7px 0;
+/* The period switch, and when history starts. */
+.nw-chart-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
 }
-.nw-periods-mini button[aria-pressed='true'] {
+.nw-periods {
+  flex: 1;
+}
+/* Assets against Debts. */
+.nw-balance {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: 20px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.nw-balance span {
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 2px;
   background: var(--ink);
-  color: var(--on-ink);
+}
+.nw-balance span[data-debts] {
+  background: var(--text-2);
 }
 .nw-totals {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
 }
 .nw-total {
   display: flex;
   flex-direction: column;
-  gap: 3px;
   min-width: 0;
 }
 .nw-total + .nw-total {
-  padding-left: 16px;
-  border-left: 1px solid var(--border);
+  text-align: right;
 }
 .nw-total > span {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .nw-total strong {
-  font-size: 18px;
-  font-weight: 740;
-  letter-spacing: -0.5px;
+  font-size: var(--size-row);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.net-worth-desktop .nw-total strong {
-  font-size: 20px;
-}
-.net-worth-desktop .nw-total + .nw-total {
-  padding-left: 24px;
-}
 
 /* The mix follows Accounts on phones and sits under the chart on desktop. */
-.nw-kinds,
-.nw-groups {
+.nw-kinds {
   min-width: 0;
   padding: 12px 16px;
 }
-.net-worth-desktop :is(.nw-kinds, .nw-groups) {
+.net-worth-desktop .nw-kinds {
   padding: 16px 21px;
 }
 .nw-layout h2 {
-  font-size: 20px;
-  font-weight: 770;
-  letter-spacing: -0.6px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
 }
 .nw-bar {
   display: flex;
   gap: 3px;
   height: 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-round);
   margin: 16px 0 10px;
   overflow: hidden;
 }
@@ -205,71 +179,57 @@
   align-items: center;
   gap: 9px;
   min-height: 36px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
 }
 .net-worth-desktop .nw-key li {
   min-height: 32px;
 }
 .nw-key-share {
-  font-size: 12px;
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .nw-key strong {
   margin-left: auto;
   overflow-wrap: anywhere;
 }
-.nw-accounts-title,
+/* A card for each Kind, with its name and subtotal above it. */
+.nw-groups {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .nw-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 34px;
+  padding: 0 2px;
 }
-.nw-accounts-title > span {
-  background: var(--chip);
+.nw-subtotal {
   color: var(--text-2);
-  border-radius: 9px;
-  padding: 2px 8px;
-  font-size: 13px;
-  font-weight: 750;
-}
-.nw-group-head {
-  padding: 7px 0 2px;
-  font-size: 13px;
-  font-weight: 730;
-  color: var(--text-2);
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
-}
-.nw-groups section + section,
-.nw-closed {
-  border-top: 1px solid var(--border);
-}
-.nw-symbol {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 35px;
-  height: 35px;
-  border-radius: 11px;
-  color: var(--kind-color);
-  background: color-mix(in srgb, var(--kind-color) 14%, var(--card));
 }
 .nw-list {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 .nw-row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 .nw-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 7px 0;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
   border: none;
   border-top: 1px solid var(--divider);
   background: none;
@@ -283,10 +243,6 @@
 .nw-row:active {
   background: var(--press);
 }
-.nw-row > svg {
-  flex-shrink: 0;
-  color: var(--text-muted);
-}
 .nw-row-text {
   flex: 1;
   min-width: 0;
@@ -295,13 +251,14 @@
   gap: 2px;
 }
 .nw-row-name {
-  font-size: 14px;
-  font-weight: 735;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .nw-row-meta {
-  font-size: 12px;
-  font-weight: 600;
+  text-wrap: pretty;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
@@ -314,9 +271,8 @@
   font-variant-numeric: tabular-nums;
 }
 .nw-row-amount {
-  font-size: 13.5px;
-  letter-spacing: -0.25px;
-  font-weight: 735;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .nw-row-amount[data-empty='true'] {
@@ -325,8 +281,8 @@
 /* The 1-month change under the Balance: green when it's good news (an Asset up, a Debt paid down), red when bad, muted
    when flat or hidden. */
 .nw-row-delta {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -349,9 +305,9 @@
   margin-top: -4px;
 }
 .account-current-amount {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: var(--size-phone-title);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .account-kind-picker {
@@ -366,32 +322,30 @@
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--card);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: normal;
-  text-transform: none;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .account-kind-option[aria-checked='true'] {
-  border-color: var(--kind-color);
-  background: color-mix(in srgb, var(--kind-color) 12%, var(--card));
-  box-shadow: inset 0 0 0 1px var(--kind-color);
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--on-selected);
 }
 .account-warning {
   margin-top: -4px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--chip);
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-text);
   line-height: 1.4;
 }
 .account-error {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* Desktop: the figure and the bar on the left, the Accounts on the right. */
@@ -401,52 +355,44 @@
   align-items: start;
   gap: 20px;
 }
-.net-worth-desktop .nw-row {
-  gap: 11px;
-}
-.net-worth-desktop :is(.nw-row-name, .nw-row-amount) {
-  font-size: 14.5px;
-}
 .net-worth-desktop .nw-row:hover {
   background: var(--press);
 }
 
-/* Net worth over time: the change line, the chart and the period switch, inside the figure card. */
+/* Net worth over time: the change line and the chart. */
 .nw-change {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
+  margin-top: 8px;
   color: var(--text-2);
+  font-size: var(--size-row);
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.nw-change strong {
+  font-weight: var(--weight-strong);
 }
 /* Green and red only with amounts shown (hidden is always flat). */
-.nw-change[data-dir='up'] {
+.nw-change[data-dir='up'] strong {
   color: var(--nw-good);
 }
-.nw-change[data-dir='down'] {
+.nw-change[data-dir='down'] strong {
   color: var(--danger);
-}
-.nw-change[data-dir='flat'] {
-  color: var(--text-2);
 }
 .nw-chart {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
+  margin-top: 14px;
 }
 /* While the chart is read, the readout covers the change line just above it, so it needs no row of its own. */
 .nw-chart-readout {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 100%;
+  bottom: calc(100% + 14px);
   height: 22px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   line-height: 22px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -457,12 +403,11 @@
   visibility: hidden;
 }
 /* The gridlines' labels sit in a gutter on the right, clear of the line; a sideways drag reads the chart, an
-   up-and-down one still scrolls the page. The bottom gridline's label reaches 8px below the plot, so the start and end
-   dates sit clear of it. */
+   up-and-down one still scrolls the page. */
 .nw-plot {
   position: relative;
-  height: 100px;
-  margin: 12px 54px 5px 0;
+  height: 150px;
+  margin-right: 54px;
   touch-action: pan-y;
   cursor: crosshair;
   outline-offset: 6px;
@@ -476,51 +421,40 @@
   overflow: visible;
 }
 .net-worth-desktop .nw-plot {
-  height: 114px;
+  height: 200px;
 }
 .nw-line {
   fill: none;
-  stroke: var(--nw-fill);
+  stroke: var(--nw-line);
   stroke-width: 3px;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-/* The soft fill under the line, tinted by the change: green up, red down, the text colour when flat or hidden. */
+/* The line is green up, red down, and the text colour when flat or hidden. */
 .nw-plot svg {
-  --nw-fill: var(--text);
-  --nw-fill-top: 0.1;
+  --nw-line: var(--text);
 }
 .nw-plot svg[data-tone='up'] {
-  --nw-fill: var(--accent);
-  --nw-fill-top: 0.26;
+  --nw-line: var(--ink);
 }
 .nw-plot svg[data-tone='down'] {
-  --nw-fill: var(--danger);
-  --nw-fill-top: 0.26;
-}
-.nw-fill-top {
-  stop-color: var(--nw-fill);
-  stop-opacity: var(--nw-fill-top);
-}
-.nw-fill-bottom {
-  stop-color: var(--nw-fill);
-  stop-opacity: 0;
+  --nw-line: var(--danger);
 }
 .nw-grid {
   position: absolute;
   left: 0;
   right: 0;
   top: var(--y);
-  border-top: 1px dashed var(--divider);
+  border-top: 1px solid var(--divider);
   pointer-events: none;
 }
 .nw-grid-label {
   position: absolute;
-  left: calc(100% + 8px);
+  left: calc(100% + 10px);
   top: -8px;
   line-height: 16px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -537,16 +471,16 @@
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 50%;
   background: var(--text);
-  box-shadow: 0 0 0 2px var(--card);
+  box-shadow: 0 0 0 3px var(--bg);
   pointer-events: none;
 }
 .nw-plot:has(svg[data-tone='up']) .nw-marker {
-  background: var(--accent);
+  background: var(--ink);
 }
 .nw-plot:has(svg[data-tone='down']) .nw-marker {
   background: var(--danger);
@@ -554,57 +488,22 @@
 .nw-chart-dates {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
+  margin-right: 38px;
+  font-size: var(--size-label);
+  font-weight: var(--weight-text);
   color: var(--text-muted);
 }
 .nw-chart-empty {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--size-detail);
   line-height: 1.4;
   color: var(--text-2);
-}
-.nw-start-date-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 7px;
-  padding: 0 2px;
-  border: none;
-  border-top: 1px solid var(--divider);
-  background: none;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.nw-start-date-btn:active {
-  opacity: 0.65;
-}
-.nw-start-date-btn > svg {
-  flex-shrink: 0;
-  color: var(--text-muted);
-}
-.nw-start-date-value {
-  margin-left: auto;
-  color: var(--text);
-  font-weight: 700;
 }
 .nw-start-date-clear {
   align-self: flex-start;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
-@media (hover: hover) {
-  .nw-start-date-btn:hover {
-    color: var(--text);
-  }
-}
-
 /* The Account sheet: a Balance's amount and day side by side, and its history. */
 .account-balance-fields {
   display: grid;
@@ -622,7 +521,7 @@
 .balance-history-more {
   align-self: flex-start;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .balance-history-list {
   display: flex;
@@ -631,7 +530,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .balance-history-list > li + li {
@@ -660,19 +559,19 @@
   flex-direction: column;
 }
 .balance-entry-date {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-text);
 }
 .balance-entry-by {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .balance-entry-amount {
   flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .balance-editor {
@@ -707,8 +606,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: var(--danger);
-  font-weight: 700;
+  color: var(--high);
+  font-weight: var(--weight-strong);
 }
 .nw-stale svg {
   flex-shrink: 0;
@@ -716,27 +615,27 @@
 .nw-stale-text {
   min-width: 0;
 }
-/* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update →). */
+/* The needs-updating banner (redesign 02): tapping it opens the Account to update; never colour alone (clock, words, Update). */
 .nw-needs-update {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--danger-bg);
-  border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
-  color: var(--danger);
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--high-bg);
+  color: var(--high);
   font: inherit;
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   text-align: left;
   cursor: pointer;
 }
-/* A long name wraps onto a second line rather than losing "out of date (2 mo)"; the clock and Update → stay on one. */
+/* A long name wraps onto a second line rather than losing "out of date (2 mo)"; the clock and Update stay on one. */
 .nw-needs-update-text {
   display: flex;
   align-items: center;
@@ -760,7 +659,7 @@
 }
 @media (hover: hover) {
   .nw-needs-update:hover {
-    background: color-mix(in srgb, var(--danger) 8%, var(--danger-bg));
+    background: color-mix(in srgb, var(--high) 8%, var(--high-bg));
   }
 }
 
@@ -783,8 +682,8 @@
 }
 .nw-reminder-text p {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   line-height: 1.4;
 }
 .nw-reminder-actions {
@@ -793,13 +692,13 @@
 }
 .nw-reminder-actions .btn {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .nw-reminder-added {
   margin: 0;
   padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   line-height: 1.4;
 }
@@ -811,20 +710,18 @@
 
 /* Closed Accounts (issue 04): a collapsed list under the groups, and the sheet's Close / Reopen / Delete. */
 .nw-closed > .nw-list {
-  margin-top: 10px;
+  border-top: 1px solid var(--divider);
 }
 .nw-closed-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
+  min-height: 48px;
+  padding: 0 16px;
   cursor: pointer;
   list-style: none;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .nw-closed-head::-webkit-details-marker {
@@ -832,8 +729,8 @@
 }
 .nw-closed-head:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: -2px;
+  border-radius: var(--radius);
 }
 .nw-closed-count {
   margin-left: auto;
@@ -864,7 +761,7 @@
 }
 .account-lifecycle-actions .link-btn {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 /* The Account's Fidelity link (Import from Fidelity), above Close and Delete. */
 .account-fidelity-link {
@@ -881,43 +778,29 @@
   min-width: 0;
 }
 .account-fidelity-name {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
-/* Keep the whole Back and Search row above the nearby title, including its text hit area. */
-.nw-top-bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -14px 0 -14px;
-}
-.nw-top-bar .more-back {
-  margin: 0 0 0 -6px;
-}
-/* The header's Import from Fidelity, Hide amounts and + buttons; 6px apart on the phone so the title never wraps. */
+/* The desktop header's Import from Fidelity and + buttons. */
 .nw-head-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.net-worth-desktop .nw-head-actions {
   gap: 10px;
+  flex-shrink: 0;
 }
 .net-worth-desktop .nw-head-actions .solid {
   gap: 7px;
   width: auto;
   padding: 0 17px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 740;
+  border-radius: var(--radius-control);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   box-shadow: var(--action-shadow);
 }
-.nw-head-actions .icon-btn {
+.net-worth .icon-btn {
   cursor: pointer;
 }
-.nw-head-actions .icon-btn[data-active='true'] {
+.net-worth .icon-btn[data-active='true'] {
   border-color: color-mix(in srgb, var(--ink) 55%, var(--border));
   background: color-mix(in srgb, var(--ink) 12%, var(--card));
   color: var(--ink);
@@ -927,8 +810,8 @@
 .nw-import-note {
   margin: 0;
   padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   line-height: 1.4;
 }
@@ -937,8 +820,8 @@
 }
 .fr-day {
   margin: -4px 0 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .fr-rows {
@@ -948,7 +831,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .fr-row {
@@ -980,19 +863,19 @@
   gap: 2px;
 }
 .fr-row-name {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .fr-row-meta {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .fr-row-amount {
   flex-shrink: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .fr-row[data-checked='false'] .fr-row-amount {
@@ -1000,8 +883,8 @@
 }
 .fr-goes {
   margin: 0 0 0 30px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .fr-goes strong {
@@ -1022,18 +905,18 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 0 30px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .fr-flag {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--chip);
   color: var(--text);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
 }
 .fr-holdings {
   margin-left: 30px;
@@ -1045,8 +928,8 @@
   min-height: 44px;
   cursor: pointer;
   list-style: none;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--link);
 }
 .fr-holdings summary::-webkit-details-marker {
@@ -1078,14 +961,14 @@
   flex-direction: column;
 }
 .fr-holding-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .fr-holding-value {
   flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 .fr-section {
@@ -1095,10 +978,8 @@
 }
 .fr-section-head {
   margin: 0;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .fr-section .field-hint {
@@ -1135,7 +1016,7 @@
   width: auto;
   min-height: 44px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .fr-new {
   display: grid;
@@ -1173,7 +1054,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--card);
 }
@@ -1194,22 +1075,21 @@
   gap: 2px;
 }
 .holding-name {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .holding-meta {
   display: flex;
   flex-wrap: wrap;
   column-gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .holding-symbol {
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-strong);
 }
 .holding-gain[data-loss] {
   color: var(--danger);
@@ -1223,11 +1103,11 @@
   font-variant-numeric: tabular-nums;
 }
 .holding-value {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .holding-share {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }

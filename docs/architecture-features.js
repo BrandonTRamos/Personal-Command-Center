@@ -22,7 +22,7 @@ const FEATURES = [
   },
   {
     id: 'radar-navigation', area: 'Platform', name: 'Radar navigation and appearance',
-    what: 'The Web app and iPhone app share Radar colours and controls. A floating tab bar gives way to an icon rail at 900 pixels, which gains names and counts at 1200.',
+    what: 'The Web app and iPhone app share Radar colours, controls, seven text sizes and one colour for each job: green to press or new, dark for chosen, red for late or failed, amber for High or Out of date. A floating tab bar gives way to an icon rail at 900 pixels, which gains names and counts at 1200.',
     edges: [],
     extra: ['pwa', 'iphone'],
     flow: [
@@ -36,13 +36,13 @@ const FEATURES = [
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',
-    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More has four Radar tiles with pastel icons and wrapping summaries. The destinations are Notes, House, Orders and Net worth in a 2×2 grid, then a full-width AWS dashboard card, each with a status (new research, overdue or booked Jobs, orders on the way, Accounts out of date, EC2 / deploys / month-to-date cost). The utility card below has three rows for Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
+    what: 'The phone tab bar is Today, Calendar, Tasks, Briefings, More. More is one list with a row for each page, always in the same order: Notes, House, Orders, Net worth, AWS. Each row has a short description and, when something is waiting, says so in words (1 answer, 1 overdue, 1 late, 1 out of date, 1 failed). The utility card below has three rows for Notifications & Settings (this device\'s push state, opens Settings), an Auto / Light / Dark switch and Calendar sync (status, tap to sync). AWS has moved out of Settings. Desktop links directly to each destination in its rail.',
     edges: ['pwa>appsync', 'appsync>calendarSync'],
     extra: ['pwa'],
     flow: [
       'Mobile and desktop use separate tab lists. Briefings has its unread dot, and More a dot while a note\'s research or an answer is unopened.',
       'Notes, House, Orders and Net worth keep More selected (mobileTabOf in tabs.ts, also when opened from a push, the research pill or Search) and offer Back to More. AWS opens full screen, with Back returning to More. Selecting More again returns to its destination list.',
-      'The hub\'s tiles come from moreHub.ts (pure, tested): Notes and House from what App already has loaded; Orders, Net worth and AWS from the copies saved on the device (useMoreCache.ts reads dataCache each time More is shown, so Back from the AWS page shows what it just loaded), so the tiles make no request of their own and never run the AWS check (each cost fetch is a $0.01 Cost Explorer request). A tile with nothing saved yet describes its page instead. Net worth shows only how many Accounts and how many are out of date, never an amount.',
+      'The rows\' words come from moreHub.ts (pure, tested), which shares its rules for Notes, Orders and AWS with the desktop rail\'s counts: Notes and House from what App already has loaded; Orders, Net worth and AWS from the copies saved on the device (useMoreCache.ts reads dataCache each time More is shown, so Back from the AWS page shows what it just loaded), so the rows make no request of their own and never run the AWS check (each cost fetch is a $0.01 Cost Explorer request). A row with nothing saved yet describes its page instead. Net worth shows only how many Accounts are out of date, never an amount.',
       'The utility card: Notifications & Settings reads this device\'s push state through push.ts each time More is shown (pushState, the same check Settings makes; Web push or Apple push) and follows it (followPushState over pushAnnounce.ts: the Settings toggle and its checks announce what they find, and a slower check never undoes a newer change), shown by pushRowLabel ("Push on", "Push off", else "Settings"). Appearance writes the theme with setThemePref. Calendar sync shows syncRowLabel ("Synced 2m ago", "Up to date", "Syncing…") and a tap runs useSyncNow, the syncCalendars mutation that starts calendar-sync. App updates stay with the Refresh / TestFlight banners.',
       'Navigation runs locally; Notes, Orders, House and AWS keep their own data paths and lazy-loaded screens.',
     ],
@@ -51,15 +51,15 @@ const FEATURES = [
   // Today
   {
     id: 'brief', area: 'Today', name: 'Daily brief',
-    what: 'On phone and desktop, Your brief appears below Up next. Both use the same card with a completion circle and up to three links per update. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. Updates that need nothing from Brandon fold into one row on both. The radar tracks the items that need him and shrinks when none are left.',
+    what: 'On phone and desktop, Your brief appears below Up next. Both use the same dark green panel, headed by how many things need him. Each item has one filled button, its quieter ones and a check-off. The phone keeps one item open and shows the rest as single rows; desktop keeps every item open. Updates that need nothing from Brandon fold into one row on both. The radar in its corner tracks the items that need him and shrinks when none are left.',
     edges: ['agents>mcp', 'mcp>keysTable', 'mcp>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'An agent calls add_summary on the MCP endpoint with its key, adding kind "update" when the item needs no action.',
       'The endpoint checks the key hash, then writes a Summary row through the data API.',
       'The open app gets it over its live subscription and shows it on the brief. The dial sweeps every 5.2 seconds unless Reduce Motion is on.',
       'On the phone the oldest item starts open. Finishing it opens the next, and tapping a row opens that one instead. A refresh or new item never changes which is open (foldBrief in briefFold.ts).',
-      'The heading counts what needs Brandon and the updates separately (briefForToday in briefDay.ts). The updates row starts folded each time Today opens. An item without a kind, and every question, needs him.',
-      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When nothing is left that needs Brandon, the card collapses into a compact "All clear" bar with today\'s cleared count (doneOnBriefDay).',
+      'The heading counts what needs Brandon, and the updates row counts the updates (briefForToday in briefDay.ts). The updates row starts folded each time Today opens. An item without a kind, and every question, needs him.',
+      'Checking it off writes completedAt; agents see it under completedSummaries in get_today and don\'t re-add it. When nothing is left that needs Brandon, the panel shrinks to a compact "All clear". Screen readers also hear today\'s cleared count (doneOnBriefDay).',
     ],
     files: ['src/lib/useSummaries.ts', 'src/components/BriefParts.tsx', 'src/components/TodayDial.tsx', 'src/lib/briefDay.ts', 'src/lib/briefFold.ts'],
   },
@@ -104,16 +104,16 @@ const FEATURES = [
   },
   {
     id: 'today-events', area: 'Today', name: "Day summary, Up next & schedule",
-    what: 'One line under the title has the date, tasks due and a late count that opens Tasks. Desktop adds the number of events. Both layouts have an "Up next" card (edged in its calendar\'s colour, with a one-tap Join Meet / Zoom / Teams button when it has a call link) and a Schedule card listing the day\'s events. Desktop\'s also shows the free time between them.',
+    what: 'One line under the title has the date, tasks due and a late count that opens Tasks. Desktop adds the number of events. Both layouts have a one-line Up next (a dot in its calendar\'s colour, the event, its countdown and what follows, with a one-tap Join Meet / Zoom / Teams button when it has a call link) and a Schedule card listing the day\'s events. Desktop\'s also marks the event on now and shows the free time between them.',
     edges: ['scheduler>calendarSync', 'calendarSync>google', 'calendarSync>outlook', 'calendarSync>appsync', 'appsync>dynamodb', 'pwa>appsync'],
     flow: [
       'calendar-sync copies Google and work Outlook events into the Event table every 10 minutes.',
       'The app reads Event rows (never Google or Outlook directly) and turns them into per-day events.',
       'Today leaves out work out-of-office blocks ("OOO", "Out of office", "PTO"); Calendar still shows them.',
       'Birthdays and holidays are listed in the Schedule card but are never Up next.',
-      'Desktop\'s Schedule is a short list (daySchedule in daySchedule.ts): all-day events and whole trip days on top, then each event with its place and end, and free time of an hour or more between them. Click an event for its details.',
-      'On the phone, Up next names what follows the event (startsAfter in daySummary.ts). With nothing after it, it shows the event\'s own time, calendar and place, as desktop always does.',
-      'Up next\'s Join button opens the event\'s meeting link straight from the card, named by service (meetingJoinLabel in links.ts); the rest of the card opens the details.',
+      'Desktop\'s Schedule is a short list (daySchedule in daySchedule.ts): all-day events and whole trip days beside its heading, then each event with its place and end, and free time of an hour or more between them. Click an event for its details.',
+      'Up next names what follows the event (startsAfter in daySummary.ts). With nothing after it, it shows the event\'s own time, calendar and place.',
+      'Up next\'s Join button opens the event\'s meeting link straight from the line, named by service (meetingJoinLabel in links.ts); the rest of the line opens the details.',
     ],
     files: ['src/lib/events.ts', 'src/lib/useEvents.ts', 'src/lib/dayView.ts', 'src/lib/daySummary.ts', 'src/lib/daySchedule.ts', 'src/lib/links.ts', 'src/components/UpNext.tsx', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx'],
   },
@@ -138,7 +138,7 @@ const FEATURES = [
     flow: [
       'Phone and desktop use tasksOn: today includes open tasks due today or earlier; other days match the due date. Waiting tasks appear when their follow-up is due.',
       'Desktop task progress is in the Tasks card\'s last row. dayProgress pairs the sorted open queue and its late count with loaded completions dated on the shown day. No history request is needed.',
-      'Late means the same on Today and Tasks (isOverdue): due before today, or past its time today, and neither done nor waiting. Late tasks show a red pill such as "2 days late" or "since 8 AM" (lateLabel), read out with the full due date; tap it to open the task. High priority is an amber label.',
+      'Late means the same on Today and Tasks (isOverdue): due before today, or past its time today, and neither done nor waiting. Late tasks say "2 days late" or "since 8 AM" in red words at the right (lateLabel), read out with the full due date; tap them to open the task. High priority is an amber word.',
       'The change shows at once (optimistic) and is saved through AppSync.',
       'If the save fails the change is undone and a red message says why.',
     ],
@@ -313,7 +313,7 @@ const FEATURES = [
     what: 'One search box over tasks, events, notes, orders, house jobs, briefings and the app\'s own pages (Net worth is offered as a page only: its Accounts and amounts are never searched), opened from the round search button in phone headers outside the full-screen AWS dialog, or from any page with Search in the desktop rail (⌘K / Ctrl+K or /). Results come in sections, best matches first; picking one opens it (a task or event sheet, a note or order on its screen, a briefing, a page or Settings).',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
-      'Search precedes Add task on Today and Tasks, and New note on Notes. On Orders it sits above New order in the Back to More row. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
+      'Search precedes Add task on Today and Tasks, and New note on Notes. It precedes New order on Orders and Import from Fidelity on Net worth. The phone sheet and centred desktop dialog keep the search box above the scrolling results. Search reuses the open app\'s tasks, events, briefings and notes. Orders use their saved and live list. The first nonblank query prepares the sorted search text once for the current data and time.',
       'prepareSearch needs every typed word somewhere in an item (a one-letter word only at the start of a word), ranks title matches first, shows one result per repeating event (its next matching occurrence or latest matching past occurrence) and one per house job, and puts sections that match by title first.',
       'A note opens on Notes through openNoteId (the same path as a Research ready notification), an order on Orders through its open prop; tasks, house jobs, events and Settings open their sheets over the current screen.',
     ],
@@ -328,7 +328,7 @@ const FEATURES = [
       'An agent calls add_order (key needs the add_order permission); the endpoint checks it with checkOrder, refuses one already tracked (duplicateOrder) and writes an Order row with source set to the agent.',
       'update_order reads the Order, merges only the fields given (empty clears), re-checks it and writes it back, stamping statusAt when the status changes. get_orders lists outstanding orders soonest first, flagging late ones.',
       'On the phone, Done rows swipe left to reveal Delete and open the existing confirmation sheet; Cancel keeps the order. Outstanding and desktop rows have no swipe action.',
-      'ordersByArrival (pure, tested) puts each outstanding order in the first group that fits, soonest first, and the header and More tile count from the same groups. Rows use local illustrations and open the existing edit sheet. Desktop shows delivery details for the focused order or the first visible one. deliveryProgress builds the stages from the current status, including delays, returns and cancellations. Every Mark arrived control uses the same action and Undo.',
+      'ordersByArrival (pure, tested) puts each outstanding order in the first group that fits, soonest first, and the header and More row count from the same groups. Rows use local illustrations and open the existing edit sheet. Desktop shows delivery details for the focused order or the first visible one. deliveryProgress builds the stages from the current status, including delays, returns and cancellations. Every Mark arrived control uses the same action and Undo.',
       'The Orders screen lists Order rows over a live query, saved on the device for a quick start, with changes shown at once (useOptimisticList). Mark arrived stamps the arrival time and clears the agent attribution for the status.',
     ],
     files: ['src/screens/Orders.tsx', 'src/screens/orders.css', 'src/screens/house-orders.css', 'src/components/OrderSheet.tsx', 'src/components/OrderActions.tsx', 'src/lib/orders.ts', 'src/lib/useOrders.ts', 'amplify/functions/mcp/server.ts'],
@@ -336,7 +336,7 @@ const FEATURES = [
   // Net worth
   {
     id: 'net-worth', area: 'Net worth', name: 'Accounts and today\'s Net worth',
-    what: 'The Radar card shows what you own minus what you owe, its change, a chart with 3M / 1Y / All below it, Assets, Debts and the debt ratio. Asset mix shows the share and subtotal of each Asset Kind, after Accounts on the phone and under the figure on desktop. Hide amounts masks these subtotals too. Accounts are grouped by Kind. Each row shows its balance with the last month\'s change under it ("+$2,180 (1M)", green when good news: an asset up or a debt paid down; none for out-of-date or closed accounts; dots under Hide amounts). The header has Import from Fidelity, Hide amounts and + side by side (on the phone, Back to More and Search sit on a slim row above). + adds an Account (name, Kind, where it\'s held, an optional first Balance); tapping one opens its sheet to record a Balance or rename it, change its Kind (it says first that the whole history moves) or where it\'s held. Dollar amounts show only on this page. Phone: More > Net worth; desktop: Net worth in the sidebar.',
+    what: 'At the top is what you own minus what you owe, with Hide amounts beside it, its change, a chart, 3M / 1Y / All with a calendar button for when history starts, and one bar of Assets against Debts with the debt ratio. Asset mix shows the share and subtotal of each Asset Kind, after Accounts on the phone and under the figure on desktop. Hide amounts masks these subtotals too. Each Kind has a card of its Accounts, with its name and subtotal above it. Each row shows its balance with the last month\'s change under it ("+$2,180 (1M)", green when good news: an asset up or a debt paid down; none for out-of-date or closed accounts; dots under Hide amounts). The header has Import from Fidelity and +, with Back and Search too on the phone. + adds an Account (name, Kind, where it\'s held, an optional first Balance); tapping one opens its sheet to record a Balance or rename it, change its Kind (it says first that the whole history moves) or where it\'s held. Dollar amounts show only on this page. Phone: More > Net worth; desktop: Net worth in the sidebar.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'The page keeps live lists of NetWorthAccount and NetWorthBalance rows (useNetWorth, started with the lazy-loaded page), saved on the device for a quick start and cleared at sign-out. netWorthRows.ts (pure, shared with the MCP function) reads the rows and saves a Balance (create or update, then the other if another device changed that day\'s row); a new Account\'s first Balance is saved once the Account has.',
@@ -349,7 +349,7 @@ const FEATURES = [
   },
   {
     id: 'net-worth-history', area: 'Net worth', name: 'Net worth over time',
-    what: 'A line chart of Net worth over 3 months, a year (the default) or all time, with how much it changed ("▲ $12,400 (+1.5%) · since Oct 26", green up, red down, grey while amounts are hidden) and a configurable History start date (defaulting to Nov 27, 2026); touching or hovering it reads the date and figure at a point. A Balance can be recorded for today or any earlier day, and each Account\'s sheet lists its Balances newest first, each one correctable (amount or day) or deletable.',
+    what: 'A line chart of Net worth over 3 months, a year (the default) or all time, with how much it changed ("Up $12,400 (1.5%) since Oct 26", green up, red down, grey while amounts are hidden) and a configurable History start date (defaulting to Nov 27, 2026); touching or hovering it reads the date and figure at a point. A Balance can be recorded for today or any earlier day, and each Account\'s sheet lists its Balances newest first, each one correctable (amount or day) or deletable.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'netWorthChart.ts (pure, tested) makes the chart\'s points from the same Accounts and Balances: the start of the period (never before the first Balance or the configured start date, historyStart; "All" starts there), each day a Balance was recorded, each closing day and today. netWorthHistory walks the ordered Balances once, carrying forward the latest value per Account and using the same totals as netWorthOn. It also gives the change line, the gridlines and point positions, and the readout.',
@@ -431,7 +431,7 @@ const FEATURES = [
   },
   {
     id: 'net-worth-hide', area: 'Net worth', name: 'Hide amounts',
-    what: 'An eye button beside + in the page\'s header swaps every dollar figure for dots, so the page can be opened on a shared screen: the figure, the change line\'s amount, Assets and Debts, every subtotal and Balance, the chart\'s scale and readout, and an Account\'s current Balance and history. The line, the bar and its percentages, names, dates and Out of date marks stay. The choice is kept on that device; the page opens showing amounts unless they were last hidden.',
+    what: 'An eye button (beside the total on the phone, beside + in the desktop header) swaps every dollar figure for dots, so the page can be opened on a shared screen: the figure, the change line\'s amount, Assets and Debts, every subtotal and Balance, the chart\'s scale and readout, and an Account\'s current Balance and history. The line, the bar and its percentages, names, dates and Out of date marks stay. The choice is kept on that device; the page opens showing amounts unless they were last hidden.',
     edges: [],
     extra: ['pwa'],
     flow: [
@@ -443,7 +443,7 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, an Added by menu, quiet rows whose buttons show on hover or focus, and a task\'s details beside the list. The completed total waits for the full history.',
+    what: 'Each group\'s name and filtered count stand above its card, with Late in red. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, an Added by menu, quiet rows whose buttons show on hover or focus, and a task\'s details beside the list. The completed total waits for the full history.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',
@@ -509,7 +509,7 @@ const FEATURES = [
   },
   {
     id: 'categories-notes', area: 'Tasks', name: 'Categories & notes',
-    what: 'One free-form category per task, and a Notes field with a pop-up notes button.',
+    what: 'One free-form category per task, and a Notes field. Desktop Today has a pop-up notes button. Phone rows mark tasks that have notes.',
     edges: ['pwa>appsync', 'appsync>dynamodb', 'agents>mcp', 'mcp>appsync'],
     flow: ['Categories are matched to an existing spelling, the same way in the app and in add_task.'],
     files: ['src/components/CategoryField.tsx', 'src/components/TaskNotes.tsx', 'src/lib/tasks.ts'],
@@ -668,7 +668,7 @@ const FEATURES = [
     extra: ['scheduler'],
     flow: [
       'The app calls checkAws on open and every 30 seconds while visible, or every 5 seconds during a state change. EC2 and Amplify share the enabled region lookup. A failed region keeps its stored rows. Changes reach the page over its live subscriptions.',
-      'The problem card at the top comes from awsProblems (pure, tested), worked out from data already loaded, so it adds no request. The AWS tile on More uses the same function. Each problem shows its time and opens the app or instance details; with nothing wrong there is no card.',
+      'The problem card at the top comes from awsProblems (pure, tested), worked out from data already loaded, so it adds no request. The AWS row on More uses the same function. Each problem shows its time and opens the app or instance details; with nothing wrong there is no card.',
       'The Apps, EC2 instances and Costs cards start open, except that on the phone Costs starts as one row with the month so far. Tap a heading to open or close it. Counts and summaries remain visible while closed. Status dots accompany the instance and deployment labels. The daily chart keeps partial days faded. Tap or hover over a bar to see the daily cost. When bars are too narrow to tap easily, a scrollable row of date buttons below the full chart selects the same days.',
       'An EC2 state change in us-east-1 reaches aws-monitor through EventBridge, which refreshes that instance straight away.',
       'Once a day at 6 AM New York time (and on Refresh, at most every 15 minutes) aws-monitor fetches daily costs by service and the month\'s forecast from Cost Explorer into the AwsCost row.',
@@ -773,10 +773,10 @@ const FEATURES = [
   },
   {
     id: 'look', area: 'Platform', name: 'Look & feel',
-    what: 'Radar launch screen while data loads; System / Light / Dark theme per device (Settings > Appearance); native-style phone chrome (floating frosted tab bar, compact title on scroll, sheets that slide up and close with a swipe down).',
+    what: 'Radar launch screen while data loads; System / Light / Dark theme per device (Settings > Appearance); native-style phone chrome (floating frosted tab bar, one title position on every page, compact title on scroll, sheets that slide up and close with a swipe down).',
     edges: [], extra: ['pwa', 'hosting'],
     flow: ['All plain HTML/CSS shipped with the app; the theme choice is stored on the device.', 'The launch screen goes once tasks, brief and events are showing: at least 0.6 s, no pause when all came from the saved copy, at most 5 s (splashTiming.ts).', 'Sheet handles Escape, backdrop clicks and swiping down on the phone through useSheet and sheetDrag.ts.'],
-    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/components/Sheet.tsx', 'src/lib/useSheet.ts', 'src/AppLayout.tsx', 'src/index.css'],
+    files: ['index.html', 'src/lib/splash.ts', 'src/lib/splashTiming.ts', 'src/lib/theme.ts', 'src/components/SettingsSheet.tsx', 'src/components/PhoneHeader.tsx', 'src/components/NavTitle.tsx', 'src/components/TabBar.tsx', 'src/components/Sheet.tsx', 'src/lib/useSheet.ts', 'src/AppLayout.tsx', 'src/index.css'],
   },
   {
     id: 'housekeeping', area: 'Platform', name: 'Housekeeping',

@@ -9,9 +9,9 @@
   display: flex;
   align-items: center;
   margin: 0 0 9px;
-  font-size: 18px;
-  font-weight: 760;
-  letter-spacing: -0.55px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
 }
 .house-list {
   background: var(--card);
@@ -56,17 +56,16 @@
   gap: 3px;
 }
 .house-row-body strong {
-  font-size: 15px;
-  font-weight: 690;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
   line-height: 1.35;
-  letter-spacing: -0.2px;
   overflow-wrap: anywhere;
 }
 .house-row-body > span,
 .house-row small,
 .house-date,
 .house-value {
-  font-size: 13px;
+  font-size: var(--size-detail);
   color: var(--text-2);
   line-height: 1.4;
 }
@@ -74,15 +73,15 @@
   text-align: right;
   max-width: 32%;
   font-variant-numeric: tabular-nums;
-  font-weight: 580;
+  font-weight: var(--weight-text);
 }
 .house-date[data-status='overdue'] {
   color: var(--danger);
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .house-date:is([data-status='due_today'], [data-status='needs_scheduling']) {
-  color: var(--ink);
-  font-weight: 700;
+  color: var(--text);
+  font-weight: var(--weight-strong);
 }
 .house-call-btn {
   display: grid;
@@ -104,8 +103,8 @@
 .house-columns {
   padding-block: 10px;
   border-bottom: 1px solid var(--divider);
-  font-size: 12px;
-  font-weight: 750;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
   background: var(--chip);
 }
@@ -121,7 +120,7 @@
 }
 .house-job [data-column='who'] {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .house-job [data-column='due'] {
   display: flex;
@@ -165,14 +164,18 @@
 .job-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
   min-width: 0;
 }
 .job-tags .tag {
   max-width: 100%;
   overflow-wrap: anywhere;
   white-space: normal;
-  font-size: 12px;
+  font-weight: var(--weight-text);
+}
+/* Words with dots between them, except where a tag is a button to add or remove. */
+:is(.job-tags, .maintenance-tags) > span:not(:last-child)::after {
+  content: '·';
+  margin-inline: 6px;
 }
 .maintenance-details > .job-tags {
   margin-bottom: 14px;
@@ -182,7 +185,13 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
+.job-tag-editor .job-tags {
+  gap: 5px;
+}
 .job-tag-editor .tag {
+  padding: 4px 8px;
+  border-radius: var(--radius-inner);
+  background: var(--chip);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -206,8 +215,8 @@
 .job-tag-choices summary {
   cursor: pointer;
   color: var(--link);
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   padding-block: 12px;
 }
 /* The phone shell stays narrow even in a tablet-sized window. Follow the layout selected by House. */
@@ -235,7 +244,7 @@
   grid-column: 1;
   grid-row: 2;
   margin-top: 3px;
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .screen.house .house-job [data-column='tags'] {
   grid-column: 1/-1;
@@ -252,8 +261,8 @@
   flex: none;
   white-space: nowrap;
   margin-right: 6px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .screen.house .house-job :is([data-column='description'], [data-column='due']) .house-cell-label {
@@ -268,8 +277,8 @@
   margin-top: 18px;
 }
 .house-month h3 {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-bold);
   color: var(--text-2);
   margin: 0 0 8px;
 }
@@ -283,13 +292,12 @@
   background: none;
   border: 0;
   font: inherit;
-  letter-spacing: inherit;
   color: inherit;
 }
 .house-toggle span {
   color: var(--text-2);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .house-toggle svg {
   margin-left: auto;
@@ -298,17 +306,13 @@
 .house-toggle[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
-.house .house-filter[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--tab-pill);
-}
 .house-home-add.link-btn {
   display: inline-flex;
   align-items: center;
   margin-left: auto;
   padding: 0 2px;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .house-home .house-group {
   margin-top: 12px;
@@ -344,32 +348,13 @@
   max-width: 1060px;
   margin: 0 auto;
 }
-.house-desktop .house-tabs.segmented {
-  display: flex;
-  gap: 28px;
-  background: none;
-  padding: 0;
-  border-bottom: 1px solid var(--divider);
-  border-radius: 0;
-}
-.house-desktop .house-tabs button {
-  background: none;
-  box-shadow: none;
-  min-height: 44px;
-  border-radius: 0;
-  font-size: 15px;
-  color: var(--text-2);
-  padding: 0 2px 8px;
-}
-.house-desktop .house-tabs button[aria-pressed='true'] {
-  color: var(--ink);
-  box-shadow: inset 0 -2px var(--ink);
+.house-desktop .house-tabs {
+  max-width: 480px;
 }
 .house-desktop .house-group {
   margin-top: 26px;
 }
 .house-desktop .house-group > h2 {
-  font-size: 20px;
   margin-bottom: 12px;
 }
 .house-desktop .house-row {
@@ -380,10 +365,10 @@
   margin-right: 8px;
 }
 .house-desktop :is(.house-row-body > span, .house-value, .house-date, .link-btn) {
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .house-desktop .house-row-body strong {
-  font-size: 16px;
+  font-size: var(--size-row);
 }
 .house-desktop .house-import {
   max-width: 570px;
@@ -393,18 +378,11 @@
     padding-inline: 10px;
     gap: 5px;
   }
-  .house-filter {
-    padding-inline: 9px;
-    font-size: 12px;
-  }
   .house-row-body strong {
-    font-size: 14px;
+    font-size: var(--size-row);
   }
   .house-date {
-    font-size: 12px;
-  }
-  .house-tabs.destination-tabs button {
-    font-size: 11.5px;
+    font-size: var(--size-detail);
   }
 }
 .house-import {
@@ -414,13 +392,14 @@
   padding: 24px;
 }
 .house-import h2 {
-  font-size: 24px;
-  letter-spacing: -0.8px;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
   line-height: 1.3;
   margin: 0 0 14px;
+  font-weight: var(--weight-bold);
 }
 .house-import p {
-  font-size: 13px;
+  font-size: var(--size-detail);
   line-height: 1.8;
   margin-bottom: 14px;
   color: var(--text-2);
@@ -431,7 +410,7 @@
 }
 .house-import small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--size-detail);
   line-height: 1.6;
   display: block;
 }
@@ -444,42 +423,25 @@
   padding: 12px;
   margin-bottom: 15px;
   background: var(--chip);
-  border-radius: 12px;
-  font-size: 12px;
+  border-radius: var(--radius-control);
+  font-size: var(--size-detail);
 }
-/* Maintenance filters: the shared Tasks/Notes chip rules (index.css), with room under them and live counts.
-   On the phone the strip bleeds to the screen's edges; on desktop it stays inside the column. */
 .house-filters {
   margin-block: 14px 10px;
 }
-.house-desktop .house-filters {
-  margin-inline: 0;
-  padding-inline: 0;
-}
-.house-filter {
-  gap: 6px;
-}
-.house-filter-count {
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.house-filter[aria-pressed='true'] .house-filter-count {
-  color: inherit;
-  opacity: 0.7;
-}
 .house-empty {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--size-detail);
   line-height: 1.8;
   margin: 24px 0;
 }
 .house-pending {
   padding-bottom: 15px;
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .house-pending p {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--size-detail);
   line-height: 1.7;
   margin: 8px 0 12px;
 }
@@ -499,20 +461,19 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: var(--size-detail);
 }
 .maintenance-details h2 {
-  font-size: 23px;
-  font-weight: 800;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   line-height: 1.4;
-  letter-spacing: -0.7px;
   margin: 10px 0 15px;
   overflow-wrap: anywhere;
 }
 .maintenance-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   margin-bottom: 20px;
 }
 .maintenance-tags .tag {
@@ -520,7 +481,6 @@
 }
 .maintenance-tags .maintenance-status[data-status='overdue'] {
   color: var(--danger);
-  background: var(--danger-bg);
 }
 .maintenance-facts {
   margin: 0;
@@ -531,22 +491,22 @@
   gap: 14px;
   border-bottom: 1px solid var(--divider);
   padding: 13px 0;
-  font-size: 12px;
+  font-size: var(--size-detail);
 }
 .maintenance-facts dt {
   color: var(--text-2);
 }
 .maintenance-facts dd {
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   margin: 0;
   text-align: right;
 }
 .maintenance-details h3 {
-  font-size: 13px;
+  font-size: var(--size-detail);
   margin: 22px 0 9px;
 }
 .maintenance-instructions {
-  font-size: 13px;
+  font-size: var(--size-detail);
   line-height: 1.85;
   color: var(--text-2);
   white-space: pre-wrap;
@@ -562,13 +522,13 @@
   min-width: 0;
 }
 .maintenance-details .field-label {
-  font-size: 12px;
+  font-size: var(--size-detail);
   margin-top: 16px;
 }
 .maintenance-details .field {
   min-width: 0;
   width: 100%;
-  font-size: 16px;
+  font-size: var(--size-row);
 }
 .maintenance-details input[type='date'] {
   min-height: 44px;
@@ -576,8 +536,8 @@
 .maintenance-help {
   display: block;
   color: var(--text-2);
-  font-size: 11px;
-  font-weight: 400;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   line-height: 1.8;
   margin: 10px 0;
 }
@@ -591,13 +551,9 @@
   flex-shrink: 0;
 }
 .maintenance-interval > span {
-  font-size: 12px;
+  font-size: var(--size-detail);
   color: var(--text-2);
-  font-weight: 400;
-}
-.maintenance-who button {
-  text-transform: none;
-  letter-spacing: normal;
+  font-weight: var(--weight-text);
 }
 .maintenance-edit {
   margin: 22px 0 16px;
@@ -607,8 +563,8 @@
 }
 .maintenance-edit summary {
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 .maintenance-edit textarea {
@@ -662,13 +618,13 @@
   padding-top: 3px;
 }
 .maintenance-validation {
-  font-size: 12px;
+  font-size: var(--size-detail);
   color: var(--danger);
   line-height: 1.7;
   margin-top: 12px;
 }
 .maintenance-message {
-  font-size: 12px;
+  font-size: var(--size-detail);
   color: var(--text-2);
   line-height: 1.7;
   margin-top: 12px;
@@ -690,7 +646,7 @@
   gap: 4px;
   padding: 0 0 6px 0;
   border-left: 2px solid var(--border);
-  font-size: 11px;
+  font-size: var(--size-detail);
 }
 .maintenance-history-small span {
   color: var(--text-2);
@@ -709,7 +665,7 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--size-detail);
   text-align: left;
 }
 .maintenance-history-small button:not(:disabled):hover,
@@ -717,7 +673,7 @@
   background: var(--press);
 }
 .maintenance-history-small li[data-current] {
-  border-left-color: var(--accent);
+  border-left-color: var(--text);
 }
 .maintenance-history-small button:disabled {
   opacity: 1;
@@ -725,7 +681,7 @@
 }
 .maintenance-history-small small {
   color: var(--text-2);
-  font-size: 11px;
+  font-size: var(--size-detail);
 }
 .maintenance-service-edit {
   border-top: 1px solid var(--border);
@@ -740,8 +696,8 @@
   margin-top: 16px;
   background: var(--chip);
   padding: 13px;
-  border-radius: 12px;
-  font-size: 12px;
+  border-radius: var(--radius-control);
+  font-size: var(--size-detail);
   line-height: 1.8;
 }
 .maintenance-notice .btn {
@@ -755,7 +711,7 @@
 }
 .home-fact-error {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .house-vendor .house-vendor-notes {
   white-space: pre-wrap;
@@ -778,11 +734,11 @@
   min-height: 44px;
   max-width: 100%;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--chip);
   color: var(--link);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .house-vendor-contact a > span {
@@ -804,15 +760,15 @@
 .house-vendor-jobs > span {
   width: 100%;
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .house-vendor-jobs button {
   min-height: 44px;
   max-width: 100%;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--chip);
   color: var(--text);
   cursor: pointer;
@@ -820,8 +776,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font: inherit;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .maintenance-vendor {
   display: grid;
@@ -830,7 +786,7 @@
 }
 .maintenance-vendor > span {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .maintenance-vendor .house-vendor-contact {
   padding: 8px 0 0;
@@ -852,13 +808,10 @@
   .maintenance-details {
     padding: 20px;
   }
-  .house .house-header h1 {
-    font-size: 28px;
-  }
 }
 /* Booking: To book and Booked on House rows, the details' tag and the booking controls. */
 .maintenance-details .maintenance-waiting-tag {
-  color: var(--link);
+  color: var(--text);
 }
 .maintenance-waiting-line {
   display: flex;
@@ -874,7 +827,7 @@
   min-height: 44px;
 }
 .maintenance-details .maintenance-booking-tag {
-  color: var(--link);
+  color: var(--text);
 }
 .maintenance-booking,
 .maintenance-waiting {
@@ -933,38 +886,22 @@
   padding: 24px 22px var(--sheet-bottom);
 }
 .house-drawer .maintenance-detail-kicker {
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 .house-drawer .maintenance-details h2 {
   margin: 6px 0;
 }
 .house-drawer .maintenance-tags {
-  gap: 4px 8px;
   margin-bottom: 16px;
-}
-.house-drawer .maintenance-tags .tag + .tag:not(.maintenance-booking-tag, .maintenance-waiting-tag)::before {
-  content: '·';
-  margin-right: 8px;
-  color: var(--text-2);
-}
-.house-drawer .maintenance-tags :is(.maintenance-booking-tag, .maintenance-waiting-tag) {
-  flex-basis: 100%;
-}
-.house-drawer .maintenance-tags .tag {
-  background: none;
-  padding: 0;
-  font-size: 13px;
 }
 .house-drawer .maintenance-facts {
   background: var(--bg);
   padding: 0 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   margin: 0 0 12px;
 }
 .house-drawer .maintenance-facts > div {
-  font-size: 14px;
+  font-size: var(--size-detail);
 }
 .house-drawer .maintenance-facts > div:last-child {
   border-bottom: none;
@@ -987,8 +924,8 @@
   align-items: center;
   justify-content: space-between;
   min-height: 49px;
-  font-size: 14px;
-  font-weight: 670;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   cursor: pointer;
   list-style: none;
 }

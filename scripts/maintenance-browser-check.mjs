@@ -15,14 +15,15 @@ const context = await browser.newContext({
 const page = await context.newPage()
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
+// The rail reads out what's waiting after the page's name ("Tasks, 2 late"), so match the name it starts with.
 const nav = (name) =>
-  page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name, exact: true })
+  page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('button', { name: new RegExp(`^${name}\\b`) })
 // On the phone House is reached through More (which stays selected); desktop has it in the sidebar.
 const openHouse = async () => {
   if (page.viewportSize().width >= 900) return nav('House').click()
-  await nav(/^More\b/).click()
+  await nav('More').click()
   await page.locator('.more-link').filter({ hasText: 'House' }).click()
-  assert.equal(await nav(/^More\b/).getAttribute('aria-current'), 'page', 'More stays selected on House')
+  assert.equal(await nav('More').getAttribute('aria-current'), 'page', 'More stays selected on House')
 }
 const tab = (name) => page.getByRole('group', { name: 'Maintenance view' }).getByRole('button', { name, exact: true })
 // Maintenance filters carry a live count ("Active 27"), so they're matched by their label alone.
@@ -89,6 +90,11 @@ const rowDate = (iso) =>
 const plusDays = (days) => new Date(Date.parse(today + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
 const noOverflow = async () =>
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+// Desktop Tasks shows a row's buttons while the pointer is on the row.
+const rowTool = async (name, title) => {
+  await page.getByRole('button', { name: title }).first().hover()
+  await page.getByRole('button', { name: `${name}: ${title}`, exact: true }).click()
+}
 const closeSheet = async () => page.getByRole('dialog', { name: 'Maintenance details' }).waitFor({ state: 'hidden' })
 const factRow = (label) =>
   page.locator('.house-fact').filter({ has: page.locator('.house-fact-label').getByText(label, { exact: true }) })
@@ -919,7 +925,7 @@ try {
       if (width === 1440 && theme === 'light') {
         // Desktop Tasks: the Later button on a Booked House job asks before clearing the booking.
         await nav('Tasks').click()
-        await page.getByRole('button', { name: `Move to the next day: ${dryer}` }).click()
+        await rowTool('Move to the next day', dryer)
         const confirmMove = page.getByRole('alertdialog', { name: 'Clear the booking?' })
         assert.match(await confirmMove.innerText(), /is booked for .* with Lawn Doctor/)
         await page.screenshot({ path: `${output}/${width}-later-booked.png` })
@@ -937,7 +943,7 @@ try {
           0,
           'No stopwatch on a Booked Job',
         )
-        await page.getByRole('button', { name: `Move to Waiting: ${roof}` }).click()
+        await rowTool('Move to Waiting', roof)
         const waitSheet = page.getByRole('dialog', { name: `Waiting: ${roof}` })
         await waitSheet.getByLabel(/^Waiting on/).fill('Roofer')
         await waitSheet.getByRole('button', { name: 'Move to Waiting', exact: true }).click()
@@ -955,7 +961,7 @@ try {
           .getByRole('group', { name: 'Filter' })
           .getByRole('button', { name: /^Waiting/ })
           .click()
-        await page.getByRole('button', { name: `Waiting details: ${roof}` }).click()
+        await rowTool('Waiting details', roof)
         await page
           .getByRole('dialog', { name: `Waiting: ${roof}` })
           .getByRole('button', { name: 'Back to open', exact: true })
@@ -1010,7 +1016,7 @@ try {
   assert.match(await pushed.innerText(), /Booked · /)
   await page.screenshot({ path: `${output}/390-push-open.png` })
   // Opened from a push, House sits under More, and Back to More returns to the hub.
-  assert.equal(await nav(/^More\b/).getAttribute('aria-current'), 'page', 'More stays selected on a pushed House')
+  assert.equal(await nav('More').getAttribute('aria-current'), 'page', 'More stays selected on a pushed House')
   await page.keyboard.press('Escape')
   await pushed.waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: 'Back to More', exact: true }).click()

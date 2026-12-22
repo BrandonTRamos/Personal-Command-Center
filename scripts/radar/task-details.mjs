@@ -52,8 +52,11 @@ async function rows(page) {
   const car = await text('Renew car registration')
   assert.match(car, /High[\s\S]*Errands[\s\S]*Renew online through the DMV site/)
   assert.doesNotMatch(car, /Reminder letter|Added|You/)
-  assert.match(await text('Reply to inbox flags'), /High[\s\S]*3 emails[\s\S]*from Inbox agent[\s\S]*Today/)
-  assert.doesNotMatch(await text('Take vitamins'), /every|AM on|Added/i)
+  assert.match(await text('Reply to inbox flags'), /High[\s\S]*3 emails[\s\S]*from\s*Inbox agent[\s\S]*Today/)
+  // Repeats and reminders show here as on the phone. Who added it waits in the details.
+  const vitamins = await text('Take vitamins')
+  assert.match(vitamins, /Health[\s\S]*Every day[\s\S]*At\s*7:45 AM/)
+  assert.doesNotMatch(vitamins, /Added/i)
 
   // Without hover the actions always show. With it, only on hover and keyboard focus.
   const hovers = await page.evaluate(() => matchMedia('(hover: hover)').matches)
@@ -94,7 +97,7 @@ async function readable(page, title) {
       })
       return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
-    const [low, high] = [getComputedStyle(el.querySelector('.tb-line')).color, getComputedStyle(el).backgroundColor]
+    const [low, high] = [getComputedStyle(el.querySelector('.row-details')).color, getComputedStyle(el).backgroundColor]
       .map(luminance)
       .sort((a, b) => a - b)
     return (high + 0.05) / (low + 0.05)

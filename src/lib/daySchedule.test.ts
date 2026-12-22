@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { daySchedule, scheduleNote } from './daySchedule'
+import { daySchedule, nowNote, scheduleNote } from './daySchedule'
 import { toCalendarEvents } from './events'
 
 const event = (id: string, start: number, end: number, more: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -77,5 +77,26 @@ describe('scheduleNote', () => {
 
   it('leaves the end to the time column on the last day', () => {
     expect(scheduleNote(trip[2])).toBe('Lake')
+  })
+})
+
+describe('nowNote', () => {
+  const at = (hour: number, minute: number) => new Date(2026, 11, 21, hour, minute)
+  const standup = event('standup', 570, 585)
+
+  it('says when the event that is on now ends', () => {
+    expect(nowNote(standup, at(9, 41))).toBe('Now, ends in 4 min')
+    expect(nowNote(standup, at(9, 30))).toBe('Now, ends in 15 min')
+  })
+
+  it('says nothing before it starts, once it ends, or on another day', () => {
+    expect(nowNote(standup, at(9, 29))).toBeNull()
+    expect(nowNote(standup, at(9, 45))).toBeNull()
+    expect(nowNote({ ...standup, date: '2026-12-22' }, at(9, 41))).toBeNull()
+  })
+
+  it('counts to the real end of an event that runs past midnight', () => {
+    const span = { startsAt: at(22, 0).toISOString(), endsAt: new Date(2026, 11, 22, 2).toISOString() }
+    expect(nowNote(event('late', 1320, 1440, { span }), at(23, 0))).toBe('Now, ends in 3h')
   })
 })

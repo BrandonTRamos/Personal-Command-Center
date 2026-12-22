@@ -38,7 +38,7 @@ jobs:
       # The same command as on a machine (scripts/check.ts lists the checks). Here it prints all their output.
       - name: Checks
         run: npm run check
-      # Today, Tasks and the briefing security check, on demo and made-up data (scripts/check-browser.ts). They
+      # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts). They
       # run even when a check above failed, so one run shows every problem. Never retried: a flaky one gets fixed.
       - name: Install Chromium
         if: ${{ !cancelled() && steps.packages.outcome == 'success' }}

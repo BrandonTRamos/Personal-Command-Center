@@ -1,3 +1,4 @@
+import { TaskRowDetails } from '../components/TaskRowDetails'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { UpNext } from '../components/UpNext'
 import { ResearchChip } from '../components/ResearchChip'
@@ -7,16 +8,12 @@ import { DayStep } from '../components/DayStep'
 import { ChevronRightIcon, PlusIcon } from '../components/Icons'
 import { eventColors, mergedAttr } from '../lib/calendars'
 import { fullDate, greeting, toISODate } from '../lib/dates'
-import { daySchedule, scheduleNote } from '../lib/daySchedule'
+import { daySchedule, nowNote, scheduleNote } from '../lib/daySchedule'
 import { eventsLabel, tasksDueLabel } from '../lib/daySummary'
 import { dayPhrase, dayProgress } from '../lib/dayView'
 import { TodayBrief } from '../components/BriefParts'
 import { LatestBriefing } from '../components/BriefingParts'
-import { PriorityTag } from '../components/PriorityTag'
-import { ReminderTag } from '../components/ReminderTag'
-import { RepeatTag } from '../components/RepeatTag'
 import { TaskDoneUndo } from '../components/TaskDoneUndo'
-import { FollowUpTag } from '../components/WaitingTag'
 import { NotesButton } from '../components/TaskNotes'
 import { useToday, type TodayProps } from '../components/useToday'
 import { TodayTaskTime } from '../components/TaskDueTag'
@@ -89,14 +86,17 @@ export function TodayDesktop(props: TodayProps) {
           <TodayBrief {...brief} />
         </div>
         <div className="today-column">
-          <section className="card dt-card today-queue" aria-label="Tasks">
-            <div className="dt-card-head">
-              <h2>
-                Tasks <span className="today-count">{shown.length}</span>
-              </h2>
+          <section className="today-queue" aria-label="Tasks">
+            <div className="today-section-head">
+              <h2>Tasks</h2>
+              {total > 0 && (
+                <span className="today-done">
+                  {done} of {total} done
+                </span>
+              )}
               <DayStep title={title} offset={offset} onChange={goTo} />
             </div>
-            <div className="dt-card-body day-slide" key={dayKey} data-slide={slide ?? undefined}>
+            <div className="card day-slide" key={dayKey} data-slide={slide ?? undefined}>
               {shown.map((t) => (
                 <div key={t.id} className="tb-row compact">
                   <label className="check">
@@ -111,14 +111,7 @@ export function TodayDesktop(props: TodayProps) {
                     <span>
                       <Linkify text={t.title} />
                     </span>
-                    <span className="today-task-meta">
-                      <PriorityTag task={t} />
-                      {t.category}
-                      <FollowUpTag task={t} now={now} compact />
-                      <ReminderTag task={t} compact />
-                      <RepeatTag task={t} compact />
-                      {t.source && <span className="tag">{t.source}</span>}
-                    </span>
+                    <TaskRowDetails task={t} now={now} waiting="due" />
                   </RowOpen>
                   <TodayTaskTime task={t} now={now} onOpen={() => onOpen(t.id)} />
                   <span className="today-tools">
@@ -131,45 +124,27 @@ export function TodayDesktop(props: TodayProps) {
                 <div className="empty">{isToday ? 'All clear for today.' : `Nothing due ${dayPhrase(day, now)}.`}</div>
               )}
               <TaskDoneUndo task={justDone} onUndo={undoDone} />
-            </div>
-            <div className="dt-card-foot">
-              <button type="button" className="link" onClick={() => onNavigate('tasks')}>
+              <button type="button" className="link today-all" onClick={() => onNavigate('tasks')}>
                 All tasks <ChevronRightIcon size={15} />
               </button>
-              {total > 0 && (
-                <div className="today-readout">
-                  <div className="progress-marks" aria-hidden="true">
-                    {Array.from({ length: total }, (_, i) => (
-                      <i key={i} data-done={i < done} />
-                    ))}
-                  </div>
-                  {done} of {total} done
-                </div>
-              )}
             </div>
           </section>
 
-          <section className="card dt-card today-schedule" aria-label={`Events ${dayPhrase(day, now)}`}>
-            <div className="dt-card-head">
-              <h2>Schedule {!isToday && <span className="muted-13">{title}</span>}</h2>
+          <section className="today-schedule" aria-label={`Events ${dayPhrase(day, now)}`}>
+            <div className="today-section-head">
+              <h2>Schedule</h2>
+              {!isToday && <span className="today-done">{title}</span>}
+              {allDay.map((e) => (
+                <button key={e.id} type="button" className="today-allday" onClick={() => setOpenEvent(e)}>
+                  {e.title}
+                  {!e.allDay && ` · ${e.time}`}
+                </button>
+              ))}
               <button type="button" className="link" onClick={() => onNavigate('calendar', dayKey)}>
                 Calendar <ChevronRightIcon size={15} />
               </button>
             </div>
-            <div className="dt-card-body day-slide" key={dayKey} data-slide={slide ?? undefined}>
-              {allDay.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="ad-pill"
-                  {...mergedAttr(e)}
-                  style={eventColors(e) as CSSProperties}
-                  onClick={() => setOpenEvent(e)}
-                >
-                  {e.title}
-                  {!e.allDay && <span> · {e.time}</span>}
-                </button>
-              ))}
+            <div className="card day-slide" key={dayKey} data-slide={slide ?? undefined}>
               {rows.map((row) =>
                 'gap' in row ? (
                   <div key={`free-${row.gap.start}`} className="sched-free">
@@ -180,6 +155,7 @@ export function TodayDesktop(props: TodayProps) {
                     key={row.event.id}
                     type="button"
                     className="sched-row"
+                    data-now={nowNote(row.event, now) ? '' : undefined}
                     {...mergedAttr(row.event)}
                     style={eventColors(row.event) as CSSProperties}
                     onClick={() => setOpenEvent(row.event)}
@@ -188,13 +164,15 @@ export function TodayDesktop(props: TodayProps) {
                     <span className="sched-bar" aria-hidden="true" />
                     <span className="sched-text">
                       <span className="sched-title">{row.event.title}</span>
-                      <span className="sched-where">{scheduleNote(row.event)}</span>
+                      <span className="sched-where">{nowNote(row.event, now) ?? scheduleNote(row.event)}</span>
                     </span>
                   </button>
                 ),
               )}
-              {allDay.length + rows.length === 0 && (
-                <div className="empty">Nothing scheduled {dayPhrase(day, now)}.</div>
+              {rows.length === 0 && (
+                <div className="empty">
+                  {allDay.length ? 'Nothing else' : 'Nothing'} scheduled {dayPhrase(day, now)}.
+                </div>
               )}
             </div>
           </section>

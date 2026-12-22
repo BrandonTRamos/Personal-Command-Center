@@ -40,7 +40,7 @@ const tab = (page, name) => nav(page).getByRole('button', { name: new RegExp('^'
 async function phoneTabs(open) {
   const { page } = await open({ width: 390, theme: 'light' })
   assert.deepEqual(await nav(page).boundingBox(), { x: 13, y: 758, width: 364, height: 66 })
-  assert.equal(await tab(page, 'Today').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(220, 244, 235)')
+  assert.equal(await tab(page, 'Today').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(230, 236, 239)')
   await page.close()
 }
 
@@ -59,7 +59,7 @@ async function rail(open) {
   assert.ok(await house.evaluate((el) => getComputedStyle(el).outlineStyle !== 'none'))
   await house.click()
   assert.equal(await house.getAttribute('aria-current'), 'page')
-  assert.equal(await house.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(33, 63, 56)')
+  assert.equal(await house.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(37, 48, 57)')
   await page.close()
 }
 

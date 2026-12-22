@@ -9,8 +9,8 @@ function glide(group: HTMLElement, from: HTMLElement, to: HTMLElement) {
   const pill = document.createElement('span')
   pill.setAttribute('aria-hidden', 'true')
   pill.className = 'moving-selection'
-  const { backgroundColor, borderRadius, boxShadow } = getComputedStyle(to)
-  Object.assign(pill.style, { backgroundColor, borderRadius, boxShadow })
+  const { backgroundClip, backgroundColor, borderRadius, borderWidth, boxShadow } = getComputedStyle(to)
+  Object.assign(pill.style, { backgroundClip, backgroundColor, borderRadius, borderWidth, boxShadow })
   group.append(pill)
   group.dataset.gliding = ''
   const bounds = (button: HTMLElement) => ({

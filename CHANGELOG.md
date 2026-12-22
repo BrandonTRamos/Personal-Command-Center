@@ -6,7 +6,40 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-22
 
+### Changed
+- Whatever you've chosen now turns dark: the view, period, filter or day you're on. The open page and the open item get a soft grey. Green is left for things you can press and things that are new.
+- Red in lists and counts now means only late or failed. New research on More is green, and an Out of date Account on Net worth is amber. Things that are simply fine, such as a running server or a finished sync, are grey with their words.
+- Every page and sheet now uses the same seven text sizes and three weights, and nothing is smaller than 12px. The names in the tab bar are a little larger.
+- Small text is no longer squeezed, so words don't run together, and labels that were in capitals now read as normal words.
+- The Net worth total is larger, and page titles are the same size on every page.
+- Every switch between views, periods or options now looks the same, on every page, in sheets and in Settings. Filter chips share one look too.
+- The second line of a task is now plain words on one line, in the same order on Today and Tasks: High, category, repeat, reminder, note, agent. How late it is stands at the right in red words, with no pill. Tags on House jobs and the status of an order lost their pills too.
+- Today on the phone now shows a task's repeat and reminder in words, its agent and the agent's short note. A small mark shows that a task has notes, and tapping the task opens them; the separate notes button is gone there.
+- Tasks on the computer now shows repeats and reminders in the list.
+- On Tasks, each group's name and count now stand above its card, on the phone and the computer, so more tasks fit on the phone's screen. Late's name is red and keeps Move to today.
+- On the phone's Tasks, a due time such as "6 PM" is now at the right of its row, also when an agent left a note. Under Today and Tomorrow the date is left out, since the heading says it. Rows are a little shorter, and on Today their dividers reach the edges of the card.
+- On the phone, every page title now starts at the same height, so nothing jumps as you move between pages. Back is an arrow beside the title instead of a row of its own, and the header buttons sit on the title's row with + last. House gains a line under its title saying what it holds, like the other pages.
+- Your brief is now a deep green panel in Light and Dark, and its heading says how many things need you. The radar is larger and sits in the corner, clear of the words. All clear is a smaller panel with a check.
+- The most useful button on a brief item is now filled: the agent's own link when it has one, otherwise Make task. Buttons are larger, and on the computer checking an item off is a Done button. A question's answers all look the same, with its links, Snooze and Dismiss as quieter words below.
+- Up next is now one line in place of a card: the event, how long is left, and what follows. Join stays beside it. When nothing is left today, it names tomorrow's first event.
+- On the phone, at least your first two tasks are in view when Today opens, even with three things that need you.
+- Today on the computer has two equal columns. The Tasks and Schedule headings sit outside their cards, all-day events are named beside Schedule, and the event that's on now is tinted and says when it ends.
+- Net worth now opens with the total, its change and the chart straight on the page, with no card around them. The cents are smaller and quieter, and the chart is taller, so the shape of the year is easier to see.
+- Hide amounts on Net worth moved from the header to beside the total.
+- On Net worth, Assets and Debts are now one bar over their two figures, so you can see the balance between them.
+- On Net worth, "History starts" is now a calendar button beside 3M, 1Y and All.
+- Net worth accounts now have a card for each kind, with its name and subtotal above it. The small icons and arrows on the rows are gone; tapping a row still opens the account.
+- More on the phone is now one list, always in the same order, in place of the tiles. Each row says what's waiting in words, such as "1 answer", "1 late" or "1 failed", instead of colored dots, and Notes, Orders and AWS match the counts on the computer.
+
+### Fixed
+- With larger text, the bottoms of letters are no longer cut off in task details, Up next and note titles.
+- The House page no longer slides a hair sideways on the phone.
+- On a narrower desktop window, the logo sits centred above Search in the rail instead of overlapping it.
+- Hints inside empty fields are now dark enough to read easily.
+
 ### Behind the scenes
+- A change is now refused when it adds a text size or weight of its own. A new browser check looks at every page, in Light and Dark, for text sizes, contrast, the color of what's chosen, matching switches and chips, plain row details and anything sliding sideways.
+- The check of the look every page shares now runs before any change can ship, and also catches letters that are cut off. Three older checks of House, Orders and rarely seen states had stopped partway; they run to the end again.
 - Every change now opens Today and Tasks in a real browser, at phone and desktop sizes with made-up data, and tries to break out of the briefing reader. If a screen breaks or a briefing isn't contained, the change can't ship, and a picture of the problem is kept for three days.
 - The radar on Today and the logo on the desktop rail look and move the same, but Safari no longer redraws them from scratch many times a second. The app does much less work while Today is just sitting open.
 - The app no longer keeps a second copy of your lists in memory after the live ones load.

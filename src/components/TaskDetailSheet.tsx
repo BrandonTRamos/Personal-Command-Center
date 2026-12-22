@@ -1,3 +1,5 @@
+import { WAITING_OPTIONS } from './waitingOptions'
+import { ViewSwitch } from './ViewSwitch'
 import { useMemo, useState, type SubmitEvent } from 'react'
 import type { Task, TaskPatch } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
@@ -6,12 +8,11 @@ import { findLinks, linkAttrs } from '../lib/links'
 import { isAppleMobile } from '../lib/platform'
 import { checkRepeat } from '../lib/repeat'
 import { draftOf, editForm, followForm, openForm, savedForm, savingForm, type TaskDraft } from '../lib/taskDraft'
-import { addedByLabel, skipNext } from '../lib/tasks'
+import { addedByLabel, PRIORITIES, skipNext } from '../lib/tasks'
 import { Sheet, SaveActions } from './Sheet'
 import { CategoryField } from './CategoryField'
 import { DueTimeFields } from './DueTimeFields'
 import { CloseIcon } from './Icons'
-import { PriorityPicker } from './PriorityPicker'
 import { RepeatField } from './RepeatField'
 import { WaitingFields } from './WaitingSheet'
 
@@ -105,14 +106,12 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       {!task.done && (
         <div className="field-label">
           Status
-          <div className="segmented" role="group" aria-label="Status">
-            <button type="button" aria-pressed={!waiting} onClick={() => edit({ waiting: false })}>
-              Open
-            </button>
-            <button type="button" aria-pressed={waiting} onClick={() => edit({ waiting: true })}>
-              Waiting on someone
-            </button>
-          </div>
+          <ViewSwitch
+            label="Status"
+            options={WAITING_OPTIONS}
+            value={waiting ? 'waiting' : 'open'}
+            onChange={(next) => edit({ waiting: next === 'waiting' })}
+          />
         </div>
       )}
       {!task.done && waiting && (
@@ -166,7 +165,12 @@ export function TaskDetailSheet({ task, onSave, onClose, onDelete, onSkip, onTog
       )}
       <div className="field-label">
         Priority
-        <PriorityPicker value={priority} onChange={(value) => edit({ priority: value })} />
+        <ViewSwitch
+          label="Priority"
+          options={PRIORITIES}
+          value={priority}
+          onChange={(value) => edit({ priority: value })}
+        />
       </div>
       <CategoryField
         id="task"

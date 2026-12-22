@@ -36,6 +36,7 @@
   --mark-line: #84e7b9;
   --mark-beam: #ffffff;
   position: relative;
+  display: block;
   width: 40px;
   height: 40px;
   pointer-events: none;
@@ -65,7 +66,7 @@
   width: 46px;
   height: 46px;
   border: none;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text-2);
 }
@@ -83,8 +84,8 @@
   background: var(--bg);
 }
 .dt-side button[aria-current] {
-  background: var(--rail-active);
-  color: var(--ink);
+  background: var(--selected-soft);
+  color: var(--text);
 }
 
 .dt-side .sync-dot {
@@ -119,9 +120,9 @@
   background: var(--text);
   color: var(--bg);
   padding: 7px 12px;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 650;
+  border-radius: var(--radius-inner);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   pointer-events: none;
   opacity: 0;
 }
@@ -138,13 +139,13 @@
 .rail-profile > span:first-child {
   display: grid;
   place-items: center;
-  background: var(--tab-pill);
-  color: var(--accent);
+  background: var(--selected-soft);
+  color: var(--text);
   width: 37px;
   height: 37px;
   border-radius: 50%;
-  font-weight: 800;
-  font-size: 13px;
+  font-weight: var(--weight-bold);
+  font-size: var(--size-detail);
 }
 
 /* Keep every action reachable on short windows, with labels outside the scrolling rail. */
@@ -198,8 +199,8 @@
     gap: 13px;
     width: 100%;
     padding: 0 12px;
-    font-size: 14px;
-    font-weight: 650;
+    font-size: var(--size-detail);
+    font-weight: var(--weight-strong);
     text-align: left;
   }
   .dt-side nav button:nth-child(5)::before {
@@ -215,8 +216,8 @@
     align-items: center;
     gap: 10px;
     padding-left: 6px;
-    font-size: 16px;
-    font-weight: 750;
+    font-size: var(--size-row);
+    font-weight: var(--weight-bold);
   }
   .dt-side .rail-search {
     border: 1px solid var(--border);
@@ -227,7 +228,7 @@
     border-radius: 6px;
     background: var(--chip);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--size-label);
   }
   .rail-narrow,
   .rail-profile {
@@ -244,8 +245,8 @@
   }
   .rail-count {
     color: var(--accent);
-    font-size: 13px;
-    font-weight: 750;
+    font-size: var(--size-detail);
+    font-weight: var(--weight-bold);
     white-space: nowrap;
   }
   .rail-count[data-tone='danger'],

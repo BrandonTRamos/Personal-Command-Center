@@ -1,6 +1,6 @@
 # One look on every page, and a brief that stands out
 
-**Status:** ready-for-agent
+**Status:** done
 
 Scoped 2026-12-22 from mockups Brandon asked for and saw beside the current screens. It follows `.scratch/ui-priorities/` (done), which settled what comes first on each page. This one settles how it looks.
 
