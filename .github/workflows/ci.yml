@@ -1,7 +1,7 @@
 # The checks a change must pass before it is done (AGENTS.md, Working preferences), on every pull
-# request: `npm run check`. The ruleset on main requires the Checks job, so it has no path filter: a pull
-# request that never ran it could not merge. Code from anyone's fork runs here, so nothing here may name
-# a secret or an environment. Nothing reaches AWS.
+# request: `npm run check` and `npm run check:browser`. The ruleset on main requires the Checks job, so it
+# has no path filter: a pull request that never ran it could not merge. Code from anyone's fork runs here,
+# so nothing here may name a secret or an environment. Nothing reaches AWS.
 name: CI
 
 on:

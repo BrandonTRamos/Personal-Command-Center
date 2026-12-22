@@ -19,6 +19,22 @@
 
 ## Browser checks
 
+### On every pull request
+
+- `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
+  - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first task in Light and Dark, and the desktop layout at 1440px in Light.
+  - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px. `CURRENT=1` skips the comparison with the old app.
+  - `briefing-security`: `npm run test:browser`.
+- `npm run check:browser tasks` runs only that one. It needs Chromium once: `npx playwright install chromium`.
+- `scripts/check-browser.ts` lists them, and they run and print as `npm run check` does (`scripts/check-runner.ts`).
+- A failure says what was expected and saves a screenshot of each open page in `.superpowers/browser-failures/` (`scripts/browser-failure.mjs`). On GitHub, download `browser-failures` from the run's page within 3 days.
+- There is no automatic retry. Before adding a check, make sure it passes 10 times in a row on GitHub's runner. Fix one that fails now and then, or take it out.
+- An error thrown inside a timer doesn't fail a demo check: Playwright's fixed clock catches it and only logs it.
+
+### Run by hand
+
+Everything below stays manual: the full Today and Calendar checks, WebKit, and every other script. Run the ones for the screens you change.
+
 - House and Net worth checks default to Chromium and use WebKit with `BROWSER=webkit`.
 - `scripts/radar/README.md` lists demo commands.
 - `scripts/radar/review.mjs` checks both engines for phone Calendar, desktop event targets and Briefings.
@@ -184,7 +200,7 @@
 
 ## Checks and test configuration
 
-- `npm run check` runs every check a pull request must pass except the browser checks. The `Checks` job runs the same command.
+- `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
   - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
   - `npm run check lint tests` runs only those, plus any they need.
   - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
