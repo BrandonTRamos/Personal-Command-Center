@@ -7,8 +7,11 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 ## Overview and amounts
 
 - What Brandon owns minus what's owed.
-- Phone header: Search, Import from Fidelity and +. Hide amounts is in the figure's card, level with its label, so the 44px total fits on one line at 375px.
-- See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for card contents and responsive order.
+- Header: Import from Fidelity and +, with Back and Search too on the phone.
+- The figure, change line, chart, period switch and Assets and Debts sit on the page, not in a card, on both layouts. Under them come the banner and the reminder, then a card for each Kind with its name and subtotal above it. On desktop the Kinds are the right column.
+- Hide amounts is on the total's line. The total's cents are smaller and quieter (`TotalMoney` in `src/components/Money.tsx`), and screen readers get the amount in one piece.
+- Assets and Debts are one bar (`.nw-balance`) over their two figures, with the Debt ratio beside Debts ("Debts, 39%").
+- See `NetWorth` and `KindBar` in `src/screens/NetWorth.tsx` for the order on each layout.
   Import stays available even without Accounts.
   The total is 44px on both layouts (`--size-total`). The period switch shows `PERIODS[].shortLabel` and announces `label`.
 - Keep Asset mix percentages and the Debt ratio visible when masked (`debtRatioLabel` in `src/lib/netWorth.ts`, only when both totals are positive).
@@ -21,10 +24,10 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
   Omit the delta for a Closed Account, one with no Balance a month ago, or no new Balance since (the stale Student loan).
 - Amounts show cents only when there are some (`formatMoney`), and totals keep theirs, so the figure, tiles and subtotals always add up exactly.
 - Dollar amounts appear only on this page: not on Today, in search results or in notifications
-- Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button (beside the total on the phone, beside `+` in the desktop header) swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("▲ •••• (+1.5%) · since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
-  - the Assets and Debts tiles, subtotals, row Balances and their 1-month changes ("•••• (1M)" in muted ink, read out as "1-month change hidden"),
+- Hide amounts (`src/lib/hideAmounts.ts`, pure, tested): an eye button beside the total swaps every dollar figure for dots (`HIDDEN_AMOUNT` "••••", `shownMoney`): the figure, the change line's amount ("Up •••• (1.5%) since Oct 26", `heroChange(…, hidden)`, and neither green nor red while hidden),
+  - Assets, Debts, subtotals, row Balances and their 1-month changes ("•••• (1M)" in muted ink, read out as "1-month change hidden"),
   - the chart's gridline labels (`chartGeometry(…, { hidden })`) and readout (`pointLabel(…, hidden)`), and in the Account sheet the current Balance, the "This replaces…" hints and the Balance history.
-- The line, the Kind bar and its percentages, names, dates and Out of date marks stay, and a hidden figure isn't red when negative.
+- The line, both bars and their percentages, names, dates and Out of date marks stay. The page's markup holds no amount while they're hidden.
 - `Money` (`src/components/Money.tsx`) renders the dots hidden from screen readers with "Amount hidden" for them.
 - The Update balance box still shows what's typed; a history entry's editor starts empty ("Unchanged"; left empty, the amount stays and only the day changes).
 - The label says what a tap will do (`toggleLabel`: Hide amounts / Show amounts) and a status line announces "Amounts hidden" / "Amounts shown" after a tap.
@@ -46,8 +49,8 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 
 ## Chart
 
-- Chart (`src/components/NetWorthChart.tsx`, inline SVG, no chart library; rules in `src/lib/netWorthChart.ts`, pure, tested): 100px tall on the phone, 114px on desktop.
-- See the SVG gradient and marker in `NetWorthChart` and gutter labels in `axisMoney`.
+- Chart (`src/components/NetWorthChart.tsx`, inline SVG, no chart library; rules in `src/lib/netWorthChart.ts`, pure, tested): 150px tall on the phone, 200px on desktop.
+- The line has a sixth of its own height free above and below, and gridlines only at round amounts inside that, at least two (`chartGeometry`). Their amounts are at the side (`axisMoney`).
   Match `tone` to direction, using text colour for flat or hidden.
 - Points (`netWorthChart`): the start of the period, each day a Balance was recorded in it and today, each Net worth on that day (`netWorthHistory`, one pass over the ordered Balances using the same totals as `netWorthOn`), joined by straight lines and placed by date (`chartGeometry`).
 - Periods (`PERIODS`): 3 months, 1 year (default, `DEFAULT_PERIOD`) and All; `periodStart` goes back 3 or 12 months clamped to a shorter month's end.
@@ -55,11 +58,11 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - Touching and dragging sideways (up-and-down still scrolls, `touch-action: pan-y`) or hovering reads the nearest point in place of the change line just above the chart ("Tue, Nov 24 · $812,400", `nearestPoint`/`pointLabel`; it covers that line rather than taking a row of its own), with a crosshair; arrow keys step through the points.
 - With nothing before today (or a start date on/after today) it degrades to a single point and shows `chartEmptyMessage` instead.
 - Change line (`netWorthChange` / `heroChange`): see `data-dir` in `src/networth.css`.
-  Deepen Light green towards text colour for contrast at 14px.
-  Keep the arrows `aria-hidden` and give screen readers `changeLine` words via `sr-only`, including hidden status instead of dots.
+  It reads "Up $12,400 (1.5%) since Oct 26", with only the change coloured.
+  Screen readers get `changeLine` through `sr-only`, which says "amount hidden" instead of dots.
   - no percentage when the starting figure is zero or negative; the year when the start isn't this year.
 - History start date (`src/lib/netWorthSettings.ts`, pure, tested; `src/components/NetWorthStartDateSheet.tsx`): stored in the single shared `NetWorthSettings` row (`id = "default"`), defaulting to `DEFAULT_NET_WORTH_START_DATE` (`2026-11-27`) when no row exists yet so history begins once all accounts were entered;
-  - a "History starts" row at the bottom of the figure card (`startDateLabel`: "Nov 27" or "First balance") opens the sheet to pick any real day up to today (`checkStartDate`) or clear it back to the first Balance (`null`, written via `saveNetWorthSettingsRow` / `writeEither` through `useOptimisticList` and cached in `dataCache` part `netWorthSettings`);
+  - a 44px calendar button beside the period switch, named with its value (`startDateLabel`: "History starts: Nov 27" or "History starts: First balance"), opens the sheet to pick any real day up to today (`checkStartDate`) or clear it back to the first Balance (`null`, written via `saveNetWorthSettingsRow` / `writeEither` through `useOptimisticList` and cached in `dataCache` part `netWorthSettings`);
   - demo mode starts cleared (`null`) so its 12-month history shows in full.
 
 ## Balances and reminders
@@ -75,13 +78,13 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 - `staleBanner` in `netWorth.ts` names one Account with age or missing Balance, otherwise gives a count.
   `staleAge` switches from days to months at 45 days and years at one year.
   It is amber (`--high`), like the mark on an Out of date row.
-  Keep `.nw-needs-update` full width, at least 44px, with text and clock alongside colour.
+  Keep `.nw-needs-update` full width, at least 48px, with text and clock alongside colour.
   Wrap long names without breaking the clock or Update action.
   Dim on press.
 - Tapping it opens that Account's sheet, or with several the one to do first: no Balance yet, then the oldest Balance, then by Kind and name.
 - Recording a Balance moves it on to the next one, and it goes once none need updating (nothing shows when none do).
 - A Closed Account is never Out of date (`freshness` 'closed') or counted
-- Monthly reminder: while there are open Accounts and no open task (waiting counts as open) is titled "Update net worth", ignoring case (`offersReminder`), a card under the bar offers Remind me monthly / Not now.
+- Monthly reminder: while there are open Accounts and no open task (waiting counts as open) is titled "Update net worth", ignoring case (`offersReminder`), a card under the banner offers Remind me monthly / Not now.
 - Remind me monthly adds an ordinary task through `useTasks().add` (App passes `tasks`/`add`; desktop `taskApi`): `reminderTask(today)`, "Update net worth" due the 1st of next month, `FREQ=MONTHLY;BYMONTHDAY=1` from its due date, no source, so it's moved, edited and deleted in Tasks like any other; the card then says "Added to Tasks: … due Tue, Dec 1".
 - Not now is kept on the device (`cc-networth-reminder-off` in localStorage, `readReminderOff`/`saveReminderOff` in `netWorth.ts`, tested; survives sign-out like the theme)
 - One Balance per Account per day: its id is `balanceId(account, date)`, so recording again replaces it.
@@ -94,8 +97,8 @@ See [Import from Fidelity and Holdings](net-worth-fidelity.md) for file privacy,
 ## Demo and browser checks
 
 - See `mockNetWorth` in `src/data/mockNetWorth.ts` for the ten Accounts and 12 months, including agent attribution, a stale loan and a mid-month closure.
-- Run `node scripts/net-worth-browser-check.mjs` against `VITE_DEMO=1 npm run dev` (`NET_WORTH_TEST_URL`).
-  That script owns the scenarios, including 375 and 390px alignment, blocked storage, Fidelity review and Holdings in both themes on phone and desktop.
+- Run `node scripts/radar/07-accounts.mjs`, which starts the demo on its fixed day and runs `scripts/net-worth-browser-check.mjs`, four scenarios at a time. For another day, run that script against `VITE_DEMO=1 npm run dev` (`NET_WORTH_TEST_URL`).
+  It owns the scenarios, including 375 and 390px alignment, blocked storage, Fidelity review and Holdings in both themes on phone and desktop.
 
 ## Agent access and Closed Accounts
 
