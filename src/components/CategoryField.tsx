@@ -28,7 +28,8 @@ export function CategoryField({ id, value, onChange, suggestions }: FieldProps) 
       />
       <datalist id={`${id}-categories`}>
         {suggestions.map((c) => (
-          <option key={c}>{c}</option>
+          // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- The browser shows and reads the value. Text here would become part of the field's own label.
+          <option key={c} value={c} />
         ))}
       </datalist>
     </label>

@@ -88,7 +88,8 @@ export function HomeFactSheet({ fact, facts, areas, onSave, onClose, onDelete }:
         />
         <datalist id={listId}>
           {suggestions.map((a) => (
-            <option key={a}>{a}</option>
+            // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- The browser shows and reads the value. Text here would become part of the field's own label.
+            <option key={a} value={a} />
           ))}
         </datalist>
       </label>
