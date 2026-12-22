@@ -22,7 +22,7 @@ const FEATURES = [
   },
   {
     id: 'radar-navigation', area: 'Platform', name: 'Radar navigation and appearance',
-    what: 'The Web app and iPhone app share Radar colours and controls. A floating tab bar gives way to an icon rail at 900 pixels, which gains names and counts at 1200.',
+    what: 'The Web app and iPhone app share Radar colours, controls, seven text sizes and one colour for each job: green to press or new, dark for chosen, red for late or failed, amber for High or Out of date. A floating tab bar gives way to an icon rail at 900 pixels, which gains names and counts at 1200.',
     edges: [],
     extra: ['pwa', 'iphone'],
     flow: [

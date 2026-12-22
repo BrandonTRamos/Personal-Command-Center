@@ -12,23 +12,23 @@
 .destination-back .more-back {
   padding: 0;
   margin: 0 0 0 -4px;
-  font-size: 15px;
+  font-size: var(--size-detail);
 }
 .destination-header {
   margin-bottom: 17px;
 }
 .destination-header h1 {
   margin: 0;
-  font-size: 31px;
+  font-size: var(--size-phone-title);
+  letter-spacing: var(--tracking-tight);
   line-height: 1.15;
-  letter-spacing: -0.05em;
-  font-weight: 800;
+  font-weight: var(--weight-bold);
 }
 .destination-header p {
-  font-size: 12.5px;
+  font-size: var(--size-detail);
   color: var(--text-2);
   margin-top: 4px;
-  font-weight: 580;
+  font-weight: var(--weight-text);
 }
 .destination-header .icon-btn {
   border: 0;
@@ -37,12 +37,8 @@
   box-shadow: var(--action-shadow);
 }
 .destination-tabs.segmented {
-  /* The same in both themes. */
-  --segment-shadow: 0 1px 4px #0c242812;
   gap: 2px;
   padding: 4px;
-  background: color-mix(in srgb, var(--border) 67%, var(--bg));
-  border-radius: 13px;
 }
 .destination-tabs button {
   position: relative;
@@ -50,8 +46,8 @@
   padding: 0 2px;
   min-height: 35px;
   height: auto;
-  font-size: 12.5px;
-  font-weight: 720;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .destination-tabs button::after {
@@ -59,21 +55,19 @@
   position: absolute;
   inset: -5px 0;
 }
-.destination-tabs button[aria-pressed='true'] {
-  box-shadow: var(--segment-shadow);
-}
 @media (min-width: 900px) {
   .destination-header {
     margin-bottom: 20px;
   }
   .destination-header h1 {
-    font-size: 36px;
+    font-size: var(--size-desktop-title);
+    letter-spacing: var(--tracking-tight);
   }
   .destination-header p {
-    font-size: 14px;
+    font-size: var(--size-detail);
     margin-top: 6px;
   }
   .destination-tabs button {
-    font-size: 13px;
+    font-size: var(--size-detail);
   }
 }

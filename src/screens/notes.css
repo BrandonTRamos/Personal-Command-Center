@@ -28,14 +28,14 @@
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 16px; /* avoids iOS zoom-on-focus */
-  font-weight: 600;
+  font-size: var(--size-row); /* avoids iOS zoom-on-focus */
+  font-weight: var(--weight-strong);
   text-overflow: ellipsis;
 }
 .note-capture-input::placeholder {
   color: var(--text-2);
-  font-weight: 500;
-  font-size: 13px;
+  font-weight: var(--weight-text);
+  font-size: var(--size-detail);
 }
 .note-capture-research,
 .note-capture-add {
@@ -49,8 +49,8 @@
   border: 0;
   background: none;
   color: var(--accent);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .note-check {
   width: 15px;
@@ -87,10 +87,8 @@
   gap: 2px;
   padding: 4px;
   max-width: 520px;
-  background: color-mix(in srgb, var(--divider) 67%, var(--bg));
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 13px;
 }
 .segmented.note-filters button {
   flex: 1;
@@ -100,7 +98,7 @@
   min-width: max-content;
   white-space: nowrap;
   padding: 0 4px;
-  font-size: 12.5px;
+  font-size: var(--size-detail);
 }
 .note-filters button::after {
   content: '';
@@ -133,7 +131,7 @@
   padding-bottom: 2px;
 }
 .note-dossier[data-ready='true'] {
-  background: linear-gradient(140deg, color-mix(in srgb, var(--tab-pill) 73%, var(--card)), var(--card));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--new-soft) 73%, var(--card)), var(--card));
 }
 .note-list article:has(.row-open:active) {
   background: var(--press);
@@ -144,10 +142,10 @@
 }
 .note-title,
 .note-mini-title {
-  font-size: 18px;
-  font-weight: 790;
+  font-size: var(--size-section);
+  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-bold);
   line-height: 1.16;
-  letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
 .note-byline,
@@ -155,17 +153,18 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 750;
+  color: var(--link);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .note-byline {
   flex-wrap: wrap;
+  color: var(--text-2);
 }
 .note-byline span {
   margin-left: auto;
   color: var(--text-2);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   overflow-wrap: anywhere;
 }
 .note-open {
@@ -176,7 +175,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 8;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--size-row);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -194,8 +193,8 @@
   gap: 5px;
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -214,8 +213,8 @@
   border: 0;
   background: none;
   color: var(--link);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 textarea.note-field {
   min-height: 180px;
@@ -241,12 +240,12 @@ textarea.note-field {
   min-width: 0;
 }
 .note-research-label strong {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--size-row);
+  font-weight: var(--weight-strong);
 }
 .note-research-label span {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-text);
   color: var(--text-2);
 }
 .note-research-tag {
@@ -255,18 +254,18 @@ textarea.note-field {
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: var(--chip);
   color: var(--text-2);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
 }
 .note-findings {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--chip);
 }
 .note-findings-head {
@@ -277,27 +276,27 @@ textarea.note-field {
 }
 .note-findings-head .link-btn {
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .note-findings-who {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .note-new {
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-round);
   background: color-mix(in srgb, var(--link) 12%, var(--card));
   color: var(--link);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
 }
 .note-findings-text {
-  font-size: 14px;
+  font-size: var(--size-detail);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -312,7 +311,7 @@ textarea.note-field {
   display: inline;
   min-height: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .note-follow-ups {
   display: flex;
@@ -334,13 +333,13 @@ textarea.note-field {
   padding: 0 2px;
 }
 .note-question-who {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   color: var(--text-2);
 }
 .note-question-text {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -369,7 +368,7 @@ textarea.note-field {
   margin-top: 2px;
 }
 .note-dossier .note-text {
-  font-size: 14px;
+  font-size: var(--size-detail);
   line-height: 1.55;
 }
 .note-dossier .note-text[data-clamp='short'] {
@@ -390,6 +389,7 @@ textarea.note-field {
   flex-wrap: wrap;
 }
 .note-findings-meta {
+  flex: 1 1 60%;
   min-width: 0;
 }
 .note-findings-who .note-new {
@@ -406,11 +406,11 @@ textarea.note-field {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: var(--size-detail);
 }
 .note-dossier .note-follow-up .note-findings-text.clamped {
   -webkit-line-clamp: 3;
-  font-size: 13.5px;
+  font-size: var(--size-detail);
 }
 .note-ask-compact {
   align-items: center;
@@ -418,7 +418,7 @@ textarea.note-field {
   min-height: 44px;
   padding: 0 4px 0 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--card);
 }
 .note-ask-compact .field {
@@ -429,7 +429,7 @@ textarea.note-field {
   border: 0;
   border-radius: 0;
   background: none;
-  font-size: 16px;
+  font-size: var(--size-row);
   box-shadow: none;
 }
 .note-ask-compact .field:focus {
@@ -437,7 +437,7 @@ textarea.note-field {
   box-shadow: none;
 }
 .note-ask-compact .field::placeholder {
-  font-size: 14px;
+  font-size: var(--size-detail);
   color: var(--text-2);
 }
 .note-ask-send {
@@ -451,8 +451,8 @@ textarea.note-field {
   border: 0;
   background: none;
   color: var(--link);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
 }
 .note-ask-send:disabled {
   opacity: 0.5;
@@ -468,7 +468,7 @@ textarea.note-field {
 }
 .note-mini-text {
   -webkit-line-clamp: 3;
-  font-size: 14px;
+  font-size: var(--size-detail);
   line-height: 1.55;
   color: var(--text-2);
   white-space: pre-wrap;
@@ -486,10 +486,10 @@ textarea.note-field {
   gap: 12px;
 }
 .notes-desktop .note-capture-research {
-  font-size: 13px;
+  font-size: var(--size-detail);
 }
 .notes-desktop .note-capture-input::placeholder {
-  font-size: 15px;
+  font-size: var(--size-detail);
 }
 .notes-desktop .note-list {
   display: block;
@@ -512,9 +512,6 @@ textarea.note-field {
 .notes-desktop .note-list .row-open {
   gap: 9px;
 }
-.notes-desktop .note-list h2 {
-  font-size: 20px;
-}
 .notes-desktop .note-list p {
-  font-size: 14.5px;
+  font-size: var(--size-row);
 }

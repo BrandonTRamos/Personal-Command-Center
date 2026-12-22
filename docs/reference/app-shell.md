@@ -11,7 +11,7 @@
 
 - Mobile-first (390px wide), using the Radar design in `docs/mockups/radar/`.
 - The floating tab bar uses `MOBILE_TABS` in `src/components/tabs.ts` and renders in `src/components/TabBar.tsx`.
-  Keep 10.5px labels so five tabs fit at 375px.
+  Labels are 12px. Five tabs fit at 375px, also with text 25% larger (`shared-rules.mjs` checks it).
   Dots flag unread Briefings and, on More, unopened research or answers.
   - search is a round button in the phone tab and destination headers, except for the full-screen AWS dialog (`SearchButton`, see `search.md`);
   - content scrolls on underneath it (screens leave `--tabbar-clear` of room at the bottom; anything pinned above the bar uses it too).
@@ -50,14 +50,14 @@
   - Appearance is in Settings only, not in the rail.
 - Rail counts are `railCounts` in `src/lib/railCounts.ts` (pure, tested), which uses each page's own rule:
   - Tasks: `isOverdue`. Briefings: `briefingSummary`. Notes: `newResearch`. Orders: the Late group of `ordersByArrival`. AWS: `awsProblems`.
-  - Red means late or failed; the others use the accent colour. Zero shows nothing. Each button's accessible name includes its count.
+  - Red means late or failed; the others are green, for new. Zero shows nothing. Each button's accessible name includes its count.
   - Orders and AWS count this device's saved copies (`src/desktop/useSavedCopies.ts`), read again when `onDataSaved` (`src/lib/dataCache.ts`) says a page saved a newer one.
   - Never query, subscribe or call `checkAws` for the rail, and never show money in it.
   - A page not opened on this device yet has no count.
 - The wide rail takes 112px more than the icon rail, so breakpoints for desktop page layouts must allow for it.
 - The decorative brand sweeps every 5.2 seconds unless Reduce Motion is on.
 - Each screen's large title gives way to a slim frosted bar with the screen's name once it scrolls away (`src/components/NavTitle.tsx` + `useInView`; it sits in `.main`, outside the scroll area).
-- Radar sheets share a blurred backdrop, a 90dvh height limit, 23px titles and scroll clearance for sticky actions.
+- Radar sheets share a blurred backdrop, a 90dvh height limit, 20px titles and scroll clearance for sticky actions.
 - On the phone they slide up with a grabber and close with a swipe down.
 - Desktop centres them at 450px (560px for wide forms).
 - Pressing a row highlights it and buttons dim (CSS under "Native feel" in `src/index.css`).
@@ -72,7 +72,24 @@
 
 - Radar uses local Manrope with tabular figures, 18px phone insets, 32px top and 41px side insets on desktop, and touch targets of at least 44px.
 - Use shared tokens from `:root` and `:root[data-theme='dark']` in `src/index.css` for page, text, accents, actions and cards.
-  Cards use 18px corners and a 1px border.
+- Each colour has one job:
+  - Green (`--ink`, `--accent`, `--link`, `--badge`, `--new-soft`): press it, or it's new. Also switches that are on, and money going the right way.
+  - Dark (`--selected`, `--on-selected`): the chosen view, period, option, filter chip or day. Light on dark in Dark.
+  - Soft grey (`--selected-soft`): the open page in the tab bar and rail, the open item in a list (with normal text), and a switch's track.
+  - Red (`--danger`): late or failed. Outside lists and counts, also errors, delete buttons and money going the wrong way.
+  - Amber (`--high`, `--high-bg`): High priority, or Out of date.
+  - Radar green (`--radar`, `--radar-…`): the panel of Your brief and nothing else. Defined, but the brief doesn't use them yet.
+  - A state that is none of these, such as synced, running or deploying, is grey with its words.
+  - Today's date in Calendar keeps its green mark. The chosen day is dark, also when it is today.
+  - Calendar colours, order pictures and statuses, briefing covers and the Asset mix keep their own.
+- Seven text sizes, as tokens: `--size-label` 12px (small labels), `--size-detail` 14px (details and controls), `--size-row` 16px (row titles and normal text), `--size-section` 20px, `--size-phone-title` 30px, `--size-desktop-title` 36px, `--size-total` 44px (the Net worth total).
+- Three weights: `--weight-text` 500 for reading, `--weight-strong` 600 for row titles and controls, `--weight-bold` 700 for headings and figures.
+- `scripts/check-text.ts` refuses any other size or weight (see `testing.md`).
+- Text under 20px has no letter spacing. From 20px up, use `--tracking-tight`. A smaller count inside a heading needs `letter-spacing: normal`.
+- Labels are in sentence case, never all capitals.
+- Corners: `--radius-brief` 22px, `--radius` 18px for cards (with a 1px border), `--radius-control` 13px for switches and fields, `--radius-inner` 10px for what's inside them, and `--radius-round` for chips, round buttons and the tab bar.
+  Sheets and small drawn shapes, such as calendar events and chart bars, keep their own.
+- The briefing reader's content, the sign-in screen and the launch screen keep their own text.
 - A System/Light/Dark choice sits at the top of the Settings sheet (Appearance, a segmented switch, phone and desktop, using `THEME_OPTIONS`) and as More's Auto / Light / Dark switch on the phone (its own shorter labels, same `setThemePref`); the choice is stored per device (`src/lib/theme.ts`, mirrored by the inline script in `index.html` so there's no flash).
 
 ## Launch, updates and bundle

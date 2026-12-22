@@ -8,7 +8,7 @@
   The Late group holds exactly those tasks, so its count matches `late` in the header (`TaskCounts`) and the count on Today.
 - `lateLabel` words it ("1 day late", "2 days late", "since 8 AM") and `lateDue` gives the full due date and time read out after it (`LateText` in `src/components/TaskDueTag.tsx`).
 - Red is only for late or failed.
-  High priority is an amber "High" label (`PriorityTag`, tokens `--high`, `--high-bg`, `--on-high`) at the start of a row's second line, and the High chip uses the same amber.
+  High priority is an amber "High" label (`PriorityTag`, tokens `--high`, `--high-bg`) at the start of a row's second line. The High chip's word is the same amber until it is chosen, then it looks like any other chosen chip.
   Low has a quiet outlined label; Normal shows nothing.
 - The one-line add on desktop (`src/desktop/AddLine.tsx`) owns its input state so typing leaves the list alone.
 - The Add task sheet (`src/components/AddTaskSheet.tsx`) and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.

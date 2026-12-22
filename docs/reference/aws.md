@@ -31,7 +31,7 @@
   - Read-only: no redeploy/cancel, no build logs.
   - A failed build is pushed (see Failed builds in `notifications.md`).
   - Logic: `src/lib/amplifyApps.ts`
-- Status dots: `busy` (starting, deploying) uses the `--busy` token (orange light, amber dark) so it differs from `--ok` green in dark mode
+- Status dots are red for failed or unhealthy, the text colour for running or deployed, and grey otherwise. The words beside them say which.
 - Controls: only for instances tagged `command-center:control` = `true` (`CONTROL_TAG`; value any case).
   - Stopped: Start (no confirmation).
   - Running: Stop and Reboot, each confirmed first (`confirmFor` in `src/lib/aws.ts`: Stop warns the public IP will change unless it's an Elastic IP, and about a replacement when it's in an Auto Scaling group).

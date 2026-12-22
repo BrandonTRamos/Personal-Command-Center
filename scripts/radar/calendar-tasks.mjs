@@ -16,7 +16,7 @@ async function phoneCalendar(page, radar) {
   assert.equal(await friday.getAttribute('aria-pressed'), 'true')
   if (radar) {
     assert.equal(await heading(page, 'Calendar').count(), 1)
-    assert.equal(await friday.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(0, 120, 94)')
+    assert.equal(await friday.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(19, 34, 45)')
   }
   const standup = button(page, /^Standup/)
   const initial = (await standup.boundingBox()).y
@@ -313,7 +313,7 @@ async function phoneEditor(page, radar) {
   const due = field(sheet, 'Due')
   assert.equal(await due.inputValue(), '2026-12-11')
   assert.ok(await due.evaluate((el) => el === document.activeElement))
-  if (radar) assert.equal(await heading(sheet, 'New task').evaluate((el) => getComputedStyle(el).fontSize), '23px')
+  if (radar) assert.equal(await heading(sheet, 'New task').evaluate((el) => getComputedStyle(el).fontSize), '20px')
   await field(sheet, 'Title').fill('   ')
   assert.ok(await button(sheet, 'Add task').isDisabled())
   await field(sheet, 'Title').fill('Check fan')

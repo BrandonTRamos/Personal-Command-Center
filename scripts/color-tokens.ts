@@ -9,7 +9,7 @@ const CSS_OPAQUE = /\/\*[^]*?\*\/|"(?:\\[^]|[^"\\\n])*"|'(?:\\[^]|[^'\\\n])*'|ur
 const CSS_TOKEN = /^\s*--[\w-]+\s*:/
 const SCRIPT_TOKEN = /(["'])--[\w-]+\1\s*:\s*["'`][^"'`]*$/
 
-const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
+export const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
 
 const blank = (text: string) => text.replace(/[^\n]/g, ' ')
 
@@ -19,7 +19,7 @@ interface Comment {
 }
 
 /** The stylesheet with comments blanked, and the marks inside strings and addresses that would end a declaration. */
-function readStylesheet(text: string): { code: string; comments: Comment[] } {
+export function readStylesheet(text: string): { code: string; comments: Comment[] } {
   const comments: Comment[] = []
   const code = text.replace(CSS_OPAQUE, (part, index: number) => {
     if (!part.startsWith('/*')) return part.replace(/[;{}]/g, ' ')
@@ -30,7 +30,7 @@ function readStylesheet(text: string): { code: string; comments: Comment[] } {
 }
 
 /** The component with comments blanked. TypeScript finds them: strings, patterns and page text can hold // and /*. */
-function readScript(text: string): { code: string; comments: Comment[] } {
+export function readScript(text: string): { code: string; comments: Comment[] } {
   const source = ts.createSourceFile('file.tsx', text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX)
   const ends = new Map<number, number>()
   const add = (start: number, end: number) => void ends.set(start, end)
@@ -53,11 +53,11 @@ function readScript(text: string): { code: string; comments: Comment[] } {
 }
 
 /** The lines a comment with a reason covers: its own, or the next one when it stands alone. */
-function excusedLines(code: string, comments: Comment[]): Set<number> {
+export function excusedLines(code: string, comments: Comment[], reason = REASON): Set<number> {
   const lines = code.split('\n')
   const excused = new Set<number>()
   for (const { text: comment, index } of comments) {
-    if (!REASON.test(comment)) continue
+    if (!reason.test(comment)) continue
     const line = lineAt(code, index + comment.length)
     // JSX wraps a comment in braces.
     const alone = /^[\s{}]*$/.test(lines[line - 1])

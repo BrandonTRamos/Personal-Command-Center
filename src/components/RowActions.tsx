@@ -13,7 +13,7 @@ export function RowActions({ title, onDelete, before }: Props) {
   return (
     <span className="row-actions">
       {before}
-      <button type="button" className="icon-ghost" aria-label={`Delete ${title}`} onClick={onDelete}>
+      <button type="button" className="icon-ghost delete" aria-label={`Delete ${title}`} onClick={onDelete}>
         <TrashIcon size={18} />
       </button>
     </span>

@@ -6,7 +6,20 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-22
 
+### Changed
+- Whatever you've chosen now turns dark: the view, period, filter or day you're on. The open page and the open item get a soft grey. Green is left for things you can press and things that are new.
+- Red in lists and counts now means only late or failed. New research on More is green, and an Out of date Account on Net worth is amber. Things that are simply fine, such as a running server or a finished sync, are grey with their words.
+- Every page and sheet now uses the same seven text sizes and three weights, and nothing is smaller than 12px. The names in the tab bar are a little larger.
+- Small text is no longer squeezed, so words don't run together, and labels that were in capitals now read as normal words.
+- The Net worth total is larger, and page titles are the same size on every page.
+
+### Fixed
+- The House page no longer slides a hair sideways on the phone.
+- On a narrower desktop window, the logo sits centred above Search in the rail instead of overlapping it.
+- Hints inside empty fields are now dark enough to read easily.
+
 ### Behind the scenes
+- A change is now refused when it adds a text size or weight of its own. A new browser check looks at every page, in Light and Dark, for text sizes, contrast, the color of what's chosen and anything sliding sideways.
 - Every change now opens Today and Tasks in a real browser, at phone and desktop sizes with made-up data, and tries to break out of the briefing reader. If a screen breaks or a briefing isn't contained, the change can't ship, and a picture of the problem is kept for three days.
 - The radar on Today and the logo on the desktop rail look and move the same, but Safari no longer redraws them from scratch many times a second. The app does much less work while Today is just sitting open.
 - The app no longer keeps a second copy of your lists in memory after the live ones load.

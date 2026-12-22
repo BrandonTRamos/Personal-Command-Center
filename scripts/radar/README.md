@@ -31,6 +31,13 @@ node scripts/radar/late.mjs
 BROWSER=webkit node scripts/radar/late.mjs
 ```
 
+The shared rules check covers the look of all ten phone pages and nine desktop pages in Light and Dark: text sizes, contrast, what's chosen, and sideways scrolling at 375, 390, 900 and 1440px, also with larger text. Its rules are in `page-rules.mjs`.
+
+```sh
+node scripts/radar/shared-rules.mjs
+BROWSER=webkit node scripts/radar/shared-rules.mjs
+```
+
 The rail check covers names and counts at 1200 and 1440px, icons and dots at 900, 1000 and 1199px, a short window, and every page fitting beside the rail, in Light and Dark. Screenshots go to `.superpowers/rail`.
 
 ```sh
