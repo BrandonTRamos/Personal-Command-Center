@@ -48,7 +48,7 @@ await withDemo('current', async (open) => {
     await page.clock.runFor(1)
     await question.waitFor({ timeout: 2000 })
     assert.equal(await question.innerText(), original)
-    assert.match(await brief.textContent(), /1 (thing needs you|open)/)
+    assert.match(await brief.textContent(), /1 needs you/)
     await snooze.click()
     await page.clock.fastForward(630122)
     assert.equal(await picker.getByRole('button', { name: 'For an hour' }).count(), 1)

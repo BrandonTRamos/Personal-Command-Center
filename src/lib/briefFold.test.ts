@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { foldBrief, foldedNote } from './briefFold'
+import { briefCount, foldBrief, foldedNote, updateCount } from './briefFold'
 
 const start = { keys: [] }
 
@@ -39,4 +39,16 @@ it('says a question’s deadline or the number of links on a folded row', () => 
   const question = { id: 'q', source: 'Helper', text: 'When?', choices: [], createdAt: '', links: [link] }
   expect(foldedNote({ ...question, expiresAt: '2026-12-11T20:41:00.000Z' }, now)).toBe('by 3:41 PM')
   expect(foldedNote({ ...question, expiresAt: '2026-12-12T14:10:00.000Z' }, now)).toBe('by Dec 12')
+})
+
+it('says how many items need Brandon and how many are updates', () => {
+  expect(briefCount(3, 2)).toBe('3 need you · 2 updates')
+  expect(briefCount(1, 1)).toBe('1 needs you · 1 update')
+  expect(briefCount(5, 0)).toBe('5 need you')
+})
+
+it('says All clear once nothing needs Brandon, even with updates left for the folded row', () => {
+  expect(briefCount(0, 0)).toBe('All clear')
+  expect(briefCount(0, 2)).toBe('All clear')
+  expect(updateCount(2)).toBe('2 updates')
 })

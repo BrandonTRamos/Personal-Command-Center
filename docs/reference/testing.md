@@ -5,7 +5,8 @@
 - `node scripts/radar/decisions.mjs` and `BROWSER=webkit node scripts/radar/decisions.mjs` check both Today layouts in demo mode, including a saved question after a reload without the feed.
 - `node scripts/radar/decision-expiry.mjs` (also with `BROWSER=webkit`) checks exact expiry, resume and All clear.
 - `node scripts/radar/brief-fold.mjs` (also with `BROWSER=webkit`) checks the phone's one open brief item: rows, keyboard, what opens next, Undo and widths, with every item open on desktop.
-- `openInBrief` and `checkOffBrief` in `scripts/radar/demo.mjs` open a folded phone item before a check uses it.
+  It also checks the folded updates row on both layouts: counts, opening, each action, All clear with updates left, and folding again when Today reopens.
+- `openInBrief`, `openUpdates` and `checkOffBrief` in `scripts/radar/demo.mjs` open a folded phone item or the updates row before a check uses it.
 - MCP request tests use an in-memory store and a controlled clock.
 - `node scripts/radar/decision-snooze.mjs` (also with `BROWSER=webkit`) checks overnight snoozing, the exact wake time and the last available option.
 - Persisted answer, dismissal and snooze tests require disposable DynamoDB Local on loopback only, a fresh disk directory and shared DB.
