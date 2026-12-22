@@ -83,13 +83,23 @@ export async function withDemo(version, run) {
         ? await webkit.launch()
         : await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
     const errors = []
-    async function open({ width, theme, path = '', prototype, before, motion = false, hasTouch = width < 900 }) {
+    async function open({
+      width,
+      theme,
+      path = '',
+      prototype,
+      before,
+      motion = false,
+      hasTouch = width < 900,
+      isMobile = false,
+    }) {
       const phone = width < 900
       const page = await browser.newPage({
         viewport: prototype ? { width: 1500, height: 1100 } : { width, height: 844 },
         timezoneId: 'America/New_York',
         locale: 'en-US',
         hasTouch,
+        isMobile,
         colorScheme: theme,
         reducedMotion: motion ? 'no-preference' : 'reduce',
         serviceWorkers: 'block',

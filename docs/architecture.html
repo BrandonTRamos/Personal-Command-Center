@@ -827,19 +827,20 @@ const FEATURES = [
   // Tasks
   {
     id: 'tasks-list', area: 'Tasks', name: 'Task list, groups & search',
-    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, row controls and an Added by menu. The completed total waits for the full history.',
+    what: 'Radar groups tasks into cards with filtered counts. Upcoming, Waiting and completed work have separate views. The phone has High and category chips, row gestures and Move to today. Desktop has a one-line add, search, an Added by menu, quiet rows whose buttons show on hover or focus, and a task\'s details beside the list. The completed total waits for the full history.',
     edges: ['pwa>appsync', 'appsync>dynamodb'],
     flow: [
       'Grouping, sorting, search and the filter chips all happen in the app over the live Task list.',
       'Phone filter chips (taskFilterChips / matchesTaskFilter): All, High when the tab has a High-priority task, and each category in use; one at a time, reset on switching tabs. Drag to reorder pauses while one is on.',
       'The Late group holds every late task, including ones past their time today, so it always matches the late count. Search finds them by "late" or "overdue".',
-      'Move to today (phone, Late heading on Upcoming): moves every task due before today showing under the chip except Booked House jobs (movableOverdueTasks), one ordinary Task update each, then Undo for 8 seconds writes their old due dates back.',
+      'Move to today (Late heading on Upcoming, phone and desktop): moves every task due before today that is showing except Booked House jobs (movableOverdueTasks), one ordinary Task update each, then Undo for 8 seconds writes their old due dates back.',
       'Completed (phone and desktop) is newest completion day first, then most recently changed, undated last (sortCompleted), so older ones loading later slot in by date. Rows say when: today, yesterday, the weekday for six days, then the date (doneDay, shared by phone and desktop).',
       'On the phone, the New task sheet focuses Due during the opening tap so its native picker can appear. The date starts at today or the day selected on Today.',
       'Desktop adds from one typed line: parseTaskLine picks out the date, time and #category, highlights them and shows the result before adding. Backspace after a part, or clicking it, turns it back into words. No date means today (moving on at midnight while the tab stays open). More options opens the full sheet filled in.',
+      'Selecting a task on desktop opens the task sheet as a panel beside the list from 1200px, and over the page below that. The panel stays on its task after Save or Mark done. Fields left alone follow changes made from the list, and edited ones are kept (followTask).',
       'On desktop, N focuses the line on Tasks and opens the Add task sheet on other pages (useNewTaskShortcut).',
     ],
-    files: ['src/lib/tasks.ts', 'src/lib/taskLine.ts', 'src/components/DueTimeFields.tsx', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx', 'src/desktop/AddLine.tsx', 'src/desktop/AddedByMenu.tsx', 'src/lib/useNewTaskShortcut.ts'],
+    files: ['src/lib/tasks.ts', 'src/lib/taskLine.ts', 'src/components/DueTimeFields.tsx', 'src/screens/Tasks.tsx', 'src/screens/tasks.css', 'src/components/AddTaskSheet.tsx', 'src/desktop/TasksDesktop.tsx', 'src/desktop/AddLine.tsx', 'src/desktop/AddedByMenu.tsx', 'src/components/TaskDetailSheet.tsx', 'src/lib/taskDraft.ts', 'src/lib/useMoveToToday.ts', 'src/lib/useNewTaskShortcut.ts'],
   },
   {
     id: 'reorder', area: 'Tasks', name: 'Drag to reorder',

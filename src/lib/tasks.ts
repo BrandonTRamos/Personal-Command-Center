@@ -176,6 +176,12 @@ export function addedLabel(task: Task, now: Date): string {
   return `${diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : datedLabel(added, now)}, ${time}`
 }
 
+/** "Added Yesterday, 9:03 AM by you", or by the agent that added it. */
+export function addedByLabel(task: Task, now: Date): string {
+  const added = addedLabel(task, now)
+  return `Added ${added && `${added} `}by ${task.source ?? 'you'}`
+}
+
 export function nextOf(
   task: Task,
   today: string,
@@ -238,6 +244,9 @@ export const taskNotes = (task: { description?: string | null; notes?: string | 
     .map((s) => s?.trim())
     .filter(Boolean)
     .join('\n\n')
+
+/** The one line of notes a desktop row has room for, or the agent's short note without any. */
+export const rowNote = (task: Task) => taskNotes(task).split('\n')[0].trim() || (task.note ?? '')
 
 export const CATEGORY_MAX = 40
 export const cleanCategory = (raw: string | null | undefined) =>

@@ -8,6 +8,7 @@ import { useNow } from '../lib/now'
 import { PriorityTag } from '../components/PriorityTag'
 import { ReminderTag } from '../components/ReminderTag'
 import { RepeatTag } from '../components/RepeatTag'
+import { MovedToTodayUndo } from '../components/MovedToTodayUndo'
 import { NavTitle } from '../components/NavTitle'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
@@ -16,16 +17,14 @@ import { TaskDueTag } from '../components/TaskDueTag'
 import { FollowUpTag } from '../components/WaitingTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
-import { useUndoWindow } from '../lib/useJustDone'
+import { useMoveToToday } from '../lib/useMoveToToday'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
   taskList,
   type TaskTab,
   isOverdue,
   matchesTaskFilter,
-  movableOverdueTasks,
   oneDayLater,
-  restorableRescued,
   sameTaskFilter,
   taskFilterChips,
   taskMeta,
@@ -36,7 +35,6 @@ import { isWaiting } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 import './tasks.css'
 
-type Rescued = { to: string; items: { id: string; title: string; due: string }[] }
 /** A late task always shows how late it is. Otherwise an agent's note takes the date's place. */
 const dueChip = (t: Task, now: Date) => !t.done && !isWaiting(t) && !!t.due && (!t.note || isOverdue(t, now))
 
@@ -138,17 +136,7 @@ export function Tasks({
   }
 
   const lateGroup = filter === 'upcoming' ? visible.find((g) => g.name === 'Late') : undefined
-  const movableOverdue = lateGroup ? movableOverdueTasks(lateGroup.items, today) : []
-  const { value: rescued, remember: rememberRescued, forget: forgetRescued } = useUndoWindow<Rescued>()
-  const rescueOverdue = (items: Task[]) => {
-    const moved = items.map((t) => ({ id: t.id, title: t.title, due: t.due! }))
-    moved.forEach((m) => onReschedule(m.id, today))
-    rememberRescued({ to: today, items: moved })
-  }
-  const undoRescue = () => {
-    if (rescued) restorableRescued(rescued.items, tasks, rescued.to).forEach((m) => onReschedule(m.id, m.due))
-    forgetRescued()
-  }
+  const rescue = useMoveToToday(tasks, lateGroup?.items ?? [], today, onReschedule)
 
   return (
     <div className="screen tasks-screen">
@@ -218,20 +206,7 @@ export function Tasks({
         </button>
       )}
 
-      {rescued && (
-        <div className="task-undo rescue-undo" role="status">
-          {rescued.items.length === 1 ? (
-            <span className="rescue-undo-text">
-              Moved “<span className="rescue-undo-title">{rescued.items[0].title}</span>” to today
-            </span>
-          ) : (
-            <span>Moved {rescued.items.length} late tasks to today</span>
-          )}
-          <button type="button" onClick={undoRescue}>
-            Undo
-          </button>
-        </div>
-      )}
+      <MovedToTodayUndo titles={rescue.titles} onUndo={rescue.undo} />
 
       <div ref={motionRef} className="task-groups">
         {visible.map((g) => (
@@ -240,8 +215,8 @@ export function Tasks({
               <h2 aria-label={`${g.name} · ${g.items.length}`}>
                 {g.name} <span>{g.items.length}</span>
               </h2>
-              {g.name === 'Late' && movableOverdue.length > 0 && (
-                <button type="button" className="overdue-rescue" onClick={() => rescueOverdue(movableOverdue)}>
+              {g.name === 'Late' && rescue.canMove && (
+                <button type="button" className="overdue-rescue" onClick={rescue.move}>
                   Move to today
                 </button>
               )}

@@ -1,17 +1,21 @@
 import { useSyncExternalStore } from 'react'
 
-const desktop = window.matchMedia('(min-width: 900px)')
-
-function subscribe(onChange: () => void) {
-  desktop.addEventListener('change', onChange)
-  return () => desktop.removeEventListener('change', onChange)
+function mediaHook(query: string) {
+  const media = window.matchMedia(query)
+  const subscribe = (onChange: () => void) => {
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }
+  return (): boolean =>
+    useSyncExternalStore(
+      subscribe,
+      () => media.matches,
+      () => false,
+    )
 }
 
 /** True on a desktop-width window, where the sidebar layout replaces the phone one. */
-export function useIsDesktop(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => desktop.matches,
-    () => false,
-  )
-}
+export const useIsDesktop = mediaHook('(min-width: 900px)')
+
+/** True when a list and a details panel fit side by side. */
+export const useFitsPanel = mediaHook('(min-width: 1200px)')

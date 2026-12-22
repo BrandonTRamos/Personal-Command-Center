@@ -1,0 +1,302 @@
+// Desktop Tasks: quiet rows, row actions, Move to today, and the details beside the list (or as a sheet when narrow).
+// Runs in Light and Dark at 1000 and 1440px. Screenshots go to RADAR_OUTPUT or .superpowers/task-details.
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { withDemo } from './demo.mjs'
+
+const engine = process.env.BROWSER || 'chromium'
+const out = process.env.RADAR_OUTPUT || '.superpowers/task-details'
+const button = (root, name) => root.getByRole('button', { name, exact: typeof name === 'string' })
+const visible = (locator) => locator.waitFor({ state: 'visible' })
+const gone = (locator) => locator.waitFor({ state: 'hidden' })
+const field = (root, name) =>
+  name === 'Notes' ? root.getByRole('textbox', { name, exact: true }) : root.getByLabel(name, { exact: true })
+const heading = (page, name) => page.getByRole('heading', { name, exact: true })
+const list = (page) => page.getByRole('region', { name: 'Task list' })
+const panel = (page) => page.getByRole('region', { name: 'Task details' })
+const sheet = (page) => page.getByRole('dialog', { name: 'Task details' })
+const open = (page, title) => button(list(page), new RegExp('^' + title))
+const row = (page, title) =>
+  list(page)
+    .locator('.tb-row')
+    .filter({ has: button(page, new RegExp('^' + title)) })
+const focused = (locator) => locator.evaluate((el) => el === document.activeElement)
+const opacity = (page, title) =>
+  row(page, title)
+    .locator('.row-actions')
+    .evaluate((el) => getComputedStyle(el).opacity)
+const tab = (page, name) => button(page.getByRole('navigation', { name: 'Main' }), new RegExp('^' + name)).click()
+
+async function fits(page, name) {
+  assert.ok(
+    await page.getByRole('main').evaluate((el) => {
+      const side = document.querySelector('.sheet-panel .sheet, .sheet')
+      return el.scrollWidth <= el.clientWidth && (!side || side.scrollWidth <= side.clientWidth)
+    }),
+    `${name} scrolls sideways`,
+  )
+}
+
+async function targets(root, name) {
+  const small = await root.locator('button, input:not([type="checkbox"]), select, .check').evaluateAll((els) =>
+    els
+      .map((el) => [el.getAttribute('aria-label') || el.textContent || el.id, el.getBoundingClientRect()])
+      .filter(([, box]) => box.width < 44 || box.height < 44)
+      .map(([label, box]) => `${label} ${box.width}×${box.height}`),
+  )
+  assert.deepEqual(small, [], name)
+}
+
+async function rows(page) {
+  const text = (title) => row(page, title).innerText()
+  const car = await text('Renew car registration')
+  assert.match(car, /High[\s\S]*Errands[\s\S]*Renew online through the DMV site/)
+  assert.doesNotMatch(car, /Reminder letter|Added|You/)
+  assert.match(await text('Reply to inbox flags'), /High[\s\S]*3 emails[\s\S]*from Inbox agent[\s\S]*Today/)
+  assert.doesNotMatch(await text('Take vitamins'), /every|AM on|Added/i)
+
+  // Without hover the actions always show. With it, only on hover and keyboard focus.
+  const hovers = await page.evaluate(() => matchMedia('(hover: hover)').matches)
+  await page.mouse.move(2, 2)
+  assert.equal(await opacity(page, 'Book oil change'), hovers ? '0' : '1')
+  if (hovers) {
+    await open(page, 'Book oil change').hover()
+    assert.equal(await opacity(page, 'Book oil change'), '1')
+    await page.mouse.move(2, 2)
+  }
+  await open(page, 'Book oil change').focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  for (const name of ['Move to the next day', 'Move to Waiting', 'Delete']) {
+    await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab')
+    assert.ok(await focused(button(list(page), new RegExp(`^${name}:? Book oil change`))), name)
+    assert.equal(await opacity(page, 'Book oil change'), '1')
+  }
+  await page.evaluate(() => document.activeElement.blur())
+}
+
+// Save is on screen as soon as the panel opens.
+async function saveInView(page) {
+  const box = await button(panel(page), 'Save').boundingBox()
+  assert.ok(box.y + box.height <= page.viewportSize().height, `Save ends at ${box.y + box.height}`)
+}
+
+// Small text on the selected row, against the row's own highlight.
+async function readable(page, title) {
+  const ratio = await row(page, title).evaluate((el) => {
+    const context = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')
+    const luminance = (color) => {
+      context.fillStyle = color
+      context.fillRect(0, 0, 1, 1)
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((v) => {
+        const c = v / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const [low, high] = [getComputedStyle(el.querySelector('.tb-line')).color, getComputedStyle(el).backgroundColor]
+      .map(luminance)
+      .sort((a, b) => a - b)
+    return (high + 0.05) / (low + 0.05)
+  })
+  assert.ok(ratio >= 4.5, `selected row contrast ${ratio.toFixed(2)}`)
+}
+
+async function moveToToday(page) {
+  const move = button(list(page), 'Move to today')
+  await move.click()
+  await visible(heading(page, 'Late · 1'))
+  await visible(heading(page, 'Today · 3'))
+  assert.equal(await move.count(), 0)
+  await button(list(page), 'Undo').click()
+  await visible(heading(page, 'Late · 2'))
+  await visible(move)
+}
+
+async function beside(page, shot) {
+  const details = panel(page)
+  const full = (await list(page).boundingBox()).width
+
+  // Keyboard: Enter opens and moves into the panel, Escape closes it and comes back.
+  const car = open(page, 'Renew car registration')
+  await car.focus()
+  await page.keyboard.press('Enter')
+  await visible(details)
+  assert.ok(await focused(details))
+  assert.equal(await car.getAttribute('aria-current'), 'true')
+  await visible(details.getByText('Added Dec 6, 9:15 AM by you'))
+  const [left, right] = [await list(page).boundingBox(), await details.boundingBox()]
+  assert.ok(left.width < full && left.x + left.width <= right.x, 'the panel sits beside the list')
+  await fits(page, 'open panel')
+  await saveInView(page)
+  await readable(page, 'Renew car registration')
+  await targets(details, 'panel')
+  await targets(row(page, 'Renew car registration'), 'row')
+  await shot('open')
+  await page.keyboard.press('Escape')
+  await gone(details)
+  assert.ok(await focused(car))
+  assert.equal((await list(page).boundingBox()).width, full)
+
+  // Edits are dropped, as in the sheet, when another task is selected or the panel closes.
+  await car.click()
+  await field(details, 'Title').fill('Not saved')
+  await open(page, 'Reply to inbox flags').click()
+  assert.equal(await field(details, 'Title').inputValue(), 'Reply to inbox flags')
+  await visible(details.getByText('Added Today, 8:42 AM by Inbox agent'))
+  await car.click()
+  assert.equal(await field(details, 'Title').inputValue(), 'Renew car registration')
+  await field(details, 'Title').fill('Not saved')
+  await button(details, 'Close task details').click()
+  await gone(details)
+  assert.equal(await list(page).getByText('Not saved').count(), 0)
+
+  // Saving keeps the panel on the task.
+  await car.click()
+  await field(details, 'Title').fill('Renew both cars ')
+  await field(details, 'Category').fill('Car')
+  await button(details, 'Save').click()
+  await visible(button(details, 'Saved'))
+  const cars = open(page, 'Renew both cars')
+  await visible(cars)
+  assert.equal(await field(details, 'Title').inputValue(), 'Renew both cars')
+
+  // A change from the list shows in the panel and leaves what's being typed alone.
+  await field(details, 'Notes').fill('Bring the card')
+  await visible(button(details, 'Save'))
+  await button(list(page), 'Move to today').click()
+  assert.equal(await field(details, 'Due').inputValue(), '2026-12-11')
+  assert.equal(await field(details, 'Notes').inputValue(), 'Bring the card')
+  await button(list(page), 'Undo').click()
+  assert.equal(await field(details, 'Due').inputValue(), '2026-12-09')
+  await cars.hover()
+  await button(list(page), 'Move to tomorrow: Renew both cars').click()
+  assert.equal(await field(details, 'Due').inputValue(), '2026-12-12')
+  await button(details, 'Save').click()
+  await visible(row(page, 'Renew both cars').getByText('Bring the card'))
+  assert.match(await row(page, 'Renew both cars').innerText(), /Sat, Dec 12/)
+
+  // Completing keeps the details, where Mark not done takes it back.
+  await button(details, 'Mark done').click()
+  await gone(cars)
+  await button(details, 'Mark not done').click()
+  await visible(cars)
+  await row(page, 'Renew both cars').getByRole('checkbox').click()
+  await gone(cars)
+  await visible(button(details, 'Mark not done'))
+
+  // The other tabs, search and Added by leave the panel alone.
+  await button(page, /^Completed/).click()
+  await visible(cars)
+  assert.equal(await cars.getAttribute('aria-current'), 'true')
+  await button(details, 'Mark not done').click()
+  await gone(cars)
+  await button(page, /^Waiting \d/).click()
+  await open(page, 'Expense report approval').click()
+  assert.equal(await details.getByPlaceholder(/^Who or what/).inputValue(), 'Dana')
+  await visible(row(page, 'Expense report approval').getByText(/^Waiting on Dana/))
+  await shot('waiting')
+  await button(details, 'Open').click()
+  await button(details, 'Save').click()
+  await gone(open(page, 'Expense report approval'))
+  await button(page, /^Upcoming/).click()
+  await visible(open(page, 'Expense report approval'))
+  await field(page, 'Search tasks').fill('groceries')
+  await gone(open(page, 'Expense report approval'))
+  assert.equal(await field(details, 'Title').inputValue(), 'Expense report approval')
+  await open(page, 'Order groceries').click()
+  assert.equal(await field(details, 'Time').inputValue(), '18:00')
+  await field(page, 'Search tasks').press('Escape')
+  await visible(details)
+  await button(page, 'Added by').click()
+  await page.getByRole('checkbox', { name: /^You/ }).uncheck()
+  await gone(open(page, 'Order groceries'))
+  await visible(details)
+  await button(page, 'Show all').click()
+  await page.locator('h1').click()
+
+  // Deleting asks first. A repeating task moves on, and its panel closes too.
+  await open(page, 'Take vitamins').click()
+  await button(details, 'Delete').click()
+  await button(page.getByRole('alertdialog'), 'Cancel').click()
+  await visible(details)
+  await button(details, 'Delete').click()
+  await button(page.getByRole('alertdialog'), 'Delete').click()
+  await gone(details)
+  await visible(open(page, 'Take vitamins'))
+
+  // Narrowing the window turns the panel into the sheet without losing an edit.
+  await open(page, 'Order groceries').click()
+  await field(details, 'Title').fill('Order more groceries')
+  const { width, height } = page.viewportSize()
+  await page.setViewportSize({ width: 1000, height })
+  await visible(sheet(page))
+  assert.equal(await field(sheet(page), 'Title').inputValue(), 'Order more groceries')
+  await page.setViewportSize({ width, height })
+  await visible(details)
+  assert.equal(await field(details, 'Title').inputValue(), 'Order more groceries')
+
+  // Leaving Tasks closes the details for good.
+  await tab(page, 'Today')
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  await tab(page, 'Tasks')
+  await visible(list(page))
+  assert.equal(await details.count(), 0)
+}
+
+async function narrow(page, shot) {
+  const full = (await list(page).boundingBox()).width
+  const car = open(page, 'Renew car registration')
+  await car.focus()
+  await page.keyboard.press('Enter')
+  await visible(sheet(page))
+  assert.equal(await panel(page).count(), 0)
+  assert.equal((await list(page).boundingBox()).width, full)
+  await fits(page, 'open sheet')
+  await shot('open')
+  await page.keyboard.press('Escape')
+  await gone(sheet(page))
+  assert.ok(await focused(car))
+  await car.click()
+  await field(sheet(page), 'Title').fill('Renew both cars')
+  await button(sheet(page), 'Save').click()
+  await gone(sheet(page))
+  await visible(open(page, 'Renew both cars'))
+  await open(page, 'Renew both cars').click()
+  await button(sheet(page), 'Mark done').click()
+  await gone(sheet(page))
+  await gone(open(page, 'Renew both cars'))
+}
+
+await mkdir(out, { recursive: true })
+await withDemo('current', async (start) => {
+  for (const width of [1000, 1440])
+    for (const theme of ['light', 'dark']) {
+      const { page } = await start({ width, theme })
+      page.setDefaultTimeout(8000)
+      if (width === 1440) await page.setViewportSize({ width, height: 900 })
+      const shot = (name) => page.screenshot({ path: `${out}/${engine}-${name}-${width}-${theme}.png` })
+      await tab(page, 'Tasks')
+      await visible(heading(page, 'Late · 2'))
+      await fits(page, 'list')
+      await rows(page)
+      await targets(row(page, 'Renew car registration'), 'row')
+      await shot('list')
+      await moveToToday(page)
+      await (width >= 1200 ? beside : narrow)(page, shot)
+      await page.close()
+      console.log(engine, width, theme, 'task details OK')
+    }
+  // A tablet has no hover, so the actions are always there.
+  const { page } = await start({ width: 1200, theme: 'light', isMobile: true, hasTouch: true })
+  assert.equal(await page.evaluate(() => matchMedia('(hover: none)').matches), true)
+  await tab(page, 'Tasks')
+  assert.equal(await opacity(page, 'Book oil change'), '1')
+  await open(page, 'Order groceries').tap()
+  await visible(panel(page))
+  await fits(page, 'tablet')
+  await saveInView(page)
+  await page.screenshot({ path: `${out}/${engine}-tablet.png` })
+  await page.close()
+  console.log(engine, 'no hover OK')
+})
