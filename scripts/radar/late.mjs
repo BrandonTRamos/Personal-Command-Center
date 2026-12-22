@@ -56,7 +56,7 @@ await withDemo('current', async (open) => {
       }
 
       if (phone) {
-        await button(page, '3 tasks').waitFor()
+        await main.getByText('3 tasks due', { exact: true }).waitFor()
         await button(page, '2 late').waitFor()
       } else assert.match(await page.locator('.today-readout').innerText(), /· 2 late/)
       await lateRows()

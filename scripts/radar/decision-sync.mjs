@@ -430,7 +430,8 @@ await withDemo('current', async (open) => {
     await d.tap(last, 'Morning')
     await writeStarted.promise
     if (d === phone) {
-      await d.page.getByRole('button', { name: 'Settings', exact: true }).click()
+      await d.page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^More/ }).click()
+      await d.page.getByRole('button', { name: /^Notifications & Settings/ }).click()
       await d.page.getByRole('button', { name: 'Sign out', exact: true }).click()
     } else {
       await d.page.evaluate(() => {

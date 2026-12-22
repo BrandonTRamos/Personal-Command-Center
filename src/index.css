@@ -2537,9 +2537,7 @@ textarea.field {
 }
 .brief-pill::after,
 .brief-actions .brief-link::after,
-.upnext-join::after,
-.day-step-pill::after,
-.day-step-arrow::after {
+.upnext-join::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -3141,24 +3139,6 @@ textarea.field {
 .screen.today {
   gap: 16px;
 }
-.screen.today .eyebrow-date {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.screen.today .stat-chips {
-  margin-top: 8px;
-}
-.title.headline {
-  font-size: 32px;
-}
-.stat-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
 .stat-chip {
   display: inline-flex;
   align-items: center;
@@ -3174,14 +3154,6 @@ textarea.field {
 }
 .stat-chip svg {
   color: var(--text-2);
-}
-.stat-chip[data-tone='danger'] {
-  border-color: transparent;
-  background: var(--danger-bg);
-  color: var(--danger);
-}
-.stat-chip[data-tone='danger'] svg {
-  color: var(--danger);
 }
 .stat-chip[data-tone='new'] {
   border-color: transparent;
@@ -3261,109 +3233,6 @@ textarea.field {
 }
 .upnext-free .upnext-title {
   font-size: 17px;
-}
-.mini-day {
-  display: block;
-  margin-top: 14px;
-}
-.mini-track {
-  position: relative;
-  display: block;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--chip);
-}
-.mini-ev {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 5px;
-  background: var(--c);
-}
-.mini-now {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-.mini-hours {
-  position: relative;
-  display: block;
-  height: 14px;
-  margin-top: 6px;
-}
-.mini-hours span {
-  position: absolute;
-  transform: translateX(-50%);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.day-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-}
-.day-step-days,
-.day-step-slot {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.day-step-pill,
-.day-step-arrow {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  height: 32px;
-  border: none;
-  border-radius: 999px;
-  background: var(--chip);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.day-step-pill {
-  padding: 0 11px;
-}
-.day-step-arrow {
-  width: 30px;
-  margin-inline: 2px;
-  color: var(--text);
-}
-.day-step-pill[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.day-step-add {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  margin-right: -4px;
-  padding: 0 4px;
-  margin-left: auto;
-  border: none;
-  background: none;
-  color: var(--link);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
 }
 .home-tasks {
   padding-top: 4px;
@@ -3474,7 +3343,6 @@ textarea.field {
   background-size: 4px 100% !important;
 }
 .sched-row[data-merged] .sched-bar,
-.mini-ev[data-merged],
 .detail-title[data-merged] .detail-bar {
   background: linear-gradient(to bottom, var(--c) 50%, var(--c2) 50%);
 }

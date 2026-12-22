@@ -26,6 +26,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Apps, EC2 and Costs on the AWS page start open, with Apps first. On the phone, Costs is one row with the month so far; tap it for the rest.
 - The AWS tile on More uses the same list of problems as the AWS page, so the two always agree. A failed deploy stays flagged until one succeeds.
 - On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
+- On the phone, Today now fits your day on one screen, with your first task in view. One line under the title gives the date, tasks due and how many are late; tap the late count to open Tasks. The greeting, the three buttons under it and the gear are gone. Settings is in More and Search.
+- Up next on the phone is a shorter card that names what comes after, such as “Then Architecture review, 3 PM”. The strip of hours is gone on the phone and desktop.
+- On the phone, the day switch now sits beside Tasks and Schedule. Use the arrows or swipe to change the day, and tap the day's name to return to today. To add a task for the day you're looking at, use + at the top.
 - Your brief says All clear once nothing needs you, even if some updates are left to read. Anything an agent doesn't mark as an update still counts as needing you, and so does every question.
 - Orders on the way are now grouped by when they arrive: Late, Today, then Coming up. Each order is one short row with its status in words and its arrival on the right, so more fit on the screen. The four status tiles are gone.
 - Track (or View order) and Mark arrived show under orders that are late or arriving today. For any other order, tap it and they're at the top of its sheet.
