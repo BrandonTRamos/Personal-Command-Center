@@ -26,7 +26,7 @@
     More never checks `MODE`.
     Ignore checks that finish after an announcement (tested rules in `src/lib/pushAnnounce.ts`).
     - `pushState` (unless something newer was announced meanwhile), `enablePush`, `disablePush`, the app-open update and `clearLocalPush` announce what they find (`onPushStateChange`), each only while its session is current, so the row follows the Settings toggle and its checks;
-  - Appearance is a one-tap Auto / Light / Dark switch (`.more-theme-seg`, `useThemePref`/`setThemePref`, 28px segments stretched to a 44px touch area with `::after`);
+  - Appearance is a one-tap Auto / Light / Dark switch (the shared `ViewSwitch` with `.more-theme`, `useThemePref`/`setThemePref`, each part 44px to press);
   - Calendar sync uses `syncRowLabel` in `src/lib/events.ts` beside `.sync-dot` (up to date within a minute, errors red).
     Tap runs `useSyncNow(sync)`.
 - App updates stay with `UpdateBanner` / `BuildBanner`.
@@ -57,7 +57,7 @@
   - A page not opened on this device yet has no count.
 - The wide rail takes 112px more than the icon rail, so breakpoints for desktop page layouts must allow for it.
 - The decorative brand sweeps every 5.2 seconds unless Reduce Motion is on.
-- One header draws the title row on every phone page (`src/components/PhoneHeader.tsx`, `.phone-head`): Back on pages under More, the title, one summary line, then up to three 44px buttons.
+- One header draws the title row on every phone page (`src/components/PhoneHeader.tsx`, `.phone-head`): Back on pages under More, the title, one summary line, then up to three 44px buttons (four on Calendar away from today, when Today joins the two week arrows and Search).
   - Buttons go in this order: the page's own, Search, then the page's own with + last.
   - The title starts 28px down, or 8px below the safe area when that's lower. `.screen` sets it; Calendar's pinned header and the full-screen AWS page repeat the same value.
   - Back is an arrow beside the title, named "Back to More" ("Back" on AWS). There is no separate Back row.
@@ -99,7 +99,7 @@
   Sheets and small drawn shapes, such as calendar events and chart bars, keep their own.
 - One switch, one chip, one row:
   - Switch: `src/components/ViewSwitch.tsx` for every choice between views, periods or options, in pages, sheets and Settings. A grey track, the chosen part filled dark. Each part is 44px to press and draws 38px (a clear border shows the track). On/off toggles and checkboxes are something else.
-  - Filter chips: `src/components/FilterChips.tsx` for every strip of filters (Tasks, Notes, Briefings, House, Calendar). 36px drawn, 44px to press. The strip scrolls sideways when they don't fit.
+  - Filter chips: `src/components/FilterChips.tsx` for every strip of filters (Tasks, Briefings, House, Calendar). 36px drawn, 44px to press. The strip scrolls sideways when they don't fit.
   - Row details: a row's second line is 14px words on one line and one baseline, with a dot or a small icon between them and never a pill. A long repeat or note is shortened first.
     Tasks use `.row-details` (`src/components/TaskRowDetails.tsx`).
     Other rows put their dots in the text or use `.tag`, which is plain words.

@@ -56,10 +56,17 @@ export function reminderFields(
   return { remindBefore: null, remindAt: reminder.time }
 }
 
+/** A reminder on a row, or null for none. The bell beside it says "at", so only a screen reader hears that. */
+export function reminderParts(task: ReminderFields): { heard: string; shown: string } | null {
+  const r = reminderOf(task)
+  if (r.kind === 'none') return null
+  return r.kind === 'at' ? { heard: 'At', shown: timeLabel(r.time) } : { heard: '', shown: beforeLabel(r.minutes) }
+}
+
 /** "15 min before", "At 4:30 PM", or '' for none. */
 export function reminderLabel(task: ReminderFields): string {
-  const r = reminderOf(task)
-  return r.kind === 'before' ? beforeLabel(r.minutes) : r.kind === 'at' ? `At ${timeLabel(r.time)}` : ''
+  const parts = reminderParts(task)
+  return parts ? [parts.heard, parts.shown].filter(Boolean).join(' ') : ''
 }
 
 /** Days since 1970-01-01 for a `YYYY-MM-DD`, ignoring time zones. */

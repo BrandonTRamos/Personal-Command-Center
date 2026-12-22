@@ -886,6 +886,7 @@ button.more-util-row:focus-visible {
   max-width: 45%;
 }
 .row-details > .row-priority,
+.row-details > .row-follow-up,
 .row-details > :last-child.row-details-icon {
   flex: none;
 }

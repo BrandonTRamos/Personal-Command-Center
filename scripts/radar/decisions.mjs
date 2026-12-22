@@ -140,6 +140,8 @@ await withDemo('current', async (open) => {
     else {
       await question.getByRole('link').last().focus()
       await page.keyboard.press('Tab')
+      assert.ok(await snooze.evaluate((el) => el === document.activeElement), 'Snooze follows the links')
+      await page.keyboard.press('Tab')
       assert.ok(
         await dismiss.evaluate((el) => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'),
       )

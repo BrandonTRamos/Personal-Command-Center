@@ -12,12 +12,13 @@ import { PhoneHeader } from '../components/PhoneHeader'
 import { ReorderList } from '../components/ReorderList'
 import { SwipeRow } from '../components/SwipeRow'
 import { FollowUpDot, TaskCounts } from '../components/TaskCounts'
-import { FollowUpDate, TaskDueTag } from '../components/TaskDueTag'
+import { TaskDueTag } from '../components/TaskDueTag'
 import { toISODate } from '../lib/dates'
 import { useInView } from '../lib/useInView'
 import { useMoveToToday } from '../lib/useMoveToToday'
 import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
+  detailNote,
   taskList,
   type TaskTab,
   matchesTaskFilter,
@@ -177,10 +178,15 @@ export function Tasks({
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
                     </span>
-                    <TaskRowDetails task={t} now={now} text={dueAtRight(t) ? t.note : taskMeta(t, now)} notesMark />
+                    <TaskRowDetails
+                      task={t}
+                      now={now}
+                      text={dueAtRight(t) ? detailNote(t, now) : taskMeta(t, now)}
+                      waiting="when"
+                      notesMark
+                    />
                   </RowOpen>
                   {dueAtRight(t) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
-                  {!t.done && <FollowUpDate task={t} now={now} onOpen={() => onOpen(t.id)} />}
                 </SwipeRow>
               )}
             />

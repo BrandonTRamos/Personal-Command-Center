@@ -143,6 +143,16 @@ export function taskMeta(task: Task, now: Date): string {
   return isLate(task, now) ? `Due ${label}` : label
 }
 
+/** An agent's "Tonight" on a task due today at 6 PM: the time beside it says as much. */
+const noteIsTheTime = (task: Task, now: Date) =>
+  !!task.dueTime &&
+  task.due === toISODate(now) &&
+  !isOverdue(task, now) &&
+  /^(today|tonight|this (morning|afternoon|evening))$/i.test(task.note?.trim() ?? '')
+
+/** The agent's note in the details of a phone row, unless `rowDue` reads it out with the time. */
+export const detailNote = (task: Task, now: Date) => (noteIsTheTime(task, now) ? '' : (task.note ?? ''))
+
 /**
  * What stands at the right of a phone row that isn't late: the due time, after the day when no heading or note says it.
  * Under Today and Tomorrow the day is only read out.
@@ -151,7 +161,7 @@ export function rowDue(task: Task, now: Date): { heard: string; shown: string } 
   if (task.done || isWaiting(task) || !task.due) return null
   const time = task.dueTime ? timeLabel(task.dueTime) : ''
   // An agent's note takes the day's place.
-  if (task.note) return time ? { heard: '', shown: time } : null
+  if (task.note) return time ? { heard: noteIsTheTime(task, now) ? task.note : '', shown: time } : null
   const day = taskMeta({ ...task, dueTime: undefined }, now)
   const ahead = dayDiff(now, fromISODate(task.due))
   if (ahead === 0 || ahead === 1) return { heard: day, shown: time }

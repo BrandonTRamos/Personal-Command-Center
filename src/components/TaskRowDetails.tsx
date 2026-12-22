@@ -1,8 +1,8 @@
 import type { Task } from '../data/types'
 import { ruleLabel } from '../lib/repeat'
-import { reminderLabel } from '../lib/taskTime'
+import { reminderParts } from '../lib/taskTime'
 import { PRIORITIES, priorityOf, taskNotes } from '../lib/tasks'
-import { isWaiting, waitingLabel } from '../lib/waiting'
+import { followUpLabel, isWaiting, waitingLabel } from '../lib/waiting'
 import { BellIcon, NotesIcon } from './Icons'
 import { Linkify } from './Linkify'
 
@@ -11,14 +11,14 @@ type Props = {
   now: Date
   /** The agent's note, the date or the first line of the notes, whichever this list shows. */
   text?: string
-  /** On a waiting task: who it's waiting on, or that it's time to follow up. */
-  waiting?: 'who' | 'due'
+  /** On a waiting task: who it's waiting on, that it's time to follow up, or the day to, after `text`. */
+  waiting?: 'who' | 'due' | 'when'
   /** Mark a task that has notes. Off where the notes have their own button or their first line shows. */
   notesMark?: boolean
 }
 
 function waitingText(task: Task, now: Date, waiting: Props['waiting']) {
-  if (!waiting || !isWaiting(task)) return ''
+  if (!waiting || waiting === 'when' || !isWaiting(task)) return ''
   if (waiting === 'who') return waitingLabel(task, now)
   return task.followUp ? 'Follow up' : ''
 }
@@ -29,9 +29,7 @@ function waitingText(task: Task, now: Date, waiting: Props['waiting']) {
  */
 export function TaskRowDetails({ task: t, now, text, waiting, notesMark }: Props) {
   const priority = priorityOf(t)
-  const reminder = t.dueTime ? reminderLabel(t) : ''
-  // The bell says "at", so only a screen reader hears it.
-  const at = /^At (?=\d)/.test(reminder) && reminder.slice(3)
+  const reminder = t.dueTime ? reminderParts(t) : null
   const wait = waitingText(t, now, waiting)
   return (
     <span className="row-details">
@@ -51,14 +49,17 @@ export function TaskRowDetails({ task: t, now, text, waiting, notesMark }: Props
       {reminder && (
         <span className="row-details-icon">
           <BellIcon size={14} />
-          <span className="sr-only">Reminder: {at && 'At '}</span>
-          {at || reminder}
+          <span className="sr-only">Reminder: {reminder.heard && `${reminder.heard} `}</span>
+          {reminder.shown}
         </span>
       )}
       {text && (
         <span className="row-details-long">
           <Linkify text={text} />
         </span>
+      )}
+      {waiting === 'when' && isWaiting(t) && t.followUp && (
+        <span className="row-follow-up">{followUpLabel(t.followUp, now)}</span>
       )}
       {t.source && (
         <span>

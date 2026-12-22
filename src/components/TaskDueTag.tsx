@@ -1,6 +1,6 @@
 import type { Task } from '../data/types'
 import { timeLabel } from '../lib/taskTime'
-import { followUpLabel, isWaiting } from '../lib/waiting'
+import { isWaiting } from '../lib/waiting'
 import { isOverdue, lateDue, lateLabel, rowDue } from '../lib/tasks'
 
 type Props = { task: Task; now: Date; onOpen: () => void }
@@ -32,19 +32,6 @@ export function TaskDueTag({ task, now, onOpen }: Props) {
       {late && <LateText task={task} now={now} />}
       {due?.heard && <span className="sr-only">{due.shown ? `${due.heard} · ` : due.heard}</span>}
       {due?.shown}
-    </span>
-  )
-}
-
-/** When to follow up on a waiting task, where other rows have their date. Read out as "Follow up Mon, Oct 26". */
-export function FollowUpDate({ task, now, onOpen }: Props) {
-  if (!isWaiting(task) || !task.followUp) return null
-  const when = followUpLabel(task.followUp, now).replace('Follow up ', '')
-  return (
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Extra tap area for the row. RowOpen beside it opens the same task from the keyboard.
-    <span className="row-due" onClick={onOpen}>
-      <span className="sr-only">Follow up </span>
-      {when[0].toUpperCase() + when.slice(1)}
     </span>
   )
 }

@@ -426,9 +426,6 @@
   border-radius: var(--radius-control);
   font-size: var(--size-detail);
 }
-.house-filter {
-  gap: 6px;
-}
 .house-filters {
   margin-block: 14px 10px;
 }
