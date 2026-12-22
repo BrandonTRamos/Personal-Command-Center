@@ -71,6 +71,7 @@
 - Day switcher for tasks and events: on the phone a Day Stepper bar (`.day-stepper` in `src/screens/Today.tsx`) and a swipe left/right (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row) set the same day offset, so they always agree; desktop arrows beside the Tasks and Schedule switch.
   - The stepper (`dayStepperModel` in `src/lib/dayView.ts`): pills for Today and the shown day ("Tomorrow · Sun", "Yesterday · Fri", else "Mon · Dec 7"; the shown one filled in `--ink`), a › Next day arrow after them and, past tomorrow or before today, a ‹ Previous day arrow just before the shown day's pill; on today and tomorrow there's no ‹ (swipe right for earlier days), and on yesterday no › (Today is the step forward).
   - Today is always one tap away, so there's no Back to today. + Add task sits on the right of the stepper.
+  - Opens on today, or on the day clicked in the desktop week's Tasks row (`initialDay`).
   - Goes back to today when the app is reopened or returns from the background (`src/lib/useDayOffset.ts`, via `useResumeCount`).
   - On another day: + Add task adds a task due that day (on today it forces no date), the row's left swipe is "Next day", and Calendar opens on that day.
   - The brief always stays today's.

@@ -13,6 +13,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On desktop, press N to start a new task from any page.
 - On desktop Tasks, select a task to read and edit it beside the list. It stays open after you save or mark it done, so you can undo a slip there. In a narrower window it opens over the page, as before.
 - Move to today, with Undo, is now on desktop Tasks too.
+- The Calendar week on a computer now shows how many tasks are due each day, with today's late ones in red. Click a day's tasks to open Today on that day.
 
 ### Changed
 - Late now means the same thing everywhere. A task is late when its day has passed, or when it's due today and its time has passed. Today and Tasks show the same late count.
@@ -31,9 +32,10 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - On desktop Tasks, the list now uses the full width. Search, Added by and the Upcoming, Waiting and Completed tabs sit at the top, and Added by shows when it’s hiding tasks.
 - On a computer, the Calendar week now opens around the current time, or near the first event in other weeks, instead of in the middle of the night. It shows 7 AM to 7 PM and adds hours only for events that start earlier or end later. The hours scroll inside the week while the days stay in view.
 - Trips and overnight events in the week are now single bars across the top, with their start and end times.
+- The Calendar week on a computer now uses the full width of the page. The calendar switches are at the top, and clicking an event opens its details in a window instead of a side panel.
+- For a trip or other event over several days, "Same as…" in the Calendar week on a computer now offers events from any of its days, not just one.
 
 ### Fixed
-- A selected event in the week stays readable while the mouse is over it.
 - Search now comes before + on Notes, as it does on the other phone screens.
 - On desktop, each note card is only as tall as its own text. Short notes no longer stretch to match the card beside them, and the next note moves up to fill the space.
 

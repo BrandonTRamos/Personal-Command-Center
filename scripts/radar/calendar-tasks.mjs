@@ -52,13 +52,36 @@ async function desktopCalendar(page, radar) {
   const week = page.getByRole('region', { name: 'Week' })
   await visible(week)
   if (radar) {
-    await visible(heading(week, /Dec 7 – 13/))
+    await visible(heading(page, /Dec 7 – 13/))
     const fri = await week.getByText('Fri', { exact: true }).boundingBox()
     const date = await week.getByText('11', { exact: true }).boundingBox()
     assert.ok(fri.x < date.x && Math.abs(fri.y - date.y) < 10, 'paired weekday and date')
   }
-  const eventRegion = page.getByRole('region', { name: 'Event details' })
   const planning = button(week, /^Sprint planning/)
+  if (radar) {
+    await planning.press('Enter')
+    const opened = dialog(page)
+    await visible(opened.getByText('Sprint planning'))
+    await follow(opened.getByRole('link', { name: 'Join meeting' }), 'https://zoom.us/j/5551234567')
+    await page.keyboard.press('Escape')
+    await visible(planning)
+    assert.equal(await opened.count(), 0)
+    const work = page.getByRole('checkbox', { name: 'Work' })
+    await work.uncheck()
+    assert.equal(await planning.count(), 0)
+    await work.check()
+    await click(week, /^Veterans Day/)
+    await visible(opened.getByText('Public holiday'))
+    await click(opened, 'Close')
+    await click(page, 'Next week')
+    await visible(heading(page, /Dec 14 – 20/))
+    await click(page, 'Previous week')
+    await visible(planning)
+    await click(page, 'Next week')
+    await click(page.getByRole('main'), 'Today')
+    return visible(planning)
+  }
+  const eventRegion = page.getByRole('region', { name: 'Event details' })
   await visible(eventRegion.getByText('Camping trip'))
   await planning.press('Enter')
   await visible(eventRegion.getByText('Sprint planning'))
@@ -476,7 +499,7 @@ async function responsive(open) {
     await visible(button(nav, phone ? /^More/ : 'House'))
     for (const destination of ['Calendar', 'Tasks']) {
       await tab(page, destination)
-      await visible(heading(page, destination))
+      await visible(heading(page, phone ? destination : new RegExp('^' + destination)))
       const main = page.getByRole('main')
       assert.ok(
         await main.evaluate(
@@ -553,7 +576,8 @@ async function details(open, version) {
   await tab(page, 'Calendar')
   const week = page.getByRole('region', { name: 'Week' })
   await click(week, /^Sprint planning/)
-  await visible(page.getByRole('region', { name: 'Event details' }).getByText('Sprint planning'))
+  const event = version === 'baseline' ? page.getByRole('region', { name: 'Event details' }) : dialog(page)
+  await visible(event.getByText('Sprint planning'))
   await shot('week-1216-dark')
   await page.close()
 }
