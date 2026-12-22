@@ -243,8 +243,8 @@ const COMPONENTS = [
   },
   {
     id: 'actions', name: 'GitHub Actions', sub: 'checks · iPhone builds', group: 'outside', col: 3, row: 1,
-    desc: 'Checks every pull request on Linux (ci.yml: Prettier formatting, index size and reference doc line length, Oxlint correctness (accessibility included), suspicious and performance checks with warnings treated as failures, the tests, type checks for the app and the backend, and the functions\' Node.js version), with no secrets and no AWS access; main only takes a pull request that passed. Also builds the iPhone app on GitHub\'s macOS runners (free for a public repo). Every pull request compiles it unsigned, with no secrets. A push to main that deploys, a schedule twice a month and a build started by hand (from main or a t3/* branch) sign it with secrets kept in the iphone-release environment and upload it to TestFlight. A build of main first waits until the live site\'s deployed-commit.txt shows this commit is deployed, then reads production\'s configuration back out of the live app\'s scripts.',
-    files: ['.github/workflows/ci.yml', '.oxlintrc.json', '.github/workflows/iphone.yml', '.github/workflows/iphone-release.yml', '.github/workflows/iphone-web.yml', 'scripts/iphone/'],
+    desc: 'Checks every pull request on Linux (ci.yml runs npm run check, the same command as on a computer: Prettier formatting, index size and reference doc line length, Oxlint correctness (accessibility included), suspicious and performance checks with warnings treated as failures, the tests, type checks for the app and the backend, and the functions\' Node.js version), with no secrets and no AWS access; main only takes a pull request that passed. Also builds the iPhone app on GitHub\'s macOS runners (free for a public repo). Every pull request compiles it unsigned, with no secrets. A push to main that deploys, a schedule twice a month and a build started by hand (from main or a t3/* branch) sign it with secrets kept in the iphone-release environment and upload it to TestFlight. A build of main first waits until the live site\'s deployed-commit.txt shows this commit is deployed, then reads production\'s configuration back out of the live app\'s scripts.',
+    files: ['.github/workflows/ci.yml', 'scripts/check.ts', '.oxlintrc.json', '.github/workflows/iphone.yml', '.github/workflows/iphone-release.yml', '.github/workflows/iphone-web.yml', 'scripts/iphone/'],
   },
   {
     id: 'testflight', name: 'TestFlight', sub: 'Apple · delivers builds', group: 'outside', col: 1, row: 0,
@@ -513,7 +513,7 @@ const FEATURES = [
       '+ in the phone header, or Add task on desktop, adds a task due on the day shown (no date forced on today).',
       'The day resets to today whenever the app returns from the background.',
     ],
-    files: ['src/components/DayStep.tsx', 'src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/lib/useToday.tsx', 'src/lib/useTabMotion.ts', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx', 'src/screens/today.css'],
+    files: ['src/components/DayStep.tsx', 'src/components/DaySwipe.tsx', 'src/lib/dayView.ts', 'src/lib/useDayOffset.ts', 'src/components/useToday.tsx', 'src/lib/useTabMotion.ts', 'src/screens/Today.tsx', 'src/desktop/TodayDesktop.tsx', 'src/screens/today.css'],
   },
   {
     id: 'today-tasks', area: 'Today', name: 'Task checklist & swipe to complete',

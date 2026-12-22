@@ -184,6 +184,16 @@
 
 ## Checks and test configuration
 
+- `npm run check` runs every check a pull request must pass except the browser checks. The `Checks` job runs the same command.
+  - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
+  - `npm run check lint tests` runs only those, plus any they need.
+  - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
+  - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
+  - A pass prints one line. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
+  - On GitHub it prints all the output of every check in the job's log.
+  - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
+  - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
+  - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
@@ -193,12 +203,21 @@
   - Its accessibility rules (`jsx-a11y`) are on, except preferring a tag over a role and no autofocus. `.oxlintrc.json` gives each reason.
   - A warning fails `npm run lint` locally and in CI.
   - Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
+  - Circular imports fail (`import/no-cycle`).
+  - `src/lib` can't import screens, components or the desktop layout.
+    It may import `src/native`, as push and the badge do.
+  - Nothing in `amplify/` can import screens, components, the desktop layout or native code.
+    Both directions are `no-restricted-imports` entries in `.oxlintrc.json`, with the fix in the message.
 - `npx tsx scripts/check-docs.ts` checks documentation limits before merging.
   - `AGENTS.md` must fit within 12,000 UTF-8 bytes, including line endings.
   - The check reports the first line that exceeds the file budget.
   - Each Markdown line under `docs/reference/` must fit within 1,000 Unicode code points, excluding line endings.
   - The check reports every oversized reference line.
 - `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
+- Two ignore files keep specs (`.scratch/`, `docs/superpowers/`) and `docs/mockups/` out of what agents read by default. Change them together.
+  - `.rgignore` is for `rg` searches and also skips the lockfile.
+  - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
+- `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
 - See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
 - Demo setup appears in `.scratch/radar-redesign/evidence/05/README.md`.

@@ -1,0 +1,6 @@
+# Left out of the code graph. Reference docs, the glossary and decision records stay in.
+# Feature specs, their tickets and evidence
+/.scratch/
+/docs/superpowers/
+# Mockups
+/docs/mockups/

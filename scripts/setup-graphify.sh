@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 command -v graphify >/dev/null || { echo "Install graphifyy first" >&2; exit 1; }
+command -v rg >/dev/null || echo "ripgrep (rg) is missing. Install it: searches here use it, and graphify callers skips its text cross-check without it." >&2
 if git config --get core.hooksPath >/dev/null; then
   echo "Custom core.hooksPath configured. Integrate Graphify manually." >&2
   exit 1

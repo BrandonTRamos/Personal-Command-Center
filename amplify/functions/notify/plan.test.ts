@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from '../../../src/data/types'
-import { maintenanceSeed } from '../../../src/lib/maintenance'
+import { maintenanceSeed } from '../../../src/lib/maintenanceSeed'
 import { checkWaiting } from '../../../src/lib/waiting'
 import { bookingPatch } from '../../../src/lib/booking'
 import { settingsForRun } from '../../../src/lib/notificationSettings'

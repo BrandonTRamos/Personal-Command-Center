@@ -1,0 +1,8 @@
+# Skipped by ordinary rg searches. AGENTS.md says how to search them on request.
+# Feature specs, their tickets and evidence
+/.scratch/
+/docs/superpowers/
+# Mockups
+/docs/mockups/
+# Lockfile
+/package-lock.json
