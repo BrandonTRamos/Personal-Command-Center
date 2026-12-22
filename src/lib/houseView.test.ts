@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task, Vendor } from '../data/types'
-import { maintenanceGroups, maintenanceSections, maintenanceSeed, type MaintenanceGroup } from './maintenance'
+import { maintenanceGroups, maintenanceSections, type MaintenanceGroup } from './maintenance'
+import { maintenanceSeed } from './maintenanceSeed'
 import { agendaRow, futureAgenda, maintenanceFilterChips, historyMonths, rowCallVendor } from './houseView'
 
 const today = '2026-11-08'

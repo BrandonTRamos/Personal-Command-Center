@@ -1,6 +1,6 @@
 # Today
 
-- Both layouts use `src/lib/useToday.tsx` for the selected day, task actions, undo, and the event and task notes sheets.
+- Both layouts use `src/components/useToday.tsx` for the selected day, task actions, undo, and the event and task notes sheets.
   - Each keeps its own event display rules.
 - The phone header lives in `src/screens/Today.tsx`: the title and one line, such as "Fri, Dec 11 · 3 tasks due · 2 late", with Search and + on the right.
   - The late count is a button to Tasks (44px target, `.today-late`) and hides at zero.
