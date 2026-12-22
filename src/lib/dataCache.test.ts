@@ -38,6 +38,19 @@ describe('saved copies of Today data', () => {
     expect(cache.readCached<Row>('tasks')).toEqual([task])
   })
 
+  it('tells listeners which list was saved, once it can be read back', () => {
+    const seen: unknown[] = []
+    const stop = cache.onDataSaved((part) => seen.push([part, cache.readCached(part)]))
+    cache.writeCached('orders', [task], cache.dataSession())
+    expect(seen).toEqual([])
+    vi.advanceTimersByTime(500)
+    expect(seen).toEqual([['orders', [task]]])
+    stop()
+    cache.writeCached('orders', [], cache.dataSession())
+    cache.flushDataCache()
+    expect(seen).toHaveLength(1)
+  })
+
   it('saves an empty list as a real answer', () => {
     cache.writeCached('events', [], cache.dataSession())
     cache.flushDataCache()

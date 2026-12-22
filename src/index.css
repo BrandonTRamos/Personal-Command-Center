@@ -1205,11 +1205,6 @@ button.more-util-row:focus-visible {
   font-size: 12px;
   font-weight: 700;
 }
-.sync-now[data-compact] .sync-now-pill {
-  width: 30px;
-  padding: 0;
-  justify-content: center;
-}
 .sync-now:disabled {
   opacity: 1;
   color: var(--text-2);

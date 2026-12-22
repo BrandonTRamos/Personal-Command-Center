@@ -33,6 +33,7 @@
 - `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.
+- `node scripts/radar/rail.mjs` (and with `BROWSER=webkit`) checks the desktop rail from 900 to 1440px in Light and Dark: names, counts and dots, their contrast, a short window, and every page fitting beside it.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
 - `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
 - `node scripts/radar/task-details.mjs` (and with `BROWSER=webkit`) checks desktop Tasks' rows, row buttons, Move to today and the details beside the list or as a sheet, by mouse and keyboard, at 1000 and 1440px in Light and Dark, plus a 1200px screen without hover.
@@ -81,6 +82,7 @@
 
 ### More and global search
 
+- `src/lib/railCounts.test.ts` checks the desktop rail's counts against the pages' own rules.
 - `src/lib/moreHub.test.ts` checks tile fallbacks and `pushRowLabel`.
   See `src/lib/events.test.ts` for `syncRowLabel`.
   The Net worth tile hides amounts.
