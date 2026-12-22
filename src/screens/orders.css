@@ -193,6 +193,13 @@
   height: 6px;
 }
 .parcel-art {
+  /* The same in both themes. */
+  --parcel: #384f64;
+  --parcel-bg: #e5edf4;
+  --parcel-shelf-bg: #f3e7d9;
+  --parcel-shoe-bg: #e0efe3;
+  --parcel-coffee-bg: #f3e1cf;
+  --parcel-phone-bg: #e3e8ff;
   flex: none;
   display: grid;
   place-items: center;

@@ -73,51 +73,6 @@
   --status-arrived: #2e9c6a;
   --status-closed: #8b8b84;
   --status-tint: 13%;
-  /* The same in both themes, from here to the end of the block. */
-  /* The rail's mark. */
-  --mark-tile: #103e33;
-  --mark-line: #84e7b9;
-  --mark-beam: #ffffff;
-  /* More's tiles. */
-  --hub-notes: #a1680b;
-  --hub-notes-bg: #fcf0d4;
-  --hub-house: #564cb7;
-  --hub-house-bg: #ebebfd;
-  --hub-orders: #bb5327;
-  --hub-orders-bg: #fcebe1;
-  --hub-net-worth: #16684c;
-  --hub-net-worth-bg: #d9efe6;
-  --hub-aws: #32589d;
-  --hub-aws-bg: #dfeafd;
-  /* Events on the desktop week. */
-  --event-work: #284a88;
-  --event-work-bg: #dce9fc;
-  --event-family: #125940;
-  --event-family-bg: #ccebdd;
-  --event-personal: #534087;
-  --event-personal-bg: #ebe4fb;
-  /* The square behind an order's picture. */
-  --parcel: #384f64;
-  --parcel-bg: #e5edf4;
-  --parcel-shelf-bg: #f3e7d9;
-  --parcel-shoe-bg: #e0efe3;
-  --parcel-coffee-bg: #f3e1cf;
-  --parcel-phone-bg: #e3e8ff;
-  /* Briefing covers. */
-  --cover-news-bg: #d4e7fa;
-  --cover-news-globe: #3d6a9f;
-  --cover-news-dot: #ef775b;
-  --cover-film-bg: #ffc478;
-  --cover-film-reel: #313544;
-  --cover-film-hub: #ffce93;
-  --cover-personal-bg: #cde9db;
-  --cover-personal-line: #256b58;
-  --cover-social-bg: #e4dafa;
-  --cover-social-back: #9784cf;
-  --cover-social-front: #483774;
-  --cover-social-dots: #ece5ff;
-  --queue-check: #81929f;
-  --segment-shadow: 0 1px 4px #0c242812;
   color-scheme: light;
 }
 
@@ -374,6 +329,17 @@ h2 {
   margin-bottom: 15px;
 }
 .more-tile-ico {
+  /* The same in both themes. */
+  --hub-notes: #a1680b;
+  --hub-notes-bg: #fcf0d4;
+  --hub-house: #564cb7;
+  --hub-house-bg: #ebebfd;
+  --hub-orders: #bb5327;
+  --hub-orders-bg: #fcebe1;
+  --hub-net-worth: #16684c;
+  --hub-net-worth-bg: #d9efe6;
+  --hub-aws: #32589d;
+  --hub-aws-bg: #dfeafd;
   display: grid;
   place-items: center;
   flex: none;
@@ -2091,6 +2057,21 @@ textarea.field {
   font-size: 14px;
   font-weight: 740;
   margin-top: 11px;
+}
+.bf-cover {
+  /* The same in both themes. */
+  --cover-news-bg: #d4e7fa;
+  --cover-news-globe: #3d6a9f;
+  --cover-news-dot: #ef775b;
+  --cover-film-bg: #ffc478;
+  --cover-film-reel: #313544;
+  --cover-film-hub: #ffce93;
+  --cover-personal-bg: #cde9db;
+  --cover-personal-line: #256b58;
+  --cover-social-bg: #e4dafa;
+  --cover-social-back: #9784cf;
+  --cover-social-front: #483774;
+  --cover-social-dots: #ece5ff;
 }
 .bf-latest {
   width: 100%;

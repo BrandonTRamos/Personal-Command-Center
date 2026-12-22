@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
-import { saveFailure } from '../browser-failure.mjs'
+import { saveFailure, saveFailures } from '../browser-failure.mjs'
 
 export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
 export const clock = '2026-12-11T09:41:00-05:00'
@@ -152,12 +152,12 @@ export async function withDemo(version, run) {
     }
     try {
       await run(open)
+      assert.deepEqual(errors, [], 'The app must run without errors or outside requests')
     } catch (error) {
       if (errors.length) console.error('Errors in the app:', errors)
-      for (const context of browser.contexts()) for (const page of context.pages()) await saveFailure(page)
+      await saveFailures(browser)
       throw error
     }
-    assert.deepEqual(errors, [], 'The app must run without errors or outside requests')
   } finally {
     await browser?.close()
     await server?.close()

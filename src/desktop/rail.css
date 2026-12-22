@@ -31,6 +31,10 @@
 }
 
 .rail-mark {
+  /* The same in both themes. */
+  --mark-tile: #103e33;
+  --mark-line: #84e7b9;
+  --mark-beam: #ffffff;
   position: relative;
   width: 40px;
   height: 40px;

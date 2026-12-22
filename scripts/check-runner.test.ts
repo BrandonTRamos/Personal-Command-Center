@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { packagesOutOfDate, runChecks, selectChecks, type Check } from './check-runner.ts'
+import { packagesOutOfDate, parseInstalled, runChecks, selectChecks, type Check } from './check-runner.ts'
 
 let folder: string
 beforeEach(() => void (folder = mkdtempSync(join(tmpdir(), 'check-runner-'))))
@@ -149,4 +149,17 @@ describe('packagesOutOfDate', () => {
     const extra = { 'node_modules/react': { version: '19.3.1' }, 'node_modules/old': { version: '1.0.0' } }
     expect(packagesOutOfDate(lock, { packages: extra })).toBe(true)
   })
+})
+
+describe('parseInstalled', () => {
+  it('reads npm’s record of what is installed', () => {
+    const record = { packages: { 'node_modules/react': { version: '19.3.1' } } }
+    expect(parseInstalled(JSON.stringify(record))).toEqual(record)
+  })
+  it.each(['', '{"packages": {', 'null', '{}', '{"packages": null}'])(
+    'counts a damaged record (%j) as nothing',
+    (text) => {
+      expect(parseInstalled(text)).toBeUndefined()
+    },
+  )
 })

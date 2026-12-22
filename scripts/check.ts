@@ -4,8 +4,8 @@
 // To add a check, add a line to CHECKS. How they run and what they print: check-runner.ts.
 // Node runs this file itself, with no packages, so it can say when they aren't installed.
 import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { packagesOutOfDate, runChecks, selectChecks, type Check, type Lockfile } from './check-runner.ts'
+import { join } from 'node:path'
+import { packagesOutOfDate, parseInstalled, root, runNamedChecks, type Check, type Lockfile } from './check-runner.ts'
 
 // The slowest come first, so they don't start last and hold up the end.
 const CHECKS: Check[] = [
@@ -25,34 +25,9 @@ const CHECKS: Check[] = [
 /** Several agents share Brandon's computer, and the tests alone use half its cores. */
 const LIMIT = 3
 
-process.chdir(resolve(import.meta.dirname, '..'))
-
-const readLockfile = (path: string): Lockfile => JSON.parse(readFileSync(path, 'utf8'))
-
-function stop(message: string): never {
-  console.error(message)
-  process.exit(2)
-}
-
-function select(): Check[] {
-  try {
-    return selectChecks(CHECKS, process.argv.slice(2))
-  } catch (error) {
-    return stop((error as Error).message)
-  }
-}
-
-const checks = select()
-// Written by npm at the end of each install.
-const installed = 'node_modules/.package-lock.json'
-if (packagesOutOfDate(readLockfile('package-lock.json'), existsSync(installed) ? readLockfile(installed) : undefined))
-  stop('The installed packages are missing or don’t match package-lock.json. Run: npm ci')
-
-const passed = await runChecks(checks, {
-  limit: LIMIT,
-  // The logs are gone when the job ends, so there all the output goes in the job's own log.
-  full: process.env.GITHUB_ACTIONS === 'true',
-  logs: join(process.cwd(), 'node_modules/.cache/checks'),
-  print: (text) => console.log(text),
-})
-if (!passed) process.exitCode = 1
+const installed = join(root, 'node_modules/.package-lock.json') // Written by npm at the end of each install.
+const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lockfile
+if (packagesOutOfDate(lock, existsSync(installed) ? parseInstalled(readFileSync(installed, 'utf8')) : undefined)) {
+  console.error('The installed packages are missing or don’t match package-lock.json. Run: npm ci')
+  process.exitCode = 2
+} else await runNamedChecks(CHECKS, LIMIT)

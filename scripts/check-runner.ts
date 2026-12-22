@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 export interface Check {
   name: string
@@ -93,7 +93,7 @@ export async function runChecks(checks: Check[], { limit, full, logs, print }: O
       running.set(check.name, runOne(check))
     }
     if (!running.size) throw new Error(`These checks wait for each other: ${[...unfinished].join(', ')}`)
-    // oxlint-disable-next-line no-await-in-loop -- each finished check makes room for the next
+    // Each finished check makes room for the next.
     await Promise.race(running.values())
   }
 
@@ -103,8 +103,38 @@ export async function runChecks(checks: Check[], { limit, full, logs, print }: O
   return !names.length
 }
 
+export const root = dirname(import.meta.dirname)
+
+/** Runs the checks named on the command line, or all of them. Exits with 1 when one fails and 2 when none could run. */
+export async function runNamedChecks(checks: Check[], limit: number): Promise<void> {
+  process.chdir(root)
+  try {
+    const passed = await runChecks(selectChecks(checks, process.argv.slice(2)), {
+      limit,
+      // The logs are gone when the job ends, so there all the output goes in the job's own log.
+      full: process.env.GITHUB_ACTIONS === 'true',
+      logs: join(root, 'node_modules/.cache/checks'),
+      print: (text) => console.log(text),
+    })
+    if (!passed) process.exitCode = 1
+  } catch (error) {
+    console.error((error as Error).message)
+    process.exitCode = 2
+  }
+}
+
 export interface Lockfile {
   packages: Record<string, { version?: string; optional?: boolean; inBundle?: boolean }>
+}
+
+/** npm's record of the installed packages, or undefined when it is damaged, as after an install cut short. */
+export function parseInstalled(text: string): Lockfile | undefined {
+  try {
+    const record = JSON.parse(text) as Lockfile | null
+    return record?.packages ? record : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Whether the installed packages (npm's own record of them) differ from the lockfile. */

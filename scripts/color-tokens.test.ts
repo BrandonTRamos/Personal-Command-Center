@@ -43,3 +43,33 @@ test('leaves alone what only looks like a color', () => {
   expect(fixedColors('src/A.tsx', '// See #123\nconst a = <p>Tom&#8217;s</p>\nconst b = `url(#abc)`')).toEqual([])
   expect(fixedColors('src/a.css', '#add .a,\n#fed {\n  margin: 0;\n}')).toEqual([])
 })
+
+test('an id in a selector is not a color, whatever comes before it', () => {
+  expect(fixedColors('src/a.css', '.a:hover #abc,\n:is(#abcd) {\n  margin: 0;\n}')).toEqual([])
+  expect(fixedColors('src/a.css', '.a {\n  margin: 0;\n  &:hover #abc {\n    margin: 0;\n  }\n}')).toEqual([])
+  expect(fixedColors('src/a.css', '.a:hover #abc {\n  color: #fff\n}')).toEqual([expect.stringMatching(/:2 .*#fff/)])
+})
+
+test('a string or an address in a stylesheet hides no color after it', () => {
+  for (const image of [`url("data:image/svg+xml;utf8,<svg/>")`, 'url(data:image/png;base64,AA/*A)', `'{/*'`])
+    expect(fixedColors('src/a.css', `.a {\n  background: ${image}, #fff;\n}\n/* end */`)).toEqual([
+      expect.stringMatching(/^src\/a\.css:2 .*#fff/),
+    ])
+})
+
+test('what only looks like a comment in a component hides no color after it', () => {
+  for (const code of [
+    String.raw`const c = [/https?:\/\//, '#fff']`,
+    `const c = ['/*', '#fff', '*/']`,
+    `const c = ['a//b', '#fff']`,
+    'const c = [`${a}//`, "#fff"]',
+    `const c = <p title="#fff">a // b</p>`,
+    `const c = <p>it's // <b title="#fff" /></p>`,
+  ])
+    expect(fixedColors('src/A.tsx', code), code).toEqual([expect.stringMatching(/^src\/A\.tsx:1 .*#fff/)])
+})
+
+test('a color in a component’s comment is not a fixed color, wherever the comment is', () => {
+  const code = 'f(a /* #fff */, b) // #fff\n// #fff\nconst c = <p /* #fff */>{/* #fff */}</p>\n// #fff'
+  expect(fixedColors('src/A.tsx', code)).toEqual([])
+})

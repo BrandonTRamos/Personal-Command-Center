@@ -32,7 +32,8 @@ for (const source of process.argv.length > 2 ? process.argv.slice(2) : ['prototy
             } else {
               await capture('opened')
               for (const title of ['EC2 instances', 'Apps', 'Costs']) await section(page, title)
-              await page.getByRole('list', { name: 'Cost per day' }).waitFor()
+              // By label: the chart is a list in the baseline and a group now.
+              await page.getByLabel('Cost per day', { exact: true }).waitFor()
               if (width < 900) {
                 await page.getByRole('heading', { name: 'Costs' }).evaluate((el) => el.scrollIntoView())
                 await capture('costs')

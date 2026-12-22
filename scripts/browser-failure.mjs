@@ -17,3 +17,8 @@ export async function saveFailure(page) {
     console.error(`No screenshot: ${error.message}`)
   }
 }
+
+/** Every page still open. */
+export async function saveFailures(browser) {
+  for (const context of browser.contexts()) for (const page of context.pages()) await saveFailure(page)
+}

@@ -90,3 +90,20 @@ test('a branch that changes the app without the changelog is told what to add', 
 test('with no base to compare with, the changelog rule says it was skipped', () => {
   expect(changelogRule(undefined)).toEqual({ errors: [], skipped: expect.stringMatching(/^Skipped: .*git fetch/) })
 })
+
+test('a missing file is found inside quotes, brackets and options too', () => {
+  const text =
+    '`node "scripts/gone.mjs"`\n`foo(src/lib/gone.ts)`\n`run --file=src/lib/gone.ts, now`\n`import \'./src/gone.ts\'`'
+  expect(missingPaths({ 'one.md': text }, files)).toEqual([
+    expect.stringMatching(/^one\.md:1 names scripts\/gone\.mjs,/),
+    expect.stringMatching(/^one\.md:2 names src\/lib\/gone\.ts,/),
+    expect.stringMatching(/^one\.md:3 names src\/lib\/gone\.ts,/),
+    expect.stringMatching(/^one\.md:4 names src\/gone\.ts,/),
+  ])
+})
+
+test('a doc may point to a line, a range of lines or a heading in a file', () => {
+  const places = ['src/lib/tasks.ts:10-20', 'src/lib/tasks.ts:10:4', 'AGENTS.md#stack', 'src/lib/tasks.ts#L10-L20']
+  expect(missingPaths({ 'one.md': places.map((place) => `\`${place}\``).join(' ') }, files)).toEqual([])
+  expect(missingPaths({ 'one.md': '`src/lib/gone.ts:10-20` `gone.md#top`' }, files)).toHaveLength(2)
+})
