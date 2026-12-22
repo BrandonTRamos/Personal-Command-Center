@@ -30,7 +30,13 @@ test('a CRLF split by the byte limit still belongs to the preceding line', () =>
   expect(docViolations('x'.repeat(11999) + '\r\n', {})).toEqual([expect.stringMatching(/^AGENTS\.md:1 /)])
 })
 
-const files = ['AGENTS.md', 'amplify.yml', 'amplify/functions/notify/plan.ts', 'src/lib/tasks.ts', 'scripts/new-agent-key.sh']
+const files = [
+  'AGENTS.md',
+  'amplify.yml',
+  'amplify/functions/notify/plan.ts',
+  'src/lib/tasks.ts',
+  'scripts/new-agent-key.sh',
+]
 
 test('a doc may name files by full path, by the end of the path or in a command, and folders', () => {
   const text = [
@@ -42,7 +48,8 @@ test('a doc may name files by full path, by the end of the path or in a command,
 })
 
 test('a doc that names a missing file or folder is reported with its line and the fix', () => {
-  const text = 'Rules: `src/lib/gone.ts`\n`src/old/` and `notify/gone.ts`\r\n`npx tsx scripts/gone.sh now`, `lib/task.ts`'
+  const text =
+    'Rules: `src/lib/gone.ts`\n`src/old/` and `notify/gone.ts`\r\n`npx tsx scripts/gone.sh now`, `lib/task.ts`'
   expect(missingPaths({ 'one.md': text }, files)).toEqual([
     expect.stringMatching(/^one\.md:1 .*src\/lib\/gone\.ts.*Correct the path/),
     expect.stringMatching(/^one\.md:2 .*src\/old\//),
