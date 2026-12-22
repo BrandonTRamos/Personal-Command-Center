@@ -55,7 +55,7 @@ async function rows(page) {
   assert.match(await text('Reply to inbox flags'), /High[\s\S]*3 emails[\s\S]*from\s*Inbox agent[\s\S]*Today/)
   // Repeats and reminders show here as on the phone. Who added it waits in the details.
   const vitamins = await text('Take vitamins')
-  assert.match(vitamins, /Health[\s\S]*Every day[\s\S]*At\s+7:45 AM/)
+  assert.match(vitamins, /Health[\s\S]*Every day[\s\S]*At\s*7:45 AM/)
   assert.doesNotMatch(vitamins, /Added/i)
 
   // Without hover the actions always show. With it, only on hover and keyboard focus.

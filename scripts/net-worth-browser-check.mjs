@@ -37,9 +37,10 @@ const nowForTest = () => (fixedTime ? new Date(fixedTime) : new Date())
 const jobs = []
 async function newPage(context) {
   const page = await context.newPage()
+  // Pages must not slide in while the check compares where things are.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   if (fixedTime) {
     page.setDefaultTimeout(90000)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.clock.setFixedTime(nowForTest())
     await page.route(/^https?:/, (route) => {
       if (route.request().url().startsWith(base)) return route.continue()
