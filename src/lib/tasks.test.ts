@@ -18,6 +18,7 @@ import {
   matchesTaskFilter,
   movableOverdueTasks,
   restorableRescued,
+  rowDue,
   sameTaskFilter,
   taskFilterChips,
   nextOf,
@@ -364,6 +365,21 @@ describe('due times', () => {
     expect(dueLabel(task({ due: '2026-10-22', dueTime: '17:30' }), now)).toBe('Today · 5:30 PM')
     expect(taskMeta(task({ due: '2026-10-23', dueTime: '09:00' }), now)).toBe('Fri, Oct 23 · 9 AM')
     expect(taskMeta(task({ note: '3 emails', due: '2026-10-23', dueTime: '09:00' }), now)).toBe('3 emails · 9 AM')
+  })
+
+  it('puts the time at the right of a row, and the day when no heading or note says it', () => {
+    const due = (o: Partial<Task>) => rowDue(task(o), now)
+    expect(due({ due: '2026-10-22', dueTime: '18:00' })).toEqual({ heard: 'Thu, Oct 22', shown: '6 PM' })
+    expect(due({ due: '2026-10-23' })).toEqual({ heard: 'Fri, Oct 23', shown: '' })
+    expect(due({ due: '2026-10-26', dueTime: '09:00' })).toEqual({ heard: '', shown: 'Mon, Oct 26 · 9 AM' })
+    expect(due({ note: 'Tonight', due: '2026-10-22', dueTime: '18:00' })).toEqual({ heard: '', shown: '6 PM' })
+  })
+
+  it('puts nothing at the right without a due date, or when a note stands for the day', () => {
+    expect(rowDue(task({}), now)).toBeNull()
+    expect(rowDue(task({ note: '3 emails', due: '2026-10-22' }), now)).toBeNull()
+    expect(rowDue(task({ due: '2026-10-22', dueTime: '18:00', done: true }), now)).toBeNull()
+    expect(rowDue(task({ due: '2026-10-22', waitingSince: '2026-10-01' }), now)).toBeNull()
   })
 
   it('puts timed tasks first on a day, earliest first', () => {

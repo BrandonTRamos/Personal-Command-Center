@@ -431,6 +431,8 @@ textarea.note-field {
 }
 .note-mini-title {
   -webkit-line-clamp: 2;
+  /* Tall enough for the tails of the last line, which this box would cut off. */
+  line-height: 1.25;
 }
 .note-mini-text {
   -webkit-line-clamp: 3;

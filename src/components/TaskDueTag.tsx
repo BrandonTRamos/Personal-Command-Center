@@ -1,7 +1,7 @@
 import type { Task } from '../data/types'
 import { timeLabel } from '../lib/taskTime'
 import { followUpLabel, isWaiting } from '../lib/waiting'
-import { isOverdue, lateDue, lateLabel, taskMeta } from '../lib/tasks'
+import { isOverdue, lateDue, lateLabel, rowDue } from '../lib/tasks'
 
 type Props = { task: Task; now: Date; onOpen: () => void }
 
@@ -21,13 +21,17 @@ export function LateText({ task, now }: { task: Task; now: Date }) {
   )
 }
 
-/** How late a task is, in red words at the right of its row, or its date. Agent notes never replace the date in it. */
+/** How late a task is, in red words at the right of its row, or when it's due. */
 export function TaskDueTag({ task, now, onOpen }: Props) {
   const late = isOverdue(task, now)
+  const due = late ? null : rowDue(task, now)
+  if (!late && !due) return null
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Extra tap area for the row. RowOpen beside it opens the same task from the keyboard.
     <span className="row-due" data-overdue={late} onClick={onOpen}>
-      {late ? <LateText task={task} now={now} /> : taskMeta({ ...task, note: undefined }, now)}
+      {late && <LateText task={task} now={now} />}
+      {due?.heard && <span className="sr-only">{due.shown ? `${due.heard} · ` : due.heard}</span>}
+      {due?.shown}
     </span>
   )
 }

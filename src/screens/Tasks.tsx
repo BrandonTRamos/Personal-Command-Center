@@ -20,7 +20,6 @@ import { RECENT_DONE_DAYS } from '../lib/taskFeed'
 import {
   taskList,
   type TaskTab,
-  isOverdue,
   matchesTaskFilter,
   oneDayLater,
   sameTaskFilter,
@@ -32,8 +31,8 @@ import { isWaiting } from '../lib/waiting'
 import { SearchButton } from '../components/SearchButton'
 import './tasks.css'
 
-/** A late task always shows how late it is. Otherwise an agent's note takes the date's place. */
-const showsDue = (t: Task, now: Date) => !t.done && !isWaiting(t) && !!t.due && (!t.note || isOverdue(t, now))
+/** An open task's due date stands at the right of its row. The others say theirs, or that there is none, in the details. */
+const dueAtRight = (t: Task) => !t.done && !isWaiting(t) && !!t.due
 
 type Props = {
   tasks: Task[]
@@ -178,9 +177,9 @@ export function Tasks({
                     <span className={t.done ? 'row-title done-text' : 'row-title'}>
                       <Linkify text={t.title} />
                     </span>
-                    <TaskRowDetails task={t} now={now} text={showsDue(t, now) ? t.note : taskMeta(t, now)} notesMark />
+                    <TaskRowDetails task={t} now={now} text={dueAtRight(t) ? t.note : taskMeta(t, now)} notesMark />
                   </RowOpen>
-                  {showsDue(t, now) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
+                  {dueAtRight(t) && <TaskDueTag task={t} now={now} onOpen={() => onOpen(t.id)} />}
                   {!t.done && <FollowUpDate task={t} now={now} onOpen={() => onOpen(t.id)} />}
                 </SwipeRow>
               )}

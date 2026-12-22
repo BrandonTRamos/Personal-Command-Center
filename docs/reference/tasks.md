@@ -91,7 +91,7 @@
   Moves clear `sortOrder` permanently.
 - Due time and reminder: with a due date a task can have a time ("HH:MM", app timezone); with a time, a push reminder either some minutes/hours before (0 = at the time, up to the day before) or at a set time on the due date (`src/components/DueTimeFields.tsx`; rules and labels in `src/lib/taskTime.ts`, shared with the MCP tool and the notify function: no time without a date, no reminder without a time).
 - Timed tasks sort first on their day; one due today whose time has passed is late and moves to the Late group.
-- Rows show the time (Today: on the right) and a bell with the reminder's words
+- Rows show the time on the right and a bell with the reminder's words
 
 ### Adding tasks and notes
 
@@ -119,9 +119,9 @@
 
 ### Rows and reordering
 
-- What's at the right of a phone row: `showsDue` in `src/screens/Tasks.tsx`.
+- What's at the right of a phone row: `TaskDueTag` in `src/components/TaskDueTag.tsx`.
   - a late task always says how late it is, in red words;
-  - otherwise a task with an agent's note shows the note in the details instead of its date;
+  - an open task that isn't late shows when it's due (`rowDue` in `src/lib/tasks.ts`): only the time under Today and Tomorrow, where the day is read out but not drawn, and the day and time further ahead. An agent's note stands for the day, so then only the time shows;
   - a waiting task shows when to follow up (`FollowUpDate` in `src/components/TaskDueTag.tsx`).
 - Phone rows have no buttons.
   Tap opens the task sheet, which must support completion without swiping.

@@ -864,7 +864,8 @@ button.more-util-row:focus-visible {
   color: var(--text-2);
   font-size: var(--size-detail);
   font-weight: var(--weight-text);
-  line-height: 20px;
+  /* 20px, growing with larger text: the overflow that shortens it would cut off the letters' tails. */
+  line-height: calc(20 / 14);
   white-space: nowrap;
 }
 .row-details:empty {

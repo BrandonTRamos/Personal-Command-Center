@@ -8,6 +8,8 @@ const CHECKS: Check[] = [
   { name: 'today', run: 'node scripts/radar/today.mjs short' },
   // Only the current app: the comparison with the old one needs its commit and twice the time.
   { name: 'tasks', run: "node scripts/radar/calendar-tasks.mjs 'Tasks$'" },
+  // Every page in Light and Dark, on the phone and the computer. It takes under a minute, so none of it is left out.
+  { name: 'shared-look', run: 'node scripts/radar/shared-rules.mjs' },
   { name: 'briefing-security', run: 'npm run --silent test:browser' },
 ]
 

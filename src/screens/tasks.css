@@ -57,6 +57,9 @@
   padding-inline: 16px;
   gap: 12px;
 }
+.task-panel .task-row > .row-open {
+  gap: 0;
+}
 .task-panel .row-title {
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;

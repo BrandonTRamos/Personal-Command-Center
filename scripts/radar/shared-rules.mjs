@@ -8,6 +8,7 @@ import {
   chosen,
   contrastProblems,
   controls,
+  cutProblems,
   detailProblems,
   headerProblems,
   sidewaysProblems,
@@ -38,6 +39,10 @@ async function openPage(page, name, phone) {
     if (await start.isVisible()) await start.click()
   }
 }
+
+/** With text 25% larger, nothing scrolls sideways and no letter is cut off. */
+const largerText = (page, root) =>
+  withLargerText(page, async () => [...(await sidewaysProblems(page, root)), ...(await cutProblems(page, root))])
 
 async function setTheme(page, theme) {
   await page.emulateMedia({ colorScheme: theme })
@@ -71,7 +76,7 @@ async function checkSheets(open, width) {
       }
     }
     await setTheme(page, 'light')
-    add('with larger text', await withLargerText(page, () => sidewaysProblems(page, root)))
+    add('with larger text', await largerText(page, root))
     await page.keyboard.press('Escape')
   }
   await sheet('Task details', async () => {
@@ -124,7 +129,7 @@ async function checkPages(open, phone, names) {
       await page.setViewportSize({ width: size, height: 844 })
       add(`${size}px`, await sidewaysProblems(page))
       if (phone) await checkHeader(page, (where, found) => add(`${size}px ${where}`, found))
-      add(`${size}px with larger text`, await withLargerText(page, () => sidewaysProblems(page)))
+      add(`${size}px with larger text`, await largerText(page))
     }
     await page.setViewportSize({ width, height: 844 })
   }

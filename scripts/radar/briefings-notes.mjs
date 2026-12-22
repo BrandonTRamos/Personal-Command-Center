@@ -88,11 +88,11 @@ async function library(open, news, width, theme) {
     assert.ok((await reader.boundingBox()).x > (await feed.boundingBox()).x)
     assert.equal(await button(feed, /Morning edition/).count(), 1)
   }
-  const lastVisible = button(page, phone ? /Afternoon headlines/ : /The morning commute/)
+  const lastVisible = button(page, phone ? /Around the neighborhood/ : /The morning commute/)
   const row = await lastVisible.boundingBox()
   const feed = await page.getByRole('navigation', { name: phone ? 'Main' : 'Briefings' }).boundingBox()
   assert.ok(feed.y + feed.height <= 844, 'feed fits the viewport')
-  assert.ok(row.y + row.height <= (phone ? feed.y : feed.y + feed.height), 'five phone or seven desktop entries')
+  assert.ok(row.y + row.height <= (phone ? feed.y : feed.y + feed.height), 'four phone or seven desktop entries')
   await page.screenshot({ path: output + '/briefings-' + width + '-' + theme + '-current.png' })
   await page.close()
 }
@@ -125,7 +125,15 @@ async function board(open, records, width, theme) {
   await visit(page, 'Notes')
   const cards = page.getByRole('article')
   const filters = page.getByRole('group', { name: 'Filter notes' })
-  assert.equal((await filters.boundingBox()).width, width >= 900 ? 520 : width - 36)
+  const strip = await filters.boundingBox()
+  if (width < 900) assert.deepEqual([strip.x, strip.width], [0, width], 'the phone strip scrolls edge to edge')
+  assert.ok(
+    await filters.evaluate((el) => {
+      const last = el.lastElementChild.getBoundingClientRect()
+      return last.right <= Math.min(innerWidth, el.getBoundingClientRect().right)
+    }),
+    'every filter is in view',
+  )
   await cards.last().waitFor()
   assert.deepEqual(
     await cards.evaluateAll((nodes) => nodes.map((el) => el.getAttribute('aria-label'))),

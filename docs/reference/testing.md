@@ -24,6 +24,7 @@
 - `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
   - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first two tasks in Light and Dark, and the desktop layout at 1440px in Light.
   - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px, including that Late, Today and Tomorrow clear the phone's tab bar. `CURRENT=1` skips the comparison with the old app.
+  - `shared-look`: `node scripts/radar/shared-rules.mjs`, the look every page shares, on every page in Light and Dark, on the phone and desktop (details below).
   - `briefing-security`: `npm run test:browser`.
 - `npm run check:browser tasks` runs only that one. It needs Chromium once: `npx playwright install chromium`.
 - `scripts/check-browser.ts` lists them, and they run and print as `npm run check` does (`scripts/check-runner.ts`).
@@ -52,12 +53,12 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, group names above their cards with only Late in red, Move to today and the contrast of High and Late, on phone and desktop in Light and Dark.
-- `node scripts/radar/shared-rules.mjs` (and with `BROWSER=webkit`) checks the look every page shares, on all ten phone pages and nine desktop pages, in about 30 seconds.
+- `node scripts/radar/shared-rules.mjs` (and with `BROWSER=webkit`) checks the look every page shares, on all ten phone pages and nine desktop pages, in about 30 seconds. Pull requests run it in Chromium, so run WebKit by hand.
   On the phone that includes where each title starts, with and without a safe area (Chromium only), one-line titles, and 44px header buttons and Back.
   - It checks text sizes, weights, letter spacing and capitals, 4.5:1 contrast in Light and Dark, and one fill that isn't green for chosen views, chips and days.
   - Every switch looks the same, and so does every filter chip, each at least 44px to press. Row details are 14px words on one baseline without pills. Settings and a task's details are checked too.
-  - Nothing may scroll sideways at 375, 390, 900 and 1440px, also with text 25% larger.
-  - The rules are in `scripts/radar/page-rules.mjs` and work on any page or open sheet. It isn't required on pull requests yet.
+  - Nothing may scroll sideways at 375, 390, 900 and 1440px, also with text 25% larger. No letter may be cut off by its box with larger text.
+  - The rules are in `scripts/radar/page-rules.mjs` and work on any page or open sheet.
 - `node scripts/radar/rail.mjs` (and with `BROWSER=webkit`) checks the desktop rail from 900 to 1440px in Light and Dark: names, counts and dots, their contrast, a short window, and every page fitting beside it.
 - `node scripts/radar/task-reorder.mjs` (and with `BROWSER=webkit`) checks phone touch drag-to-reorder on Today's task card and the Tasks tab in Light and Dark, covering upward/downward moves, first/last slots, unequal row heights, group boundaries, swipe gestures, filter guards and auto-scroll.
 - `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.

@@ -132,7 +132,7 @@
   color: var(--text);
   font-size: var(--size-row);
   font-weight: var(--weight-strong);
-  line-height: 22px;
+  line-height: calc(22 / 16);
 }
 button.upnext:hover .upnext-title {
   text-decoration: underline;
@@ -878,13 +878,18 @@ button.upnext:hover .upnext-title {
 
 .today .home-tasks {
   padding-top: 0;
+  overflow: hidden;
+}
+/* Rows reach the card's edges, and its corners clip them, as on Tasks. */
+.today .home-tasks .home-list {
+  margin-inline: -16px;
 }
 .today .home-tasks .row-open {
   overflow-wrap: anywhere;
 }
 .today .home-tasks .row {
   gap: 8px;
-  padding-block: 6px;
+  padding: 6px 16px;
 }
 .today-queue .today-tools .icon-ghost {
   width: 44px;
