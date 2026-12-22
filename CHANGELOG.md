@@ -11,6 +11,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The app no longer keeps a second copy of your lists in memory after the live ones load.
 - Briefing previews and late-task checks are worked out faster, with the same results.
 - One command now runs every check a change must pass, several at a time, and shows only what failed. Pull requests run the same command, so a pass on the computer means a pass there too.
+- The checks before a change ships now catch more slips: code that forgets to give back a result in some cases, and unused leftovers in the backend.
 
 ## 2026-12-21
 

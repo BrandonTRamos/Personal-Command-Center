@@ -8,7 +8,8 @@ import { packagesOutOfDate, runChecks, selectChecks, type Check, type Lockfile }
 
 // The slowest come first, so they don't start last and hold up the end.
 const CHECKS: Check[] = [
-  { name: 'tests', run: 'npm test --silent' },
+  // Half the cores: the other checks run beside it.
+  { name: 'tests', run: 'npm test --silent -- --maxWorkers=50%' },
   // Builds the backend as production's, with no AWS access. It also writes .amplify/generated/env for backend-types.
   { name: 'runtimes', run: 'npx tsx scripts/lambda-runtimes-check.ts' },
   // The deploy type-checks the backend too, and stops on any error: this finds it before the merge.
@@ -19,7 +20,7 @@ const CHECKS: Check[] = [
   { name: 'docs', run: 'npx tsx scripts/check-docs.ts' },
 ]
 
-/** Several agents share Brandon's computer, and the tests already use many cores. */
+/** Several agents share Brandon's computer, and the tests alone use half its cores. */
 const LIMIT = 3
 
 process.chdir(resolve(import.meta.dirname, '..'))
