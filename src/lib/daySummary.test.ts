@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../data/types'
-import { countdown, firstToStart, isOutOfOffice, startsAfter, tasksDueLabel, upNext, upNextMeta } from './daySummary'
+import {
+  countdown,
+  eventsLabel,
+  firstToStart,
+  isOutOfOffice,
+  startsAfter,
+  tasksDueLabel,
+  upNext,
+  upNextMeta,
+} from './daySummary'
 
 const event = (o: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e',
@@ -30,6 +39,14 @@ describe('day summary', () => {
     expect(tasksDueLabel(0, 0)).toBe('No tasks due')
     // "No tasks due" beside "2 late" would contradict itself.
     expect(tasksDueLabel(0, 2)).toBeNull()
+  })
+
+  it("counts the day's timed events, and says nothing with none", () => {
+    const day = '2026-11-10'
+    const birthday = event({ allDay: true })
+    expect(eventsLabel([event({}), event({}), birthday, event({ date: '2026-11-11' })], day)).toBe('2 events')
+    expect(eventsLabel([event({})], day)).toBe('1 event')
+    expect(eventsLabel([birthday], day)).toBeNull()
   })
 
   it('counts down in minutes, then hours and minutes', () => {

@@ -55,10 +55,8 @@ await withDemo('current', async (open) => {
         assert.match(await row('Take vitamins').innerText(), /since 8 AM\s*, due Friday, December 11 at 8 AM/)
       }
 
-      if (phone) {
-        await main.getByText('3 tasks due', { exact: true }).waitFor()
-        await button(page, '2 late').waitFor()
-      } else assert.match(await page.locator('.today-readout').innerText(), /· 2 late/)
+      await main.getByText('3 tasks due', { exact: true }).waitFor()
+      await button(page, '2 late').waitFor()
       await lateRows()
       await readable(row('Renew car registration').getByText('High', { exact: true }), 'Today High label')
       await fits('Today')

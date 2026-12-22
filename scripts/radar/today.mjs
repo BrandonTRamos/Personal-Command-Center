@@ -144,45 +144,115 @@ async function phoneMoments(open) {
   await page.close()
 }
 
-async function desktopLayout(open) {
-  const { page } = await open({ width: 1216, theme: 'dark' })
+async function desktopLayout(open, width, theme) {
+  const { page } = await open({ width, theme })
+  const height = width === 1440 ? 900 : 844
+  await page.setViewportSize({ width, height })
   const queue = region(page, 'Tasks')
+  const schedule = region(page, 'Events today')
   const brief = region(page, 'Your brief')
   const contacts = brief.locator('.dial-contact')
-  const views = page.getByRole('group', { name: 'Day view' })
-  assert.equal(await button(views, 'Tasks · 5').getAttribute('aria-pressed'), 'true')
-  assert.equal(await region(page, 'Events today').count(), 0)
-  assert.equal(await page.locator('.today-dial').count(), 1)
+  assert.match(
+    await page.locator('.dt-head').innerText(),
+    /^Good morning, Brandon\s+Friday, December 11\s+4 events\s+3 tasks due\s+2 late\s+Answer ready\s+Add task/,
+  )
+  const shot = async (name) => {
+    const output = process.env.RADAR_OUTPUT || '.superpowers/today'
+    await mkdir(output, { recursive: true })
+    const engine = process.env.BROWSER || 'chromium'
+    await page.screenshot({ path: `${output}/desktop-${name}-${width}-${theme}-${engine}.png` })
+  }
+  await shot('today')
+
+  // Two columns from 1200px, about 1.2 to 1. One column in the same order below.
+  const cards = [button(page, /Now .*Standup/i), brief, queue, schedule, region(page, 'Briefings')]
+  const [next, briefBox, tasks, events, news] = await Promise.all(cards.map(box))
+  const below = (lower, upper) => assert.ok(lower.x === upper.x && lower.y >= upper.y + upper.height)
+  below(briefBox, next)
+  below(events, tasks)
+  below(news, events)
+  if (width < 1200) below(tasks, briefBox)
+  else {
+    assert.ok(tasks.x >= briefBox.x + briefBox.width && tasks.y === next.y)
+    const ratio = briefBox.width / tasks.width
+    assert.ok(ratio > 1.15 && ratio < 1.25, `Columns are ${ratio.toFixed(2)} to 1`)
+    const first = await box(queue.getByRole('checkbox', { name: 'Complete Renew car registration' }))
+    assert.ok(first.y + first.height < height, 'First task in view')
+  }
+
+  // Every item that needs Brandon is open, and both cards show with no switch between them.
+  assert.equal(await page.getByRole('group', { name: 'Day view' }).count(), 0)
   assert.equal(await contacts.count(), 3)
   assert.match(await brief.innerText(), /3 need you · 2 updates/)
   assert.equal(await button(brief, 'Make task').count(), 2)
   assert.equal(await button(brief, 'Snooze').count(), 2)
+  assert.equal(await brief.getByRole('group', { name: 'Choices' }).count(), 1)
+
+  // The short list: all-day events first, then times, free time and where each ends.
+  assert.match(
+    await schedule.innerText(),
+    /Jake’s birthday\s+Until\s2\sAM\s+Server migration\s+Remote\s+Free · 7h 30m\s+9:30 AM\s+Standup\s+Zoom · until 9:45 AM\s+Free · 5h 15m\s+3 PM\s+Camping trip\s+Lake George · until Sun 11 AM\s+4 PM\s+Early daycare pickup/,
+  )
+  for (const title of ['Jake’s birthday', 'Camping trip']) {
+    await button(schedule, new RegExp(title)).click()
+    await button(page.getByRole('dialog', { name: title }), 'Close').click()
+  }
+
+  for (const area of [page.locator('.dt-head'), queue, schedule]) {
+    for (const target of await area.getByRole('button').all()) {
+      // A task's title has its whole row to tap.
+      if (await target.evaluate((el) => el.classList.contains('row-open'))) continue
+      const size = await box(target)
+      assert.ok(size.width >= 44 && size.height >= 44, `${await target.innerText()} ${size.width}x${size.height}`)
+    }
+  }
+
   assert.match(await queue.innerText(), /1 of 6 done/)
   await queue.getByRole('checkbox', { name: 'Complete Reply to inbox flags' }).click()
   assert.match(await queue.innerText(), /2 of 6 done/)
-  assert.ok(await button(views, 'Tasks · 4').isVisible())
   assert.equal(await contacts.count(), 3)
   await button(queue, 'Undo').click()
   assert.match(await queue.innerText(), /1 of 6 done/)
-  await button(page, 'Next day').click()
-  assert.match(await queue.innerText(), /0 of 2 done/)
+
+  // One day switch changes both cards. The header, Up next and the brief stay on today.
+  const days = page.getByRole('group', { name: 'Choose day' })
+  const arrow = button(days, 'Next day')
+  await arrow.focus()
+  const place = await box(arrow)
+  await page.keyboard.press('Enter')
+  assert.ok(await arrow.evaluate((el) => el === document.activeElement), 'The arrow keeps focus')
+  assert.equal((await box(arrow)).x, place.x, 'The arrows stay put')
+  assert.match(await queue.innerText(), /Submit daycare form[\s\S]*0 of 2 done/)
+  assert.equal(await schedule.count(), 0)
+  assert.match(
+    await region(page, 'Events tomorrow').innerText(),
+    /Tomorrow[\s\S]*Camping trip · Until Sun 11:00 AM[\s\S]*Farmers market/,
+  )
+  await shot('tomorrow')
+  await button(page, '2 late').waitFor()
   assert.ok(await button(page, /Now .*Standup/i).isVisible())
   assert.match(await brief.innerText(), /3 need you · 2 updates/)
-  assert.equal(await contacts.count(), 3)
+  await button(page, 'Add task').click()
+  const sheet = page.getByRole('dialog', { name: 'Add task' })
+  assert.equal(await sheet.getByLabel('Due', { exact: true }).inputValue(), '2026-12-12')
+  await button(sheet, 'Cancel').click()
   await brief.getByRole('checkbox').first().click()
   assert.equal(await contacts.count(), 2)
   assert.match(await brief.innerText(), /2 need you · 2 updates.*1 done/s)
   assert.match(await queue.innerText(), /0 of 2 done/)
   await button(brief, 'Undo').click()
   assert.equal(await contacts.count(), 3)
-  assert.ok(await button(views, 'Tasks · 2').isVisible())
-  await button(views, /^Schedule/).click()
-  assert.equal(await queue.count(), 0)
-  assert.match(await region(page, 'Events tomorrow').innerText(), /Farmers market/)
-  await button(page, 'Back to today').click()
-  assert.equal(await button(views, 'Schedule · 5').getAttribute('aria-pressed'), 'true')
-  await lowerCard(page, region(page, 'Events today'), 'desktop-schedule')
+  await button(days, 'Tomorrow, back to today').click()
+  await schedule.waitFor()
+  assert.match(await queue.innerText(), /1 of 6 done/)
   await meetingPill(page)
+  await region(page, 'Events today').getByText('Free · 1h 30m').waitFor()
+
+  await button(region(page, 'Events today'), 'Calendar').click()
+  await page.getByRole('group', { name: 'Friday, December 11' }).waitFor()
+  await button(page.getByRole('navigation', { name: 'Main' }), 'Today').click()
+  await button(queue, 'All tasks').click()
+  await page.getByRole('heading', { name: 'Tasks', exact: true }).first().waitFor()
   await page.close()
 }
 
@@ -200,33 +270,20 @@ async function responsive(open) {
       'No sideways scroll at ' + width,
     )
     assert.ok(await preview.isVisible(), 'The unread preview has a separate Briefings heading')
-    const views = page.getByRole('group', { name: 'Day view' })
-    const schedule = button(views, /^Schedule/)
-    if (!phone) {
-      const queue = await box(target)
-      const brief = await box(region(page, 'Your brief'))
-      const meeting = await box(button(page, /Now .*Standup/i))
-      const controls = await box(views)
-      const next = await box(button(page, 'Next day'))
-      assert.ok(brief.width <= 770)
-      assert.equal(brief.x, meeting.x)
-      assert.equal(brief.x, queue.x)
-      assert.equal(brief.width, queue.width)
-      assert.equal(brief.y, meeting.y + meeting.height + 16)
-      assert.ok(controls.y >= brief.y + brief.height)
-      assert.ok(next.x < controls.x && next.y + next.height <= controls.y + controls.height)
-      assert.ok(queue.y >= controls.y + controls.height)
-      assert.ok((await box(preview)).y >= queue.y + queue.height)
+    if (phone) {
+      const views = page.getByRole('group', { name: 'Day view' })
+      const schedule = button(views, /^Schedule/)
+      assert.equal(await schedule.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px')
+      await schedule.focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await schedule.getAttribute('aria-pressed'), 'true')
+      assert.ok(await schedule.evaluate((el) => document.activeElement === el))
+      assert.equal(await target.count(), 0)
+      assert.ok(await region(page, 'Events today').isVisible())
+      await button(views, /^Tasks/).click()
     }
-    assert.equal(await schedule.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px')
-    await schedule.focus()
-    await page.keyboard.press('Enter')
-    assert.equal(await schedule.getAttribute('aria-pressed'), 'true')
-    assert.ok(await schedule.evaluate((el) => document.activeElement === el))
-    assert.equal(await target.count(), 0)
-    assert.ok(await region(page, 'Events today').isVisible())
-    await button(views, /^Tasks/).click()
-    for (const area of [target, preview, region(page, 'Your brief')]) {
+    const areas = [target, preview, region(page, 'Your brief'), ...(phone ? [] : [region(page, 'Events today')])]
+    for (const area of areas) {
       assert.ok(await area.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'No overflow at ' + width)
       const rect = await box(area)
       assert.ok(rect.x >= 0 && rect.x + rect.width <= width)
@@ -258,5 +315,7 @@ await withDemo('current', async (open) => {
   for (const theme of ['light', 'dark']) await firstTask(load, theme)
   await phoneDays(load)
   await phoneMoments(load)
-  await desktopLayout(load)
+  for (const theme of ['light', 'dark']) {
+    for (const width of [1000, 1200, 1440]) await desktopLayout(load, width, theme)
+  }
 })

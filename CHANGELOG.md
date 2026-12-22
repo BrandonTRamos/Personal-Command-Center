@@ -24,6 +24,11 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - Apps, EC2 and Costs on the AWS page start open, with Apps first. On the phone, Costs is one row with the month so far; tap it for the rest.
 - The AWS tile on More uses the same list of problems as the AWS page, so the two always agree. A failed deploy stays flagged until one succeeds.
 - On the phone, Your brief now keeps one item open and shows the rest as single rows, with a question's deadline or the number of links. Finish the open one and the next opens, or tap any row to open it. Desktop still shows every item in full.
+- Today on a computer now shows your whole day at once. In a wide window, Up next and Your brief are on the left, and Tasks and Schedule are on the right. In a narrower window the same cards stack in one column.
+- On a computer, Tasks and Schedule are both always visible, and the arrows on the Tasks card change the day for both. Click the day's name to return to today.
+- Schedule on a computer is now a short list with all-day events on top and the free time between events. Click an event to see its details. The full timeline is still in Calendar.
+- The line under the greeting on a computer now gives the date, events, tasks due and how many are late. Click the late count to open Tasks.
+- Task rows on Today on a computer are shorter, so more fit on the screen. Use a row's notes button to read its notes.
 - On the phone, Today now fits your day on one screen, with your first task in view. One line under the title gives the date, tasks due and how many are late; tap the late count to open Tasks. The greeting, the three buttons under it and the gear are gone. Settings is in More and Search.
 - Up next on the phone is a shorter card that names what comes after, such as “Then Architecture review, 3 PM”. The strip of hours is gone on the phone and desktop.
 - On the phone, the day switch now sits beside Tasks and Schedule. Use the arrows or swipe to change the day, and tap the day's name to return to today. To add a task for the day you're looking at, use + at the top.

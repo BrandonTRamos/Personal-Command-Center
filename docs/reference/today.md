@@ -7,6 +7,12 @@
   - Due and late don't overlap, and both come from `dayProgress`, so the late count matches Tasks.
   - With only late tasks left the line drops the due part; with neither it says "No tasks due" (`tasksDueLabel` in `src/lib/daySummary.ts`).
   - Always today, whatever day the cards below show. Settings isn't here: it's in More and Search.
+- The desktop header (`src/desktop/TodayDesktop.tsx`) has the greeting as its title, then one line, such as "Friday, December 11 · 4 events · 3 tasks due · 2 late".
+  - `eventsLabel` in `src/lib/daySummary.ts` counts today's timed events. The tasks and the late button follow the phone's rules, and the line always stays on today.
+  - Research and Add task are on the right. Add task shows its N shortcut only on today, because N always adds for today.
+- Desktop Today has two columns at 1200px and wider, 1.2 to 1 (`.today-columns` in `src/screens/today.css`): Up next and Your brief, then Tasks, Schedule and Briefings.
+  - From 900px to 1199px the same cards stack in that order in one column.
+  - At 1440×900 with the demo data the first task is in view without scrolling (`scripts/radar/today.mjs` checks it).
 - At 390×844 with the demo data the first task fits above the tab bar (`scripts/radar/today.mjs` checks it), with about 80px to spare, or 26px with five open brief rows and no updates.
   - The phone's brief heading and radar are smaller than desktop's (74px and 64px) to leave this room.
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
@@ -74,11 +80,12 @@
   - The decorative SVG uses the document clock for a 5.2 second clockwise sweep, fixed progress ticks and up to ten pulsing contacts.
   - Reduce Motion leaves a still dial.
   - The dial shrinks from 78px (64px on the phone) to 45px when clear.
-- Day switcher for tasks and events: on the phone, arrows around the day's name (`.day-step` in `src/screens/Today.tsx`) share a row with the Tasks and Schedule switch, which shows both counts.
+- Day switcher for tasks and events: arrows around the day's name (`src/components/DayStep.tsx`, both layouts).
+  - On the phone it shares a row with the Tasks and Schedule switch, which shows both counts.
+  - On desktop it's in the Tasks card's heading and changes Tasks and Schedule together. Schedule's heading names any day but today.
   - A swipe left/right (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row) sets the same day offset, so they always agree.
   - The name is `dayTitle` in `src/lib/dayView.ts` ("Today", "Tomorrow", "Yesterday", else "Wed, Dec 23"). Tapping it returns to today; on another day it's in the link colour and reads "…, back to today".
-  - The row wraps when the text is enlarged or the screen is very narrow.
-  - Desktop has arrows beside its Tasks and Schedule switch, with Back to today.
+  - The phone's row wraps when the text is enlarged or the screen is very narrow.
   - Opens on today, or on the day clicked in the desktop week's Tasks row (`initialDay`).
   - Goes back to today when the app is reopened or returns from the background (`src/lib/useDayOffset.ts`, via `useResumeCount`).
   - On another day: + in the header adds a task due that day (on today it forces no date), the row's left swipe is "Next day", and Calendar opens on that day.
@@ -86,23 +93,23 @@
   - Logic: `src/lib/dayView.ts`
 - Work out-of-office blocks are left out of everything on Today (Up next and Schedule; phone and desktop) but stay on Calendar: a Work event (or merged event with a Work copy) whose title has OOO, OOF, PTO or "out of (the) office" (`isOutOfOffice` in `src/lib/daySummary.ts`)
 - Birthdays and holidays (Birthdays/Holidays calendars) show in the Schedule card and its count; like every all-day event they're never Up next.
-- Both layouts show Tasks or Schedule one at a time, starting with Tasks.
-  - Changing days keeps the selected view.
-  - On the phone, All tasks is on the Tasks card and Calendar is on Schedule.
-  - Schedule lists the time, calendar colour bar, title and place, with a tap for details.
-  - Desktop Today (`src/desktop/TodayDesktop.tsx`, `src/screens/today.css`) is one centered column up to 770px wide.
-  - Up next and Your brief stay on today.
-  - Below them the day controls sit beside the Tasks and Schedule switch, with counts for the selected day.
-  - Task queue includes progress for that day.
-  - Schedule keeps all-day items above the timeline, reserves one 44px hour row for short blocks when placing overlaps and collapses when there are no timed events.
+- The phone shows Tasks or Schedule one at a time, starting with Tasks, and changing days keeps the selected view. Desktop always shows both.
+  - On both layouts, All tasks is on the Tasks card and Calendar is on Schedule.
+  - The phone's Schedule lists the time, calendar colour bar, title and place, with a tap for details.
+  - Desktop's Schedule is a short list of the whole day (`daySchedule` in `src/lib/daySchedule.ts`), earlier events included. Calendar keeps the full timeline.
+    - All-day events are bars at the top, along with any day in the middle of a trip, which says when it ends.
+    - Then each event has its time, colour bar, title, place and end (`scheduleNote`), with "Free · 5h 15m" for an hour or more between two events (`freeGaps` in `src/lib/timeline.ts`).
+    - Clicking an event opens its details, which link to Google Calendar.
+  - Desktop's Tasks card shows "1 of 6 done" for that day in its last row.
   - Desktop `dayProgress` in `src/lib/dayView.ts` sorts the `tasksOn` queue, counts late work in it (`isOverdue`) and adds only loaded completions whose `doneAt` matches the selected day.
   - No extra history query.
 - The compact Briefings preview opens the newest unread edition and shows the unread count and category artwork (a newspaper for an unknown category).
   - It disappears when none remain.
-  - It follows research on the phone and the selected Tasks or Schedule card on desktop.
+  - It follows research on the phone and Schedule on desktop.
 - Task checklist (open tasks due that day, including late ones when viewing today, plus waiting tasks whose follow-up day it is, tagged "Follow up"; their left swipe moves the follow-up a day).
   - Phone and desktop share `tasksOn` in `src/lib/dayView.ts`; other days show only that day's tasks.
   - On the phone, task rows have no checkbox: swipe right to complete (or Mark done in the task sheet); desktop keeps checkboxes.
+  - Desktop rows have the title, one line of labels, and how late or what time on the right, with buttons for notes and for moving the task a day.
   - A completed task leaves the list at once, with "Done: …" and Undo for 8 seconds (`src/lib/useJustDone.ts`, `src/components/TaskDoneUndo.tsx`); same on desktop Today
 - Late tasks on Today show how late they are in the same red pill as the phone's Tasks tab (`src/components/TaskDueTag.tsx`, shared on phone and desktop).
   - It replaces the separate time label, shows even for agent tasks with a note, and reads out the full due date and time.

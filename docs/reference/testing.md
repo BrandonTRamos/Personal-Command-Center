@@ -31,6 +31,7 @@
   See `.scratch/radar-redesign/evidence/07/README.md` for versions and capture.
 - See `scripts/radar/README.md` for navigation.mjs, layout.mjs and capture.mjs, paired stills under `.superpowers/radar/`, the fixed day and WebKit.
 - `node scripts/radar/today.mjs` (and with `BROWSER=webkit`) checks both Today layouts, including that the phone's first task clears the tab bar in Light and Dark, its header line, day switch, swipe, + and Up next.
+  Desktop Today is checked at 1000, 1200 and 1440px in Light and Dark: columns, the first task in view, header, Schedule's list, event details, one day switch for both cards, 44px targets and overflow.
 - `node scripts/radar/aws-problems.mjs` (also with `BROWSER=webkit`) checks the AWS problem card with none, one and several problems, how the sections start and close, 44px targets, contrast and overflow.
 - Today has its own layout, action, motion and paired checks in `scripts/radar/today*.mjs` (see `.scratch/radar-redesign/evidence/02/README.md`).
 - `node scripts/radar/late.mjs` (and with `BROWSER=webkit`) checks that Today and Tasks agree on what's late, the late wording, Move to today and the High label's contrast, on phone and desktop in Light and Dark.

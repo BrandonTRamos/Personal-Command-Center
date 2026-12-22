@@ -9,6 +9,12 @@ export function tasksDueLabel(due: number, late: number): string | null {
   return due === 1 ? '1 task due' : `${due} tasks due`
 }
 
+/** A day's timed events, in the line under desktop Today's title. Birthdays and other all-day events aren't counted. */
+export function eventsLabel(events: CalendarEvent[], date: string): string | null {
+  const count = events.filter((e) => e.date === date && !e.allDay).length
+  return count ? `${count} ${count === 1 ? 'event' : 'events'}` : null
+}
+
 /** "in 5 min", "in 1h 56m", "in 2h" */
 export function countdown(minutes: number): string {
   if (minutes < 60) return `in ${Math.max(1, minutes)} min`

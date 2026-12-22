@@ -62,7 +62,7 @@
 - Pressing a row highlights it and buttons dim (CSS under "Native feel" in `src/index.css`).
 
 - Direct choices on the main bar and rail slide and fade in only the incoming page (26% of its width in 240 ms, from the right for later buttons and the left for earlier ones).
-- The Today, Tasks, House and Orders view switches on both layouts use 14% in 220 ms.
+- The Tasks, House and Orders view switches on both layouts, and the phone's Today switch, use 14% in 220 ms.
 - `useTabMotion` in `src/lib/useTabMotion.ts` matches the clicked button to the committed selection in rendered order, glides a measured highlight for 240 ms and waits for the actual page rather than animating a loading placeholder.
 - Reduced motion, initial display, resize, programmatic navigation, filters and repeat selections add no motion.
 - Direction and eligibility: `src/lib/tabMotion.ts`.

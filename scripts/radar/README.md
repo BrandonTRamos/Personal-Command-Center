@@ -38,6 +38,13 @@ node scripts/radar/rail.mjs
 BROWSER=webkit node scripts/radar/rail.mjs
 ```
 
+The Today check covers the phone at 390px and desktop at 1000, 1200 and 1440px: order and columns, the first task in view, the day switch, Schedule and target sizes. Screenshots go to `.superpowers/today` or `RADAR_OUTPUT`.
+
+```sh
+node scripts/radar/today.mjs
+BROWSER=webkit node scripts/radar/today.mjs
+```
+
 The agent question check covers phone and desktop, including scrolled confirmations, short link targets and unavailable recovery storage. It also simulates a synced delivery question and a reload without the feed. It writes local screenshots under `.superpowers/decisions/`. The expiry check uses two fictional questions to verify counts at the exact deadline and All clear after resuming.
 
 ```sh
