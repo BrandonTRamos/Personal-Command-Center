@@ -470,9 +470,9 @@ describe('accountLabel', () => {
 
 describe('debtRatioLabel', () => {
   it('gives Debts as a share of Assets, rounded', () => {
-    expect(debtRatioLabel(814_200, 301_720)).toBe('37% ratio')
-    expect(debtRatioLabel(1_000, 5)).toBe('1% ratio')
-    expect(debtRatioLabel(100, 250)).toBe('250% ratio')
+    expect(debtRatioLabel(814_200, 301_720)).toBe('37%')
+    expect(debtRatioLabel(1_000, 5)).toBe('1%')
+    expect(debtRatioLabel(100, 250)).toBe('250%')
   })
   it('gives nothing without both Assets and Debts', () => {
     expect(debtRatioLabel(0, 301_720)).toBeNull()

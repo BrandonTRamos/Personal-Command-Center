@@ -110,26 +110,29 @@ export function changeLine(change: NetWorthChange | null, today: string, hidden 
 export type ChangeDirection = 'up' | 'down' | 'flat'
 export type HeroChange = {
   direction: ChangeDirection
-  /** One short line under the figure: "▲ $12,400 (+2.5%) · since Dec 1, 2025". */
+  /** What changed, coloured by its direction: "Up $12,400 (2.5%)". */
   text: string
+  /** When the chart starts, quieter, after it: "since Dec 1, 2025". */
+  since: string
   /** The same in words for screen readers (`changeLine`). */
   ariaLabel: string
 }
 
 /**
- * The hero card's change line: an arrow, the amount, the signed percentage (none from zero or less) and the day the
- * chart starts; "No change · since …". With amounts hidden the amount is dots and the rest stays.
+ * The change line under the figure: Up or Down, the amount, the percentage (none from zero or less) and the day the
+ * chart starts, or "No change since …". With amounts hidden the amount is dots and the rest stays.
  */
 export function heroChange(change: NetWorthChange | null, today: string, hidden = false): HeroChange | null {
   if (!change) return null
   const since = `since ${chartDay(change.since, today)}`
   const ariaLabel = changeLine(change, today, hidden)
-  if (change.amount === 0) return { direction: 'flat', text: `No change · ${since}`, ariaLabel }
+  if (change.amount === 0) return { direction: 'flat', text: 'No change', since, ariaLabel }
   const up = change.amount > 0
-  const percent = change.percent === null ? '' : ` (${up ? '+' : '-'}${fPercent.format(Math.abs(change.percent))})`
+  const percent = change.percent === null ? '' : ` (${fPercent.format(Math.abs(change.percent))})`
   return {
     direction: up ? 'up' : 'down',
-    text: `${up ? '▲' : '▼'} ${shownMoney(Math.abs(change.amount), hidden)}${percent} · ${since}`,
+    text: `${up ? 'Up' : 'Down'} ${shownMoney(Math.abs(change.amount), hidden)}${percent}`,
+    since,
     ariaLabel,
   }
 }
@@ -137,7 +140,7 @@ export function heroChange(change: NetWorthChange | null, today: string, hidden 
 export type ChartGeometry = {
   /** Each point placed in a box `width` by `height`, y down from the top. */
   points: Array<ChartPoint & { x: number; y: number }>
-  /** Round amounts for the gridlines, bottom to top, the lowest and highest at the box's edges. */
+  /** Round amounts for the gridlines, bottom to top, at least two and all inside the box. */
   ticks: Array<{ value: number; y: number; label: string }>
 }
 
@@ -149,8 +152,9 @@ function niceStep(span: number): number {
 }
 
 /**
- * Where the points and gridlines go: x by date (so gaps in time show), y between round amounts covering the line. With
- * amounts hidden the gridlines stay where they are but their labels are dots.
+ * Where the points and gridlines go: x by date (so gaps in time show), y with a sixth of the line's own height free
+ * above and below it. A step is at most two thirds of that height, so the room keeps at least two gridlines in the box.
+ * With amounts hidden the gridlines stay where they are but their labels are dots.
  */
 export function chartGeometry(
   points: ChartPoint[],
@@ -168,15 +172,16 @@ export function chartGeometry(
     high += pad
   }
   const step = niceStep(high - low)
-  const bottom = Math.floor(low / step) * step
-  const top = Math.ceil(high / step) * step
-  const yOf = (value: number) => height - ((value - bottom) / (top - bottom)) * height
+  const room = (high - low) / 6
+  const bottom = low - room
+  const top = high + room
+  const yOf = (value: number) => Math.round(((top - value) / (top - bottom)) * height * 100) / 100
   const first = points.length ? dayNumber(points[0].date) : 0
   const days = points.length ? dayNumber(points[points.length - 1].date) - first : 0
   const xOf = (date: string) => (days ? ((dayNumber(date) - first) / days) * width : width)
   const ticks: ChartGeometry['ticks'] = []
-  for (let i = 0; bottom + i * step <= top + step / 1e6; i++) {
-    const value = Math.round((bottom + i * step) * 100) / 100
+  for (let i = Math.ceil(bottom / step); i * step <= top; i++) {
+    const value = Math.round(i * step * 100) / 100
     ticks.push({ value, y: yOf(value), label: hidden ? HIDDEN_AMOUNT : axisMoney(value) })
   }
   return { points: points.map((p) => ({ ...p, x: xOf(p.date), y: yOf(p.netWorth) })), ticks }
