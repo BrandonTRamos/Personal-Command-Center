@@ -75,7 +75,7 @@ export function Today(props: TodayProps) {
         </button>
       </PhoneHeader>
 
-      <UpNext events={allEvents} now={now} onOpen={setOpenEvent} compact />
+      <UpNext events={allEvents} now={now} onOpen={setOpenEvent} />
 
       <TodayBrief {...brief} oneOpen />
 

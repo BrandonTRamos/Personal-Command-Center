@@ -45,7 +45,7 @@ node scripts/radar/rail.mjs
 BROWSER=webkit node scripts/radar/rail.mjs
 ```
 
-The Today check covers the phone at 390px and desktop at 1000, 1200 and 1440px: order and columns, the first task in view, the day switch, Schedule and target sizes. Screenshots go to `.superpowers/today` or `RADAR_OUTPUT`.
+The Today check covers the phone at 390px and desktop at 1000, 1200 and 1440px: order and columns, the first two tasks in view on the phone and the first on desktop, the day switch, Schedule and target sizes. Screenshots go to `.superpowers/today` or `RADAR_OUTPUT`.
 
 ```sh
 node scripts/radar/today.mjs
@@ -64,6 +64,13 @@ BROWSER=webkit node scripts/radar/brief-fold.mjs
 ```
 
 `brief-fold.mjs` checks the phone's one open brief item and the folded updates row on both layouts, and writes screenshots to `.superpowers/brief-fold` or `RADAR_OUTPUT`.
+
+`brief-look.mjs` checks how the brief and Up next look: the radar clear of the words at every width and with larger text, contacts and progress in the part that shows, one filled action, contrast, focus rings, and long names in Up next. Screenshots go to `.superpowers/brief-look` or `RADAR_OUTPUT`.
+
+```sh
+node scripts/radar/brief-look.mjs
+BROWSER=webkit node scripts/radar/brief-look.mjs
+```
 
 ### Two signed-in sessions
 

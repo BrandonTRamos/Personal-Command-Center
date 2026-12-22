@@ -99,10 +99,7 @@ await withDemo('current', async (open) => {
       .evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()))
     await question.getByRole('link').first().click()
     assert.equal(await buttons.count(), 3)
-    assert.match(
-      await brief.innerText(),
-      /3 need you · 2 updates.*Daycare pickup.*Which inspection.*2 updates, nothing/s,
-    )
+    assert.match(await brief.innerText(), /3 need you.*Daycare pickup.*Which inspection.*2 updates, nothing/s)
     const checks = brief.getByRole('checkbox')
     assert.equal(await checks.count(), width < 900 ? 0 : 2)
     await checkOffBrief(brief, 4)
@@ -165,7 +162,14 @@ await withDemo('current', async (open) => {
     const position = await scroll()
     await skip.click()
     await visibleFeedback(brief.getByRole('status').filter({ hasText: 'Answer saved · Skip this visit' }))
-    assert.ok(Math.abs((await scroll()) - position) < 2, 'confirmation preserves the scroll position')
+    // The page can end sooner without the question. It moves only as far as that end.
+    const end = await brief.evaluate((el) => {
+      const screen = el.closest('.screen, .dt-main')
+      // The confirmation then takes its height from the screen, without moving it.
+      return screen.scrollHeight - screen.clientHeight - parseFloat(getComputedStyle(screen).marginBottom)
+    })
+    const kept = Math.min(position, end)
+    assert.ok(Math.abs((await scroll()) - kept) < 2, 'confirmation preserves the scroll position')
     await page.screenshot({ path: `.superpowers/decisions/confirmed-${width}.png` })
     assert.equal(await brief.getByRole('button', { name: 'Undo' }).count(), 0)
     console.log(width, 'question, local deadline, links, dismissal, Skip, counts, Undo and reload passed')

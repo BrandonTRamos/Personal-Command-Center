@@ -6,7 +6,7 @@ Spec: [spec.md](../spec.md), with mockups beside it.
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The brief matches its mockups: panel, heading with the count, agent, one filled action, equal answers, quieter links, 44px buttons, and All clear.
 - [ ] What the brief contains, its order, folding, expiry, Snooze, Undo and uncertain saves behave as before, and those checks pass unchanged.

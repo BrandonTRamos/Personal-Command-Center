@@ -10,15 +10,12 @@ import { briefCount, foldBrief, foldedNote, updateCount, type BriefFold } from '
 import { decisionKey } from '../lib/decisionFeedback'
 import { type Cleared, snoozedLabel, snoozeOptions } from '../lib/briefActions'
 import {
-  ArrowUpRightIcon,
   CalendarIcon,
   CheckIcon,
   CheckSquareIcon,
   ChevronRightIcon,
-  ClockIcon,
   CloseIcon,
   MailIcon,
-  PlusIcon,
   SparkIcon,
   TrendIcon,
 } from './Icons'
@@ -52,9 +49,9 @@ export function TodayBrief({
         {top}
         {open && (
           <>
-            <span>
+            <p className="brief-text">
               <Linkify text={b.text} />
-            </span>
+            </p>
             <BriefInlineActions
               item={b}
               snoozing={snoozeId === b.id}
@@ -67,16 +64,16 @@ export function TodayBrief({
                 setSnoozeId(null)
                 snooze(b.id, until)
               }}
+              onDone={() => complete(b.id)}
             />
           </>
         )}
       </div>
-      {open && <BriefCheck text={b.text} onDone={() => complete(b.id)} />}
     </li>
   )
   return (
     <section className="brief" data-clear={brief.length === 0 || undefined} aria-label="Your brief">
-      <BriefHead count={brief.length} updates={updates.length} doneCount={doneCount} notices={responses.notices} />
+      <BriefHead count={brief.length} doneCount={doneCount} notices={responses.notices} />
       {brief.length > 0 && (
         <ul className="brief-list">
           {brief.map((b) => {
@@ -93,7 +90,7 @@ export function TodayBrief({
                 }}
               />
             ) : (
-              <BriefSource source={b.source} />
+              <BriefSource item={b} />
             )
             return 'choices' in b ? (
               <BriefQuestion key={key} question={b} responses={responses} top={top} open={open} />
@@ -117,9 +114,7 @@ export function TodayBrief({
             {updateCount(updates.length)}, nothing to do
             <span aria-hidden="true">{showUpdates ? 'Hide' : 'Show'}</span>
           </button>
-          {showUpdates && (
-            <ul className="brief-list">{updates.map((u) => summary(u, <BriefSource source={u.source} />))}</ul>
-          )}
+          {showUpdates && <ul className="brief-list">{updates.map((u) => summary(u, <BriefSource item={u} />))}</ul>}
         </>
       )}
       <BriefUndo cleared={cleared} onUndo={undo} />
@@ -156,7 +151,7 @@ function BriefRow({
       }}
     >
       {open ? (
-        <BriefSource source={item.source} />
+        <BriefSource item={item} />
       ) : (
         <>
           <SourceIcon source={item.source} size={18} />
@@ -171,12 +166,10 @@ function BriefRow({
 
 function BriefHead({
   count,
-  updates,
   doneCount,
   notices,
 }: {
   count: number
-  updates: number
   doneCount: number
   notices: Brief['responses']['notices']
 }) {
@@ -202,14 +195,17 @@ function BriefHead({
     <>
       <div className="brief-head">
         <div className="brief-heading">
-          <h2>Your brief</h2>
+          <div className="brief-label">Your brief</div>
           <div className="brief-count" aria-live="polite">
-            {count === 0 ? <CheckIcon size={16} /> : <i />}
-            {briefCount(count, updates)}
-            {doneCount > 0 && <span>· {doneCount} done</span>}
+            <h2>{briefCount(count)}</h2>
+            {count === 0 && <CheckIcon size={24} />}
+            {doneCount > 0 && <span className="sr-only">· {doneCount} done</span>}
           </div>
         </div>
-        <TodayDial open={count} done={doneCount} />
+        {/* The room the heading leaves. The radar takes its size from it, so it never reaches the words. */}
+        <div className="brief-radar">
+          <TodayDial open={count} done={doneCount} />
+        </div>
       </div>
       <div ref={feedback} className="brief-feedback" data-error-first={newest?.error}>
         <div role="status" aria-atomic="false">
@@ -248,11 +244,17 @@ function SourceIcon({ source, size }: { source: string; size: number }) {
   return <Icon size={size} />
 }
 
-function BriefSource({ source }: { source: string }) {
+/** Who sent an open item, and when a question's answer is due. */
+function BriefSource({ item }: { item: Summary | Decision }) {
+  const deadline = 'choices' in item ? new Date(item.expiresAt) : null
   return (
     <span className="brief-source">
-      <SourceIcon source={source} size={14} />
-      {source}
+      {item.source}
+      {deadline && (
+        <time dateTime={deadline.toISOString()}>
+          , answer by {monthDay(deadline)} at {clockTime(deadline)}
+        </time>
+      )}
     </span>
   )
 }
@@ -278,10 +280,7 @@ function BriefQuestion({
         {top}
         {open && (
           <>
-            <span>{question.text}</span>
-            <time dateTime={question.expiresAt}>
-              <ClockIcon size={14} /> By {monthDay(deadline)} at {clockTime(deadline)}
-            </time>
+            <p className="brief-text">{question.text}</p>
             <div className="brief-answers" role="group" aria-label="Choices">
               {question.choices.map((choice) => (
                 <button
@@ -294,15 +293,10 @@ function BriefQuestion({
                 </button>
               ))}
             </div>
-            <BriefLinks links={question.links} />
-            <div className="brief-actions">
-              <button
-                type="button"
-                className="brief-pill"
-                disabled={disabled}
-                onClick={() => respond(question, { action: 'dismiss' })}
-              >
-                <CloseIcon size={14} /> Dismiss
+            <div className="brief-quiet">
+              <BriefLinks links={question.links} />
+              <button type="button" disabled={disabled} onClick={() => respond(question, { action: 'dismiss' })}>
+                Dismiss
               </button>
               <QuestionSnooze
                 deadline={deadline}
@@ -310,9 +304,13 @@ function BriefQuestion({
                 onSnooze={(snoozedUntil) => respond(question, { action: 'snooze', snoozedUntil })}
               />
             </div>
-            {readOnly && <span role="status">Saved copy · Read-only until connected</span>}
+            {readOnly && (
+              <span className="brief-status" role="status">
+                Saved copy · Read-only until connected
+              </span>
+            )}
             {pending?.saving && (
-              <span role="status">
+              <span className="brief-status" role="status">
                 {{ answer: 'Saving answer…', dismiss: 'Dismissing…', snooze: 'Snoozing…' }[pending.action]}
               </span>
             )}
@@ -355,16 +353,15 @@ function QuestionSnooze({
       <button
         ref={trigger}
         type="button"
-        className="brief-pill"
         aria-label="Snooze question"
         disabled={disabled}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <ClockIcon size={14} /> Snooze
+        Snooze
       </button>
       {open && (
-        <div className="brief-actions" role="group" aria-label="Snooze until">
+        <div className="brief-choices" role="group" aria-label="Snooze until">
           {options.map((o) => (
             <button
               key={o.label}
@@ -378,8 +375,14 @@ function QuestionSnooze({
               {o.shortLabel}
             </button>
           ))}
-          <button type="button" className="brief-pill" aria-label="Cancel snooze" disabled={disabled} onClick={close}>
-            <CloseIcon size={14} />
+          <button
+            type="button"
+            className="brief-pill brief-pill-close"
+            aria-label="Cancel snooze"
+            disabled={disabled}
+            onClick={close}
+          >
+            <CloseIcon size={16} />
           </button>
         </div>
       )}
@@ -390,7 +393,9 @@ function QuestionSnooze({
 function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {
   return (
     <label className="brief-check">
-      <CheckIcon size={16} />
+      <CheckIcon size={20} />
+      {/* Only desktop has room for the word. */}
+      <span aria-hidden="true">Done</span>
       <input type="checkbox" checked={false} aria-label={`Mark done: ${text}`} onChange={onDone} />
     </label>
   )
@@ -399,66 +404,69 @@ function BriefCheck({ text, onDone }: { text: string; onDone: () => void }) {
 function BriefLinks({ links }: { links?: BriefLink[] }) {
   if (!links?.length) return null
   return (
-    <span className="brief-links">
+    <>
       {links.map((l) => (
-        <a key={`${l.label} ${l.url}`} className="brief-link" {...linkAttrs(l.url, isAppleMobile())}>
+        <a key={`${l.label} ${l.url}`} className="brief-pill" {...linkAttrs(l.url, isAppleMobile())}>
           {l.label}
-          <ArrowUpRightIcon size={12} />
         </a>
       ))}
-    </span>
+    </>
   )
 }
 
+/** The first button is the filled one: the agent's own link when there is one, else Make task. */
 function BriefInlineActions({
   item,
   snoozing,
   onTask,
   onSnoozing,
   onSnooze,
+  onDone,
 }: {
   item: Summary
   snoozing: boolean
   onTask: () => void
   onSnoozing: (open: boolean) => void
   onSnooze: (until: string) => void
+  onDone: () => void
 }) {
   const now = useNow()
-  if (snoozing) {
-    return (
-      <div className="brief-actions" role="group" aria-label={`Snooze: ${item.text}`}>
-        {snoozeOptions(now).map((o) => (
-          <button
-            key={o.label}
-            type="button"
-            className="brief-pill"
-            data-choice="snooze"
-            aria-label={o.label}
-            onClick={() => onSnooze(o.until.toISOString())}
-          >
-            {o.shortLabel}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="brief-pill brief-pill-close"
-          aria-label="Cancel snooze"
-          onClick={() => onSnoozing(false)}
-        >
-          <CloseIcon size={12} strokeWidth={2.5} />
-        </button>
-      </div>
-    )
-  }
   return (
     <div className="brief-actions">
-      <BriefLinks links={item.links} />
-      <button type="button" className="brief-pill make-task" onClick={onTask}>
-        <PlusIcon size={15} /> Make task
-      </button>
-      <button type="button" className="brief-pill" onClick={() => onSnoozing(true)}>
-        <ClockIcon size={14} /> Snooze
-      </button>
+      {snoozing ? (
+        <div className="brief-choices" role="group" aria-label={`Snooze: ${item.text}`}>
+          {snoozeOptions(now).map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              className="brief-pill"
+              aria-label={o.label}
+              onClick={() => onSnooze(o.until.toISOString())}
+            >
+              {o.shortLabel}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="brief-pill brief-pill-close"
+            aria-label="Cancel snooze"
+            onClick={() => onSnoozing(false)}
+          >
+            <CloseIcon size={16} />
+          </button>
+        </div>
+      ) : (
+        <>
+          <BriefLinks links={item.links} />
+          <button type="button" className="brief-pill" onClick={onTask}>
+            Make task
+          </button>
+          <button type="button" className="brief-pill" onClick={() => onSnoozing(true)}>
+            Snooze
+          </button>
+        </>
+      )}
+      <BriefCheck text={item.text} onDone={onDone} />
     </div>
   )
 }

@@ -182,7 +182,7 @@ async function day(page, phone, current) {
 
 async function meetings(page, phone, current) {
   const now = button(page, /Now .*ends in 4 min.*Standup/i)
-  assert.match(await now.innerText(), phone && current ? /Then Camping trip\s*, 3 PM/ : /Work · Zoom/)
+  assert.match(await now.innerText(), current ? /Camping trip\s+at 3 PM/ : /Work · Zoom/)
   assert.equal(await page.getByRole('link', { name: /^Join/ }).count(), 0)
   await now.click()
   await button(dialog(page, 'Standup'), 'Close').click()
@@ -201,7 +201,7 @@ async function meetings(page, phone, current) {
   assert.match(await dialog(page, 'Farmers market').innerText(), /Family \+ Personal|Personal \+ Family/i)
   await button(dialog(page, 'Farmers market'), 'Close').click()
   await at(page, '07T16:10')
-  await page.getByText(/Tomorrow starts with Standup/).waitFor()
+  await page.getByText(current ? /^Standup\s+tomorrow, 9:30 AM$/ : /Tomorrow starts with Standup/).waitFor()
 }
 
 async function shortcuts(page, phone) {

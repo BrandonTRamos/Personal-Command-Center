@@ -10,39 +10,38 @@
 - The desktop header (`src/desktop/TodayDesktop.tsx`) has the greeting as its title, then one line, such as "Friday, December 11 · 4 events · 3 tasks due · 2 late".
   - `eventsLabel` in `src/lib/daySummary.ts` counts today's timed events. The tasks and the late button follow the phone's rules, and the line always stays on today.
   - Research and Add task are on the right. Add task shows its N shortcut only on today, because N always adds for today.
-- Desktop Today has two columns at 1200px and wider, 1.2 to 1 (`.today-columns` in `src/screens/today.css`): Up next and Your brief, then Tasks, Schedule and Briefings.
+- Desktop Today has two equal columns at 1200px and wider (`.today-columns` in `src/screens/today.css`): Up next and Your brief, then Tasks, Schedule and Briefings.
   - From 900px to 1199px the same cards stack in that order in one column.
   - At 1440×900 with the demo data the first task is in view without scrolling (`scripts/radar/today.mjs` checks it).
-- At 390×844 with the demo data the first task fits above the tab bar (`scripts/radar/today.mjs` checks it), with about 80px to spare, or 26px with five open brief rows and no updates.
-  - The phone's brief heading and radar are smaller than desktop's (74px and 64px) to leave this room.
+- At 390×844 with three things that need Brandon, the first two tasks fit above the tab bar (`scripts/radar/today.mjs` checks it), with about 65px to spare.
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
   - One opens that note's sheet; several open Notes, where they carry a "New findings" or "New answer" pill.
   - Opening a note's sheet writes `researchSeenAt` = that latest time (`markSeen` in `useNotes`, only that field; once per note and time, so an offline failure isn't retried in a loop), so the pill goes on every device; newer research brings it back.
   - `useNotes` runs once in `App.tsx` and is passed to Today, Notes and the desktop layout
-- "Up next" card (both layouts, `src/components/UpNext.tsx`): the event on now ("Now · ends in 25 min") or next today ("Up next · in 1h 56m"), edged on the left in its calendar's colour (split between the first two calendars for a merged event); tap for its details.
-  - Desktop shows its time, calendar and place under the title ("9:15 – 10:05 AM · Work · Google Meet", the calendar once when the place repeats it; `upNextMeta`).
-  - The phone's card is `compact`: that line names what follows ("Then Architecture review, 3 PM"; `startsAfter` in `src/lib/daySummary.ts`), and an event still to come has its start time in the label ("Up next · 2 PM, in 10 min").
-    With nothing after it, the line is the event's own time, calendar and place.
-    The event's title stops at two lines, and a long name in the "Then" line is cut before its time.
-  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its right and opens the call directly (`linkAttrs`).
-    It is the card's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`), and the text leaves room for it (`data-has-join`).
-  - With nothing left: "Nothing else on your calendar today" and tomorrow's first event (`upNext`, `countdown` in `src/lib/daySummary.ts`)
-- Your brief (`src/components/BriefParts.tsx`): each one-off summary shows the agent, text, links and a round check-off control.
-  - Both layouts put the same green `TodayBrief` card and radar directly after Up next.
+- Up next is one line with no card on both layouts (`src/components/UpNext.tsx`), at least 44px tall: a dot in the calendar's colour (split between the first two calendars for a merged event), the event on now ("Standup ends in 4 min") or next today ("Sprint planning in 10 min"), and at the right what follows ("Camping trip at 3 PM"; `startsAfter` in `src/lib/daySummary.ts`). Tap for its details.
+  - With nothing after it, the right side is the event's own time, calendar and place (`upNextMeta`).
+  - Its accessible name also says "Now" or "Up next" and the start time.
+  - Long names are cut with an ellipsis, the following event's first. The countdown and the following time are never cut.
+  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its right and opens the call directly (`linkAttrs`). What follows then takes a second line (`data-has-join`).
+    It is the line's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`).
+  - With nothing left: "Nothing else today" and tomorrow's first event, "Standup tomorrow, 9:30 AM" (`upNext`, `countdown` in `src/lib/daySummary.ts`). Enlarged text can move tomorrow's event to a second line.
+- Your brief (`src/components/BriefParts.tsx`) is the one bold panel: radar green in Light and Dark, using only the `--radar-…` tokens, also for focus rings, Undo, Snooze choices and saving messages. The fixed feedback bar below the page keeps the page's colours.
+  - Both layouts put the same `TodayBrief` panel directly under Up next.
   - `briefForToday` in `src/lib/briefDay.ts` splits the day into `brief` (what needs Brandon) and `updates` (items whose `kind` is `update`), each oldest first. A missing `kind` or a question always needs him.
-  - `BriefHead` shows both counts, such as "3 need you · 2 updates" (`briefCount` in `src/lib/briefFold.ts`), and the done count (`doneOnBriefDay` in `src/lib/briefDay.ts`, exposed as `doneCount` from `useSummaries`), which includes updates.
-  - With nothing left that needs Brandon it reads All clear with the smaller radar, even with updates left. The radar's contacts never count updates.
-  - Updates are one 52px row after the items on both layouts: "2 updates, nothing to do" with Show or Hide.
+  - `BriefHead` has "Your brief" as a small label over the heading, which is the count, "3 need you" or "All clear" (`briefCount` in `src/lib/briefFold.ts`). The number of updates is said only in the updates row.
+    - The done count (`doneOnBriefDay` in `src/lib/briefDay.ts`, exposed as `doneCount` from `useSummaries`) includes updates and is there for screen readers only.
+  - With nothing left that needs Brandon it reads All clear in a smaller panel with the smaller radar, even with updates left. The radar's contacts never count updates.
+  - Updates are one row (46px on the phone, 54px on desktop) after the items on both layouts: "2 updates, nothing to do" with Show or Hide.
     - It starts folded each time Today opens (state in `TodayBrief`, never saved). Opened, every update shows in full with its usual links, Make task, Snooze and check-off, and the phone's open item stays open.
     - Notifications and the icon badge count updates like any other item.
   - The phone opens one item that needs him at a time (`oneOpen` on `TodayBrief`); desktop keeps every one open.
-    - The oldest item starts open. Every other item is a 52px row (`BriefRow`): agent icon, text on one line, and a question's deadline or the number of links (`foldedNote`).
+    - The oldest item starts open. Every other item is a 48px row (`BriefRow`): agent icon, text on one line, and a question's deadline or the number of links (`foldedNote`).
     - `foldBrief` in `src/lib/briefFold.ts` decides which is open. When the open item leaves (done, made a task, snoozed, answered, dismissed or expired) the next one below opens, or the oldest left if it was last.
     - A refresh, an arrival or an Undo never changes which is open.
     - Tapping a row opens it, closes the last one and any Snooze choices, and scrolls it into view if needed. The open item can't be folded by itself (`aria-expanded` with `aria-disabled`).
     - A folded question has no answer controls, so it can't send anything. Its saving state and expiry carry on in `useDecisions.ts`, and feedback shows in the shared area.
-  - Undo stays below the heading for eight seconds after the last action.
-  - Questions (`BriefQuestion` in `BriefParts.tsx`) show the agent, question, local deadline, ordered answer buttons, separate reference links and a Dismiss button.
+  - Undo stays at the bottom of the panel for eight seconds after the last action.
+  - Questions (`BriefQuestion` in `BriefParts.tsx`) show the agent and local deadline on one line, the question, and its answers in full and in order, all looking the same. Reference links, Dismiss and Snooze follow as text buttons.
     - `briefForToday` mixes pending questions with the summaries that need Brandon, oldest first.
     - A question counts once as open, with no check-off or Make task.
     - The inline Snooze picker on both layouts offers only the ordinary times strictly before expiry (`snoozeOptions` in `briefActions.ts`).
@@ -69,9 +68,12 @@
     - A single extra timer for the next deadline, Snooze cutoff, wake time or midnight change to the done count refreshes the shared clock between minute ticks (also refreshed on visibility changes).
     - Expiry removes the question from both counts.
     - An earlier answer or dismissal counts once on its local day.
-  - Agent link buttons (up to 3 pills under an item) open in the browser or app.
+  - Agent link buttons (up to 3 for each item) open in the browser or app.
     - On iPhone/iPad, Gmail links (mail.google.com) open the Gmail app instead (`googlegmail://`, to the inbox: the app has no working link to a single email; `googlegmail:///cv=…` fails with "Unable to understand the link"), since a home-screen app always opens web links in the browser; the same applies to links in task notes (`appHref`/`linkAttrs` in `src/lib/links.ts`, `isAppleMobile` in `src/lib/platform.ts`)
-  - Both layouts use one wrapping row of compact 28px pills under each item (`BriefInlineActions` in `BriefParts.tsx`; tap area stretched to 44px with `::after`): the agent's link buttons, then Make task (one tap: a task due today, agent kept as source, links copied into its notes; item leaves the brief with `taskId` set) and Snooze, which swaps that row for its choices inline (`shortLabel` from `snoozeOptions`: 1h, 6 PM while it's more than an hour off, Tomorrow 8 AM; each with its full `label` for screen readers) and × to close it.
+  - An open item shows its agent, its text, then one wrapping row of 44px buttons (`BriefInlineActions` in `BriefParts.tsx`): the agent's links, Make task (one tap: a task due today, agent kept as source, links copied into its notes; item leaves the brief with `taskId` set), Snooze and the check-off.
+    - Exactly one is filled, the first: the agent's first link if it has one, else Make task.
+    - The check-off is a round button at the end of the row on the phone and a Done button on desktop. Both are the same checkbox, "Mark done: …".
+    - Snooze swaps the row for its choices inline (`shortLabel` from `snoozeOptions`: 1h, 6 PM while it's more than an hour off, Tomorrow 8 AM; each with its full `label` for screen readers) and × to close it.
     - Only one item's choices show at a time (`snoozeId` in `TodayBrief`).
     - Undo for each, for 8 seconds (puts the item back as it was: undoing a snooze restores an earlier snooze time, so an item carried over from another day stays on today's brief; `undoFields`/`undoneItem` in `src/lib/briefActions.ts`, shared by the live app and demo mode)
   - A snoozed item shows on the day its snooze ends, even a later day: `src/lib/briefDay.ts` (`briefDayFilter`, `onBriefDay`, `showingNow`) decides what is on a day's brief, shared by the app, `get_today` and the notify function.
@@ -80,10 +82,12 @@
   - The decorative SVG uses the document clock for a 5.2 second clockwise sweep, fixed progress ticks and up to ten pulsing contacts.
   - Each moving part (beam, echoes, contacts) is its own `<svg>` over the still ones, all the dial's full size, so the browser moves finished pictures. Never animate something inside an SVG that runs all the time: Safari redraws the whole SVG every frame.
   - Reduce Motion leaves a still dial.
-  - The dial shrinks from 78px (64px on the phone) to 45px when clear.
+  - The dial hangs past the panel's top right corner: 230px on desktop and 132px on the phone. All clear shows all of it at 45px.
+  - It sits in the room beside the heading (`.brief-radar`, a size container) and takes its size from it, so it shrinks, then hides, before it could reach the words. Don't give it a fixed size.
+  - Contacts are placed only in the part that shows. Progress fills the ticks that show, clockwise from the panel's right edge (`litTick` in `TodayDial.tsx`).
 - Day switcher for tasks and events: arrows around the day's name (`src/components/DayStep.tsx`, both layouts).
   - On the phone it shares a row with the Tasks and Schedule switch, which shows both counts.
-  - On desktop it's in the Tasks card's heading and changes Tasks and Schedule together. Schedule's heading names any day but today.
+  - On desktop it's in the Tasks heading and changes Tasks and Schedule together. Schedule's heading names any day but today.
   - A swipe left/right (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row) sets the same day offset, so they always agree.
   - The name is `dayTitle` in `src/lib/dayView.ts` ("Today", "Tomorrow", "Yesterday", else "Wed, Dec 23"). Tapping it returns to today; on another day it's in the link colour and reads "…, back to today".
   - The phone's row wraps when the text is enlarged or the screen is very narrow.
@@ -98,10 +102,11 @@
   - On both layouts, All tasks is on the Tasks card and Calendar is on Schedule.
   - The phone's Schedule lists the time, calendar colour bar, title and place, with a tap for details.
   - Desktop's Schedule is a short list of the whole day (`daySchedule` in `src/lib/daySchedule.ts`), earlier events included. Calendar keeps the full timeline.
-    - All-day events are bars at the top, along with any day in the middle of a trip, which says when it ends.
-    - Then each event has its time, colour bar, title, place and end (`scheduleNote`), with "Free · 5h 15m" for an hour or more between two events (`freeGaps` in `src/lib/timeline.ts`).
+    - All-day events are named beside the Schedule heading, along with any day in the middle of a trip, which says when it ends.
+    - Each event has its time, a dot in its calendar's colour, title, and at the right its place and end (`scheduleNote`), with "Free · 5h 15m" for an hour or more between two events (`freeGaps` in `src/lib/timeline.ts`).
+    - An event on now is tinted in its calendar's colour and says "Now, ends in 4 min" instead (`nowNote` in `src/lib/daySchedule.ts`).
     - Clicking an event opens its details, which link to Google Calendar.
-  - Desktop's Tasks card shows "1 of 6 done" for that day in its last row.
+  - On desktop the Tasks and Schedule headings sit outside their cards. The Tasks heading says "1 of 6 done" for that day.
   - Desktop `dayProgress` in `src/lib/dayView.ts` sorts the `tasksOn` queue, counts late work in it (`isOverdue`) and adds only loaded completions whose `doneAt` matches the selected day.
   - No extra history query.
 - The compact Briefings preview opens the newest unread edition and shows the unread count and category artwork (a newspaper for an unknown category).
