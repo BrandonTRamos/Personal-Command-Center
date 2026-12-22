@@ -138,6 +138,10 @@ async function day(page, phone, current) {
   if (phone && current) await view(page, /^Schedule/).click()
   const schedule = region(page, 'Events tomorrow')
   assert.match(await schedule.innerText(), /Farmers market/)
+  if (!phone && current) {
+    await button(schedule, /Farmers market/).click()
+    await button(dialog(page, 'Farmers market'), 'Close').click()
+  }
   await button(page, /^Add task/)
     .first()
     .click()
@@ -158,8 +162,6 @@ async function day(page, phone, current) {
   } else {
     if (current) {
       await button(schedule, 'Calendar').waitFor()
-      await button(schedule, /Farmers market/).click()
-      await button(dialog(page, 'Farmers market'), 'Close').click()
     } else {
       assert.equal(
         await schedule.getByRole('link', { name: 'Open in Google Calendar' }).getAttribute('href'),

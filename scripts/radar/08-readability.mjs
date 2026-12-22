@@ -84,8 +84,9 @@ await withDemo('current', async (open) => {
         await button(page.getByRole('navigation', { name: 'More' }), new RegExp(name)).tap()
       } else if (name !== 'Today') await button(nav, new RegExp('^' + name)).click()
       if (name === 'House') await button(page, 'Import 27 maintenance items').click()
-      // The desktop week's heading also names its dates.
-      const title = page.getByRole('heading', { level: 1, name: new RegExp(`^${name}\\b`) })
+      // The desktop week's heading also names its dates, and desktop Today's is a greeting.
+      const words = name === 'Today' && !phone ? 'Good morning' : name
+      const title = page.getByRole('heading', { level: 1, name: new RegExp(`^${words}\\b`) })
       await title.waitFor()
       await page.evaluate(() => document.fonts.ready.then(() => true))
       if (insets) {
