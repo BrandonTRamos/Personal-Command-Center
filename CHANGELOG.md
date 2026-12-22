@@ -11,6 +11,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The app no longer keeps a second copy of your lists in memory after the live ones load.
 - Briefing previews and late-task checks are worked out faster, with the same results.
 - On trial: when a command prints more than 12,000 characters, Claude's coding sessions on this app now see a short preview and where to find the rest. The limit was 30,000. It stays only if a measurement after a week shows that sessions read less.
+- The checks before a change ships now catch more slips: code that forgets to give back a result in some cases, and unused leftovers in the backend.
 
 ## 2026-12-21
 

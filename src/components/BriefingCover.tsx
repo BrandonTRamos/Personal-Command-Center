@@ -60,5 +60,7 @@ function illustration(category?: string) {
           </>
         ),
       }
+    default:
+      return undefined
   }
 }
