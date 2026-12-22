@@ -18,6 +18,7 @@ const CHECKS: Check[] = [
   { name: 'format', run: 'npm run --silent format:check' },
   { name: 'lint', run: 'npm run --silent lint' },
   { name: 'docs', run: 'npx tsx scripts/check-docs.ts' },
+  { name: 'colors', run: 'node scripts/check-colors.ts' },
 ]
 
 /** Several agents share Brandon's computer, and the tests alone use half its cores. */

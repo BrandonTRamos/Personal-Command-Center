@@ -213,6 +213,11 @@
   - Each Markdown line under `docs/reference/` must fit within 1,000 Unicode code points, excluding line endings.
   - The check reports every oversized reference line.
 - `scripts/doc-limits.test.ts` tests both boundaries on made-up text.
+- `scripts/check-colors.ts` refuses a fixed hex color in a stylesheet or component under `src/`, unless it defines a color token (`--name: #…`).
+  - Tokens for the whole app go in `src/index.css`; one component's tokens go on its own rule, with its Dark values on the matching `[data-theme='dark']` rule.
+  - Icons, the web manifest and the launch screen (`index.html`) are exempt: only `.css` and `.tsx` files are read. Colors in `.ts` files aren't checked.
+  - Keep an exception with a reason on the same line or the line above: `/* fixed color: reason */`.
+  - The rule is `scripts/color-tokens.ts`, tested on made-up text in `scripts/color-tokens.test.ts`.
 - Two ignore files keep specs (`.scratch/`, `docs/superpowers/`) and `docs/mockups/` out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
