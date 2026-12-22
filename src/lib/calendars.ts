@@ -18,14 +18,6 @@ export const CALENDAR_COLORS: Record<CalendarName, string> = {
   Holidays: '#1F9AA8',
 }
 
-const BACKGROUND: CalendarName[] = ['Birthdays', 'Holidays']
-
-/**
- * A birthday or holiday: shown, but not something to attend, so Today doesn't count it. A merged event counts as one
- * of these only when every copy is (they rank last, so its `calendar` says so).
- */
-export const isBackground = (e: Pick<CalendarEvent, 'calendar'>) => BACKGROUND.includes(e.calendar)
-
 /**
  * Colour variables for an event: `--c`, plus `--c2` (its second calendar) when it is merged from several calendars.
  * Elements that draw a colour edge also get `data-merged` (see `mergedAttr`) so CSS splits the edge in two.

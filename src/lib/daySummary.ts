@@ -1,30 +1,12 @@
-// The top of Today: a one-line read on the day, and what's on the calendar next. Pure (no DOM).
+// The top of Today: the tasks due, and what's on the calendar next. Pure (no DOM).
 
 import type { CalendarEvent } from '../data/types'
 import { carriedOver } from './events'
 
-export type DayStats = {
-  /** Events still to come (today) or on the day. */
-  events: number
-  /** Open tasks due, plus follow-ups. */
-  due: number
-  overdue: number
-}
-
-export type PartOfDay = 'morning' | 'afternoon' | 'evening'
-
-export function partOfDay(now: Date): PartOfDay {
-  const h = now.getHours()
-  return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'
-}
-
-/** "A busy afternoon.", "A light morning.", "A clear evening." */
-export function dayHeadline(stats: DayStats, now: Date): string {
-  const part = partOfDay(now)
-  const load = stats.events + stats.due + stats.overdue
-  if (load === 0) return `A clear ${part}.`
-  if (stats.events >= 3 || load >= 6) return `A busy ${part}.`
-  return `A light ${part}.`
+/** The tasks still due, in the line under Today's title, where late ones are counted separately. */
+export function tasksDueLabel(due: number, late: number): string | null {
+  if (due === 0) return late ? null : 'No tasks due'
+  return due === 1 ? '1 task due' : `${due} tasks due`
 }
 
 /** "in 5 min", "in 1h 56m", "in 2h" */
@@ -58,6 +40,17 @@ export function upNext(events: CalendarEvent[], today: string, now: Date): UpNex
     e.span ? Math.max(1, Math.round((new Date(e.span.endsAt).getTime() - now.getTime()) / 60_000)) : e.end - at
   if (current) return { event: current, now: true, minutes: endsIn(current) }
   return next ? { event: next, now: false, minutes: next.start - at } : null
+}
+
+/** The next event to start today after the one Up next shows, whether that one is on now or still to come. */
+export function startsAfter(events: CalendarEvent[], shown: CalendarEvent, today: string, now: Date) {
+  const at = now.getHours() * 60 + now.getMinutes()
+  let following: CalendarEvent | undefined
+  for (const e of events) {
+    if (e.date !== today || e.allDay || e === shown || e.start <= at) continue
+    if (!following || e.start < following.start) following = e
+  }
+  return following
 }
 
 /** The first event to start on a day ("Tomorrow starts with …"): not all-day, and not the rest of an earlier one. */

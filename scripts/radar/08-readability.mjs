@@ -108,7 +108,7 @@ await withDemo('current', async (open) => {
           )
           const samples = [
             title,
-            page.getByText('Friday, December 11', { exact: true }).first(),
+            page.getByText('Fri, Dec 11', { exact: true }).first(),
             button(page, '2 late'),
             button(nav, 'Today'),
           ]

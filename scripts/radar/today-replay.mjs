@@ -9,8 +9,8 @@ const brief = (page) => region(page, 'Your brief')
 const checks = (page) => brief(page).getByRole('checkbox')
 const undo = (page) => button(brief(page), 'Undo')
 const view = (page, name) => button(page.getByRole('group', { name: 'Day view' }), name)
-const today = (page, phone) =>
-  phone ? button(page.getByRole('group', { name: 'Choose day' }), 'Today') : button(page, 'Back to today')
+const today = (page, phone, current) =>
+  phone && !current ? button(page.getByRole('group', { name: 'Choose day' }), 'Today') : button(page, /back to today/i)
 
 async function at(page, local) {
   await page.clock.setFixedTime(new Date('2026-12-' + local + ':00-05:00'))
@@ -59,7 +59,7 @@ async function briefActions(page, phone, current) {
   if (!rows) assert.equal(await checks(page).count(), 3)
   assert.match(await card.innerText(), /1 done/i)
   assert.equal(await button(page, /^3 emails flagged/).count(), 0)
-  await today(page, phone).click()
+  await today(page, phone, current).click()
   const made = button(page, /^3 emails flagged/)
   assert.equal(await made.count(), 1)
   await made.click()
@@ -167,9 +167,9 @@ async function day(page, phone, current) {
   }
 }
 
-async function meetings(page) {
+async function meetings(page, phone, current) {
   const now = button(page, /Now .*ends in 4 min.*Standup/i)
-  assert.match(await now.innerText(), /Work · Zoom/)
+  assert.match(await now.innerText(), phone && current ? /Then Camping trip\s*, 3 PM/ : /Work · Zoom/)
   assert.equal(await page.getByRole('link', { name: /^Join/ }).count(), 0)
   await now.click()
   await button(dialog(page, 'Standup'), 'Close').click()
@@ -232,7 +232,7 @@ async function multiple(page, phone, current) {
   if (current) await view(page, /^Schedule/).click()
   assert.doesNotMatch(await page.locator('body').innerText(), /Work PTO/)
   assert.match(await region(page, 'Events today').innerText(), /Jake.s birthday/i)
-  if (phone) await button(page, '3 events').waitFor()
+  if (phone && !current) await button(page, '3 events').waitFor()
   await button(page, '2 research updates').click()
   await page.getByRole('heading', { name: 'Notes', exact: true }).first().waitFor()
   assert.equal(await dialog(page, 'Edit note').count(), 0)

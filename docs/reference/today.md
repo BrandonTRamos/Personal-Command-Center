@@ -2,18 +2,24 @@
 
 - Both layouts use `src/lib/useToday.tsx` for the selected day, task actions, undo, and the event and task notes sheets.
   - Each keeps its own event display rules.
-- The phone header and actions live in `src/screens/Today.tsx`.
-  The headline counts as busy at 3+ events left or 6+ things in all (`dayHeadline` in `src/lib/daySummary.ts`).
-  - Under it, chips for events left today, tasks due and late (red, only when there are some), opening Calendar or Tasks.
+- The phone header lives in `src/screens/Today.tsx`: the title and one line, such as "Fri, Dec 11 · 3 tasks due · 2 late", with Search and + on the right.
+  - The late count is a button to Tasks (44px target, `.today-late`) and hides at zero.
   - Due and late don't overlap, and both come from `dayProgress`, so the late count matches Tasks.
-  - Always today, whatever day the cards below show
+  - With only late tasks left the line drops the due part; with neither it says "No tasks due" (`tasksDueLabel` in `src/lib/daySummary.ts`).
+  - Always today, whatever day the cards below show. Settings isn't here: it's in More and Search.
+- At 390×844 with the demo data the first task fits above the tab bar (`scripts/radar/today.mjs` checks it), with about 80px to spare, or 26px with five open brief rows and no updates.
+  - The phone's brief heading and radar are smaller than desktop's (74px and 64px) to leave this room.
 - Research pill (`src/components/ResearchChip.tsx`; below the selected day view on the phone and beside Add task in the desktop header): link-coloured "Research ready" / "Answer ready" / "3 research updates" while an agent's findings or follow-up answer on a note (not one made into a task) haven't been opened (`newResearch`/`newResearchLabel` in `src/lib/notes.ts`: the note's latest `researchedAt`/`answeredAt` is newer than its `researchSeenAt`).
   - One opens that note's sheet; several open Notes, where they carry a "New findings" or "New answer" pill.
   - Opening a note's sheet writes `researchSeenAt` = that latest time (`markSeen` in `useNotes`, only that field; once per note and time, so an offline failure isn't retried in a loop), so the pill goes on every device; newer research brings it back.
   - `useNotes` runs once in `App.tsx` and is passed to Today, Notes and the desktop layout
-- "Up next" card (both layouts, `src/components/UpNext.tsx`): the event on now ("Now · ends in 25 min") or next today ("Up next · in 1h 56m"), edged on the left in its calendar's colour (split between the first two calendars for a merged event), with time, calendar and place ("9:15 – 10:05 AM · Work · Google Meet", the calendar once when the place repeats it; `upNextMeta`) and a strip of the coming hours (from an hour ago, 7 hours wide) showing today's events in their calendar colours and an accent-coloured marker for now; tap for its details.
-  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its top right and opens the call directly (`linkAttrs`).
-    It is the card's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`), and the label leaves room for it (`data-has-join`).
+- "Up next" card (both layouts, `src/components/UpNext.tsx`): the event on now ("Now · ends in 25 min") or next today ("Up next · in 1h 56m"), edged on the left in its calendar's colour (split between the first two calendars for a merged event); tap for its details.
+  - Desktop shows its time, calendar and place under the title ("9:15 – 10:05 AM · Work · Google Meet", the calendar once when the place repeats it; `upNextMeta`).
+  - The phone's card is `compact`: that line names what follows ("Then Architecture review, 3 PM"; `startsAfter` in `src/lib/daySummary.ts`), and an event still to come has its start time in the label ("Up next · 2 PM, in 10 min").
+    With nothing after it, the line is the event's own time, calendar and place.
+    The event's title stops at two lines, and a long name in the "Then" line is cut before its time.
+  - With a meeting link, a pill with a video icon and the provider label (`meetingJoinLabel` in `src/lib/links.ts`) sits at its right and opens the call directly (`linkAttrs`).
+    It is the card's sibling in `.upnext-wrap`, not inside the button (like Calendar's `.cal-ev-join`), and the text leaves room for it (`data-has-join`).
   - With nothing left: "Nothing else on your calendar today" and tomorrow's first event (`upNext`, `countdown` in `src/lib/daySummary.ts`)
 - Your brief (`src/components/BriefParts.tsx`): each one-off summary shows the agent, text, links and a round check-off control.
   - Both layouts put the same green `TodayBrief` card and radar directly after Up next.
@@ -67,18 +73,19 @@
 - Both layouts show brief progress with `src/components/TodayDial.tsx` and `src/screens/today.css`.
   - The decorative SVG uses the document clock for a 5.2 second clockwise sweep, fixed progress ticks and up to ten pulsing contacts.
   - Reduce Motion leaves a still dial.
-  - The dial shrinks from 78px to 45px when clear.
-- Day switcher for tasks and events: on the phone a Day Stepper bar (`.day-stepper` in `src/screens/Today.tsx`) and a swipe left/right (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row) set the same day offset, so they always agree; desktop arrows beside the Tasks and Schedule switch.
-  - The stepper (`dayStepperModel` in `src/lib/dayView.ts`): pills for Today and the shown day ("Tomorrow · Sun", "Yesterday · Fri", else "Mon · Dec 7"; the shown one filled in `--ink`), a › Next day arrow after them and, past tomorrow or before today, a ‹ Previous day arrow just before the shown day's pill; on today and tomorrow there's no ‹ (swipe right for earlier days), and on yesterday no › (Today is the step forward).
-  - Today is always one tap away, so there's no Back to today. + Add task sits on the right of the stepper.
+  - The dial shrinks from 78px (64px on the phone) to 45px when clear.
+- Day switcher for tasks and events: on the phone, arrows around the day's name (`.day-step` in `src/screens/Today.tsx`) share a row with the Tasks and Schedule switch, which shows both counts.
+  - A swipe left/right (`src/components/DaySwipe.tsx`; swipes starting on a task row stay with the row) sets the same day offset, so they always agree.
+  - The name is `dayTitle` in `src/lib/dayView.ts` ("Today", "Tomorrow", "Yesterday", else "Wed, Dec 23"). Tapping it returns to today; on another day it's in the link colour and reads "…, back to today".
+  - The row wraps when the text is enlarged or the screen is very narrow.
+  - Desktop has arrows beside its Tasks and Schedule switch, with Back to today.
   - Opens on today, or on the day clicked in the desktop week's Tasks row (`initialDay`).
   - Goes back to today when the app is reopened or returns from the background (`src/lib/useDayOffset.ts`, via `useResumeCount`).
-  - On another day: + Add task adds a task due that day (on today it forces no date), the row's left swipe is "Next day", and Calendar opens on that day.
+  - On another day: + in the header adds a task due that day (on today it forces no date), the row's left swipe is "Next day", and Calendar opens on that day.
   - The brief always stays today's.
   - Logic: `src/lib/dayView.ts`
-- Work out-of-office blocks are left out of everything on Today (headline, chips, Up next, Schedule; phone and desktop) but stay on Calendar: a Work event (or merged event with a Work copy) whose title has OOO, OOF, PTO or "out of (the) office" (`isOutOfOffice` in `src/lib/daySummary.ts`)
-- Birthdays and holidays (Birthdays/Holidays calendars, `isBackground` in `src/lib/calendars.ts`) show in the Schedule card but don't count toward the headline or the events chip; like every all-day event they're never Up next.
-  - A merged one counts when any copy is on another calendar
+- Work out-of-office blocks are left out of everything on Today (Up next and Schedule; phone and desktop) but stay on Calendar: a Work event (or merged event with a Work copy) whose title has OOO, OOF, PTO or "out of (the) office" (`isOutOfOffice` in `src/lib/daySummary.ts`)
+- Birthdays and holidays (Birthdays/Holidays calendars) show in the Schedule card and its count; like every all-day event they're never Up next.
 - Both layouts show Tasks or Schedule one at a time, starting with Tasks.
   - Changing days keeps the selected view.
   - On the phone, All tasks is on the Tasks card and Calendar is on Schedule.
