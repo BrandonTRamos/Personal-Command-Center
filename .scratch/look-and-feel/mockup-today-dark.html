@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Phone Today, Dark, proposed mockup</title>
+    <!-- A picture of the target, on demo records. Read spec.md first: its text wins. Not code to copy into the app. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;display=swap" />
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        position: relative;
+        width: 390px;
+        height: 844px;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: #101419;
+        color: #f2f5f8;
+        font-family: Manrope, system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+      "
+    >
+      <div style="padding: 28px 18px 0; display: flex; flex-direction: column">
+        <header style="display: flex; align-items: center; gap: 8px; height: 60px">
+          <div style="flex: 1; min-width: 0">
+            <h1 style="margin: 0; font-size: 30px; font-weight: 700; line-height: 36px; letter-spacing: -0.8px">Today</h1>
+            <div style="color: #a2b0bc; font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap">
+              Fri, Dec 11 · 3 tasks due · <span style="color: #ff9589; font-weight: 600">2 late</span>
+            </div>
+          </div>
+          <button
+            aria-label="Search"
+            style="
+              border: 0;
+              background: none;
+              padding: 0;
+              margin: 0;
+              font: inherit;
+              color: inherit;
+              cursor: pointer;
+              width: 44px;
+              height: 44px;
+              border-radius: 50%;
+              display: grid;
+              place-items: center;
+              background: #1a2026;
+              box-shadow: inset 0 0 0 1px #2a343d;
+            "
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex: none; display: block"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg></button
+          ><button
+            aria-label="Add task"
+            style="
+              border: 0;
+              background: none;
+              padding: 0;
+              margin: 0;
+              font: inherit;
+              color: inherit;
+              cursor: pointer;
+              width: 44px;
+              height: 44px;
+              border-radius: 50%;
+              display: grid;
+              place-items: center;
+              background: #77edbd;
+              color: #0c241d;
+            "
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex: none; display: block"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </header>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 2px 14px">
+          <span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #6f9cf2"></span>
+          <div style="flex: 1; font-size: 16px; font-weight: 600; line-height: 22px; white-space: nowrap">
+            Standup <span style="font-size: 14px; font-weight: 500; line-height: 20px; color: #a2b0bc">ends in 4 min</span>
+          </div>
+          <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #a2b0bc; white-space: nowrap">Camping trip at 3 PM</div>
+        </div>
+        <section
+          aria-label="Your brief"
+          style="position: relative; overflow: hidden; border-radius: 22px; background: #0f3a30; color: #ffffff; padding: 18px 18px 4px"
+        >
+          <svg
+            aria-hidden="true"
+            width="156"
+            height="156"
+            viewBox="-120 -120 240 240"
+            style="position: absolute; right: -34px; top: -52px; display: block"
+          >
+            <g fill="none" stroke="#2f6f5c" stroke-width="1.4">
+              <circle r="26" />
+              <circle r="52" />
+              <circle r="78" />
+              <circle r="104" />
+              <path d="M-104 0H104M0 104V-104" stroke-dasharray="3 5" />
+            </g>
+            <path d="M110.0 0.0L118.0 0.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M109.4 11.5L112.4 11.8" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M107.6 22.9L110.5 23.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M104.6 34.0L107.5 34.9" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M100.5 44.7L103.2 46.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M95.3 55.0L102.2 59.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M89.0 64.7L91.4 66.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M81.7 73.6L84.0 75.6" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M73.6 81.7L75.6 84.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M64.7 89.0L66.4 91.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M55.0 95.3L59.0 102.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M44.7 100.5L46.0 103.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M34.0 104.6L34.9 107.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M22.9 107.6L23.5 110.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M11.5 109.4L11.8 112.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M0.0 110.0L0.0 118.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-11.5 109.4L-11.8 112.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-22.9 107.6L-23.5 110.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-34.0 104.6L-34.9 107.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-44.7 100.5L-46.0 103.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-55.0 95.3L-59.0 102.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-64.7 89.0L-66.4 91.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-73.6 81.7L-75.6 84.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-81.7 73.6L-84.0 75.6" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-89.0 64.7L-91.4 66.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-95.3 55.0L-102.2 59.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-100.5 44.7L-103.2 46.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-104.6 34.0L-107.5 34.9" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-107.6 22.9L-110.5 23.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-109.4 11.5L-112.4 11.8" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-110.0 0.0L-118.0 0.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-109.4 -11.5L-112.4 -11.8" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-107.6 -22.9L-110.5 -23.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-104.6 -34.0L-107.5 -34.9" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-100.5 -44.7L-103.2 -46.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-95.3 -55.0L-102.2 -59.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-89.0 -64.7L-91.4 -66.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-81.7 -73.6L-84.0 -75.6" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-73.6 -81.7L-75.6 -84.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-64.7 -89.0L-66.4 -91.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-55.0 -95.3L-59.0 -102.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-44.7 -100.5L-46.0 -103.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-34.0 -104.6L-34.9 -107.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-22.9 -107.6L-23.5 -110.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-11.5 -109.4L-11.8 -112.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M-0.0 -110.0L-0.0 -118.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M11.5 -109.4L11.8 -112.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M22.9 -107.6L23.5 -110.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M34.0 -104.6L34.9 -107.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M44.7 -100.5L46.0 -103.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M55.0 -95.3L59.0 -102.2" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M64.7 -89.0L66.4 -91.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M73.6 -81.7L75.6 -84.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M81.7 -73.6L84.0 -75.6" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M89.0 -64.7L91.4 -66.4" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M95.3 -55.0L102.2 -59.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M100.5 -44.7L103.2 -46.0" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M104.6 -34.0L107.5 -34.9" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M107.6 -22.9L110.5 -23.5" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M109.4 -11.5L112.4 -11.8" stroke="#3f8a72" stroke-width="1.6" />
+            <path d="M0 0L88.2 -55.1A104 104 0 0 0 83.1 -62.6Z" fill="#34c77b" fill-opacity="0.550" />
+            <path d="M0 0L83.1 -62.6A104 104 0 0 0 77.3 -69.6Z" fill="#34c77b" fill-opacity="0.489" />
+            <path d="M0 0L77.3 -69.6A104 104 0 0 0 70.9 -76.1Z" fill="#34c77b" fill-opacity="0.430" />
+            <path d="M0 0L70.9 -76.1A104 104 0 0 0 64.0 -82.0Z" fill="#34c77b" fill-opacity="0.374" />
+            <path d="M0 0L64.0 -82.0A104 104 0 0 0 56.6 -87.2Z" fill="#34c77b" fill-opacity="0.321" />
+            <path d="M0 0L56.6 -87.2A104 104 0 0 0 48.8 -91.8Z" fill="#34c77b" fill-opacity="0.271" />
+            <path d="M0 0L48.8 -91.8A104 104 0 0 0 40.6 -95.7Z" fill="#34c77b" fill-opacity="0.225" />
+            <path d="M0 0L40.6 -95.7A104 104 0 0 0 32.1 -98.9Z" fill="#34c77b" fill-opacity="0.181" />
+            <path d="M0 0L32.1 -98.9A104 104 0 0 0 23.4 -101.3Z" fill="#34c77b" fill-opacity="0.142" />
+            <path d="M0 0L23.4 -101.3A104 104 0 0 0 14.5 -103.0Z" fill="#34c77b" fill-opacity="0.106" />
+            <path d="M0 0L14.5 -103.0A104 104 0 0 0 5.4 -103.9Z" fill="#34c77b" fill-opacity="0.074" />
+            <path d="M0 0L5.4 -103.9A104 104 0 0 0 -3.6 -103.9Z" fill="#34c77b" fill-opacity="0.047" />
+            <path d="M0 0L-3.6 -103.9A104 104 0 0 0 -12.7 -103.2Z" fill="#34c77b" fill-opacity="0.024" />
+            <path d="M0 0L-12.7 -103.2A104 104 0 0 0 -21.6 -101.7Z" fill="#34c77b" fill-opacity="0.008" />
+            <path d="M0 0L88.2 -55.1" stroke="#77edbd" stroke-width="2.4" />
+            <g fill="#ddf8e9">
+              <circle r="4.5" />
+              <circle cx="55" cy="-40" r="5.5" />
+              <circle cx="-34" cy="-53" r="4.5" />
+              <circle cx="-49" cy="26" r="4.5" />
+            </g>
+          </svg>
+          <div style="position: relative">
+            <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #a9d3c4">Your brief</div>
+            <h2 style="margin: 0; font-size: 30px; font-weight: 700; line-height: 36px; letter-spacing: -0.8px">3 need you</h2>
+            <div style="margin-top: 12px; color: #a9d3c4">Calendar agent</div>
+            <p style="margin: 0; font-size: 16px; font-weight: 600; line-height: 24px">
+              Daycare pickup overlaps your 5:15 call. Move the call or ask for coverage?
+            </p>
+            <div style="display: flex; align-items: center; gap: 8px; padding: 12px 0 14px">
+              <button
+                style="
+                  border: 0;
+                  background: none;
+                  padding: 0;
+                  margin: 0;
+                  font: inherit;
+                  color: inherit;
+                  cursor: pointer;
+                  height: 44px;
+                  padding: 0 16px;
+                  border-radius: 22px;
+                  background: #77edbd;
+                  color: #0c241d;
+                  font-size: 14px;
+                  font-weight: 700;
+                "
+              >
+                Make task</button
+              ><button
+                style="
+                  border: 0;
+                  background: none;
+                  padding: 0;
+                  margin: 0;
+                  font: inherit;
+                  color: inherit;
+                  cursor: pointer;
+                  height: 44px;
+                  padding: 0 16px;
+                  border-radius: 22px;
+                  background: #1a5043;
+                  font-size: 14px;
+                  font-weight: 600;
+                "
+              >
+                Snooze</button
+              ><span style="flex: 1"></span
+              ><button
+                aria-label="Mark done"
+                style="
+                  border: 0;
+                  background: none;
+                  padding: 0;
+                  margin: 0;
+                  font: inherit;
+                  color: inherit;
+                  cursor: pointer;
+                  width: 44px;
+                  height: 44px;
+                  border-radius: 50%;
+                  display: grid;
+                  place-items: center;
+                  box-shadow: inset 0 0 0 1.5px #a9d3c4;
+                "
+              >
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  style="flex: none; display: block"
+                >
+                  <path d="M5 12.5l4.5 4.5L19 7" />
+                </svg>
+              </button>
+            </div>
+            <button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                width: 100%;
+                height: 48px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                border-top: 1px solid #27574b;
+                text-align: left;
+              "
+            >
+              <span style="flex: 1; font-size: 16px; font-weight: 600; white-space: nowrap">3 emails flagged for a reply</span
+              ><span style="font-size: 14px; color: #a9d3c4; white-space: nowrap">2 links</span
+              ><svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#a9d3c4"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="flex: none; display: block"
+              >
+                <path d="M9 6l6 6-6 6" />
+              </svg></button
+            ><button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                width: 100%;
+                height: 48px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                border-top: 1px solid #27574b;
+                text-align: left;
+              "
+            >
+              <span style="flex: 1; font-size: 16px; font-weight: 600; white-space: nowrap">Which inspection visit?</span
+              ><span style="font-size: 14px; color: #a9d3c4; white-space: nowrap">by 3:41 PM</span
+              ><svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#a9d3c4"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="flex: none; display: block"
+              >
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+            <button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                width: 100%;
+                height: 46px;
+                display: flex;
+                align-items: center;
+                border-top: 1px solid #27574b;
+                color: #a9d3c4;
+                font-size: 14px;
+                text-align: left;
+              "
+            >
+              <span style="flex: 1">2 updates, nothing to do</span><span style="color: #77edbd; font-weight: 600">Show</span>
+            </button>
+          </div>
+        </section>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 14px 0 10px">
+          <div style="display: flex; padding: 3px; border-radius: 13px; background: #253039; flex: 1">
+            <button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                background: #f2f5f8;
+                color: #13222d;
+              "
+            >
+              Tasks 5</button
+            ><button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                flex: 1;
+                height: 38px;
+                padding: 0 12px;
+                border-radius: 10px;
+                font-size: 14px;
+                font-weight: 600;
+                white-space: nowrap;
+                color: #a2b0bc;
+              "
+            >
+              Schedule 4
+            </button>
+          </div>
+          <button
+            aria-label="Previous day"
+            style="
+              border: 0;
+              background: none;
+              padding: 0;
+              margin: 0;
+              font: inherit;
+              color: inherit;
+              cursor: pointer;
+              width: 36px;
+              height: 44px;
+              display: grid;
+              place-items: center;
+            "
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex: none; display: block"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg></button
+          ><span style="font-size: 14px; font-weight: 600">Today</span
+          ><button
+            aria-label="Next day"
+            style="
+              border: 0;
+              background: none;
+              padding: 0;
+              margin: 0;
+              font: inherit;
+              color: inherit;
+              cursor: pointer;
+              width: 36px;
+              height: 44px;
+              display: grid;
+              place-items: center;
+            "
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex: none; display: block"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+        <div style="background: #1a2026; border-radius: 18px; box-shadow: inset 0 0 0 1px #2a343d; overflow: hidden">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 9px 16px; box-shadow: inset 0 -1px 0 #2a343d">
+            <div style="flex: 1; min-width: 0">
+              <div style="font-size: 16px; font-weight: 600; line-height: 22px">Renew car registration</div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: #a2b0bc;
+                  font-size: 14px;
+                  font-weight: 500;
+                  line-height: 20px;
+                  white-space: nowrap;
+                  min-height: 20px;
+                "
+              >
+                <span style="color: #ffc56e; font-weight: 700">High</span><span aria-hidden="true">·</span>Errands<svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  style="flex: none; display: block"
+                >
+                  <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+                  <path d="M14 3v5h5M8.5 13h7M8.5 17h5" />
+                </svg>
+              </div>
+            </div>
+            <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #a2b0bc; white-space: nowrap">
+              <span style="color: #ff9589; font-weight: 600">2 days late</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 9px 16px; box-shadow: inset 0 -1px 0 #2a343d">
+            <div style="flex: 1; min-width: 0">
+              <div style="font-size: 16px; font-weight: 600; line-height: 22px">Reply to inbox flags</div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: #a2b0bc;
+                  font-size: 14px;
+                  font-weight: 500;
+                  line-height: 20px;
+                  white-space: nowrap;
+                  min-height: 20px;
+                "
+              >
+                <span style="color: #ffc56e; font-weight: 700">High</span><span aria-hidden="true">·</span>3 emails
+              </div>
+            </div>
+            <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #a2b0bc; white-space: nowrap"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 9px 16px">
+            <div style="flex: 1; min-width: 0">
+              <div style="font-size: 16px; font-weight: 600; line-height: 22px">Take vitamins</div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: #a2b0bc;
+                  font-size: 14px;
+                  font-weight: 500;
+                  line-height: 20px;
+                  white-space: nowrap;
+                  min-height: 20px;
+                "
+              >
+                Health<span aria-hidden="true">·</span>Every day
+              </div>
+            </div>
+            <div style="font-size: 14px; font-weight: 500; line-height: 20px; color: #a2b0bc; white-space: nowrap">
+              <span style="color: #ff9589; font-weight: 600">since 8 AM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        style="position: absolute; left: 0; right: 0; bottom: 0; height: 122px; background: linear-gradient(transparent, #101419 80%)"
+      ></div>
+      <nav
+        aria-label="Main"
+        style="
+          position: absolute;
+          left: 13px;
+          right: 13px;
+          bottom: 20px;
+          height: 66px;
+          box-sizing: border-box;
+          padding: 5px;
+          display: flex;
+          border: 1px solid #2a343d;
+          border-radius: 40px;
+          background: #1a2026;
+          box-shadow: none;
+        "
+      >
+        <button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 16px;
+            background: #253039;
+            color: #f2f5f8;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg
+          >Today</button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 16px;
+            color: #a2b0bc;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" /></svg
+          >Calendar</button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 16px;
+            color: #a2b0bc;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M8 12l3 3 5-6" /></svg
+          >Tasks</button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 16px;
+            color: #a2b0bc;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M4 4h12v15a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z" />
+            <path d="M16 8h4v11a2 2 0 0 1-2 2" />
+            <path d="M8 8h4M8 12h4M8 16h4" /></svg
+          >Briefings<span
+            style="position: absolute; top: 8px; left: calc(50% + 14px); width: 8px; height: 8px; border-radius: 50%; background: #77edbd"
+          ></span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 16px;
+            color: #a2b0bc;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M4 12h.1M12 12h.1M20 12h.1" stroke-width="3.8" /></svg
+          >More<span
+            style="position: absolute; top: 8px; left: calc(50% + 14px); width: 8px; height: 8px; border-radius: 50%; background: #77edbd"
+          ></span></button>
+      </nav>
+    </div>
+  </body>
+</html>

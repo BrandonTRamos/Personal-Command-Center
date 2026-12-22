@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Desktop Today, Light, proposed mockup</title>
+    <!-- A picture of the target, on demo records. Read spec.md first: its text wins. Not code to copy into the app. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;display=swap" />
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        min-height: 900px;
+        box-sizing: border-box;
+        display: flex;
+        flex-wrap: wrap;
+        background: #f3f6f8;
+        color: #13222d;
+        font-family: Manrope, system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+      "
+    >
+      <nav
+        aria-label="Main"
+        style="
+          flex: 1 0 196px;
+          box-sizing: border-box;
+          padding: 22px 12px;
+          background: #ffffff;
+          box-shadow: inset -1px 0 0 #dde5e9;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        "
+      >
+        <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; font-size: 16px; font-weight: 700">
+          <span style="width: 38px; height: 38px; border-radius: 10px; background: #0b3b30; display: grid; place-items: center"
+            ><svg aria-hidden="true" width="30" height="30" viewBox="-15 -15 30 30" fill="none" stroke="#4f9c84" stroke-width="1.6">
+              <circle r="12" />
+              <circle r="6.5" />
+              <path d="M0 0L10.2 -6.4" stroke="#77edbd" stroke-width="2.2" stroke-linecap="round" />
+              <circle r="1.8" fill="#ddf8e9" stroke="none" /></svg></span
+          >Command
+        </div>
+        <button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            margin-bottom: 10px;
+            border-radius: 13px;
+            box-shadow: inset 0 0 0 1px #dde5e9;
+            color: #566878;
+            font-weight: 600;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" /></svg
+          ><span style="flex: 1; text-align: left">Search</span>/
+        </button>
+        <button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            background: #e6ecef;
+            color: #13222d;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg
+          ><span style="flex: 1">Today</span><span style="font-weight: 700; color: #006d56"></span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" /></svg
+          ><span style="flex: 1">Calendar</span><span style="font-weight: 700; color: #006d56"></span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M8 12l3 3 5-6" /></svg
+          ><span style="flex: 1">Tasks</span><span style="font-weight: 700; color: #b33325">2</span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M4 4h12v15a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z" />
+            <path d="M16 8h4v11a2 2 0 0 1-2 2" />
+            <path d="M8 8h4M8 12h4M8 16h4" /></svg
+          ><span style="flex: 1">Briefings</span><span style="font-weight: 700; color: #006d56">2</span>
+        </button>
+        <div style="height: 1px; background: #dde5e9; margin: 8px 12px"></div>
+        <button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+            <path d="M14 3v5h5M8.5 13h7M8.5 17h5" /></svg
+          ><span style="flex: 1">Notes</span><span style="font-weight: 700; color: #006d56">1</span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="m14 6 4 4 3-3a6 6 0 0 1-8 8l-6 6a2.1 2.1 0 0 1-3-3l6-6a6 6 0 0 1 8-8z" /></svg
+          ><span style="flex: 1">House</span><span style="font-weight: 700; color: #006d56"></span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />
+            <path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5" /></svg
+          ><span style="flex: 1">Orders</span><span style="font-weight: 700; color: #b33325">1 late</span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M3 17l5-5 4 3 8-8" />
+            <path d="M15 7h5v5" /></svg
+          ><span style="flex: 1">Net worth</span><span style="font-weight: 700; color: #006d56"></span></button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            border-radius: 13px;
+            font-weight: 600;
+            text-align: left;
+            color: #566878;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <rect x="3" y="4" width="18" height="7" rx="2" />
+            <rect x="3" y="13" width="18" height="7" rx="2" />
+            <path d="M7 7.5h.01M7 16.5h.01" /></svg
+          ><span style="flex: 1">AWS</span><span style="font-weight: 700; color: #b33325">1 failed</span>
+        </button>
+        <span style="flex: 1"></span
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            color: #566878;
+            font-weight: 600;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+            <path d="M20 4v7h-7" /></svg
+          >Demo data</button
+        ><button
+          style="
+            border: 0;
+            background: none;
+            padding: 0;
+            margin: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px;
+            color: #566878;
+            font-weight: 600;
+          "
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="flex: none; display: block"
+          >
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="17" r="2" /></svg
+          >Settings
+        </button>
+      </nav>
+      <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 40px 40px">
+        <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 26px">
+          <div style="flex: 1 1 320px">
+            <h1 style="margin: 0; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -1px">Good morning, Brandon</h1>
+            <div style="font-size: 16px; color: #566878">
+              Friday, December 11 · 4 events · 3 tasks due · <span style="color: #b33325; font-weight: 600">2 late</span>
+            </div>
+          </div>
+          <button
+            style="
+              border: 0;
+              background: none;
+              padding: 0;
+              margin: 0;
+              font: inherit;
+              color: inherit;
+              cursor: pointer;
+              height: 44px;
+              color: #006d56;
+              font-weight: 600;
+            "
+          >
+            Answer ready</button
+          ><button
+            style="
+              border: 0;
+              background: none;
+              padding: 0;
+              margin: 0;
+              font: inherit;
+              color: inherit;
+              cursor: pointer;
+              height: 44px;
+              padding: 0 18px;
+              border-radius: 22px;
+              background: #00785e;
+              color: #ffffff;
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              font-weight: 700;
+            "
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="flex: none; display: block"
+            >
+              <path d="M12 5v14M5 12h14" /></svg
+            >Add task <span style="opacity: 0.8">N</span>
+          </button>
+        </header>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 28px; align-items: start">
+          <div style="min-width: 0">
+            <button
+              style="
+                border: 0;
+                background: none;
+                padding: 0;
+                margin: 0;
+                font: inherit;
+                color: inherit;
+                cursor: pointer;
+                width: 100%;
+                height: 44px;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 0 4px;
+                text-align: left;
+              "
+            >
+              <span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3b6fd8"></span
+              ><span style="flex: 1; font-size: 16px; font-weight: 600; line-height: 22px"
+                >Standup <span style="font-size: 14px; font-weight: 500; line-height: 20px; color: #566878">ends in 4 min</span></span
+              ><span style="color: #566878">Camping trip at 3 PM</span>
+            </button>
+            <section
+              aria-label="Your brief"
+              style="position: relative; overflow: hidden; border-radius: 22px; background: #0b3b30; color: #ffffff; padding: 26px 28px 6px"
+            >
+              <svg
+                aria-hidden="true"
+                width="230"
+                height="230"
+                viewBox="-120 -120 240 240"
+                style="position: absolute; right: -40px; top: -78px; display: block"
+              >
+                <g fill="none" stroke="#2f6f5c" stroke-width="1.4">
+                  <circle r="26" />
+                  <circle r="52" />
+                  <circle r="78" />
+                  <circle r="104" />
+                  <path d="M-104 0H104M0 104V-104" stroke-dasharray="3 5" />
+                </g>
+                <path d="M110.0 0.0L118.0 0.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M109.4 11.5L112.4 11.8" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M107.6 22.9L110.5 23.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M104.6 34.0L107.5 34.9" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M100.5 44.7L103.2 46.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M95.3 55.0L102.2 59.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M89.0 64.7L91.4 66.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M81.7 73.6L84.0 75.6" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M73.6 81.7L75.6 84.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M64.7 89.0L66.4 91.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M55.0 95.3L59.0 102.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M44.7 100.5L46.0 103.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M34.0 104.6L34.9 107.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M22.9 107.6L23.5 110.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M11.5 109.4L11.8 112.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M0.0 110.0L0.0 118.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-11.5 109.4L-11.8 112.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-22.9 107.6L-23.5 110.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-34.0 104.6L-34.9 107.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-44.7 100.5L-46.0 103.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-55.0 95.3L-59.0 102.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-64.7 89.0L-66.4 91.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-73.6 81.7L-75.6 84.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-81.7 73.6L-84.0 75.6" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-89.0 64.7L-91.4 66.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-95.3 55.0L-102.2 59.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-100.5 44.7L-103.2 46.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-104.6 34.0L-107.5 34.9" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-107.6 22.9L-110.5 23.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-109.4 11.5L-112.4 11.8" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-110.0 0.0L-118.0 0.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-109.4 -11.5L-112.4 -11.8" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-107.6 -22.9L-110.5 -23.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-104.6 -34.0L-107.5 -34.9" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-100.5 -44.7L-103.2 -46.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-95.3 -55.0L-102.2 -59.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-89.0 -64.7L-91.4 -66.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-81.7 -73.6L-84.0 -75.6" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-73.6 -81.7L-75.6 -84.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-64.7 -89.0L-66.4 -91.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-55.0 -95.3L-59.0 -102.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-44.7 -100.5L-46.0 -103.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-34.0 -104.6L-34.9 -107.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-22.9 -107.6L-23.5 -110.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-11.5 -109.4L-11.8 -112.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M-0.0 -110.0L-0.0 -118.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M11.5 -109.4L11.8 -112.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M22.9 -107.6L23.5 -110.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M34.0 -104.6L34.9 -107.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M44.7 -100.5L46.0 -103.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M55.0 -95.3L59.0 -102.2" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M64.7 -89.0L66.4 -91.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M73.6 -81.7L75.6 -84.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M81.7 -73.6L84.0 -75.6" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M89.0 -64.7L91.4 -66.4" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M95.3 -55.0L102.2 -59.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M100.5 -44.7L103.2 -46.0" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M104.6 -34.0L107.5 -34.9" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M107.6 -22.9L110.5 -23.5" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M109.4 -11.5L112.4 -11.8" stroke="#3f8a72" stroke-width="1.6" />
+                <path d="M0 0L88.2 -55.1A104 104 0 0 0 83.1 -62.6Z" fill="#34c77b" fill-opacity="0.550" />
+                <path d="M0 0L83.1 -62.6A104 104 0 0 0 77.3 -69.6Z" fill="#34c77b" fill-opacity="0.489" />
+                <path d="M0 0L77.3 -69.6A104 104 0 0 0 70.9 -76.1Z" fill="#34c77b" fill-opacity="0.430" />
+                <path d="M0 0L70.9 -76.1A104 104 0 0 0 64.0 -82.0Z" fill="#34c77b" fill-opacity="0.374" />
+                <path d="M0 0L64.0 -82.0A104 104 0 0 0 56.6 -87.2Z" fill="#34c77b" fill-opacity="0.321" />
+                <path d="M0 0L56.6 -87.2A104 104 0 0 0 48.8 -91.8Z" fill="#34c77b" fill-opacity="0.271" />
+                <path d="M0 0L48.8 -91.8A104 104 0 0 0 40.6 -95.7Z" fill="#34c77b" fill-opacity="0.225" />
+                <path d="M0 0L40.6 -95.7A104 104 0 0 0 32.1 -98.9Z" fill="#34c77b" fill-opacity="0.181" />
+                <path d="M0 0L32.1 -98.9A104 104 0 0 0 23.4 -101.3Z" fill="#34c77b" fill-opacity="0.142" />
+                <path d="M0 0L23.4 -101.3A104 104 0 0 0 14.5 -103.0Z" fill="#34c77b" fill-opacity="0.106" />
+                <path d="M0 0L14.5 -103.0A104 104 0 0 0 5.4 -103.9Z" fill="#34c77b" fill-opacity="0.074" />
+                <path d="M0 0L5.4 -103.9A104 104 0 0 0 -3.6 -103.9Z" fill="#34c77b" fill-opacity="0.047" />
+                <path d="M0 0L-3.6 -103.9A104 104 0 0 0 -12.7 -103.2Z" fill="#34c77b" fill-opacity="0.024" />
+                <path d="M0 0L-12.7 -103.2A104 104 0 0 0 -21.6 -101.7Z" fill="#34c77b" fill-opacity="0.008" />
+                <path d="M0 0L88.2 -55.1" stroke="#77edbd" stroke-width="2.4" />
+                <g fill="#ddf8e9">
+                  <circle r="4.5" />
+                  <circle cx="55" cy="-40" r="5.5" />
+                  <circle cx="-34" cy="-53" r="4.5" />
+                  <circle cx="-49" cy="26" r="4.5" />
+                </g>
+              </svg>
+              <div style="position: relative">
+                <div style="font-size: 16px; color: #a9d3c4">Your brief</div>
+                <h2 style="margin: 0 0 58px; font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -1px">3 need you</h2>
+                <div style="border-top: 1px solid #27574b; padding: 18px 0 20px">
+                  <div style="color: #a9d3c4">Calendar agent</div>
+                  <p style="margin: 2px 0 12px; font-size: 20px; font-weight: 600; line-height: 28px">
+                    Daycare pickup overlaps your 5:15 call. Move the call or ask for coverage?
+                  </p>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 700;
+                        background: #77edbd;
+                        color: #0c241d;
+                      "
+                    >
+                      Make task</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Snooze</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+                <div style="border-top: 1px solid #27574b; padding: 18px 0 20px">
+                  <div style="color: #a9d3c4">Inbox agent</div>
+                  <p style="margin: 2px 0 12px; font-size: 20px; font-weight: 600; line-height: 28px">
+                    3 emails flagged for a reply, one waiting since yesterday.
+                  </p>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 700;
+                        background: #77edbd;
+                        color: #0c241d;
+                      "
+                    >
+                      Open inbox</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Oldest one</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Make task</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Snooze</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+                <div style="border-top: 1px solid #27574b; padding: 18px 0 20px">
+                  <div style="color: #a9d3c4">House agent, answer by 3:41 PM</div>
+                  <p style="margin: 2px 0 12px; font-size: 20px; font-weight: 600; line-height: 28px">
+                    Which inspection visit should I request?
+                  </p>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Tuesday morning, with the full furnace and thermostat check</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Friday afternoon, with the same inspection</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding: 0 16px;
+                        border-radius: 22px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        background: #1a5043;
+                      "
+                    >
+                      Skip this visit</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding-right: 14px;
+                        color: #77edbd;
+                        font-size: 14px;
+                        font-weight: 600;
+                      "
+                    >
+                      Review the estimate</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding-right: 14px;
+                        color: #77edbd;
+                        font-size: 14px;
+                        font-weight: 600;
+                      "
+                    >
+                      Visit details</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding-right: 14px;
+                        color: #77edbd;
+                        font-size: 14px;
+                        font-weight: 600;
+                      "
+                    >
+                      Snooze</button
+                    ><button
+                      style="
+                        border: 0;
+                        background: none;
+                        padding: 0;
+                        margin: 0;
+                        font: inherit;
+                        color: inherit;
+                        cursor: pointer;
+                        height: 44px;
+                        padding-right: 14px;
+                        color: #77edbd;
+                        font-size: 14px;
+                        font-weight: 600;
+                      "
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+                <button
+                  style="
+                    border: 0;
+                    background: none;
+                    padding: 0;
+                    margin: 0;
+                    font: inherit;
+                    color: inherit;
+                    cursor: pointer;
+                    width: 100%;
+                    height: 54px;
+                    display: flex;
+                    align-items: center;
+                    border-top: 1px solid #27574b;
+                    color: #a9d3c4;
+                    text-align: left;
+                  "
+                >
+                  <span style="flex: 1">2 updates, nothing to do</span><span style="color: #77edbd; font-weight: 600">Show</span>
+                </button>
+              </div>
+            </section>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+            <section>
+              <div style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 4px">
+                <h2 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 26px; letter-spacing: -0.3px">Tasks</h2>
+                <span style="font-weight: 600; color: #566878">1 of 6 done</span><span style="flex: 1"></span
+                ><button
+                  aria-label="Previous day"
+                  style="
+                    border: 0;
+                    background: none;
+                    padding: 0;
+                    margin: 0;
+                    font: inherit;
+                    color: inherit;
+                    cursor: pointer;
+                    width: 44px;
+                    height: 44px;
+                    display: grid;
+                    place-items: center;
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="flex: none; display: block"
+                  >
+                    <path d="M15 6l-6 6 6 6" />
+                  </svg></button
+                ><span style="font-weight: 600">Today</span
+                ><button
+                  aria-label="Next day"
+                  style="
+                    border: 0;
+                    background: none;
+                    padding: 0;
+                    margin: 0;
+                    font: inherit;
+                    color: inherit;
+                    cursor: pointer;
+                    width: 44px;
+                    height: 44px;
+                    display: grid;
+                    place-items: center;
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="flex: none; display: block"
+                  >
+                    <path d="M9 6l6 6-6 6" />
+                  </svg>
+                </button>
+              </div>
+              <div style="background: #ffffff; border-radius: 18px; box-shadow: inset 0 0 0 1px #dde5e9; overflow: hidden">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 58px;
+                    padding: 0 20px;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  <button
+                    aria-label="Complete Renew car registration"
+                    style="
+                      border: 0;
+                      background: none;
+                      padding: 0;
+                      margin: 0;
+                      font: inherit;
+                      color: inherit;
+                      cursor: pointer;
+                      flex: none;
+                      width: 22px;
+                      height: 44px;
+                      display: grid;
+                      place-items: center;
+                    "
+                  >
+                    <span
+                      style="
+                        display: block;
+                        width: 22px;
+                        height: 22px;
+                        box-sizing: border-box;
+                        border-radius: 50%;
+                        border: 1.5px solid #566878;
+                      "
+                    ></span>
+                  </button>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 16px; font-weight: 600; line-height: 22px">Renew car registration</div>
+                    <div style="display: flex; gap: 6px; color: #566878">
+                      <span style="color: #8a4b00; font-weight: 700">High</span><span aria-hidden="true">·</span>Errands
+                    </div>
+                  </div>
+                  <div style="color: #566878; white-space: nowrap"><span style="color: #b33325; font-weight: 600">2 days late</span></div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 58px;
+                    padding: 0 20px;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  <button
+                    aria-label="Complete Reply to inbox flags"
+                    style="
+                      border: 0;
+                      background: none;
+                      padding: 0;
+                      margin: 0;
+                      font: inherit;
+                      color: inherit;
+                      cursor: pointer;
+                      flex: none;
+                      width: 22px;
+                      height: 44px;
+                      display: grid;
+                      place-items: center;
+                    "
+                  >
+                    <span
+                      style="
+                        display: block;
+                        width: 22px;
+                        height: 22px;
+                        box-sizing: border-box;
+                        border-radius: 50%;
+                        border: 1.5px solid #566878;
+                      "
+                    ></span>
+                  </button>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 16px; font-weight: 600; line-height: 22px">Reply to inbox flags</div>
+                    <div style="display: flex; gap: 6px; color: #566878">
+                      <span style="color: #8a4b00; font-weight: 700">High</span><span aria-hidden="true">·</span>Inbox agent
+                    </div>
+                  </div>
+                  <div style="color: #566878; white-space: nowrap"></div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 58px;
+                    padding: 0 20px;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  <button
+                    aria-label="Complete Take vitamins"
+                    style="
+                      border: 0;
+                      background: none;
+                      padding: 0;
+                      margin: 0;
+                      font: inherit;
+                      color: inherit;
+                      cursor: pointer;
+                      flex: none;
+                      width: 22px;
+                      height: 44px;
+                      display: grid;
+                      place-items: center;
+                    "
+                  >
+                    <span
+                      style="
+                        display: block;
+                        width: 22px;
+                        height: 22px;
+                        box-sizing: border-box;
+                        border-radius: 50%;
+                        border: 1.5px solid #566878;
+                      "
+                    ></span>
+                  </button>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 16px; font-weight: 600; line-height: 22px">Take vitamins</div>
+                    <div style="display: flex; gap: 6px; color: #566878">Health<span aria-hidden="true">·</span>Every day</div>
+                  </div>
+                  <div style="color: #566878; white-space: nowrap"><span style="color: #b33325; font-weight: 600">since 8 AM</span></div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 58px;
+                    padding: 0 20px;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  <button
+                    aria-label="Complete Order groceries"
+                    style="
+                      border: 0;
+                      background: none;
+                      padding: 0;
+                      margin: 0;
+                      font: inherit;
+                      color: inherit;
+                      cursor: pointer;
+                      flex: none;
+                      width: 22px;
+                      height: 44px;
+                      display: grid;
+                      place-items: center;
+                    "
+                  >
+                    <span
+                      style="
+                        display: block;
+                        width: 22px;
+                        height: 22px;
+                        box-sizing: border-box;
+                        border-radius: 50%;
+                        border: 1.5px solid #566878;
+                      "
+                    ></span>
+                  </button>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 16px; font-weight: 600; line-height: 22px">Order groceries</div>
+                    <div style="display: flex; gap: 6px; color: #566878">Home</div>
+                  </div>
+                  <div style="color: #566878; white-space: nowrap">6 PM</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 0 20px">
+                  <button
+                    aria-label="Complete Get quote for fence repair"
+                    style="
+                      border: 0;
+                      background: none;
+                      padding: 0;
+                      margin: 0;
+                      font: inherit;
+                      color: inherit;
+                      cursor: pointer;
+                      flex: none;
+                      width: 22px;
+                      height: 44px;
+                      display: grid;
+                      place-items: center;
+                    "
+                  >
+                    <span
+                      style="
+                        display: block;
+                        width: 22px;
+                        height: 22px;
+                        box-sizing: border-box;
+                        border-radius: 50%;
+                        border: 1.5px solid #566878;
+                      "
+                    ></span>
+                  </button>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 16px; font-weight: 600; line-height: 22px">Get quote for fence repair</div>
+                    <div style="display: flex; gap: 6px; color: #566878">
+                      Home<span aria-hidden="true">·</span>Follow up with Ace Fencing
+                    </div>
+                  </div>
+                  <div style="color: #566878; white-space: nowrap"></div>
+                </div>
+              </div>
+            </section>
+            <section>
+              <div style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 4px">
+                <h2 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 26px; letter-spacing: -0.3px">Schedule</h2>
+                <span style="flex: 1; font-weight: 600; color: #566878">Jake’s birthday</span
+                ><button
+                  style="
+                    border: 0;
+                    background: none;
+                    padding: 0;
+                    margin: 0;
+                    font: inherit;
+                    color: inherit;
+                    cursor: pointer;
+                    height: 40px;
+                    color: #006d56;
+                    font-weight: 600;
+                  "
+                >
+                  Calendar
+                </button>
+              </div>
+              <div style="background: #ffffff; border-radius: 18px; box-shadow: inset 0 0 0 1px #dde5e9; overflow: hidden">
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 46px;
+                    padding: 0 20px;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  <span style="flex: none; width: 74px; color: #566878; white-space: nowrap">Until 2 AM</span
+                  ><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3b6fd8"></span
+                  ><span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 22px">Server migration</span
+                  ><span style="color: #566878; white-space: nowrap">Remote</span>
+                </div>
+                <div style="background: #e8eefb">
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 14px;
+                      min-height: 46px;
+                      padding: 0 20px;
+                      box-shadow: inset 0 -1px 0 #dde5e9;
+                    "
+                  >
+                    <span style="flex: none; width: 74px; color: #566878; white-space: nowrap">9:30 AM</span
+                    ><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3b6fd8"></span
+                    ><span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 22px">Standup</span
+                    ><span style="color: #566878; white-space: nowrap"
+                      ><span style="color: #2a55ad; font-weight: 600">Now, ends in 4 min</span></span
+                    >
+                  </div>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    min-height: 34px;
+                    padding: 0 20px 0 132px;
+                    color: #566878;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  Free for 5 h 15 min
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    min-height: 46px;
+                    padding: 0 20px;
+                    box-shadow: inset 0 -1px 0 #dde5e9;
+                  "
+                >
+                  <span style="flex: none; width: 74px; color: #566878; white-space: nowrap">3 PM</span
+                  ><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #7a4fd0"></span
+                  ><span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 22px">Camping trip</span
+                  ><span style="color: #566878; white-space: nowrap">until Sunday</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 20px">
+                  <span style="flex: none; width: 74px; color: #566878; white-space: nowrap">4 PM</span
+                  ><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: #2e9c6a"></span
+                  ><span style="flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 22px">Early daycare pickup</span
+                  ><span style="color: #566878; white-space: nowrap"></span>
+                </div>
+              </div>
+            </section>
+            <section>
+              <div style="background: #ffffff; border-radius: 18px; box-shadow: inset 0 0 0 1px #dde5e9; overflow: hidden">
+                <button
+                  style="
+                    border: 0;
+                    background: none;
+                    padding: 0;
+                    margin: 0;
+                    font: inherit;
+                    color: inherit;
+                    cursor: pointer;
+                    width: 100%;
+                    min-height: 72px;
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    padding: 0 20px;
+                    text-align: left;
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="flex: none; display: block"
+                  >
+                    <path d="M4 4h12v15a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z" />
+                    <path d="M16 8h4v11a2 2 0 0 1-2 2" />
+                    <path d="M8 8h4M8 12h4M8 16h4" /></svg
+                  ><span style="flex: 1"
+                    ><span style="display: block; font-size: 16px; font-weight: 600; line-height: 22px">News Briefing, Evening Edition</span
+                    ><span style="color: #566878">8:41 AM, 1 min read</span></span
+                  ><span style="color: #006d56; font-weight: 600">Read</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
