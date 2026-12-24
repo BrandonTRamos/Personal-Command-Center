@@ -9,6 +9,7 @@
   See `capacitor.config.json` for app name and bundle ID.
   - `npm run build:iphone` (`vite build --mode iphone`, into `dist-iphone`, git-ignored) bundles the web code without the service worker, the home-screen pieces (manifest, icons) and the Refresh banner, with the live content security policy as a `<meta>` tag (`scripts/iphone/page.ts`, from `customHttp.yml`); `npm run sync:iphone` also copies it into `ios/` (works on Linux; commit `ios/App/CapApp-SPM/Package.swift` when it changes).
   - The Web app's build stays byte for byte the same: code that differs between the two builds tests `import.meta.env.MODE !== 'iphone'` written out where it's used (a shared constant changed the web files).
+  - The glass tab bar always uses the WebKit path in the iPhone build, even when prefixed CSS properties are unavailable (see `app-shell.md`).
   - Notifications reach the iPhone app through Apple's push service (ticket 07), taps route to their screens and opening/returning clears the icon badge and records `seenAt` (ticket 08), and registration upkeep and sign-out cleanup are in place (ticket 09); on-device sign-off is ticket 12 in `.scratch/iphone-app/`.
   - Notes for agents: `docs/iphone/README.md`
   - The native bridge (`src/native/bridge.ts`): the iPhone app's one way to native code; nothing else touches it.

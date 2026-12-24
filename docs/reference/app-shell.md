@@ -14,7 +14,8 @@
   Drag across the glass bar to preview a tab and release to open it. Cancellation leaves the current page in place. Taps and keyboard clicks keep the usual page motion.
   The five 27px icons have screen-reader names and hover titles. A green lens follows the selection. Reduce Transparency and forced colours use a solid bar and an outlined selection without refraction.
   The glass has a clear centre and bends the page at the rounded edges. `src/components/TabGlass.tsx` builds a displacement map when the bar changes size.
-  Chromium filters the backdrop. WebKit applies the same map to the fixed main pane behind the bar. The screen scrolls inside that pane, so the map stays in place without tracking scroll events. The filter turns off during page entrances and when the pane contains a dialog, so sheets can cover the bar.
+  Chromium filters the backdrop. WebKit filters the rendered sections crossing the bar, including Calendar’s timeline. Keep the map in viewport coordinates because scrolling happens inside the screen. Measure again when the screen’s padding changes, as the safe area can move the bar without resizing it.
+  Skip fixed controls, dialogs, embedded frames and page entrances. A filter can change where a fixed control sits or leave a frame blank.
   Dots flag unread Briefings and, on More, unopened research or answers.
   - search is a round button in the phone tab and destination headers, except for the full-screen AWS dialog (`SearchButton`, see `search.md`);
   - content scrolls on underneath it (screens leave `--tabbar-clear` of room at the bottom; anything pinned above the bar uses it too).

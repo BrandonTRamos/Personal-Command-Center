@@ -4,22 +4,28 @@ import { withDemo } from './demo.mjs'
 
 // Compare actual pixels to a flat rendering of the same stripes. WebKit
 // accepts SVG backdrop syntax even though it cannot render that distortion.
-async function checkRim(page, nav) {
-  const style = await page.addStyleTag({
-    content:
-      '.screen > * { visibility: hidden !important } .screen { background: repeating-linear-gradient(0deg, white 0 4px, black 4px 8px) }',
-  })
+async function compareColumn(nav, fraction) {
   const filter = nav.locator('feDisplacementMap')
-  await page.waitForFunction(() => document.querySelector('feImage').hasAttribute('href'))
+  await nav.locator('feImage[href]').waitFor({ state: 'attached' })
   const sample = async () => {
     const { data, width, height } = PNG.sync.read(await nav.screenshot())
-    // Between Calendar and Tasks, away from the lens, shadows and icons.
-    return Array.from({ length: height }, (_, y) => data[4 * (width * y + Math.round(width * 0.4))])
+    return Array.from({ length: height }, (_, y) => data[4 * (width * y + Math.round(width * fraction))])
   }
+  const scale = await filter.getAttribute('scale')
   const bent = await sample()
   await filter.evaluate((el) => el.setAttribute('scale', '0'))
   const flat = await sample()
-  await filter.evaluate((el) => el.setAttribute('scale', '10'))
+  await filter.evaluate((el, value) => el.setAttribute('scale', value), scale)
+  return { bent, flat }
+}
+
+async function checkRim(page, nav) {
+  const style = await page.addStyleTag({
+    content:
+      '.screen > .day-swipe > * { visibility: hidden !important } .screen > .day-swipe { background: repeating-linear-gradient(0deg, white 0 4px, black 4px 8px) }',
+  })
+  // Between Calendar and Tasks, away from the lens, shadows and icons.
+  const { bent, flat } = await compareColumn(nav, 0.4)
   await style.evaluate((el) => el.remove())
   const difference = bent.map((value, i) => Math.abs(value - flat[i]))
   assert.ok(Math.max(...difference.slice(0, 14)) > 40, 'top edge bends the page')
@@ -29,7 +35,38 @@ async function checkRim(page, nav) {
   assert.ok(Math.max(...centre) - Math.min(...centre) > 45, 'stripes show through the glass')
 }
 
+// A change to the safe area moves the bar without changing its dimensions.
+// Scroll Calendar's current-time line through the same glass after that move.
+async function calendarRim(open) {
+  const { page } = await open({ width: 393, theme: 'light', isMobile: true })
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('button', { name: 'Calendar' }).click()
+  await page.getByRole('button', { name: 'Holidays' }).click()
+  await page.locator('.cal-now').waitFor()
+  const initial = await nav.boundingBox()
+  await page.addStyleTag({ content: '.app { --tabbar-gap: 34px }' })
+  const bar = await nav.boundingBox()
+  assert.equal(initial.y - bar.y, 8)
+  for (const depth of [6, 34, 62]) {
+    await page.locator('.cal-screen').evaluate((screen, y) => {
+      screen.scrollTop += screen.querySelector('.cal-now').getBoundingClientRect().top - y
+    }, bar.y + depth)
+    // Between Tasks and Briefings. The green line crosses no icon here.
+    const { bent, flat } = await compareColumn(nav, 0.6)
+    const darkest = (values) => values.indexOf(Math.min(...values))
+    const shift = darkest(bent) - darkest(flat)
+    assert.ok(Math.abs(darkest(flat) - depth) <= 1, 'calendar line reached the requested position')
+    if (depth === 6) assert.ok(shift <= -2, 'top rim pulls the line upward')
+    if (depth === 34) assert.equal(shift, 0, 'centre leaves the line in place')
+    if (depth === 62) assert.ok(shift >= 2, 'bottom rim pulls the line downward')
+  }
+  await page.getByRole('button', { name: /Back to now/ }).click()
+  await page.getByRole('button', { name: /Back to now/ }).waitFor({ state: 'hidden' })
+  await page.close()
+}
+
 await withDemo('current', async (open) => {
+  await calendarRim(open)
   for (const theme of ['light', 'dark']) {
     const { page } = await open({ width: 390, theme, motion: theme === 'light' })
     const nav = page.getByRole('navigation', { name: 'Main' })
