@@ -267,8 +267,7 @@ h2 {
   -webkit-backdrop-filter: blur(0.3px);
   backdrop-filter: var(--refraction,) blur(0.3px);
 }
-/* Keep fixed dialogs outside the filter's stacking context on WebKit. */
-.main[data-glass-rim]:not([data-entering], :has([role='dialog'], .sheet-backdrop)) {
+.main > .screen > [data-glass-rim] {
   filter: url(#tab-refraction);
 }
 .tab {

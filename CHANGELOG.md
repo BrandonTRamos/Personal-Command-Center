@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Changed
 - The phone tab bar now matches Wellbeing. Larger icons replace the visible labels, a green highlight slides between them, and the page bends around the glass edges as you scroll.
 
+### Fixed
+- The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
+
 ## 2026-12-23
 
 ### Changed
