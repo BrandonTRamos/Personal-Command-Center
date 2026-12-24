@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-23
+
+### Changed
+- The phone tab bar is now clear glass. Tap a tab or slide the selector and lift your finger to open a page.
+
 ## 2026-12-22
 
 ### Changed

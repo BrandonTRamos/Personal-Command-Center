@@ -27,12 +27,12 @@ const FEATURES = [
     extra: ['pwa', 'iphone'],
     flow: [
       'The page reads the saved appearance before first paint. System follows device changes, including when storage is blocked. Settings and More use the same preference.',
-      'The phone keeps five tabs. The desktop rail links directly to all nine pages, plus Search, sync and Settings. From 1200 pixels it names each page and counts what is waiting there: late tasks, unread briefings, notes with new research or answers, late orders and AWS problems. Narrower, names show on hover and focus and counts become dots. railCounts.ts uses the pages\' own rules, and Orders and AWS count the copies saved on the device, so the rail makes no request and never runs the AWS check. The radar stops when Reduce Motion is on.',
+      'The phone keeps five tabs on a glass bar. Dragging previews a tab and releasing opens it. The desktop rail links directly to all nine pages, plus Search, sync and Settings. From 1200 pixels it names each page and counts what is waiting there: late tasks, unread briefings, notes with new research or answers, late orders and AWS problems. Narrower, names show on hover and focus and counts become dots. railCounts.ts uses the pages\' own rules, and Orders and AWS count the copies saved on the device, so the rail makes no request and never runs the AWS check. The radar stops when Reduce Motion is on.',
       'Selecting a tab slides and fades in the new page while the highlight moves along the bar or rail. Today on phones, Tasks, House and Orders use a shorter slide between sections. Reduce Motion keeps both changes instant.',
       'Settings groups appearance, notifications, agent keys and account controls in cards. Sheets share a blurred backdrop, rounded corners and room to scroll above pinned actions. Phone sheets have a grabber and desktop dialogs are centred.',
       'Appearance and navigation are local. The existing screens and calendar sync action own their data connections.',
     ],
-    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/lib/useTabMotion.ts', 'src/lib/tabMotion.ts', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/lib/railCounts.ts', 'src/desktop/useSavedCopies.ts', 'src/components/SyncStatus.tsx', 'src/components/SettingsSheet.tsx', 'src/lib/useSheet.ts', 'src/desktop/desktop.css'],
+    files: ['index.html', 'src/lib/theme.ts', 'src/index.css', 'src/components/TabBar.tsx', 'src/components/TabGlass.tsx', 'src/lib/useTabMotion.ts', 'src/lib/tabMotion.ts', 'src/components/tabs.ts', 'src/desktop/DesktopRail.tsx', 'src/desktop/rail.css', 'src/lib/railCounts.ts', 'src/desktop/useSavedCopies.ts', 'src/components/SyncStatus.tsx', 'src/components/SettingsSheet.tsx', 'src/lib/useSheet.ts', 'src/desktop/desktop.css'],
   },
   {
     id: 'mobile-more', area: 'Platform', name: 'Mobile More navigation',

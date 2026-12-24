@@ -19,6 +19,8 @@
 
 ## Browser checks
 
+- `node scripts/radar/tab-glass.mjs` (also with `BROWSER=webkit`) checks the phone tab selector, drag release, loss of pointer capture, touch taps and keyboard activation in Light and Dark.
+
 ### On every pull request
 
 - `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
