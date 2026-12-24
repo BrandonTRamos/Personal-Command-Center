@@ -242,6 +242,12 @@ h2 {
   touch-action: none;
   background:
     linear-gradient(160deg, var(--glass-fill), transparent 48%, var(--glass-fill)),
+    linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--card) 20%, transparent) 35%,
+      color-mix(in srgb, var(--card) 38%, transparent) 73%,
+      transparent
+    ),
     color-mix(in srgb, var(--card) 14%, transparent);
   -webkit-backdrop-filter: blur(3px) saturate(155%);
   backdrop-filter: var(--refraction,) blur(3px) saturate(155%);
@@ -270,19 +276,21 @@ h2 {
   color: var(--text);
   font-size: var(--size-label);
   font-weight: var(--weight-strong);
-
   white-space: nowrap;
 }
 /* Keep text legible when the compositor skips backdrop blur. */
-.tab svg,
-.tab-label {
-  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--card) 72%, transparent), transparent 150%);
-  border-radius: var(--radius-round);
-  box-shadow: 0 0 7px 3px color-mix(in srgb, var(--card) 55%, transparent);
+.tab svg {
   filter: drop-shadow(0 0 1px var(--card)) drop-shadow(0 0 3px var(--card));
 }
+.tab-label {
+  text-shadow:
+    0 0 1px var(--card),
+    0 0 2px var(--card),
+    0 0 3px var(--card),
+    0 0 5px var(--card);
+}
 .tab[data-highlighted] {
-  color: var(--ink);
+  color: color-mix(in srgb, var(--ink) 70%, var(--text));
 }
 .tab-lens,
 :where(.tabbar:not(:has(.tab-lens))) .tab[aria-current='page'] {
@@ -308,6 +316,19 @@ h2 {
 @media (prefers-reduced-transparency: reduce) {
   .tabbar {
     background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .tab-lens,
+  :where(.tabbar:not(:has(.tab-lens))) .tab[aria-current='page'] {
+    background: var(--selected-soft);
+    box-shadow: none;
+  }
+  .tab svg {
+    filter: none;
+  }
+  .tab-label {
+    text-shadow: none;
   }
 }
 
@@ -1750,7 +1771,7 @@ textarea.field {
   height: 7px;
   border-radius: 50%;
   background: var(--badge);
-  box-shadow: 0 0 0 2px var(--card);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--card) 75%, transparent);
 }
 .bf-mark-all {
   position: relative;

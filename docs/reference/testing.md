@@ -19,8 +19,6 @@
 
 ## Browser checks
 
-- `node scripts/radar/tab-glass.mjs` (also with `BROWSER=webkit`) checks the phone tab selector, drag release, loss of pointer capture, touch taps and keyboard activation in Light and Dark.
-
 ### On every pull request
 
 - `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
@@ -35,6 +33,8 @@
 - An error thrown inside a timer doesn't fail a demo check: Playwright's fixed clock catches it and only logs it.
 
 ### Run by hand
+
+- `node scripts/radar/tab-glass.mjs` (also with `BROWSER=webkit`) checks drag release, vertical cancellation, loss of pointer capture, touch taps and keyboard activation in Light and Dark. Chromium also checks touch drags, touch cancellation and Reduce Transparency.
 
 Everything below stays manual: the full Today and Calendar checks, WebKit, and every other script. Run the ones for the screens you change.
 

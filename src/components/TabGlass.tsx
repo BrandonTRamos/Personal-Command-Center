@@ -33,15 +33,26 @@ export function TabGlass() {
     const bar = field?.closest('nav')
     // WebKit uses the CSS blur and edge lighting without SVG backdrop filters.
     if (!bar || !field || !navigator.userAgent.includes('Chrome/')) return
+    const reduced = window.matchMedia('(prefers-reduced-transparency: reduce)')
     const observer = new ResizeObserver(() => {
-      if (!bar.offsetWidth || !bar.offsetHeight) return
+      if (reduced.matches || !bar.offsetWidth || !bar.offsetHeight) return
       const map = lensMap(bar.offsetWidth, bar.offsetHeight)
       if (!map) return
       field.setAttribute('href', map)
       bar.style.setProperty('--refraction', 'url(#tab-refraction)')
     })
-    observer.observe(bar)
-    return () => observer.disconnect()
+    const update = () => {
+      observer.disconnect()
+      bar.style.removeProperty('--refraction')
+      if (!reduced.matches) observer.observe(bar)
+    }
+    update()
+    reduced.addEventListener('change', update)
+    return () => {
+      reduced.removeEventListener('change', update)
+      observer.disconnect()
+      bar.style.removeProperty('--refraction')
+    }
   }, [])
   return (
     <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>

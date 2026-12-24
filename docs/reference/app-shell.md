@@ -12,6 +12,7 @@
 - Mobile-first (390px wide), using the Radar design in `docs/mockups/radar/`.
 - The floating tab bar uses `MOBILE_TABS` in `src/components/tabs.ts` and renders in `src/components/TabBar.tsx`.
   Drag across the glass bar to preview a tab and release to open it. Cancellation leaves the current page in place. Taps and keyboard clicks keep the usual page motion.
+  The highlighted tab uses green mixed with the text colour for contrast. Reduce Transparency uses a solid bar and soft grey selection without refraction.
   CSS handles transparency, blur and edge lighting. TabGlass.tsx adds a displacement map on Chromium when the bar resizes. WebKit uses the CSS treatment.
   Labels are 12px. Five tabs fit at 375px, also with text 25% larger (`shared-rules.mjs` checks it).
   Dots flag unread Briefings and, on More, unopened research or answers.
