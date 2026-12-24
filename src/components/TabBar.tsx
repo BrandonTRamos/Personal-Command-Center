@@ -84,6 +84,7 @@ export function TabBar({ onClickCapture, active, onChange, dots }: Props) {
     onChange(MOBILE_TABS[Math.round(next)].id)
   }
 
+  const selected = MOBILE_TABS.findIndex(({ id }) => id === active)
   return (
     <nav
       onPointerDown={start}
@@ -100,16 +101,15 @@ export function TabBar({ onClickCapture, active, onChange, dots }: Props) {
         onClickCapture(event)
       }}
       className="tabbar"
+      data-dragging={position !== null || undefined}
       aria-label="Main"
     >
       <TabGlass />
-      {position !== null && (
-        <span
-          aria-hidden="true"
-          className="tab-lens"
-          style={{ width: `calc((100% - 10px) / ${MOBILE_TABS.length})`, transform: `translateX(${position * 100}%)` }}
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className="tab-lens"
+        style={{ width: `calc((100% - 14px) / ${MOBILE_TABS.length})`, translate: `${(position ?? selected) * 100}%` }}
+      />
       {MOBILE_TABS.map(({ id, label, Icon }, index) => {
         const on = id === active
         const highlighted = position === null ? on : Math.round(position) === index
@@ -118,14 +118,19 @@ export function TabBar({ onClickCapture, active, onChange, dots }: Props) {
             key={id}
             type="button"
             className="tab"
+            title={label}
             data-highlighted={highlighted || undefined}
             aria-current={on ? 'page' : undefined}
             onClick={() => onChange(id)}
           >
-            <Icon size={22} strokeWidth={highlighted ? 2.2 : 1.75} />
-            {dots?.[id] && <span className="tab-dot" aria-hidden="true" />}
-            <span className="tab-label">{label}</span>
-            {dots?.[id] && <span className="sr-only">, new</span>}
+            <span className="tab-icon">
+              <Icon size={27} strokeWidth={1.8} />
+              {dots?.[id] && <span className="tab-dot" aria-hidden="true" />}
+            </span>
+            <span className="sr-only">
+              {label}
+              {dots?.[id] && ', new'}
+            </span>
           </button>
         )
       })}

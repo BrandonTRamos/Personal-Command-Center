@@ -39,11 +39,13 @@ const tab = (page, name) => nav(page).getByRole('button', { name: new RegExp('^'
 
 async function phoneTabs(open) {
   const { page } = await open({ width: 390, theme: 'light' })
-  assert.deepEqual(await nav(page).boundingBox(), { x: 13, y: 758, width: 364, height: 66 })
-  assert.equal(
-    await tab(page, 'Today').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgba(255, 255, 255, 0.196)',
-  )
+  assert.deepEqual(await nav(page).boundingBox(), { x: 12, y: 750, width: 366, height: 68 })
+  const today = tab(page, 'Today')
+  assert.equal(await today.evaluate((el) => getComputedStyle(el).color), 'rgb(17, 107, 57)')
+  const lens = await nav(page).locator('.tab-lens').boundingBox()
+  const button = await today.boundingBox()
+  // WebKit rounds a flex share and a calculated fifth to adjacent subpixels.
+  for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(lens[key] - button[key]) < 0.1, key)
   await page.close()
 }
 
