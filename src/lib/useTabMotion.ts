@@ -58,18 +58,19 @@ export function useTabMotion(selection: string, main = false) {
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
     if (!entrance || !motion.matches || !from.offsetWidth || !to.offsetWidth) return
 
-    const pill = glide(group, from, to)
+    // The phone bar already has a persistent lens that follows taps and drags.
+    const pill = group.querySelector('.tab-lens') ? null : glide(group, from, to)
     const controller = new AbortController()
     const { signal } = controller
     let page: Animation | undefined
-    let pillDone = false
+    let pillDone = !pill
     const stop = () => {
       if (signal.aborted) return
       controller.abort()
       observer.disconnect()
       page?.cancel()
       delete target.dataset.entering
-      pill.remove()
+      pill?.remove()
     }
     const enter = () => {
       // A Suspense fallback isn't the destination. Keep the request only until
@@ -89,12 +90,13 @@ export function useTabMotion(selection: string, main = false) {
       }
     }
     const observer = new MutationObserver(enter)
-    pill.animation.onfinish = () => {
-      if (signal.aborted) return
-      pillDone = true
-      pill.remove()
-      if (page?.playState === 'finished') stop()
-    }
+    if (pill)
+      pill.animation.onfinish = () => {
+        if (signal.aborted) return
+        pillDone = true
+        pill.remove()
+        if (page?.playState === 'finished') stop()
+      }
     window.addEventListener('resize', stop, { signal })
     motion.addEventListener('change', stop, { signal })
     document.addEventListener('pointerdown', stop, { capture: true, signal })

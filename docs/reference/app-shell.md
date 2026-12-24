@@ -12,9 +12,9 @@
 - Mobile-first (390px wide), using the Radar design in `docs/mockups/radar/`.
 - The floating tab bar uses `MOBILE_TABS` in `src/components/tabs.ts` and renders in `src/components/TabBar.tsx`.
   Drag across the glass bar to preview a tab and release to open it. Cancellation leaves the current page in place. Taps and keyboard clicks keep the usual page motion.
-  The highlighted tab uses green mixed with the text colour for contrast. Reduce Transparency uses a solid bar and soft grey selection without refraction.
-  CSS handles transparency, blur and edge lighting. TabGlass.tsx adds a displacement map on Chromium when the bar resizes. WebKit uses the CSS treatment.
-  Labels are 12px. Five tabs fit at 375px, also with text 25% larger (`shared-rules.mjs` checks it).
+  The five 27px icons have screen-reader names and hover titles. A green lens follows the selection. Reduce Transparency and forced colours use a solid bar and an outlined selection without refraction.
+  The glass has a clear centre and bends the page at the rounded edges. `src/components/TabGlass.tsx` builds a displacement map when the bar changes size.
+  Chromium filters the backdrop. WebKit applies the same map to the fixed main pane behind the bar. The screen scrolls inside that pane, so the map stays in place without tracking scroll events. The filter turns off during page entrances and when the pane contains a dialog, so sheets can cover the bar.
   Dots flag unread Briefings and, on More, unopened research or answers.
   - search is a round button in the phone tab and destination headers, except for the full-screen AWS dialog (`SearchButton`, see `search.md`);
   - content scrolls on underneath it (screens leave `--tabbar-clear` of room at the bottom; anything pinned above the bar uses it too).
@@ -75,8 +75,8 @@
 
 - Direct choices on the main bar and rail slide and fade in only the incoming page (26% of its width in 240 ms, from the right for later buttons and the left for earlier ones).
 - The Tasks, House and Orders view switches on both layouts, and the phone's Today switch, use 14% in 220 ms.
-- `useTabMotion` in `src/lib/useTabMotion.ts` matches the clicked button to the committed selection in rendered order, glides a measured highlight for 240 ms and waits for the actual page rather than animating a loading placeholder.
-- Reduced motion, initial display, resize, programmatic navigation, filters and repeat selections add no motion.
+- `useTabMotion` in `src/lib/useTabMotion.ts` matches the clicked button to the committed selection in rendered order, glides a measured highlight for 240 ms on the rail and view switches (the phone bar moves its own lens) and waits for the actual page rather than animating a loading placeholder.
+- Reduced motion keeps all changes instant. Initial display, resize, programmatic navigation, filters and repeat selections skip the page entrance. The phone lens tracks the selected tab even when a notification opens a page.
 - Direction and eligibility: `src/lib/tabMotion.ts`.
 
 ## Visual style

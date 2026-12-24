@@ -34,7 +34,7 @@
 
 ### Run by hand
 
-- `node scripts/radar/tab-glass.mjs` (also with `BROWSER=webkit`) checks drag release, vertical cancellation, loss of pointer capture, touch taps and keyboard activation in Light and Dark. Chromium also checks touch drags, touch cancellation and Reduce Transparency.
+- `node scripts/radar/tab-glass.mjs` (also with `BROWSER=webkit`) compares rendered stripes with refraction on and off at both edges and the centre. It checks drag release, vertical cancellation, loss of pointer capture, touch taps and keyboard activation in Light and Dark. Chromium also checks touch drags, touch cancellation and Reduce Transparency.
 
 Everything below stays manual: the full Today and Calendar checks, WebKit, and every other script. Run the ones for the screens you change.
 

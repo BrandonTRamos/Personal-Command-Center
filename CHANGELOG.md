@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-24
+
+### Changed
+- The phone tab bar now matches Wellbeing. Larger icons replace the visible labels, a green highlight slides between them, and the page bends around the glass edges as you scroll.
+
 ## 2026-12-23
 
 ### Changed
