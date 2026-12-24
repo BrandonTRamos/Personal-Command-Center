@@ -34,6 +34,8 @@
 
 ### Run by hand
 
+- `node scripts/radar/tab-glass.mjs` (also with `BROWSER=webkit`) checks drag release, vertical cancellation, loss of pointer capture, touch taps and keyboard activation in Light and Dark. Chromium also checks touch drags, touch cancellation and Reduce Transparency.
+
 Everything below stays manual: the full Today and Calendar checks, WebKit, and every other script. Run the ones for the screens you change.
 
 - House and Net worth checks default to Chromium and use WebKit with `BROWSER=webkit`.

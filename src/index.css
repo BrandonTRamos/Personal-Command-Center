@@ -74,7 +74,8 @@
   --icon-green: #34c77b;
   --icon-blip: #ddf8e9;
   --bar-bg: color-mix(in srgb, var(--bg) 80%, transparent);
-  --tabbar-bg: color-mix(in srgb, var(--card) 91%, transparent);
+  --glass-rim: #ffffffd9;
+  --glass-fill: #ffffff32;
   --bar-border: color-mix(in srgb, var(--border) 85%, transparent);
   --new-soft: #dcf4eb;
   --press: rgba(26, 26, 24, 0.05);
@@ -96,6 +97,8 @@
 
 /* Radar at night. */
 :root[data-theme='dark'] {
+  --glass-rim: #ffffff62;
+  --glass-fill: #ffffff1a;
   --bg: #101419;
   --text: #f2f5f8;
   --text-2: #a2b0bc;
@@ -225,15 +228,6 @@ h2 {
   display: flex;
   flex-direction: column;
 }
-.app::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: calc(var(--tabbar-clear) + 36px);
-  background: linear-gradient(transparent, var(--bg) 93%);
-  pointer-events: none;
-}
-
 .tabbar {
   position: absolute;
   left: 13px;
@@ -245,10 +239,24 @@ h2 {
   padding: 5px;
   border: 1px solid var(--bar-border);
   border-radius: var(--radius-round);
-  background: var(--tabbar-bg);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--tab-shadow);
+  touch-action: none;
+  background:
+    linear-gradient(160deg, var(--glass-fill), transparent 48%, var(--glass-fill)),
+    linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--card) 20%, transparent) 35%,
+      color-mix(in srgb, var(--card) 38%, transparent) 73%,
+      transparent
+    ),
+    color-mix(in srgb, var(--card) 14%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(155%);
+  backdrop-filter: var(--refraction,) blur(3px) saturate(155%);
+  box-shadow:
+    var(--tab-shadow),
+    inset 0 1.5px 1px var(--glass-rim),
+    inset 0 -1px 2px var(--glass-rim),
+    inset 2px 0 4px var(--glass-fill),
+    inset -2px 0 4px var(--glass-fill);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -265,22 +273,62 @@ h2 {
   gap: 3px;
   border: none;
   background: none;
-  color: var(--text-2);
+  color: var(--text);
   font-size: var(--size-label);
   font-weight: var(--weight-strong);
   white-space: nowrap;
 }
-.tab[aria-current='page'] {
-  background: var(--selected-soft);
-  color: var(--text);
-  font-weight: var(--weight-strong);
+/* Keep text legible when the compositor skips backdrop blur. */
+.tab svg {
+  filter: drop-shadow(0 0 1px var(--card)) drop-shadow(0 0 3px var(--card));
+}
+.tab-label {
+  text-shadow:
+    0 0 1px var(--card),
+    0 0 2px var(--card),
+    0 0 3px var(--card),
+    0 0 5px var(--card);
+}
+.tab[data-highlighted] {
+  color: color-mix(in srgb, var(--ink) 70%, var(--text));
+}
+.tab-lens,
+:where(.tabbar:not(:has(.tab-lens))) .tab[aria-current='page'] {
+  background: var(--glass-fill);
+  box-shadow:
+    inset 0 1.5px 1px var(--glass-rim),
+    inset 0 -2px 3px var(--glass-rim),
+    inset 2px 0 4px var(--glass-fill),
+    inset -2px 0 4px var(--glass-fill),
+    0 2px 6px var(--shadow);
+}
+.tab-lens {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  border-radius: var(--radius-round);
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tab {
-    transition: transform 120ms ease;
+  .tab-lens {
+    inset-block: 0;
   }
-  .tab:active {
-    transform: scale(0.95);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .tab-lens,
+  :where(.tabbar:not(:has(.tab-lens))) .tab[aria-current='page'] {
+    background: var(--selected-soft);
+    box-shadow: none;
+  }
+  .tab svg {
+    filter: none;
+  }
+  .tab-label {
+    text-shadow: none;
   }
 }
 
@@ -1723,7 +1771,7 @@ textarea.field {
   height: 7px;
   border-radius: 50%;
   background: var(--badge);
-  box-shadow: 0 0 0 2px var(--card);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--card) 75%, transparent);
 }
 .bf-mark-all {
   position: relative;

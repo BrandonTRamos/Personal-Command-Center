@@ -11,6 +11,9 @@
 
 - Mobile-first (390px wide), using the Radar design in `docs/mockups/radar/`.
 - The floating tab bar uses `MOBILE_TABS` in `src/components/tabs.ts` and renders in `src/components/TabBar.tsx`.
+  Drag across the glass bar to preview a tab and release to open it. Cancellation leaves the current page in place. Taps and keyboard clicks keep the usual page motion.
+  The highlighted tab uses green mixed with the text colour for contrast. Reduce Transparency uses a solid bar and soft grey selection without refraction.
+  CSS handles transparency, blur and edge lighting. TabGlass.tsx adds a displacement map on Chromium when the bar resizes. WebKit uses the CSS treatment.
   Labels are 12px. Five tabs fit at 375px, also with text 25% larger (`shared-rules.mjs` checks it).
   Dots flag unread Briefings and, on More, unopened research or answers.
   - search is a round button in the phone tab and destination headers, except for the full-screen AWS dialog (`SearchButton`, see `search.md`);
@@ -83,7 +86,7 @@
 - Each colour has one job:
   - Green (`--ink`, `--accent`, `--link`, `--badge`, `--new-soft`): press it, or it's new. Also switches that are on, and money going the right way.
   - Dark (`--selected`, `--on-selected`): the chosen view, period, option, filter chip or day. Light on dark in Dark.
-  - Soft grey (`--selected-soft`): the open page in the tab bar and rail, the open item in a list (with normal text), and a switch's track.
+  - Soft grey (`--selected-soft`): the open page in the rail, the open item in a list (with normal text), and a switch's track.
   - Red (`--danger`): late or failed. Outside lists and counts, also errors, delete buttons and money going the wrong way.
   - Amber (`--high`, `--high-bg`): High priority, or Out of date.
   - Radar green (`--radar`, `--radar-…`): the panel of Your brief and nothing else, with its own text, buttons, lines and focus rings.
