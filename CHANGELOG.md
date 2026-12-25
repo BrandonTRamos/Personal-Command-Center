@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- Checking the code's formatting a second time now takes about 4 seconds of computer time instead of 60, and checking the backend's types again takes about half.
+
 ## 2026-12-23
 
 ### Changed

@@ -9,7 +9,7 @@
     "build:iphone": "tsc -b && vite build --mode iphone",
     "sync:iphone": "npm run build:iphone && cap sync ios",
     "format": "prettier --write \"{{src,amplify,scripts,public}/**/*,*.config}.{ts,tsx,css,js,mjs,cjs}\"",
-    "format:check": "prettier --check \"{{src,amplify,scripts,public}/**/*,*.config}.{ts,tsx,css,js,mjs,cjs}\"",
+    "format:check": "prettier --check --cache --cache-strategy content --cache-location node_modules/.cache/prettier/check \"{{src,amplify,scripts,public}/**/*,*.config}.{ts,tsx,css,js,mjs,cjs}\"",
     "lint": "oxlint --deny-warnings",
     "check": "node scripts/check.ts",
     "check:browser": "node scripts/check-browser.ts",
