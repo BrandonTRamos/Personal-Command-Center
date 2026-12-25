@@ -13,7 +13,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
 ### Behind the scenes
-- The tests run in about a third of the time, and three that failed for no reason on a busy computer or after a notes-only merge no longer do.
+- The tests run in about half the time, and those that failed for no reason on a busy computer or after a notes-only merge no longer do. GitHub checks each change faster too: it keeps the installed packages, and runs the browser checks beside the others.
 - Removed the tests that could not fail or repeated another one, and the checks for things House, Net worth and Tasks no longer have.
 - A change waits for one of GitHub's few iPhone build machines only when it changes the iPhone app's own files. Merges to `main` still build the whole app.
 
