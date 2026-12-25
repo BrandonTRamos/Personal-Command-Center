@@ -17,10 +17,10 @@ const CHECKS: Check[] = [
   { name: 'backend-types', run: 'npx tsc --noEmit -p amplify/tsconfig.json', after: ['runtimes'] },
   { name: 'app-types', run: 'npx tsc -b' },
   { name: 'format', run: 'npm run --silent format:check' },
-  { name: 'lint', run: 'npm run --silent lint' },
-  { name: 'docs', run: 'npx tsx scripts/check-docs.ts' },
-  { name: 'colors', run: 'node scripts/check-colors.ts' },
-  { name: 'text', run: 'node scripts/check-text.ts' },
+  { name: 'lint', run: 'npm run --silent lint', light: true },
+  { name: 'docs', run: 'npx tsx scripts/check-docs.ts', light: true },
+  { name: 'colors', run: 'node scripts/check-colors.ts', light: true },
+  { name: 'text', run: 'node scripts/check-text.ts', light: true },
 ]
 
 /** Several agents share Brandon's computer, and the tests alone use half its cores. */

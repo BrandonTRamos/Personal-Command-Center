@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- Agents now take turns for heavy checks on your computer, two at a time across every copy of the project. Before, as many as 12 ran together and slowed each other until tests failed.
+
 ## 2026-12-23
 
 ### Changed

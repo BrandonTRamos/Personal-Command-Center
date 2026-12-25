@@ -28,6 +28,8 @@
     "scripts/check.ts",
     "scripts/check-browser.ts",
     "scripts/check-runner.ts",
+    "scripts/machine-turn.ts",
+    "scripts/machine-turn.test.ts",
     "scripts/check-runner.test.ts",
     "scripts/check-docs.ts",
     "scripts/doc-limits.ts",
