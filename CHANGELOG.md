@@ -13,6 +13,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
 ### Behind the scenes
+- Each update should reach the app about a minute sooner, because a deploy no longer installs the same building blocks twice.
 - The checks agents run on your computer now skip the backend build and type checks when nothing those read has changed since they last passed. GitHub still runs everything.
 - Each agent's copy of the project now shares its installed packages with the others: ready in seconds instead of over a minute, with 1.5 GB less disk used by each.
 - Agents now take turns for heavy checks on your computer, two at a time across every copy of the project. Before, as many as 12 ran together and slowed each other until tests failed.
