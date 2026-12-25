@@ -66,6 +66,11 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - `node scripts/radar/add-line.mjs` (and with `BROWSER=webkit`) checks the one-line add, N and the Added by menu on desktop Tasks.
 - `node scripts/radar/task-details.mjs` (and with `BROWSER=webkit`) checks desktop Tasks' rows, row buttons, Move to today and the details beside the list or as a sheet, by mouse and keyboard, at 1000 and 1440px in Light and Dark, plus a 1200px screen without hover.
 
+## iPhone release checks
+
+- `npm run check iphone-handoff` runs `scripts/iphone/receive_test.py` with Python 3 and synthetic GitHub artifacts. It checks the signed release marker and rejects mismatched, canceled and unsafe transfers.
+- Vitest checks quota renewal, Apple dispatch, matching archives and internal availability in `scripts/iphone/macRoute.test.ts`, `scripts/iphone/xcodeCloud.test.ts` and `scripts/iphone/testFlight.test.ts`.
+
 ## Vitest coverage
 
 - `npm test` runs Vitest.

@@ -3,7 +3,7 @@
  * native code (avoiding cross-origin headers and CSP changes on the Web app) and opens TestFlight.
  */
 export interface NativeUpdates {
-  /** Public workflow response and the signed app’s CFBundleVersion. */
+  /** Public workflow response and the signed app’s GitHub release number and attempt. */
   testFlightRelease(): Promise<{ text: string; installed: string }>
   /** Opens TestFlight so a newer build can be installed. */
   openTestFlight(): Promise<void>

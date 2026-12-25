@@ -32,6 +32,7 @@ const CHECKS: Check[] = [
   },
   // Not incremental: `tsc -b` then looks only at the app's own files, and passes with a type error in an amplify/ file they import.
   { name: 'app-types', run: 'npx tsc -b', reads: { files: CODE, generated: '.amplify/generated' } },
+  { name: 'iphone-handoff', run: 'python3 -B scripts/iphone/receive_test.py', light: true },
   { name: 'format', run: 'npm run --silent format:check' },
   { name: 'lint', run: 'npm run --silent lint', light: true },
   { name: 'docs', run: 'npx tsx scripts/check-docs.ts', light: true },

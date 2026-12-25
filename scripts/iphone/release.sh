@@ -86,6 +86,9 @@ profile() {
 
 archive() {
   need BUILD_NUMBER
+  if [[ -n "${COMMAND_RELEASE:-}" && "$COMMAND_RELEASE" != "$BUILD_NUMBER" ]]; then
+    /usr/libexec/PlistBuddy -c "Add :CommandRelease string $COMMAND_RELEASE" ios/App/App/Info.plist
+  fi
   local uuid team
   uuid=$(from_profile UUID)
   team=$(from_profile TeamIdentifier.0)

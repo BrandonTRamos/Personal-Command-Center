@@ -9,6 +9,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - Command now waits for Apple to confirm a newer build is available to internal testers before showing Open TestFlight. Updating the website alone no longer triggers the banner.
 
+### Behind the scenes
+- Prepared Command to use Apple’s Macs for iPhone checks and TestFlight builds. GitHub still handles them until setup is complete.
+
 ## 2026-12-24
 
 ### Changed

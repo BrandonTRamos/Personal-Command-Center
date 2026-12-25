@@ -32,6 +32,8 @@ This pipeline was adapted from TinCan's (the Podcasts repo, read from its `main`
 
 ## Workflows
 
+[Optional Xcode Cloud workflows](xcode-cloud.md) cover enrollment, the pilot switches, transfer of the Linux web bundle, automatic signing and quota recovery. The GitHub signing path below stays available.
+
 - **`[skip-cd]`**: Amplify skips a commit whose message *ends* with it, and so does the release workflow (the `web` job's `if`): it checks the head commit's message ends with `[skip-cd]`, or with it and a line end (`fromJSON('"[skip-cd]\n"')`, since GitHub's expressions have no escapes and no trim), in case GitHub keeps one. GitHub's `endsWith` ignores case; Amplify's check may not, so write it in lower case as AGENTS.md does. The `release` job needs `web`, so it is skipped whenever `web` is, with no condition of its own.
 - **A `t3/*` branch's signed build** doesn't wait for a deploy (a branch is never deployed): it takes production's current configuration and backend as they are, and the `iphone-web.yml` step "Warn that the backend isn't checked" says so in the run's log and summary. A branch that changes the backend can make an app that doesn't work with production's.
 - **The wait's switch** is `iphone-web.yml`'s `wait-until-deployed` input, passed on as `fetchProductionOutputs.ts --wait-until-deployed`; the release workflow sets it on `main` only.
@@ -63,7 +65,7 @@ This pipeline was adapted from TinCan's (the Podcasts repo, read from its `main`
 - **The address a tap goes to** is `url`, beside `aps` in the payload (`apple.ts`). `appleUrl` strips the origin from `plan.ts`'s full web URLs so APNs always receives a relative path starting with `/` (not `//`), matching `Push.swift`'s check; anything else opens the app on Today (`/`).
 - **Shown while the app is open**: `willPresent` answers banner, list, sound and badge.
 - **The push address** comes to the app delegate (`didRegisterForRemoteNotificationsWithDeviceToken`), not to the plugin, so `Push` keeps the calls waiting for it and answers them all. It is the token's bytes as lower-case hex.
-- **Entitlements**: `App.entitlements` has `aps-environment` = `production`, set as `CODE_SIGN_ENTITLEMENTS` for Release only. The signed build is an App Store Connect one, whose profile carries production; Debug (never built here) would need `development`. `release.sh` warns, without failing, if the signed app's value isn't production (the `codesign` call hasn't been tried on the runner yet).
+- **Entitlements**: `App.entitlements` has `aps-environment` = `production`, set as `CODE_SIGN_ENTITLEMENTS` for Release and Cloud. The signed build is an App Store Connect one, whose profile carries production; Debug (never built here) would need `development`. `release.sh` warns, without failing, if the signed app's value isn't production (the `codesign` call hasn't been tried on the runner yet).
 
 ## Apple push (tickets 05, 07)
 
@@ -84,5 +86,5 @@ This pipeline was adapted from TinCan's (the Podcasts repo, read from its `main`
 
 - **Availability**. After upload, the main release workflow polls App Store Connect for up to 25 minutes. The exact build must be valid, unexpired, in internal testing and assigned to the single internal group with testers. The phone reads the latest successful main release via a fixed GitHub Actions API URL (ephemeral native session, 10 s timeout, 64 KB cap). No credentials go to the phone. Offline, rate-limited and invalid responses hide the banner. This records availability at release time. Later manual withdrawal is not tracked.
 - **Opening TestFlight**: `UpdatesPlugin.swift` dispatches to the main queue and calls `UIApplication.shared.open` with `itms-beta://` directly — never `canOpenURL`, which always returns `false` unless `itms-beta` is listed in `LSApplicationQueriesSchemes` in `Info.plist`. If `itms-beta://` doesn't open, it falls back to `https://testflight.apple.com/`.
-- **Build identity**. Only main builds with a valid embedded commit check for updates. Compare the signed CFBundleVersion with the successful run number and attempt numerically. Signing retries may reuse the web artifact, so the installed version comes from the native bundle. Ignore releases older than 90 days.
+- **Build identity**. Only main builds with a valid embedded commit check for updates. Compare the signed CommandRelease (falling back to CFBundleVersion) with the successful run number and attempt numerically. Signing retries may reuse the web artifact, so the installed version comes from the native bundle. Ignore releases older than 90 days.
 - **Keeping the Web build byte for byte identical**: `src/AppLayout.tsx` renders `{import.meta.env.MODE !== 'iphone' ? <UpdateBanner /> : !desktop && <BuildBanner />}` (which folds to `<UpdateBanner />` in the Web build), and `src/components/BuildBanner.tsx` imports only `react` and iPhone-only modules under `src/native/` with no load-time side effects.
