@@ -6,7 +6,7 @@ import { onDocumentVisible } from '../native/visibility'
 
 /**
  * "A newer version is ready" banner for the iPhone app, in the Refresh banner's place (`src/components/UpdateBanner.tsx`).
- * Checks production's `deployed-commit.txt` through the native bridge on opening, on return from the background, and
+ * Checks the latest confirmed release through the native bridge on opening, on return from the background, and
  * every 30 minutes while open; tapping opens TestFlight.
  *
  * Nothing runs when this module loads and it imports no shared app module, so the Web app's build drops it completely

@@ -1,0 +1,97 @@
+import { sign } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
+
+const bundle = 'com.brandontramos.commandcenter'
+
+function token() {
+  const { API_KEY, API_KEY_ID, API_ISSUER_ID } = process.env
+  if (!API_KEY || !API_KEY_ID || !API_ISSUER_ID) throw new Error('Missing Apple credentials')
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const now = Math.floor(Date.now() / 1000)
+  const header = encode({ alg: 'ES256', kid: API_KEY_ID, typ: 'JWT' })
+  const claims = encode({ iss: API_ISSUER_ID, iat: now, exp: now + 300, aud: 'appstoreconnect-v1' })
+  const message = header + '.' + claims
+  const signature = sign('sha256', Buffer.from(message), { key: API_KEY, dsaEncoding: 'ieee-p1363' })
+  return message + '.' + signature.toString('base64url')
+}
+
+interface Resource {
+  id: string
+  type: string
+  attributes: Record<string, unknown>
+  relationships?: { betaTesters?: { data?: { id: string }[] }; buildBetaDetail?: { data?: { id: string } } }
+}
+
+type Query = (path: string, params: Record<string, string>) => Promise<{ data: Resource[]; included?: Resource[] }>
+
+const query: Query = async (path, params) => {
+  const response = await fetch('https://api.appstoreconnect.apple.com/v1/' + path + '?' + new URLSearchParams(params), {
+    headers: { Authorization: 'Bearer ' + token() },
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+  })
+  if (!response.ok) {
+    console.error('App Store Connect returned HTTP', response.status, 'for', path)
+    throw new Error('Apple request failed')
+  }
+  return (await response.json()) as Awaited<ReturnType<Query>>
+}
+
+/** This single-user app has one internal group. Fail closed if that becomes ambiguous. */
+export async function available(version: string, get: Query = query) {
+  const { data: apps } = await get('apps', { 'filter[bundleId]': bundle })
+  if (apps.length !== 1 || apps[0].attributes.bundleId !== bundle) return false
+  const app = apps[0].id
+  const { data: groups } = await get('betaGroups', {
+    'filter[app]': app,
+    'filter[isInternalGroup]': 'true',
+    include: 'betaTesters',
+    'limit[betaTesters]': '1',
+  })
+  if (
+    groups.length !== 1 ||
+    !groups[0].attributes.isInternalGroup ||
+    !groups[0].relationships?.betaTesters?.data?.length
+  )
+    return false
+  const { data, included } = await get('builds', {
+    'filter[app]': app,
+    'filter[version]': version,
+    'filter[betaGroups]': groups[0].id,
+    'filter[preReleaseVersion.platform]': 'IOS',
+    include: 'buildBetaDetail',
+  })
+  return data.some(
+    ({ attributes, relationships }) =>
+      attributes.version === version &&
+      attributes.processingState === 'VALID' &&
+      attributes.expired === false &&
+      included?.some(
+        (detail) =>
+          detail.type === 'buildBetaDetails' &&
+          detail.id === relationships?.buildBetaDetail?.data?.id &&
+          detail.attributes.internalBuildState === 'IN_BETA_TESTING',
+      ),
+  )
+}
+
+async function waitForAvailability() {
+  const version = process.env.BUILD_NUMBER
+  if (!version) throw new Error('Missing build number')
+  for (let i = 0; i < 40; i++) {
+    if (i) await delay(30000)
+    if (await available(version).catch(() => false)) {
+      console.log('TestFlight confirmed internal distribution for', version)
+      return
+    }
+  }
+  throw new Error('Availability unconfirmed')
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void waitForAvailability().catch(() => {
+    console.error('Could not confirm TestFlight distribution. Check Apple before retrying the upload.')
+    process.exitCode = 1
+  })
+}

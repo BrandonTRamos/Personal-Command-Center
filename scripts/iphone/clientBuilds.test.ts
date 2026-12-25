@@ -18,7 +18,7 @@ const NATIVE = [
   'openedFrom',
   'savedAddress',
   'removeDelivered',
-  'deployedCommit',
+  'testFlightRelease',
   'openTestFlight',
   'The keychain can’t be read',
 ]

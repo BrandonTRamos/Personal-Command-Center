@@ -5,7 +5,7 @@ import type { NativeUpdates } from './updates'
 export function capacitorUpdates(): NativeUpdates {
   const plugin = registerPlugin<NativeUpdates>('Updates')
   return {
-    deployedCommit: () => plugin.deployedCommit(),
+    testFlightRelease: () => plugin.testFlightRelease(),
     openTestFlight: () => plugin.openTestFlight(),
   }
 }

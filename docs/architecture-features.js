@@ -6,7 +6,7 @@ const FEATURES = [
   {
     id: 'iphone-app', area: 'Platform', name: 'iPhone app builds',
     what: 'The same app, bundled in a native shell named Command, built and signed in the cloud and installed on Brandon\'s iPhone through TestFlight. It reaches the phone\'s own features through the native bridge, and notifications reach it straight from notify through Apple\'s push service.',
-    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync', 'notify>apns', 'testPush>apns'],
+    edges: ['github>actions', 'actions>hosting', 'actions>testflight', 'iphone>actions', 'testflight>iphone', 'iphone>cognito', 'iphone>appsync', 'notify>apns', 'testPush>apns'],
     extra: [],
     flow: [
       'vite build --mode iphone builds the web code without the service worker, the home-screen install pieces and the Refresh banner, and puts the live site\'s content security policy in the page. The Web app\'s build is unchanged, byte for byte.',
@@ -16,7 +16,7 @@ const FEATURES = [
       'A t3/* branch\'s signed build doesn\'t wait: it takes production\'s current configuration and warns, in the run\'s log and summary, that the backend wasn\'t checked against the branch.',
       'TestFlight installs the build on the phone. It signs in with the same Cognito account and talks to the same AppSync API as the App.',
       'The app reaches native code only through the native bridge (src/native/bridge.ts): main.tsx loads src/native/iphoneStart.ts with import() in the iPhone build only, which connects the Capacitor bridge over our own Swift plugins, strips tokens before sharing the rest through bridgeState.ts, and wires iphoneSession.ts into Cognito before mounting SignedIn. Settings > Notifications uses src/native/applePush.ts over Push.swift to ask permission, register with Apple, keep the PushDevice row current across address rotations, and clean up on sign-out.',
-      'notify sends every planned notification to Apple PushDevice rows through appleSender.ts (reusing apple.ts and appleHttp.ts with a 40-minute cached ES256 provider token from Amplify Secrets), while web push continues unchanged for browsers. Taps route to their screens via notificationTaps.ts, opening or returning clears the icon badge, and BuildBanner.tsx checks deployed-commit.txt natively to offer Open TestFlight.',
+      'notify sends every planned notification to Apple PushDevice rows through appleSender.ts (reusing apple.ts and appleHttp.ts with a 40-minute cached ES256 provider token from Amplify Secrets), while web push continues unchanged for browsers. Taps route to their screens via notificationTaps.ts, opening or returning clears the icon badge, and BuildBanner.tsx checks confirmed main releases natively to offer Open TestFlight.',
     ],
     files: ['vite.config.ts', 'scripts/iphone/', '.github/workflows/', 'capacitor.config.json', 'ios/App/', 'src/native/', 'src/components/BuildBanner.tsx', 'amplify/functions/notify/appleSender.ts', 'amplify/functions/notify/apple.ts', 'amplify.yml', 'customHttp.yml'],
   },
@@ -751,14 +751,14 @@ const FEATURES = [
   {
     id: 'deploy', area: 'Platform', name: 'Deploys & update banner',
     what: 'Push to main deploys; the Web app shows "A new version is available · Refresh" and the iPhone app shows "A newer version is ready · Open TestFlight".',
-    edges: ['github>hosting', 'hosting>pwa'],
-    extra: ['iphone'],
+    edges: ['github>hosting', 'hosting>pwa', 'iphone>actions', 'actions>testflight'],
+    extra: [],
     flow: [
       'Amplify Hosting runs tests, deploys the backend, builds and serves the app, and publishes deployed-commit.txt (<commit> <sha256 of index.html>).',
       'In the Web app, the service worker finds the new version (every 30 min and on resume) and waits for Refresh (UpdateBanner.tsx).',
-      'In the iPhone app, BuildBanner.tsx checks deployed-commit.txt natively via UpdatesPlugin.swift (hardcoded URL, no cache, no CORS/CSP change) on open, return, and every 30 min against the build\'s deployed commit (scripts/iphone/buildInfo.ts), and opens TestFlight on tap.',
+      'On open, return and every 30 minutes, UpdatesPlugin.swift reads the latest successful main release from GitHub Actions. The workflow checks internal distribution with Apple. BuildBanner.tsx offers TestFlight only for a newer signed build.',
     ],
-    files: ['amplify.yml', 'src/components/UpdateBanner.tsx', 'src/components/BuildBanner.tsx', 'src/native/buildUpdate.ts', 'scripts/iphone/buildInfo.ts', 'ios/App/App/UpdatesPlugin.swift', 'CHANGELOG.md'],
+    files: ['amplify.yml', 'src/components/UpdateBanner.tsx', 'src/components/BuildBanner.tsx', 'src/native/buildUpdate.ts', 'scripts/iphone/buildInfo.ts', 'scripts/iphone/testFlight.ts', 'ios/App/App/UpdatesPlugin.swift', 'CHANGELOG.md'],
   },
   {
     id: 'live-offline', area: 'Platform', name: 'Live data & offline',

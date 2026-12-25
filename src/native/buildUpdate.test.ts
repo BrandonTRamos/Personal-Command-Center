@@ -4,15 +4,27 @@ import { CHECK_EVERY_MS, hasNewerBuild, watchForNewerBuild } from './buildUpdate
 
 const COMMIT_A = 'a'.repeat(40)
 const COMMIT_B = 'b'.repeat(40)
-const PAGE_HASH = '0'.repeat(64)
-const marker = (commit: string) => `${commit} ${PAGE_HASH}\n`
+const marker = (commit: string, overrides = {}) =>
+  JSON.stringify({
+    workflow_runs: [
+      {
+        head_branch: 'main',
+        status: 'completed',
+        conclusion: 'success',
+        created_at: new Date().toISOString(),
+        run_number: commit === COMMIT_A ? 80 : 81,
+        run_attempt: 2,
+        ...overrides,
+      },
+    ],
+  })
 
 afterEach(() => {
   vi.useRealTimers()
 })
 
 describe('hasNewerBuild', () => {
-  it('returns false when the live deploy matches this build', async () => {
+  it('returns false when the installed build matches', async () => {
     const native = new FakeNativeBridge()
     native.updates.marker = marker(COMMIT_A)
     const bridge = native.openPage()
@@ -21,12 +33,23 @@ describe('hasNewerBuild', () => {
     expect(native.updates.checks).toBe(1)
   })
 
-  it('returns true when a different commit is deployed', async () => {
+  it('returns true when a newer release is confirmed', async () => {
     const native = new FakeNativeBridge()
     native.updates.marker = marker(COMMIT_B)
     const bridge = native.openPage()
 
     expect(await hasNewerBuild({ commit: COMMIT_A, fromMain: true }, bridge.updates)).toBe(true)
+  })
+
+  it('compares retry numbers numerically and ignores invalid installed versions', async () => {
+    const build = { commit: COMMIT_A, fromMain: true }
+    const check = (installed: string) =>
+      hasNewerBuild(build, {
+        testFlightRelease: async () => ({ installed, text: marker(COMMIT_A, { run_attempt: 10 }) }),
+      })
+    expect(await check('80.9')).toBe(true)
+    expect(await check('80.11')).toBe(false)
+    expect(await check('')).toBe(false)
   })
 
   it('returns false when the check fails (offline or unavailable)', async () => {
@@ -37,16 +60,20 @@ describe('hasNewerBuild', () => {
     expect(await hasNewerBuild({ commit: COMMIT_A, fromMain: true }, bridge.updates)).toBe(false)
   })
 
-  it('returns false when deployed-commit.txt is not understood', async () => {
+  it('returns false when the release response is not understood', async () => {
     const native = new FakeNativeBridge()
     const bridge = native.openPage()
     const malformed = [
       '',
       '<html><body>Not found</body></html>',
-      `${COMMIT_B}\n`,
-      `${COMMIT_B} short\n`,
-      `${'B'.repeat(40)} ${PAGE_HASH}\n`,
-      `${COMMIT_B} ${PAGE_HASH}\nextra line\n`,
+      marker(COMMIT_B, { conclusion: 'failure' }),
+      marker(COMMIT_B, { status: 'in_progress' }),
+      marker(COMMIT_B, { head_branch: 't3/test' }),
+      marker(COMMIT_B, { created_at: '2000-01-01' }),
+      marker(COMMIT_B, { run_number: '81' }),
+      marker(COMMIT_A, { run_attempt: 1 }),
+      marker(COMMIT_A, { run_number: 79, run_attempt: 10 }),
+      ' {"workflow_runs":[]}',
     ]
     for (const bad of malformed) {
       native.updates.marker = bad
@@ -94,7 +121,7 @@ describe('watchForNewerBuild', () => {
     expect(native.updates.checks).toBe(1)
     expect(states).toEqual([false])
 
-    // 2. Return from background after a deploy
+    // 2. Return from background after a release
     native.updates.marker = marker(COMMIT_B)
     triggerReturn()
     await vi.advanceTimersByTimeAsync(0)
@@ -140,7 +167,7 @@ describe('watchForNewerBuild', () => {
   it('ignores an older slow check that finishes after a newer check', async () => {
     const native = new FakeNativeBridge()
     const bridge = native.openPage()
-    const pending: Array<(result: { text: string }) => void> = []
+    const pending: Array<(result: { text: string; installed: string }) => void> = []
     native.updates.onCheck = () => new Promise((resolve) => pending.push(resolve))
 
     let triggerReturn = () => {}
@@ -160,12 +187,12 @@ describe('watchForNewerBuild', () => {
     // First check (opening) is in flight; second check (return) starts and finishes first.
     triggerReturn()
     expect(pending).toHaveLength(2)
-    pending[1]({ text: marker(COMMIT_B) })
+    pending[1]({ installed: '80.2', text: marker(COMMIT_B) })
     await settle()
     expect(states).toEqual([true])
 
     // Older first check resolves late with COMMIT_A; must not overwrite the newer result.
-    pending[0]({ text: marker(COMMIT_A) })
+    pending[0]({ installed: '80.2', text: marker(COMMIT_A) })
     await settle()
     expect(states).toEqual([true])
 
