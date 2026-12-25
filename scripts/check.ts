@@ -29,6 +29,6 @@ const LIMIT = 3
 const installed = join(root, 'node_modules/.package-lock.json') // Written by npm at the end of each install.
 const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lockfile
 if (packagesOutOfDate(lock, existsSync(installed) ? parseInstalled(readFileSync(installed, 'utf8')) : undefined)) {
-  console.error('The installed packages are missing or don’t match package-lock.json. Run: npm ci')
+  console.error('The installed packages are missing or don’t match package-lock.json. Run: npm run packages')
   process.exitCode = 2
 } else await runNamedChecks(CHECKS, LIMIT)

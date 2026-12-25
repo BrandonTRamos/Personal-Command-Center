@@ -218,6 +218,10 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
   - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
   - On GitHub it prints all the output of every check in the job's log.
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
+- `npm run packages` installs the packages in a worktree. Use it instead of `npm ci` on Brandon's computer.
+  - When another worktree has exactly the packages in `package-lock.json`, it shares that one's files by hard links, in seconds and with almost no disk. Otherwise it runs `npm ci`.
+  - Each worktree keeps its own tool caches (the dot folders in `node_modules/`) and npm's own record of what is installed.
+  - Installing or deleting packages in one worktree leaves the others alone. Editing a file inside `node_modules/` by hand changes it in all of them, so don't.
   - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
   - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.

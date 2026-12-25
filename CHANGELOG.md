@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- Each agent's copy of the project now shares its installed packages with the others: ready in seconds instead of over a minute, with 1.5 GB less disk used by each.
+
 ## 2026-12-23
 
 ### Changed

@@ -28,6 +28,7 @@
     "scripts/check.ts",
     "scripts/check-browser.ts",
     "scripts/check-runner.ts",
+    "scripts/install-packages.ts",
     "scripts/check-runner.test.ts",
     "scripts/check-docs.ts",
     "scripts/doc-limits.ts",
