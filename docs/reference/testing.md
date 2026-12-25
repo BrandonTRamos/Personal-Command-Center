@@ -213,7 +213,8 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
   - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
   - `npm run check lint tests` runs only those, plus any they need.
-  - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
+  - The tests use half the cores there, up to 5, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
+  - `npm test` alone also starts at most 5 workers, so several agents can test at once. Don't raise it on Brandon's computer: more workers finish a run a little sooner, but make timing tests fail in every session.
   - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
   - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
   - On GitHub it prints all the output of every check in the job's log.

@@ -14,6 +14,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Behind the scenes
 - Checking the code's formatting a second time now takes about 4 seconds of computer time instead of 60, and checking the backend's types again takes about half.
+- The app's own tests now use at most 5 cores on your computer instead of 21, so several agents can test at once without failing each other's timing tests.
 
 ## 2026-12-23
 

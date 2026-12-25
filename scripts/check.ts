@@ -4,13 +4,14 @@
 // To add a check, add a line to CHECKS. How they run and what they print: check-runner.ts.
 // Node runs this file itself, with no packages, so it can say when they aren't installed.
 import { existsSync, readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { packagesOutOfDate, parseInstalled, root, runNamedChecks, type Check, type Lockfile } from './check-runner.ts'
 
 // The slowest come first, so they don't start last and hold up the end.
 const CHECKS: Check[] = [
-  // Half the cores: the other checks run beside it.
-  { name: 'tests', run: 'npm test --silent -- --maxWorkers=50%' },
+  // Half the cores, as the other checks run beside it, and never more than vitest.config.ts allows.
+  { name: 'tests', run: `npm test --silent -- --maxWorkers=${Math.min(5, Math.ceil(availableParallelism() / 2))}` },
   // Builds the backend as production's, with no AWS access. It also writes .amplify/generated/env for backend-types.
   { name: 'runtimes', run: 'npx tsx scripts/lambda-runtimes-check.ts' },
   // The deploy type-checks the backend too, and stops on any error: this finds it before the merge.
@@ -29,7 +30,7 @@ const CHECKS: Check[] = [
   { name: 'text', run: 'node scripts/check-text.ts' },
 ]
 
-/** Several agents share Brandon's computer, and the tests alone use half its cores. */
+/** Several agents share Brandon's computer, and the tests alone use up to 5 cores. */
 const LIMIT = 3
 
 const installed = join(root, 'node_modules/.package-lock.json') // Written by npm at the end of each install.
