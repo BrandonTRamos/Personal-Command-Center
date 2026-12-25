@@ -70,6 +70,7 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 
 - `npm test` runs Vitest.
   See `vitest.config.ts` for discovery.
+- Vitest runs test files side by side, but the tests in one file one after another. One long file holds up the whole run, so split a file that takes more than about 10 seconds, as the sign-in tests are (`src/native/iphoneSession.*.test.ts`, setup in `src/test/iphoneSessionTests.ts`).
   Tests sit beside code.
 - Tests build both clients.
   The iPhone build includes the live policy, native bridge and iPhone notifications switch with Capacitor logging and notification handling off.

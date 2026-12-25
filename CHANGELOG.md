@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- The app's own tests finish about twice as fast, because the slow sign-in tests now run side by side. Every check, and every deploy, gets the time back.
+
 ## 2026-12-23
 
 ### Changed

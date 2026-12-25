@@ -1,6 +1,6 @@
 # Staying signed in on the iPhone app (ticket 10, 2026-12-05)
 
-Follows TinCan's `docs/iphone/sign-in.md` (same core Amplify versions) and records what is specific to Command Center. "Source" means read in the installed package here. "Tested" means with Amplify's real code over `FakeNativeBridge` and `FakeCognito`, in `src/native/iphoneSession.test.ts`.
+Follows TinCan's `docs/iphone/sign-in.md` (same core Amplify versions) and records what is specific to Command Center. "Source" means read in the installed package here. "Tested" means with Amplify's real code over `FakeNativeBridge` and `FakeCognito`, in `src/native/iphoneSession.*.test.ts`.
 
 Versions checked here: `aws-amplify` 6.22.2, `@aws-amplify/auth` 6.21.2, `@aws-amplify/core` 6.19.3, `@aws-amplify/auth-construct` 1.12.0, `@aws-amplify/ui-react` 6.15.7, `@aws-amplify/ui` 6.15.7. **Check the Amplify parts again when those packages are updated.**
 
