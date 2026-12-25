@@ -238,6 +238,9 @@ Several agents work on Brandon's computer at once, in several repos. On December
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
   - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
   - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
+- `format` and `backend-types` keep what they learned in `node_modules/.cache/prettier/` and `node_modules/.tmp/`, so a later run rechecks only what a change can affect.
+  - Prettier compares file contents, not dates. `npm ci` deletes both, and GitHub starts without them.
+  - Don't set `incremental` for `tsc -b` (`app-types`): it then looks only at files under `src/`, and passes with a type error in an `amplify/` file they import.
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
@@ -277,6 +280,8 @@ Several agents work on Brandon's computer at once, in several repos. On December
 - Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
+- `scripts/setup-graphify.sh` installs git hooks that refresh the code graph once for each commit, merge, branch switch and whole rebase. Restoring a file or starting a branch on the same commit refreshes nothing.
+  - After the hook in it changes, run the script again. It replaces the hook it installed before, and stops at one someone changed. `scripts/setup-graphify.test.ts` tests it in a throwaway repo with a stand-in for Graphify.
 - `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
 - See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
