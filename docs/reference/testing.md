@@ -234,12 +234,12 @@ Several agents work on Brandon's computer at once, in several repos. On December
     `scripts/machine-turn.ts` holds the rules. A turn ends with its process, even one that was killed. Build machines and macOS don't wait.
   - On GitHub it prints all the output of every check in the job's log.
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
+  - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
+  - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
 - `npm run packages` installs the packages in a worktree. Use it instead of `npm ci` on Brandon's computer.
   - When another worktree has exactly the packages in `package-lock.json`, it shares that one's files by hard links, in seconds and with almost no disk. Otherwise it runs `npm ci`.
   - Each worktree keeps its own tool caches (the dot folders in `node_modules/`) and npm's own record of what is installed.
   - Installing or deleting packages in one worktree leaves the others alone. Editing a file inside `node_modules/` by hand changes it in all of them, so don't.
-  - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
-  - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
 - `format` and `backend-types` keep what they learned in `node_modules/.cache/prettier/` and `node_modules/.tmp/`, so a later run rechecks only what a change can affect.
   - Prettier compares file contents, not dates. `npm ci` deletes both, and GitHub starts without them.
   - Don't set `incremental` for `tsc -b` (`app-types`): it then looks only at files under `src/`, and passes with a type error in an `amplify/` file they import.
