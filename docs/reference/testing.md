@@ -208,12 +208,25 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - Tests cover event mapping and link detection.
 - See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display, `src/lib/awsProblems.test.ts` for the problem list, its wording and its agreement with More, and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
 
+## Sharing the computer
+
+Several agents work on Brandon's computer at once, in several repos. On December 21, 2026 their tests, builds and browsers together brought its load to 145 on 22 cores. Tests with a time limit failed in every session and were run again, which added to the load.
+
+- While working, run `npx vitest related --run <changed files>`: seconds, against a minute or more for every test. Use one browser, Chromium.
+- Run the whole `npm run check`, `npm run check:browser`, the build and WebKit once, on the finished change. Run them again only after changing something they cover.
+- An agent that merges several finished branches runs the related tests after each merge, and everything once after the last.
+- A reviewer reads the results of a run on the same commit instead of running it again.
+- Have at most three agents changing code at once. Reading and planning cost little, so more of those are fine.
+- When a test fails on its time limit, look at `uptime`. With a load above the number of cores (`nproc`), wait and run that file alone. Don't raise the limit, and don't run everything again.
+- Stop the dev servers and browsers you started, by process ID. Never stop one by name: it may be another agent's.
+
 ## Checks and test configuration
 
 - `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
   - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
   - `npm run check lint tests` runs only those, plus any they need.
-  - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
+  - The tests use half the cores there, up to 5, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
+  - `npm test` alone also starts at most 5 workers, so several agents can test at once. Don't raise it on Brandon's computer: more workers finish a run a little sooner, but make timing tests fail in every session.
   - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
   - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
   - On Brandon's computer heavy runs take turns across all checkouts: one for every 8 cores, so two at a time. A run that has to wait says so, starts by itself, and after 10 minutes runs anyway.
@@ -223,6 +236,9 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
   - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
   - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
+- `format` and `backend-types` keep what they learned in `node_modules/.cache/prettier/` and `node_modules/.tmp/`, so a later run rechecks only what a change can affect.
+  - Prettier compares file contents, not dates. `npm ci` deletes both, and GitHub starts without them.
+  - Don't set `incremental` for `tsc -b` (`app-types`): it then looks only at files under `src/`, and passes with a type error in an `amplify/` file they import.
 - `npm run format:check` checks TypeScript, TSX, CSS and JavaScript in `src/`, `amplify/`, `scripts/`, `public/` and root config files.
   - `npm run format` applies Prettier in place.
   - Settings live in `.prettierrc.json` and exclusions in `.prettierignore`.
@@ -262,6 +278,8 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
+- `scripts/setup-graphify.sh` installs git hooks that refresh the code graph once for each commit, merge, branch switch and whole rebase. Restoring a file or starting a branch on the same commit refreshes nothing.
+  - After the hook in it changes, run the script again. It replaces the hook it installed before, and stops at one someone changed. `scripts/setup-graphify.test.ts` tests it in a throwaway repo with a stand-in for Graphify.
 - `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
 - See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
