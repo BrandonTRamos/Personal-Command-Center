@@ -26,8 +26,20 @@ jobs:
           # All history and main's branch: the changelog rule compares with the merge base (scripts/check-docs.ts).
           fetch-depth: 0
       - uses: ./.github/actions/packages
-      # The same command as on a machine (scripts/check.ts lists the checks). Here it prints all their output.
-      - run: npm run check
+      # The same checks as `npm run check` on a machine (scripts/check.ts lists them), all their output printed. The tests
+      # are the job below: together they need more than one machine's 4 cores. A check added to the list runs here.
+      - run: npm run check except tests
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/packages
+      - run: npm test
 
   # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts).
   # Never retried: a flaky one gets fixed.
@@ -60,11 +72,11 @@ jobs:
     # The ruleset on main names this job: renaming it means changing the ruleset too. It must run and fail when a job
     # above fails or is cancelled: GitHub counts a skipped required job as passed.
     name: Checks
-    needs: [code, browser]
+    needs: [code, tests, browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$RESULTS" = "success success"
+      - run: test "$RESULTS" = "success success success"
         env:
-          RESULTS: ${{ needs.code.result }} ${{ needs.browser.result }}
+          RESULTS: ${{ needs.code.result }} ${{ needs.tests.result }} ${{ needs.browser.result }}

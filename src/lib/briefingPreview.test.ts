@@ -103,7 +103,7 @@ describe('briefingPreview', () => {
     const html = unit.repeat(Math.ceil(350_000 / unit.length))
     const started = performance.now()
     briefingPreview(html, 'Title')
-    // Rereading the page for each tag takes over 30 seconds here. A busy machine never takes 5.
+    // For a reader that starts over at each tag. That took 1.2 seconds for 60 KB, and 34 times that for this much.
     expect(performance.now() - started).toBeLessThan(5_000)
   })
 
