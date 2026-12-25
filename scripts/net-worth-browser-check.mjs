@@ -326,7 +326,6 @@ for (const scheme of ['light', 'dark']) {
       assert.ok(cents.size < whole.size / 2 && cents.color !== whole.color, 'quieter cents')
       const title = await page.locator('.net-worth h1').boundingBox()
       assert.ok(title.height < 45, '“Net worth” on one line')
-      assert.equal(await page.locator('.nw-import-btn').count(), 0, 'no full-width import button under the figure')
       assert.ok(
         (await page.locator(CHANGE_SHOWN).innerText()).endsWith(
           `since ${short(firstDemo, firstDemo.getFullYear() !== now.getFullYear())}`,

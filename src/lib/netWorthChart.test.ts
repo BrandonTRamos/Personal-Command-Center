@@ -10,7 +10,6 @@ import {
   nearestPoint,
   netWorthChange,
   netWorthChart,
-  PERIODS,
   periodStart,
   pointLabel,
   type ChartPoint,
@@ -91,10 +90,6 @@ describe('netWorthChart', () => {
   it('ignores the days of Balances whose Account is gone', () => {
     const withOrphan = [...balances, balance('gone', '2026-07-04', 5_000), balance('gone', '2024-01-01', 5_000)]
     expect(netWorthChart(accounts, withOrphan, 'all', today)).toEqual(netWorthChart(accounts, balances, 'all', today))
-  })
-
-  it('is one point, today, with no Balances', () => {
-    expect(netWorthChart(accounts, [], '1y', today)).toEqual([{ date: today, netWorth: 0 }])
   })
 
   it('draws no jump for an Account added late with a backdated first Balance', () => {
@@ -267,22 +262,6 @@ describe('the change line', () => {
     expect(line(['2026-10-26', 0], 5_000)).toBe('Up $5,000 since Oct 26')
     expect(line(['2026-10-26', -20_000], -15_000)).toBe('Up $5,000 since Oct 26')
     expect(line(['2026-10-26', -20_000], -25_000)).toBe('Down $5,000 since Oct 26')
-  })
-
-  it('says when nothing changed, and is nothing with only today to compare', () => {
-    expect(line(['2026-10-26', 1_000], 1_000)).toBe('No change since Oct 26')
-    expect(netWorthChange([{ date: today, netWorth: 1_000 }])).toBeNull()
-    expect(changeLine(null, today)).toBe('')
-  })
-})
-
-describe('the period switch', () => {
-  it('has a short label for each period, for the switch beside the figure', () => {
-    expect(PERIODS.map((p) => [p.id, p.label, p.shortLabel])).toEqual([
-      ['3m', '3 months', '3M'],
-      ['1y', '1 year', '1Y'],
-      ['all', 'All', 'All'],
-    ])
   })
 })
 

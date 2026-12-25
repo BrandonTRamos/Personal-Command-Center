@@ -10,7 +10,7 @@ const FEATURES = [
     extra: [],
     flow: [
       'vite build --mode iphone builds the web code without the service worker, the home-screen install pieces and the Refresh banner, and puts the live site\'s content security policy in the page. The Web app\'s build is unchanged, byte for byte.',
-      'Every pull request builds that on Linux, syncs it into the native project (ios/) and compiles the app unsigned on a macOS runner, then checks its name, bundle ID, iPhone only, iOS 27, portrait, icon and contents. No secrets.',
+      'Every pull request builds that on Linux, and syncs it into the native project (ios/). One that changes what the app is compiled from also compiles it unsigned on a macOS runner, then checks its name, bundle ID, iPhone only, iOS 27, portrait, icon and contents. No secrets.',
       'A push to main (not a notes-only [skip-cd] merge), the 1st and 15th of each month, or a build started by hand from main or a t3/* branch signs it with the iphone-release environment\'s secrets and uploads it to TestFlight. The build number is the workflow run\'s.',
       'A build of main waits for the deploy: amplify.yml publishes deployed-commit.txt (the commit and its page\'s SHA-256), and the build goes ahead only when that commit has the same backend as this one and building the Web app from this commit gives the live page. It then reads production\'s configuration out of the live app\'s scripts, so it needs no AWS access.',
       'A t3/* branch\'s signed build doesn\'t wait: it takes production\'s current configuration and warns, in the run\'s log and summary, that the backend wasn\'t checked against the branch.',

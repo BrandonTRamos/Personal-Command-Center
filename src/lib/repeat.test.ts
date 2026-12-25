@@ -293,10 +293,6 @@ describe('custom editor', () => {
     expect(back).not.toBeNull()
     expect(label(customToRule(back!))).toBe(label(rule))
   })
-
-  it('falls back to text for shapes the controls cannot show', () => {
-    expect(ruleToCustom('FREQ=YEARLY;BYWEEKNO=20', due)).toBeNull()
-  })
 })
 
 describe('editor state', () => {

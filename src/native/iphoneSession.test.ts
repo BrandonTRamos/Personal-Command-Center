@@ -2,10 +2,11 @@ import { Amplify } from 'aws-amplify'
 import { fetchAuthSession, getCurrentUser, signIn as amplifySignIn } from 'aws-amplify/auth'
 import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito'
 import { Hub } from 'aws-amplify/utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAuthSession, type AuthState } from '../lib/authSession'
 import { FAKE_USERNAME, FakeCognito, fakeOutputs } from '../test/fakeCognito'
 import { FakeNativeBridge } from '../test/fakeNativeBridge'
+import { speedUpSignIn } from '../test/fastSignIn'
 import { createIphoneSession, type IphoneSession, type SignOutCleanup } from './iphoneSession'
 
 // Staying signed in on the iPhone app. Uses real aws-amplify + @aws-amplify/auth + createAuthSession over a fake
@@ -53,6 +54,8 @@ function captureConsole() {
     })
   }
 }
+
+beforeAll(speedUpSignIn)
 
 beforeEach(() => {
   cognito = new FakeCognito()

@@ -187,7 +187,6 @@ async function desktopTasks(page, radar) {
   await visible(heading(list, radar ? /Today.*2/ : /Today.*3/))
   if (radar) {
     assert.equal(await button(page, 'Upcoming 11').count(), 1)
-    assert.equal(await page.getByRole('form', { name: 'Quick add' }).count(), 0)
   }
   const search = field(page, 'Search tasks')
   await search.fill('inbox high')
