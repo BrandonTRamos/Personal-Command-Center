@@ -110,7 +110,7 @@ jobs:
           path: command-release.json
           if-no-files-found: error
           retention-days: 1
-      - name: Confirm Apple upload and internal availability on main
+      - name: Confirm Apple upload and internal availability
         run: node scripts/iphone/xcodeCloud.ts wait
         env:
           CLOUD_RUN: ${{ steps.apple.outputs.run }}
