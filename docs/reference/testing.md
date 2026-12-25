@@ -208,6 +208,18 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - Tests cover event mapping and link detection.
 - See `amplify/functions/aws-monitor/` (`ec2.test.ts`, `amplify.test.ts`, `costs.test.ts`) for mapping and controls, `src/lib/amplifyApps.test.ts` for deploy display, `src/lib/awsProblems.test.ts` for the problem list, its wording and its agreement with More, and `src/lib/aws.test.ts` for confirmations, charts, project reconciliation, legacy copies and forecast isolation.
 
+## Sharing the computer
+
+Several agents work on Brandon's computer at once, in several repos. On December 21, 2026 their tests, builds and browsers together brought its load to 145 on 22 cores. Tests with a time limit failed in every session and were run again, which added to the load.
+
+- While working, run `npx vitest related --run <changed files>`: seconds, against a minute or more for every test. Use one browser, Chromium.
+- Run the whole `npm run check`, `npm run check:browser`, the build and WebKit once, on the finished change. Run them again only after changing something they cover.
+- An agent that merges several finished branches runs the related tests after each merge, and everything once after the last.
+- A reviewer reads the results of a run on the same commit instead of running it again.
+- Have at most three agents changing code at once. Reading and planning cost little, so more of those are fine.
+- When a test fails on its time limit, look at `uptime`. With a load above the number of cores (`nproc`), wait and run that file alone. Don't raise the limit, and don't run everything again.
+- Stop the dev servers and browsers you started, by process ID. Never stop one by name: it may be another agent's.
+
 ## Checks and test configuration
 
 - `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
