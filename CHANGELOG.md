@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- The checks agents run on your computer now skip the backend build and type checks when nothing those read has changed since they last passed. GitHub still runs everything.
+
 ## 2026-12-23
 
 ### Changed

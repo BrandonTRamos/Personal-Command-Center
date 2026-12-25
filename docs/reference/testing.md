@@ -216,6 +216,10 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
   - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
   - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
   - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
+  - `runtimes`, `backend-types` and `app-types` are skipped when nothing they read has changed since they passed in this checkout, and say so.
+    `reads` in `scripts/check.ts` lists what each reads. `scripts/check-inputs.ts` compares the contents, Node.js and the installed packages.
+    `FRESH=1 npm run check` skips nothing, and neither does GitHub. `npm ci` clears what they remember.
+    When one of these checks starts reading a new kind of file, add it to `reads`: a missing one hides a failure until GitHub's run.
   - On GitHub it prints all the output of every check in the job's log.
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
   - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
