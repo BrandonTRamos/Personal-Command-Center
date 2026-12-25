@@ -1,6 +1,6 @@
 # The checks a change must pass before it is done (AGENTS.md, Working preferences), on every pull
-# request: `npm run check` and `npm run check:browser`. The ruleset on main requires the Checks job, so it
-# has no path filter: a pull request that never ran it could not merge. Code from anyone's fork runs here,
+# request: `npm run check` and `npm run check:browser`, side by side. The ruleset on main requires the Checks job, so
+# nothing here has a path filter: a pull request that never ran it could not merge. Code from anyone's fork runs here,
 # so nothing here may name a secret or an environment. Nothing reaches AWS.
 name: CI
 
@@ -15,9 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    # The ruleset on main names this job: renaming it means changing the ruleset too.
-    name: Checks
+  code:
+    name: Code
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -26,26 +25,37 @@ jobs:
           persist-credentials: false
           # All history and main's branch: the changelog rule compares with the merge base (scripts/check-docs.ts).
           fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: ./.github/actions/packages
+      # The same checks as `npm run check` on a machine (scripts/check.ts lists them), all their output printed. The tests
+      # are the job below: together they need more than one machine's 4 cores. A check added to the list runs here.
+      - run: npm run check except tests
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          # As Amplify's build (amplify.yml).
-          node-version: 22
-          cache: npm
-      - run: npm ci
-        id: packages
-      - name: Lockfile unchanged by install
-        run: git diff --exit-code package-lock.json
-      # The same command as on a machine (scripts/check.ts lists the checks). Here it prints all their output.
-      - name: Checks
-        run: npm run check
-      # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts). They
-      # run even when a check above failed, so one run shows every problem. Never retried: a flaky one gets fixed.
+          persist-credentials: false
+      - uses: ./.github/actions/packages
+      - run: npm test
+
+  # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts).
+  # Never retried: a flaky one gets fixed.
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/packages
       - name: Install Chromium
-        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: npx playwright install chromium
       - name: Browser checks
         id: browser
-        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
         run: npm run check:browser
       - name: Keep the screenshots of a failed browser check
         if: ${{ !cancelled() && steps.browser.outcome == 'failure' }}
@@ -57,3 +67,16 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 3
+
+  checks:
+    # The ruleset on main names this job: renaming it means changing the ruleset too. It must run and fail when a job
+    # above fails or is cancelled: GitHub counts a skipped required job as passed.
+    name: Checks
+    needs: [code, tests, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULTS" = "success success success"
+        env:
+          RESULTS: ${{ needs.code.result }} ${{ needs.tests.result }} ${{ needs.browser.result }}

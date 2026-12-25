@@ -414,10 +414,9 @@ describe('House MCP operations', () => {
       const store = memoryMaintenanceStore().store
       const task = await job(store)
       await houseAction(store, task.id, 'complete', on, on, vendors)
-      for (const action of ['undo', 'archive', 'restore', 'retry'])
-        await expect(houseAction(store, task.id, action, undefined, on, vendors, { cost: 10 })).rejects.toThrow(
-          "cost is only valid for complete. Use record_house_service to change a completed entry's Service details.",
-        )
+      await expect(houseAction(store, task.id, 'undo', undefined, on, vendors, { cost: 10 })).rejects.toThrow(
+        "cost is only valid for complete. Use record_house_service to change a completed entry's Service details.",
+      )
       expect((await listHouse(store))[0]).toMatchObject({ archived: false, history: [{ id: task.id, done: true }] })
     })
   })

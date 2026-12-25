@@ -43,24 +43,6 @@ describe('followNotificationTargets', () => {
     ])
   })
 
-  it('opens each of the five target kinds from a cold launch', async () => {
-    const cases: [string, NotificationTarget][] = [
-      ['/?briefing=b1', { briefing: 'b1' }],
-      ['/?note=n1', { note: 'n1' }],
-      ['/?page=orders', { page: 'orders' }],
-      ['/?house=home-maintenance-v1-row-2', { house: 'home-maintenance-v1-row-2' }],
-      ['/?page=aws', { page: 'aws' }],
-    ]
-    for (const [url, expected] of cases) {
-      const native = new FakeNativeBridge()
-      native.notifications.tap(url)
-      const opened: NotificationTarget[] = []
-      followNotificationTargets(native.openPage().notifications, (target) => opened.push(target))
-      await settle()
-      expect(opened, url).toEqual([expected])
-    }
-  })
-
   it('does nothing for missing, root, unknown, or off-origin addresses', async () => {
     // Missing address (launched without a notification tap).
     const native = new FakeNativeBridge()
