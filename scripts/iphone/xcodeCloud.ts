@@ -28,7 +28,14 @@ const request: Request = async (path, body) => {
     signal: AbortSignal.timeout(20000),
   })
   if (!response.ok) {
-    console.error('Xcode Cloud returned HTTP', response.status)
+    // Apple error details can contain account identifiers. Log only the operation and symbolic codes.
+    const failure = (await response.json().catch(() => null)) as { errors?: unknown } | null
+    const codes = Array.isArray(failure?.errors)
+      ? failure.errors
+          .map((e: { code?: string }) => e?.code)
+          .filter((code: unknown) => typeof code === 'string' && /^[A-Z][A-Z_.]{1,80}$/.test(code))
+      : []
+    console.error(body ? 'Start archive' : 'Read Apple resources', 'HTTP', response.status, codes.join(', '))
     throw new Error('Apple request failed')
   }
   return response.json() as ReturnType<Request>

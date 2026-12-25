@@ -2,6 +2,12 @@
 
 GitHub runs the web build, waits for the matching Amplify deployment on main, and records the successful release. Apple can do the Mac work. Until enabled, PRs and releases keep using GitHub Macs. No paid plan, always-on Mac or new AWS resources are needed for setup.
 
+## Enrolled workflows
+
+- `Command Checks` runs the macOS test action with one Mac. GitHub receives `App | Command Checks` from `xcode-cloud[bot]` on the PR head. The separate action status ends in `| Test - macOS`. Use the workflow status for routing.
+- `Command Internal Release` accepts manual branch builds from `main` and `t3/*`. In App Store Connect select **Branches beginning with** and enter `t3/`. Typing `t3/*` as a branch name in Xcode can create a literal branch rule. It has restricted editing and internal-only TestFlight distribution. Rotate its Actions read token before expiration in the workflow's Environment section. Keep it out of shared variables.
+- The Xcode wizard creates a push workflow. Close the wizard without starting a build and deactivate the generated workflow before editing. Local enrollment data under `xcshareddata/xcodecloud/` stays ignored.
+
 ## One-time enrollment on the Mac
 
 1. Install Xcode 27 with the iOS 27 SDK. Open it once to finish installing components. Sign in to the existing Apple Developer team under Xcode Settings → Apple Accounts.
