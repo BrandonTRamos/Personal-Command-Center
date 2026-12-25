@@ -70,6 +70,11 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 
 - `npm test` runs Vitest.
   See `vitest.config.ts` for discovery.
+- `.scratch/test-purge/good-tests.md` lists the tests that caught a mistake or guard a fixed bug. Don't cut one without showing that another test catches the same mistake.
+- Before keeping or adding a test, make sure it can fail: break the code it covers and see it fail. Don't test only a fake (`src/test/`), repeat a table of constants, or check that a removed feature is still gone.
+- A check that something is absent passes for ever once its selector is renamed. First check that the thing around it is there.
+- Never assert a time limit near the usual time. A limit is for a runaway, such as the 5 seconds in `briefingPreview.test.ts`.
+- Tests that sign in through Amplify call `speedUpSignIn` (`src/test/fastSignIn.ts`), which does its password arithmetic with Node's BigInt. Without it each sign-in takes most of a second.
   Tests sit beside code.
 - Tests build both clients.
   The iPhone build includes the live policy, native bridge and iPhone notifications switch with Capacitor logging and notification handling off.

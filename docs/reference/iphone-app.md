@@ -50,7 +50,10 @@
 ## Builds and TestFlight
 
 - iPhone app builds (README "iPhone app"; spec `.scratch/iphone-app/spec.md`, ADR 0005): GitHub Actions on the `xcode-27` runner.
-  - `iphone.yml` compiles it unsigned on every pull request and checks it (`scripts/iphone/check-app.sh`), with no secrets.
+  - `iphone.yml` builds and syncs the web code on every pull request, with no secrets.
+  - Its `What changed` job decides the rest from the pull request's files: `Compile (unsigned)` and its check (`scripts/iphone/check-app.sh`) run for `ios/`, `scripts/iphone/`, packages, Capacitor, Vite, `index.html`, `customHttp.yml` or these workflows; `Swift tests` for `ios/` or `iphone.yml`.
+  - GitHub has few `xcode-27` machines. A job that gets none in 15 minutes fails with "not acquired by Runner", which says nothing about the code: run it again.
+  - A merge to `main` always compiles the app, in the signed build. A new input to the compiled app belongs in the `What changed` patterns.
   - `iphone-release.yml` signs it and uploads it to TestFlight (`scripts/iphone/release.sh`) on a push to `main` (none for a `[skip-cd]` merge), on the 1st and 15th of each month, and by hand from `main` or a `t3/*` branch; never on `pull_request`.
   - Both use `iphone-web.yml` (Linux: `npm ci`, production's configuration, `npm run sync:iphone`, the committed `ios/` must match).
   - Signing secrets are in the `iphone-release` environment (only `main` and `t3/*`), and signed builds are skipped until the repository variable `IPHONE_RELEASE_READY` is `true`.

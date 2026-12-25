@@ -35,7 +35,7 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `iphone.yml` | every pull request | Compiles the app unsigned and checks it: name, bundle ID, iPhone only, minimum iOS, portrait, icon, the web code and its security policy inside, no service worker, Capacitor's logging off (`scripts/iphone/check-app.sh`). Uses no secrets and no environment. |
+| `iphone.yml` | every pull request | Builds the web code. When the pull request changes what the app is compiled from (`ios/`, packages, build settings, `scripts/iphone/`), also compiles the app unsigned and checks it: name, bundle ID, iPhone only, minimum iOS, portrait, icon, the web code and its security policy inside, no service worker, Capacitor's logging off (`scripts/iphone/check-app.sh`). Uses no secrets and no environment. |
 | `iphone-release.yml` | push to `main` (not a `[skip-cd]` merge); the 1st and 15th of each month; by hand, from `main` or a `t3/*` branch | Signs the app and uploads it to TestFlight (`scripts/iphone/release.sh`). |
 | `iphone-web.yml` | called by both | Builds and syncs the web code on Linux, checks the committed native project matches, and hands the result over. |
 
