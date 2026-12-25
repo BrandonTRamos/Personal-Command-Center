@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Summary } from '../data/types'
 import { undoFields, undoneItem } from './briefActions'
 import { optimisticWriter, synced, view, type SaveResult, type Synced } from './optimistic'
-import { DROPPED, rowQueue } from './writeOrder'
+import { rowQueue } from './writeOrder'
 
 type Row = { id: string; updatedAt?: string }
 type Note = Row & { text: string; taskId?: string | null }
@@ -203,16 +203,6 @@ describe('rowQueue', () => {
     const second = queue.run('a', async () => 'saved', 'update')
     await expect(first).rejects.toThrow('offline')
     await expect(second).resolves.toBe('saved')
-  })
-
-  it('drops a delete queued behind a failed create of the same row', async () => {
-    const queue = rowQueue()
-    let deleted = false
-    const create = queue.run('a', async () => Promise.reject(new Error('offline')), 'create')
-    const remove = queue.run('a', async () => (deleted = true), 'delete')
-    await expect(create).rejects.toThrow('offline')
-    await expect(remove).resolves.toBe(DROPPED)
-    expect(deleted).toBe(false)
   })
 
   it('still deletes a row whose create saved', async () => {

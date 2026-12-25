@@ -1,4 +1,5 @@
-# Compiles the iPhone app, unsigned, and runs the Swift unit tests, on every pull request. Code from anyone's
+# Builds the iPhone app's web code on every pull request, and compiles the app, unsigned, and runs the Swift unit
+# tests on those that change what they use. Code from anyone's
 # fork runs here, so nothing here or in what it calls may name a secret or an
 # environment. Signed builds are iphone-release.yml, which pull requests can't start.
 name: iPhone
@@ -14,13 +15,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # GitHub has few xcode-27 machines: a job can wait many minutes for one, and fails if none comes. So only a pull
+  # request that changes what a job checks asks for one. Every merge to main still compiles the app (iphone-release.yml),
+  # and `npm test` checks the web code's part of check-app.sh (scripts/iphone/clientBuilds.test.ts).
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.files.outputs.app }}
+      swift: ${{ steps.files.outputs.swift }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+        run: |
+          # A renamed file counts under both names. The list stops at 3,000 files: a longer one counts as everything.
+          files=$(gh api --paginate "$FILES?per_page=100" --jq '.[] | .filename, .previous_filename // empty')
+          touches() { (( $(wc -l <<< "$files") >= 3000 )) || grep -qE "^($1)" <<< "$files"; }
+          swift='ios/|\.github/workflows/iphone\.yml$'
+          app="$swift|scripts/iphone/|capacitor\.config\.|package(-lock)?\.json$|vite\.config\.|index\.html$|customHttp\.yml$|\.github/workflows/iphone-web\.yml$|\.github/actions/"
+          if touches "$swift"; then echo swift=true; else echo swift=false; fi | tee -a "$GITHUB_OUTPUT"
+          if touches "$app"; then echo app=true; else echo app=false; fi | tee -a "$GITHUB_OUTPUT"
+
   web:
     name: Web code
     uses: ./.github/workflows/iphone-web.yml
 
   compile:
     name: Compile (unsigned)
-    needs: web
+    needs: [changes, web]
+    if: needs.changes.outputs.app == 'true'
     # The images named for macOS stop at Xcode 26, which can't build for iOS 27.
     runs-on: xcode-27
     timeout-minutes: 30
@@ -48,6 +76,8 @@ jobs:
   # so this needs no web code, simulator or signing (docs/iphone/README.md).
   test:
     name: Swift tests
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
     runs-on: xcode-27
     timeout-minutes: 20
     steps:

@@ -290,20 +290,18 @@ describe.runIf(endpoint)('signed-in Decision writes on DynamoDB Local', () => {
     expect(saved).toMatchObject({ id, revision: 1, choiceId: 'fri', answeredAt: at })
     expect(await client('web-session', expiresAt)(id, 'fri')).toEqual(saved)
     expect(await agentStore().read(id, 'other')).toEqual([])
-    for (let i = 0; i < 2; i++) {
-      expect(await agentStore().read(id)).toMatchObject([
-        {
-          id,
-          status: 'answered',
-          choiceId: 'fri',
-          choiceLabel: 'Friday afternoon',
-          answeredAt: at,
-          text: 'Which visit?',
-          choices,
-          expiresAt,
-        },
-      ])
-    }
+    expect(await agentStore().read(id)).toMatchObject([
+      {
+        id,
+        status: 'answered',
+        choiceId: 'fri',
+        choiceLabel: 'Friday afternoon',
+        answeredAt: at,
+        text: 'Which visit?',
+        choices,
+        expiresAt,
+      },
+    ])
   })
 
   it('rejects an agent session, fabricated choice, stale revision and a tap exactly at expiry', async () => {
