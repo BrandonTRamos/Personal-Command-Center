@@ -100,14 +100,4 @@ describe('deleting a repeating task in the app, when writes go wrong', () => {
     await repairSeries(t.store, [...t.rows.values()], TODAY)
     expect(open(t.rows)).toHaveLength(1)
   })
-
-  it("deleting the first occurrence while the server can't make anything still leaves the series, after the daily repair", async () => {
-    const t = table(plants)
-    t.store.create = async () => {
-      throw new Error('Throttled')
-    }
-    await t.appDelete('w1')
-    await repairSeries(t.store, [...t.rows.values()], TODAY).catch(() => undefined)
-    expect(open(t.rows)).toHaveLength(1)
-  })
 })

@@ -13,7 +13,7 @@ With that demo server running, `node scripts/maintenance-browser-check.mjs` chec
 
 Run `npm run format` to fix formatting with the pinned version of Prettier.
 
-The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. It limits `AGENTS.md` to 12 KB and each reference doc line to 1,000 characters. A file named in those docs must exist, and a change to more than notes needs a line in `CHANGELOG.md`. Screens use named colors, not fixed ones. Files can't import each other in a circle, and shared rules (`src/lib/`) and backend code (`amplify/`) can't import the app's screens. Run the same checks locally with `npm run check`. It runs them side by side and prints one line for each that passes, and the errors of each that fails with the path of its full log. Name checks to run only those: `npm run check lint tests`. The list is in `scripts/check.ts`. The job also checks Today, Tasks, the look every page shares and the briefing sandbox in Chromium: `npm run check:browser`.
+The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. It limits `AGENTS.md` to 12 KB and each reference doc line to 1,000 characters. A file named in those docs must exist, and a change to more than notes needs a line in `CHANGELOG.md`. Screens use named colors, not fixed ones. Files can't import each other in a circle, and shared rules (`src/lib/`) and backend code (`amplify/`) can't import the app's screens. Run the same checks locally with `npm run check`. It runs them side by side and prints one line for each that passes, and the errors of each that fails with the path of its full log. Name checks to run only those: `npm run check lint tests`. The list is in `scripts/check.ts`. It also needs Today, Tasks, the look every page shares and the briefing sandbox to pass in Chromium: `npm run check:browser`.
 
 Oxlint checks correctness (accessibility included), suspicious code and performance in the app, backend, scripts and tests. A warning fails `npm run lint` locally and in CI. Keep a finding only with a named rule and a reason immediately above the flagged line, for example `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resumed restarts the subscription to recover list changes missed while disconnected`.
 
@@ -35,7 +35,7 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `iphone.yml` | every pull request | Compiles the app unsigned and checks it: name, bundle ID, iPhone only, minimum iOS, portrait, icon, the web code and its security policy inside, no service worker, Capacitor's logging off (`scripts/iphone/check-app.sh`). Uses no secrets and no environment. |
+| `iphone.yml` | every pull request | Builds the web code. When the pull request changes what the app is compiled from (`ios/`, packages, build settings, `scripts/iphone/`), also compiles the app unsigned and checks it: name, bundle ID, iPhone only, minimum iOS, portrait, icon, the web code and its security policy inside, no service worker, Capacitor's logging off (`scripts/iphone/check-app.sh`). Uses no secrets and no environment. |
 | `iphone-release.yml` | push to `main` (not a `[skip-cd]` merge); the 1st and 15th of each month; by hand, from `main` or a `t3/*` branch | Signs the app and uploads it to TestFlight (`scripts/iphone/release.sh`). |
 | `iphone-web.yml` | called by both | Builds and syncs the web code on Linux, checks the committed native project matches, and hands the result over. |
 

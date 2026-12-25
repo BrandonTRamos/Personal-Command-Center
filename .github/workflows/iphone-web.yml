@@ -30,14 +30,10 @@ jobs:
           persist-credentials: false
           # The wait for this commit finds the deployed one in the history (0 is all of it).
           fetch-depth: ${{ !inputs.wait-until-deployed && 1 || 0 }}
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      # A build that will be signed installs its packages itself, never from a saved folder.
+      - uses: ./.github/actions/packages
         with:
-          # As Amplify's build (amplify.yml).
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Lockfile unchanged by install
-        run: git diff --exit-code package-lock.json
+          clean: ${{ inputs.production }}
       - name: Get production's configuration
         if: inputs.production
         run: node scripts/iphone/fetchProductionOutputs.ts ${{ inputs.wait-until-deployed && '--wait-until-deployed' || '' }}

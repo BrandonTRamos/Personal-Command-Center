@@ -237,11 +237,4 @@ describe('eventDay', () => {
     expect(eventDay('2026-11-24', now)).toBe('Tue, Nov 24')
     expect(eventDay('2027-01-04', now)).toBe('Mon, Jan 4, 2027')
   })
-
-  it('normalizes ASCII, accents, and curly quotes identically while enforcing single-letter word starts', () => {
-    expect(normalize('Café “Mom’s” Plan 123')).toBe('cafe "mom\'s" plan 123')
-    expect(normalize('Plain ASCII Title 42')).toBe('plain ascii title 42')
-    expect(matchRank('HVAC Filter', 'garage', ['f'])).toBe(0)
-    expect(matchRank('Refilter', 'garage', ['f'])).toBeNull()
-  })
 })

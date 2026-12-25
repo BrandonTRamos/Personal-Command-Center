@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { readBuild } from './buildClient.ts'
+import { readBuildInfo } from './buildInfo.ts'
 
 // What each client's build leaves on disk, from the real Vite config: the Web
 // app's is what Amplify Hosting serves, the iPhone app's is what its shell bundles.
@@ -73,10 +73,12 @@ describe('the iPhone app', () => {
   })
 
   it('has the build banner and its commit, and no Refresh banner', () => {
-    const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    // Not always HEAD: a notes-only [skip-cd] merge is never deployed, so the build names the commit before it.
+    const { commit } = readBuildInfo()
+    expect(commit).toMatch(/^[0-9a-f]{40}$/)
     expect(iphone.scripts.includes(REFRESH_BANNER)).toBe(false)
     for (const text of BUILD_BANNER) expect(iphone.scripts.includes(text), text).toBe(true)
-    expect(iphone.scripts.includes(head)).toBe(true)
+    expect(iphone.scripts.includes(commit)).toBe(true)
   })
 
   // Hosting headers don't reach bundled files, so the page carries the live site's policy itself (docs/security.md).

@@ -13,12 +13,6 @@ import {
 
 const today = '2026-11-29'
 
-describe('DEFAULT_NET_WORTH_START_DATE', () => {
-  it('defaults to Friday, Nov 27, 2026', () => {
-    expect(DEFAULT_NET_WORTH_START_DATE).toBe('2026-11-27')
-  })
-})
-
 describe('startDateFromRow & settingsFromRow', () => {
   it('defaults to 2026-11-27 when no row has been saved yet', () => {
     expect(startDateFromRow(null)).toBe('2026-11-27')

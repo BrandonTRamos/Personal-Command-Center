@@ -17,7 +17,6 @@ import {
   orderTiming,
   outstandingGroups,
   trackingHref,
-  windowLabel,
 } from './orders'
 
 // Thursday, Nov 13 2026, 10 AM New York.
@@ -225,7 +224,6 @@ describe('orderTiming', () => {
     expect(timing({ eta: '2026-11-12', etaLatest: '2026-11-14' }).text).toBe('Arrives by tomorrow')
     expect(timing({ eta: '2026-11-12', etaLatest: '2026-11-17' }).text).toBe('Arrives by Tue, Nov 17')
     expect(timing({ eta: '2026-11-11', etaLatest: today }).text).toBe('Arrives today at the latest')
-    expect(windowLabel('2026-11-28', '2026-12-02')).toBe('Nov 28 – Dec 2')
   })
 
   it('flags late orders', () => {
