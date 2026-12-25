@@ -21,7 +21,7 @@
 
 ### On every pull request
 
-- `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
+- `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Browser` job runs the same command.
   - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first two tasks in Light and Dark, and the desktop layout at 1440px in Light.
   - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px, including that Late, Today and Tomorrow clear the phone's tab bar. `CURRENT=1` skips the comparison with the old app.
   - `shared-look`: `node scripts/radar/shared-rules.mjs`, the look every page shares, on every page in Light and Dark, on the phone and desktop (details below).
@@ -70,6 +70,11 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 
 - `npm test` runs Vitest.
   See `vitest.config.ts` for discovery.
+- `.scratch/test-purge/good-tests.md` lists the tests that caught a mistake or guard a fixed bug. Don't cut one without showing that another test catches the same mistake.
+- Before keeping or adding a test, make sure it can fail: break the code it covers and see it fail. Don't test only a fake (`src/test/`), repeat a table of constants, or check that a removed feature is still gone.
+- A check that something is absent passes for ever once its selector is renamed. First check that the thing around it is there.
+- Never assert a time limit near the usual time. A limit is for a runaway, such as the 5 seconds in `briefingPreview.test.ts`.
+- Tests that sign in through Amplify call `speedUpSignIn` (`src/test/fastSignIn.ts`), which does its password arithmetic with Node's BigInt. Without it each sign-in takes most of a second.
   Tests sit beside code.
 - Tests build both clients.
   The iPhone build includes the live policy, native bridge and iPhone notifications switch with Capacitor logging and notification handling off.
@@ -222,9 +227,9 @@ Several agents work on Brandon's computer at once, in several repos. On December
 
 ## Checks and test configuration
 
-- `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
+- `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). On GitHub the `Tests` job runs the tests and the `Code` job the rest.
   - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
-  - `npm run check lint tests` runs only those, plus any they need.
+  - `npm run check lint tests` runs only those, plus any they need, and `npm run check except tests` all the others.
   - The tests use half the cores there, up to 5, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.
   - `npm test` alone also starts at most 5 workers, so several agents can test at once. Don't raise it on Brandon's computer: more workers finish a run a little sooner, but make timing tests fail in every session.
   - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.

@@ -1088,7 +1088,7 @@ describe('waiting on someone for a job', () => {
     await setMaintenanceWaiting(m.store, fewYears.id, { on: 'Roofer', followUp: null }, { now })
     expect(await current(m.store, fewYears.id)).toMatchObject({ waitingOn: 'Roofer', due: null })
   })
-  it('refuses an archived job, a Booked one and a bad follow-up day, writing nothing', async () => {
+  it('refuses an archived job and a bad follow-up day, writing nothing', async () => {
     const m = memory([
       { ...diy, due: '2026-11-20' },
       { ...fewYears, due: '2026-11-20' },
@@ -1100,13 +1100,6 @@ describe('waiting on someone for a job', () => {
     await expect(
       setMaintenanceWaiting(m.store, diy.id, { on: 'Roofer', followUp: '2026-13-40' }, { now }),
     ).rejects.toThrow(/follow-up/i)
-    await bookMaintenance(m.store, diy.id, { state: 'booked', date: '2026-11-24', time: '09:00' }, today, {
-      vendors,
-      now,
-    })
-    await expect(
-      setMaintenanceWaiting(m.store, diy.id, { on: 'Lawn Doctor', followUp: null }, { now }),
-    ).rejects.toThrow(/booked/i)
     expect((await current(m.store, diy.id)).waitingSince).toBeUndefined()
   })
   it('from a task row (the wait action): a Booked job is refused with the red message and stays on Today on its appointment day with its time', async () => {

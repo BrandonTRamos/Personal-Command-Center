@@ -20,7 +20,6 @@ async function house(page, current) {
   await views.waitFor()
   if (current) {
     assert.equal(await page.locator('.maintenance-details').count(), 0)
-    assert.doesNotMatch(await page.locator('.house-feed').innerText(), /(?:Fall|Spring) upkeep|Schedule coverage/)
   }
   for (const name of current ? ['Home', 'History', 'Maintenance'] : ['Upcoming', 'Home', 'History', 'Checklist']) {
     await button(views, name).click()
@@ -274,7 +273,6 @@ async function scheduleCoverage(open, current) {
   if (current) {
     await button(page, /^Active\s*22$/).waitFor()
     await button(page, /^Archived\s*5$/).waitFor()
-    assert.doesNotMatch(await page.locator('.house-feed').innerText(), /(?:Fall|Spring) upkeep|Schedule coverage/)
   } else await page.getByText('Schedule coverage · 5 of 22 scheduled').waitFor()
   await page.close()
 }

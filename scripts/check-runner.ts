@@ -48,16 +48,23 @@ function execute(command: string): Promise<{ output: string; problem?: string }>
   })
 }
 
-/** The named checks and any they need, or all of them when none is named. */
+/** The named checks and any they need, or all of them when none is named. `except` first: all but the named ones. */
 export function selectChecks(checks: Check[], names: string[]): Check[] {
   if (!names.length) return checks
+  const find = (name: string) => {
+    const check = checks.find((one) => one.name === name)
+    if (!check) throw new Error(`No check named "${name}". Checks: ${checks.map((one) => one.name).join(', ')}`)
+    return check
+  }
+  if (names[0] === 'except') {
+    const left = names.slice(1).map(find)
+    return checks.filter((check) => !left.includes(check))
+  }
   const wanted = new Set<string>()
   const add = (name: string) => {
     if (wanted.has(name)) return
-    const check = checks.find((one) => one.name === name)
-    if (!check) throw new Error(`No check named "${name}". Checks: ${checks.map((one) => one.name).join(', ')}`)
     wanted.add(name)
-    check.after?.forEach(add)
+    find(name).after?.forEach(add)
   }
   names.forEach(add)
   return checks.filter((check) => wanted.has(check.name))

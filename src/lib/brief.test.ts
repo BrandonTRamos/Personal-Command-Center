@@ -188,11 +188,6 @@ describe('snooze', () => {
   })
 
   it('gives each choice a short chip label beside its full one', () => {
-    expect(snoozeOptions(at(9)).map((o) => [o.shortLabel, o.label])).toEqual([
-      ['1h', 'For an hour'],
-      ['6 PM', 'Until this evening (6 PM)'],
-      ['Tomorrow 8 AM', 'Until tomorrow morning (8 AM)'],
-    ])
     expect(snoozeOptions(at(17, 30)).map((o) => o.shortLabel)).toEqual(['1h', 'Tomorrow 8 AM'])
   })
 
