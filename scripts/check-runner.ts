@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { takeTurn } from './machine-turn.ts'
 
 export interface Check {
   name: string
@@ -8,6 +9,8 @@ export interface Check {
   run: string
   /** Checks that must finish first, whether or not they pass. */
   after?: string[]
+  /** Takes a few seconds at most, so it needn't wait for a turn on a busy computer (machine-turn.ts). */
+  light?: boolean
 }
 
 interface Options {
@@ -109,7 +112,9 @@ export const root = dirname(import.meta.dirname)
 export async function runNamedChecks(checks: Check[], limit: number): Promise<void> {
   process.chdir(root)
   try {
-    const passed = await runChecks(selectChecks(checks, process.argv.slice(2)), {
+    const selected = selectChecks(checks, process.argv.slice(2))
+    if (!selected.every((check) => check.light)) await takeTurn()
+    const passed = await runChecks(selected, {
       limit,
       // The logs are gone when the job ends, so there all the output goes in the job's own log.
       full: process.env.GITHUB_ACTIONS === 'true',

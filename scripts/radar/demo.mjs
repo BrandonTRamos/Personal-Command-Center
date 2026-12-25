@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { createServer } from 'vite'
 import { saveFailure, saveFailures } from '../browser-failure.mjs'
+import { takeTurn } from '../machine-turn.ts'
 
 export const baseline = '74bda09ead5e430d46e2800f68386d88691553af'
 export const clock = '2026-12-11T09:41:00-05:00'
@@ -59,6 +60,7 @@ export async function extractDemo(root, version) {
 }
 
 export async function withDemo(version, run) {
+  await takeTurn()
   const temp = await mkdtemp(join(tmpdir(), 'radar-'))
   let server, browser
   try {

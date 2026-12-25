@@ -24,10 +24,10 @@ const CHECKS: Check[] = [
   // Not incremental: `tsc -b` then looks only at the app's own files, and passes with a type error in an amplify/ file they import.
   { name: 'app-types', run: 'npx tsc -b' },
   { name: 'format', run: 'npm run --silent format:check' },
-  { name: 'lint', run: 'npm run --silent lint' },
-  { name: 'docs', run: 'npx tsx scripts/check-docs.ts' },
-  { name: 'colors', run: 'node scripts/check-colors.ts' },
-  { name: 'text', run: 'node scripts/check-text.ts' },
+  { name: 'lint', run: 'npm run --silent lint', light: true },
+  { name: 'docs', run: 'npx tsx scripts/check-docs.ts', light: true },
+  { name: 'colors', run: 'node scripts/check-colors.ts', light: true },
+  { name: 'text', run: 'node scripts/check-text.ts', light: true },
 ]
 
 /** Several agents share Brandon's computer, and the tests alone use up to 5 cores. */
