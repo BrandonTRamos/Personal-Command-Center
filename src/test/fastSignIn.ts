@@ -9,6 +9,7 @@ interface BigConstructor {
   prototype: { modPow: (e: Big, m: Big, callback: (error: null, result: Big) => void) => Big }
 }
 
+// Trial only.
 function modPow(base: bigint, exponent: bigint, modulus: bigint): bigint {
   let result = 1n
   let power = ((base % modulus) + modulus) % modulus
