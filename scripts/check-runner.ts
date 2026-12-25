@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { fingerprint, passedBefore, rememberPass, type Reads } from './check-inputs.ts'
+import { takeTurn } from './machine-turn.ts'
 
 export interface Check {
   name: string
@@ -8,6 +10,10 @@ export interface Check {
   run: string
   /** Checks that must finish first, whether or not they pass. */
   after?: string[]
+  /** Everything it reads. With this, it is skipped when none of that changed since it last passed (check-inputs.ts). */
+  reads?: Reads
+  /** Takes a few seconds at most, so it needn't wait for a turn on a busy computer (machine-turn.ts). */
+  light?: boolean
 }
 
 interface Options {
@@ -17,6 +23,8 @@ interface Options {
   full: boolean
   /** The folder for each check's full log. */
   logs: string
+  /** The checkout whose files decide whether a check can be skipped. Without it every check runs. */
+  skipIn?: string
   print: (text: string) => void
 }
 
@@ -68,14 +76,21 @@ export function selectChecks(checks: Check[], names: string[]): Check[] {
 }
 
 /** Runs every check, whatever fails, and reports each as it finishes. True when all passed. */
-export async function runChecks(checks: Check[], { limit, full, logs, print }: Options): Promise<boolean> {
+export async function runChecks(checks: Check[], { limit, full, logs, skipIn, print }: Options): Promise<boolean> {
   mkdirSync(logs, { recursive: true })
   const waiting = [...checks]
   const running = new Map<string, Promise<void>>()
   const failed = new Set<string>()
 
-  const runOne = async ({ name, run }: Check) => {
+  const runOne = async ({ name, run, reads }: Check) => {
     const started = Date.now()
+    const record = join(logs, `${name}.passed`)
+    const before = skipIn && reads ? fingerprint(skipIn, run, reads) : undefined
+    if (skipIn && reads && before && passedBefore(record, before, skipIn, reads)) {
+      print(`✓ ${name} (nothing it reads changed since it passed)`)
+      running.delete(name)
+      return
+    }
     const { output, problem } = await execute(run)
     const seconds = `${Math.round((Date.now() - started) / 1000)}s`
     const log = join(logs, `${name}.log`)
@@ -87,6 +102,8 @@ export async function runChecks(checks: Check[], { limit, full, logs, print }: O
       // A rule that couldn't run must not look like one that passed.
       const skipped = output.split('\n').filter((line) => line.startsWith('Skipped: '))
       print(full ? `✓ ${name} (${seconds})\n${output}\n` : [`✓ ${name} (${seconds})`, ...skipped].join('\n'))
+      // A file that changed while it ran may have been read before the change, so that pass proves nothing.
+      if (skipIn && reads && before === fingerprint(skipIn, run, reads)) rememberPass(record, before)
     }
     running.delete(name)
   }
@@ -97,7 +114,11 @@ export async function runChecks(checks: Check[], { limit, full, logs, print }: O
       if (running.size >= limit) break
       if (check.after?.some((name) => unfinished.has(name))) continue
       waiting.splice(waiting.indexOf(check), 1)
-      running.set(check.name, runOne(check))
+      // Starts it after it is in the list, as a skipped one finishes at once.
+      running.set(
+        check.name,
+        Promise.resolve().then(() => runOne(check)),
+      )
     }
     if (!running.size) throw new Error(`These checks wait for each other: ${[...unfinished].join(', ')}`)
     // Each finished check makes room for the next.
@@ -116,11 +137,14 @@ export const root = dirname(import.meta.dirname)
 export async function runNamedChecks(checks: Check[], limit: number): Promise<void> {
   process.chdir(root)
   try {
-    const passed = await runChecks(selectChecks(checks, process.argv.slice(2)), {
+    const selected = selectChecks(checks, process.argv.slice(2))
+    if (!selected.every((check) => check.light)) await takeTurn()
+    const passed = await runChecks(selected, {
       limit,
       // The logs are gone when the job ends, so there all the output goes in the job's own log.
       full: process.env.GITHUB_ACTIONS === 'true',
       logs: join(root, 'node_modules/.cache/checks'),
+      skipIn: process.env.CI || process.env.FRESH ? undefined : root,
       print: (text) => console.log(text),
     })
     if (!passed) process.exitCode = 1
