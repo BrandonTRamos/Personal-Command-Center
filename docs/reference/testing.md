@@ -21,7 +21,7 @@
 
 ### On every pull request
 
-- `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Checks` job runs the same command after `npm run check`.
+- `npm run check:browser` runs the browser checks a pull request must pass, in Chromium on demo and made-up data. The `Browser` job runs the same command.
   - `today`: `node scripts/radar/today.mjs short`, the phone layout at 390px, its first two tasks in Light and Dark, and the desktop layout at 1440px in Light.
   - `tasks`: `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'`, using the Tasks screens at 390px and 1216px, including that Late, Today and Tomorrow clear the phone's tab bar. `CURRENT=1` skips the comparison with the old app.
   - `shared-look`: `node scripts/radar/shared-rules.mjs`, the look every page shares, on every page in Light and Dark, on the phone and desktop (details below).
@@ -215,7 +215,7 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 
 ## Checks and test configuration
 
-- `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Checks` job runs the same command.
+- `npm run check` runs every check a pull request must pass except the browser checks (`npm run check:browser`, above). The `Code` job runs the same command.
   - `scripts/check.ts` lists the checks: adding one is one line there. `after` names a check that must finish first.
   - `npm run check lint tests` runs only those, plus any they need.
   - The tests use half the cores there, and a test may take 30 seconds (`vitest.config.ts`), so a busy machine doesn't fail them.

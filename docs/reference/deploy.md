@@ -22,8 +22,10 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
 - Type-checking functions (`npx tsc --noEmit -p amplify/tsconfig.json`) needs `.amplify/generated/env/<function>.ts` (gitignored).
   - `npx tsx scripts/lambda-runtimes-check.ts` writes them as a by-product, in a few seconds and with no AWS access, which is how `npm run check` gets them (it runs that check before `backend-types`); `npx ampx sandbox` writes them too.
   - A copy of another function's file works as a stand-in.
-- Pull request checks (`.github/workflows/ci.yml`, job `Checks`, Linux, Node.js 22 as Amplify's build).
-  It installs the packages, fails if that changed the lockfile, then runs `npm run check` and, even when that fails, `npm run check:browser` in Chromium.
+- Pull request checks (`.github/workflows/ci.yml`, Linux, Node.js 22 as Amplify's build).
+  - The jobs `Code` (`npm run check`) and `Browser` (`npm run check:browser` in Chromium) run side by side. `Checks`, the one the ruleset requires, passes only when both did.
+  - `.github/actions/packages` sets up Node.js and the packages for every Linux job. It restores the `node_modules` that a build of `main` saved for the same `package.json` and lockfile, else runs `npm ci` and fails if that changed the lockfile.
+  - A signed iPhone build always runs `npm ci` itself, and saves the folder when there is none for that lockfile.
   - A failed browser check uploads its screenshots, demo data only, as `browser-failures`, kept for 3 days. Nothing is retried.
   - See `testing.md` for those commands, and for formatting, lint (import rules included), color tokens and the documentation and changelog rules.
   - It checks out all history (`fetch-depth: 0`), because the changelog rule needs the merge base with `main`.

@@ -37,7 +37,7 @@ jobs:
           files=$(gh api --paginate "$FILES?per_page=100" --jq '.[] | .filename, .previous_filename // empty')
           touches() { (( $(wc -l <<< "$files") >= 3000 )) || grep -qE "^($1)" <<< "$files"; }
           swift='ios/|\.github/workflows/iphone\.yml$'
-          app="$swift|scripts/iphone/|capacitor\.config\.|package(-lock)?\.json$|vite\.config\.|index\.html$|customHttp\.yml$|\.github/workflows/iphone-web\.yml$"
+          app="$swift|scripts/iphone/|capacitor\.config\.|package(-lock)?\.json$|vite\.config\.|index\.html$|customHttp\.yml$|\.github/workflows/iphone-web\.yml$|\.github/actions/"
           if touches "$swift"; then echo swift=true; else echo swift=false; fi | tee -a "$GITHUB_OUTPUT"
           if touches "$app"; then echo app=true; else echo app=false; fi | tee -a "$GITHUB_OUTPUT"
 
