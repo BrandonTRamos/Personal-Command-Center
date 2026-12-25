@@ -89,3 +89,18 @@ jobs:
       - name: Remove the signing files
         if: always()
         run: scripts/iphone/release.sh clean
+      # Keep this in the signing job so run_attempt always identifies the signed build.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Confirm internal TestFlight availability
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 25
+        run: node scripts/iphone/testFlight.ts
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}

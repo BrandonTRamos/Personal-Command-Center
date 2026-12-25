@@ -19,7 +19,21 @@ const scheduled = resolveBuildInfo({
   git: (command) => (command === 'log' ? D + '\x1fMerge docs [skip-cd]\n\0' + A + '\x1fRelease A\n\0' : D),
 })
 assert.deepEqual(scheduled, { commit: A, fromMain: true })
-const marker = (sha) => sha + ' ' + '0'.repeat(64) + '\n'
+const marker = (sha, version) =>
+  version === 'current'
+    ? JSON.stringify({
+        workflow_runs: [
+          {
+            head_branch: 'main',
+            status: 'completed',
+            conclusion: 'success',
+            created_at: clock,
+            run_number: sha === A ? 80 : 81,
+            run_attempt: 2,
+          },
+        ],
+      })
+    : sha + ' ' + '0'.repeat(64) + '\n'
 const browser = await chromium.launch({
   args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
@@ -42,7 +56,7 @@ async function iphone(root, version) {
       import './src/index.css'
       const fake = new FakeNativeBridge()
       window.updates = fake.updates
-      fake.updates.marker = ${JSON.stringify(marker(A))}
+      fake.updates.marker = ${JSON.stringify(marker(A, version))}
       connectNativeBridge(fake.openPage())
       createRoot(document.querySelector('main')).render(<BuildBanner />)
     `,
@@ -64,9 +78,12 @@ async function iphone(root, version) {
   await resume(page)
   assert.equal(await page.evaluate(() => window.updates.checks), 2)
   assert.equal(await prompt.count(), 0)
-  await page.evaluate((value) => {
-    window.updates.marker = value
-  }, marker(B))
+  await page.evaluate(
+    (value) => {
+      window.updates.marker = value
+    },
+    marker(B, version),
+  )
   await page.clock.fastForward(30 * 60_000)
   await prompt.getByText('A newer version is ready.').waitFor()
   const action = prompt.getByRole('button', { name: 'Open TestFlight' })

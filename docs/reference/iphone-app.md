@@ -22,7 +22,7 @@
     - `src/native/notificationTaps.ts` (`followNotificationTargets` over `followTaps` + `targetIn`, wired in `src/App.tsx` via `useNativeOpenFromNotification` behind literal `import.meta.env.MODE === 'iphone'`) routes cold-launch taps once and live taps without reloading for all five target kinds (briefing, note, Orders, House Job, AWS), ignoring missing, unknown or off-origin addresses.
     - `Push.swift` is the notification centre's delegate from launch (`AppDelegate.swift`), with Capacitor's own handling off (`ios.handleApplicationNotifications: false`), so a cold launch's tap isn't lost; notifications show while the app is open too.
     - `App.entitlements` has `aps-environment` = production (Release only), as a TestFlight build uses Apple's production push service.
-    - Second part, updates (`updates.ts`, `UpdatesPlugin.swift`, `FakeNativeUpdates`): reads the live site's `deployed-commit.txt` from native `URLSession` (hardcoded URL, no cache, no `customHttp.yml` CORS or CSP change) and opens TestFlight (`itms-beta://`, no `canOpenURL`, fallback `https://testflight.apple.com/`).
+    - Second part, updates (`updates.ts`, `UpdatesPlugin.swift`, `FakeNativeUpdates`): reads CFBundleVersion and the latest successful main release from the public GitHub Actions API from native `URLSession` (hardcoded URL, no cache, no `customHttp.yml` CORS or CSP change) and opens TestFlight (`itms-beta://`, no `canOpenURL`, fallback `https://testflight.apple.com/`).
     - Third part, sign-in tokens (`tokens.ts`, `capacitorTokens.ts`, `TokensPlugin.swift` over `TokenItem.swift`, macOS XCTests in `ios/App/AppTests/TokenItemTests.swift` run by `.github/workflows/iphone.yml`'s `Swift tests` job): keeps Cognito's tokens in one device-only keychain item (`com.brandontramos.commandcenter.sign-in` / `tokens`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never iCloud).
     - `iphoneStart.ts` calls `cognitoUserPoolsTokenProvider.setKeyValueStorage(session.storage)` after `backend.ts`'s `Amplify.configure` and before `<SignedIn />` mounts, storing the session in `src/native/sessionState.ts`.
     - `iphoneSession.ts` reads the keychain before anything asks Amplify,
@@ -62,5 +62,6 @@
   - A newer build of the same ref replaces one still running, through per-job concurrency groups, so a skipped run (a `[skip-cd]` merge) cancels nothing.
   - The bundle ID is read from `capacitor.config.json` by the scripts.
   - Build number `<run number>.<attempt>`.
+  - After upload and signing cleanup on main, `scripts/iphone/testFlight.ts` uses the existing App Store Connect key to check the exact iOS build against the single populated internal group. Only a valid, unexpired build in internal testing makes the run successful. The check stays in the signing job so the attempt matches the signed version. A timeout can mean the upload succeeded but distribution is unconfirmed. Check Apple before retrying.
   - Brandon sets up the Apple side and the environment with `scripts/iphone/setup.sh` (keeps its files in `~/.config/command-center-iphone/`; can sign with TinCan's certificate); agents don't run it.
   - No AWS resource is involved.

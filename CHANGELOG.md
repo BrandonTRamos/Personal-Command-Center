@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-25
+
+### Fixed
+- Command now waits for Apple to confirm a newer build is available to internal testers before showing Open TestFlight. Updating the website alone no longer triggers the banner.
+
 ## 2026-12-24
 
 ### Changed
