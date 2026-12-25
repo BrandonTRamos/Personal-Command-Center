@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- Each update should reach the app about a minute sooner, because a deploy no longer installs the same building blocks twice.
+
 ## 2026-12-23
 
 ### Changed
