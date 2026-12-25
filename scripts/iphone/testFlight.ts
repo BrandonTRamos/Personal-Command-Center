@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 const bundle = 'com.brandontramos.commandcenter'
 
-function token() {
+export function token() {
   const { API_KEY, API_KEY_ID, API_ISSUER_ID } = process.env
   if (!API_KEY || !API_KEY_ID || !API_ISSUER_ID) throw new Error('Missing Apple credentials')
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -39,7 +39,7 @@ const query: Query = async (path, params) => {
 }
 
 /** This single-user app has one internal group. Fail closed if that becomes ambiguous. */
-export async function available(version: string, get: Query = query) {
+export async function available(version: string, get: Query = query, buildID?: string) {
   const { data: apps } = await get('apps', { 'filter[bundleId]': bundle })
   if (apps.length !== 1 || apps[0].attributes.bundleId !== bundle) return false
   const app = apps[0].id
@@ -63,7 +63,8 @@ export async function available(version: string, get: Query = query) {
     include: 'buildBetaDetail',
   })
   return data.some(
-    ({ attributes, relationships }) =>
+    ({ id, attributes, relationships }) =>
+      (!buildID || id === buildID) &&
       attributes.version === version &&
       attributes.processingState === 'VALID' &&
       attributes.expired === false &&
@@ -76,12 +77,11 @@ export async function available(version: string, get: Query = query) {
   )
 }
 
-async function waitForAvailability() {
-  const version = process.env.BUILD_NUMBER
+export async function waitForAvailability(version = process.env.BUILD_NUMBER, buildID?: string) {
   if (!version) throw new Error('Missing build number')
   for (let i = 0; i < 40; i++) {
     if (i) await delay(30000)
-    if (await available(version).catch(() => false)) {
+    if (await available(version, query, buildID).catch(() => false)) {
       console.log('TestFlight confirmed internal distribution for', version)
       return
     }

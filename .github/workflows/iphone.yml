@@ -24,10 +24,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       pull-requests: read
+      contents: read
     outputs:
+      provider: ${{ steps.route.outputs.provider }}
       app: ${{ steps.files.outputs.app }}
       swift: ${{ steps.files.outputs.swift }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: route
+        run: node scripts/iphone/macRoute.ts
+        env:
+          CLOUD_WORKFLOW: ${{ vars.XCODE_CLOUD_PR_CONTEXT }}
+          CLOUD_QUOTA: ${{ vars.XCODE_CLOUD_QUOTA }}
       - id: files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,10 +59,44 @@ jobs:
     name: Web code
     uses: ./.github/workflows/iphone-web.yml
 
+  cloud:
+    name: Confirm Xcode Cloud checks
+    needs: changes
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.provider == 'apple'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      checks: read
+      statuses: read
+    steps:
+      - name: Wait for Apple's check on this PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CONTEXT: ${{ vars.XCODE_CLOUD_PR_CONTEXT }}
+          APP: ${{ vars.XCODE_CLOUD_PR_APP }}
+        run: |
+          : "${APP:?Configure the Xcode Cloud GitHub App slug}"
+          for i in {1..90}; do
+            checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100")
+            state=$(jq -r '[.check_runs[] | select(.name == env.CONTEXT and .app.slug == env.APP)] | max_by(.id) | .conclusion // ""' <<< "$checks")
+            if [[ -z "$state" ]]; then
+              statuses=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses?per_page=100")
+              state=$(jq -r '[.[] | select(.context == env.CONTEXT and .creator.login == (env.APP+"[bot]"))] | .[0].state // "pending"' <<< "$statuses")
+            fi
+            case "$state" in
+              success) exit 0 ;;
+              pending) sleep 20 ;;
+              *) echo 'Xcode Cloud checks did not pass.'; exit 1 ;;
+            esac
+          done
+          echo 'No successful Xcode Cloud result for this commit.'
+          exit 1
+
   compile:
     name: Compile (unsigned)
     needs: [changes, web]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.provider == 'github'
     # The images named for macOS stop at Xcode 26, which can't build for iOS 27.
     runs-on: xcode-27
     timeout-minutes: 30
@@ -77,7 +125,7 @@ jobs:
   test:
     name: Swift tests
     needs: changes
-    if: needs.changes.outputs.swift == 'true'
+    if: needs.changes.outputs.swift == 'true' && needs.changes.outputs.provider == 'github'
     runs-on: xcode-27
     timeout-minutes: 20
     steps:

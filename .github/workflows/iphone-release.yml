@@ -17,6 +17,11 @@ on:
     - cron: '41 9 1,15 * *'
   # From main or a t3/* branch (each job's `if`, and the environment's own limit).
   workflow_dispatch:
+    inputs:
+      cloud_pilot:
+        description: Use the configured Apple workflow for this single release
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -45,16 +50,84 @@ jobs:
       # A t3/* branch is never deployed, so there is nothing to wait for.
       wait-until-deployed: ${{ github.ref == 'refs/heads/main' }}
 
+  route:
+    name: Choose Mac
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      provider: ${{ steps.route.outputs.provider }}
+      prefix: ${{ steps.route.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: route
+        run: node scripts/iphone/macRoute.ts
+        env:
+          CLOUD_WORKFLOW: ${{ (inputs.cloud_pilot || vars.XCODE_CLOUD_RELEASE_READY == 'true') && 'enabled' || '' }}
+          CLOUD_QUOTA: ${{ vars.XCODE_CLOUD_QUOTA }}
+
+  cloud:
+    name: Xcode Cloud archive and TestFlight
+    needs: [web, route]
+    if: needs.route.outputs.provider == 'apple'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    environment: iphone-release
+    concurrency:
+      group: iphone-release-sign-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: apple
+        name: Request one archive
+        run: node scripts/iphone/xcodeCloud.ts start
+        env:
+          CLOUD_WORKFLOW: ${{ vars.XCODE_CLOUD_RELEASE_WORKFLOW }}
+          CLOUD_REPO: ${{ vars.XCODE_CLOUD_REPOSITORY }}
+          WEB_ARTIFACT: ${{ needs.web.outputs.artifact }}
+          WEB_DIGEST: ${{ needs.web.outputs.digest }}
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: command-${{ steps.apple.outputs.run }}
+          path: command-release.json
+          if-no-files-found: error
+          retention-days: 1
+      - name: Confirm Apple upload and internal availability on main
+        run: node scripts/iphone/xcodeCloud.ts wait
+        env:
+          CLOUD_RUN: ${{ steps.apple.outputs.run }}
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+
   release:
     name: Sign and upload
-    # Skipped whenever the web job is, so it needs no condition of its own.
-    needs: web
+    needs: [web, route]
+    if: needs.route.outputs.provider == 'github'
     runs-on: xcode-27
     timeout-minutes: 60
     environment: iphone-release
     concurrency:
       group: iphone-release-sign-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ needs.route.outputs.prefix == '' }}
     permissions:
       contents: read
     # No npm and no bundler from here on: this job only compiles and signs.
@@ -78,8 +151,9 @@ jobs:
       - name: Build and sign
         run: scripts/iphone/release.sh archive
         env:
-          # Unique and rising, re-runs included, so App Store Connect takes every upload.
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          # During fallback, stay between the last Apple integer and the next one.
+          COMMAND_RELEASE: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_NUMBER: ${{ needs.route.outputs.prefix }}${{ github.run_number }}.${{ github.run_attempt }}
       - name: Upload to TestFlight
         run: scripts/iphone/release.sh upload
         env:
@@ -100,7 +174,7 @@ jobs:
         timeout-minutes: 25
         run: node scripts/iphone/testFlight.ts
         env:
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+          BUILD_NUMBER: ${{ needs.route.outputs.prefix }}${{ github.run_number }}.${{ github.run_attempt }}
           API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}

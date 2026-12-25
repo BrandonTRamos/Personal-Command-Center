@@ -43,7 +43,8 @@ public class UpdatesPlugin: CAPPlugin, CAPBridgedPlugin {
                   http.statusCode == 200,
                   let data,
                   data.count <= UpdatesPlugin.maxBytes,
-                  let installed = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+                  let installed = (Bundle.main.object(forInfoDictionaryKey: "CommandRelease") as? String)
+                    ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String),
                   let text = String(data: data, encoding: .utf8)
             else {
                 call.reject("Could not check TestFlight release", "UNAVAILABLE")

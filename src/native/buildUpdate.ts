@@ -11,7 +11,7 @@ function canCheck(build: BuildInfo): boolean {
 }
 
 /** Only successful main releases have passed the Apple availability check.
- * Use the signed version, since rerunning signing can reuse the original web bundle.
+ * The native release marker tracks the GitHub attempt even when Apple assigns a different build number.
  */
 export async function hasNewerBuild(
   build: BuildInfo,

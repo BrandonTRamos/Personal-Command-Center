@@ -19,7 +19,7 @@ Oxlint checks correctness (accessibility included), suspicious code and performa
 
 ## iPhone app
 
-The iPhone app, Command, is the same web code inside a native shell ([Capacitor](https://capacitorjs.com)), in `ios/`. Its web code is bundled with it, not loaded from the live web app. GitHub's macOS runners build it and TestFlight delivers it, so no Mac is needed. Spec: `.scratch/iphone-app/spec.md`; why it's built this way: `docs/adr/0005-iphone-app-is-a-bundled-shell-with-apple-push.md`. Notes for agents: [`docs/iphone/`](docs/iphone/README.md).
+The iPhone app, Command, is the same web code inside a native shell ([Capacitor](https://capacitorjs.com)), in `ios/`. Its web code is bundled with it, not loaded from the live web app. GitHub's Macs build it by default. [Xcode Cloud setup](docs/iphone/xcode-cloud.md) covers moving the Mac work to Apple, quota fallback and one-time enrollment on a Mac. TestFlight delivers it. Spec: `.scratch/iphone-app/spec.md`; why it's built this way: `docs/adr/0005-iphone-app-is-a-bundled-shell-with-apple-push.md`. Notes for agents: [`docs/iphone/`](docs/iphone/README.md).
 
 ```sh
 npm run build:iphone   # the web code for the shell, into dist-iphone/
