@@ -22,14 +22,14 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
 - Type-checking functions (`npx tsc --noEmit -p amplify/tsconfig.json`) needs `.amplify/generated/env/<function>.ts` (gitignored).
   - `npx tsx scripts/lambda-runtimes-check.ts` writes them as a by-product, in a few seconds and with no AWS access, which is how `npm run check` gets them (it runs that check before `backend-types`); `npx ampx sandbox` writes them too.
   - A copy of another function's file works as a stand-in.
-- Pull request checks (`.github/workflows/ci.yml`, Linux, Node.js 22 as Amplify's build) run in four jobs at the same time: `Tests`, `Backend` (functions' runtimes, then the backend's types), `Types, format and rules` (every other check of `npm run check`) and `Browser checks` (`npm run check:browser` in Chromium).
+- Pull request checks (`.github/workflows/ci.yml`, Linux, Node.js 22 as Amplify's build) run in four jobs at the same time: `Tests`, `Backend and format` (functions' runtimes, then the backend's types, and the formatting beside them), `App types and rules` (every other check of `npm run check`) and `Browser checks` (`npm run check:browser` in Chromium).
   - The last job, `Checks`, passes only when all four did. Add every new job to its `needs`.
   - Each job gets `node_modules` whole from the cache (`.github/actions/packages`), or runs `npm ci` and fails if that changed the lockfile. The cache key is the hash of `package.json` and `package-lock.json`.
   - `.github/workflows/packages.yml` saves that cache on `main`, which every pull request can read and none can write. A pull request that changes the packages installs them in each job until it is merged.
   - Signed iPhone builds and Amplify never use that cache: they run `npm ci`, which compares each package with the lockfile.
   - A failed browser check uploads its screenshots, demo data only, as `browser-failures`, kept for 3 days. Nothing is retried.
   - See `testing.md` for those commands, and for formatting, lint (import rules included), color tokens and the documentation and changelog rules.
-  - `Types, format and rules` checks out all history (`fetch-depth: 0`), because the changelog rule needs the merge base with `main`.
+  - `App types and rules` checks out all history (`fetch-depth: 0`), because the changelog rule needs the merge base with `main`.
   - No secrets, no AWS access and no path filter.
   - The ruleset "main only through pull requests" requires `Checks` to pass, so a pull request can't merge red; renaming the job means changing the ruleset's required check too.
   - It runs on notes-only pull requests as well: a required check that never ran would block the merge.

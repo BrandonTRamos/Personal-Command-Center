@@ -32,9 +32,7 @@ const bundle = await build({
   define: { 'process.env.NODE_ENV': '"production"' },
 })
 
-const browser = await chromium.launch({
-  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || chromium.executablePath(),
-})
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 try {
   const context = await browser.newContext()
   const page = await context.newPage()

@@ -29,7 +29,7 @@ jobs:
       - run: npm run check tests
 
   backend:
-    name: Backend
+    name: Backend and format
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,11 +37,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/packages
-      - run: npm run check runtimes backend-types
+      # The formatting runs beside them, as they leave cores free.
+      - run: npm run check runtimes backend-types format
 
   # Everything the jobs above don't name, so a check added to scripts/check.ts always runs.
   rest:
-    name: Types, format and rules
+    name: App types and rules
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -51,7 +52,7 @@ jobs:
           # All history and main's branch: the changelog rule compares with the merge base (scripts/check-docs.ts).
           fetch-depth: 0
       - uses: ./.github/actions/packages
-      - run: npm run check -- --except tests runtimes backend-types
+      - run: npm run check -- --except tests runtimes backend-types format
 
   # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts).
   # Never retried: a flaky one gets fixed.
@@ -64,7 +65,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/packages
-      - run: npx playwright install chromium
+      # Only the build without a window, which is what the checks open: half the download.
+      - run: npx playwright install chromium --only-shell
       - id: browser
         run: npm run check:browser
       - name: Keep the screenshots of a failed browser check
