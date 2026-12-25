@@ -111,7 +111,7 @@ async function main() {
   for (let i = 0; i < 120; i++) {
     const upload = await result(env.CLOUD_RUN!, env.GITHUB_SHA!)
     if (upload) {
-      if (env.GITHUB_REF === 'refs/heads/main') await waitForAvailability(upload.version, upload.buildID)
+      await waitForAvailability(upload.version, upload.buildID)
       return
     }
     await delay(20000)

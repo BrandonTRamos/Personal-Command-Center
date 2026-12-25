@@ -12,6 +12,11 @@ case "${COMMAND_MODE:?}:${CI_XCODEBUILD_ACTION:?}" in
     cd "${CI_PRIMARY_REPOSITORY_PATH:?}"
     app="${CI_ARCHIVE_PATH:?}/Products/Applications/App.app"
     scripts/iphone/check-app.sh "$app"
+    # Make sure the archived resources match the verified Linux artifact.
+    diff -rq ios/App/App/public "$app/public"
+    cmp -s ios/App/App/capacitor.config.json "$app/capacitor.config.json"
+    cmp -s ios/App/App/config.xml "$app/config.xml"
+    echo "Verified archived web bundle and Capacitor configuration."
     [[ "$(plutil -extract aps-environment raw -o - ios/App/App/App.entitlements)" == production ]]
     expected=$(plutil -extract CommandRelease raw -o - ios/App/App/Info.plist)
     [[ "$(plutil -extract CommandRelease raw -o - "$app/Info.plist")" == "$expected" ]]

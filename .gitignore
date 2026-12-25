@@ -52,6 +52,8 @@ dev-dist
 *.keychain-db
 *.ipa
 *.xcarchive
+# Xcode writes account-specific Cloud enrollment data here.
+**/*.xcodeproj/xcshareddata/xcodecloud/
 *.dSYM
 *.dSYM.zip
 ExportOptions.plist
