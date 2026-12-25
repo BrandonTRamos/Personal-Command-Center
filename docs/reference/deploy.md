@@ -24,7 +24,7 @@ Production's address, the notes-only `[skip-cd]` merge, checking a build and the
   - A copy of another function's file works as a stand-in.
 - Pull request checks (`.github/workflows/ci.yml`, Linux, Node.js 22 as Amplify's build).
   - The jobs `Code` (`npm run check except tests`), `Tests` (`npm test`) and `Browser` (`npm run check:browser` in Chromium) run side by side. `Checks`, the one the ruleset requires, passes only when all three did.
-  - `.github/actions/packages` sets up Node.js and the packages for every Linux job. It restores the `node_modules` that a build of `main` saved for the same `package.json` and lockfile, else runs `npm ci` and fails if that changed the lockfile.
+  - `.github/actions/packages` sets up Node.js and the packages for every Linux job. It restores the `node_modules` that a build of `main` saved for the same lockfile and dependencies (editing a script we run ourselves in `package.json` keeps it), else runs `npm ci` and fails if that changed the lockfile.
   - A signed iPhone build always runs `npm ci` itself, and saves the folder when there is none for that lockfile.
   - A failed browser check uploads its screenshots, demo data only, as `browser-failures`, kept for 3 days. Nothing is retried.
   - See `testing.md` for those commands, and for formatting, lint (import rules included), color tokens and the documentation and changelog rules.

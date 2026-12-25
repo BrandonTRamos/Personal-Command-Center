@@ -1,6 +1,7 @@
 # Node.js and this repo's packages, for every Linux job here. `npm ci` takes half a minute, so the installed folder is
-# kept between runs, for exactly these versions of package.json and the lockfile. GitHub lets a pull request use what
-# main saved but never write to it, and a signed build (`clean`) always installs for itself.
+# kept between runs, for exactly this lockfile and the parts of package.json an install reads (not `check` and the other
+# scripts we run ourselves, which change far more often). GitHub lets a pull request use what main saved but never write
+# to it, and a signed build (`clean`) always installs for itself.
 name: Packages
 description: Sets up Node.js and installs the packages in package-lock.json
 
@@ -18,11 +19,17 @@ runs:
         node-version: 22
         cache: ${{ inputs.clean == 'true' && 'npm' || '' }}
         package-manager-cache: false
+    - id: wanted
+      shell: bash
+      run: |
+        set -euo pipefail
+        read_by_install=$(jq -S '.scripts |= with_entries(select(.key | test("install|prepare")))' package.json)
+        echo "hash=$(cat - package-lock.json <<< "$read_by_install" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
     - id: saved
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules
-        key: node_modules-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package.json', 'package-lock.json') }}
+        key: node_modules-${{ runner.os }}-${{ runner.arch }}-node22-${{ steps.wanted.outputs.hash }}
         lookup-only: ${{ inputs.clean == 'true' }}
     - if: inputs.clean == 'true' || steps.saved.outputs.cache-hit != 'true'
       shell: bash
