@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- The code index agents search is now refreshed once for each change instead of at every step of it.
+
 ## 2026-12-23
 
 ### Changed

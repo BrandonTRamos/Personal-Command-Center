@@ -259,6 +259,8 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 - Two ignore files keep specs (`.scratch/`, `docs/superpowers/`), `docs/mockups/` and old changelog months (`docs/changelog/`) out of what agents read by default. Change them together.
   - `.rgignore` is for `rg` searches and also skips the lockfile.
   - `.graphifyignore` is for the code graph. Reference docs, `GLOSSARY.md` and `docs/adr/` stay in.
+- `scripts/setup-graphify.sh` installs git hooks that refresh the code graph once for each commit, merge, branch switch and whole rebase. Restoring a file or starting a branch on the same commit refreshes nothing.
+  - After the hook in it changes, run the script again. It replaces the hook it installed before, and stops at one someone changed. `scripts/setup-graphify.test.ts` tests it in a throwaway repo with a stand-in for Graphify.
 - `rg` (ripgrep) is installed on the machine, not by npm. `scripts/setup-graphify.sh` reports when it is missing, because `graphify callers` needs it for its text cross-check.
 - See `.github/workflows/ci.yml` for pull request checks and `AGENTS.md` for merge requirements and the second test gate (`amplify.yml`).
 - Ticket 05 checks for More, Settings, confirmations, saved copies, failures and both update banners are in `scripts/radar/more.mjs` and `scripts/radar/more-updates.mjs`.
