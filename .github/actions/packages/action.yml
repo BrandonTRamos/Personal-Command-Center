@@ -1,0 +1,35 @@
+# Node.js and the installed packages, for a job of ci.yml or iphone-web.yml. Check out the repo first.
+#
+# node_modules comes whole from the cache that packages.yml keeps on main. When the packages have changed, or the cache
+# is gone, this installs them as before. It never saves: a pull request's copy could be read by that pull request alone.
+name: Packages
+description: Sets up Node.js and node_modules, from the cache when it has these packages
+
+outputs:
+  cached:
+    description: Whether node_modules came from the cache
+    value: ${{ steps.modules.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - id: modules
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules
+        # packages.yml saves under this key: change both. package.json is in it because npm ci fails when the lockfile
+        # doesn't match it, and a cache hit skips npm ci.
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package.json', 'package-lock.json') }}
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        # As Amplify's build (amplify.yml).
+        node-version: 22
+        cache: ${{ steps.modules.outputs.cache-hit != 'true' && 'npm' || '' }}
+    - name: Install packages
+      if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+    - name: Lockfile unchanged by install
+      if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: git diff --exit-code package-lock.json

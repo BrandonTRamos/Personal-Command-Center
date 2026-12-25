@@ -120,6 +120,12 @@ describe('selectChecks', () => {
     expect(names(['lint'])).toEqual(['lint'])
     expect(names(['backend'])).toEqual(['runtimes', 'backend'])
   })
+  it('runs all but the ones after --except, plus any the rest need', () => {
+    expect(names(['--except', 'runtimes', 'backend'])).toEqual(['lint'])
+    expect(names(['--except', 'lint'])).toEqual(['runtimes', 'backend'])
+    expect(names(['--except', 'runtimes'])).toEqual(['lint', 'runtimes', 'backend'])
+    expect(() => names(['--except', 'lnt'])).toThrow('No check named "lnt"')
+  })
   it('refuses a name it does not know and lists the ones it does', () => {
     expect(() => names(['lnt'])).toThrow('No check named "lnt". Checks: lint, runtimes, backend')
   })

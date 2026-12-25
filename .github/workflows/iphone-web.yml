@@ -30,13 +30,20 @@ jobs:
           persist-credentials: false
           # The wait for this commit finds the deployed one in the history (0 is all of it).
           fetch-depth: ${{ !inputs.wait-until-deployed && 1 || 0 }}
+      # A pull request's build takes the packages from the cache, as its checks do.
+      - uses: ./.github/actions/packages
+        if: ${{ !inputs.production }}
+      # A signed build installs them itself: npm compares each with the lockfile, which a cached copy skips.
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: inputs.production
         with:
           # As Amplify's build (amplify.yml).
           node-version: 22
           cache: npm
-      - run: npm ci
+      - if: inputs.production
+        run: npm ci
       - name: Lockfile unchanged by install
+        if: inputs.production
         run: git diff --exit-code package-lock.json
       - name: Get production's configuration
         if: inputs.production

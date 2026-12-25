@@ -45,18 +45,27 @@ function execute(command: string): Promise<{ output: string; problem?: string }>
   })
 }
 
-/** The named checks and any they need, or all of them when none is named. */
+/**
+ * The named checks and any they need, or all of them when none is named. After `--except`, all but the named ones:
+ * ci.yml splits the checks over jobs, and one job runs what the others don't, so a new check is never left out.
+ */
 export function selectChecks(checks: Check[], names: string[]): Check[] {
   if (!names.length) return checks
-  const wanted = new Set<string>()
-  const add = (name: string) => {
-    if (wanted.has(name)) return
+  const find = (name: string) => {
     const check = checks.find((one) => one.name === name)
     if (!check) throw new Error(`No check named "${name}". Checks: ${checks.map((one) => one.name).join(', ')}`)
-    wanted.add(name)
-    check.after?.forEach(add)
+    return check
   }
-  names.forEach(add)
+  const wanted = new Set<string>()
+  const add = (check: Check) => {
+    if (wanted.has(check.name)) return
+    wanted.add(check.name)
+    check.after?.map(find).forEach(add)
+  }
+  if (names[0] === '--except') {
+    const left = names.slice(1).map(find)
+    checks.filter((check) => !left.includes(check)).forEach(add)
+  } else names.map(find).forEach(add)
   return checks.filter((check) => wanted.has(check.name))
 }
 

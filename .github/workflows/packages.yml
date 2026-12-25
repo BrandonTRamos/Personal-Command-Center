@@ -1,0 +1,46 @@
+# Keeps the installed packages (node_modules) in the cache, for the jobs of a pull request to start from
+# (.github/actions/packages). Only a cache saved on main can be read by every pull request, and code from a pull
+# request can't write to it. When main already has these packages, this takes a few seconds.
+name: Packages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # GitHub drops a cache that nothing has read for a week.
+    - cron: '23 8 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+
+jobs:
+  keep:
+    name: Keep in the cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - id: modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          # The key in .github/actions/packages/action.yml: change both.
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('package.json', 'package-lock.json') }}
+          lookup-only: true
+      - if: steps.modules.outputs.cache-hit != 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - if: steps.modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}

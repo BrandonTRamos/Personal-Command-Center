@@ -52,7 +52,7 @@
 - iPhone app builds (README "iPhone app"; spec `.scratch/iphone-app/spec.md`, ADR 0005): GitHub Actions on the `xcode-27` runner.
   - `iphone.yml` compiles it unsigned on every pull request and checks it (`scripts/iphone/check-app.sh`), with no secrets.
   - `iphone-release.yml` signs it and uploads it to TestFlight (`scripts/iphone/release.sh`) on a push to `main` (none for a `[skip-cd]` merge), on the 1st and 15th of each month, and by hand from `main` or a `t3/*` branch; never on `pull_request`.
-  - Both use `iphone-web.yml` (Linux: `npm ci`, production's configuration, `npm run sync:iphone`, the committed `ios/` must match).
+  - Both use `iphone-web.yml` (Linux: the packages, from the cache on pull requests and by `npm ci` for signed builds, production's configuration, `npm run sync:iphone`, the committed `ios/` must match).
   - Signing secrets are in the `iphone-release` environment (only `main` and `t3/*`), and signed builds are skipped until the repository variable `IPHONE_RELEASE_READY` is `true`.
   - Production's configuration is read from the live site's scripts (`scripts/iphone/fetchProductionOutputs.ts`, `productionOutputs.ts`); a build from `main` first waits, up to 45 minutes, for the deploy of a commit with the same backend (`iphone-web.yml`'s `wait-until-deployed` input; `scripts/iphone/deployed.ts`, `BACKEND_INPUTS`, which includes `src/lib` and `src/data` since functions bundle them); a `t3/*` branch's build doesn't wait and warns in its log and summary that the backend isn't checked.
   - A `[skip-cd]` merge is matched as Amplify does, by the message's end.
