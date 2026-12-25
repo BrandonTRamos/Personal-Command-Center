@@ -14,6 +14,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Behind the scenes
 - Each update should reach the app about a minute sooner, because a deploy no longer installs the same building blocks twice.
+- The checks agents run on your computer now skip the backend build and type checks when nothing those read has changed since they last passed. GitHub still runs everything.
+- Each agent's copy of the project now shares its installed packages with the others: ready in seconds instead of over a minute, with 1.5 GB less disk used by each.
+- Agents now take turns for heavy checks on your computer, two at a time across every copy of the project. Before, as many as 12 ran together and slowed each other until tests failed.
 - The tests run in about half the time, and those that failed for no reason on a busy computer or after a notes-only merge no longer do. GitHub checks each change faster too: it keeps the installed packages, and runs the browser checks beside the others.
 - Removed the tests that could not fail or repeated another one, and the checks for things House, Net worth and Tasks no longer have.
 - A change waits for one of GitHub's few iPhone build machines only when it changes the iPhone app's own files. Merges to `main` still build the whole app.

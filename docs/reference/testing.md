@@ -234,10 +234,21 @@ Several agents work on Brandon's computer at once, in several repos. On December
   - `npm test` alone also starts at most 5 workers, so several agents can test at once. Don't raise it on Brandon's computer: more workers finish a run a little sooner, but make timing tests fail in every session.
   - It runs three at a time, and all of them even when one fails. It exits with 1 if any failed.
   - A pass prints one line, plus any line of its output that starts with `Skipped: `. A failure prints its name, the start and end of its output, and the path of its full log in `node_modules/.cache/checks/`.
+  - `runtimes`, `backend-types` and `app-types` are skipped when nothing they read has changed since they passed in this checkout, and say so.
+    `reads` in `scripts/check.ts` lists what each reads. `scripts/check-inputs.ts` compares the contents, Node.js and the installed packages.
+    `FRESH=1 npm run check` skips nothing, and neither does GitHub. `npm ci` clears what they remember.
+    When one of these checks starts reading a new kind of file, add it to `reads`: a missing one hides a failure until GitHub's run.
+  - On Brandon's computer heavy runs take turns across all checkouts: one for every 8 cores, so two at a time. A run that has to wait says so, starts by itself, and after 10 minutes runs anyway.
+    `npm run check`, `npm run check:browser` and every script that uses `withDemo` (`scripts/radar/demo.mjs`) take a turn. Naming only checks marked `light` in `scripts/check.ts` doesn't, nor does `npx vitest`.
+    `scripts/machine-turn.ts` holds the rules. A turn ends with its process, even one that was killed. Build machines and macOS don't wait.
   - On GitHub it prints all the output of every check in the job's log.
   - When the installed packages don't match the lockfile it stops, exits with 2 and names the install command. It installs nothing.
   - Node runs the script itself, without packages, so it needs Node.js 22.18 or newer.
   - `scripts/check-runner.ts` holds how checks run and what they print, tested in `scripts/check-runner.test.ts` with made-up checks.
+- `npm run packages` installs the packages in a worktree. Use it instead of `npm ci` on Brandon's computer.
+  - When another worktree has exactly the packages in `package-lock.json`, it shares that one's files by hard links, in seconds and with almost no disk. Otherwise it runs `npm ci`.
+  - Each worktree keeps its own tool caches (the dot folders in `node_modules/`) and npm's own record of what is installed.
+  - Installing or deleting packages in one worktree leaves the others alone. Editing a file inside `node_modules/` by hand changes it in all of them, so don't.
 - `format` and `backend-types` keep what they learned in `node_modules/.cache/prettier/` and `node_modules/.tmp/`, so a later run rechecks only what a change can affect.
   - Prettier compares file contents, not dates. `npm ci` deletes both, and GitHub starts without them.
   - Don't set `incremental` for `tsc -b` (`app-types`): it then looks only at files under `src/`, and passes with a type error in an `amplify/` file they import.
