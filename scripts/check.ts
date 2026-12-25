@@ -33,10 +33,10 @@ const CHECKS: Check[] = [
   // Not incremental: `tsc -b` then looks only at the app's own files, and passes with a type error in an amplify/ file they import.
   { name: 'app-types', run: 'npx tsc -b', reads: { files: CODE, generated: '.amplify/generated' } },
   { name: 'format', run: 'npm run --silent format:check' },
-  { name: 'lint', run: 'npm run --silent lint' },
-  { name: 'docs', run: 'npx tsx scripts/check-docs.ts' },
-  { name: 'colors', run: 'node scripts/check-colors.ts' },
-  { name: 'text', run: 'node scripts/check-text.ts' },
+  { name: 'lint', run: 'npm run --silent lint', light: true },
+  { name: 'docs', run: 'npx tsx scripts/check-docs.ts', light: true },
+  { name: 'colors', run: 'node scripts/check-colors.ts', light: true },
+  { name: 'text', run: 'node scripts/check-text.ts', light: true },
 ]
 
 /** Several agents share Brandon's computer, and the tests alone use up to 5 cores. */
@@ -45,6 +45,6 @@ const LIMIT = 3
 const installed = join(root, 'node_modules/.package-lock.json') // Written by npm at the end of each install.
 const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lockfile
 if (packagesOutOfDate(lock, existsSync(installed) ? parseInstalled(readFileSync(installed, 'utf8')) : undefined)) {
-  console.error('The installed packages are missing or don’t match package-lock.json. Run: npm ci')
+  console.error('The installed packages are missing or don’t match package-lock.json. Run: npm run packages')
   process.exitCode = 2
 } else await runNamedChecks(CHECKS, LIMIT)
