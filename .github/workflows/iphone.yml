@@ -1,4 +1,6 @@
-# Compiles the iPhone app, unsigned, and runs the Swift unit tests, on every pull request. Code from anyone's
+# On every pull request, builds the iPhone app's web code and checks that the committed native project is what sync
+# makes. When the change touches what the Swift is compiled from (the `changes` job), also compiles the app, unsigned,
+# and runs the Swift unit tests. A merge to main compiles it either way (iphone-release.yml). Code from anyone's
 # fork runs here, so nothing here or in what it calls may name a secret or an
 # environment. Signed builds are iphone-release.yml, which pull requests can't start.
 name: iPhone
@@ -14,13 +16,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # GitHub has few machines with Xcode 27, and a job can wait 15 minutes for one and then fail. So a pull request asks
+  # for one only when it needs it.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      native: ${{ steps.native.outputs.native }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          # GitHub checks out the pull request merged into main. The second commit is main's tip, to compare with.
+          fetch-depth: 2
+      - id: native
+        # What else could change the native app shows up in ios/: a new Capacitor version changes its Package.swift, and
+        # the web job fails until that is committed. The checks of the bundled page that check-app.sh makes are also
+        # made on Linux, by scripts/iphone/clientBuilds.test.ts.
+        run: |
+          native='^(ios/|capacitor\.config\.|scripts/iphone/check-app\.sh$|\.github/workflows/iphone(-web)?\.yml$)'
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          if grep -E "$native" <<< "$files"; then found=true; else found=false; fi
+          echo "native=$found" | tee -a "$GITHUB_OUTPUT"
+
   web:
     name: Web code
     uses: ./.github/workflows/iphone-web.yml
 
   compile:
     name: Compile (unsigned)
-    needs: web
+    needs: [changes, web]
+    if: needs.changes.outputs.native == 'true'
     # The images named for macOS stop at Xcode 26, which can't build for iOS 27.
     runs-on: xcode-27
     timeout-minutes: 30
@@ -48,6 +75,8 @@ jobs:
   # so this needs no web code, simulator or signing (docs/iphone/README.md).
   test:
     name: Swift tests
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: xcode-27
     timeout-minutes: 20
     steps:

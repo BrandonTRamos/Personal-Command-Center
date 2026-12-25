@@ -12,6 +12,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ### Fixed
 - The glass effect now follows the edges of the phone tab bar as you scroll and when the bottom spacing changes.
 
+### Behind the scenes
+- A change now waits for one of GitHub's scarce iPhone build machines only when it touches the iPhone app's own code. Most changes don't, and no longer fail because no machine was free.
+
 ## 2026-12-23
 
 ### Changed

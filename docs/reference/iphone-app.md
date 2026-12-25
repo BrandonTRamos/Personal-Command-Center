@@ -50,7 +50,10 @@
 ## Builds and TestFlight
 
 - iPhone app builds (README "iPhone app"; spec `.scratch/iphone-app/spec.md`, ADR 0005): GitHub Actions on the `xcode-27` runner.
-  - `iphone.yml` compiles it unsigned on every pull request and checks it (`scripts/iphone/check-app.sh`), with no secrets.
+  - `iphone.yml` runs on every pull request, with no secrets. It always builds the web code and checks that the committed `ios/` is what sync makes (Linux).
+  - It compiles the app unsigned (`scripts/iphone/check-app.sh` checks it) and runs the Swift tests only when the pull request changes `ios/`, `capacitor.config.json`, `check-app.sh` or the iPhone pull request workflows: its `changes` job decides.
+  - Machines with Xcode 27 are scarce: GitHub fails a job that no machine takes in 15 minutes. That says nothing about the code: re-run it.
+  - A new Capacitor version changes `ios/App/CapApp-SPM/Package.swift`, so it is compiled too.
   - `iphone-release.yml` signs it and uploads it to TestFlight (`scripts/iphone/release.sh`) on a push to `main` (none for a `[skip-cd]` merge), on the 1st and 15th of each month, and by hand from `main` or a `t3/*` branch; never on `pull_request`.
   - Both use `iphone-web.yml` (Linux: `npm ci`, production's configuration, `npm run sync:iphone`, the committed `ios/` must match).
   - Signing secrets are in the `iphone-release` environment (only `main` and `t3/*`), and signed builds are skipped until the repository variable `IPHONE_RELEASE_READY` is `true`.
