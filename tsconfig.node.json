@@ -25,6 +25,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "scripts/iphone/**/*.ts",
+    "scripts/setup-graphify.test.ts",
     "scripts/check.ts",
     "scripts/check-browser.ts",
     "scripts/check-runner.ts",
