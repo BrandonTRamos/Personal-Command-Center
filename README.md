@@ -36,11 +36,12 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `iphone.yml` | every pull request | Builds the web code. When the pull request changes what the app is compiled from (`ios/`, packages, build settings, `scripts/iphone/`), also compiles the app unsigned and checks it: name, bundle ID, iPhone only, minimum iOS, portrait, icon, the web code and its security policy inside, no service worker, Capacitor's logging off (`scripts/iphone/check-app.sh`). Uses no secrets and no environment. |
-| `iphone-release.yml` | push to `main` (not a `[skip-cd]` merge); the 1st and 15th of each month; by hand, from `main` or a `t3/*` branch | Signs the app and uploads it to TestFlight (`scripts/iphone/release.sh`). |
-| `iphone-web.yml` | called by both | Builds and syncs the web code on Linux, checks the committed native project matches, and hands the result over. |
+| `iphone-push.yml` | push to `main` except a `[skip-cd]` merge | Compares the iPhone app with the last successful main upload and requests a release only when needed. |
+| `iphone-release.yml` | request from the push check, the 1st and 15th of each month, or by hand from `main` or a `t3/*` branch | Signs the app and uploads it to TestFlight. |
+| `iphone-web.yml` | called by `iphone.yml` and `iphone-release.yml` | Builds and syncs the web code on Linux, checks the committed native project matches, and hands the result over. |
 
 - **Runner**: `xcode-27`. The images named after macOS stop at Xcode 26, which can't build for iOS 27. It uses the image's default Xcode.
-- **Secrets** are in the `iphone-release` environment, which only `main` and `t3/*` branches can use. Only the signing job names it; that job runs no npm, and each step gets only the secrets it uses. Never add a `pull_request` trigger to `iphone-release.yml`, or name the environment or a secret in the other two.
+- **Secrets** stay in the `iphone-release` environment, which only `main` and `t3/*` branches can use. The signing jobs run no npm. Never add a `pull_request` trigger to `iphone-release.yml` or expose signing credentials to the other workflows. The [push check](docs/iphone/README.md) uses only GitHub's built-in token.
 - **The switch**: signed builds are skipped, not failed, unless the repository variable `IPHONE_RELEASE_READY` is `true`. The setup script sets it last. To turn signed builds off: `gh variable set IPHONE_RELEASE_READY --body false`. Turn them off before deleting or renaming the environment.
 - **By hand**: Actions → iPhone release → Run workflow, then choose the branch. GitHub shows that button only once the workflow file is on `main`.
 - **Build number**: `<run number>.<attempt>`, so every upload is accepted, re-runs included. Renaming or replacing `iphone-release.yml` starts the count again from 1; if you do that, raise `MARKETING_VERSION` in the Xcode project too.

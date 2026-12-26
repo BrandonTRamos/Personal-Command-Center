@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   # GitHub has few xcode-27 machines: a job can wait many minutes for one, and fails if none comes. So only a pull
-  # request that changes what a job checks asks for one. Every merge to main still compiles the app (iphone-release.yml),
+  # request that changes what a job checks asks for one. The release check runs separately on main (iphone-push.yml),
   # and `npm test` checks the web code's part of check-app.sh (scripts/iphone/clientBuilds.test.ts).
   changes:
     name: What changed

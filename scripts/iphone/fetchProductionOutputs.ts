@@ -8,12 +8,13 @@
 // --wait-until-deployed also waits until what the Web app serves shows that production,
 // its backend included, is this commit, or differs from it in nothing deployed
 // (see deployed.ts). It needs a checkout with its history.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { readBuild } from './buildClient.ts'
 import { outputsOfThisCommit, requireHistory } from './deployed.ts'
 import { livePage, type Outputs } from './productionOutputs.ts'
+import { newerPushWaiting } from './releaseInputs.ts'
 
 const WEB_APP = 'https://main.d2bie18ezxg8tg.amplifyapp.com'
 const OUTPUTS = 'amplify_outputs.json'
@@ -48,6 +49,19 @@ async function waitForThisCommit() {
     }
     // Never left behind for a later step to build with.
     rmSync(OUTPUTS, { force: true })
+    // Only the disposable push comparison may yield the queue. A real release must get its configuration.
+    if (process.argv.includes('--for-push')) {
+      let newer = false
+      try {
+        newer = newerPushWaiting()
+      } catch {
+        console.warn('Could not check for a newer push. Continuing the production wait.')
+      }
+      if (newer) {
+        appendFileSync(process.env.GITHUB_OUTPUT!, 'decision=defer\n')
+        process.exit(0)
+      }
+    }
     if (Date.now() > deadline)
       throw new Error(`${problem}. The wait is over. Has Amplify Hosting deployed this commit?`)
     console.log(`${problem}. Trying again in ${RETRY_MS / 1000} seconds.`)

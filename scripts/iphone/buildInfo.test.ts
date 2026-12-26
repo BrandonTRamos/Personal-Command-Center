@@ -9,6 +9,21 @@ const logEntry = (sha: string, message: string) => `${sha}\x1f${message}`
 const gitLog = (...entries: [string, string][]) => entries.map(([sha, msg]) => logEntry(sha, msg)).join('\0')
 
 describe('resolveBuildInfo', () => {
+  it('uses the previous release’s deployed commit only in a comparison, even after a notes-only release', () => {
+    const git = (...args: string[]) => {
+      if (args[0] === 'rev-parse') return COMMIT
+      return args.includes(COMMIT_B)
+        ? gitLog([COMMIT_B, 'Notes [skip-cd]'], [COMMIT_C, 'Shipped'])
+        : gitLog([COMMIT, 'New code'])
+    }
+    const env = { GITHUB_REF: 'refs/heads/main' }
+    expect(resolveBuildInfo({ git, env: { ...env, IPHONE_COMPARE_WITH: COMMIT_B } })).toEqual({
+      commit: COMMIT_C,
+      fromMain: true,
+    })
+    expect(resolveBuildInfo({ git, env })).toEqual({ commit: COMMIT, fromMain: true })
+  })
+
   it('marks a GitHub Actions build on refs/heads/main as fromMain even with detached HEAD', () => {
     const info = resolveBuildInfo({
       env: { GITHUB_REF: 'refs/heads/main' },

@@ -68,6 +68,8 @@ Everything below stays manual: the full Today and Calendar checks, WebKit, and e
 
 ## iPhone release checks
 
+- `scripts/iphone/releaseInputs.test.ts` uses temporary Git history and app files to check release eligibility, missing baselines, renames and the synced bundle comparison. `scripts/iphone/buildInfo.test.ts` checks that a comparison reuses the last release's deployed commit without changing a signed build.
+
 - `npm run check iphone-handoff` runs `scripts/iphone/receive_test.py` with Python 3 and synthetic GitHub artifacts. It checks the signed release marker and rejects mismatched, canceled and unsafe transfers.
 - Vitest checks quota renewal, Apple dispatch, matching archives and internal availability in `scripts/iphone/macRoute.test.ts`, `scripts/iphone/xcodeCloud.test.ts` and `scripts/iphone/testFlight.test.ts`.
 

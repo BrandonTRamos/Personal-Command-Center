@@ -10,8 +10,7 @@
 name: iPhone release
 
 on:
-  push:
-    branches: [main]
+  # iphone-push.yml dispatches this workflow only for a changed app.
   schedule:
     # TestFlight builds expire after 90 days. Twice a month, so a few can fail.
     - cron: '41 9 1,15 * *'
@@ -25,23 +24,18 @@ on:
 
 permissions: {}
 
+# Serialize each branch with its push comparison. Keep pilots independent of main.
+concurrency:
+  group: iphone-release-${{ github.ref }}
+  queue: max
+
 jobs:
   web:
     name: Web code
-    # A notes-only merge deploys nothing, so it builds nothing either. Amplify skips a commit whose message ends with
-    # [skip-cd] (AGENTS.md), so this does the same: ends with it, or with it and the one line end a message can keep.
     if: >-
       vars.IPHONE_RELEASE_READY == 'true' &&
-      !(github.event_name == 'push' &&
-      (endsWith(github.event.head_commit.message, '[skip-cd]') ||
-      endsWith(github.event.head_commit.message, fromJSON('"[skip-cd]\n"')))) &&
       (github.ref == 'refs/heads/main' ||
       (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/t3/')))
-    # Concurrency is per job, not per run: a run whose jobs are skipped (a [skip-cd] merge) must not cancel an
-    # earlier merge's build still in progress. A newer build of the same ref still replaces an older one.
-    concurrency:
-      group: iphone-release-web-${{ github.ref }}
-      cancel-in-progress: true
     permissions:
       contents: read
     uses: ./.github/workflows/iphone-web.yml
