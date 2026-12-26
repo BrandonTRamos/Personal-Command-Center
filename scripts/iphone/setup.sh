@@ -568,7 +568,7 @@ for name in "${SECRETS[@]}"; do
 done
 say "Read back from GitHub: the branch limits and all ${#SECRETS[@]} secrets are in place."
 say "The last step sets the repository variable $READY to true."
-say "From then on, every push to main that deploys builds, signs and uploads Command."
+say "From then on, pushes to main request TestFlight only when Command changes or the last build cannot be verified."
 done_or_stop "Turn on signed builds?"
 gh variable set "$READY" --repo "$REPO" --body true >/dev/null || stop "GitHub did not take $READY."
 

@@ -10,7 +10,7 @@ const SKIP_CD_RE = /\[skip-cd\]$/i
 
 /**
  * Picks the first commit from `git log --first-parent -z --format=%H%x1f%B` whose message does not end with
- * `[skip-cd]` (matching Amplify and `iphone-release.yml`, ignoring trailing line ends). Returns `null` if none found.
+ * `[skip-cd]` (matching Amplify and `iphone-push.yml`, ignoring trailing line ends). Returns `null` if none found.
  */
 export function deployedCommitFromLog(log: string): string | null {
   for (const record of log.split('\0')) {
@@ -41,8 +41,12 @@ export function resolveBuildInfo({
   const fromMain = env.GITHUB_REF
     ? env.GITHUB_REF === 'refs/heads/main'
     : git('rev-parse', '--abbrev-ref', 'HEAD')?.trim() === 'main'
-  const log = git('log', '--first-parent', '-z', '--format=%H%x1f%B', '-n', '100')
-  const commit = (log ? deployedCommitFromLog(log) : null) ?? head
+  // Only the disposable comparison build reuses the last release's identity.
+  // Changing it would give unchanged JavaScript (and its importers) new filenames.
+  const previous = env.IPHONE_COMPARE_WITH
+  const ref = fromMain && previous && COMMIT_RE.test(previous) ? previous : head
+  const log = git('log', '--first-parent', '-z', '--format=%H%x1f%B', '-n', '100', ref)
+  const commit = (log ? deployedCommitFromLog(log) : null) ?? ref
   return { commit, fromMain }
 }
 
