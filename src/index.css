@@ -2208,8 +2208,8 @@ textarea.field {
   animation: sp-turn var(--sweep) linear infinite;
 }
 .sp-glow {
-  width: calc(var(--u) * 332);
-  height: calc(var(--u) * 332);
+  width: calc(var(--u) * 340);
+  height: calc(var(--u) * 340);
   border-radius: 50%;
   background: conic-gradient(
     from 309deg,
@@ -2217,7 +2217,7 @@ textarea.field {
     color-mix(in srgb, var(--icon-green) 84%, transparent) 111deg,
     transparent 111deg
   );
-  filter: blur(calc(var(--u) * 4));
+  /* No filter here: iPhones draw the edges of a turning filtered box as thin magenta lines. */
   transform: translate(-50%, -50%);
 }
 .sp-arm {

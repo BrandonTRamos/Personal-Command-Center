@@ -115,6 +115,7 @@
 ## Launch, updates and bundle
 
 - Launch screen: `#splash` in `index.html` (plain HTML so it shows before any script loads; styles under "Launch screen" in `src/index.css`) is the radar icon rebuilt in CSS with a turning sweep and a blip that flares as the arm passes, over a typed status line ("Acquiring signal" until scripts run, then what's still loading, then "Locked on") and Brief · Tasks · Calendar checks that tick as each loads.
+  - Never put a CSS `filter` on the launch screen's turning parts: iPhones draw the filtered box's edges as thin magenta lines.
   - `src/lib/splash.ts` fades it out once tasks, the brief and events have loaded (each hook calls `splashLoaded` on its first result or error, or once its saved copy has rendered), after at least 0.6 s from page start and at most 5 s, with a short pause on "Locked on" only when something came from the network (timings and `hideDelay` in `src/lib/splashTiming.ts`, tested); the fade stops catching taps as it starts.
   - The sign-in screen and demo mode hide it straight away.
   - Reduce Motion stops the sweep.

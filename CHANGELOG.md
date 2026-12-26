@@ -8,6 +8,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ### Fixed
 - Command now waits for Apple to confirm a newer build is available to internal testers before showing Open TestFlight. Updating the website alone no longer triggers the banner.
+- The thin magenta lines that turned with the radar on the iPhone launch screen should be gone.
 
 ### Behind the scenes
 - Check the web files inside Apple’s iPhone archive and wait for pilot builds to reach internal testers. Keep local Xcode Cloud enrollment details out of Git.
