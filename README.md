@@ -11,6 +11,10 @@ With that demo server running, `node scripts/maintenance-browser-check.mjs` chec
 
 ## Checks
 
+Start with [AGENTS.md](AGENTS.md) for project rules. From the repository root, `node scripts/ref.ts tasks` lists topics and `node scripts/ref.ts tasks:repeat testing:tasks` reads matching sections, even before installing packages.
+
+After `npm run packages`, try `node scripts/map.ts task reminders` for the main files and tests, `node scripts/map.ts src/lib/taskTime.ts` for their structure and imports, or `node scripts/map.ts --find reminderMoment` for exact locations. See [Code navigation](docs/reference/testing.md#code-navigation-and-file-outlines).
+
 Run `npm run format` to fix formatting with the pinned version of Prettier.
 
 The `Checks` job in `.github/workflows/ci.yml` must pass before merging into `main`. It limits `AGENTS.md` to 12 KB and each reference doc line to 1,000 characters. A file named in those docs must exist, and a change to more than notes needs a line in `CHANGELOG.md`. Screens use named colors, not fixed ones. Files can't import each other in a circle, and shared rules (`src/lib/`) and backend code (`amplify/`) can't import the app's screens. Run the same checks locally with `npm run check`. It runs them side by side and prints one line for each that passes, and the errors of each that fails with the path of its full log. Name checks to run only those: `npm run check lint tests`. The list is in `scripts/check.ts`. It also needs Today, Tasks, the look every page shares and the briefing sandbox to pass in Chromium: `npm run check:browser`.
@@ -28,7 +32,7 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 
 - `build:iphone` is `vite build --mode iphone`. It leaves out the service worker, the home-screen install pieces (manifest and icons) and the "new version" banner, and puts the live site's content security policy into the page itself. `npm run build`, the web app's build, is unchanged byte for byte.
 - Sync writes `ios/App/CapApp-SPM/Package.swift`, which is committed: after changing a Capacitor package or the minimum iOS version, run `npm run sync:iphone` and commit the result. Pull requests fail if it is out of date. The rest of what sync writes is git-ignored.
-- Add npm packages by the repo's rule (AGENTS.md, Dependencies), and check that the lockfile only gains entries.
+- Follow [Dependencies and lockfile](docs/reference/deploy.md#dependencies-and-lockfile) when adding npm packages.
 - The Swift is in `ios/App/App/` (Capacitor's start-up and our own notifications plugin), and only the cloud builds compile it. The web code reaches it only through the native bridge (`src/native/`). No npm plugin goes into the signed build.
 
 ### Builds

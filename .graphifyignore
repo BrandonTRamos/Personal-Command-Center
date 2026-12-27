@@ -1,8 +1,10 @@
-# Left out of the code graph. Reference docs, the glossary and decision records stay in.
-# Feature specs, their tickets and evidence
+# Keep the same history, design material and diagram copies out of the graph as .rgignore.
 /.scratch/
 /docs/superpowers/
-# Mockups
 /docs/mockups/
-# Old changelog months
 /docs/changelog/
+/CHANGELOG.md
+/improvements.md
+/docs/architecture-features.js
+/docs/architecture-parts.js
+/docs/architecture.svg

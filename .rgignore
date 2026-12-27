@@ -1,10 +1,12 @@
-# Skipped by ordinary rg searches. AGENTS.md says how to search them on request.
-# Feature specs, their tickets and evidence
+# Keep ordinary searches focused on live code, tests and reference docs.
+# Search these files by naming the path explicitly. Keep .graphifyignore in sync.
 /.scratch/
 /docs/superpowers/
-# Mockups
 /docs/mockups/
-# Old changelog months
 /docs/changelog/
-# Lockfile
+/CHANGELOG.md
+/improvements.md
+/docs/architecture-features.js
+/docs/architecture-parts.js
+/docs/architecture.svg
 /package-lock.json

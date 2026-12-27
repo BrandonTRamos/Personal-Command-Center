@@ -1,71 +1,61 @@
 # Briefings
 
-## Screens
+Agents publish HTML editions. Retain for three days (`KEEP_BRIEFING_DAYS` in `amplify/functions/cleanup/resource.ts`, `KEEP_DAYS` in `src/lib/briefings.ts`). Both layouts use `briefingSummary` for totals, unread count and retention.
 
-- HTML pages agents publish (news digests and the like), a few a day, kept 3 days (`KEEP_BRIEFING_DAYS` in `amplify/functions/cleanup/resource.ts`, shown via `KEEP_DAYS` in `src/lib/briefings.ts`).
-  - Both layouts use `briefingSummary` for the edition count, unread count and retention line.
-- Agents pick a category from `BRIEFING_CATEGORIES` in `src/lib/briefings.ts` (shared with MCP, add new ones there).
-  - Publishing requires one, so every briefing has a category; a briefing whose category is later removed from the list still shows under All or among the latest editions.
-- Phone (redesign ticket 02): under the hero card (below), a sideways-scrolling single-pick strip of the shared filter chips (`BriefingCategoryPills` in `src/components/BriefingParts.tsx`; All to Personal fit one line at 375px) of All, News, Film, Social and Personal (`briefingCategoryTabs(list, heroId)` in `src/lib/briefings.ts`, pure, tested; desktop calls it without a hero ID).
-  - All (the default) is every briefing but the hero, so it isn't repeated; a category holds every briefing in it, the hero too, so it never looks empty while it has one; a pill's unread count leaves the hero out, so its dot (on pills not picked) only shows for unread briefings below the hero.
-  - The picked pill's briefings show grouped by day (Today, Yesterday, "Mon, Oct 19"), with the category on rows only under All, or "No film briefings yet."; picking is in-memory, through `useBriefingTab`.
-  - No strip or list with only one briefing (the hero shows it).
-  - `BriefingRow` in `src/components/BriefingParts.tsx` renders the preview.
-    `.bf-snippet` in `src/index.css` limits it to one line.
-  - Keep the local artwork in `src/components/BriefingCover.tsx` consistent with Radar.
-  - Older records with no known category omit the artwork.
-- Phone feature (`BriefingHero` in `src/components/BriefingParts.tsx`): the newest unread briefing, else the newest (`featuredBriefing`).
-  - Keep the 108px illustration above the hero details.
-  - The deck and read time come from the briefing's own page, worked out on the device:
-    - `useBriefingPreviews(briefings, load)` (`src/lib/useBriefingPreviews.ts`, run inside `useBriefings`, so previews last while the app is open and reach both screens as `api.previews`) runs `briefingPreview(html, title)` (`src/lib/briefingPreview.ts`, pure, tested: plain string work, so nothing in the page runs;
-      - one pass from start to end, so its time grows only with the page's length even on hostile markup (a long run of unclosed tags);
-      - a tag or comment left open at the end drops the rest, as in a browser;
-      - titles, styles, scripts, noscript, templates, SVG and comments left out, with or without a closed head;
-      - tags keep words apart except pure formatting (`b`, `em`, `strong`, `sup` …), so a row of links doesn't run together, and no space is left before closing punctuation;
-      - a ">" inside a quoted attribute stays in the tag;
-      - a leading `<h1>`/`<h2>` repeating the title skipped, ignoring case and punctuation;
-      - entities decoded;
-      - about 160 characters cut on a word with "…";
-      - read time at 220 words a minute, none under 20 words) on each page `load` returns, one page at a time (the hero's first, then newest first; only pages without a preview), keyed by `previewKey` (`id@publishedAt`).
-  - `load` reads the copy saved on the device and shares one request per page with the background prefetch, so previews add no requests; a page not loaded yet (or that fails) just has no deck or read time.
-  - Demo pages (`mockBriefingHtml`) open with a prose paragraph so both show.
-- Mobile: that list, with a full-screen reader with Back and Delete
-- Desktop (`src/desktop/BriefingsDesktop.tsx`): at 900px and wider the left column lists all editions newest first by day with titles, categories, times and unread dots.
-  - The category menu filters the entire list, including the newest, without changing what is open or marking matches read.
-  - The count shows matches out of the total.
-  - The current row stays in the list and keeps keyboard focus on activation.
-  - The right reader opens the selected edition automatically, defaulting to the newest.
-  - A small category illustration, source, time, available read length and Delete sit above the sandboxed page.
-  - The region and frame carry the title even if the page has no heading.
-- Mark all read (redesign ticket 03): while any briefing is unread, a `Mark all read` pill sits beside Search in the phone header (`.bf-mark-all`, 32px on `--chip`, its touch area stretched to 44px with `::after`) and a `pill` button in the desktop header (`.dt-head`).
-  - One tap marks every unread briefing read (`markAllRead` on `BriefingsApi`; demo mode stamps them in memory), which clears the row dots, the category tab dots, the hero's unread dot (the screen reader label changes to Latest), the "N unread" line and the Briefings dot on the tab bar or sidebar, and the button goes.
-  - Each read goes the same offline-safe way as opening it (`readAllLocally`, see Offline below)
+## Categories and phone list
 
-## Storage, reader, feed and offline
+- Require a category from `BRIEFING_CATEGORIES` in `src/lib/briefings.ts`, shared with MCP. Keep editions with retired categories in All or latest.
+- Phone `BriefingCategoryPills` in `src/components/BriefingParts.tsx` uses one horizontally scrolling selection below the hero. Fit All through Personal at 375px.
+- `briefingCategoryTabs(list, heroId)` excludes the hero from All and unread counts, but includes it in its category. Show unread dots only on unselected pills. Desktop omits heroId.
+- `useBriefingTab` keeps selection in memory, default All. Group rows by day, label categories under All only and name the category in empty results. Hide list and strip for a single edition.
+- `BriefingRow` limits `.bf-snippet` to one line in `src/index.css`. Use local `src/components/BriefingCover.tsx` artwork for known categories only.
 
-- Store both models in the database, not S3 (fields in `amplify/data/resource.ts`).
-  Only `Briefing` metadata goes through the live list to stay under AppSync's 240 KB cap.
-  - Load `BriefingBody` separately by the same ID.
-    Previews and offline prefetch can load it before opening (`src/lib/useBriefings.ts`).
-  - DynamoDB's 400 KB item limit is why `publish_briefing` caps pages at 350 KB.
-- Shown in a sandboxed iframe (`src/components/BriefingFrame.tsx`): `srcdoc`, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` (no same-origin, so no access to the app or its tokens).
-  - `prepareBriefing` prefixes a trusted head/CSP before all agent HTML, with `<base target="_blank">`, a fragment-link handler and a `text-size-adjust: 100%` rule (`TEXT_SIZE`: iPhones enlarge a framed page's text in landscape and leave it enlarged back in portrait; the page's own styles can override it).
-  - Fetches, frames, external scripts and forms are blocked; HTTPS images/fonts/media remain supported.
-  - Never find the policy insertion point with a regex over agent HTML, add same-origin, or use a blob URL.
-  - The host CSP permits inline scripts to preserve inherited srcdoc interactivity.
-- The iframe's `color-scheme` follows the app theme, so pages using `prefers-color-scheme` match it.
-- Keeping the list current (`src/lib/briefingFeed.ts`, pure, tested; wired in `useBriefings`): Briefings don't use `observeQuery`.
-  - A live message sent while the connection was down is never re-sent, a failed first read made `observeQuery` hand back an empty "complete" list, and an error ended it until the next resume.
-  - `useBriefings` subscribes to create, update and delete itself and reads the whole list (`listAll`, so a read with errors throws) at start, on every return to the app however short (`visibilitychange`), and every 60 seconds while the app is showing and online (`REFRESH_MS`; none while hidden).
-  - Each complete read replaces what the feed holds, with the messages heard during it and in the 10 seconds before it (`RECENT_MS`, since a read can lag a write) applied over it; a message older than the row a read returned (`updatedAt`) is ignored, and a read that finishes after a later one is dropped.
-  - A failed read keeps the list and is tried again after 2 s, doubling up to a minute (`retryDelay`); a subscription error subscribes again on the same delays.
-  - `received` in `briefingSync.ts` returns the same state for a list that says nothing new, so the minute reads don't redraw the screen, and still sends a held read again.
-  - Other live lists still use `observeQuery` and reload only on resume.
-- Offline: `src/lib/briefingCache.ts` saves pages in Cache Storage (`cc-briefings`) and the list in localStorage; `useBriefings` prefetches kept pages.
-  - Reads and deletes (`src/lib/briefingSync.ts`, pure, tested): opening a briefing marks it read at once (Mark all read does the same for every unread one not being deleted, `readAllLocally`, each sent as its own `Briefing.update`); a read the server hasn't taken (offline) stays read, is saved on the device (`cc-briefings-reads`) and is sent again with the next server list, and only if that list shows the same `publishedAt` (a republished briefing keeps its id); failed reads are retried quietly, not reported.
-  - Delete hides it, deletes the `Briefing` row and then its `BriefingBody` (a page left behind is removed by cleanup); if the row can't be deleted it comes back with the red save-error message.
-  - The saved list and pages follow the reads and deletes, keeping a briefing until the server has deleted it (`briefingsToSave`).
-  - With nothing saved and no list, the screen says it's offline or couldn't load (`emptyBriefingsText`) instead of Loading.
-  - Cache operations carry a session generation so logout/auth loss invalidates late work.
-  - Settings > Account > Sign out clears saved pages (and the saved tasks/brief/events, `dataCache.ts`), unsubscribes push and clears badges/notifications; transient network failures preserve offline reading.
-- Notification "new briefing" (Settings toggle, off by default) opens `/?briefing=<id>`; `src/lib/openFromNotification.ts` handles it at launch and via a service-worker message when the app is already open.
+## Featured briefing and preview extraction
+
+- `BriefingHero` in `src/components/BriefingParts.tsx` shows newest unread, falling back to newest (`featuredBriefing`). Put the 108px illustration above details.
+- `useBriefingPreviews` in `src/lib/useBriefingPreviews.ts` runs inside `useBriefings`. Both screens share `api.previews` while open, keyed by `previewKey` (id and publishedAt). Process missing previews one at a time, hero first then newest.
+- `load` reads saved pages and shares one request per page with prefetch. Missing or failed loads leave deck and time blank. Demo `mockBriefingHtml` starts with prose.
+- `briefingPreview(html, title)` in `src/lib/briefingPreview.ts` is a single linear string pass, even on hostile markup. Never execute the page.
+- Drop the rest after an unclosed tag or comment. Respect quoted > inside attributes. Skip titles, styles, scripts, noscript, templates, SVG and comments even without a closed head.
+- Decode entities and separate words across tags except formatting like bold, emphasis and superscript. Preserve punctuation spacing. Skip a leading h1/h2 repeating the title ignoring case and punctuation.
+- Cut at a word around 160 characters with an ellipsis. Estimate 220 words per minute. Hide time below 20 words.
+
+## Desktop reader and list
+
+- Phone opens a full-screen reader with Back and Delete. At 900px+ `src/desktop/BriefingsDesktop.tsx` lists editions by day newest first, showing titles, categories, times and unread dots.
+- Filter the whole list, showing matches out of total. Filtering leaves the open edition and read status alone. Keep keyboard focus and the selected row in the list.
+- Default the right pane to newest. Above the sandbox show category illustration, source, time, read length if known and Delete. Name region and frame with the edition title even without a page heading.
+
+## Mark all read
+
+- Show only with unread editions. On phone put the action beside Search (`src/screens/Briefings.tsx`, 32px `--chip` pill, 44px target via `::after` on `.bf-mark-all` in `src/index.css`). Desktop uses `.dt-head` in `src/desktop/BriefingsDesktop.tsx`.
+- `markAllRead` on `BriefingsApi` in `src/lib/useBriefings.ts` applies `readAllLocally` in `src/lib/briefingSync.ts`. Each pending read follows the offline path below. Demo marks rows in memory.
+- Clear dots on rows, categories, hero and navigation, the unread count and the action. The hero’s accessible label becomes Latest (`heroLabels` in `src/lib/briefings.ts`).
+
+## Storage and publish limits
+
+- Store metadata (`Briefing`) and HTML (`BriefingBody`) under the same ID in separate database models (`amplify/data/resource.ts`). Keep only metadata in the live list for AppSync's 240 KB cap.
+- Load bodies separately, including preview and offline prefetch (`src/lib/useBriefings.ts`). `publish_briefing` caps pages at 350 KB for DynamoDB's 400 KB item limit.
+
+## Reader sandbox and CSP
+
+- `src/components/BriefingFrame.tsx` uses `srcdoc` and `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"`. Never add same-origin or use blob URLs.
+- `prepareBriefing` prefixes a trusted head and CSP before all agent HTML. Never locate insertion by regex on untrusted markup.
+- Include `<base target="_blank">`, fragment handling and `text-size-adjust: 100%` (`TEXT_SIZE`, page-overridable) to prevent persistent landscape enlargement on iPhone.
+- Block fetches, frames, external scripts and forms. Support HTTPS images, fonts and media. Host CSP permits inline scripts for inherited srcdoc interactivity. Keep iframe `color-scheme` in sync with the app. See `docs/security.md`.
+
+## Live feed and retries
+
+- `src/lib/briefingFeed.ts` and `useBriefings` manage their own subscriptions because dropped messages never replay and `observeQuery` could report a failed read as complete or stop after errors.
+- Subscribe to create/update/delete. Read the whole list through `listAll` at start, on every visible return (`visibilitychange`) and every 60 seconds visible and online (`REFRESH_MS`). Throw on read errors.
+- Replace with each complete read, replaying messages received during it and in the previous 10 seconds (`RECENT_MS`). Compare `updatedAt` to reject older messages. Drop reads overtaken by newer ones.
+- Preserve the list on failure. Retry reads and subscriptions after two seconds doubling to one minute (`retryDelay`). `received` in `briefingSync.ts` reuses unchanged state while still resending held reads.
+
+## Offline reads, deletes and notifications
+
+- `src/lib/briefingCache.ts` saves pages in Cache Storage (`cc-briefings`) and list in localStorage. Prefetch retained pages.
+- `src/lib/briefingSync.ts` marks read immediately. Mark all read skips pending deletes and sends individual `Briefing.update` calls. Persist unconfirmed reads in `cc-briefings-reads`. Retry silently on the next server list only for the same `publishedAt` because republication can reuse an ID.
+- Delete hides immediately, removes metadata then body. Restore with a red error on metadata failure. Cleanup handles orphan bodies. `briefingsToSave` reflects local reads and deletes until confirmed.
+- Without list or saved copy, `emptyBriefingsText` distinguishes offline and failed loads from loading. Preserve offline access through temporary network failures.
+- Invalidate late cache operations by session generation on logout or auth loss. Sign-out clears pages and private `dataCache.ts` lists, push subscription, badges and notifications.
+- New briefing alerts default off. `src/lib/openFromNotification.ts` handles `/?briefing=<id>` at launch or via service-worker message.

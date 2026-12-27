@@ -1,117 +1,61 @@
 # Fidelity files and Holdings
 
-See [Net worth](net-worth.md) for Account rules, the chart, masking and browser checks.
-Fidelity positions sum to the imported Balance (`problemOf` in `src/lib/fidelityFile.ts`, `uploadWrites` in `src/lib/fidelityUpload.ts`).
-Net worth uses Balances alone for Account values (`netWorthOn` in `src/lib/netWorth.ts`).
+Read files locally with `file.text()`. Never upload, store or log the file. Test only with `src/lib/fixtures/fidelity-positions-made-up.csv`.
+Fidelity positions sum to a Balance. Only Balances set Account values (`netWorthOn` in `src/lib/netWorth.ts`). See [Net worth](net-worth.md) for Accounts, masking, chart and browser checks.
 
 ## Import from Fidelity
 
-- Import from Fidelity (spec `.scratch/fidelity-positions-upload/spec.md`, issues 01 and 02; `docs/adr/0003-holdings-kept-with-each-fidelity-file.md`): the header's Import from Fidelity button (upload icon, before `+`) opens a file picker for Fidelity's positions file (Positions page > download).
-- The file is read in the browser (`file.text()`) and never uploaded, stored or logged.
-- In `src/lib/fidelityFile.ts`, see `COLUMNS` and `readFidelityFile` for required headers and `NOT_A_POSITIONS_FILE`.
-  Use only the made-up `src/lib/fixtures/fidelity-positions-made-up.csv` in tests.
-  Allow quoted fields, BOM, Windows line ends and reordered or differently cased headers after a preamble.
-- Stop at a blank or short row.
-  Data rows have a trailing comma and legal text may follow immediately.
-- Group by account number (`FidelityAccount`).
-  Sum in cents, including Pending activity.
-  Flag unreadable values and totals below zero or above $1,000,000,000.
-  Individual values may be negative.
-- See `holdingOf` and `parseNumber` for field mapping and number formats.
-  Missing values are null and symbols may be empty after stripping trailing stars.
-- Prefer Date downloaded anywhere in the file, then the filename, then null (`downloadedDay`, `fileNameDay`).
-- `maskNumber` shows "••0001".
-- A wrong file or one dated after today shows a red line under the hero card (`.nw-import-note`) and opens nothing.
+- The upload icon before + selects a positions download. See `.scratch/fidelity-positions-upload/spec.md` and `docs/adr/0003-holdings-kept-with-each-fidelity-file.md`.
+- `readFidelityFile` in `src/lib/fidelityFile.ts` accepts preambles, quoted fields, BOM, Windows line ends and reordered or case-varied `COLUMNS`. Use `NOT_A_POSITIONS_FILE` for a missing header.
+- Stop at the first blank or short row. Rows have a trailing comma and may run straight into legal text.
+- Group by account number (`FidelityAccount`). Sum cents including Pending activity. `problemOf` flags unreadable values and totals outside 0–$1,000,000,000. Individual values can be negative.
+- `holdingOf` and `parseNumber` map fields. Use null for missing values. Stripping trailing stars can leave an empty symbol.
+- Prefer Date downloaded anywhere, then filename, then null (`downloadedDay` and `fileNameDay`). `maskNumber` shows only the last four digits.
+- Wrong or future-dated files show a red `.nw-import-note` under the hero and open nothing.
 
-### Reviewing a file
+## Reviewing a file
 
-- `src/components/FidelityReviewSheet.tsx` renders the review.
-  Require a day if missing and reject future dates (`checkUploadDay`).
-- Linked destinations are locked.
-  `offeredAccounts` excludes closed, linked or already chosen Accounts and limits choices to Retirement, Investments and Cash.
-- New Accounts use Fidelity's name, `guessKind`, `NEW_ACCOUNT_HELD_AT` and the Kind's rhythm.
-  See `src/lib/fidelityUpload.ts` for matching and Kind guesses.
-- `reviewErrors` blocks Save on a checked new name matching an open Account (`checkAccount`) or an earlier checked new row.
-  Fix or uncheck it.
-- `rowView` compares against the Balance in force on that day and warns before replacement.
-  A swing above both 25% and $1,000 (`swings` in `netWorth.ts`) only flags the change.
-  See `reviewHoldings` for the breakdown.
-- `planUpload` skips unreadable accounts and linked Accounts closed by that day or moved to Property or Debt.
-  Missing linked open Accounts stay untouched.
-  Mask ignored numbers.
-- Hide amounts turns every figure and quantity into dots.
+- `src/components/FidelityReviewSheet.tsx` requires a day if missing and rejects future dates (`checkUploadDay`).
+- Lock linked destinations. `offeredAccounts` excludes closed, linked and already selected Accounts. Limit choices to Retirement, Investments and Cash (`LINKABLE_KINDS`).
+- `src/lib/fidelityUpload.ts` defaults new Accounts to Fidelity name, `guessKind`, `NEW_ACCOUNT_HELD_AT` and the Kind's rhythm.
+- `reviewErrors` blocks Save for checked new names conflicting with any open Account (`checkAccount`) or earlier checked new row. Fix or uncheck.
+- `rowView` warns before replacing the Balance in force that day. A swing above both 25% and $1,000 (`swings` in `netWorth.ts`) only flags the change. `reviewHoldings` shows the breakdown.
+- `planUpload` skips unreadable accounts and linked Accounts closed by that date or moved to Property or Debt. Keep missing linked Accounts untouched.
+- Mask ignored numbers. Hide amounts replaces all figures and quantities with dots.
 
-### Upload rules
+## Upload rules and save order
 
-- In `src/lib/fidelityUpload.ts`, see `planUpload` and `Choice` for review groups and destinations.
-  - `initialChoices` starts linked rows checked.
-    Unlinked rows start checked on an offered Account matching the name regardless of case, otherwise on New account.
-  - `choose(…, destination)` checks an Account or New account and unchecks Ignore.
-    It refuses unavailable Accounts and changes to linked rows.
-    `editNew` accepts a name or linkable Kind.
-    `toggle` cannot check Ignore.
-    See `rowView` for the resulting display.
-  - `uploadWrites` starts a checked New account row with `createAccount` and a random `newId` so the ID contains no Fidelity number.
-    An unchecked New account writes nothing.
-    Write the link if new or changed (Account, ignored state or Fidelity name).
-    `exists` indicates a stored row for the number.
-    - Ignore writes only `{ id, ignored: true, name }` regardless of check state.
-      A row refused by `reviewErrors` writes nothing.
-    - Each checked row uses `recordBalance` with `by: FIDELITY_FILE` and `confirm: true` to bypass the swing check.
-    - For other linked accounts in `UploadPlan.file` (ignored, skipped or unchecked), write only a changed Fidelity name.
-  - After all rows settle, `savedMessage` counts saved Balances only.
-    Distinguish choices alone from a failure with nothing recorded, where the error stands alone.
-  - `linkedAccount`: a link to a deleted Account counts as no link.
-- `useNetWorth().importFidelity(writes)` calls the pure, tested `saveUpload(writes, saves)` in `src/lib/fidelitySave.ts` with injected writes (in memory for demo).
-  Rows start together in review order.
-  Within each row, save the new Account, link, Holdings and Balance in sequence, stopping at the first failure.
-  `saveLinkRow` in `netWorthRows.ts` tries create or update, then the other.
-  - The red message names the failed step (“add …”, “save the Fidelity link for …” or “save the balance for …”) without rolling back other rows.
-    `uploadLabel` and `fidelityAccountLabel` in `fidelityLinks.ts` prefer the Account name, then Fidelity’s name, never the number.
-- See `UploadOutcome` in `src/lib/fidelitySave.ts` for the counts passed to `savedMessage`.
+- `planUpload` and `Choice` in `src/lib/fidelityUpload.ts` group rows. `linkedAccount` treats a deleted destination as unlinked.
+- `initialChoices` checks linked rows and matches unlinked names to offered Accounts ignoring case, otherwise New account.
+- `choose` checks an Account or New account and unchecks Ignore. Refuse unavailable destinations and edits to linked rows. `editNew` accepts name or linkable Kind. `toggle` cannot check Ignore.
+- `uploadWrites` creates a checked New account with `createAccount` and random `newId`, never a Fidelity number. Unchecked new rows and rows refused by `reviewErrors` write nothing.
+- Write changed or new links (Account, ignored state or Fidelity name). `exists` marks a stored number. Ignore writes only `{ id, ignored: true, name }`. Other ignored, skipped or unchecked linked rows in `UploadPlan.file` can refresh only a changed name.
+- Checked rows call `recordBalance` with `by: FIDELITY_FILE` and `confirm: true` to bypass swing confirmation.
+- `useNetWorth().importFidelity(writes)` calls `saveUpload` in `src/lib/fidelitySave.ts` with injected writes (in-memory in demo). Start rows concurrently in review order. Within each row save new Account, link, Holdings and Balance in order, stopping on failure. `saveLinkRow` in `netWorthRows.ts` tries create/update then the other.
+- Name the failed step without undoing other rows. `uploadLabel` and `fidelityAccountLabel` in `fidelityLinks.ts` prefer Account name, then Fidelity name, never the number.
+- Once settled, `savedMessage` uses `UploadOutcome` to count only saved Balances. Distinguish choices-only saves from failures with nothing saved, which show just the error.
 
-### Fidelity links
+## Fidelity links and ignored accounts
 
-- Links are a live list saved on the device (`dataCache` part `fidelityLinks`, cleared at sign-out).
-  Deleting an Account deletes its link after the Account.
-- A Balance from a file reads "Updated Nov 26 · Fidelity file" on the row (`balanceUpdated`) and "Fidelity file" in the history (`recordedBy`).
-  `get_net_worth` reports it as `recordedBy`.
-- `FIDELITY_FILE` is reserved: `agentName` and `scripts/new-agent-key.sh` refuse "Fidelity file" (any case or spacing, `isFidelityFileName`).
-- Issue 03, `src/lib/fidelityLinks.ts` and `src/components/FidelityLinkSection.tsx`: on linked Accounts, even Closed ones, show Fidelity's name and masked number (`accountLink`, `linkLabel`).
-  Confirm removal inline (`removeLinkMessage`).
-- In the review, each Ignored account has Stop ignoring.
-- Both actions delete the `FidelityLink` immediately through `useNetWorth().removeLink(link)` without waiting for Save.
-  On failure, restore the row and show the red error (“remove the Fidelity link for …” or “stop ignoring …”).
-  The Account, Balances and “Fidelity file” labels stay untouched.
-- The next upload plans that number as unlinked, so the Account is offered again.
-  An open review replans from the live links at once, and `initialChoices(plan, context, made)` keeps the choices already made, giving only the returning row its start (a matching name, else New account).
-- Demo link for the made-up brokerage: `mockFidelityLinks` in `src/data/mockNetWorth.ts`.
+- Cache the live list as `fidelityLinks` in `dataCache`. Clear on sign-out. Delete links only after the Account.
+- `balanceUpdated`, `recordedBy` and `get_net_worth` identify imported Balances as “Fidelity file”. Reserve `FIDELITY_FILE` in `agentName` and `scripts/new-agent-key.sh` regardless of case or spacing (`isFidelityFileName`).
+- `src/components/FidelityLinkSection.tsx` shows Fidelity name and masked number even for Closed Accounts (`accountLink` and `linkLabel` in `src/lib/fidelityLinks.ts`). Confirm removal inline with `removeLinkMessage`.
+- Stop ignoring in review and link removal both immediately delete `FidelityLink` through `useNetWorth().removeLink(link)`. On failure restore the row with a red message. Preserve Accounts, Balances and attribution.
+- Offer the unlinked Account again on next upload. An open review replans from live links. `initialChoices(plan, context, made)` preserves other choices and defaults only the returning row.
+- See `mockFidelityLinks` in `src/data/mockNetWorth.ts`.
 
-## Holdings
+## Holdings writes and cleanup
 
-- Each checked row writes that day's `NetWorthHoldings` before its Balance (issue 04, tested rules in `src/lib/holdings.ts`).
-  `uploadWrites` supplies `UploadWrite.holdings`.
-  `saveHoldingsRow` in `netWorthRows.ts` tries create or update, then the other.
-  A failed Holdings write appears in the red message and blocks the Balance.
-- The rule: a record counts only when a Balance with its id exists, `source` is "Fidelity file" and its amount equals the record's `total` in whole cents (`holdingsCount`).
-  Otherwise it's treated as absent everywhere, so a correction, a typed Balance, an agent's `record_balance` or a delete hides it at once.
-- `dropsHoldings(old, next)` and `tidy` in `useHoldings` queue deletion on the record’s row when the Balance changes, so it cannot overtake a later import for that day.
-  Deletion runs only after the Balance saves.
-  The list’s `write` uses `quiet: true` so a failed cleanup or unsaved Balance produces no cleanup message.
-- The Account sheet shows “Holdings · Nov 26” for the newest counting record (`holdingsSection`/`latestHoldings`) and omits the section without Holdings.
-  “Balance updated since” marks a newer Balance.
-  `holdingLines` sorts largest value first, while `reviewHoldings` keeps file order.
-  Both use `holdingLine` and `HoldingLine` in the list rendered by `src/components/HoldingsList.tsx` for name, symbol, quantity (“N shares” via `quantityText`), value and share of the Account.
-  Show total gain or loss only for a known positive cost basis.
-- Balance history: an entry with Holdings reads "Fidelity file · Holdings" and opens with that day's list and "Changing this balance’s amount or day, or deleting it, removes its Holdings." (`correctionWarning`).
-  Typing a Balance (or moving one) onto such a day says "This replaces the Nov 26 balance of $X from the Fidelity file and removes its Holdings." (`replacesText`).
-- `loadHoldings` queries the index per Account when the sheet opens or deletion is confirmed, not on page load.
-  `src/lib/useHoldings.ts` handles loading, device copies, saves, cleanup and deletion for `useNetWorth`.
-  `newestHoldings` keeps each Account’s newest counting set available immediately and offline (`dataCache` part `netWorthHoldings`, cleared at sign-out).
-- Deletion confirmation loads the Account’s records and counts qualifying days in `deleteAccountMessage(account, balances, holdings)` (“Brokerage, its 12 balances and 1 day of Holdings will be deleted…”).
-  While loading or on failure (`holdings` null), it says “and any Holdings kept with them” without a count.
-  Deletion lists records afresh and removes them after the Account.
-- Hide amounts turns quantities, values and gains into dots (names, symbols and shares stay).
-- Search excludes Holdings.
-- Uploads from before this have no Holdings.
-- For demo examples with and without a newer Balance, see `mockNetWorth().holdings` in `src/data/mockNetWorth.ts`.
+- `uploadWrites` includes `UploadWrite.holdings`. Write `NetWorthHoldings` before that day's Balance. `saveHoldingsRow` in `netWorthRows.ts` tries create/update then the other. Failure blocks the Balance and shows an error.
+- `holdingsCount` in `src/lib/holdings.ts` requires a Balance with the same ID, “Fidelity file” source and equal total in whole cents. A correction, typed replacement, `record_balance` or deletion invalidates the record immediately.
+- `dropsHoldings` and `tidy` in `useHoldings` queue deletion on the same row after Balance save so it cannot overtake a later import. `quiet: true` suppresses cleanup errors.
+
+## Holdings display, loading and deletion
+
+- The Account sheet shows the newest qualifying set (`holdingsSection` and `latestHoldings`) or omits the section. Mark newer Balances “Balance updated since”.
+- `holdingLines` sorts by descending value. `reviewHoldings` keeps file order. Both use `holdingLine` and `HoldingLine` in `src/components/HoldingsList.tsx` for name, symbol, quantity (`quantityText`), value and Account share. Show gain or loss only for known positive cost basis.
+- Label qualifying history rows “Fidelity file · Holdings” and open that day's list. Warn before changing date or amount, deleting or replacing those Balances (`correctionWarning` and `replacesText`).
+- `loadHoldings` in `src/lib/useNetWorth.ts` delegates to `load` in `src/lib/useHoldings.ts`. Query the Account index on sheet open or deletion confirmation. `newestHoldings` caches each Account's latest qualifying set immediately and offline (`netWorthHoldings`, cleared at sign-out).
+- `deleteAccountMessage` counts qualifying days. Use “and any Holdings kept with them” while loading or on failure (`holdings` null). Relist before deletion. Remove records after deleting the Account.
+- Hide amounts masks quantities, values and gains. Keep names, symbols and shares. Search excludes Holdings. Earlier uploads have none.
+- `mockNetWorth().holdings` in `src/data/mockNetWorth.ts` covers cases with and without a newer Balance.

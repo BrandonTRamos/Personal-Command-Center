@@ -1,50 +1,59 @@
 # Deploy and operations
 
-Production's address, the notes-only `[skip-cd]` merge, checking a build and the npm 10 rule are in `AGENTS.md` (Deploy).
+## Production deployment and outputs
 
-- Production outputs (MCP URL, agent keys table): `npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --format json --out-dir /tmp/prod-outputs`.
-  - `amplify_outputs.json` is gitignored; without it the app runs in demo mode.
-- Functions' Node.js version: every Lambda function under the backend runs on Node.js 24, set in one place, `BACKEND_NODE_VERSION` in `amplify/runtime/runtime.ts`.
-  - `raiseNodeVersion(backend.stack)` in `amplify/backend.ts` raises any function on an older Node.js to it when the backend is built: ours, Amplify's own (its branch linker, which Amplify fixes on Node.js 22) and the CDK's, in nested stacks too; a function on that version or newer, or on Python, is left alone, and only the runtime changes (tested in `amplify/runtime/runtime.test.ts`).
-  - The next upgrade is that one number.
-  - The build itself stays on Node.js 22 (see Dependencies in `AGENTS.md`).
-- Checking functions' runtimes before merging: `npx tsx scripts/lambda-runtimes-check.ts` builds (synthesizes) the backend locally as production's `main` branch into a temp folder outside the repo (no deploy, no AWS credentials, about a minute), lists every Lambda function's identity and runtime, and fails naming any on a Node.js older than `BACKEND_NODE_VERSION`;
-  - `--compare <before> <after>` lists every difference between two builds' templates (how to build `main` and a branch for that is at the top of the script; build both from the same folder, or every function's code hash differs too).
-  - Rules in `amplify/runtime/templates.ts` (tested); the script itself is type-checked with the backend (`amplify/tsconfig.json` includes it).
-  - Run it for the next Node.js upgrade, or any change that could affect functions' runtimes (a new function, an Amplify or CDK upgrade), and put its output in the PR.
-- `amplify/runtime/publicErrors.ts` keeps private URLs and records out of errors.
-  - Outlook fetch failures expose only an approved error category or `network error`.
-  - Agent key creation and decision write failures use fixed messages and causes.
-  - The key creation log includes only an approved failure category or `unknown error` after the operation label.
-- Secrets (Amplify console > Hosting > Secrets; never ask the user to paste them in chat): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `VAPID_PRIVATE_KEY`, `OUTLOOK_ICS_URL` (optional), `APPLE_PUSH_KEY` (optional: `.p8` PEM or base64-encoded `.p8`), `APPLE_PUSH_KEY_ID` (optional: 10-char APNs key ID), `APPLE_PUSH_TEAM_ID` (optional: 10-char Apple team ID).
-  - The sandbox has the Google ones only.
-  - Function secrets are read at run time, so a new or changed value needs no deploy, and an unset one leaves Amplify's placeholder text in the variable (no deploy error).
-- Type-checking functions (`npx tsc --noEmit -p amplify/tsconfig.json`) needs `.amplify/generated/env/<function>.ts` (gitignored).
-  - `npx tsx scripts/lambda-runtimes-check.ts` writes them as a by-product, in a few seconds and with no AWS access, which is how `npm run check` gets them (it runs that check before `backend-types`); `npx ampx sandbox` writes them too.
-  - A copy of another function's file works as a stand-in.
-- Pull request checks (`.github/workflows/ci.yml`, Linux, Node.js 22 as Amplify's build).
-  - The jobs `Code` (`npm run check except tests`), `Tests` (`npm test`) and `Browser` (`npm run check:browser` in Chromium) run side by side. `Checks`, the one the ruleset requires, passes only when all three did.
-  - `.github/actions/packages` sets up Node.js and the packages for every Linux job. It restores the `node_modules` that a build of `main` saved for the same lockfile and dependencies (editing a script we run ourselves in `package.json` keeps it), else runs `npm ci` and fails if that changed the lockfile.
-  - A signed iPhone build always runs `npm ci` itself, and saves the folder when there is none for that lockfile.
-  - A failed browser check uploads its screenshots, demo data only, as `browser-failures`, kept for 3 days. Nothing is retried.
-  - See `testing.md` for those commands, and for formatting, lint (import rules included), color tokens and the documentation and changelog rules.
-  - It checks out all history (`fetch-depth: 0`), because the changelog rule needs the merge base with `main`.
-  - No secrets, no AWS access and no path filter.
-  - The ruleset "main only through pull requests" requires `Checks` to pass, so a pull request can't merge red; renaming the job means changing the ruleset's required check too.
-  - It runs on notes-only pull requests as well: a required check that never ran would block the merge.
-- For a branch started before the one-time reformat, fetch and merge the reformat commit’s parent first (use the hash in `.git-blame-ignore-revs` on `origin/main` followed by `^`).
-  - This brings in the formatter.
-  - Run `npm ci`, then `npm run format` and commit the formatting alone.
-  - Finally merge `origin/main` and resolve any remaining conflicts.
-- Hosting: rewrite `/<*>` → `/index.html` (200); `Cache-Control: no-cache` on `sw.js`, `index.html` and `deployed-commit.txt`.
-- Security rollout and maintenance: `docs/security.md` covers MFA, logout/offline cleanup, key rotation/quotas, hosting CSP compatibility and remaining upstream dependency advisories.
-  - Read it before changing those boundaries.
-- Amplify connects to GitHub through the Amplify GitHub App (migrated from a personal access token on Oct 23, 2026), so the connection doesn't expire.
-- The repo went public on 2026-12-05; its final settings are recorded in the comments of `.scratch/iphone-app/issues/02-make-the-repo-public.md`.
-- Cost tracking: every backend resource is tagged `project: command-center` (`Tags.of(backend.stack)` in `amplify/backend.ts`); the Amplify Hosting app gets the same tag by hand; the Amplify console has no tags screen, so use CloudShell: `aws amplify tag-resource --region us-east-1 --resource-arn arn:aws:amplify:us-east-1:481556163450:apps/d2bie18ezxg8tg --tags project=command-center` (or Tag Editor).
-  - Activate `project` under Billing > Cost allocation tags, then group or filter by it in Cost Explorer.
-- New function checklist: `defineFunction` with no `runtime` (the Node.js version comes from `amplify/runtime/runtime.ts`) and `resourceGroupName: 'data'` if it touches the data schema, add it to `defineBackend`, run the functions' runtimes check so its env file exists for the type check (above), and update `docs/architecture-parts.js` and `docs/architecture.svg`.
-  - Add the schema's `allow.resource(...)` for functions that call the data API.
-  - The decision Lambda is an exception.
-  - It resolves two authenticated operations directly against the Decision table with only GetItem and UpdateItem in `amplify/backend.ts`.
-  - Keep it outside the schema-wide grant.
+- Amplify app `d2bie18ezxg8tg` serves `main` in `us-east-1` at https://main.d2bie18ezxg8tg.amplifyapp.com.
+- A push to main runs `amplify.yml`. After `npm ci`, `npm test` gates `ampx pipeline-deploy` and `npm run build`. The build writes the commit and index.html SHA-256 to `dist/deployed-commit.txt` for iPhone release verification.
+- For notes-only merges follow Deploy in `AGENTS.md`. Amplify needs `[skip-cd]` at the very end of the final commit message. PR titles and earlier commits have no effect.
+- Check `aws amplify list-jobs --app-id d2bie18ezxg8tg --branch-name main --region us-east-1 --max-items 3 --query "jobSummaries[].[jobId,commitId,status]"`. Allow 5–20 minutes, longer for table changes. Existing web clients update on Refresh.
+- Get production configuration including MCP URL and agent keys table with `npx ampx generate outputs --app-id d2bie18ezxg8tg --branch main --format json --out-dir /tmp/prod-outputs`. Keep `amplify_outputs.json` untracked. Its absence selects demo mode.
+
+## Dependencies and lockfile
+
+- Amplify builds with Node 22 and npm 10. An npm 11 lockfile breaks its `npm ci`.
+- Add packages with `npx -y npm@10 install <pkg> --package-lock-only`. Run `npx -y npm@10 ci` and `npx -y npm@10 ci --dry-run`. Verify the `package-lock.json` diff only adds entries.
+- For normal worktree setup use `npm run packages`. See `testing.md` for sharing and caches.
+
+## Function runtimes and type checks
+
+- `BACKEND_NODE_VERSION` in `amplify/runtime/runtime.ts` sets the Node 24 floor. `raiseNodeVersion(backend.stack)` in `amplify/backend.ts` changes only older Node runtimes, including Amplify's Node 22 branch linker, CDK functions and nested stacks. Leave newer versions and other languages alone.
+- `npx tsx scripts/lambda-runtimes-check.ts` synthesizes as production main outside the repo without AWS access. It lists function identities and runtimes and fails on older Node. Run and include output in the PR for runtime changes, new functions or Amplify/CDK upgrades. See `amplify/runtime/runtime.test.ts`.
+- Compare templates with `--compare <before> <after>`. Follow the script header to build both from the same folder to avoid spurious code hashes. See `amplify/runtime/templates.ts`.
+- Synthesis also writes ignored `.amplify/generated/env/<function>.ts` for `npx tsc --noEmit -p amplify/tsconfig.json`. `npm run check backend-types` runs the prerequisite. A sandbox produces these too.
+
+## New function checklist
+
+- Use `defineFunction` without a runtime. Set `resourceGroupName: 'data'` for schema users. Add to `defineBackend` and run the runtime check above before type checking.
+- Grant data API access with `allow.resource(...)`. Keep the decision Lambda outside the schema-wide grant. Its two authenticated operations use only GetItem and UpdateItem on the Decision table in `amplify/backend.ts`.
+- Update `docs/architecture-parts.js` and `docs/architecture.svg`. Follow `AGENTS.md` for feature paths and cost disclosure.
+
+## Secrets and error redaction
+
+- Amplify console → Hosting → Secrets. Never ask for secrets in chat. Required names are `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` and `VAPID_PRIVATE_KEY`.
+- Optional names are `OUTLOOK_ICS_URL`, `APPLE_PUSH_KEY` (PEM or base64 .p8), `APPLE_PUSH_KEY_ID` and `APPLE_PUSH_TEAM_ID` (10 characters each). The sandbox has only Google secrets.
+- Functions read secrets at runtime. Changes require no deploy. Unset values can be placeholder text without deployment failure.
+- `amplify/runtime/publicErrors.ts` excludes private URLs and records. Outlook errors expose an approved category or network error. Key creation and decision write failures use fixed messages and causes. Key creation logs only the operation plus approved category or unknown error.
+
+## Pull request checks and CI
+
+- `.github/workflows/ci.yml` uses Linux and Node 22. Code (`npm run check except tests`), Tests (`npm test`) and Browser (`npm run check:browser` in Chromium) run side by side. Required `Checks` passes only if all three do. Keep the name aligned with the main ruleset.
+- Run even on notes-only PRs. No path filter, secrets or AWS access. Code checks out all history for the changelog merge base. See `testing.md` for local commands and failure logs.
+- `.github/actions/packages` restores main's `node_modules` for unchanged dependencies and lockfile, including script-only edits to `package.json`. Otherwise run `npm ci` and reject lockfile changes. Signed iPhone builds always install and can seed a missing cache.
+- Browser failures upload demo screenshots as `browser-failures` for three days. No retries.
+
+## Branches predating the one-time reformat
+
+- Merge the formatter commit's parent first (hash in `.git-blame-ignore-revs` on `origin/main` plus `^`). This brings in the formatter.
+- Run `npm ci` and `npm run format`. Commit formatting alone before merging `origin/main` and resolving remaining conflicts.
+
+## Hosting and security
+
+- Rewrite `/<*>` to `/index.html` with 200. Use `Cache-Control: no-cache` for `sw.js`, `index.html` and `deployed-commit.txt`.
+- Read `docs/security.md` before changing Cognito MFA, token lifetimes, logout/offline cleanup, key rotation, quotas or CSP. It also tracks dependency advisories.
+- Amplify uses the GitHub App connection (since 2026-10-23). Public repo settings since 2026-12-05 are recorded in `.scratch/iphone-app/issues/02-make-the-repo-public.md`.
+
+## Cost tags
+
+- `Tags.of(backend.stack)` in `amplify/backend.ts` applies `project: command-center` to backend resources. Tag Hosting manually via Tag Editor or CloudShell. Amplify's console has no tags screen.
+- For Hosting use `aws amplify tag-resource --region us-east-1 --resource-arn arn:aws:amplify:us-east-1:481556163450:apps/d2bie18ezxg8tg --tags project=command-center`.
+- Activate `project` under Billing → Cost allocation tags, then group or filter in Cost Explorer.
