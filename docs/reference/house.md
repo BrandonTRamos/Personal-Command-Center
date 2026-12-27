@@ -1,131 +1,96 @@
-# House / home maintenance
+# House
 
-See [maintenance Jobs](house-jobs.md) for the agenda, filters, import, recurrence, status, postponement, agent tools and Job settings.
-See [House MCP](../house-mcp.md) for the agent fields.
+See [maintenance Jobs](house-jobs.md) for agenda, scheduling, import, recurrence, status and postponement. [House MCP](../house-mcp.md) defines agent fields. Preserve version checks when updating an occurrence from any screen or tool.
 
 ## Home facts
 
-- See `homeFactGroups` for alphabetical groups and `src/components/HomeFactSheet.tsx` for fields and area suggestions.
-  Show agent attribution.
-  Confirm removal (`ConfirmDeleteSheet`).
-- Rules in `src/lib/homeFacts.ts` (pure, shared with the agent tools): label (max 200), value (max 1000) and area (max 200) required; an area that differs from a Job area (or another fact's area) only by case takes that spelling (`matchArea`; a new area is fine); a second fact with the same label and area, ignoring case, is refused with the existing fact's id (`checkHomeFact`).
-- A Job's details (phone sheet and desktop drawer) list the facts for its area under "Home facts", nothing when there are none (`factsForArea`).
-- `useHomeFacts` (`src/lib/useHomeFacts.ts`) runs once in `App.tsx` and is passed to House, the desktop layout and the job sheet opened from Today/Tasks: a live list saved on the device (`dataCache` part `homeFacts`), changes shown at once and undone with the red message if saving fails (`useOptimisticList`).
-- Demo facts: `mockHomeFacts`.
-- Not in search.
-- Kept until removed.
-- [Home profile](../house-mcp.md#home-profile) covers `get_home_profile` and `save_home_fact`, each separately scoped.
-  See `readHomeProfile` and `saveHomeFact` in `amplify/functions/mcp/homeProfile.ts` (MCP `Store.homeFacts`).
-  Agent adds set source.
-  Partial edits preserve attribution.
-- Unknown arguments and ids are refused; a duplicate names the existing id ("… (id X). Use save_home_fact with id X to change it.").
-- `get_home_profile` also returns `vendors` (see Vendors).
+- `src/components/HomeFactSheet.tsx` handles fields and areas. Show agent attribution, confirm removal (`ConfirmDeleteSheet`) and group alphabetically via `homeFactGroups`.
+- `src/lib/homeFacts.ts` requires label (max 200), value (1000) and area (200). `matchArea` reuses existing Job or fact spelling ignoring case. Allow new areas. `checkHomeFact` rejects duplicate label plus area ignoring case and returns the existing ID.
+- Job details list matching `factsForArea` under Home facts. Hide the section if none.
+- `useHomeFacts` in `src/lib/useHomeFacts.ts` runs once in `App.tsx` for House, desktop and Job details opened from Today or Tasks. Cache the live list as `homeFacts` in `dataCache`. `useOptimisticList` rolls back on failure with a red message.
+- Use `mockHomeFacts` in demo. Exclude from search and retain until removed.
+- [Home profile](../house-mcp.md#home-profile) covers separately scoped `get_home_profile` and `save_home_fact`. See `readHomeProfile` and `saveHomeFact` in `amplify/functions/mcp/homeProfile.ts` (`Store.homeFacts`).
+- Agent adds set source. Partial edits preserve attribution. Reject unknown arguments and IDs. Duplicates name the existing ID for editing. The profile includes Vendors.
 
 ## Vendors
 
-- Vendors (Home view, under the facts): the companies and people Brandon hires, by name (`sortVendors`), each row the name, what they do, notes (3 lines) and "Added by <agent>", with call and email icons beside it (`phoneHref`: digits and a leading +, an extension as `,<ext>`; `emailHref`).
-- See `src/components/VendorSheet.tsx` for fields.
-  Confirm removal (`ConfirmDeleteSheet`).
-- Rules in `src/lib/vendors.ts` (pure, shared with `save_vendor`; `checkVendor`): name required (max 200), phone (max 40, a phone number: digits and the usual punctuation, an optional extension), email (max 254, `name@example.com` shape), services (max 500) and notes (max 5000) optional, empty ones left out; a second Vendor with the same name ignoring case is refused with the existing Vendor's id.
-- `useVendors` (`src/lib/useVendors.ts`) runs once in `App.tsx` and is passed to House (phone and desktop): a live list saved on the device (`dataCache` part `vendors`), changes shown at once and undone with the red message if saving fails; an edit writes cleared fields as null.
-- Demo Vendors: `mockVendors`.
-- Not in search.
-- Kept until removed.
-- Each Vendor lists the Jobs that use it as buttons under its row ("Usual vendor for"; tapping one opens that Job's details; `jobsUsingVendor`, archived Jobs included and marked).
+- Under facts in Home, list by name (`sortVendors`). Include services, up to three lines of notes, “Added by” attribution and call/email icons. `phoneHref` retains digits, leading + and extension as comma plus digits. See `emailHref` for mail.
+- `src/components/VendorSheet.tsx` owns the form. Confirm deletion via `ConfirmDeleteSheet`.
+- `checkVendor` in `src/lib/vendors.ts` requires a unique name ignoring case (200 characters). Duplicate errors include the existing ID.
+- Optional fields are phone (40, digits and standard punctuation, optional extension), email (254, `name@example.com`), services (500) and notes (5000). Omit empty values on creation. Write cleared fields as null on edit.
+- `useVendors` in `src/lib/useVendors.ts` runs once in `App.tsx` for both layouts. Cache live `vendors` on device, update immediately and roll back failures with a red message.
+- `jobsUsingVendor` lists linked Jobs as buttons under Usual vendor for. Include and mark archived Jobs. Open details on tap.
+- Use `mockVendors` in demo. Exclude from search and retain until removed.
 
-## Usual Vendor
+## Usual Vendor and removal
 
-- Usual Vendor (`Task.usualVendorId`, on a Job's open occurrence; one per Job): picked in the job sheet's form ("Usual vendor" select: None and the Vendors by name; saved with Save schedule or Mark done; sent as `usualVendorId` on `MaintenancePatch` only when the pick changes, so a list still loading never clears it, null = none) or set by `setUsualVendor(store, jobOrOccurrenceId, vendorId | null)` (`maintenanceStore.ts`, version-checked, for agent tools).
-- Both refuse an archived Job until it's restored.
-- `maintenanceSuccessor` copies it to the next occurrence (with or without a repeat rule); completed occurrences keep theirs.
-- The details (phone sheet and desktop drawer) show it under "Usual vendor" with what they do and tap-to-call / tap-to-email pills (`usualVendorOf(group, vendors)`: a link to a Vendor no longer in the list shows as none).
-- Removing a Vendor: the confirmation says how many Jobs use it (`vendorRemovalMessage`), then `api.maintenance.removeVendor(id, vendors.remove)` runs `removeVendor` (`maintenanceStore.ts`): deletes the Vendor, and only once that succeeded `clearVendorLinks` clears every `VENDOR_LINKS` field (`usualVendorId`, `bookingVendorId`; a booking keeps its state) naming it on open occurrences, archived ones too, version-checked with a re-read when a row changed, one failed row not stopping the rest (`{ cleared, failed }`; failures show the red message).
-- See [Vendors](../house-mcp.md#vendors) for agent fields.
-  Existing `get_house` keys see `usualVendor` through `usualVendorOf`.
-  A removed Vendor resolves to null even if the raw ID remains.
-- `save_vendor` has its own permission (`saveVendor` in `amplify/functions/mcp/homeProfile.ts`, MCP `Store.vendors`).
-  Use `checkVendor` and `removeVendor`.
-  Agent adds set source.
-  Partial edits preserve attribution.
-  Empty strings or null clear optional fields.
-  Removal must be the only action.
-- `usual_for` / `clear_usual_for` (job ids or any of their occurrence ids) set or clear it as those Jobs' usual Vendor in the same call through `setUsualVendor`; every listed Job is checked first (an unknown, archived or pending Job is refused and named, nothing written), and clearing skips a Job using a different Vendor.
-- Duplicate names return the existing id.
-  For Vendors and linked Jobs see `vendorView` and `readHomeProfile` in the same module.
+- Store one `Task.usualVendorId` on the open occurrence. Offer None or Vendors by name. Save schedule and Mark done send `usualVendorId` on `MaintenancePatch` only if changed so loading cannot clear it. Null means none.
+- Agent tools use version-checked `setUsualVendor` in `maintenanceStore.ts` with Job or occurrence ID. Both paths reject archived Jobs. `maintenanceSuccessor` inherits the Vendor even for undated successors. Completed entries keep theirs.
+- `usualVendorOf` resolves missing links as none. Otherwise show services, call and email pills in the sheet or drawer.
+- Confirm with the Job count from `vendorRemovalMessage`. `api.maintenance.removeVendor` calls `removeVendor` in `maintenanceStore.ts`. Delete the Vendor before `clearVendorLinks`.
+- Clear matching `VENDOR_LINKS` (`usualVendorId` and `bookingVendorId`) only on open occurrences including archived ones. Preserve booking state. Version-check and reread changed rows. Continue after failed rows, report cleared/failed counts and show errors in red.
+
+## Vendor tools and permissions
+
+- [Vendor fields](../house-mcp.md#vendors) apply to `get_house`, which exposes `usualVendor` for existing keys. Removed Vendors resolve to null even with a lingering ID.
+- `save_vendor` requires its own scope. `saveVendor` in `amplify/functions/mcp/homeProfile.ts` uses `Store.vendors`, `checkVendor` and `removeVendor`. Adds set source. Partial edits preserve it. Clear optional fields with empty string or null. Removal must be the only action.
+- `usual_for` and `clear_usual_for` accept Job or occurrence IDs. Use `setUsualVendor` in the same call. Before writing, reject and name any unknown, archived or pending Job. Clearing skips Jobs using a different Vendor.
+- Return existing ID on duplicate. See `vendorView` and `readHomeProfile` for linked Jobs.
 
 ## Service details
 
-- Service details (on a completed occurrence; rules in `src/lib/serviceDetails.ts`, pure, for the agent tools to reuse): who did it (`serviceBy`, the name as text at the time, unset = Brandon, plus `serviceVendorId` when a Vendor was picked; removing the Vendor never changes it), cost (`serviceCost`, dollars 0 to 1,000,000 with at most 2 decimal places, `checkServiceCost`/`parseServiceCost`) and visit notes (`serviceNotes`, max 5000), separate from the Job's notes.
-- `checkServiceDetails(details, vendors)` turns a `ServiceDetails` change (`who`: `{ vendorId }`, `{ name }` or null for Brandon; `cost`; `notes`; left out = unchanged, null = clear) into those fields, refusing an unknown Vendor, an empty or over-200 name, a bad cost or long notes with a plain message.
-- `ServiceDetailsFields` feeds `api.maintenance.complete`.
-  Validate before completion and write details with `done` in one version-checked write (`completeMaintenance` in `src/lib/maintenanceStore.ts`).
-- Who did it left out (a swipe on Today, `house_action`) takes `defaultServiceWho(task, vendors)`: the usual Vendor when the Job is Pro (`maintenanceWhoChoice`, so mixed labels aren't), else Brandon; a Booked occurrence's booking Vendor comes first.
-- The form starts on that default and follows the DIY / Pro and Usual vendor picks above it until changed (`serviceForm`/`serviceFormDetails`).
-- `maintenanceActions` takes a `vendors` getter for this (`useTasks(vendors)`; App passes `useVendors`' list).
-- Later: `recordMaintenanceService(store, id, details, vendors)` (`api.maintenance.recordService`) on any completed entry, including an initial last-done entry and one on an archived Job, changes only the given fields, version-checked; it refuses an open occurrence, and never touches the open occurrence or its due date.
-- Only Service details are editable on completed entries.
-  See `serviceSummary` for History and the details sheet.
-- `maintenanceSuccessor` and the last-done snapshot start with none (the snapshot also with no booking or waiting).
-- Undo leaves them on the reopened row (only completed entries show them), so completing again keeps them unless changed.
-- See [Service details](../house-mcp.md#service-details) and `SERVICE_FIELDS` in `amplify/functions/mcp/house.ts`.
-  Existing `house_action` keys can supply details only on complete.
-  Apply `checkServiceDetails` and `defaultServiceWho` with the Vendor list.
-  Null clears.
-- `record_house_service` (its own key permission; `id` of a completed entry, archived Jobs and last-done entries included, plus at least one of those fields) runs `recordMaintenanceService`, refusing an open occurrence or an unknown id, and returns `{ job, entry }`.
-- `historyEntry` adds the service view alongside raw fields.
-  Unset performer reads as "user".
+- `src/lib/serviceDetails.ts` handles completed occurrences only. Store `serviceBy` as the name at service time (unset means Brandon) and `serviceVendorId` when chosen. Vendor deletion preserves history.
+- `serviceCost` is 0–1,000,000 dollars with up to two decimals (`checkServiceCost` and `parseServiceCost`). `serviceNotes` allows 5000 characters separate from Job notes.
+- `checkServiceDetails` converts `ServiceDetails` (who as vendorId, name or null for Brandon, plus cost and notes). Omission preserves, null clears. Reject unknown Vendors, empty or over-200 names, invalid costs and long notes.
+- `ServiceDetailsFields` feeds `api.maintenance.complete`. Validate before completion and save with `done` in one version-checked write (`completeMaintenance` in `src/lib/maintenanceStore.ts`).
+- `defaultServiceWho` also applies to swipes and `house_action`. Prefer the Booked Vendor, then usual Vendor for Pro, else Brandon. Mixed labels do not qualify (`maintenanceWhoChoice`).
+- `serviceForm` and `serviceFormDetails` follow DIY/Pro and usual Vendor until manually changed. `maintenanceActions` receives a Vendors getter via `useTasks(vendors)` and App's `useVendors`.
+- `recordMaintenanceService` (`api.maintenance.recordService`) version-checks partial edits even on archived Jobs and initial last-done entries. Refuse open occurrences. Never change the open row or its due date. Only Service details are editable on completed rows.
+- `serviceSummary` renders history and details. `maintenanceSuccessor` and last-done snapshots start without details. Snapshots also lack booking and waiting. Undo retains details on the reopened row, hidden until completed again.
+
+## Service details in MCP
+
+- See [Service details](../house-mcp.md#service-details) and `SERVICE_FIELDS` in `amplify/functions/mcp/house.ts`. Existing `house_action` keys may supply details only at completion.
+- Use `checkServiceDetails` and `defaultServiceWho` with Vendors. Null clears. `historyEntry` includes the service view and raw fields. An unset performer reads “user”.
+- `record_house_service` needs its own permission, completed entry ID and at least one field. Allow archived Jobs and last-done entries. `recordMaintenanceService` rejects open or unknown IDs. Return job and entry.
 
 ## Booking
 
-- Booking (docs/adr/0001: no appointment field; the appointment is the due date and time).
-- Rules in `src/lib/booking.ts` (pure, for the agent tools to reuse): `bookingPatch(task, change, { today, now, by, vendors })` turns a `BookingChange` (`to_book` with optional `booker`/`vendorId`; `booked` with `date` today or later, `time` "HH:MM", optional `booker`/`vendorId`; `clear`) into fields.
-- A Vendor left out keeps the booked one, else the usual one (null = none; an unknown id is refused); a Booker left out is the agent when `by` (the agent's name) is given, and for an app change keeps the current one, else Brandon.
-- Every change stamps `bookingAt` and sets `bookingBy` to `by`, so an app change clears it (like Orders' `statusBy`).
-- To book leaves the due date alone.
-- Booked sets `due` and `dueTime` to the appointment, clears any reminder and the Waiting on fields, and clears `sortOrder` when the day changes, so the Job isn't overdue while booked and shows on Today that day with its time.
-- Clear removes the booking fields and the due time (`UNBOOKED`), keeping the date.
-- `bookMaintenance(store, jobOrOccurrenceId, change, today, { by, vendors, now })` (`maintenanceStore.ts`, `api.maintenance.book`) writes it to the open occurrence, version-checked; refused on an archived Job or one waiting on a retry.
-- Any other change to a Booked occurrence's date or time clears the booking and the time (`UNBOOKED`): [Postpone](house-jobs.md#status-and-postponement), a new Next due in the job sheet (`saveMaintenance`) and Next day / the Later button (`movedFields` in `reschedule`, `useTasks`).
-- Postpone, Save schedule or Mark done with a new date, Next day and Later on a Booked Job ask first (`rebookWarning` in a "Clear the booking?" sheet; Postpone's Pick a date stays open until it's answered; App wraps `reschedule` as `moveTask` for Today, Tasks and desktop).
-- Completing a Booked occurrence ends the booking: the completed row keeps its fields (an Undo gets the booking back) and `maintenanceSuccessor` starts the next one with none (`NO_BOOKING`, plus no due time or reminder after a Booked one, both branches); who did it defaults to the booked Vendor (`defaultServiceWho`).
-- See `src/components/MaintenanceBooking.tsx` for controls on the current open, non-archived Occurrence and `agendaRow` in `src/lib/houseView.ts` for labels.
-  Distinguish agent arrangements and show appointment time.
-- Demo: `applyBookings` in `maintenanceStore.ts` applies `mockBookings` after import, skipping completed, already booked or refused rows.
-- `book_house` has its own permission.
-  See `bookHouse` in `amplify/functions/mcp/house.ts` for state-specific fields.
-  Reject unrelated fields, unknown Vendors, archived and pending Jobs.
-  Follow-up requires a waiting name.
-- `book_house` passes the agent’s name as `by` to `bookMaintenance`, defaulting Booker to the agent and setting `bookingBy`/`bookingAt`.
-  Only `to_book` accepts `BookingOptions.waiting`.
-  It merges `checkWaiting` with `bookingPatch` in one version-checked write.
-- Mark To book only after Brandon has said yes (see the `book_house` description in `amplify/functions/mcp/server.ts`).
-- Existing `get_house` keys see open booking and waiting only (`bookingView`, `waitingView`, `isBooked`, `isToBook` in the MCP flow).
-- For agent Booked pushes see `bookingNote` in `notify/plan.ts`.
-  Omit missing Vendor and include the year only outside the app's year.
-- Only open, non-archived maintenance occurrences that are Booked (`isBooked`) with `bookingBy` set (an agent's change; an app change clears it) and `bookingAt` in the last hour (`BOOKING_WINDOW`), once per booking change (log key `booked:<occurrence id>:<bookingAt>`, so a rebooking pushes again); tag `booked:<Job id>`, so a newer booking replaces the old notification.
-- To book, waiting, Postpone and Clear send nothing.
-- Vendor names come from the `Vendor` table (the notify function reads it through the schema-wide grant).
-- Tapping opens `/?house=<Job id>`: House with that Job's details (phone sheet or desktop drawer) once it's loaded, cold launch or app open (`targetFromUrl`/`targetIn` in `src/lib/openFromNotification.ts`, `houseJobId` in `App.tsx`, `openJobId`/`onOpened` on `House`, `maintenanceOpenTarget` in `maintenance.ts`; any other navigation forgets it).
-- Setting: Bookings (`NotificationSettings.bookingsEnabled`, null = on).
+- The appointment is the due date and time (ADR 0001). `bookingPatch` in `src/lib/booking.ts` maps `BookingChange` using today, now, by and Vendors.
+- `to_book` preserves the date. `booked` requires today or later and HH:MM. Both accept optional booker and vendorId. `clear` removes booking fields and time (`UNBOOKED`), retaining date.
+- Omitted Vendor keeps booked then usual Vendor. Null means none. Reject unknown IDs. Omitted Booker defaults to agent for agent changes, otherwise current Booker or Brandon.
+- Every change stamps `bookingAt` and sets `bookingBy` from agent name, cleared by app changes. Booked sets `due` and `dueTime`, clears reminders and waiting, and clears `sortOrder` on day change. Show it on Today on the appointment day.
+- `bookMaintenance` in `maintenanceStore.ts` (`api.maintenance.book`) version-checks the open occurrence by Job or occurrence ID. Reject archived and pending Jobs.
+- Other date or time changes clear booking and time via `UNBOOKED`. Confirm with `rebookWarning` before [Postpone](house-jobs.md#status-and-postponement), Save schedule or Mark done with a new date, Next day or Later. Keep Pick a date open pending confirmation.
+- See `saveMaintenance` and `movedFields` in `reschedule` in `useTasks`. App wraps rescheduling as `moveTask`.
+- Completion retains booking on the completed row for Undo. `defaultServiceWho` prefers booked Vendor. Both `maintenanceSuccessor` paths use `NO_BOOKING` and remove due time and reminder after booking.
+- `src/components/MaintenanceBooking.tsx` controls open non-archived Jobs. `agendaRow` in `src/lib/houseView.ts` distinguishes agent arrangements and shows time.
+- Demo `applyBookings` in `maintenanceStore.ts` applies `mockBookings` after import, skipping completed, booked and refused entries.
+
+## Booking in MCP and book_house
+
+- Mark To book only with Brandon's agreement (tool description in `amplify/functions/mcp/server.ts`).
+- `book_house` requires its own permission. `bookHouse` in `amplify/functions/mcp/house.ts` checks state-specific fields and rejects unrelated fields, unknown Vendors and archived or pending Jobs.
+- Pass agent name as `by` to `bookMaintenance` for Booker default, `bookingBy` and `bookingAt`. Only `to_book` accepts `BookingOptions.waiting`. Require a name for follow-up. Combine `checkWaiting` with `bookingPatch` in one version-checked write.
+- Existing `get_house` keys see only open booking and waiting (`bookingView`, `waitingView`, `isBooked`, `isToBook`).
+
+## Booking notifications
+
+- `bookingNote` in `notify/plan.ts` covers open, non-archived Booked occurrences with agent `bookingBy` and `bookingAt` in the last hour (`BOOKING_WINDOW`). App changes, To book, waiting, Postpone and Clear send nothing.
+- Log once per `booked:<occurrence id>:<bookingAt>`. Tag `booked:<Job id>` replaces earlier pushes. Omit missing Vendor names. Include the year only outside the current app year. The notify function reads Vendor names through its schema-wide grant.
+- `/?house=<Job id>` opens House details on cold or live taps. `targetFromUrl` and `targetIn` in `src/lib/openFromNotification.ts` set `houseJobId` in `App.tsx`. House uses `openJobId`, `onOpened` and `maintenanceOpenTarget` in `maintenance.ts` once loaded. Other navigation forgets the target.
+- `NotificationSettings.bookingsEnabled` defaults on.
 
 ## Waiting on
 
-- Waiting on (House): a Job uses the ordinary Waiting on state (`waitingSince`/`waitingOn`/`followUp` on its open occurrence; see Waiting on in `tasks.md`).
-- `setMaintenanceWaiting(store, jobOrOccurrenceId, waiting | null, { now })` (`maintenanceStore.ts`, `api.maintenance.wait`) writes `checkWaiting` (`src/lib/waiting.ts`: `waitingFields` as a write, refusing a follow-up day that isn't a real date) to the open occurrence, version-checked: staying in waiting keeps its start, null goes back to open.
-- Refused on an archived Job, one waiting on a retry and a Booked one ("Clear the booking first").
-- Every route goes through it: the job details, and a Job's task row (the desktop stopwatch, which isn't offered on a Booked Job, `canMoveToWaiting`; the Waiting tab's swipe back to open; Today's Later on a waiting Job), via `setWaiting` in `useTasks` (`waitAsJob` in `maintenanceStore.ts`).
-- `book_house` `to_book` with waiting-on and a follow-up day reuses it through `bookMaintenance`'s `waiting` option (one write).
-- See `src/components/MaintenanceWaiting.tsx` and shared `WaitingFields` for open, non-archived current Occurrences.
-  Booked Jobs show status only.
-  Use `waitingLabel` and follow-up in details and rows.
-- A waiting Job behaves like any waiting task: `regularTasks` keeps its open occurrence (even with no due date), so it's off Today and Tasks' Upcoming, on the Waiting tab, back on Today on its follow-up day tagged Follow up with the follow-up push (notify sees open non-archived maintenance rows); it stays in House’s Maintenance view under its due date.
-- Booked ends it (`bookingPatch`); completing keeps it on the completed entry, and `maintenanceSuccessor` starts the next occurrence open in both branches.
+- Use normal `waitingSince`, `waitingOn` and `followUp` on the open occurrence (see `tasks.md`).
+- `setMaintenanceWaiting` in `maintenanceStore.ts` (`api.maintenance.wait`) accepts Job or occurrence ID. `checkWaiting` in `src/lib/waiting.ts` validates follow-up day and writes `waitingFields` with a version check. Preserve start while waiting. Null reopens.
+- Refuse archived, pending and Booked Jobs. Booked Jobs show status only. `src/components/MaintenanceWaiting.tsx` and `WaitingFields` use `waitingLabel` and follow-up in details and rows.
+- Job details call `api.maintenance.wait` directly. For stopwatch, Waiting swipe and Today’s Later, `setWaiting` in `src/lib/useTasks.ts` delegates to the same action via `waitAsJob`. Hide stopwatch on Booked via `canMoveToWaiting`. `book_house` can combine waiting and `to_book` in `bookMaintenance`.
+- `regularTasks` retains even undated waiting Jobs. Keep them on Waiting and under their due date in House. Remove from Upcoming and Today until follow-up, then show Follow up on Today and send a push.
+- Booked ends waiting. Completion retains it for Undo. Both successor paths start open.
 
 ## Demo mode
 
-- `VITE_DEMO=1 npm run dev` forces development-only demo mode without moving backend outputs.
-- Install Playwright Chromium first.
-  Run `node scripts/maintenance-browser-check.mjs` against that server.
-  Expect 10 seasonal Jobs scheduled and 17 to set up.
-  Check the grid across 899px/900px and both themes.
-  On phone keep More selected and Back to More available after a booked push.
+- Start `VITE_DEMO=1 npm run dev` with Playwright Chromium installed. Run `node scripts/maintenance-browser-check.mjs` against that server.
+- Expect 10 seasonal Jobs scheduled and 17 needing dates. Check both themes across 899px/900px and verify More stays selected with Back to More after a booked push.

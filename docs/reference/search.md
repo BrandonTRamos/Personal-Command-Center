@@ -1,29 +1,29 @@
 # Search
 
-`src/components/SearchSheet.tsx`, lazy-loaded; logic in `src/lib/search.ts`, tested
+`src/components/SearchSheet.tsx` lazy-loads global search. `src/lib/search.ts` owns matching. Net worth appears only as a destination. Never index Accounts or amounts.
 
-- Opened from the round search button in phone headers outside the full-screen AWS dialog (`src/components/SearchButton.tsx`: before Add task on Today and Tasks, after the week arrows on Calendar, before New note on Notes and New order on Orders, before Import from Fidelity on Net worth, and alone on More and House; it reads `SearchContext` (`src/lib/searchContext.ts`), which only the phone layout in `AppLayout.tsx` provides, so shared screens show no button on desktop), or from any screen with Search in the desktop rail (with its shortcut);
-  - ⌘K / Ctrl+K anywhere and / outside a text field (`useSearchShortcut`).
-  - Search opens as a bottom sheet on the phone and a centred 450px dialog on desktop.
-  - The box stays pinned while results scroll.
-  - Arrow keys highlight a result and Enter opens it.
-  - Escape clears the box, then closes; scrolling the results puts the phone keyboard away.
-- iOS only raises the keyboard for a field focused during the tap, so the search button first focuses a hidden `.keyboard-proxy` input in `AppLayout.tsx`, which hands focus to the sheet's box once it loads.
-- Search shares tasks (including completed ones in the task window and House jobs), events, briefings and notes with the open app.
-  - It opens `useOrders` for orders.
-  - The first nonblank query builds a local index with `prepareSearch`.
-  - Keystrokes reuse the sorted, normalized text until the inputs or the clock change.
-  - Closing the sheet drops the index.
-  - With nothing typed it lists the pages to go to (`PAGES`).
-  - Net worth is there as a page only: its Accounts and amounts are never searched.
-- `searchAll`: every word must appear (accents, case and curly quotes ignored, `normalize`; a one-letter word only at a word start); per result `matchRank` (title word starts, then title, then other text).
-  - See `sections` in `src/lib/search.ts` for groups and indexed fields.
-    Groups with a title match come first.
-    Show 5 each with Show all (`SECTION_LIMIT`).
-  - Tasks: ordinary tasks (`searchText` in `tasks.ts`, as the Tasks search), open by due date then completed; meta = category + `lateLabel` + `taskMeta`, red when late; "late" and "overdue" both find late tasks.
-  - Events: one per series (`seriesKey`; each holiday is its own, one across years), its next occurrence else its latest; "Today · 2:00 – 2:45 PM · Work".
-  - Notes fall back to the first line for untitled notes.
-    Findings are searchable.
-  - Orders: outstanding first, `orderTiming` red when late.
-  - House: one per job (open occurrence, else latest record).
-- Picking: a page goes there (Settings opens the Settings sheet); a task or house job opens its task/maintenance sheet; an event opens `EventSheet`; a briefing opens the reader (desktop: the Briefings page); a note goes to Notes and opens there through `openNoteId`, the same path as a "Research ready" notification; an order goes to Orders and opens its sheet (`open` prop: opened once the list is ready, on the Done view for a done order; any other navigation clears it).
+## Search button, shortcuts and keyboard
+
+- Phone `src/components/SearchButton.tsx` reads `SearchContext` (`src/lib/searchContext.ts`) provided only by the phone layout in `AppLayout.tsx`. Hide on full-screen AWS.
+- Place before + on Today, Tasks, Notes and Orders, after week arrows in Calendar, before Import on Net worth and alone on More and House. Use the desktop rail on every desktop page.
+- `useSearchShortcut` handles Cmd/Ctrl+K anywhere and / outside text fields. Open a bottom sheet on phone or 450px centred dialog on desktop.
+- On iOS focus the hidden `.keyboard-proxy` during the tap so the keyboard opens. Transfer focus when the lazy field mounts.
+- Pin input above scrolling results. Arrows highlight, Enter opens, Escape clears then closes. Scrolling dismisses the phone keyboard.
+
+## Local index and sources
+
+- Reuse loaded tasks including completed window and Jobs, events, briefings and notes. Open `useOrders` for orders.
+- Blank search lists `PAGES`. First nonblank query builds `prepareSearch`. Reuse sorted normalized text until inputs or clock change. Drop on close.
+
+## Matching, ranking and grouping
+
+- `searchAll` requires every word. `normalize` ignores accents, case and curly quotes. Single letters match only word starts. `matchRank` prioritizes title word starts, then title substrings, then other text.
+- `sections` in `src/lib/search.ts` puts groups with title hits first. Show five each plus Show all (`SECTION_LIMIT`).
+- Ordinary tasks use `searchText` in `tasks.ts`, open by due date then completed. Include category, `lateLabel` and `taskMeta`. Both “late” and “overdue” find late tasks, shown in red.
+- Pick the next then latest event per `seriesKey`, one holiday series across years. Pick one occurrence per Job, open then latest.
+- Search findings and use the first line for untitled notes. Sort outstanding orders first. `orderTiming` is red when late.
+
+## Opening results
+
+- `pickSearch` in `src/AppLayout.tsx` opens the page, Settings sheet, task or maintenance sheet, `EventSheet` or briefing reader (Briefings page on desktop).
+- Notes uses `openNoteId` like Research ready notifications. Orders uses `open` once the list loads and selects Done for a completed order. Other navigation clears it.

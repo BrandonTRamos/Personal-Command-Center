@@ -1,187 +1,122 @@
 # Tasks
 
-## Screens
+`src/screens/Tasks.tsx` and `src/desktop/TasksDesktop.tsx` share `taskList` in `src/lib/tasks.ts`. It groups open tasks by due date once. Filters affect group counts but leave tab totals unchanged.
 
-- Phone and desktop share `taskList` in `src/lib/tasks.ts`.
-- It groups open tasks by due date once and keeps the unfiltered tab counts.
-- Late means one thing everywhere: `isOverdue` in `src/lib/tasks.ts` (due before today, or due today with its time passed, and neither done nor waiting; not late at the exact due time).
-  The Late group holds exactly those tasks, so its count matches `late` in the header (`TaskCounts`) and the count on Today.
-- `lateLabel` words it ("1 day late", "2 days late", "since 8 AM") and `lateDue` gives the full due date and time read out after it (`LateText` in `src/components/TaskDueTag.tsx`).
-- Red is only for late or failed.
-  High priority is the amber word "High" (`--high`) at the start of a row's second line. The High chip's word is the same amber until it is chosen, then it looks like any other chosen chip.
-  Low is a plain word; Normal shows nothing.
-- On both layouts a group's name and count stand on the page above its card (`.group-head-row` in `src/screens/tasks.css`). Late's name is red, its count isn't.
-  Rows reach the card's edges, and the card (`.task-list`) clips them at its corners.
-  On the phone, Late, Today and Tomorrow with two tasks each fit above the tab bar at 390×844 (`calendar-tasks.mjs` checks it).
-- The one-line add on desktop (`src/desktop/AddLine.tsx`) owns its input state so typing leaves the list alone.
-- The Add task sheet (`src/components/AddTaskSheet.tsx`) and task editor share `DueTimeFields` and pass the same repeat check to the picker and Save.
-- A row's second line is `src/components/TaskRowDetails.tsx` in all four lists (phone and desktop, Today and Tasks): High or Low, category, waiting, repeat, reminder, note, agent, notes mark. See "One switch, one chip, one row" in `app-shell.md` for its look.
-  Repeats, reminders and the agent are read out as "Repeats:", "Reminder:" and "from".
-- Desktop Tasks rows show who a task is waiting on, and the first line of the notes (`rowNote`, or an agent's short note without any). The due date is on the right.
-  When it was added is only in the details.
-- Desktop row buttons (later, waiting, delete) show on hover and keyboard focus, and always on screens without hover.
-- See `src/screens/Tasks.tsx` and `src/desktop/TasksDesktop.tsx` for headers and tabs.
-  The phone’s floating `+` appears only when the header `+` scrolls away (`.fab` sticky inside the scroll area, `useInView` in `src/lib/useInView.ts`).
-- Desktop `src/components/TaskSearch.tsx` filters live.
-  Every word must match (`matchesSearch` in `src/lib/tasks.ts`).
-  Late tasks match both "late" and "overdue".
-  Escape clears it.
-  Phone uses global search only.
-- Desktop search, the Added by menu (`src/desktop/AddedByMenu.tsx`) and the tabs sit in the page header, and the list uses the full width.
-  Added by hides tasks by who added them. Its button is highlighted and counts what's shown ("Added by: 3 of 4") while a filter is on.
-  When it hides everything in a tab, the list says so instead of "All clear" (`emptyTasksText` in `src/lib/taskEmpty.ts`).
-- Tab totals ignore filters and search.
-  Waiting marks due follow-ups with a dot.
-  Phone hides zeroes.
-  Hide completed counts until all history loads.
-  See `src/screens/tasks.css` and `src/desktop/desktop.css` for styling.
+## Late tasks, priority and group counts
 
-### Details beside the list
+- Use `isOverdue` for the Late group, `TaskCounts`, Today and the desktop rail. An open, non-waiting task is late before today or after its due time today. The exact due time still counts as on time.
+- `lateLabel` gives “1 day late”, “2 days late” or “since 8 AM”. `LateText` in `src/components/TaskDueTag.tsx` reads the full date and time from `lateDue` after it.
+- Red marks late or failed items. Show High in amber (`--high`) at the start of the second line and on the unselected High chip. Low is plain. Omit Normal.
+- Put the group name and count above the card (`.group-head-row` in `src/screens/tasks.css`). Only the Late name is red. Rows reach the card edges, clipped by `.task-list`.
+- At 390×844, two tasks each in Late, Today and Tomorrow must fit above the tab bar (`calendar-tasks.mjs`).
 
-- Selecting a task on desktop Tasks opens `TaskDetailSheet` beside the list at 1200px and wider (`useFitsPanel` in `src/lib/useIsDesktop.ts`). Narrower windows and other pages get the usual sheet, and House Jobs always open their own.
-- It's one component either way: `panel` on `Sheet` changes only the frame, so resizing the window keeps what's typed.
-- Cancel, the X, Escape or selecting another task drops unsaved edits without asking, as in the sheet.
-- The sheet closes after Save, Mark done or Skip. The panel stays on its task: Save reads "Saving…", then "Saved" once the save has gone through, and Mark not done takes a completion back. It closes when the task is deleted or Tasks is left.
-- When the task changes from the list, `followTask` in `src/lib/taskDraft.ts` gives untouched fields the new values and keeps edited ones, so a later Save can't put an old date back.
-- A failed save keeps every edit in the panel, unsaved, and the button goes back to Save. The form ignores the task while a save is under way, because the list shows the edits before they're saved and may undo them (`TaskForm` in `src/lib/taskDraft.ts`).
-- The panel doesn't depend on the tab, search or Added by, so it stays open when its row is filtered out.
-- Opening moves focus into the panel, and closing returns it to the row.
-- Its height allows for the page header, one line or two below 1340px (`.sheet-panel .sheet` in `src/desktop/desktop.css`), so Save is in view when it opens. `task-details.mjs` checks this.
+## Task row details, due tags and swipe actions
 
-### Filters and completed tasks
+- `src/components/TaskRowDetails.tsx` draws the second line for Today and Tasks on both layouts. Order priority, category, waiting, repeat, reminder, note, agent and notes mark. Announce “Repeats”, “Reminder” and “from”. See One switch, one chip, one row in `app-shell.md`.
+- Desktop Tasks shows who a task is waiting on, `rowNote` (first line of notes or the agent's short note), and due date on the right. Creation time belongs in details.
+- Desktop later, waiting and delete buttons appear on hover or keyboard focus and always on devices without hover. Complete with checkboxes.
+- Phone rows have no buttons. Tap for the task sheet, which also offers completion. Swipe right to complete.
+- `TaskDueTag` in `src/components/TaskDueTag.tsx` puts lateness on the right in red. Waiting leaves that space empty and ends the detail line with the unabridged follow-up day.
+- Otherwise `rowDue` in `src/lib/tasks.ts` shows time only under Today and Tomorrow (announce the day too), day and time further ahead. An agent note takes the day's place, leaving only the time.
+- Swipe left or use desktop `src/components/LaterButton.tsx` for `oneDayLater` (tomorrow at earliest, otherwise due date + 1). On Today use the selected day and move a waiting task's follow-up.
 
-- The phone's filter chips (`src/components/FilterChips.tsx`) are single-select.
-  Offer High only for High tasks, plus sorted categories in that tab.
-  Hide when no choices remain.
-  See `taskFilterChips`, `matchesTaskFilter`, `sameTaskFilter`, `TaskQuickFilter` in `src/lib/tasks.ts`.
-  Categories ignore case and spacing.
-  Empty matches nothing.
-- The active chip stays in the strip, pressed, even once nothing is left under it (a task completed, moved to Waiting or re-categorised), so it can still be seen and cleared.
-- Tapping the active chip or All goes back to All, and switching tabs resets it.
-- Drag to reorder pauses while a chip other than All is on (the list is only part of each group).
-- Offer Show all for empty results (on Done only after loading all history).
-- Both layouts use `sortCompleted` in `src/lib/tasks.ts` even for filtered and late results.
-  `doneAt` lacks time, so `updatedAt` orders each day.
-  Keep label cutoffs identical via `doneDay` (phone `taskMeta`, desktop `doneLabel`).
+## Headers, search and Added by
 
-### Waiting on and due dates
+- The phone's floating `+` (`.fab`) appears inside the scroll area when the header `+` leaves view (`useInView` in `src/lib/useInView.ts`). Phone uses global search only.
+- Desktop places search, Added by and tabs in the header above a full-width list. See `src/screens/tasks.css` and `src/desktop/desktop.css`.
+- `src/components/TaskSearch.tsx` filters live. `matchesSearch` requires every word. Both “late” and “overdue” match late tasks. Escape clears search.
+- `src/desktop/AddedByMenu.tsx` filters by source. Highlight it with the visible count while active. When filters hide everything use `emptyTasksText` from `src/lib/taskEmpty.ts` instead of All clear.
+- Waiting marks due follow-ups with a dot. Hide zero counts on phone and completed counts until all history loads.
 
-- Waiting state lives in `src/lib/waiting.ts` (also MCP and notify).
-  Who and follow-up date are optional.
-  Desktop stopwatch and task sheet share `WaitingFields` in `src/components/WaitingSheet.tsx`.
-  Hide the stopwatch for Booked Jobs (`canMoveToWaiting` in `src/lib/booking.ts`).
-- Waiting tasks leave Upcoming and Today, never count as late, and their due-time reminder is paused.
-- See `taskList` for Waiting groups (due follow-ups, then longest waiting first).
-  Swipe right to complete or left to reopen (`setWaiting` in `useTasks`).
-  Like completion and deletion, stopwatch and swipe on House Jobs must use the House action (`maintenance.wait`) for version checks and refusals.
-  Show refusals in red.
-  Write ordinary tasks directly.
-- On the follow-up day the task shows on Today again and a push goes out at the morning brief time.
-- Going back to open clears the waiting fields; completing keeps them, so unchecking returns it to waiting.
-- The next occurrence of a repeating task starts open
-- See `groupOf` in `src/lib/tasks.ts`.
-  On Sunday the weekend ahead is the next one.
-  Counts beside group names reflect filtering.
-- Move to today (`.overdue-rescue`, on the Late heading in Upcoming, phone and desktop) uses `onReschedule` (`moveTask`) for visible tasks due before today only. Both share `useMoveToToday` and `MovedToTodayUndo`.
-  Tasks already due today (past their time) stay in Late.
-  Exclude Booked Jobs to preserve appointments and avoid the clearing prompt.
-  Hide if none qualify (`movableOverdueTasks` in `src/lib/tasks.ts`).
-- Undo (`role="status"`, `.task-undo.rescue-undo`) lasts 8 seconds (`useUndoWindow` in `src/lib/useJustDone.ts`).
-  Restore dates except for tasks since completed, moved, set to waiting or Booked (`restorableRescued` in `src/lib/tasks.ts`).
-  Moves clear `sortOrder` permanently.
-- Due time and reminder: with a due date a task can have a time ("HH:MM", app timezone); with a time, a push reminder either some minutes/hours before (0 = at the time, up to the day before) or at a set time on the due date (`src/components/DueTimeFields.tsx`; rules and labels in `src/lib/taskTime.ts`, shared with the MCP tool and the notify function: no time without a date, no reminder without a time).
-- Timed tasks sort first on their day; one due today whose time has passed is late and moves to the Late group.
-- Rows show the time on the right and a bell with the reminder's words
+## Desktop task details and editing sheet
 
-### Adding tasks and notes
+- `src/desktop/TasksDesktop.tsx` selects the row. `src/AppLayout.tsx` chooses the frame for `src/components/TaskDetailSheet.tsx`. At 1200px+ on desktop Tasks, `useFitsPanel` in `src/lib/useIsDesktop.ts` opens a side panel. Use a sheet elsewhere. House Jobs have their own.
+- Only `Sheet`'s `panel` frame changes with width. Keep typed edits during resize. Cancel, X, Escape and switching tasks discard unsaved edits without asking.
+- Save, Mark done and Skip close a sheet. The panel stays open, shows Saving… then Saved on confirmation, and offers Mark not done. Filtering the row away keeps the panel. Deletion or leaving Tasks closes it.
+- `followTask` in `src/lib/taskDraft.ts` updates untouched fields from the list and preserves edits. During save, `TaskForm` ignores optimistic updates and rollbacks. A failure retains unsaved edits and restores Save.
+- Move focus in on open and back to the row on close. Keep Save visible below a one- or two-line header (below 1340px) with `.sheet-panel .sheet` in `src/desktop/desktop.css`. See `task-details.mjs`.
 
-- Desktop adds from one typed line above the list, such as "Book dentist tomorrow 3pm #Health". `parseTaskLine` in `src/lib/taskLine.ts` reads it.
-  - Dates: today, tomorrow, a weekday's full name (the next one, never today), "next" plus a weekday (in the Monday-to-Sunday week after this one), and a month and day ("Dec 25", "12/25"; next year once past). One followed by a year is left as words.
-  - Times: "3pm", "3:30 pm" and "15:30". A time without am or pm is on the 24-hour clock, so "3:30" is 3:30 AM. Bare numbers are never times. In "April 2 pm" the number is a time, not a day.
-  - "on" right before a date and "at" right before a time belong to that part: highlighted, left out of the title, and given back when it's turned into words.
-  - `#category` is one word with at least one letter. It takes an existing category's spelling (`matchCategory`), or makes a new one.
-  - The last date, time and category win. Earlier ones stay in the title.
-  - No date means today, with or without a time. It's worked out from the current time, so a line left open moves on at midnight.
-  - Backspace right after a recognised part, or clicking it, turns it back into words until those words are edited (`keepPlain`).
-  - `taskLineLabel` in `src/lib/taskLineLabel.ts` words what will be saved, shown beside the line.
-  - A line with only recognised parts has no title and can't be added.
-  - The highlights are a copy of the words drawn over the input, whose own text is transparent. Both must keep the same font, padding and scroll position.
-  - More options opens the Add task sheet with everything recognised filled in. Cancel keeps the line; adding clears it.
-- N on desktop focuses the line on Tasks and opens the Add task sheet elsewhere (`src/lib/useNewTaskShortcut.ts`).
-  It does nothing while typing, with a modifier key or with a sheet open.
-- On the phone, New task focuses Due during the opening tap so the native date picker can appear (`AddTaskSheet`).
-- It starts with today or the day selected on Today, and also opens Due when making a note into a task
-- Notes: one "Notes" field per task (add sheet, task sheet), stored in `Task.description`.
-- `Task.notes` is a House Job's own notes (its instructions are `description`); `taskNotes` (`src/lib/tasks.ts`) shows a Job's row with both, instructions first.
-- Not to be confused with `note`, the short agent-set line under a title ("3 emails")
-- On desktop Today, rows with notes have a button that opens them (`src/components/TaskNotes.tsx`).
-  Phone rows show a mark and desktop Tasks the first line. Both open notes with the task.
+## Filters and completed tasks
 
-### Rows and reordering
+- Phone `src/components/FilterChips.tsx` allows one selection. Show High when applicable and sorted categories from that tab. Hide the strip without choices.
+- `taskFilterChips`, `matchesTaskFilter`, `sameTaskFilter` and `TaskQuickFilter` in `src/lib/tasks.ts` ignore case and spacing in categories. Empty matches nothing.
+- Keep the active chip pressed if the last match vanishes. Tap it or All to reset. Changing tabs resets too. Offer Show all for empty results (on Done, wait for full history).
+- Disable dragging unless All is selected. A filtered group is incomplete.
+- Both layouts use `sortCompleted` even when filtered or late. `doneAt` lacks time, so order each day's tasks by `updatedAt`. Share label cutoffs through `doneDay` (phone `taskMeta`, desktop `doneLabel`).
 
-- What's at the right of a phone row: `TaskDueTag` in `src/components/TaskDueTag.tsx`.
-  - a late task always says how late it is, in red words;
-  - an open task that isn't late shows when it's due (`rowDue` in `src/lib/tasks.ts`): only the time under Today and Tomorrow, where the day is read out but not drawn, and the day and time further ahead. An agent's note stands for the day, so then only the time shows;
-  - a waiting task shows nothing there. Its details end with the day to follow up ("Follow up Mon, Oct 26"), which is never shortened.
-- Phone rows have no buttons.
-  Tap opens the task sheet, which must support completion without swiping.
-  Swipe right completes.
-  Desktop uses checkboxes.
-- Swipe left uses `oneDayLater` in `src/lib/tasks.ts` (tomorrow at earliest, otherwise due date + 1).
-- Desktop has no swipe, so open rows on Today and Tasks get a calendar-arrow button that does the same (`src/components/LaterButton.tsx`; on Today it follows the day shown and moves a waiting task's follow-up, as the swipe does).
-- Drag to reorder (phone, Today's task card and the Tasks tab's Upcoming groups): touch and hold a row (400 ms, without moving) and it lifts; drag it up or down and the others slide out of the way; let go to drop.
-- Only within its list (Late, Today, Tomorrow, …), not while a filter chip other than All is on, not on Waiting or Completed.
-- The new order is saved as `Task.sortOrder` (0, 1, 2, … top to bottom; only changed rows are written, via `reorder` in `useTasks`) and `sortTasks` puts arranged tasks first in that order, then the rest (new ones, ones moved from another day) in the usual order, so Today, Tasks and desktop all show the same order.
-- Moving a task to another day (swipe left, Later button, or a new date in the task sheet) clears its place; the next occurrence of a repeating task keeps it (`occurrenceAfter`).
-- Gesture: `src/lib/useReorder.ts` (a non-passive touchmove listener on the list blocks scrolling during a drag; auto-scrolls near the screen's top and bottom edges; the release doesn't count as a tap), `src/components/ReorderList.tsx`, `reorder` prop on `SwipeRow` (which ignores a row being dragged); pure bounds and slot math in `src/lib/reorder.ts` (`dragBounds`, `dropIndex` compares the dragged row's leading edge—top when moving up, bottom when moving down—against each neighbor's midpoint so first and last positions stay reachable across equal and unequal row heights).
-- No dragging on desktop yet
-- Categories: free-form, one per task, typed in the add/edit sheets with the ones in use suggested (`src/components/CategoryField.tsx`), or as `#category` in the desktop line.
-- A category that matches an existing one apart from case takes the existing spelling (`cleanCategory`, `matchCategory`, `taskCategories` in `src/lib/tasks.ts`, shared with the MCP tool)
+## Waiting on and follow-ups
 
-## Repeating tasks
+- `src/lib/waiting.ts` is shared with MCP and notify. Who and follow-up day are optional. The desktop stopwatch and task sheet share `WaitingFields` in `src/components/WaitingSheet.tsx`. Hide the stopwatch for Booked Jobs (`canMoveToWaiting` in `src/lib/booking.ts`).
+- Waiting leaves Upcoming and Today, suspends due-time reminders and never counts as late. On the follow-up day show it on Today and push at the morning brief time.
+- `taskList` puts due follow-ups first, then longest waiting. Swipe right to complete or left to reopen. Reopening clears waiting fields. Completion keeps them for Undo. A repeating successor starts open.
+- `setWaiting` in `useTasks` writes ordinary tasks directly. Route every House action through maintenance (including stopwatch and swipe via `maintenance.wait`) for version checks. Show refusals in red.
 
-- Keep one open occurrence.
-  Completion creates the next (`occurrenceAfter` in `src/lib/tasks.ts`), always open and never waiting.
-  Unchecking removes it only if unedited.
-- Skip (task sheet) moves it to the next date without completing.
-- When `afterDelete` in `src/lib/tasks.ts` finds a next date, Delete advances the open occurrence like Skip.
-  `removeTask` in `src/lib/useTasks.ts` updates the same row in one write.
-  This preserves links and avoids losing the series if deletion succeeds but creating a replacement fails.
-  Explain the advance in `deleteTaskMessage`.
-  Set Repeat to Never to stop repetition (Brandon’s decision, 2026-11-15).
-  Deleting completed tasks adds nothing.
-- The server does this, not the app: `amplify/functions/task-repeat` runs on the Task table's DynamoDB stream (edits only, wired in `amplify/backend.ts`), so it works whichever device, app version or agent completes the task.
-- It writes through the data API so open apps get live updates, records the new occurrence as `nextId` on the completed one, and adopts a next occurrence that exists unrecorded (made by a run that failed before recording it, or left by an Undo because it had been edited) instead of adding a second.
-- Undo reads the task as it is now (a quick Undo's stream image can predate the recorded `nextId`) and clears `nextId`; a completion whose recorded `nextId` no longer exists gets a new next occurrence.
-- The app only flips `done` (demo mode still does it all locally).
-- Deletions need nothing from the server: the app moves a deleted open occurrence instead of removing it (above), and task-repeat's own Undo removals and deletions of completed rows don't continue a series.
-- Decision logic: `task-repeat/decide.ts`; making and taking back occurrences: `task-repeat/series.ts` (behind a small store interface, `dataSeriesStore` in `task-repeat/store.ts`, tested with an in-memory table in `testTable.ts`).
-- Safety net: the stream retries a failing batch three times and then drops it, so the daily `cleanup` function (midnight UTC) first runs `repairSeries` (`task-repeat/repair.ts`, tested in `repair.test.ts`): every completed ordinary repeating task that never recorded a `nextId` (completed from `SERVER_REPEATS_SINCE`, 2026-10-23, on; before that the app made next occurrences without recording them) is re-read and gets its next occurrence through the same `createNext` (adopting one made but never recorded; none for an ended series).
-- No waiting period: the next occurrence's id is fixed per task (`nextOccurrenceId`), so when the stream and the repair make it at once the second create is refused and adopts the first; a task unchecked while the repair makes it has that occurrence taken back.
-- A task whose recorded `nextId` was deleted is left alone: the series may carry on past a deleted completed occurrence, and a deleted open one is never actually removed (it moves to its next date).
-- Maintenance is left alone too (it has its own Retry).
-- Rules are RFC 5545 RRULEs without DTSTART in `Task.repeat` (e.g. `FREQ=MONTHLY;BYDAY=-1FR`), parsed with the `rrule` library.
-- With `repeatFrom: due`, completing a daily task before its series end date (if set) advances from its due date, so the next scheduled day can be today or overdue.
-- Other fixed-schedule completions, Skip and Delete advance past missed dates.
-- With `repeatFrom: done`, a part of the rule that names just one day is ignored (one weekday on a weekly rule, one day of the month on a monthly rule incl. the 29th–31st form, one month and day on a yearly rule; `plainInterval`), so presets and custom-editor rules count from completion too: the next occurrence is the completion day + the interval, with months clamped (3 months after Aug 31 is Nov 30; a year after Feb 29 is Feb 28).
-- A pattern rule (several weekdays, "last Friday", the last day, several days or months) gives its next matching date after the later of the completion day and the due date, so an early completion never brings the same date back.
-- Skip and Delete count the same way from the later of today and the occurrence's due date (`skipNext` in `src/lib/tasks.ts`), so they always move it later.
-- Only daily, weekly, monthly and yearly rules have a plain interval (`STEP`); a hand-edited hourly or shorter rule is treated as a pattern.
-- Stored rules aren't rewritten; `ruleLabel` leaves the ignored day out ("Every week after done").
-- Fixed-schedule rules are pinned to the due date's weekday/day so they don't drift; days past the 28th use `BYMONTHDAY=28..N;BYSETPOS=-1` to land on the last day of shorter months.
-- `COUNT` counts down per occurrence.
-- All logic is in `src/lib/repeat.ts` (no DOM or AWS imports; the MCP endpoint uses it too).
-- See `src/components/RepeatField.tsx` for due-date presets, custom editor, English/RRULE input and preview.
-- `parseRule` (shared by the picker and `add_task`) also accepts "daily/weekly/monthly/yearly/annually", "every other day/week/month/year" and "every fortnight"/"fortnightly", which rrule's English parser can't read; any English it can't understand (including phrases that make rrule throw) gets the readable "Couldn't understand …" message.
-- Labels come from `ruleLabel` (rrule's own `toText` mislabels some rules).
-- Node's ESM loader picks rrule's CommonJS build, which lacks named exports; Vite, Vitest (configured) and the Lambda bundler (esbuild) are fine.
-- Don't run files that import it with plain tsx.
+## Due dates and Move to today
 
-## Task window
+- `groupOf` in `src/lib/tasks.ts` treats the weekend ahead on Sunday as the next one.
+- In Upcoming show Move to today (`.overdue-rescue`) on the Late heading only for visible tasks due before today, excluding Booked Jobs (`movableOverdueTasks`). Today's timed late tasks stay in Late.
+- Both layouts use `useMoveToToday`, `onReschedule` (`moveTask`) and `MovedToTodayUndo`.
+- Undo (`role="status"`, `.task-undo.rescue-undo`) lasts eight seconds via `useUndoWindow` in `src/lib/useJustDone.ts`. `restorableRescued` skips tasks since completed, moved, set to waiting or Booked. Moves clear `sortOrder` permanently.
 
-- Task window: tasks don't use `observeQuery`.
-- `useTasks` lists open tasks, tasks completed in the last `RECENT_DONE_DAYS` (30) days and every maintenance row (`liveTaskFilter`, 1000 rows per request) and keeps them live through unfiltered create/update/delete subscriptions, so a change to a task outside the window (an old one reopened) still shows (`taskFeed` in `src/lib/taskFeed.ts`).
-- Opening the Completed tab (phone or desktop) calls `loadCompleted`, a one-off list of every completed task; until `allCompleted` the tab says older ones are loading and hides "Delete all completed".
-- Only the window is saved on the device.
-- Task categories are suggested from the loaded tasks.
-- The scan itself still reads the whole table server-side (no index yet; see improvements.md item 10).
+## Due times and reminders
+
+- `src/components/DueTimeFields.tsx` uses `src/lib/taskTime.ts`, shared by MCP and notify. A time requires a date. A reminder requires a time. The Add task sheet and editor use the same repeat check for picker and Save.
+- Times are local HH:MM. Choose a lead time (zero means at the due time, up to the day before in the UI) or a specific time on the due day. `reminderMoment` feeds `amplify/functions/notify/plan.ts`.
+- Timed tasks sort first on their day and move to Late past their time. Show time on the right and a bell with the reminder text.
+
+## Adding tasks, one-line entry and shortcuts
+
+- `src/desktop/AddLine.tsx` owns its input state to avoid redrawing the list. `parseTaskLine` in `src/lib/taskLine.ts` parses entries such as “Book dentist tomorrow 3pm #Health”.
+- Dates include today, tomorrow, a full weekday (next occurrence, never today), “next” plus weekday (next Monday–Sunday week), month and day (“Dec 25”, “12/25”, next year if past). A following year leaves the date as text.
+- Times include “3pm”, “3:30 pm” and “15:30”. Without AM/PM use 24-hour time. Bare numbers stay text. In “April 2 pm” the number is a time.
+- Include preceding “on” for dates and “at” for times when highlighting, removing from the title or restoring as text.
+- `#category` must be one word containing a letter. The last date, time and category win. Earlier ones stay in the title. Default to today at submission, even across midnight.
+- Backspace immediately after a recognized part or click it to restore words until edited (`keepPlain`). Keep the highlighted copy aligned with transparent input by matching font, padding and scroll.
+- `taskLineLabel` in `src/lib/taskLineLabel.ts` previews the save. Reject lines with no title left. More options pre-fills `src/components/AddTaskSheet.tsx`. Cancel retains the line. Adding clears it.
+- Desktop N focuses the line on Tasks and opens the sheet elsewhere (`src/lib/useNewTaskShortcut.ts`). Ignore it while typing, with a modifier or with a sheet open.
+- Phone New task and note conversion focus Due during the opening tap so the native picker can appear. Default to today or Today's selected day.
+
+## Notes and categories
+
+- The ordinary Notes field maps to `Task.description`. On House Jobs that field holds instructions and `Task.notes` holds notes. `taskNotes` in `src/lib/tasks.ts` shows both, instructions first. The separate `note` is an agent's short line.
+- Desktop Today opens notes via `src/components/TaskNotes.tsx`. Phone rows show a mark and desktop Tasks the first line. Both open notes with the task.
+- One free-form category per task. Suggest loaded categories in `src/components/CategoryField.tsx` or type `#category` on desktop. Reuse spelling ignoring case (`cleanCategory`, `matchCategory`, `taskCategories`, shared with MCP).
+
+## Drag to reorder
+
+- Phone only, within one group on Today's task card or Tasks > Upcoming. Hold still for 400 ms to lift, drag and release. Exclude Waiting, Completed and any active chip except All.
+- `src/components/ReorderList.tsx` uses `src/lib/useReorder.ts` and `SwipeRow`'s `reorder` prop. Ignore swipes while dragging. Block scrolling with a non-passive touchmove listener, auto-scroll near the edges and suppress the release tap.
+- `dragBounds` and `dropIndex` in `src/lib/reorder.ts` compare the leading edge (top moving up, bottom moving down) to each neighbor's midpoint so both end slots work across unequal heights.
+- `reorder` in `useTasks` writes zero-based `Task.sortOrder` only on changed rows. `sortTasks` puts arranged tasks first, then others in normal order on every layout.
+- Moving days by swipe, Later or editing clears the position. A repeat's next occurrence keeps it (`occurrenceAfter`).
+
+## Repeating tasks, Undo and stream repair
+
+- Keep one open occurrence. Completion creates the next open, non-waiting task (`occurrenceAfter` in `src/lib/tasks.ts`). Undo removes only an unedited successor.
+- Skip moves to the next date without completing. When `afterDelete` finds a next date, deleting an open occurrence also advances it. `removeTask` in `src/lib/useTasks.ts` updates the same row in one write to preserve links and the series.
+- Explain that advance in `deleteTaskMessage`. Set Repeat to Never to end the series. Deleting a completed task adds nothing.
+- The app flips `done`. Demo handles the whole operation locally. In production `amplify/functions/task-repeat` listens to edits on the Task DynamoDB stream (`amplify/backend.ts`) for every writer. Deletes require no server action.
+- Write through the data API for live updates. Record `nextId` on completion. Adopt any existing unrecorded successor after interrupted writes or an Undo that retained edits. If a completion references a missing successor, create one.
+- Undo rereads the current task before clearing `nextId`. A fast Undo's stream image can predate the link.
+- See `task-repeat/decide.ts`, `task-repeat/series.ts` and `dataSeriesStore` in `task-repeat/store.ts`. Tests use `testTable.ts`.
+- After three stream retries a failed batch drops. Daily `cleanup` first runs `repairSeries` at midnight UTC (`task-repeat/repair.ts`, `repair.test.ts`).
+- Reread completed ordinary repeats from `SERVER_REPEATS_SINCE` (2026-10-23) missing `nextId`. Earlier versions created successors locally. Skip recorded links even if the target was deleted. Maintenance has separate Retry.
+- Stream and repair share `createNext` and deterministic `nextOccurrenceId`. Concurrent creates adopt the winner without waiting. Ended series get nothing. Undo during repair takes back the successor.
+
+## Repeat rules, dates and editor
+
+- `Task.repeat` stores RFC 5545 RRULEs without DTSTART (e.g. `FREQ=MONTHLY;BYDAY=-1FR`). `src/lib/repeat.ts` is pure and shared with MCP.
+- With `repeatFrom: due`, daily completion before any series end advances from the due date even if that produces today or an overdue date. Other fixed completions, Skip and Delete advance past missed dates.
+- Pin fixed rules to the due weekday or month day. For days past 28 use `BYMONTHDAY=28..N;BYSETPOS=-1` to clamp short months. Decrement `COUNT` per occurrence.
+- With `repeatFrom: done`, `plainInterval` ignores a single weekday, month day (including the 29th–31st form) or yearly month/day. Use completion plus the interval. Clamp month ends (Aug 31 plus three months is Nov 30, Feb 29 plus a year is Feb 28).
+- Multiple days or months, last Friday and last-day rules find the next match after the later of completion and due date. `STEP` treats only daily, weekly, monthly and yearly as plain intervals. Shorter rules use pattern matching.
+- Skip and Delete use the later of today and due date (`skipNext` in `src/lib/tasks.ts`). They always move forward.
+- `src/components/RepeatField.tsx` offers presets, a custom editor, English/RRULE input and preview. `parseRule` also serves `add_task`. It accepts daily, weekly, monthly, yearly, annually, “every other day/week/month/year”, “every fortnight” and “fortnightly”. Invalid English, including parser exceptions, gets a readable failure.
+- `ruleLabel` omits ignored days without rewriting stored rules. The library's `toText` mislabels some patterns.
+- Node's ESM loader picks the CommonJS build of `rrule`, missing named exports. Use Vite, configured Vitest or Lambda's esbuild. Avoid plain tsx.
+
+## Task window and loading completed history
+
+- `useTasks` lists open tasks, completions in the last `RECENT_DONE_DAYS` (30) days and every maintenance row (`liveTaskFilter`, 1000 rows per request). Save just this window on device. The server scan still reads the whole table (item 10 in `improvements.md`).
+- `taskFeed` in `src/lib/taskFeed.ts` uses unfiltered create, update and delete subscriptions instead of `observeQuery` so reopening an old task works.
+- Opening Completed calls `loadCompleted` for all history. Until `allCompleted` show the loading message and hide Delete all completed.

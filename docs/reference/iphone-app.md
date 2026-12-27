@@ -1,74 +1,88 @@
 # iPhone app
 
-- Command: the Web app's code in a native shell, delivered through TestFlight.
-- More notes for agents: `docs/iphone/README.md`, `docs/iphone/sign-in.md`.
+Command bundles the Web app in Capacitor 8 (`ios/`), iPhone portrait only, iOS 27+. Name and bundle ID come from `capacitor.config.json`. See `docs/iphone/README.md` for detailed checks.
+Brandon alone runs `scripts/iphone/setup.sh` for Apple enrollment and signing (`~/.config/command-center-iphone/`, can share TinCan's certificate). Check Apple before retrying any uncertain upload.
 
-## How it is built
+## Web build differences and Capacitor sync
 
-- The Capacitor 8 app (`ios/`) runs only on iPhone in portrait on iOS 27+.
-  See `capacitor.config.json` for app name and bundle ID.
-  - `npm run build:iphone` (`vite build --mode iphone`, into `dist-iphone`, git-ignored) bundles the web code without the service worker, the home-screen pieces (manifest, icons) and the Refresh banner, with the live content security policy as a `<meta>` tag (`scripts/iphone/page.ts`, from `customHttp.yml`); `npm run sync:iphone` also copies it into `ios/` (works on Linux; commit `ios/App/CapApp-SPM/Package.swift` when it changes).
-  - The Web app's build stays byte for byte the same: code that differs between the two builds tests `import.meta.env.MODE !== 'iphone'` written out where it's used (a shared constant changed the web files).
-  - The glass tab bar always uses the WebKit path in the iPhone build, even when prefixed CSS properties are unavailable (see `app-shell.md`).
-  - Notifications reach the iPhone app through Apple's push service (ticket 07), taps route to their screens and opening/returning clears the icon badge and records `seenAt` (ticket 08), and registration upkeep and sign-out cleanup are in place (ticket 09); on-device sign-off is ticket 12 in `.scratch/iphone-app/`.
-  - Notes for agents: `docs/iphone/README.md`
-  - The native bridge (`src/native/bridge.ts`): the iPhone app's one way to native code; nothing else touches it.
-    - One interface with a part per area, each its own file in `src/native/`, its own Swift plugin in `ios/App/App/` (registered in `CommandViewController.swift`, our own Swift: no npm plugin goes into the signed build) and its own fake in `src/test/` (`FakeNativeBridge`).
-    - Only `src/native/capacitor*.ts` import `@capacitor/core`, and `main.tsx` loads `iphoneStart.ts` with `import()` behind a written-out `import.meta.env.MODE === 'iphone'` before mounting `<SignedIn />`: `assembleIphoneApp` strips `tokens` from the bridge before passing the rest (`AppNativeBridge`) to `src/native/bridgeState.ts` (`connectedBridge`, `waitForBridge`, `onNativeChange`; zero top-level side effects so the Web build drops it cleanly) so only `src/native/iphoneSession.ts` can touch `tokens`.
-    - First part, notifications (`notifications.ts`, `NotificationsPlugin.swift` over `Push.swift`):
-      - permission (ask, and what was answered; `allowsNotifying`, `toNotificationPermission`),
-      - the phone's Apple push address (`register` also mirrors the last registered address in `UserDefaults` under `com.brandontramos.commandcenter.push.address` and exposes `savedAddress` so web-storage eviction doesn't lose notification state, plus `unregister` on the main queue clearing that key, any pending tap and in-flight address waits),
-      - cold and live taps via `followTaps`, plus `NativeNotifications.setBadge` and `removeDelivered` in `src/native/notifications.ts`.
-    - `src/native/notificationTaps.ts` (`followNotificationTargets` over `followTaps` + `targetIn`, wired in `src/App.tsx` via `useNativeOpenFromNotification` behind literal `import.meta.env.MODE === 'iphone'`) routes cold-launch taps once and live taps without reloading for all five target kinds (briefing, note, Orders, House Job, AWS), ignoring missing, unknown or off-origin addresses.
-    - `Push.swift` is the notification centre's delegate from launch (`AppDelegate.swift`), with Capacitor's own handling off (`ios.handleApplicationNotifications: false`), so a cold launch's tap isn't lost; notifications show while the app is open too.
-    - `App.entitlements` has `aps-environment` = production (Release and Cloud), as a TestFlight build uses Apple's production push service.
-    - Second part, updates (`updates.ts`, `UpdatesPlugin.swift`, `FakeNativeUpdates`): reads CommandRelease (or CFBundleVersion if absent) and the latest successful main release from the public GitHub Actions API from native `URLSession` (hardcoded URL, no cache, no `customHttp.yml` CORS or CSP change) and opens TestFlight (`itms-beta://`, no `canOpenURL`, fallback `https://testflight.apple.com/`).
-    - Third part, sign-in tokens (`tokens.ts`, `capacitorTokens.ts`, `TokensPlugin.swift` over `TokenItem.swift`, macOS XCTests in `ios/App/AppTests/TokenItemTests.swift` run by `.github/workflows/iphone.yml`'s `Swift tests` job): keeps Cognito's tokens in one device-only keychain item (`com.brandontramos.commandcenter.sign-in` / `tokens`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never iCloud).
-    - `iphoneStart.ts` calls `cognitoUserPoolsTokenProvider.setKeyValueStorage(session.storage)` after `backend.ts`'s `Amplify.configure` and before `<SignedIn />` mounts, storing the session in `src/native/sessionState.ts`.
-    - `iphoneSession.ts` reads the keychain before anything asks Amplify,
-      - treats an unreadable/timed-out/unknown keychain as `unconfirmed` (opening on saved copies without wiping data caches and retrying with backoff + on return, then triggering reload on recovery),
-      - migrates pre-keychain web-storage tokens once (write, read back and compare, then remove),
-      - wraps `<Authenticator>`'s `getCurrentUser`/`handleSignIn`/`handleConfirmSignIn` (TOTP MFA),
-      - and on sign-out empties the keychain in one write + read-back first, then web storage, then clears private data & push while tokens are still in memory, then revokes at Cognito (staying signed in if the first step can't be confirmed);
-      - never logs tokens or usernames.
-    - Notes: `docs/iphone/sign-in.md`.
-    - `src/native/applePush.ts` adapts `NativeNotifications` (with local `{ address, deviceId }` state in `cc-apple-push`, re-hydrated from native `savedAddress()` in `UserDefaults` if iOS evicts `localStorage`) to the existing registration (`src/lib/pushRegistration.ts`) and cleanup (`src/lib/pushCleanup.ts`) rules and provides `recordAppleVisit` to clear the icon badge (`setBadge({ count: 0 })`) when visible alongside `markDeviceSeen`:
-      - checks Apple's current address on open/Settings and updates the single existing `PushDevice` row in place via a lazy serialized queue (`src/native/serialize.ts`) if it rotated,
-      - notifies open toggles on revoked permission or offline errors,
-      - and on disable/sign-out/session-loss unregisters from Apple (clearing the mirrored `UserDefaults` address), clears the badge, removes delivered notifications, and removes the server row within a 1500 ms bound;
-      - `src/lib/push.ts` and `src/lib/badge.ts` delegate to it in iPhone mode (native imports placed after `./pushCleanup`, `./pushRegistration` and `./push` so Web bundle order stays identical).
-    - Keeping the Web build byte for byte the same took care (choose between whole JSX children, not `&&`; no `import()` or new import of an app module earlier than its existing import; no top-level side effects in iPhone-only modules): see "The web build" in `docs/iphone/README.md`
-  - What is sent to Apple: `amplify/functions/notify/apple.ts` (pure, tested; imports only Node's own modules and `pushExpiry.ts`):
-    - `appleRequest` (alert with title and body, the default sound (without one iOS is silent), badge, the relative tap address `appleUrl` as `url` beside `aps` so `Push.swift` accepts full `plan.ts` URLs, `apns-collapse-id` = the tag, `apns-expiration` 15 minutes on, `PUSH_TTL_SECONDS` shared with web push),
-    - `appleTag` (a tag over Apple's 64 bytes, as an Outlook or Google event's or a build's can be, becomes its kind, `#` and a SHA-256 of the whole tag, the same every time),
-    - `applePath`, `appleProviderToken` (ES256 JWT from the `.p8` key, key ID and team ID; never shows the key),
-    - `appleAnswer`/`answerInWords` (accepted, address gone (410), key refused (403 …ProviderToken), address refused (400 BadDeviceToken / DeviceTokenNotForTopic, often the other push service), failed).
-    - `appleHttp.ts` makes the HTTP/2 call (not unit tested, logs nothing).
-    - `amplify/functions/notify/appleSender.ts` (tested, parallel to `webPush.ts`) validates secrets (`appleConfig`: multiline, `\n`-escaped, flattened or base64 `.p8` PEM + 10-char IDs; treats unset/Amplify placeholder text as unconfigured), caches the provider JWT across warm runs (`createTokenCache`, 40 min TTL, cleared on `key-refused`), maps Apple answers and redacts secrets from errors.
-    - `npx tsx scripts/iphone/send-test-push.ts` sends one notification by hand from Brandon's machine; Apple's push key is Brandon's, kept as `~/.config/command-center-iphone/push-key.p8` (docs/push-notifications.txt)
+- `npm run build:iphone` builds into ignored `dist-iphone` via `vite build --mode iphone`. Omit service worker, manifest, icons and Refresh. Embed the live CSP as a meta tag (`scripts/iphone/page.ts` reads `customHttp.yml`).
+- `npm run sync:iphone` also copies into `ios/` on Linux. Commit `ios/App/CapApp-SPM/Package.swift` when changed.
+- Keep Web output byte-identical. Write `import.meta.env.MODE !== 'iphone'` directly at the branch. A shared constant changed Web files. Choose between whole JSX children instead of `&&`. Preserve import order, avoid earlier `import()` of existing app modules and keep iPhone-only modules free of top-level side effects.
+- The glass tab bar uses the WebKit path in iPhone mode even without prefixed CSS support. See `app-shell.md`.
 
-## Builds and TestFlight
+## Native bridge and plugins
 
-- iPhone app builds (README "iPhone app"; spec `.scratch/iphone-app/spec.md`, ADR 0005): GitHub Actions on the `xcode-27` runner by default. Optional Apple setup and recovery in `docs/iphone/xcode-cloud.md`.
-  - `scripts/iphone/macRoute.ts` chooses the Mac provider. When enabled, Apple handles the Mac work unless XCODE_CLOUD_QUOTA records confirmed exhaustion through a future UTC renewal. An error never switches providers. No documented remaining-hours API has been identified.
-  - XCODE_CLOUD_PR_CONTEXT and XCODE_CLOUD_PR_APP identify the Apple check on the PR head. Apple's separate credential-free PR workflow uses `ios/App/ci_scripts/` for the unsigned compile and app inspection alongside the AppTests macOS test action. GitHub still checks the web code and waits for the Apple result.
-  - XCODE_CLOUD_RELEASE_READY or a manual cloud_pilot selects Apple for releases. After Linux builds the web code, `scripts/iphone/xcodeCloud.ts` requests one manual branch archive, authorizes the Apple run with a GitHub artifact, checks the commit and upload, and confirms the exact TestFlight build ID and version for both pilots and main. The archive hook compares the bundled web files and Capacitor configuration with the verified Linux artifact. An active Apple archive is allowed to finish. Never retry an uncertain upload without checking Apple.
-  - The Apple release hook `ios/App/ci_scripts/receive.py` needs COMMAND_ARTIFACT_TOKEN (repository Actions read-only, release workflow only). It verifies the live GitHub run, source, attempt and web bundle hash. The shared CommandCloud scheme archives with automatic signing. The App scheme retains manual Release signing.
-  - `iphone.yml` builds and syncs the web code on every pull request, with no secrets.
-  - Its `What changed` job decides the rest from the pull request's files: `Compile (unsigned)` and its check (`scripts/iphone/check-app.sh`) run for `ios/`, `scripts/iphone/`, packages, Capacitor, Vite, `index.html`, `customHttp.yml` or these workflows; `Swift tests` for `ios/` or `iphone.yml`.
-  - GitHub has few `xcode-27` machines. A job that gets none in 15 minutes fails with "not acquired by Runner", which says nothing about the code: run it again.
-  - Update the PR's `What changed` patterns and `scripts/iphone/releaseInputs.ts` when adding a new native archive input.
-  - On pushes to `main`, `iphone-push.yml` checks all changes since the last successful main upload. Known docs, tooling and tests can skip immediately. Native app and archive changes request a release. For other changes Linux compares the synced web files and both generated configuration files with the previous `iphone-web` artifact (kept for 90 days on main releases). If an artifact has expired, only a main cache entry for that exact release run and attempt can stand in for it. Missing comparison data favors a release.
-  - Only the comparison sync sets `IPHONE_COMPARE_WITH` so `scripts/iphone/buildInfo.ts` uses the previous release's deployed commit. A new commit alone would change Vite's hashed filenames. The release sync uses the real build identity.
-  - A successful `iphone-release.yml` run on main signals an available update to installed phones. Keep skips in `iphone-push.yml`. Only its checkout-free dispatch job has Actions write permission. It can request the release on main using the built-in token.
-  - `iphone-release.yml` signs the app and uploads to TestFlight after dispatch, on the 1st and 15th of each month, and by hand from `main` or a `t3/*` branch. Manual and scheduled builds bypass the push check. Pull requests cannot start releases.
-  - The PR and release workflows use `iphone-web.yml` to run `npm run sync:iphone` on Linux and check the committed `ios/` project. Releases use production's configuration.
-  - Signing secrets are in the `iphone-release` environment (only `main` and `t3/*`), and signed builds are skipped until the repository variable `IPHONE_RELEASE_READY` is `true`.
-  - Production's configuration is read from the live site's scripts (`scripts/iphone/fetchProductionOutputs.ts`, `productionOutputs.ts`); a build from `main` first waits, up to 45 minutes, for the deploy of a commit with the same backend (`iphone-web.yml`'s `wait-until-deployed` input; `scripts/iphone/deployed.ts`, `BACKEND_INPUTS`, which includes `src/lib` and `src/data` since functions bundle them); a `t3/*` branch's build doesn't wait and warns in its log and summary that the backend isn't checked.
-  - A `[skip-cd]` merge is matched as Amplify does, by the message's end.
-  - Push checks and releases queue by branch. A skipped push cannot cancel an active release. A superseded push leaves the comparison to the newer one unless a notes-only merge skipped deployment.
-  - The bundle ID is read from `capacitor.config.json` by the scripts.
-  - GitHub build number `<run number>.<attempt>`. Apple uses its own integer, and quota fallback prefixes the GitHub number with the last Apple integer. Both use CommandRelease to preserve the GitHub number and attempt for update checks.
-  - After upload and signing cleanup on main, `scripts/iphone/testFlight.ts` uses the existing App Store Connect key to check the exact iOS build against the single populated internal group. Only a valid, unexpired build in internal testing makes the run successful. The check stays in the provider job so the attempt matches the signed version. A timeout can mean the upload succeeded but distribution is unconfirmed. Check Apple before retrying.
-  - Brandon sets up the Apple side and the environment with `scripts/iphone/setup.sh` (keeps its files in `~/.config/command-center-iphone/`; can sign with TinCan's certificate); agents don't run it.
-  - No AWS resource is involved.
+- `src/native/bridge.ts` is the single native interface. Each area has its own `src/native/` module, Swift plugin in `ios/App/App/` registered in `CommandViewController.swift` and fake in `src/test/` (`FakeNativeBridge`). No npm plugins in signed builds.
+- Only `src/native/capacitor*.ts` imports `@capacitor/core`. Before mounting `<SignedIn />`, `main.tsx` dynamically imports `iphoneStart.ts` behind literal `import.meta.env.MODE === 'iphone'`.
+- `assembleIphoneApp` strips `tokens` before passing `AppNativeBridge` to `src/native/bridgeState.ts` (`connectedBridge`, `waitForBridge`, `onNativeChange`). Only `src/native/iphoneSession.ts` gets token access.
+
+## Apple push permissions and notification taps
+
+- `src/native/notifications.ts` uses `NotificationsPlugin.swift` over `Push.swift`. See `allowsNotifying` and `toNotificationPermission` for permission and `NativeNotifications.setBadge` and `removeDelivered` for cleanup.
+- `register` mirrors the address in UserDefaults (`com.brandontramos.commandcenter.push.address`). `savedAddress` recovers it after Web storage eviction. Main-queue `unregister` clears the mirror, pending tap and address waits.
+- `AppDelegate.swift` installs `Push.swift` as notification centre delegate from launch. Keep `ios.handleApplicationNotifications: false` so cold taps survive. Foreground notifications also display.
+- `followNotificationTargets` in `src/native/notificationTaps.ts` uses `followTaps` and `targetIn`. `src/App.tsx` wires `useNativeOpenFromNotification` behind the literal iPhone check.
+- Route cold taps once and live taps without reload. Accept briefing, note, Orders, House Job and AWS targets. Ignore missing, unknown or off-origin URLs.
+- Release and Cloud need production `aps-environment` in `App.entitlements` for TestFlight. Device sign-off is ticket 12 in `.scratch/iphone-app/`.
+
+## Apple push registration, badge and cleanup
+
+- `src/native/applePush.ts` adapts `NativeNotifications` to `src/lib/pushRegistration.ts` and `src/lib/pushCleanup.ts`. Restore the address in `cc-apple-push` ({address, deviceId}) via `savedAddress()` after `localStorage` eviction.
+- On open or Settings, check rotation and update the same `PushDevice` through the lazy queue in `src/native/serialize.ts`. Notify visible toggles of revocation and offline failures.
+- When visible, `recordAppleVisit` clears the badge and `markDeviceSeen` records `seenAt`. On disable, sign-out or session loss, unregister with Apple, clear the mirrored address, badge and delivered notifications, and remove the server row within 1500 ms.
+- `src/lib/push.ts` and `src/lib/badge.ts` delegate in iPhone mode. Preserve native import order after `./pushCleanup`, `./pushRegistration` and `./push` for Web parity.
+
+## Apple push delivery and headers
+
+- `amplify/functions/notify/apple.ts` uses Node modules and `pushExpiry.ts`. `appleRequest` sets title, body, default sound (otherwise silent), badge and relative `appleUrl` as `url` beside `aps`. `applePath` adapts `plan.ts` URLs for `Push.swift`.
+- `apns-collapse-id` uses `appleTag`. Over 64 bytes, use kind plus # and SHA-256 of the full tag. `apns-expiration` uses the shared 15-minute `PUSH_TTL_SECONDS`.
+- `appleProviderToken` signs an ES256 JWT with the private key, key ID and team ID. Never print the key. `appleHttp.ts` handles HTTP/2 without logging.
+- `amplify/functions/notify/appleSender.ts` parallels `webPush.ts`. `appleConfig` accepts multiline, escaped, flattened or base64 PEM and 10-character IDs. Treat placeholders and unset values as unconfigured.
+- `createTokenCache` reuses tokens across warm runs for 40 minutes. Evict on `key-refused`. `appleAnswer` and `answerInWords` distinguish accepted, gone (410), key refused (403 provider token), device refused (400 BadDeviceToken or DeviceTokenNotForTopic, often wrong service) and failed. Redact secrets.
+- Manual single push from Brandon's machine via `npx tsx scripts/iphone/send-test-push.ts` uses `~/.config/command-center-iphone/push-key.p8`. See `docs/push-notifications.txt`.
+
+## Update banner and TestFlight links
+
+- `updates.ts`, `UpdatesPlugin.swift` and `FakeNativeUpdates` cover installed CommandRelease (fallback CFBundleVersion), latest successful main iPhone release and opening TestFlight.
+- Native `URLSession` reads a fixed public GitHub Actions endpoint without caching or changes to CORS or `customHttp.yml`. Open `itms-beta://` directly without `canOpenURL`, falling back to https://testflight.apple.com/. See `app-shell.md` for eligibility.
+
+## Sign-in, tokens, keychain and logout
+
+- `tokens.ts`, `capacitorTokens.ts` and `TokensPlugin.swift` wrap `TokenItem.swift`. Store all Cognito tokens in one device-only keychain item (`com.brandontramos.commandcenter.sign-in` / `tokens`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, never iCloud). Never log tokens or usernames.
+- `iphoneStart.ts` calls `cognitoUserPoolsTokenProvider.setKeyValueStorage(session.storage)` after `Amplify.configure` in `backend.ts` and before mounting `<SignedIn />`. Keep the session in `src/native/sessionState.ts`.
+- `iphoneSession.ts` reads the keychain before any Amplify request. On unreadable, timed-out or unknown status use `unconfirmed`. Keep caches, open saved copies, retry with backoff and on return, reload on recovery.
+- Migrate legacy Web storage once. Write, read back and compare before removal. Wrap Authenticator's `getCurrentUser`, `handleSignIn` and `handleConfirmSignIn` for TOTP MFA.
+- Sign-out first empties the keychain in one write and verifies by reading it. Stay signed in if unconfirmed. Then clear Web storage, private data and push while tokens remain in memory. Revoke at Cognito last.
+- See `docs/iphone/sign-in.md` and `ios/App/AppTests/TokenItemTests.swift` (macOS XCTest in the Swift tests job of `.github/workflows/iphone.yml`).
+
+## Xcode Cloud builds, quota and archive handoff
+
+- Default to GitHub Actions on `xcode-27`. Check actual setup per `docs/iphone/xcode-cloud.md`. See ADR 0005 and `.scratch/iphone-app/spec.md`.
+- `scripts/iphone/macRoute.ts` selects Apple when enabled unless XCODE_CLOUD_QUOTA records confirmed exhaustion through a future UTC renewal. Errors never switch providers. No documented remaining-hours API has been identified.
+- XCODE_CLOUD_PR_CONTEXT and XCODE_CLOUD_PR_APP identify the head check. The credential-free Apple PR workflow uses `ios/App/ci_scripts/` for unsigned compile and inspection alongside AppTests. GitHub checks web code and waits.
+- XCODE_CLOUD_RELEASE_READY or a manual cloud_pilot selects Apple for releases. After the Linux build `scripts/iphone/xcodeCloud.ts` requests one manual branch archive, authorizes it by GitHub artifact and verifies commit, upload, exact TestFlight build ID and version for pilot and main.
+- `ios/App/ci_scripts/receive.py` needs COMMAND_ARTIFACT_TOKEN (Actions read-only, release workflow only). Verify live run, source, attempt and web hash. Compare archived web files and Capacitor config with the verified Linux artifact. Let active archives finish.
+- CommandCloud archives with automatic signing. App retains manual Release signing.
+
+## Pull request builds and Swift tests
+
+- `iphone.yml` builds and syncs Web code on every PR without secrets. Pull requests cannot start releases.
+- What changed selects unsigned compile and `scripts/iphone/check-app.sh` for `ios/`, `scripts/iphone/`, packages, Capacitor, Vite, `index.html`, `customHttp.yml` and relevant workflows. Run Swift tests for `ios/` or `iphone.yml`.
+- Update both the path filters and `scripts/iphone/releaseInputs.ts` for new native archive inputs.
+- “Not acquired by Runner” after 15 minutes indicates scarce GitHub Mac capacity. Retry that unsigned check.
+
+## Release checks on push and unchanged builds
+
+- `iphone-push.yml` compares main with the last successful main upload across failed or superseded pushes. Known tooling, docs and tests can skip. Native or archive changes request release.
+- Otherwise Linux compares synced web files and both generated configs with the previous `iphone-web` artifact (90-day retention). After expiry accept only a main cache entry for the exact release run and attempt. Missing comparison data favors release.
+- Only the comparison sets `IPHONE_COMPARE_WITH`. `scripts/iphone/buildInfo.ts` reuses the previous deployed commit so a new commit alone cannot change hashed filenames. Real releases use the actual build identity.
+- Keep skips in the push workflow. Only its checkout-free dispatch job gets Actions write permission. A successful main `iphone-release.yml` run signals an update to phones.
+- Queue checks and releases by branch. A skipped push cannot cancel an active release. A newer push takes over a superseded comparison unless the notes-only merge skipped deployment. Match `[skip-cd]` at the end of the message.
+
+## TestFlight signing, production outputs and availability
+
+- `iphone-release.yml` signs and uploads on dispatch, the 1st and 15th each month and manual runs from main or `t3/*`. Manual and scheduled builds bypass the push check. Require IPHONE_RELEASE_READY=true. Signing secrets stay in the `iphone-release` environment for those branches.
+- Both workflows run `npm run sync:iphone` and verify committed `ios/` files via Linux `iphone-web.yml`. Releases read production configuration from live scripts (`scripts/iphone/fetchProductionOutputs.ts`, `productionOutputs.ts`). No AWS resource is needed for signing.
+- Main waits up to 45 minutes for a deployment with the same backend (`wait-until-deployed`, `scripts/iphone/deployed.ts`, `BACKEND_INPUTS` including shared `src/lib` and `src/data`). A `t3/*` build skips this and warns in log and summary.
+- GitHub uses run number and attempt. Apple uses an integer. Quota fallback prefixes the GitHub number with the last Apple integer. Both retain GitHub number and attempt in CommandRelease for updates.
+- After upload and signing cleanup on main, `scripts/iphone/testFlight.ts` uses the existing App Store Connect key to verify the exact build in the single populated internal group. Require a valid unexpired build in internal testing. Keep the check in the provider job to match the attempt. Timeout can mean successful upload with unconfirmed distribution.

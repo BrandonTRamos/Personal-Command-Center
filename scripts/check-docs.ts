@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { readReferences, referenceErrors } from './ref.ts'
+import { catalog, featureErrors, readFeatures } from './code-map.ts'
 import { changelogRule, docViolations, missingPaths } from './doc-limits.ts'
 
 /** Git's list of files, one per item whatever is in their names. */
@@ -33,20 +34,15 @@ function changedFiles(): string[] | undefined {
   return base ? [...gitFiles('diff', '--name-only', '--no-renames', base), ...untracked()] : undefined
 }
 
-const directory = 'docs/reference'
-const references: Record<string, string> = {}
-for (const name of readdirSync(directory, { recursive: true, encoding: 'utf8' })) {
-  if (name.endsWith('.md')) {
-    const file = join(directory, name)
-    references[file] = readFileSync(file, 'utf8')
-  }
-}
+const references = readReferences()
 const index = readFileSync('AGENTS.md', 'utf8')
 const files = [...gitFiles('ls-files'), ...untracked()].filter((file) => existsSync(file))
 const changelog = changelogRule(changedFiles())
 
 const errors = [
   ...docViolations(index, references),
+  ...referenceErrors(index, references),
+  ...featureErrors(readFeatures(readFileSync(catalog, 'utf8')), files),
   ...missingPaths({ 'AGENTS.md': index, ...references }, files),
   ...changelog.errors,
 ]

@@ -1,43 +1,55 @@
 # Notifications
 
-- Push notifications: `amplify/functions/notify` (every 5 min) sends the morning brief (starting with today's birthdays, "🎂 Mom’s birthday", from the Birthdays calendar; holidays stay out),
-  - event reminders, task reminders, follow-ups for waiting tasks (on the follow-up day, at the brief time, even with the brief off),
-  - new-briefing alerts, agents' order updates (Settings toggle Order updates, on by default; see `orders.md`),
-  - agents' House bookings (Settings toggle Bookings, on by default; see Booking in `house.md`),
-  - failed Amplify builds (Failed builds, below)
-  - and research: "Research ready: <note>" when an agent posts findings and "Answer ready: <note>" when it answers a follow-up, body "<agent>: <first line>", within an hour of `researchedAt`/`answeredAt` (`RESEARCH_WINDOW`), once each (log keys `research:<noteId>:<researchedAt>`, `answer:<id>:<answeredAt>`), not for notes made into tasks;
-  - tapping opens `/?note=<id>` (Notes with that note's sheet; `targetFromUrl` in `src/lib/openFromNotification.ts`, `openNoteId` on `Notes`), tag `note:<id>`.
-  - Setting: Research and answers (`NotificationSettings.researchEnabled`, null = on) using web-push.
-  - Failed builds: "Build failed: Command Center" / "main · PR #62 · t3/fix-event-merge · Build #58" (`buildNote`, wording from `commitTitle`/`buildLabel` in `src/lib/amplifyApps.ts`) for every `AmplifyApp` row's FAILED jobs that ended (else started) in the last 12 hours (`BUILD_WINDOW`: us-east-1 apps update at once through EventBridge, other regions only on the AWS page's check or the daily sweep):
-    - on the production branch the failures newer than its latest successful deploy, on other branches the latest deploy when it failed (`failedBuilds`), once per job (log key `build:<app id>:<branch>:<job id>`);
-    - tapping opens `/?page=aws` (the AWS page); tag `build:<app id>:<branch>`, so a newer failure replaces the old one.
-  - Setting: Failed builds (`NotificationSettings.buildsEnabled`, null = on).
-  - Task reminders are set per task (no global switch), go out on the run nearest their time (up to 2 minutes early, 3 late; skipped if over an hour late) and say when the task is due; their log key includes the due date, time and reminder so editing any of them re-arms it; what and when come from the `NotificationSettings` row `default` (Settings > Notifications, defaults in `notify/plan.ts`).
-  - The sender reads that row by the same rule as Settings (`settingsForRun` over `loadOutcome`): saved values, the defaults only when the server answers cleanly with no row; a read with errors or no answer throws, so that run plans, sends and logs nothing, shows as a failed run, and the next run tries again (the brief's catch-up window and the reminder windows cover the gap).
-  - Settings shows the defaults only when the server answers with no row and no errors; a failed load shows "Couldn't load…" with Try again instead, and saving updates or creates, switching to the other if the row appeared or vanished since loading (`loadOutcome` in `src/lib/notificationSettings.ts`, `saveOrder`/`writeEither` in `src/lib/eitherWrite.ts`, tested).
-  - Sending is delivery (`notify/deliver.ts`, pure, tested with stand-in senders): `plan` decides what goes out, then `deliver({ notes, devices, senders, markSent, forget, report, skip })` sends every planned notification to every device, each with its own badge count, through the sender for that device's kind
-    - `senders.web`: see `webPushSender` in `notify/webPush.ts` for the payload passed to `web-push`'s `sendNotification` (15-minute TTL, 404/410 = gone).
-    - `senders.apple`: `appleSender` in `notify/appleSender.ts` uses `postToApple` over `apple.ts` (15-minute expiry, 40-minute cached provider JWT, 410 = gone).
-      See `iphone-app.md` under How it is built for APNs payload and headers.
-  - `deviceFromRecord` reads a `PushDevice` row without `kind` as `'web'` (the Web app saves its devices that way).
-  - A notification is logged (`markSent`, `NotificationLog`) only when at least one device of either kind got it, else the next run tries again;
-    - one kind failing never stops the other;
-    - a device whose address is gone is forgotten (`forget`, deleting its `PushDevice` row) and sent nothing more that run;
-    - any other failure, a sender that throws or a failed forget is reported (`report`, logged, never containing a key, token or push address) and the device kept;
-    - when Apple's secrets are unset or left as Amplify placeholder text, iPhone-app devices are skipped (logged once per run via `skip`) and web push is unaffected;
-    - iPhone-app devices alone still get notifications.
-  - With no deliverable devices, the handler plans and sends nothing.
-  - Devices subscribe under Settings > Notifications (`src/components/NotifyToggle.tsx`, `src/lib/push.ts`, using `src/native/applePush.ts` in the iPhone app) into `PushDevice`.
-  - "On" means subscribed on the device and registered on the server (`pushStatus` and the flows in `src/lib/pushRegistration.ts`, tested for both web and native bridge):
-    - if saving the row fails while turning on, the local subscription is removed and the toggle shows a short message;
-    - a subscribed device whose row is gone (notify deletes rows whose push address is dead) gets a fresh registration (no prompt; permission is already granted) when Settings opens or during the once-a-minute app-open update (`markDeviceSeen`);
-    - if blocked on iPhone, Settings tells Brandon to allow notifications for Command in the iPhone's Settings.
-  - When the server can't be asked (offline) the toggle says "Unable to verify notifications" (`unverified`, neither on nor off; the subscription and row are left as they are) and a tap checks again.
-  - An open toggle follows what the app-open update finds: on once the row is found or saved (including after Unable to verify), off when the device has no subscription (a cached row never counts), Unable to verify if it can't reach the server (`onPushStateChange`).
-  - Registration runs one at a time so a device never gets two rows; `NotificationLog` dedupes.
-  - Service-worker handlers (Web app): `public/push-sw.js`.
-  - Web push keys: `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`; the private key is the `VAPID_PRIVATE_KEY` secret.
-  - Apple push keys: `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID`, `APPLE_PUSH_TEAM_ID` secrets (`APPLE_PUSH_TOPIC` = `com.brandontramos.commandcenter`).
-  - Guide: `docs/push-notifications.txt`.
-- App icon badge, per device: what agents added since the app was last open there (new brief items, agent-created tasks, unread briefings; `badgeCount` in `notify/plan.ts`).
-  - The open app clears it (`navigator.clearAppBadge` in the Web app, `setBadge({ count: 0 })` via `recordAppleVisit` in the iPhone app) and records `seenAt` on its `PushDevice` row (`src/lib/badge.ts`, `markDeviceSeen` in `src/lib/push.ts`); each push carries the device's count as `badge` for `public/push-sw.js` and Apple push, since a closed app's badge only changes when a notification arrives.
+`amplify/functions/notify` runs every five minutes. `notify/plan.ts` plans messages from `NotificationSettings` row `default` (Settings > Notifications). Web and Apple push share the plan.
+
+## Morning brief, event and task reminders, orders and House
+
+- Start the morning brief with today's birthdays from Birthdays. Omit holidays. Event reminders and task reminders have their own timing.
+- Waiting follow-ups run on the follow-up day at brief time even when the brief is off.
+- Task reminders have no global switch. At a five-minute cadence expect up to two minutes early or three late. The actual window is two minutes early through 60 minutes late (`TASK_REMINDER_EARLY` and `TASK_REMINDER_LATE`), allowing catch-up. Skip waiting tasks.
+- `reminderMoment` in `src/lib/taskTime.ts` sets the target. Include the due time in the message. Date, time and reminder are in the log key so edits re-arm it.
+- New briefing alerts, Order updates (`orders.md`) and Bookings (`house.md`) have separate switches. The latter two default to on and cover agent changes.
+
+## Research and answers
+
+- `NotificationSettings.researchEnabled` defaults on. Within an hour of `researchedAt` or `answeredAt` (`RESEARCH_WINDOW`), send “Research ready” for findings or “Answer ready” for a follow-up, naming the note. Body gives the agent and first line. Exclude notes converted to tasks.
+- Deduplicate by `research:<noteId>:<researchedAt>` or `answer:<id>:<answeredAt>`. Tag `note:<id>`. Open `/?note=<id>` via `targetFromUrl` in `src/lib/openFromNotification.ts` and `openNoteId` on Notes.
+
+## Failed builds
+
+- `NotificationSettings.buildsEnabled` defaults on. `failedBuilds` uses each `AmplifyApp` row's FAILED jobs ending (fallback starting) in the last 12 hours (`BUILD_WINDOW`). EventBridge updates us-east-1 immediately. Other regions refresh via AWS page checks or daily sweeps.
+- Production alerts cover failures after the last success. Other branches alert only if the latest deployment failed. Send once per `build:<app id>:<branch>:<job id>`.
+- `buildNote` uses `commitTitle` and `buildLabel` in `src/lib/amplifyApps.ts` to name app, branch, change and build. Open `/?page=aws`. Tag `build:<app id>:<branch>` replaces earlier failures.
+
+## Settings reads and writes
+
+- `settingsForRun` and Settings share `loadOutcome` in `src/lib/notificationSettings.ts`. Use defaults only on a clean response with no saved row.
+- On errors or missing responses, fail the run before planning, sending or logging. The next run retries within the four-hour brief catch-up and individual reminder windows. Settings shows Couldn't load with Try again.
+- Save via `saveOrder` and `writeEither` in `src/lib/eitherWrite.ts`. Switch create/update if the row appeared or vanished since loading.
+
+## Delivery, web push, Apple push and retries
+
+- Without deliverable devices skip planning and delivery. Otherwise `deliver` in `notify/deliver.ts` sends each planned note to every device with its own badge count. Missing `PushDevice.kind` means Web (`deviceFromRecord`).
+- `senders.web` uses `webPushSender` in `notify/webPush.ts` and `web-push`'s `sendNotification`. TTL is 15 minutes. Treat 404/410 as gone.
+- `senders.apple` uses `appleSender` in `notify/appleSender.ts`, `postToApple` and `apple.ts`. Expiry is 15 minutes, provider JWT cache 40 minutes. Treat 410 as gone. See Apple push delivery in `iphone-app.md`.
+- Either platform can succeed alone. Call `markSent` for `NotificationLog` after any success, otherwise retry next run. Failure on one platform never blocks the other.
+- `forget` removes dead addresses and skips further sends to them that run. Keep devices on other failures. `report` handles those failures, thrown sends and failed removals without logging keys, tokens or addresses.
+- When Apple secrets are absent or placeholders, `skip` reports once per run. Continue Web delivery.
+
+## Registration and the Settings toggle
+
+- `src/components/NotifyToggle.tsx` calls `src/lib/push.ts` (`src/native/applePush.ts` on iPhone). On requires both local subscription and server registration. Serialize registration to prevent duplicate rows.
+- See `pushStatus` and `src/lib/pushRegistration.ts`. Failed registration during enable removes the local subscription and displays a message.
+- When permission remains but a subscribed device lost its row, repair silently at Settings open or the minute app-open update (`markDeviceSeen`). For blocked iPhone permission, direct Brandon to Command in iPhone Settings.
+- If offline, keep both sides intact. Show Unable to verify notifications (`unverified`) and recheck on tap. Open toggles follow `onPushStateChange`, including recovery. A cached row without a subscription is off.
+
+## Push keys and service worker
+
+- `scripts/setup-push.mjs` writes the public key to `amplify/functions/notify/vapid-public-key.ts`. Keep the private key in `VAPID_PRIVATE_KEY`. Web handlers live in `public/push-sw.js`.
+- Apple secrets are `APPLE_PUSH_KEY`, `APPLE_PUSH_KEY_ID` and `APPLE_PUSH_TEAM_ID`. `APPLE_PUSH_TOPIC` is `com.brandontramos.commandcenter`. See `docs/push-notifications.txt`.
+
+## App icon badge
+
+- `badgeCount` in `notify/plan.ts` counts new brief items, agent-created tasks and unread briefings since that device last opened the app.
+- On open clear via `navigator.clearAppBadge` or `setBadge({ count: 0 })` in `recordAppleVisit`. Record `seenAt` on `PushDevice` (`src/lib/badge.ts`, `markDeviceSeen` in `src/lib/push.ts`).
+- Each push carries the device's `badge` for `public/push-sw.js` or Apple. A closed app's badge changes only on delivery.
