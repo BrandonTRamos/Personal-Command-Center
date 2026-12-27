@@ -4,29 +4,30 @@ This is a dated audit of Command Center through [24dfcf6](https://github.com/Bra
 
 | Historical records | Total | Existing | Extended | Gap | Detected |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Changelog fixes | 77 | 39 | 34 | 4 | 73/77 (94.8%) |
+| Changelog fixes | 77 | 38 | 35 | 4 | 73/77 (94.8%) |
 | Additional review and delivery cases | 50 | 41 | 8 | 1 | 49/50 (98.0%) |
-| All recorded cases | 127 | 80 | 42 | 5 | 122/127 (96.1%) |
+| All recorded cases | 127 | 79 | 43 | 5 | 122/127 (96.1%) |
 
 ## How to read the results
 
 - The changelog denominator includes every bullet under **Fixed** in the [main changelog](../CHANGELOG.md) and the [October archive](changelog/2026-10.md) at the cutoff. A bullet counts once even when it needs several probes. The [first bug sweep](../.scratch/bug-sweep/issues/) and [November 23 sweep](../.scratch/bug-sweep-2026-11-23/issues/) overlap these entries. All 18 tickets are represented in N05–N15 and N22–N28.
-- The separate review sample comes from the 935 reachable commits, the PR list through #167, review fixes and the [earlier test audit](../.scratch/test-purge/good-tests.md). It includes failures found before release. Related fixes for the same failure share a row. New requirements, proposed improvements, intentional redesigns and unresolved backlog observations are outside this fixed-bug sample. The review sample is a manual inventory, so its completeness is less certain than the changelog count.
+- The separate review sample comes from the 935 reachable commits (551 non-merge), the PR list through #167, review fixes and the [earlier test audit](../.scratch/test-purge/good-tests.md). It includes failures found before release. Related fixes for the same failure share a row. New requirements, proposed improvements, intentional redesigns and unresolved backlog observations are outside this fixed-bug sample. The review sample is a manual inventory, so its completeness is less certain than the changelog count.
+- The 197 Amplify deployments of main through that cutoff included three failed builds. The original logs confirmed the lockfile failure and two type errors in S38–S40. Of 167 PRs, 22 had a non-green check summary. On the latest reported heads, 21 of these had cancellations only and [#80](https://github.com/BrandonTRamos/Personal-Command-Center/pull/80) deliberately broke Swift to verify the check. These statuses are separate from code failures.
 - **Existing** means a pre-existing required check rejected the tested fault. **Extended** means this PR added a required scenario for a missing part of the contract. Some earlier checks already caught other parts of those cases. **Gap** includes retired and partially covered behavior, even when there is no longer a path to regress it.
 - Each credited row has an observed failure. The audit restored a previous behavior in a disposable source copy, checked the failure and ran the corrected suite. Most probes reintroduced the fault in the current code because interfaces have changed. This measures whether the current checks would catch a recurrence. For S38 the comparison uses the original and current lockfiles. Unrelated build errors, missing exports and green manual-only checks earn no credit.
 - A second experiment ran selected regression tests from 47 fix commits against the fix and its first parent using the same locked tools. All 47 corrected samples passed. In 32 samples the earlier source produced assertion failures. Cases where the earlier module or API did not exist were inconclusive in that comparison. These replays do not increase the denominator.
-- Of the 44 browser faults replayed against relevant pre-PR checks, seven were already detected. The older runs caught the overflowing desktop task row but missed the first task stealing taps on Move to today. Extra scenarios for an already covered failure get no additional credit.
-- The [first ten GitHub trials](https://github.com/BrandonTRamos/Personal-Command-Center/actions/runs/52041097696) exercised five browser selections. The [next ten](https://github.com/BrandonTRamos/Personal-Command-Center/actions/runs/52042267220) exercised the extended Calendar check and tab gestures. Each job completed every selected check without a retry. Regular PRs run the integrated checks once.
-- Run `npm run check` and `npm run check:browser` for the current gates. A short test name denotes the corresponding Vitest file. Browser names are selections in [the browser runner](../scripts/check-browser.ts). [Testing](reference/testing.md) maps them to commands. The historical faults and percentages are not runtime inputs to CI.
+- Of the 45 browser faults replayed against relevant pre-PR checks, seven were already detected. The older runs caught the overflowing desktop task row but missed the first task stealing taps on Move to today. Extra scenarios for an already covered failure get no additional credit.
+- The [first ten GitHub trials](https://github.com/BrandonTRamos/Personal-Command-Center/actions/runs/52041097696) exercised five browser selections. The [next ten](https://github.com/BrandonTRamos/Personal-Command-Center/actions/runs/52042267220) exercised the extended Calendar check and tab gestures. Two more ten-run trials verified [inset changes without a pending scroll](https://github.com/BrandonTRamos/Personal-Command-Center/actions/runs/52043791714) and [outer-page movement](https://github.com/BrandonTRamos/Personal-Command-Center/actions/runs/52044295785). All 90 suite executions in the 40 jobs succeeded without a retry. Regular PRs run the integrated checks once.
+- Run `npm run check` and `npm run check:browser` for the current gates. Test names refer to the corresponding Vitest files. Browser names are selections in [the browser runner](../scripts/check-browser.ts). [Testing](reference/testing.md) maps them to commands. The historical faults and percentages are not runtime inputs to CI.
 - The tests use fictional services, simulated clocks, browser layout and synthetic Apple responses. The launch and glass checks detect the known causes of the iPhone drawing bugs. They cannot establish pixel or gesture behavior on a physical phone. The old October repair lockfile also now fails npm 10 over a different dependency. The current lockfile passes. The audit did not exercise live delivery, external mail apps or service availability.
 
 ## Changelog fixes
 
 ### October
 
-| Case | Fix | Failure | Check or limitation | Coverage |
+| Case | Source | Failure | Check or limitation | Coverage |
 | --- | --- | --- | --- | --- |
-| O01 | `ce56f30` | Phone tab bar moved when scrolling | `shared-look` and `phone-targets` • scroll the task list with the bar pinned | Existing |
+| O01 | `ce56f30` | Phone tab bar moved when scrolling | `phone-targets` • move the outer document and the inner list independently, checking the bar stays pinned | Extended |
 | O02 | `81f94ea` | Agent keys used the wrong resolver field | `agent-keys/handler` • list with a top-level fieldName | Existing |
 | O03 | `736c35c` | Live lists missed changes while suspended | `live-lists` • suspend for 31 seconds, change a note without emitting a message, resume | Extended |
 | O04 | `568fa54` | Gmail opened a web link on iPhone | `links` • convert a web inbox address on Apple mobile | Existing |
@@ -41,7 +42,7 @@ This is a dated audit of Command Center through [24dfcf6](https://github.com/Bra
 
 ### November
 
-| Case | Fix | Failure | Check or limitation | Coverage |
+| Case | Source | Failure | Check or limitation | Coverage |
 | --- | --- | --- | --- | --- |
 | N01 | `b4b8ffc` | Narrow desktop task rows lost their delete button | `shared-look` and `calendar-reader` • check containment before Playwright can scroll, then tap Delete at 900px | Existing |
 | N02 | `5e3ba2d` | Briefing policy applied after supplied markup | `briefings` and `briefing-security` • enforce the policy before supplied markup | Existing |
@@ -77,7 +78,7 @@ This is a dated audit of Command Center through [24dfcf6](https://github.com/Bra
 
 ### December
 
-| Case | Fix | Failure | Check or limitation | Coverage |
+| Case | Source | Failure | Check or limitation | Coverage |
 | --- | --- | --- | --- | --- |
 | D01 | `c0b8091` | Day arrows and snooze cancel were hard to tap | `phone-targets` • hit-test the day controls and size snooze cancel | Extended |
 | D02 | `ec5c007` | Hidden amounts and change direction were misread | `netWorthChart`, `hideAmounts` and `phone-targets` • spoken change, mask and toggle semantics | Extended |
@@ -116,7 +117,7 @@ This is a dated audit of Command Center through [24dfcf6](https://github.com/Bra
 
 ## Other review and delivery cases
 
-| Case | Fix | Failure | Check or limitation | Coverage |
+| Case | Source | Failure | Check or limitation | Coverage |
 | --- | --- | --- | --- | --- |
 | S01 | `b01aa67` | Skipping or deleting a future completion-based task could move it backwards | `tasks` • use the later of the due date and today | Existing |
 | S02 | `eb97bb3` | Deleting the current occurrence could stop its series | `tasks` and `task-repeat/delete` • advance the open occurrence | Existing |
@@ -168,7 +169,7 @@ This is a dated audit of Command Center through [24dfcf6](https://github.com/Bra
 
 The original House and House MCP changes also included these five pre-merge fixes. They were checked separately against the existing persistence tests and are included in the additional cases above.
 
-| Case | Fix | Failure | Check or limitation | Coverage |
+| Case | Source | Failure | Check or limitation | Coverage |
 | --- | --- | --- | --- | --- |
 | S46 | `8dd81fd` | Undo could reopen a historical last-done record | `maintenanceStore` • refuse Undo on history and verify only one open occurrence | Existing |
 | S47 | `8dd81fd` | Undo could delete another device’s new successor | `maintenanceStore` • complete again during removal and verify the replacement | Existing |
@@ -178,6 +179,6 @@ The original House and House MCP changes also included these five pre-merge fixe
 
 ## Keeping the checks useful
 
-Use a failing example at the closest public interface. Start with types, lint or a pure rule. Use a browser when the bug depends on rendering, input, timing or which service call a screen actually makes. For example, a tap can succeed after Playwright silently scrolls a clipped button into view. The compact desktop check measures containment first, then taps it.
+Use a failing example at the closest public interface. Start with types, lint or a pure rule. Use a browser when the bug depends on rendering, input, timing or which service call a screen actually makes. For example, a tap can succeed after Playwright silently scrolls a clipped button into view. The compact desktop check measures containment first, then taps it. The phone check changes the inset and restores it before scrolling because a pending scroll can mask a missing resize observation. It then moves the outer page. The original viewport-height layout let the tab bar move 40 pixels with the document.
 
 When a feature changes, preserve the user outcome and update the scenario. Count a superseded requirement as a gap in this dated audit instead of carrying an obsolete assertion forever. Future measurements should name their own cutoff and keep their own denominator.
