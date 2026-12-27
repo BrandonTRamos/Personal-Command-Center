@@ -124,13 +124,19 @@ for (const version of ['baseline', 'current']) {
 }
 ```
 
+## Pull request regressions
+
+The [testing guide](../../docs/reference/testing.md#browser-checks-on-pull-requests) lists the required scenarios. Run one or more by name, for example `npm run check:browser live-lists phone-targets`. The phone and cost scripts also support the complete manual runs above.
+
+`live-lists.mjs` replaces the sign-in wrapper and the data client only in its Playwright contexts. Keep the inputs fictional. Change rows at the simulated service boundary and assert their effect through the rendered app. Use the browser clock for timers, a specific event for connectivity changes, and an observed result before checking that a side effect did not happen.
+
 ## Desktop week
 
 `node scripts/radar/week-daytime.mjs` (and with `BROWSER=webkit`) opens the week at 1440 × 900 and 1000 × 844 in Light and Dark. It checks that every Standup is in view, the bars never overlap, and only a new week or its first events move the hours. A second fixture adds an early flight, a trip from last week and four more all-day events after opening. Screenshots go to `.superpowers/radar/week` or `RADAR_OUTPUT`.
 
 ## PR 109 review
 
-Run the [review checks](./review.mjs) in a demo checkout. The default runs all four scenarios. Pass `phone`, `week`, `reader` or `unread` as the first argument to repeat just one.
+Run the [review checks](./review.mjs) in a demo checkout. The default runs all scenarios. Pass `phone`, `week`, `reader`, `unread` or `compactDesktop` as the first argument to repeat just one.
 
 ```sh
 for engine in chromium webkit; do

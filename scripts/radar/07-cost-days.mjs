@@ -112,16 +112,19 @@ async function checkPeriod(page, period, touch, zoom) {
 }
 
 await withDemo('current', async (open) => {
-  for (const [width, zoom] of [
-    [375, 1],
-    [375, 1.15],
-    [390, 1],
-    [430, 1],
-    [899, 1],
-    [900, 1],
-    [1216, 1],
-    [1440, 1],
-  ]) {
+  const narrowOnly = process.argv.includes('--narrow')
+  for (const [width, zoom] of narrowOnly
+    ? [[375, 1.15]]
+    : [
+        [375, 1],
+        [375, 1.15],
+        [390, 1],
+        [430, 1],
+        [899, 1],
+        [900, 1],
+        [1216, 1],
+        [1440, 1],
+      ]) {
     const { page } = await open({ width, theme: zoom > 1 || width >= 900 ? 'dark' : 'light', path: '?page=aws' })
     await page.evaluate((scale) => {
       document.body.style.zoom = String(scale)

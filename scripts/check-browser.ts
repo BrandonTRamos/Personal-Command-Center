@@ -11,6 +11,11 @@ const CHECKS: Check[] = [
   // Every page in Light and Dark, on the phone and the computer. It takes under a minute, so none of it is left out.
   { name: 'shared-look', run: 'node scripts/radar/shared-rules.mjs' },
   { name: 'briefing-security', run: 'npm run --silent test:browser' },
+  { name: 'live-lists', run: 'node scripts/radar/live-lists.mjs' },
+  { name: 'calendar-reader', run: 'node scripts/radar/review.mjs' },
+  { name: 'phone-targets', run: 'node scripts/radar/phone-targets.mjs --short' },
+  { name: 'note-columns', run: 'node scripts/radar/briefings-notes.mjs --columns' },
+  { name: 'cost-days', run: 'node scripts/radar/07-cost-days.mjs --narrow' },
 ]
 
 process.env.CURRENT = '1'

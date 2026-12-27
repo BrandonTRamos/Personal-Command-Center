@@ -16,6 +16,9 @@ const briefing: Briefing = {
   publishedAt: '2026-11-08T12:00:00Z',
 }
 
+// Observe the rejection before starting logout, then wait for it after releasing the in-flight operation.
+const expectSessionEnded = (loading: Promise<string>) => expect(loading).rejects.toThrow('Session ended')
+
 describe('private briefing storage', () => {
   let storage: Map<string, string>
   let saved: Map<string, Response>
@@ -75,7 +78,7 @@ describe('private briefing storage', () => {
       started.resolve()
       return fetched.promise
     })
-    const rejected = expect(loading).rejects.toThrow('Session ended')
+    const rejected = expectSessionEnded(loading)
     await started.promise
     await cache.clearBriefingCache()
     fetched.resolve('<p>Must not survive logout</p>')
@@ -91,7 +94,7 @@ describe('private briefing storage', () => {
       return finishWrite.promise
     }
     const loading = cache.loadBriefingPage(briefing, async () => '<p>Private</p>')
-    const rejected = expect(loading).rejects.toThrow('Session ended')
+    const rejected = expectSessionEnded(loading)
     await writing.promise
     const clearing = cache.clearBriefingCache()
     finishWrite.resolve()

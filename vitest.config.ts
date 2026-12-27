@@ -6,7 +6,9 @@ process.env.TZ = 'America/New_York'
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts', 'amplify/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['{src,amplify,scripts}/**/*.{test,spec}.{ts,tsx}'],
+    allowOnly: false,
+    expect: { requireAssertions: true },
     environment: 'node',
     // Several agents share Brandon's computer, and Vitest alone would start a worker on all but one of its cores.
     // Those crowd out each other's timing tests. 5 take a little longer. A build machine with few cores isn't affected.

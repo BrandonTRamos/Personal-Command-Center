@@ -7,6 +7,7 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 ## 2026-12-26
 
 ### Behind the scenes
+- Pull requests now test missed updates, interrupted saves, phone and desktop controls, and iPhone release checks. They also catch skipped tests, missing assertions and type errors in new scripts.
 - Coding agents can look up a feature's main files, related code and tests. The project checks for missing files in the architecture map.
 - Shorter guides let agents read just the relevant instructions. Routine searches skip changelogs, plans and diagram data.
 - Command skips TestFlight uploads when a change leaves the iPhone app unchanged. Manual builds and twice-monthly renewals still run.

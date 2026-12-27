@@ -31,6 +31,7 @@ For a screen change run the matching manual checks too. Bare `.mjs` names below 
 ## Writing Vitest tests
 
 - `npm test` uses `vitest.config.ts` (America/New_York). Keep at most five workers across a run. The check command uses half the cores up to that limit. The default timeout is 30 seconds.
+- Use `*.test.ts`, `*.spec.ts` or their TSX equivalents under `src/`, `scripts/` and `amplify/`. Vitest requires an assertion to run in each test. Oxlint rejects focused or disabled tests and incomplete or unawaited assertions. Use a condition for a genuine external prerequisite such as the disposable local database.
 - Prove each new test catches a fault by breaking the code it exercises. Protect the regressions listed in `.scratch/test-purge/good-tests.md` unless another test catches the same mistake.
 - Test real rules. Avoid checking only a fake, repeating constants or checking that removed features are still gone. Before asserting absence, verify the surrounding element is present.
 - Time limits should catch runaways, like the five seconds in `briefingPreview.test.ts`. Leave margin over normal timing.
@@ -39,10 +40,14 @@ For a screen change run the matching manual checks too. Bare `.mjs` names below 
 
 ## Browser checks on pull requests
 
-- Install Chromium once with `npx playwright install chromium`. `npm run check:browser` runs the four checks in `scripts/check-browser.ts` on demo data. Use a name to narrow the run, e.g. `npm run check:browser tasks`.
+- Install Chromium once with `npx playwright install chromium`. `npm run check:browser` runs the checks in `scripts/check-browser.ts` on demo data. Use a name to narrow the run, e.g. `npm run check:browser tasks`.
 - `today` runs `today.mjs short` at 390px in both themes and 1440px in Light. Check the first two phone tasks clear the tab bar.
 - `tasks` runs `CURRENT=1 node scripts/radar/calendar-tasks.mjs 'Tasks$'` at 390 and 1216px, including Late, Today and Tomorrow clearance. `CURRENT=1` skips comparison with the old app.
 - `shared-look` runs `shared-rules.mjs`. `briefing-security` runs `npm run test:browser`.
+- `live-lists` runs `live-lists.mjs` with the signed-in data hooks, an advancing Playwright clock and `live-backend.mjs` standing in for the data client. It covers late Notes, resume, Briefings retry and missed messages, saved AWS state, Settings failure and recovery, MCP copy, failed Account creation, uncertain answers, Booked Jobs, nested Escape and midnight task entry.
+- `calendar-reader` runs `review.mjs` on crowded calendars, compact desktop Tasks, keyboard focus and unread Briefings. `note-columns` runs `briefings-notes.mjs --columns` on header actions, card placement and keyboard order.
+- `phone-targets` runs `phone-targets.mjs --short` at 375px, including first paint, scrolling, long sheets, touch targets, masking and chart labels. It simulates installed mode to check glass alignment. Verify actual rendering on WebKit and iPhone separately.
+- `cost-days` runs `07-cost-days.mjs --narrow` on the zoomed phone. Omit the flag for the full manual width matrix.
 - Failures include expectations and screenshots of open pages in `.superpowers/browser-failures/` via `scripts/browser-failure.mjs`. GitHub keeps the `browser-failures` artifact for three days.
 - No automatic retries. A new required browser check must pass ten consecutive runs on GitHub's runner. Fix or remove flaky checks. Playwright's fixed clock logs exceptions thrown in timers without failing the demo check.
 
@@ -138,7 +143,8 @@ For a screen change run the matching manual checks too. Bare `.mjs` names below 
 - `scripts/iphone/clientBuilds.test.ts` builds both clients, checking policy, bridge and service-worker separation. Manual byte comparison in `docs/iphone/README.md`.
 - In `src/native/`, `notifications.test.ts`, `bridgeState.test.ts` and `applePush.test.ts` cover taps, waiting for the bridge, registration rollback, lost registration, cleanup and sign-out during an operation.
 - In `scripts/iphone/`, `releaseInputs.test.ts` and `buildInfo.test.ts` check eligibility, Git ranges, missing baselines, renames, synced bundles and release identity. `productionOutputs.test.ts` and `deployed.test.ts` cover live script parsing and backend gates.
-- `npm run check iphone-handoff` runs `scripts/iphone/receive_test.py` with synthetic GitHub artifacts. It rejects mismatched, cancelled and unsafe transfers.
+- `npm run check iphone-handoff` runs `scripts/iphone/receive_test.py` with synthetic GitHub artifacts. It rejects mismatched, cancelled and unsafe transfers and runs the post-archive comparison on a disposable application bundle. The macOS package and property-list commands are stand-ins.
+- `scripts/release-workflows.test.ts` checks that a skipped push cannot cancel an active release and that both upload jobs require distribution for the same build. `testFlight.test.ts` runs the Xcode Cloud wait command on main and a pilot branch with synthetic Apple responses.
 - `macRoute.test.ts`, `xcodeCloud.test.ts` and `testFlight.test.ts` check quota renewal, Apple dispatch, matching archives and internal availability.
 
 ## Backend runtimes and function types
@@ -150,8 +156,9 @@ For a screen change run the matching manual checks too. Bare `.mjs` names below 
 
 - `npm run format:check` and `npm run format` use Prettier on TypeScript, TSX, CSS and JavaScript under `src/`, `amplify/`, `scripts/`, `public/` and root config files. See `.prettierrc.json` and `.prettierignore`.
 - Formatting uses content hashes in `node_modules/.cache/prettier/`. Backend types use `node_modules/.tmp/`. `npm ci` removes both. Keep `tsc -b` non-incremental for app types so imported backend errors fail the build too.
-- Type checks require complete return paths, `override` and no unused locals or parameters. Use `return undefined` for an empty path and prefix required unused parameters with `_`.
-- Oxlint warnings fail locally and in CI. See `.oxlintrc.json` for accessibility exceptions, cycle detection and restricted imports. Neither shared rules nor backend code may import screens, components or the desktop layout. Backend code also excludes native imports.
+- TypeScript includes the entire scripts folder through `tsconfig.node.json`. Only `scripts/lambda-runtimes-check.ts` belongs to the backend check instead, alongside the backend tests. Keep each new script in a checked project.
+- Type checks require strict mode, reachable code, used labels, complete return paths, `override` and no unused locals or parameters. Use `return undefined` for an empty path and prefix required unused parameters with `_`.
+- Oxlint warnings and unused suppressions fail locally and in CI. See `.oxlintrc.json` for accessibility exceptions, cycle detection and restricted imports. Neither shared rules nor backend code may import screens, components or the desktop layout. Backend code also excludes native imports.
 - Suppress a finding only with its named rule and a reason on the previous line, e.g. `// oxlint-disable-next-line react/exhaustive-effect-dependencies -- resume reloads changes missed while disconnected`.
 
 ## Color and text tokens

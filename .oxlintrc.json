@@ -1,8 +1,19 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y"],
+  "plugins": ["react", "typescript", "oxc", "import", "jsx-a11y", "vitest"],
   "categories": { "suspicious": "warn", "perf": "warn" },
   "rules": {
+    "vitest/no-focused-tests": "error",
+    "vitest/no-disabled-tests": "error",
+    // The second argument is Vitest's optional failure message.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    // Vitest counts assertions at runtime, including those in helpers, teardown and alternate race outcomes.
+    "vitest/expect-expect": "off",
+    "vitest/no-standalone-expect": "off",
+    "vitest/no-conditional-expect": "off",
+    // A rejection can matter independently of its wording. Fakes may infer their types.
+    "vitest/require-to-throw-message": "off",
+    "vitest/require-mock-type-parameters": "off",
     // The app builds some controls from plain elements with a role, so this would ask for a rewrite of controls that work.
     "jsx-a11y/prefer-tag-over-role": "off",
     // Sheets focus their first field on purpose, so typing can start right away.
