@@ -85,11 +85,26 @@ async function scrollAndSheets(page, nav) {
   await lensAt(before)
   const move = await page.addStyleTag({ content: '.app { --tabbar-gap: 50px }' })
   const moved = await nav.boundingBox()
-  assert.ok(moved.y < before.y)
+  assert.ok(moved.y < before.y, 'a larger bottom inset must raise the tab bar')
   await lensAt(moved)
   await move.evaluate((el) => el.remove())
   assert.deepEqual(await nav.boundingBox(), before, 'removing the inset restores the bar')
   await lensAt(before)
+
+  // Scrolling the inner list alone cannot distinguish a pinned shell from the old 100dvh layout.
+  // Give the outer document room to move, as it can during an iPhone bounce.
+  const outer = await nav.evaluate((bar) => {
+    const spacer = document.createElement('div')
+    spacer.style.height = '64px'
+    document.body.append(spacer)
+    window.scrollTo(0, 40)
+    const result = { distance: window.scrollY, top: bar.getBoundingClientRect().top }
+    window.scrollTo(0, 0)
+    spacer.remove()
+    return result
+  })
+  assert.ok(outer.distance > 0, 'the outer document must actually scroll')
+  assert.equal(outer.top, before.y, 'document scroll must leave the tab bar pinned to the viewport')
 
   const scroll = await screen.evaluate((el) => {
     el.scrollTop = el.scrollHeight
