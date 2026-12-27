@@ -71,25 +71,32 @@ async function startup(open) {
 async function scrollAndSheets(page, nav) {
   const before = await nav.boundingBox()
   const screen = page.locator('.screen').filter({ has: page.getByRole('heading', { level: 1, name: 'Tasks' }) })
+  // Check both inset transitions before scrolling. A pending scroll also refreshes the lens and can
+  // hide a missing resize observation when the bar moves without changing size.
+  const lensAt = (box) =>
+    page.waitForFunction(
+      ({ x, y }) => {
+        const image = document.querySelector('nav feImage[href]')
+        return image && Number(image.getAttribute('x')) === x && Number(image.getAttribute('y')) === y
+      },
+      box,
+      { timeout: 5000 },
+    )
+  await lensAt(before)
+  const move = await page.addStyleTag({ content: '.app { --tabbar-gap: 50px }' })
+  const moved = await nav.boundingBox()
+  assert.ok(moved.y < before.y)
+  await lensAt(moved)
+  await move.evaluate((el) => el.remove())
+  assert.deepEqual(await nav.boundingBox(), before, 'removing the inset restores the bar')
+  await lensAt(before)
+
   const scroll = await screen.evaluate((el) => {
     el.scrollTop = el.scrollHeight
     return el.scrollTop
   })
   assert.ok(scroll > 0, 'the fixture must have enough tasks to scroll')
   assert.deepEqual(await nav.boundingBox(), before, 'scrolling tasks moved the tab bar')
-  // Moving the bar without resizing it used to leave the installed app's lens at the old position.
-  const move = await page.addStyleTag({ content: '.app { --tabbar-gap: 50px }' })
-  const moved = await nav.boundingBox()
-  assert.ok(moved.y < before.y)
-  await page.waitForFunction(
-    ({ x, y }) => {
-      const image = document.querySelector('nav feImage[href]')
-      return image && Number(image.getAttribute('x')) === x && Number(image.getAttribute('y')) === y
-    },
-    moved,
-    { timeout: 5000 },
-  )
-  await move.evaluate((el) => el.remove())
   await screen.evaluate((el) => {
     el.scrollTop = 0
   })
