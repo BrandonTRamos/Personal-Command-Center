@@ -12,7 +12,7 @@
 - `src/components/TabBar.tsx` renders `MOBILE_TABS` from `src/components/tabs.ts`. Five 27px icons have accessible names and hover titles. Dots flag unread Briefings and unopened research or answers under More.
 - Drag to preview and release to navigate. Cancel keeps the page. Taps and keyboard preserve normal motion. A green lens follows selection. Use solid glass and an outline under Reduce Transparency or forced colours.
 - `src/components/TabGlass.tsx` rebuilds the displacement map on resize. Keep the centre clear and bend only at rounded edges.
-- Chromium filters the backdrop. WebKit filters rendered sections crossing the bar, including Calendar's timeline. Use viewport coordinates for in-screen scrolling. Remeasure on screen padding changes, since safe areas can reposition the bar without resizing it.
+- Chromium filters the backdrop. WebKit filters rendered sections crossing the bar, including Calendar's timeline. Give each overlapping section its own filter and use `translate: 0` to anchor the map to that section. Subtract its origin from the bar position on scroll and layout changes. A map outside the section can leave it blank. Remeasure on screen padding changes, since safe areas can reposition the bar without resizing it.
 - Skip fixed controls, dialogs, frames and page entrances. Filters can reposition fixed elements or blank a frame.
 - Content scrolls underneath. Reserve `--tabbar-clear` below screens and for anything pinned above the bar. Show `SearchButton` on tab and destination headers except full-screen AWS (`search.md`).
 

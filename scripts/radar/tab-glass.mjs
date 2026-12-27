@@ -6,16 +6,16 @@ import { withDemo } from './demo.mjs'
 async function compareColumn(nav, fraction) {
   const { PNG } = await import('pngjs')
   const filter = nav.locator('feDisplacementMap')
-  await nav.locator('feImage[href]').waitFor({ state: 'attached' })
+  await nav.locator('feImage[href]').first().waitFor({ state: 'attached' })
   const sample = async () => {
     const { data, width, height } = PNG.sync.read(await nav.screenshot())
     return Array.from({ length: height }, (_, y) => data[4 * (width * y + Math.round(width * fraction))])
   }
-  const scale = await filter.getAttribute('scale')
+  const scale = await filter.first().getAttribute('scale')
   const bent = await sample()
-  await filter.evaluate((el) => el.setAttribute('scale', '0'))
+  await filter.evaluateAll((els) => els.forEach((el) => el.setAttribute('scale', '0')))
   const flat = await sample()
-  await filter.evaluate((el, value) => el.setAttribute('scale', value), scale)
+  await filter.evaluateAll((els, value) => els.forEach((el) => el.setAttribute('scale', value)), scale)
   return { bent, flat }
 }
 

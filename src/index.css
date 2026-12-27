@@ -268,7 +268,9 @@ h2 {
   backdrop-filter: var(--refraction,) blur(0.3px);
 }
 .main > .screen > [data-glass-rim] {
-  filter: url(#tab-refraction);
+  /* Give the displacement map a local origin without overriding swipe transforms. */
+  translate: 0;
+  filter: var(--section-rim);
 }
 .tab {
   position: relative;
