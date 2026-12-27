@@ -41,7 +41,7 @@ jobs:
       - uses: ./.github/actions/packages
       - run: npm test
 
-  # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts).
+  # Every browser check in scripts/check-browser.ts uses fictional data and runs on every pull request.
   # Never retried: a flaky one gets fixed.
   browser:
     name: Browser

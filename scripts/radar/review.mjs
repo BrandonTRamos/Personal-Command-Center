@@ -1,4 +1,4 @@
-// PR 109. Exercise the rendered controls with only fictional records.
+// Calendar, Briefings and compact desktop regressions. Exercise the rendered controls with fictional records.
 import assert from 'node:assert/strict'
 import { withDemo } from './demo.mjs'
 
@@ -11,7 +11,31 @@ const capture = async (page, name) => {
   if (process.env.RADAR_OUTPUT) await page.screenshot({ path: process.env.RADAR_OUTPUT + '/' + name + '.png' })
 }
 
-function busyDay(page) {
+function busyDay(page, meetings = false) {
+  const extras = Array.from({ length: meetings ? 3 : 7 }, (_, i) =>
+    meetings
+      ? {
+          id: 'meeting-' + i,
+          date: '2026-12-10',
+          time: '9 AM',
+          start: 540,
+          end: 560,
+          title: 'Workshop ' + i + ' with a very long title',
+          where: '',
+          calendar: 'Work',
+        }
+      : {
+          id: 'day-' + i,
+          date: '2026-12-11',
+          time: 'All day',
+          start: 0,
+          end: 0,
+          title: 'Day event ' + (i + 1),
+          where: '',
+          calendar: 'Family',
+          allDay: true,
+        },
+  )
   return page.route('**/src/data/mock.ts', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
@@ -20,10 +44,7 @@ function busyDay(page) {
       import * as stock from '/src/data/mock.ts?stock'
       export const mockEvents = now => [
         ...stock.mockEvents(now),
-        ...Array.from({ length: 7 }, (_, i) => ({
-          id: 'day-' + i, date: '2026-12-11', time: 'All day', start: 0, end: 0,
-          title: 'Day event ' + (i + 1), where: '', calendar: 'Family', allDay: true,
-        })),
+        ...${JSON.stringify(extras)},
       ]
     `,
     }),
@@ -42,6 +63,8 @@ async function phone(open) {
       document.documentElement.style.zoom = scale
     }, zoom)
     await visit(page, 'Calendar')
+    const sync = button(page, /\bsync(?:ed)?\b/i)
+    assert.equal(await sync.count(), 1, 'the phone calendar has one sync action')
     const standup = button(page, /^Standup/)
     const tabs = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
     const tapMeeting = async () => {
@@ -129,9 +152,49 @@ async function unread(open) {
   console.log('fourth edition unread until opened')
 }
 
+async function compactDesktop(open) {
+  const { page } = await open({ width: 900, theme: 'light', hasTouch: true })
+  const rail = page.getByRole('complementary', { name: 'Command Center' })
+  const mark = await rail.locator('.rail-mark svg').first().boundingBox()
+  const search = await button(rail, /^Search$/).boundingBox()
+  assert.ok(mark.y + mark.height <= search.y, 'the logo clears Search on the compact rail')
+  await visit(page, /^Tasks/)
+  const add = page.getByRole('textbox', { name: 'New task' })
+  await add.waitFor()
+  const controls = [add, button(page, /^Added by/)]
+  for (const control of controls) {
+    const box = await control.boundingBox()
+    assert.ok(box.x >= 0 && box.x + box.width <= 900 && box.width > 0, 'task toolbar fits beside the narrow rail')
+  }
+  const remove = button(page, 'Delete Order groceries')
+  await remove.waitFor()
+  // Playwright scrolls a target into view before tapping. Check the original position first.
+  const rightEdge = await remove.evaluate((el) => {
+    const list = el.closest('.task-list').getBoundingClientRect()
+    return el.getBoundingClientRect().right <= Math.min(innerWidth, list.right)
+  })
+  assert.ok(rightEdge, 'the delete control must fit without sideways scrolling')
+  await remove.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
+  const hit = await remove.evaluate((el) => {
+    const { x, y, width, height, right } = el.getBoundingClientRect()
+    return right <= innerWidth && el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  })
+  assert.ok(hit, 'the delete control fits and takes a tap at the desktop breakpoint')
+  await remove.tap()
+  await page.getByRole('alertdialog').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('alertdialog').waitFor({ state: 'hidden' })
+  await page.close()
+}
+
 async function week(open) {
   for (const width of [900, 1216, 1440]) {
-    const { page } = await open({ width, theme: width === 900 ? 'dark' : 'light', hasTouch: true })
+    const { page } = await open({
+      width,
+      theme: width === 900 ? 'dark' : 'light',
+      hasTouch: true,
+      before: (tab) => busyDay(tab, true),
+    })
     await visit(page, 'Calendar')
     const grid = page.getByRole('region', { name: 'Week' })
     const details = page.getByRole('dialog')
@@ -166,6 +229,30 @@ async function week(open) {
       await button(details, 'Close').click()
       assert.equal(await details.count(), 0)
     }
+    const meetings = button(grid, /^Workshop /)
+    assert.equal(await meetings.count(), 3)
+    const boxes = await meetings.evaluateAll((items) =>
+      items
+        .map((el) => {
+          const { left, right, width: w, height } = el.getBoundingClientRect()
+          const title = el.firstElementChild
+          const style = getComputedStyle(title)
+          return {
+            left,
+            right,
+            width: w,
+            height,
+            clipped: title.scrollWidth <= title.clientWidth || style.overflowX === 'hidden',
+            lines: title.scrollHeight / parseFloat(style.lineHeight),
+          }
+        })
+        .sort((first, second) => first.left - second.left),
+    )
+    for (const [i, box] of boxes.entries()) {
+      assert.ok(box.width >= 44 && box.height >= 44, 'short simultaneous meetings stay tappable')
+      if (i) assert.ok(box.left >= boxes[i - 1].right, 'each meeting has its own lane')
+      assert.ok(box.clipped && box.lines < 1.1, 'a short meeting title must fit one line inside its lane')
+    }
     await capture(page, 'week-' + width)
     await page.close()
     console.log(width, a.width, b.width, 'bar and direct selection')
@@ -173,7 +260,8 @@ async function week(open) {
 }
 
 await withDemo('current', async (open) => {
-  for (const test of [phone, reader, unread, week]) {
-    if (!process.argv[2] || process.argv[2] === test.name) await test(open)
-  }
+  const cases = [phone, reader, unread, week, compactDesktop]
+  const selected = process.argv[2] ? cases.filter((test) => test.name === process.argv[2]) : cases
+  assert.ok(selected.length, 'Unknown review scenario: ' + process.argv[2])
+  for (const test of selected) await test(open)
 })

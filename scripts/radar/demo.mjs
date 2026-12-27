@@ -93,6 +93,7 @@ export async function withDemo(version, run) {
       path = '',
       prototype,
       before,
+      advanceClock = false,
       motion = false,
       hasTouch = width < 900,
       isMobile = false,
@@ -124,7 +125,8 @@ export async function withDemo(version, run) {
         errors.push('Unexpected external request')
         return route.abort()
       })
-      await page.clock.setFixedTime(new Date(clock))
+      if (advanceClock) await page.clock.install({ time: new Date(clock) })
+      else await page.clock.setFixedTime(new Date(clock))
       if (before) await before(page)
       if (prototype) {
         const url = pathToFileURL(resolve('docs/mockups/radar/index.html'))

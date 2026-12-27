@@ -14,6 +14,9 @@
     "noEmit": true,
 
     /* Linting */
+    "strict": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
@@ -21,30 +24,7 @@
     "noImplicitOverride": true,
     "noImplicitReturns": true
   },
-  "include": [
-    "vite.config.ts",
-    "vitest.config.ts",
-    "scripts/iphone/**/*.ts",
-    "scripts/setup-graphify.test.ts",
-    "scripts/check.ts",
-    "scripts/check-browser.ts",
-    "scripts/check-runner.ts",
-    "scripts/check-inputs.ts",
-    "scripts/check-inputs.test.ts",
-    "scripts/install-packages.ts",
-    "scripts/machine-turn.ts",
-    "scripts/machine-turn.test.ts",
-    "scripts/check-runner.test.ts",
-    "scripts/check-docs.ts",
-    "scripts/ref.ts",
-    "scripts/map.ts",
-    "scripts/code-map.ts",
-    "scripts/code-map.test.ts",
-    "scripts/ref.test.ts",
-    "scripts/doc-limits.ts",
-    "scripts/doc-limits.test.ts",
-    "scripts/check-colors.ts",
-    "scripts/color-tokens.ts",
-    "scripts/color-tokens.test.ts"
-  ]
+  "include": ["*.config.ts", "scripts"],
+  // Checked with the backend, which supplies the generated Amplify environment types.
+  "exclude": ["scripts/lambda-runtimes-check.ts"]
 }
