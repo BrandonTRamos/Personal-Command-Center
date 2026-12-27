@@ -15,6 +15,7 @@ const CHECKS: Check[] = [
   { name: 'calendar-reader', run: 'node scripts/radar/review.mjs' },
   { name: 'phone-targets', run: 'node scripts/radar/phone-targets.mjs --short' },
   { name: 'note-columns', run: 'node scripts/radar/briefings-notes.mjs --columns' },
+  { name: 'tab-gestures', run: 'node scripts/radar/tab-glass.mjs --gestures' },
   { name: 'cost-days', run: 'node scripts/radar/07-cost-days.mjs --narrow' },
 ]
 

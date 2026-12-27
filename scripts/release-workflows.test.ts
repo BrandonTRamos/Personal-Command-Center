@@ -48,11 +48,13 @@ describe('iPhone release signals', () => {
     expect(check, 'confirm distribution after uploading').toBeGreaterThan(start)
     expect(job['continue-on-error'] ?? false).toBe(false)
     expect(steps[check]['continue-on-error'] ?? false).toBe(false)
-    expect([undefined, "github.ref == 'refs/heads/main'"]).toContain(steps[check].if)
     if (provider === 'Xcode Cloud') {
+      // An opt-in branch pilot has the same distribution requirement as main.
+      expect(steps[check].if).toBeUndefined()
       expect(steps[start].id).toBeTruthy()
       expect(steps[check].env?.CLOUD_RUN).toBe('${{ steps.' + steps[start].id + '.outputs.run }}')
     } else {
+      expect([undefined, "github.ref == 'refs/heads/main'"]).toContain(steps[check].if)
       const build = steps.find((step) => step.run === 'scripts/iphone/release.sh archive')?.env?.BUILD_NUMBER
       expect(build).toContain('github.run_attempt')
       expect(steps[check].env?.BUILD_NUMBER).toBe(build)

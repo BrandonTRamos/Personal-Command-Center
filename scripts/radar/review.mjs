@@ -63,6 +63,8 @@ async function phone(open) {
       document.documentElement.style.zoom = scale
     }, zoom)
     await visit(page, 'Calendar')
+    const sync = button(page, /\bsync(?:ed)?\b/i)
+    assert.equal(await sync.count(), 1, 'the phone calendar has one sync action')
     const standup = button(page, /^Standup/)
     const tabs = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
     const tapMeeting = async () => {

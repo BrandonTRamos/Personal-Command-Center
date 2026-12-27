@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { PNG } from 'pngjs'
 import { withDemo } from './demo.mjs'
 
 // Compare actual pixels to a flat rendering of the same stripes. WebKit
 // accepts SVG backdrop syntax even though it cannot render that distortion.
 async function compareColumn(nav, fraction) {
+  const { PNG } = await import('pngjs')
   const filter = nav.locator('feDisplacementMap')
   await nav.locator('feImage[href]').waitFor({ state: 'attached' })
   const sample = async () => {
@@ -66,12 +66,14 @@ async function calendarRim(open) {
 }
 
 await withDemo('current', async (open) => {
-  await calendarRim(open)
+  // Keep pixel comparisons in the manual run. CI exercises selection and accessibility in both themes.
+  const gestures = process.argv.includes('--gestures')
+  if (!gestures) await calendarRim(open)
   for (const theme of ['light', 'dark']) {
     const { page } = await open({ width: 390, theme, motion: theme === 'light' })
     const nav = page.getByRole('navigation', { name: 'Main' })
     const tabs = nav.getByRole('button')
-    await checkRim(page, nav)
+    if (!gestures) await checkRim(page, nav)
     const dragging = page.locator('.tabbar[data-dragging] .tab-lens')
     const selected = () => nav.locator('[aria-current="page"]').innerText()
     const centre = async (index) => {
@@ -135,10 +137,15 @@ await withDemo('current', async (open) => {
         () => getComputedStyle(document.querySelector('.tabbar'), '::before').display === 'none',
       )
       assert.equal(await nav.evaluate((el) => el.style.getPropertyValue('--refraction')), '')
-      assert.equal(
-        await nav.locator('.tab-lens').evaluate((el) => getComputedStyle(el).backgroundColor),
-        theme === 'light' ? 'rgb(230, 236, 239)' : 'rgb(37, 48, 57)',
-      )
+      const background = await nav.locator('.tab-lens').evaluate((el) => getComputedStyle(el).backgroundColor)
+      const alpha = await page.evaluate((color) => {
+        const brush = document.createElement('canvas').getContext('2d')
+        brush.fillStyle = color
+        brush.fillRect(0, 0, 1, 1)
+        return brush.getImageData(0, 0, 1, 1).data[3]
+      }, background)
+      assert.equal(alpha, 255, 'the selected tab is opaque under Reduce Transparency')
+      if (!gestures) assert.equal(background, theme === 'light' ? 'rgb(230, 236, 239)' : 'rgb(37, 48, 57)')
     }
     await page.close()
   }
