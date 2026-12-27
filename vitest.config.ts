@@ -1,12 +1,13 @@
 import { availableParallelism } from 'node:os'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 // Tests write times for the app's timezone (APP_TIMEZONE in the functions' resource.ts), so run them in it.
 process.env.TZ = 'America/New_York'
 
 export default defineConfig({
   test: {
-    include: ['{src,amplify,scripts}/**/*.{test,spec}.{ts,tsx}'],
+    // Scope discovery to maintained code and let Vitest recognize test names and module extensions.
+    include: configDefaults.include.map((pattern) => `{src,amplify,scripts}/${pattern}`),
     allowOnly: false,
     expect: { requireAssertions: true },
     environment: 'node',

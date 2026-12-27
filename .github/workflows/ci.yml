@@ -41,7 +41,7 @@ jobs:
       - uses: ./.github/actions/packages
       - run: npm test
 
-  # Today, Tasks, the shared look and the briefing security check, on demo and made-up data (scripts/check-browser.ts).
+  # Every browser check in scripts/check-browser.ts uses fictional data and runs on every pull request.
   # Never retried: a flaky one gets fixed.
   browser:
     name: Browser
@@ -56,7 +56,7 @@ jobs:
         run: npx playwright install chromium
       - name: Browser checks
         id: browser
-        run: npm run check:browser today tasks shared-look briefing-security live-lists phone-targets note-columns cost-days
+        run: npm run check:browser
       - name: Keep the screenshots of a failed browser check
         if: ${{ !cancelled() && steps.browser.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -64,31 +64,6 @@ jobs:
           name: browser-failures
           path: .superpowers/browser-failures/
           # The folder's name starts with a dot. Only screenshots are ever saved there.
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # Trial only. Keep all existing gates while proving the new scenarios on ten clean runners.
-  trial:
-    name: Interaction trial ${{ matrix.sample }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      max-parallel: 3
-      matrix:
-        sample: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/packages
-      - run: npx playwright install chromium
-      - run: npm run check:browser tab-gestures calendar-reader
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: regression-failures-${{ matrix.sample }}
-          path: .superpowers/browser-failures/
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 3

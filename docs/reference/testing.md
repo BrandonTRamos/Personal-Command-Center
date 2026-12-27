@@ -31,12 +31,14 @@ For a screen change run the matching manual checks too. Bare `.mjs` names below 
 ## Writing Vitest tests
 
 - `npm test` uses `vitest.config.ts` (America/New_York). Keep at most five workers across a run. The check command uses half the cores up to that limit. The default timeout is 30 seconds.
-- Use `*.test.ts`, `*.spec.ts` or their TSX equivalents under `src/`, `scripts/` and `amplify/`. Vitest requires an assertion to run in each test. Oxlint rejects focused or disabled tests and incomplete or unawaited assertions. Use a condition for a genuine external prerequisite such as the disposable local database.
+- Under `src/`, `scripts/` and `amplify/`, Vitest discovers its standard test and spec names across TypeScript and JavaScript module formats, including TSX. Every test must run an assertion. Oxlint rejects focused or disabled tests and incomplete or unawaited assertions. Use a condition for a genuine external prerequisite such as the disposable local database.
 - Prove each new test catches a fault by breaking the code it exercises. Protect the regressions listed in `.scratch/test-purge/good-tests.md` unless another test catches the same mistake.
 - Test real rules. Avoid checking only a fake, repeating constants or checking that removed features are still gone. Before asserting absence, verify the surrounding element is present.
 - Time limits should catch runaways, like the five seconds in `briefingPreview.test.ts`. Leave margin over normal timing.
 - Hooks import `backend.ts`, which needs Vite's `import.meta.glob`. Keep logic in pure modules. Vitest inlines `rrule` because Node's ESM loader selects its CommonJS build.
 - For Amplify sign-in use `speedUpSignIn` from `src/test/fastSignIn.ts` for faster password arithmetic with Node's BigInt.
+
+See the [regression audit](../regression-audit.md) for the historical failures, their checks and the remaining gaps.
 
 ## Browser checks on pull requests
 
@@ -145,6 +147,7 @@ For a screen change run the matching manual checks too. Bare `.mjs` names below 
 - In `src/native/`, `notifications.test.ts`, `bridgeState.test.ts` and `applePush.test.ts` cover taps, waiting for the bridge, registration rollback, lost registration, cleanup and sign-out during an operation.
 - In `scripts/iphone/`, `releaseInputs.test.ts` and `buildInfo.test.ts` check eligibility, Git ranges, missing baselines, renames, synced bundles and release identity. `productionOutputs.test.ts` and `deployed.test.ts` cover live script parsing and backend gates.
 - `npm run check iphone-handoff` runs `scripts/iphone/receive_test.py` with synthetic GitHub artifacts. It rejects mismatched, cancelled and unsafe transfers and runs the post-archive comparison on a disposable application bundle. The macOS package and property-list commands are stand-ins.
+- The same check starts the setup wizard in a temporary home with fake tools. The first membership question must work while a simulated browser stays open. The test declines that question and never enters signing setup.
 - `scripts/release-workflows.test.ts` checks that a skipped push cannot cancel an active release and that both upload jobs require distribution for the same build. `testFlight.test.ts` runs the Xcode Cloud wait command on main and a pilot branch with synthetic Apple responses.
 - `macRoute.test.ts`, `xcodeCloud.test.ts` and `testFlight.test.ts` check quota renewal, Apple dispatch, matching archives and internal availability.
 
