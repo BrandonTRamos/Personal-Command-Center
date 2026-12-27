@@ -68,28 +68,46 @@ async function startup(open) {
   await page.close()
 }
 
+// WebKit can leave a whole section blank if the lens misses its local bounds.
+// Check each section independently when two share the glass.
+async function lensAt(page, box, minimumSections = 1) {
+  await page.waitForFunction(
+    ({ x, y, minimum }) => {
+      const sections = [...document.querySelectorAll('.screen > [data-glass-rim]')]
+      return (
+        sections.length >= minimum &&
+        sections.every((section) => {
+          const image = document.getElementById(section.dataset.glassRim)?.querySelector('feImage[href]')
+          const rect = section.getBoundingClientRect()
+          const style = getComputedStyle(section)
+          return (
+            image &&
+            style.translate !== 'none' &&
+            style.filter.includes('#' + section.dataset.glassRim) &&
+            Number(image.getAttribute('x')) === x - rect.left &&
+            Number(image.getAttribute('y')) === y - rect.top
+          )
+        })
+      )
+    },
+    { ...box, minimum: minimumSections },
+    { timeout: 5000 },
+  )
+}
+
 async function scrollAndSheets(page, nav) {
   const before = await nav.boundingBox()
   const screen = page.locator('.screen').filter({ has: page.getByRole('heading', { level: 1, name: 'Tasks' }) })
   // Check both inset transitions before scrolling. A pending scroll also refreshes the lens and can
   // hide a missing resize observation when the bar moves without changing size.
-  const lensAt = (box) =>
-    page.waitForFunction(
-      ({ x, y }) => {
-        const image = document.querySelector('nav feImage[href]')
-        return image && Number(image.getAttribute('x')) === x && Number(image.getAttribute('y')) === y
-      },
-      box,
-      { timeout: 5000 },
-    )
-  await lensAt(before)
+  await lensAt(page, before)
   const move = await page.addStyleTag({ content: '.app { --tabbar-gap: 50px }' })
   const moved = await nav.boundingBox()
   assert.ok(moved.y < before.y, 'a larger bottom inset must raise the tab bar')
-  await lensAt(moved)
+  await lensAt(page, moved)
   await move.evaluate((el) => el.remove())
   assert.deepEqual(await nav.boundingBox(), before, 'removing the inset restores the bar')
-  await lensAt(before)
+  await lensAt(page, before)
 
   // Scrolling the inner list alone cannot distinguish a pinned shell from the old 100dvh layout.
   // Give the outer document room to move, as it can during an iPhone bounce.
@@ -233,6 +251,15 @@ await withDemo('current', async (open) => {
       const size = await cancel.boundingBox()
       assert.ok(size.width >= 44 && size.height >= 44, 'snooze can be cancelled with a fingertip')
       await cancel.tap()
+      const bar = await nav.boundingBox()
+      await page.locator('.brief').getByRole('checkbox').first().tap()
+      await page.locator('.brief-undo').waitFor()
+      await page.locator('.today > .day-swipe[data-glass-rim]').waitFor()
+      await lensAt(page, bar)
+      await page.locator('.screen.today').evaluate((screen, top) => {
+        screen.scrollTop += screen.querySelector('.day-swipe').getBoundingClientRect().bottom - top - 20
+      }, bar.y)
+      await lensAt(page, bar, 2)
     }
     await button(nav, 'Tasks').tap()
     if (width === 375) await scrollAndSheets(page, nav)

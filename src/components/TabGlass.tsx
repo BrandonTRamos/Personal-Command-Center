@@ -32,29 +32,56 @@ function lensMap(width: number, height: number) {
 
 // A WebKit scroll layer can composite over a filter on its parent. Apply
 // the rim to the painted sections as they cross the bar, as in Wellbeing.
-// Keep the map in viewport coordinates because .screen scrolls inside .app.
+// With translate: 0, both older and newer WebKit use the section's own
+// origin. A map outside its bounds can blank the entire section.
 function followSections(main: HTMLElement, bar: HTMLElement, field: SVGFEImageElement) {
-  let active = new Set<Element>()
+  // A seam between cards can cross the bar. Reuse one filter per visible
+  // slice so each map has its own offset, sharing the same lens bitmap.
+  const fields = [field]
+  function fieldAt(index: number) {
+    if (!fields[index]) {
+      const template = field.closest('filter')!
+      const copy = template.cloneNode(true) as SVGFilterElement
+      copy.id = `${template.id}-${index}`
+      template.after(copy)
+      fields.push(copy.querySelector('feImage')!)
+    }
+    return fields[index]
+  }
+  function clear(item: HTMLElement) {
+    item.removeAttribute('data-glass-rim')
+    item.style.removeProperty('--section-rim')
+  }
+  let active = new Map<HTMLElement, DOMRect>()
   const skip = 'iframe, [role="dialog"], .sheet-backdrop, .brief-feedback, .cal-now-pill, .nav-title'
   let frame = 0
   function update() {
     frame = 0
     const rect = bar.getBoundingClientRect()
-    const x = String(rect.left)
-    const y = String(rect.top)
-    if (field.getAttribute('x') !== x) field.setAttribute('x', x)
-    if (field.getAttribute('y') !== y) field.setAttribute('y', y)
-    const next = new Set<Element>()
+    const next = new Map<HTMLElement, DOMRect>()
     if (screen && !main.hasAttribute('data-entering')) {
       for (const item of screen.children) {
+        if (!(item instanceof HTMLElement)) continue
         const box = item.getBoundingClientRect()
-        if (!box.width || box.bottom <= rect.top || box.top >= rect.bottom) continue
+        if (!box.width || !box.height || box.bottom <= rect.top || box.top >= rect.bottom) continue
         if (item.matches(skip) || item.querySelector(skip)) continue
-        next.add(item)
+        next.set(item, box)
       }
     }
-    for (const item of active) if (!next.has(item)) item.removeAttribute('data-glass-rim')
-    for (const item of next) if (!active.has(item)) item.setAttribute('data-glass-rim', '')
+    for (const item of active.keys()) if (!next.has(item)) clear(item)
+    let index = 0
+    for (const [item, box] of next) {
+      const image = fieldAt(index++)
+      const x = String(rect.left - box.left)
+      const y = String(rect.top - box.top)
+      if (image.getAttribute('x') !== x) image.setAttribute('x', x)
+      if (image.getAttribute('y') !== y) image.setAttribute('y', y)
+      const id = image.closest('filter')!.id
+      if (item.dataset.glassRim !== id) {
+        item.style.setProperty('--section-rim', `url(#${id})`)
+        item.dataset.glassRim = id
+      }
+    }
     active = next
   }
   function schedule() {
@@ -91,12 +118,13 @@ function followSections(main: HTMLElement, bar: HTMLElement, field: SVGFEImageEl
     main.removeEventListener('scroll', schedule, true)
     window.visualViewport?.removeEventListener('resize', schedule)
     cancelAnimationFrame(frame)
-    for (const item of active) item.removeAttribute('data-glass-rim')
+    for (const item of active.keys()) clear(item)
+    for (const extra of fields.slice(1)) extra.closest('filter')!.remove()
   }
 }
 
 export function TabGlass() {
-  const image = useRef<SVGFEImageElement>(null)
+  const imageRef = useRef<SVGFEImageElement>(null)
   // The native shell always uses WebKit, even without prefixed CSS properties.
   const webkit =
     import.meta.env.MODE === 'iphone' ||
@@ -109,7 +137,7 @@ export function TabGlass() {
     ? { x: '-5%', y: '-5%', width: '110%', height: '110%' }
     : { x: '0%', y: '0%', width: '100%', height: '100%' }
   useLayoutEffect(() => {
-    const field = image.current
+    const field = imageRef.current
     const bar = field?.closest('nav')
     const main = bar?.closest('.app')?.querySelector('main')
     if (!bar || !field || !main) return
@@ -121,9 +149,11 @@ export function TabGlass() {
       if (field.getAttribute('width') !== String(width) || field.getAttribute('height') !== String(height)) {
         const map = lensMap(width, height)
         if (!map) return
-        field.setAttribute('width', String(width))
-        field.setAttribute('height', String(height))
-        field.setAttribute('href', map)
+        for (const image of bar.querySelectorAll('feImage')) {
+          image.setAttribute('width', String(width))
+          image.setAttribute('height', String(height))
+          image.setAttribute('href', map)
+        }
       }
       if (!webkit) bar.style.setProperty('--refraction', 'url(#tab-refraction)')
     })
@@ -151,7 +181,7 @@ export function TabGlass() {
     <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
       <filter id="tab-refraction" {...bounds} colorInterpolationFilters="sRGB">
         <feFlood floodColor="rgb(128 128 128)" result="flat" />
-        <feImage ref={image} preserveAspectRatio="none" result="rim" />
+        <feImage ref={imageRef} preserveAspectRatio="none" result="rim" />
         <feMerge result="field">
           <feMergeNode in="flat" />
           <feMergeNode in="rim" />
