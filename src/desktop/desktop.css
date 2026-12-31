@@ -376,21 +376,6 @@ button.ev:hover {
 .tb-row:last-child {
   border-bottom: none;
 }
-.tb-due {
-  overflow: hidden;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
-}
-.tb-due[data-overdue='true'] {
-  color: var(--danger);
-}
-.tb-due[data-follow-up='true'] {
-  color: var(--text);
-}
 .tb-empty {
   margin: 16px 0;
 }
@@ -739,9 +724,9 @@ button.ad-pill:hover {
   grid-column: 1 / due;
 }
 .tb-head .tb-due {
-  font: inherit;
+  grid-column: due;
 }
-.tb .group-head-row {
+.tb .task-panel .group-head-row {
   min-height: 38px;
   padding-inline: 20px;
   border-block: 1px solid var(--divider);
@@ -777,8 +762,9 @@ button.ad-pill:hover {
 .tb .row-open > .tb-task {
   grid-column: task;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 2px 12px;
   padding-block: 6px;
 }
 .tb .tb-title {
@@ -792,41 +778,54 @@ button.ad-pill:hover {
 .tb .row-open:hover .tb-title {
   text-decoration: underline;
 }
-/* Every detail starts with its dot, and the first one showing has its dot clipped off, whichever that is. */
+/*
+ * Beside the title, or on a line below when the title leaves too little room. Every detail starts with its dot, and
+ * the first one showing has its dot clipped off, whichever that is.
+ */
 .tb .row-details {
   --dot: 16px;
-  flex: 1 1 0;
+  flex: 1 1 calc(8em + var(--dot));
+  max-width: max-content;
   margin-left: calc(-1 * var(--dot));
   clip-path: inset(0 0 0 var(--dot));
-}
-.tb .row-details:has(.row-priority) {
-  min-width: calc(4em + var(--dot));
 }
 .tb .row-details > span::before,
 .tb .row-details > span + span:not(.row-details-icon)::before {
   content: '·';
+  /* Not read out. */
+  content: '·' / '';
   display: inline-block;
   width: var(--dot);
   margin: 0;
   text-align: center;
 }
-.tb .row-details > span + .row-details-icon {
+/* A share of a box that fits its words would cut even a short one. */
+.tb .row-details > .row-category {
+  max-width: 12em;
+}
+/* A reminder is short, so the words around it shorten first. */
+.tb .row-details > .row-details-icon {
+  flex-shrink: 0.25;
   margin-left: 0;
 }
-.tb .row-details > .row-details-icon {
-  flex: none;
+/* Inside the edges that clip them. */
+.tb .row-open:focus-visible,
+.tb .row-open a:focus-visible {
+  outline-offset: -2px;
 }
-.tb .tb-due {
+.tb .row-open > .tb-due {
   grid-column: due;
-  max-width: none;
-  text-align: left;
+  padding-block: 6px;
+  color: var(--text);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
   white-space: normal;
 }
-.tb .tb-row .tb-due {
-  color: var(--text);
-  font-weight: var(--weight-strong);
+/* Nothing to do on that day: it's done, still waiting, or has no date. */
+.tb .row-open > .tb-due[data-quiet='true'] {
+  color: var(--text-2);
 }
-.tb .tb-row .tb-due[data-overdue='true'] {
+.tb .row-open > .tb-due[data-overdue='true'] {
   color: var(--danger);
 }
 .tb-repeat,
@@ -839,19 +838,26 @@ button.ad-pill:hover {
   font-size: var(--size-detail);
 }
 .tb .row-actions {
+  position: relative;
+  z-index: 1;
   grid-column: actions;
   justify-content: flex-end;
   gap: 0;
+  /* Only the buttons. Between them the row still opens. */
+  pointer-events: none;
 }
 .tb .row-actions button {
   margin: 0;
   min-width: 44px;
   min-height: 44px;
+  pointer-events: auto;
 }
 /* Quiet until the mouse or keyboard is on the row. Unclickable too, so a stray touch can't hit one unseen. */
 @media (hover: hover) {
   .tb .tb-row:not(:hover, :has(:focus-visible)) .row-actions {
     opacity: 0;
+  }
+  .tb .tb-row:not(:hover, :has(:focus-visible)) .row-actions button {
     pointer-events: none;
   }
 }
@@ -885,6 +891,7 @@ button.ad-pill:hover {
     }
     .tb .tb-row:is(:hover, :has(:focus-visible)) .tb-source {
       opacity: 0;
+      pointer-events: none;
     }
   }
 }
@@ -924,6 +931,9 @@ button.ad-pill:hover {
 @media (forced-colors: active) {
   .tb .check input {
     appearance: auto;
+  }
+  .tb .check input:checked::after {
+    display: none;
   }
 }
 

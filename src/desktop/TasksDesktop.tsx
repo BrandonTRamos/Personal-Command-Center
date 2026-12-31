@@ -105,6 +105,8 @@ export function TasksDesktop({
     return `${weekdayShort(day)}, ${monthDay(day)}`
   }
 
+  const quietDate = (t: Task) => (showWaiting ? !followUpOn(t, today, true) : t.done || !t.due)
+
   const toggleSource = (source: string) =>
     setHidden((prev) => {
       const next = new Set(prev)
@@ -127,7 +129,7 @@ export function TasksDesktop({
             {/* Also holds what the columns show, for when the list is too narrow for them. */}
             <TaskRowDetails task={t} now={now} text={rowNote(t)} waiting="who" />
           </span>
-          <span className="tb-due" data-overdue={overdue} data-follow-up={showWaiting && followUpOn(t, today, true)}>
+          <span className="tb-due" data-overdue={overdue} data-quiet={quietDate(t)}>
             {!overdue && <span className="sr-only">{DATE_HEADING[filter]} </span>}
             {overdue ? <LateText task={t} now={now} /> : dateColumn(t)}
           </span>
@@ -137,7 +139,12 @@ export function TasksDesktop({
               {ruleLabel(t.repeat, t.repeatFrom)}
             </span>
           )}
-          {t.category && <span className="tb-category">{t.category}</span>}
+          {t.category && (
+            <span className="tb-category">
+              <span className="sr-only">Category: </span>
+              {t.category}
+            </span>
+          )}
           {t.source && (
             <span className="tb-source">
               <span className="sr-only">from </span>
