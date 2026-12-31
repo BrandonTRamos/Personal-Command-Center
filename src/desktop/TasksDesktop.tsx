@@ -13,6 +13,7 @@ import { WaitingButton, WaitingSheet } from '../components/WaitingSheet'
 import type { NewTask, Task, Waiting } from '../data/types'
 import { fromISODate, monthDay, toISODate, weekdayShort } from '../lib/dates'
 import { useNow } from '../lib/now'
+import { ruleLabel } from '../lib/repeat'
 import {
   taskList,
   type TaskTab,
@@ -51,6 +52,7 @@ type Props = {
 }
 
 const sourceOf = (t: Task) => t.source ?? 'You'
+const DATE_HEADING: Record<TaskTab, string> = { upcoming: 'Due', waiting: 'Follow up', done: 'Completed' }
 
 export function TasksDesktop({
   tasks,
@@ -103,12 +105,72 @@ export function TasksDesktop({
     return `${weekdayShort(day)}, ${monthDay(day)}`
   }
 
+  const quietDate = (t: Task) => (showWaiting ? !followUpOn(t, today, true) : t.done || !t.due)
+
   const toggleSource = (source: string) =>
     setHidden((prev) => {
       const next = new Set(prev)
       if (!next.delete(source)) next.add(source)
       return next
     })
+
+  const row = (t: Task) => {
+    const overdue = isOverdue(t, now)
+    return (
+      <div key={t.id} className="tb-row" data-beside={t.id === besideId} data-late={overdue}>
+        <label className="check">
+          <input type="checkbox" aria-label={`Complete ${t.title}`} checked={t.done} onChange={() => onToggle(t.id)} />
+        </label>
+        <RowOpen id={`task-${t.id}`} current={t.id === besideId} onOpen={() => onOpen(t.id)}>
+          <span className="tb-task">
+            <span className={t.done ? 'tb-title done-text' : 'tb-title'}>
+              <Linkify text={t.title} />
+            </span>
+            {/* Also holds what the columns show, for when the list is too narrow for them. */}
+            <TaskRowDetails task={t} now={now} text={rowNote(t)} waiting="who" />
+          </span>
+          <span className="tb-due" data-overdue={overdue} data-quiet={quietDate(t)}>
+            {!overdue && <span className="sr-only">{DATE_HEADING[filter]} </span>}
+            {overdue ? <LateText task={t} now={now} /> : dateColumn(t)}
+          </span>
+          {t.repeat && (
+            <span className="tb-repeat">
+              <span className="sr-only">Repeats: </span>
+              {ruleLabel(t.repeat, t.repeatFrom)}
+            </span>
+          )}
+          {t.category && (
+            <span className="tb-category">
+              <span className="sr-only">Category: </span>
+              {t.category}
+            </span>
+          )}
+          {t.source && (
+            <span className="tb-source">
+              <span className="sr-only">from </span>
+              {t.source}
+            </span>
+          )}
+        </RowOpen>
+        <RowActions
+          title={t.title}
+          before={
+            <>
+              {!t.done && !isWaiting(t) && (
+                <LaterButton
+                  title={t.title}
+                  label={oneDayLater(t, now).label}
+                  onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
+                />
+              )}
+              <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
+            </>
+          }
+          onDelete={() => onDelete(t.id)}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="dt-content dt-tasks">
@@ -159,66 +221,33 @@ export function TasksDesktop({
                 Delete all completed
               </button>
             )}
-            {groups.map((g) => (
-              <div key={g.name} className="task-panel">
-                <div className="group-head-row">
-                  <h2 aria-label={`${g.name} · ${g.items.length}`} data-late={g.name === 'Late'}>
-                    {g.name} <span>{g.items.length}</span>
-                  </h2>
-                  {g.name === 'Late' && rescue.canMove && (
-                    <button type="button" className="overdue-rescue" onClick={rescue.move}>
-                      Move to today
-                    </button>
-                  )}
+            {groups.length > 0 && (
+              <div className="card task-list">
+                {/* For the eye only. Each row reads out its own labels. */}
+                <div className="tb-head" aria-hidden="true">
+                  <span className="tb-task">Task</span>
+                  <span className="tb-due">{DATE_HEADING[filter]}</span>
+                  <span className="tb-repeat">Repeats</span>
+                  <span className="tb-category">Category</span>
+                  <span className="tb-source">Added by</span>
                 </div>
-                <div className="card task-list">
-                  {g.items.map((t) => (
-                    <div key={t.id} className="tb-row" data-beside={t.id === besideId}>
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          aria-label={`Complete ${t.title}`}
-                          checked={t.done}
-                          onChange={() => onToggle(t.id)}
-                        />
-                      </label>
-                      <RowOpen id={`task-${t.id}`} current={t.id === besideId} onOpen={() => onOpen(t.id)}>
-                        <span className={t.done ? 'done-text' : undefined}>
-                          <Linkify text={t.title} />
-                        </span>
-                        <TaskRowDetails task={t} now={now} text={rowNote(t)} waiting="who" />
-                      </RowOpen>
-                      <RowActions
-                        title={t.title}
-                        before={
-                          <>
-                            {!t.done && !isWaiting(t) && (
-                              <LaterButton
-                                title={t.title}
-                                label={oneDayLater(t, now).label}
-                                onLater={() => onReschedule(t.id, oneDayLater(t, now).due)}
-                              />
-                            )}
-                            <WaitingButton task={t} onOpen={() => setWaitingFor(t.id)} />
-                          </>
-                        }
-                        onDelete={() => onDelete(t.id)}
-                      />
-                      <span
-                        className="tb-due"
-                        data-overdue={isOverdue(t, now)}
-                        data-follow-up={showWaiting && followUpOn(t, today, true)}
-                      >
-                        {!isOverdue(t, now) && (
-                          <span className="sr-only">{showDone ? 'Completed' : showWaiting ? 'Follow up' : 'Due'} </span>
-                        )}
-                        {isOverdue(t, now) ? <LateText task={t} now={now} /> : dateColumn(t)}
-                      </span>
+                {groups.map((g) => (
+                  <div key={g.name} className="task-panel">
+                    <div className="group-head-row">
+                      <h2 aria-label={`${g.name} · ${g.items.length}`} data-late={g.name === 'Late'}>
+                        {g.name} <span>{g.items.length}</span>
+                      </h2>
+                      {g.name === 'Late' && rescue.canMove && (
+                        <button type="button" className="overdue-rescue" onClick={rescue.move}>
+                          Move to today
+                        </button>
+                      )}
                     </div>
-                  ))}
-                </div>
+                    {g.items.map(row)}
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
             {groups.length === 0 && (allCompleted || !showDone) && (
               <div className="empty tb-empty">
                 {/* Nothing is shown, so any task that matches the search is one Added by hides. */}

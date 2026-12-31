@@ -376,21 +376,6 @@ button.ev:hover {
 .tb-row:last-child {
   border-bottom: none;
 }
-.tb-due {
-  overflow: hidden;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--size-detail);
-  font-weight: var(--weight-text);
-  color: var(--text-2);
-}
-.tb-due[data-overdue='true'] {
-  color: var(--danger);
-}
-.tb-due[data-follow-up='true'] {
-  color: var(--text);
-}
 .tb-empty {
   margin: 16px 0;
 }
@@ -709,55 +694,247 @@ button.ad-pill:hover {
   background: var(--chip);
   color: var(--text);
 }
-.dt-tasks .group-head-row {
-  min-height: 44px;
-  padding-inline: 4px;
+/*
+ * The task table: one card, a line per task, its columns shared by the heading and every row. The list's own width
+ * decides, since details beside it take room too. Without room for every column, the row's words hold them instead.
+ */
+.tb {
+  container: task-table / inline-size;
+  --tb-columns: [task] minmax(0, 1fr) [actions] 132px [due] 150px [end];
 }
-.dt-tasks .overdue-rescue {
-  margin-top: 0;
-  padding-top: 0;
+.tb .task-list {
+  padding: 0;
 }
+.tb-head,
 .tb .tb-row {
-  grid-template-columns: 20px minmax(0, 1fr) 132px minmax(100px, auto);
-  gap: 12px;
-  min-height: 62px;
-  padding-inline: 21px;
+  display: grid;
+  grid-template-columns: 20px var(--tb-columns);
+  align-items: center;
+  column-gap: 16px;
+  min-height: 44px;
+  padding-inline: 20px;
+}
+.tb-head {
+  min-height: 40px;
+  color: var(--text-2);
+  font-size: var(--size-label);
+  font-weight: var(--weight-strong);
+}
+.tb-head .tb-task {
+  grid-column: 1 / due;
+}
+.tb-head .tb-due {
+  grid-column: due;
+}
+.tb .task-panel .group-head-row {
+  min-height: 38px;
+  padding-inline: 20px;
+  border-block: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--chip) 55%, var(--card));
+}
+.tb .task-panel h2 {
+  font-size: var(--size-detail);
+  letter-spacing: normal;
+}
+/* 44px to press in a 38px band. */
+.tb .overdue-rescue {
+  margin-block: -3px;
+  padding: 0;
 }
 .tb .tb-row[data-beside='true'] {
   background: var(--selected-soft);
 }
-/* Quiet until the mouse or keyboard is on the row. Unclickable too, so a stray touch can't hit one unseen. */
-@media (hover: hover) {
-  .tb .tb-row:not(:hover, :has(:focus-visible)) .row-actions {
-    opacity: 0;
-    pointer-events: none;
-  }
+.tb .row-open {
+  display: grid;
+  grid-column: task / end;
+  grid-row: 1;
+  grid-template-columns: subgrid;
+  align-self: stretch;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 44px;
+  padding: 0;
+}
+.tb .row-open > span,
+.tb .row-actions {
+  grid-row: 1;
+}
+.tb .row-open > .tb-task {
+  grid-column: task;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-block: 6px;
+}
+.tb .tb-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.tb .tb-row .row-open:hover > .tb-task {
+  text-decoration: none;
+}
+.tb .row-open:hover .tb-title {
+  text-decoration: underline;
+}
+/*
+ * Beside the title, or on a line below when the title leaves too little room. Every detail starts with its dot, and
+ * the first one showing has its dot clipped off, whichever that is.
+ */
+.tb .row-details {
+  --dot: 16px;
+  flex: 1 1 calc(8em + var(--dot));
+  max-width: max-content;
+  margin-left: calc(-1 * var(--dot));
+  clip-path: inset(0 0 0 var(--dot));
+}
+.tb .row-details > span::before,
+.tb .row-details > span + span:not(.row-details-icon)::before {
+  content: '·';
+  /* Not read out. */
+  content: '·' / '';
+  display: inline-block;
+  width: var(--dot);
+  margin: 0;
+  text-align: center;
+}
+/* A share of a box that fits its words would cut even a short one. */
+.tb .row-details > .row-category {
+  max-width: 12em;
+}
+/* A reminder is short, so the words around it shorten first. */
+.tb .row-details > .row-details-icon {
+  flex-shrink: 0.25;
+  margin-left: 0;
+}
+/* Inside the edges that clip them. */
+.tb .row-open:focus-visible,
+.tb .row-open a:focus-visible {
+  outline-offset: -2px;
+}
+.tb .row-open > .tb-due {
+  grid-column: due;
+  padding-block: 6px;
+  color: var(--text);
+  font-size: var(--size-detail);
+  font-weight: var(--weight-strong);
+  white-space: normal;
+}
+/* Nothing to do on that day: it's done, still waiting, or has no date. */
+.tb .row-open > .tb-due[data-quiet='true'] {
+  color: var(--text-2);
+}
+.tb .row-open > .tb-due[data-overdue='true'] {
+  color: var(--danger);
+}
+.tb-repeat,
+.tb-category,
+.tb-source {
+  display: none;
+}
+.tb-row :is(.tb-repeat, .tb-category, .tb-source) {
+  color: var(--text-2);
+  font-size: var(--size-detail);
 }
 .tb .row-actions {
+  position: relative;
+  z-index: 1;
+  grid-column: actions;
   justify-content: flex-end;
   gap: 0;
+  /* Only the buttons. Between them the row still opens. */
+  pointer-events: none;
 }
 .tb .row-actions button {
   margin: 0;
   min-width: 44px;
   min-height: 44px;
+  pointer-events: auto;
+}
+/* Quiet until the mouse or keyboard is on the row. Unclickable too, so a stray touch can't hit one unseen. */
+@media (hover: hover) {
+  .tb .tb-row:not(:hover, :has(:focus-visible)) .row-actions {
+    opacity: 0;
+  }
+  .tb .tb-row:not(:hover, :has(:focus-visible)) .row-actions button {
+    pointer-events: none;
+  }
+}
+/* The buttons and Added by share the last column. */
+@container task-table (min-width: 1080px) {
+  .tb-head,
+  .tb .tb-row {
+    --tb-columns: [task] minmax(0, 1fr) [due] 150px [repeat] 200px [category] 120px [source actions] 132px [end];
+  }
+  .tb-repeat {
+    display: block;
+    grid-column: repeat;
+  }
+  .tb-category {
+    display: block;
+    grid-column: category;
+  }
+  .tb .row-details > :is(.row-repeat, .row-category) {
+    display: none;
+  }
+}
+/* Added by gives way while the buttons show. Where they always show, it stays in the row's words. */
+@media (hover: hover) {
+  @container task-table (min-width: 1080px) {
+    .tb-source {
+      display: block;
+      grid-column: source;
+    }
+    .tb .row-details > .row-source {
+      display: none;
+    }
+    .tb .tb-row:is(:hover, :has(:focus-visible)) .tb-source {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
 }
 .tb .check {
   width: 44px;
   margin-inline: -12px;
 }
-.tb .row-open > span:first-child {
-  white-space: normal;
-  overflow-wrap: anywhere;
+.tb .check input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid color-mix(in srgb, var(--text-2) 80%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
 }
-.tb .tb-due {
-  font-size: var(--size-detail);
-  font-weight: var(--weight-strong);
-  max-width: 145px;
-  white-space: normal;
+.tb .check:hover input {
+  border-color: var(--ink);
 }
-.tb .tb-due[data-overdue='true'] {
-  justify-self: end;
+.tb .tb-row[data-late='true'] .check input {
+  border-color: var(--danger);
+}
+.tb .check input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.tb .check input:checked::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--on-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (forced-colors: active) {
+  .tb .check input {
+    appearance: auto;
+  }
+  .tb .check input:checked::after {
+    display: none;
+  }
 }
 
 /* ---------- Briefings ---------- */

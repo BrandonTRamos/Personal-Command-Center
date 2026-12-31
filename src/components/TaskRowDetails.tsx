@@ -41,7 +41,7 @@ export function TaskRowDetails({ task: t, now, text, waiting, notesMark }: Props
       {t.category && <span className="row-category">{t.category}</span>}
       {wait && <span>{wait}</span>}
       {t.repeat && (
-        <span className="row-details-long">
+        <span className="row-details-long row-repeat">
           <span className="sr-only">Repeats: </span>
           {ruleLabel(t.repeat, t.repeatFrom)}
         </span>
@@ -62,7 +62,7 @@ export function TaskRowDetails({ task: t, now, text, waiting, notesMark }: Props
         <span className="row-follow-up">{followUpLabel(t.followUp, now)}</span>
       )}
       {t.source && (
-        <span>
+        <span className="row-source">
           <span className="sr-only">from </span>
           {t.source}
         </span>

@@ -50,12 +50,13 @@ async function targets(root, name) {
 async function rows(page) {
   const text = (title) => row(page, title).innerText()
   const car = await text('Renew car registration')
-  assert.match(car, /High[\s\S]*Errands[\s\S]*Renew online through the DMV site/)
+  for (const words of ['High', 'Errands', 'Renew online through the DMV site']) assert.ok(car.includes(words), words)
   assert.doesNotMatch(car, /Reminder letter|Added|You/)
-  assert.match(await text('Reply to inbox flags'), /High[\s\S]*3 emails[\s\S]*from\s*Inbox agent[\s\S]*Today/)
+  const inbox = await text('Reply to inbox flags')
+  for (const words of [/High/, /3 emails/, /from\s*Inbox agent/, /Today/]) assert.match(inbox, words)
   // Repeats and reminders show here as on the phone. Who added it waits in the details.
   const vitamins = await text('Take vitamins')
-  assert.match(vitamins, /Health[\s\S]*Every day[\s\S]*At\s*7:45 AM/)
+  for (const words of [/Health/, /Every day/, /At\s*7:45 AM/]) assert.match(vitamins, words)
   assert.doesNotMatch(vitamins, /Added/i)
 
   // Without hover the actions always show. With it, only on hover and keyboard focus.
@@ -76,6 +77,94 @@ async function rows(page) {
     assert.equal(await opacity(page, 'Book oil change'), '1')
   }
   await page.evaluate(() => document.activeElement.blur())
+}
+
+// With room, repeats, category and Added by have columns under their headings. Without it, the row's words hold them.
+// Either way each shows once, and every row is one line.
+async function columns(page, headings) {
+  const found = await list(page).evaluate((el) => {
+    const seen = (node) => node?.getClientRects().length > 0
+    const left = (node) => Math.round(node.getBoundingClientRect().left)
+    const cell = (root, name) => [...root.querySelectorAll(`.tb-${name}`)].filter(seen)
+    const all = [...el.querySelectorAll('.tb-row')]
+    const names = ['due', 'repeat', 'category', 'source']
+    return {
+      headings: names.filter((name) => cell(el.querySelector('.tb-head'), name).length),
+      offLine: names.flatMap((name) =>
+        cell(el.querySelector('.tb-head'), name).flatMap((head) =>
+          all.flatMap((line) =>
+            cell(line, name)
+              .filter((part) => left(part) !== left(head))
+              .map(() => name),
+          ),
+        ),
+      ),
+      twice: all.flatMap((line) =>
+        names
+          .slice(1)
+          .filter((name) => cell(line, name).length && seen(line.querySelector(`.row-details > .row-${name}`))),
+      ),
+      tall: all.map((line) => line.getBoundingClientRect().height).filter((height) => height > 46),
+      cells: names.slice(1).map((name) => all.flatMap((line) => cell(line, name)).length > 0),
+    }
+  })
+  assert.deepEqual(found, {
+    headings,
+    offLine: [],
+    twice: [],
+    tall: [],
+    cells: ['repeat', 'category', 'source'].map((name) => headings.includes(name)),
+  })
+}
+
+const NARROW = ['due']
+const WIDE = ['due', 'repeat', 'category', 'source']
+
+// The buttons share their column with Added by, so press them where it has words, and press along the rest of the line.
+async function wholeLine(page) {
+  const inbox = row(page, 'Reply to inbox flags')
+  await open(page, 'Reply to inbox flags').hover()
+  for (const name of ['Move to tomorrow', 'Move to Waiting', 'Delete']) {
+    const hit = await button(inbox, new RegExp(`^${name}`)).evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    })
+    assert.ok(hit, `${name} takes the press`)
+  }
+  await button(inbox, /^Move to tomorrow/).click()
+  await visible(heading(page, 'Tomorrow · 3'))
+  assert.equal(await panel(page).count(), 0)
+  await page.reload()
+  await tab(page, 'Tasks')
+
+  await row(page, 'Renew car registration').locator('.tb-category').click()
+  await visible(panel(page))
+  await page.keyboard.press('Escape')
+  await gone(panel(page))
+  // Completed rows have one button. The space left of it opens the task.
+  await button(page, /^Completed/).click()
+  await visible(list(page).locator('.tb-head').getByText('Completed'))
+  const actions = list(page).locator('.row-actions').first()
+  await actions.hover({ position: { x: 20, y: 22 }, force: true })
+  const box = await actions.boundingBox()
+  await page.mouse.click(box.x + 20, box.y + box.height / 2)
+  await visible(panel(page))
+  await page.keyboard.press('Escape')
+  await button(page, /^Waiting \d/).click()
+  await visible(list(page).locator('.tb-head').getByText('Follow up'))
+  await button(page, /^Upcoming/).click()
+}
+
+// A title that fills its column sends its details to a second line, whole.
+async function longTitle(page) {
+  const title = 'Compare the three quotes for the new back fence and pick a day for the work with everyone'
+  await field(page, 'New task').fill(`${title} #Garden`)
+  await field(page, 'New task').press('Enter')
+  const line = row(page, 'Compare the three quotes')
+  const category = line.locator('.row-category')
+  await visible(category)
+  const [words, details] = [await line.locator('.tb-title').boundingBox(), await category.boundingBox()]
+  assert.ok(details.y >= words.y + words.height - 1 && details.width > 40, 'details sit whole below a long title')
 }
 
 // Save is on screen as soon as the panel opens.
@@ -130,6 +219,7 @@ async function beside(page, shot) {
   await visible(details.getByText('Added Dec 6, 9:15 AM by you'))
   const [left, right] = [await list(page).boundingBox(), await details.boundingBox()]
   assert.ok(left.width < full && left.x + left.width <= right.x, 'the panel sits beside the list')
+  await columns(page, NARROW)
   await fits(page, 'open panel')
   await saveInView(page)
   await readable(page, 'Renew car registration')
@@ -328,10 +418,13 @@ await withDemo('current', async (start) => {
       await visible(heading(page, 'Late · 2'))
       await fits(page, 'list')
       await rows(page)
+      await columns(page, width === 1440 ? WIDE : NARROW)
+      if (width === 1440 && theme === 'light') await wholeLine(page)
       await targets(row(page, 'Renew car registration'), 'row')
       await shot('list')
       await moveToToday(page)
       await (width >= 1200 ? beside : narrow)(page, shot)
+      if (width === 1000) await longTitle(page)
       await page.close()
       console.log(engine, width, theme, 'task details OK')
     }
@@ -346,6 +439,11 @@ await withDemo('current', async (start) => {
   await fits(page, 'tablet')
   await saveInView(page)
   await page.screenshot({ path: `${out}/${engine}-tablet.png` })
+  // With room for columns the buttons still need Added by's place, so it stays in the row's words.
+  await button(panel(page), 'Close task details').tap()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await columns(page, ['due', 'repeat', 'category'])
+  await visible(row(page, 'Reply to inbox flags').locator('.row-source'))
   await page.close()
   console.log(engine, 'no hover OK')
 })
