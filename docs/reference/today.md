@@ -7,7 +7,7 @@ Both layouts use `src/components/useToday.tsx` for selected day, task actions, U
 - `PhoneHeader` (see `app-shell.md`) shows the title, one line like “Fri, Dec 11 · 3 tasks due · 2 late”, Search and +. Settings is in More and Search.
 - Always summarize today, regardless of the selected card day. `dayProgress` keeps due and late separate and matches Tasks. Hide zero late counts. Otherwise make the late count a 44px link to Tasks (`.today-late`).
 - `tasksDueLabel` in `src/lib/daySummary.ts` omits the due part when only late work remains and says “No tasks due” when neither remains.
-- `src/desktop/TodayDesktop.tsx` shows a greeting and full date, timed event count (`eventsLabel`) and the same task counts and late button. Research and Add task sit on the right. Show N only on today because the shortcut always adds for today.
+- `src/desktop/TodayDesktop.tsx` shows a greeting and full date, timed event count (`eventsLabel`) and the same task counts and late button. Research and Add task sit on the right. Show N as an outlined key only on today because the shortcut always adds for today.
 - At 1200px+ use two equal columns (`.today-columns` in `src/screens/today.css`). From 900px through 1199px stack Up next, Your brief, Tasks, Schedule and Briefings in order.
 - `scripts/radar/today.mjs` checks that the first task fits at 1440×900. At 390×844 with three items needing Brandon, the first two tasks must clear the tab bar (about 64px spare in demo).
 
