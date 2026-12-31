@@ -92,20 +92,20 @@ async function columns(page, wide) {
       headings: names.filter((name) => cell(el.querySelector('.tb-head'), name).length),
       offLine: names.flatMap((name) =>
         cell(el.querySelector('.tb-head'), name).flatMap((head) =>
-          all.flatMap((row) =>
-            cell(row, name)
+          all.flatMap((line) =>
+            cell(line, name)
               .filter((part) => left(part) !== left(head))
               .map(() => name),
           ),
         ),
       ),
-      twice: all.flatMap((row) =>
+      twice: all.flatMap((line) =>
         names
           .slice(1)
-          .filter((name) => cell(row, name).length && seen(row.querySelector(`.row-details > .row-${name}`))),
+          .filter((name) => cell(line, name).length && seen(line.querySelector(`.row-details > .row-${name}`))),
       ),
-      tall: all.map((row) => row.getBoundingClientRect().height).filter((height) => height > 46),
-      cells: names.slice(1).map((name) => all.flatMap((row) => cell(row, name)).length > 0),
+      tall: all.map((line) => line.getBoundingClientRect().height).filter((height) => height > 46),
+      cells: names.slice(1).map((name) => all.flatMap((line) => cell(line, name)).length > 0),
     }
   })
   assert.deepEqual(found, {

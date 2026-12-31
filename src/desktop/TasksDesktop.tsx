@@ -113,9 +113,9 @@ export function TasksDesktop({
     })
 
   const row = (t: Task) => {
-    const late = isOverdue(t, now)
+    const overdue = isOverdue(t, now)
     return (
-      <div key={t.id} className="tb-row" data-beside={t.id === besideId} data-late={late}>
+      <div key={t.id} className="tb-row" data-beside={t.id === besideId} data-late={overdue}>
         <label className="check">
           <input type="checkbox" aria-label={`Complete ${t.title}`} checked={t.done} onChange={() => onToggle(t.id)} />
         </label>
@@ -127,9 +127,9 @@ export function TasksDesktop({
             {/* Also holds what the columns show, for when the list is too narrow for them. */}
             <TaskRowDetails task={t} now={now} text={rowNote(t)} waiting="who" />
           </span>
-          <span className="tb-due" data-overdue={late} data-follow-up={showWaiting && followUpOn(t, today, true)}>
-            {!late && <span className="sr-only">{DATE_HEADING[filter]} </span>}
-            {late ? <LateText task={t} now={now} /> : dateColumn(t)}
+          <span className="tb-due" data-overdue={overdue} data-follow-up={showWaiting && followUpOn(t, today, true)}>
+            {!overdue && <span className="sr-only">{DATE_HEADING[filter]} </span>}
+            {overdue ? <LateText task={t} now={now} /> : dateColumn(t)}
           </span>
           {t.repeat && (
             <span className="tb-repeat">
