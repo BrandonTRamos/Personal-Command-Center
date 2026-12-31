@@ -50,12 +50,13 @@ async function targets(root, name) {
 async function rows(page) {
   const text = (title) => row(page, title).innerText()
   const car = await text('Renew car registration')
-  assert.match(car, /High[\s\S]*Errands[\s\S]*Renew online through the DMV site/)
+  for (const words of ['High', 'Errands', 'Renew online through the DMV site']) assert.ok(car.includes(words), words)
   assert.doesNotMatch(car, /Reminder letter|Added|You/)
-  assert.match(await text('Reply to inbox flags'), /High[\s\S]*3 emails[\s\S]*from\s*Inbox agent[\s\S]*Today/)
+  const inbox = await text('Reply to inbox flags')
+  for (const words of [/High/, /3 emails/, /from\s*Inbox agent/, /Today/]) assert.match(inbox, words)
   // Repeats and reminders show here as on the phone. Who added it waits in the details.
   const vitamins = await text('Take vitamins')
-  assert.match(vitamins, /Health[\s\S]*Every day[\s\S]*At\s*7:45 AM/)
+  for (const words of [/Health/, /Every day/, /At\s*7:45 AM/]) assert.match(vitamins, words)
   assert.doesNotMatch(vitamins, /Added/i)
 
   // Without hover the actions always show. With it, only on hover and keyboard focus.
@@ -76,6 +77,44 @@ async function rows(page) {
     assert.equal(await opacity(page, 'Book oil change'), '1')
   }
   await page.evaluate(() => document.activeElement.blur())
+}
+
+// With room, repeats, category and Added by have columns under their headings. Without it, the row's words hold them.
+// Either way each shows once, and every row is one line.
+async function columns(page, wide) {
+  const found = await list(page).evaluate((el) => {
+    const seen = (node) => node?.getClientRects().length > 0
+    const left = (node) => Math.round(node.getBoundingClientRect().left)
+    const cell = (root, name) => [...root.querySelectorAll(`.tb-${name}`)].filter(seen)
+    const all = [...el.querySelectorAll('.tb-row')]
+    const names = ['due', 'repeat', 'category', 'source']
+    return {
+      headings: names.filter((name) => cell(el.querySelector('.tb-head'), name).length),
+      offLine: names.flatMap((name) =>
+        cell(el.querySelector('.tb-head'), name).flatMap((head) =>
+          all.flatMap((row) =>
+            cell(row, name)
+              .filter((part) => left(part) !== left(head))
+              .map(() => name),
+          ),
+        ),
+      ),
+      twice: all.flatMap((row) =>
+        names
+          .slice(1)
+          .filter((name) => cell(row, name).length && seen(row.querySelector(`.row-details > .row-${name}`))),
+      ),
+      tall: all.map((row) => row.getBoundingClientRect().height).filter((height) => height > 46),
+      cells: names.slice(1).map((name) => all.flatMap((row) => cell(row, name)).length > 0),
+    }
+  })
+  assert.deepEqual(found, {
+    headings: wide ? ['due', 'repeat', 'category', 'source'] : ['due'],
+    offLine: [],
+    twice: [],
+    tall: [],
+    cells: [wide, wide, wide],
+  })
 }
 
 // Save is on screen as soon as the panel opens.
@@ -130,6 +169,7 @@ async function beside(page, shot) {
   await visible(details.getByText('Added Dec 6, 9:15 AM by you'))
   const [left, right] = [await list(page).boundingBox(), await details.boundingBox()]
   assert.ok(left.width < full && left.x + left.width <= right.x, 'the panel sits beside the list')
+  await columns(page, false)
   await fits(page, 'open panel')
   await saveInView(page)
   await readable(page, 'Renew car registration')
@@ -328,6 +368,7 @@ await withDemo('current', async (start) => {
       await visible(heading(page, 'Late · 2'))
       await fits(page, 'list')
       await rows(page)
+      await columns(page, width === 1440)
       await targets(row(page, 'Renew car registration'), 'row')
       await shot('list')
       await moveToToday(page)

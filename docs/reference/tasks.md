@@ -7,14 +7,16 @@
 - Use `isOverdue` for the Late group, `TaskCounts`, Today and the desktop rail. An open, non-waiting task is late before today or after its due time today. The exact due time still counts as on time.
 - `lateLabel` gives “1 day late”, “2 days late” or “since 8 AM”. `LateText` in `src/components/TaskDueTag.tsx` reads the full date and time from `lateDue` after it.
 - Red marks late or failed items. Show High in amber (`--high`) at the start of the second line and on the unselected High chip. Low is plain. Omit Normal.
-- Put the group name and count above the card (`.group-head-row` in `src/screens/tasks.css`). Only the Late name is red. Rows reach the card edges, clipped by `.task-list`.
+- Phone puts the group name and count above the card (`.group-head-row` in `src/screens/tasks.css`). Desktop puts them on a tinted band inside its one card. Only the Late name is red. Rows reach the card edges, clipped by `.task-list`.
 - At 390×844, two tasks each in Late, Today and Tomorrow must fit above the tab bar (`calendar-tasks.mjs`).
 
 ## Task row details, due tags and swipe actions
 
 - `src/components/TaskRowDetails.tsx` draws the second line for Today and Tasks on both layouts. Order priority, category, waiting, repeat, reminder, note, agent and notes mark. Announce “Repeats”, “Reminder” and “from”. See One switch, one chip, one row in `app-shell.md`.
-- Desktop Tasks shows who a task is waiting on, `rowNote` (first line of notes or the agent's short note), and due date on the right. Creation time belongs in details.
-- Desktop later, waiting and delete buttons appear on hover or keyboard focus and always on devices without hover. Complete with checkboxes.
+- Desktop Tasks is one table with a line per task: title and details, then due (Follow up on Waiting, Completed on Completed), repeats, category and Added by. Details include who a task is waiting on and `rowNote` (first line of notes or the agent's short note). Leave Added by empty for your own tasks. Creation time belongs in the task's details.
+- `--tb-columns` in `src/desktop/desktop.css` sets the columns for the heading and rows. Below a 1080px list (a narrow window or open details) only due keeps its column and `TaskRowDetails` shows the rest. Hide one copy with CSS so nothing shows or reads out twice.
+- The column headings are hidden from screen readers. Each cell carries its own `sr-only` label.
+- Desktop later, waiting and delete buttons appear on hover or keyboard focus and always on devices without hover. In the wide table they take Added by's place, so without hover the agent stays in the details. Complete with the round checkboxes, red when late.
 - Phone rows have no buttons. Tap for the task sheet, which also offers completion. Swipe right to complete.
 - `TaskDueTag` in `src/components/TaskDueTag.tsx` puts lateness on the right in red. Waiting leaves that space empty and ends the detail line with the unabridged follow-up day.
 - Otherwise `rowDue` in `src/lib/tasks.ts` shows time only under Today and Tomorrow (announce the day too), day and time further ahead. An agent note takes the day's place, leaving only the time.

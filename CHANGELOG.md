@@ -6,6 +6,10 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2026-12-31
 
+### Changed
+- On desktop, Tasks is now one table with a line per task. Due dates, repeats, categories and who added each task line up in columns, so more tasks fit on screen. Checkboxes are round, and red when a task is late.
+- On desktop, click anywhere along a task's line to open it.
+
 ### Fixed
 - On desktop Today, the N shortcut now looks like a key beside “Add task” instead of part of the button label.
 
