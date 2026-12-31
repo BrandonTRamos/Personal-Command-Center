@@ -49,3 +49,7 @@ Branch and PR only. Never push to main. Report infrastructure changes, costs and
 
 - Commit specs and tickets under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`.
 - Domain docs in `docs/agents/domain.md`, `GLOSSARY.md` and `docs/adr/`. Ideas in `docs/future-improvements.md`.
+
+## Deployment monitoring
+
+When you merge a change that should deploy, confirm that every expected deployment starts for the merged commit. Follow each target through all stages, including downstream jobs, rollout, and applicable live checks. If a stage fails, stalls, or never starts, inspect the logs, fix the cause within your authority, and retry safely. Follow any corrective release through the same checks. Report success only after verifying the deployed revision and all required checks for every target. If blocked, report what passed, what remains unverified, and the specific action needed to continue.
