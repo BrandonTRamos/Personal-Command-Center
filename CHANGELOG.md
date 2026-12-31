@@ -4,6 +4,11 @@ What changed in Command Center, newest first, one section per deploy day. Writte
 
 Sections: **Added** (new features), **Changed** (existing things working differently), **Fixed** (bugs), **Behind the scenes** (no visible change: performance, costs, setup).
 
+## 2026-12-31
+
+### Fixed
+- On desktop Today, the N shortcut now looks like a key beside “Add task” instead of part of the button label.
+
 ## 2026-12-27
 
 ### Fixed

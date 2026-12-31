@@ -244,7 +244,12 @@ button.upnext:hover .upnext-title {
   min-height: 44px;
 }
 .today-desktop .pill kbd {
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  border-radius: 5px;
   font: inherit;
+  font-size: var(--size-label);
+  line-height: 1.5;
 }
 .today-desktop .today-edition {
   padding: 16px 20px 9px;

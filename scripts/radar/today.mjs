@@ -162,6 +162,9 @@ async function desktopLayout(open, width, theme) {
     await page.locator('.dt-head').innerText(),
     /^Good morning, Brandon\s+Friday, December 11\s+4 events\s+3 tasks due\s+2 late\s+Answer ready\s+Add task/,
   )
+  const shortcut = button(page, 'Add task').locator('kbd')
+  assert.equal(await shortcut.innerText(), 'N')
+  assert.ok(await shortcut.evaluate((key) => parseFloat(getComputedStyle(key).borderTopWidth) > 0))
   const shot = async (name) => {
     const output = process.env.RADAR_OUTPUT || '.superpowers/today'
     await mkdir(output, { recursive: true })
