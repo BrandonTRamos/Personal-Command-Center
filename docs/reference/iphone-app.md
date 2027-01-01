@@ -79,9 +79,11 @@ Brandon alone runs `scripts/iphone/setup.sh` for Apple enrollment and signing (`
 - Keep skips in the push workflow. Only its checkout-free dispatch job gets Actions write permission. A successful main `iphone-release.yml` run signals an update to phones.
 - Queue checks and releases by branch. A skipped push cannot cancel an active release. A newer push takes over a superseded comparison unless the notes-only merge skipped deployment. Match `[skip-cd]` at the end of the message.
 
+- At 09:41 UTC daily, `iphone-push.yml` requests a renewal if no successful main upload exists or the latest is at least 45 days old. Use the successful provider job’s completion time. Manual main releases, renewals and push releases count. Failed runs and branch previews do not. A history lookup error fails the check without dispatching.
+
 ## TestFlight signing, production outputs and availability
 
-- `iphone-release.yml` signs and uploads on dispatch, the 1st and 15th each month and manual runs from main or `t3/*`. Manual and scheduled builds bypass the push check. Require IPHONE_RELEASE_READY=true. Signing secrets stay in the `iphone-release` environment for those branches.
+- `iphone-release.yml` signs and uploads on dispatch, including manual runs from main or `t3/*`. Manual runs bypass the age check. Require IPHONE_RELEASE_READY=true. Signing secrets stay in the `iphone-release` environment for those branches.
 - Both workflows run `npm run sync:iphone` and verify committed `ios/` files via Linux `iphone-web.yml`. Releases read production configuration from live scripts (`scripts/iphone/fetchProductionOutputs.ts`, `productionOutputs.ts`). No AWS resource is needed for signing.
 - Main waits up to 45 minutes for a deployment with the same backend (`wait-until-deployed`, `scripts/iphone/deployed.ts`, `BACKEND_INPUTS` including shared `src/lib` and `src/data`). A `t3/*` build skips this and warns in log and summary.
 - GitHub uses run number and attempt. Apple uses an integer. Quota fallback prefixes the GitHub number with the last Apple integer. Both retain GitHub number and attempt in CommandRelease for updates.
