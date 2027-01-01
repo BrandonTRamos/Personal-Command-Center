@@ -40,8 +40,8 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 | Workflow | Runs on | Does |
 | --- | --- | --- |
 | `iphone.yml` | every pull request | Builds the web code. When the pull request changes what the app is compiled from (`ios/`, packages, build settings, `scripts/iphone/`), also compiles the app unsigned and checks it: name, bundle ID, iPhone only, minimum iOS, portrait, icon, the web code and its security policy inside, no service worker, Capacitor's logging off (`scripts/iphone/check-app.sh`). Uses no secrets and no environment. |
-| `iphone-push.yml` | push to `main` except a `[skip-cd]` merge | Compares the iPhone app with the last successful main upload and requests a release only when needed. |
-| `iphone-release.yml` | request from the push check, the 1st and 15th of each month, or by hand from `main` or a `t3/*` branch | Signs the app and uploads it to TestFlight. |
+| `iphone-push.yml` | daily or push to `main` except a `[skip-cd]` merge | Checks for renewals daily. On push, compares the iPhone app with the last successful main upload and requests a release only when needed. |
+| `iphone-release.yml` | request from the push or renewal check, or by hand from `main` or a `t3/*` branch | Signs the app and uploads it to TestFlight. |
 | `iphone-web.yml` | called by `iphone.yml` and `iphone-release.yml` | Builds and syncs the web code on Linux, checks the committed native project matches, and hands the result over. |
 
 - **Runner**: `xcode-27`. The images named after macOS stop at Xcode 26, which can't build for iOS 27. It uses the image's default Xcode.
@@ -51,7 +51,7 @@ npm run sync:iphone    # the same, then copied into ios/ (works on Linux)
 - **Build number**: `<run number>.<attempt>`, so every upload is accepted, re-runs included. Renaming or replacing `iphone-release.yml` starts the count again from 1; if you do that, raise `MARKETING_VERSION` in the Xcode project too.
 - **Production's configuration** (`amplify_outputs.json`) isn't committed. It holds no secrets (every visitor to the web app is served it), so `scripts/iphone/fetchProductionOutputs.ts` reads it out of the live web app's scripts without running them, with no AWS access. A pull request's build doesn't need it. A `t3/*` branch is never deployed, so its build uses production's current configuration straight away, and its run warns that the backend wasn't checked against the branch.
 - **The wait, on `main`**: each deploy publishes `deployed-commit.txt` (the commit it deployed and its page's fingerprint; `amplify.yml`, served uncached). A signed build from `main` waits, up to 45 minutes, until (`scripts/iphone/deployed.ts`): the deployed commit has the same backend as this one, with nothing between them changing it (`amplify/`, `src/lib`, `src/data`, the package files and the rest of `BACKEND_INPUTS`); the live page is the one that went out with that file; and building the web app from this commit with that configuration gives exactly that page. If the Amplify deploy fails, so does the iPhone build; its message says which check didn't pass.
-- **Expiry**: a TestFlight build lasts 90 days, and the schedule makes a new one twice a month. **GitHub turns the schedule off after 60 days with no activity in a public repository.** If that happens: Actions → iPhone release → Enable workflow (or `gh workflow enable iphone-release.yml`), then run it by hand.
+- **Expiry**: a TestFlight build lasts 90 days, and the daily check requests a renewal after 45 days without a successful main build. **GitHub turns the schedule off after 60 days with no activity in a public repository.** If that happens: Actions → Check iPhone release → Enable workflow (or `gh workflow enable iphone-push.yml`), then run iPhone release manually if needed.
 
 ### Setting up signed builds (Brandon, once)
 
