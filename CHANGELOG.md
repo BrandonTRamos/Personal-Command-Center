@@ -6,6 +6,9 @@ Sections: **Added** (new features), **Changed** (existing things working differe
 
 ## 2027-01-01
 
+### Fixed
+- Briefings keeps the category buttons steady and refreshes the highlight when you switch to Social or another category.
+
 ### Behind the scenes
 - Command checks TestFlight daily and only requests a renewal after 45 days without a successful main build.
 

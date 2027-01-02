@@ -118,6 +118,45 @@ async function reader(open) {
   console.log('Desktop headline focus')
 }
 
+async function briefingPills(open) {
+  const { page } = await open({
+    width: 375,
+    theme: 'dark',
+    before: (target) =>
+      target.route('**/src/data/mock.ts', (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: `
+            export * from '/src/data/mock.ts?stock'
+            import * as stock from '/src/data/mock.ts?stock'
+            export const mockBriefings = now => stock.mockBriefings(now).map(b =>
+              b.category === 'social' ? { ...b, readAt: undefined } : b)
+          `,
+        }),
+      ),
+  })
+  await visit(page, /^Briefings/)
+  const strip = page.getByRole('group', { name: 'Category' })
+  const social = button(strip, /^Social/)
+  const news = button(strip, /^News/)
+  const fill = (pill) => pill.evaluate((el) => getComputedStyle(el).backgroundColor)
+  await news.tap()
+  const selected = await fill(news)
+  const plain = await fill(social)
+  assert.notEqual(selected, plain)
+  const width = (await social.boundingBox()).width
+  await social.tap()
+  await page.getByRole('heading', { name: /^Social/ }).waitFor()
+  assert.equal(await strip.locator('[aria-pressed=true]').innerText(), 'Social')
+  assert.equal(await fill(social), selected)
+  assert.equal(await fill(news), plain)
+  assert.equal(await social.locator('.new-dot').count(), 0)
+  assert.equal((await social.boundingBox()).width, width, 'hiding the unread dot keeps the pill steady')
+  await news.tap()
+  await button(strip, /Social.*1 unread/).waitFor()
+  await page.close()
+}
+
 async function unread(open) {
   const { page } = await open({
     width: 1216,
@@ -260,7 +299,7 @@ async function week(open) {
 }
 
 await withDemo('current', async (open) => {
-  const cases = [phone, reader, unread, week, compactDesktop]
+  const cases = [phone, reader, briefingPills, unread, week, compactDesktop]
   const selected = process.argv[2] ? cases.filter((test) => test.name === process.argv[2]) : cases
   assert.ok(selected.length, 'Unknown review scenario: ' + process.argv[2])
   for (const test of selected) await test(open)

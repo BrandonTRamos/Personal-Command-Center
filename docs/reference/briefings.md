@@ -5,7 +5,7 @@ Agents publish HTML editions. Retain for three days (`KEEP_BRIEFING_DAYS` in `am
 ## Categories and phone list
 
 - Require a category from `BRIEFING_CATEGORIES` in `src/lib/briefings.ts`, shared with MCP. Keep editions with retired categories in All or latest.
-- Phone `BriefingCategoryPills` in `src/components/BriefingParts.tsx` uses one horizontally scrolling selection below the hero. Fit All through Personal at 375px.
+- Phone `BriefingCategoryPills` in `src/components/BriefingParts.tsx` uses one horizontally scrolling selection below the hero. Keep pill widths stable as unread dots disappear and give the selected fill its own layer on iPhone. Fit All through Personal at 375px.
 - `briefingCategoryTabs(list, heroId)` excludes the hero from All and unread counts, but includes it in its category. Show unread dots only on unselected pills. Desktop omits heroId.
 - `useBriefingTab` keeps selection in memory, default All. Group rows by day, label categories under All only and name the category in empty results. Hide list and strip for a single edition.
 - `BriefingRow` limits `.bf-snippet` to one line in `src/index.css`. Use local `src/components/BriefingCover.tsx` artwork for known categories only.

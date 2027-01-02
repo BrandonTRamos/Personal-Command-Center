@@ -1794,6 +1794,21 @@ textarea.field {
   gap: 8px;
   grid-template-columns: minmax(0, 1fr);
 }
+/* Keep the scrolling strip still when a selection hides its unread dot. */
+.bf-feed .chips {
+  gap: 4px;
+}
+.bf-feed .chip {
+  padding-inline: 14px;
+}
+.bf-feed .chip .new-dot {
+  position: absolute;
+  right: 4px;
+}
+/* Paint the selected fill on its own layer in the iPhone scroll view. */
+.bf-feed .chip[aria-pressed='true'] {
+  transform: translateZ(0);
+}
 .bf-list {
   padding: 9px 16px 6px;
 }
